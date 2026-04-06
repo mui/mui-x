@@ -22,7 +22,7 @@ export function useValueAndOpenStates<
 >(parameters: UsePickerDateStateParameters<TValue, TView, TExternalProps>) {
   type TError = InferError<TExternalProps>;
 
-  const { props, manager } = parameters;
+  const { props, manager, isPartiallyFilled } = parameters;
   const { internal_valueManager: valueManager, validator } = manager;
   const {
     value: valueProp,
@@ -109,6 +109,7 @@ export function useValueAndOpenStates<
     validator,
     timezone,
     value,
+    isPartiallyFilled,
     onError: props.onError,
   });
 
@@ -173,7 +174,9 @@ export function useValueAndOpenStates<
         }
         cachedContext = {
           validationError:
-            validationError == null ? getValidationErrorForNewValue(newValue) : validationError,
+            validationError == null
+              ? getValidationErrorForNewValue(newValue, isPartiallyFilled)
+              : validationError,
           source: inferredSource,
         };
 
@@ -260,4 +263,5 @@ interface UsePickerDateStateParameters<
 > {
   props: TExternalProps;
   manager: UsePickerManager<TValue, TExternalProps>;
+  isPartiallyFilled: boolean | [boolean, boolean];
 }
