@@ -1116,6 +1116,7 @@ function deriveRenderContext(
     bufferAfter: scrollCache.buffer.columnAfter,
     positions: inputs.columnPositions,
     lastSize: inputs.lastColumnWidth,
+    carryOverAtEdges: inputs.layoutMode === 'sticky',
   });
 
   const firstColumnToRender = getFirstNonSpannedColumnToRender({
@@ -1237,16 +1238,25 @@ function getRowIndexesToRender(
   // `lastRowIndex` is exclusive: when it points past the last row, the window extends to
   // the end of the rows, trailing zero-height rows included.
   const lastPosition = RowsMeta.getPosition(rowsMeta, renderContext.lastRowIndex);
+  const endEdge =
+    (RowsMeta.getPosition(rowsMeta, rowsMeta.rowCount - 1) ?? 0) + inputs.lastRowHeight;
 
-  const firstIndexPadded = searchRows(rowsMeta, firstPosition, {
+  // In sticky mode, a direction change moves the window without resizing it. To hold that at
+  // the ends of the content, the part of a buffer that falls past one goes to the other side.
+  const carryOverAtEdges = inputs.layoutMode === 'sticky';
+  const unusedBefore = carryOverAtEdges ? Math.max(0, -firstPosition) : 0;
+  const unusedAfter = carryOverAtEdges
+    ? Math.max(0, (lastPosition ?? endEdge) + bufferAfter - endEdge)
+    : 0;
+
+  const firstIndexPadded = searchRows(rowsMeta, firstPosition - unusedAfter, {
     atStart: true,
-    lastPosition:
-      (RowsMeta.getPosition(rowsMeta, rowsMeta.rowCount - 1) ?? 0) + inputs.lastRowHeight,
+    lastPosition: endEdge,
   });
   const lastIndexPadded =
     lastPosition === undefined
       ? inputs.rows.length
-      : searchRows(rowsMeta, lastPosition + bufferAfter) + 1;
+      : searchRows(rowsMeta, lastPosition + bufferAfter + unusedBefore) + 1;
 
   return [
     clamp(firstIndexPadded, 0, inputs.rows.length),
@@ -1263,6 +1273,7 @@ function getIndexesToRender({
   maxLastIndex,
   positions,
   lastSize,
+  carryOverAtEdges = false,
 }: {
   firstIndex: number;
   lastIndex: number;
@@ -1272,9 +1283,25 @@ function getIndexesToRender({
   maxLastIndex: number;
   positions: number[];
   lastSize: number;
+  /**
+   * Gives the part of a buffer that falls past either end of the content to the other side, so
+   * the rendered range keeps its size wherever the viewport is.
+   */
+  carryOverAtEdges?: boolean;
 }) {
-  const firstPosition = positions[firstIndex] - bufferBefore;
-  const lastPosition = positions[lastIndex] + bufferAfter;
+  let firstPosition = positions[firstIndex] - bufferBefore;
+  let lastPosition = positions[lastIndex] + bufferAfter;
+
+  if (carryOverAtEdges) {
+    const startEdge = positions[minFirstIndex] ?? 0;
+    const endEdge = positions[maxLastIndex] ?? (positions[positions.length - 1] ?? 0) + lastSize;
+    // `positions[lastIndex]` is undefined when the viewport reaches the last item.
+    const lastEdge = positions[lastIndex] ?? endEdge;
+    const unusedBefore = Math.max(0, startEdge - firstPosition);
+    const unusedAfter = Math.max(0, lastEdge + bufferAfter - endEdge);
+    firstPosition -= unusedAfter;
+    lastPosition = lastEdge + bufferAfter + unusedBefore;
+  }
 
   const firstIndexPadded = binarySearch(firstPosition, positions, {
     atStart: true,
