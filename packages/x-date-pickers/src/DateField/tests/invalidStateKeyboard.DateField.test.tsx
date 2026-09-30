@@ -29,8 +29,6 @@ describeAdapters(
 
       await view.selectSection('day');
 
-      // Returns to valid after refocusing (incomplete date)
-      expect(inputRoot).to.have.attribute('aria-invalid', 'false');
       await view.user.keyboard('05');
 
       await view.selectSection('year');

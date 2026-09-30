@@ -1,11 +1,13 @@
 'use client';
 import * as React from 'react';
-import {
+import type {
   PickerManagerError,
   PickerManagerFieldInternalProps,
+  UseFieldReturnValue,
+} from '@mui/x-date-pickers/internals';
+import {
   useControlledValue,
   useFieldInternalPropsWithDefaults,
-  UseFieldReturnValue,
   usePickerPrivateContext,
 } from '@mui/x-date-pickers/internals';
 import { useValidation } from '@mui/x-date-pickers/validation';
@@ -59,7 +61,7 @@ export function useMultiInputRangeField<
   TRootProps extends { [key: string]: any },
 >(
   parameters: UseMultiInputRangeFieldParameters<TManager, TTextFieldProps, TRootProps>,
-): UseMultiInputRangeFieldReturnValue<TManager, TTextFieldProps, TRootProps> {
+): UseMultiInputRangeFieldReturnValue<TTextFieldProps, TRootProps> {
   type TError = PickerManagerError<TManager>;
   const { manager, internalProps, rootProps, startTextFieldProps, endTextFieldProps } = parameters;
 

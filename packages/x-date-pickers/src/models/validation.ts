@@ -4,11 +4,7 @@ import type { PickerValidValue } from '../internals/models';
  * Validation error types applicable to both date and time validation
  */
 type CommonDateTimeValidationError =
-  | 'invalidDate'
-  | 'partiallyFilledDate'
-  | 'disableFuture'
-  | 'disablePast'
-  | null;
+  'invalidDate' | 'partiallyFilledDate' | 'disableFuture' | 'disablePast' | null;
 
 export type DateValidationError =
   | CommonDateTimeValidationError

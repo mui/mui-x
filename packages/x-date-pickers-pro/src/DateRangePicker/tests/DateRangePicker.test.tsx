@@ -12,7 +12,7 @@ import { pickerPopperClasses } from '@mui/x-date-pickers/internals';
 import { pickersInputBaseClasses } from '@mui/x-date-pickers/PickersTextField';
 import { isJSDOM } from 'test/utils/skipIf';
 import { vi, describe, it, expect } from 'vitest';
-import { MultiInputDateRangeField } from '../MultiInputDateRangeField';
+import { MultiInputDateRangeField } from '@mui/x-date-pickers-pro/MultiInputDateRangeField';
 
 describe('<DateRangePicker />', () => {
   const { render } = createPickerRenderer();

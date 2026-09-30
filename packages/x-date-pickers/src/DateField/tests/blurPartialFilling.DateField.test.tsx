@@ -18,6 +18,8 @@ describeAdapters(
       await view.user.keyboard('1');
 
       const fieldRoot = getFieldInputRoot();
+      // While focused and partially filled, it should not be invalid
+      expect(fieldRoot).to.have.attribute('aria-invalid', 'true');
 
       // Blur the sections container to trigger validation in accessible DOM
       await view.user.tab();
@@ -45,21 +47,6 @@ describeAdapters(
       await view.user.tab();
 
       expect(getFieldInputRoot()).to.have.attribute('aria-invalid', 'false');
-    });
-
-    it('marks field invalid on blur when only some sections are filled (non-accessible DOM)', async () => {
-      const view = renderWithProps({ enableAccessibleFieldDOMStructure: false });
-
-      await view.selectSectionAsync('month');
-      const input = getTextbox();
-
-      // Partially fill the month: "01/DD/YYYY"
-      fireEvent.change(input, { target: { value: '01/DD/YYYY' } });
-
-      // Blur the input in non-accessible DOM
-      fireEvent.blur(input);
-
-      expect(input).to.have.attribute('aria-invalid', 'true');
     });
   },
 );

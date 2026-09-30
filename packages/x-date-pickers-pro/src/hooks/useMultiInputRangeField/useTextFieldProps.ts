@@ -35,13 +35,7 @@ export function useTextFieldProps<
   TError,
 >(
   parameters: UseTextFieldPropsParameters<TManager, TForwardedProps, TError>,
-): UseMultiInputRangeFieldTextFieldProps<
-  PickerManagerEnableAccessibleFieldDOMStructure<TManager>,
-  TForwardedProps
-> {
-  type TEnableAccessibleFieldDOMStructure =
-    PickerManagerEnableAccessibleFieldDOMStructure<TManager>;
-
+): UseMultiInputRangeFieldTextFieldProps<TForwardedProps> {
   const pickerContext = useNullablePickerContext();
   const fieldPrivateContext = useNullableFieldPrivateContext();
   const pickerPrivateContext = usePickerPrivateContext();

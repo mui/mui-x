@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { spy } from 'sinon';
+import { vi, describe, it, expect } from 'vitest';
 import { SingleInputDateRangeField } from '@mui/x-date-pickers-pro/SingleInputDateRangeField';
 import { screen } from '@mui/internal-test-utils';
 import { createPickerRenderer, getFieldInputRoot } from 'test/utils/pickers';
@@ -8,19 +8,19 @@ describe('<SingleInputDateRangeField /> - partiallyFilledDate validation', () =>
   const { render } = createPickerRenderer();
 
   it('should call onError with partiallyFilledDate for start when start is partially filled', async () => {
-    const onError = spy();
+    const onError = vi.fn();
     const { user } = render(<SingleInputDateRangeField onError={onError} />);
 
     const month = screen.getAllByRole('spinbutton', { name: 'Month' })[0];
     await user.click(month);
     await user.keyboard('01');
 
-    expect(onError.callCount).to.equal(1);
-    expect(onError.lastCall.args[0]).to.deep.equal(['partiallyFilledDate', null]);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.lastCall?.[0]).to.deep.equal(['partiallyFilledDate', null]);
   });
 
   it('should call onError with partiallyFilledDate for end when end is partially filled', async () => {
-    const onError = spy();
+    const onError = vi.fn();
     const { user } = render(<SingleInputDateRangeField onError={onError} />);
 
     const months = screen.getAllByRole('spinbutton', { name: 'Month' });
@@ -28,24 +28,24 @@ describe('<SingleInputDateRangeField /> - partiallyFilledDate validation', () =>
     await user.click(endMonth);
     await user.keyboard('01');
 
-    expect(onError.callCount).to.equal(1);
-    expect(onError.lastCall.args[0]).to.deep.equal([null, 'partiallyFilledDate']);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.lastCall?.[0]).to.deep.equal([null, 'partiallyFilledDate']);
   });
 
   it('should call onError with null when partially filled start is fully cleared', async () => {
-    const onError = spy();
+    const onError = vi.fn();
     const { user } = render(<SingleInputDateRangeField onError={onError} />);
 
     const month = screen.getAllByRole('spinbutton', { name: 'Month' })[0];
     await user.click(month);
     await user.keyboard('01');
-    expect(onError.lastCall.args[0]).to.deep.equal(['partiallyFilledDate', null]);
+    expect(onError.mock.lastCall?.[0]).to.deep.equal(['partiallyFilledDate', null]);
 
     await user.click(month);
     await user.keyboard('{Control>}a{/Control}');
     await user.keyboard('{Delete}');
 
-    expect(onError.lastCall.args[0]).to.deep.equal([null, null]);
+    expect(onError.mock.lastCall?.[0]).to.deep.equal([null, null]);
   });
 
   it('should show field as invalid when start is partially filled', async () => {
@@ -59,7 +59,7 @@ describe('<SingleInputDateRangeField /> - partiallyFilledDate validation', () =>
   });
 
   it('should return invalidDate error when start is fully filled but date is invalid', async () => {
-    const onError = spy();
+    const onError = vi.fn();
     const { user } = render(<SingleInputDateRangeField onError={onError} />);
 
     const months = screen.getAllByRole('spinbutton', { name: 'Month' });
@@ -71,12 +71,12 @@ describe('<SingleInputDateRangeField /> - partiallyFilledDate validation', () =>
     await user.click(days[0]);
     await user.keyboard('30');
 
-    expect(onError.lastCall.args[0]).to.deep.equal(['partiallyFilledDate', null]);
+    expect(onError.mock.lastCall?.[0]).to.deep.equal(['partiallyFilledDate', null]);
 
     await user.click(years[0]);
     await user.keyboard('2024');
 
-    expect(onError.lastCall.args[0][0]).not.to.equal('partiallyFilledDate');
-    expect(onError.lastCall.args[0][0]).to.equal('invalidDate');
+    expect(onError.mock.lastCall?.[0][0]).not.to.equal('partiallyFilledDate');
+    expect(onError.mock.lastCall?.[0][0]).to.equal('invalidDate');
   });
 });
