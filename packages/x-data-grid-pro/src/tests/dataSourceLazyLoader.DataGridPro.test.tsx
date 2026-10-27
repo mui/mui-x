@@ -205,7 +205,7 @@ describe.skipIf(isJSDOM)('<DataGridPro /> - Data source lazy loader', () => {
         }
 
         const { setProps } = render(<Test />);
-        await waitFor(() => expect(apiRef.current?.getRow(1)).not.to.equal(null));
+        await waitFor(() => expect(apiRef.current?.getRow(1)?.id).to.equal(1));
         const callCountBeforeSort = getRows.mock.calls.length;
 
         // Queue the sort fetch and hide the grid before the fetch runs.
@@ -548,6 +548,42 @@ describe.skipIf(isJSDOM)('<DataGridPro /> - Data source lazy loader', () => {
       });
     });
 
+    it('should stop polling the lazy loaded range when lazyLoading turns off', async () => {
+      const localFetchRowsSpy = vi.fn();
+      const { setProps } = render(
+        <TestDataSourceLazyLoader
+          dataSourceCache={null}
+          dataSourceRevalidateMs={10}
+          lazyLoadingRequestThrottleMs={0}
+          onFetchRows={localFetchRowsSpy}
+        />,
+      );
+      await waitFor(() => expect(getRow(0)).not.to.be.undefined);
+      await actSleep(50);
+
+      const getRangeCallCount = () =>
+        localFetchRowsSpy.mock.calls.filter(
+          ([url]) => new URL(url).searchParams.get('start') === '20',
+        ).length;
+
+      await act(async () => {
+        apiRef.current?.publishEvent('renderedRowsIntervalChange', {
+          firstRowIndex: 20,
+          lastRowIndex: 26,
+          firstColumnIndex: 0,
+          lastColumnIndex: 0,
+        });
+      });
+      await waitFor(() => expect(getRangeCallCount()).to.be.above(2));
+
+      setProps({ lazyLoading: false });
+      // Let a revalidation queued before the switch run.
+      await actSleep(50);
+      const callCountAfterSwitch = getRangeCallCount();
+      await actSleep(100);
+      expect(getRangeCallCount()).to.equal(callCountAfterSwitch);
+    });
+
     it('should remove rows dropped by the server on revalidation', async () => {
       let dropRows = false;
       transformGetRowsResponse = (response: GridGetRowsResponse) => {
@@ -574,6 +610,29 @@ describe.skipIf(isJSDOM)('<DataGridPro /> - Data source lazy loader', () => {
         expect(
           apiRef.current!.getRowNode<GridGroupNode>(GRID_ROOT_GROUP_ID)!.children.length,
         ).to.equal(11);
+      });
+    });
+
+    it('should remove fields dropped by the server on revalidation', async () => {
+      let dropField = false;
+      transformGetRowsResponse = (response: GridGetRowsResponse) => ({
+        ...response,
+        rows: dropField ? response.rows : response.rows.map((row) => ({ ...row, extra: 'x' })),
+      });
+      render(
+        <TestDataSourceLazyLoader
+          mockServerRowCount={12}
+          dataSourceCache={null}
+          dataSourceRevalidateMs={1}
+          onFetchRows={vi.fn()}
+        />,
+      );
+      const getLoadedRows = () => Array.from(apiRef.current!.getRowModels().values());
+      await waitFor(() => expect(getLoadedRows()[0]).to.have.property('extra', 'x'));
+      dropField = true;
+
+      await waitFor(() => {
+        expect(getLoadedRows().some((row) => 'extra' in row)).to.equal(false);
       });
     });
   });
@@ -1682,6 +1741,25 @@ describe.skipIf(isJSDOM)('<DataGridPro /> - Data source lazy loader', () => {
       });
       const lastSearchParams = new URL(fetchRowsSpy.mock.lastCall?.[0]).searchParams;
       expect(lastSearchParams.get('end')).to.equal('5'); // 6th row
+    });
+
+    it('should request the rows after the last row when `scrollEndThreshold` is larger than the rendered rows buffer', async () => {
+      // See https://github.com/mui/mui-x/issues/16747
+      render(<TestDataSourceLazyLoader disableVirtualization={false} scrollEndThreshold={400} />);
+
+      // 10 rows are 500px high and the viewport is 200px high, so the trigger is within the visible area.
+      // The last row is further away than the rendered rows buffer, but the new fetch is triggered anyway.
+      await waitFor(() => {
+        expect(fetchRowsSpy.mock.calls.length).to.equal(2);
+      });
+      expect(() => getRow(9)).to.throw();
+      const lastSearchParams = new URL(fetchRowsSpy.mock.lastCall?.[0]).searchParams;
+      expect(lastSearchParams.get('start')).to.equal('10');
+      expect(lastSearchParams.get('end')).to.equal('19');
+
+      // 20 rows are 1000px high, so the trigger is outside of the visible area.
+      await actSleep(100);
+      expect(fetchRowsSpy.mock.calls.length).to.equal(2);
     });
 
     it('should stop making data source requests if the new rows were not added on the last call', async () => {
