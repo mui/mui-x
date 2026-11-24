@@ -54,6 +54,7 @@ import {
 } from '../plain-date-utils/timeZone';
 import { snapAllDayBounds, snapToOwnDays } from '../plain-date-utils/date';
 import { addDuration } from '../duration-utils';
+import type { BaseTemporal } from '../base-temporal';
 import type { SchedulerRecurringEventsPluginInterface } from '../../plugins/SchedulerRecurringEventsPlugin.types';
 import type { SchedulerSchedulingPluginInterface } from '../../plugins/SchedulerSchedulingPlugin.types';
 import type {
@@ -97,21 +98,38 @@ import { plainDateFromDayNumber } from '../plain-date-utils/plainDate';
  * bounds keeps the days of `dayTimezone`, its timezone.
  */
 function getEditedBounds(
-  changedStart: number | undefined,
-  changedEnd: number | undefined,
   occurrence: Pick<SchedulerEventOccurrence, 'start' | 'end' | 'allDay'>,
-  allDay: boolean | undefined,
+  changes: Pick<SchedulerEventUpdatedProperties, 'start' | 'end' | 'allDay'>,
   dayTimezone: string,
   displayTimezone: string,
-): { start: number; end: number } {
-  let start = occurrence.start.epochMilliseconds;
-  let end = occurrence.end.epochMilliseconds;
-  if (allDay && !occurrence.allDay && changedStart === undefined && changedEnd === undefined) {
-    ({ start, end } = snapToOwnDays(start, end, dayTimezone, displayTimezone));
+) {
+  const allDay = changes.allDay ?? occurrence.allDay;
+  const start = changes.start ?? occurrence.start;
+  const end = changes.end ?? occurrence.end;
+  if (!allDay) {
+    return {
+      start: start.timeZoneId === displayTimezone ? start : start.withTimeZone(displayTimezone),
+      end: end.timeZoneId === displayTimezone ? end : end.withTimeZone(displayTimezone),
+    };
   }
-  start = changedStart ?? start;
-  end = changedEnd ?? end;
-  return allDay ? snapAllDayBounds(start, end, displayTimezone) : { start, end };
+
+  const becomesAllDay = !occurrence.allDay;
+  let startMs = start.epochMilliseconds;
+  let endMs = end.epochMilliseconds;
+  if (becomesAllDay && changes.start == null && changes.end == null) {
+    ({ start: startMs, end: endMs } = snapToOwnDays(startMs, endMs, dayTimezone, displayTimezone));
+  }
+  const snapped = snapAllDayBounds(startMs, endMs, displayTimezone);
+  return {
+    start:
+      changes.start == null && !becomesAllDay
+        ? occurrence.start
+        : toZonedDateTime(snapped.start, displayTimezone),
+    end:
+      changes.end == null && !becomesAllDay
+        ? occurrence.end
+        : toZonedDateTime(snapped.end, displayTimezone),
+  };
 }
 
 /**
@@ -1310,8 +1328,8 @@ export class SchedulerStore<
    */
   public duplicateEventOccurrence = (
     eventId: SchedulerEventId,
-    start: Date,
-    end: Date,
+    start: BaseTemporal.ZonedDateTime,
+    end: BaseTemporal.ZonedDateTime,
   ): SchedulerEventId | undefined => {
     const original = schedulerEventSelectors.processedEventRequired(this.state, eventId);
     const duplicatedEvent = extractStandaloneEvent(
@@ -1368,33 +1386,37 @@ export class SchedulerStore<
     if (allDay && (cleanChanges.start != null || !original.allDay)) {
       // An all-day paste covers the days of an all-day source, or one day for a timed one, from
       // the pasted day, or from the own day of a timed source in its timezone.
-      const start =
-        cleanChanges.start?.getTime() ??
+      cleanChanges.start ??= toZonedDateTime(
         toEpochMs(
           toPlainDate(original.start.epochMilliseconds, original.timezone),
           displayTimezone,
-        );
-      cleanChanges.start = new Date(start);
-      cleanChanges.end = new Date(
+        ),
+        displayTimezone,
+      );
+      cleanChanges.end = toZonedDateTime(
         addDaysToDayStart(
-          start,
+          cleanChanges.start.epochMilliseconds,
           original.allDay ? getAllDayDayCount(original) : 1,
           displayTimezone,
         ),
+        displayTimezone,
       );
     } else if (!allDay && original.allDay) {
       // An all-day source pasted as timed starts at the pasted instant, or at the first instant of
       // its first day, and lasts the default event duration.
-      const start = cleanChanges.start?.getTime() ?? original.start.epochMilliseconds;
-      cleanChanges.start = new Date(start);
+      cleanChanges.start ??= original.start;
       const { duration, durationUnit } = schedulerEventSelectors.defaultEventDuration(this.state);
-      cleanChanges.end = new Date(addDuration(start, duration, durationUnit, displayTimezone));
+      cleanChanges.end = toZonedDateTime(
+        addDuration(cleanChanges.start.epochMilliseconds, duration, durationUnit, displayTimezone),
+        displayTimezone,
+      );
     } else if (cleanChanges.start != null) {
       // A timed source pasted as timed keeps its duration.
-      cleanChanges.end = new Date(
-        cleanChanges.start.getTime() +
+      cleanChanges.end = toZonedDateTime(
+        cleanChanges.start.epochMilliseconds +
           original.end.epochMilliseconds -
           original.start.epochMilliseconds,
+        displayTimezone,
       );
     }
     const isMovingDates = cleanChanges.start != null;
@@ -1662,28 +1684,14 @@ export class SchedulerStore<
       return;
     }
     const { occurrence } = editingOccurrence;
-    const { start, end } = changes;
     const allDay = changes.allDay ?? occurrence.allDay;
     const liveEvent = schedulerEventSelectors.processedEvent(this.state, occurrence.id);
-    const displayBounds = getEditedBounds(
-      start?.getTime(),
-      end?.getTime(),
+    const bounds = getEditedBounds(
       occurrence,
-      allDay,
+      changes,
       isEventOccurrence(occurrence) ? occurrence.timezone : 'default',
       displayTimezone,
     );
-    const becomesAllDay = allDay && !occurrence.allDay;
-    const bounds = {
-      start:
-        start == null && !becomesAllDay
-          ? occurrence.start
-          : toZonedDateTime(displayBounds.start, displayTimezone),
-      end:
-        end == null && !becomesAllDay
-          ? occurrence.end
-          : toZonedDateTime(displayBounds.end, displayTimezone),
-    };
     this.set('editingOccurrence', {
       ...editingOccurrence,
       modelBounds:
@@ -1718,13 +1726,15 @@ export class SchedulerStore<
     createdEventId: SchedulerEventId | undefined;
   }) => {
     const { original, changedOccurrence, changes, createdEvent, createdEventId } = parameters;
-    const { displayTimezone } = this.state;
+    const { displayTimezone, editingOccurrence } = this.state;
     const dayTimezone = getDayTimezone(original, displayTimezone);
     const occurrenceStart = changedOccurrence.start.epochMilliseconds;
-    const occurrence = this.state.editingOccurrence?.occurrence;
+    if (editingOccurrence == null) {
+      return;
+    }
+    const { occurrence } = editingOccurrence;
     // Only the armed occurrence follows its own change, else a sibling drag hijacks the surface.
     if (
-      occurrence == null ||
       !isEventOccurrence(occurrence) ||
       occurrence.key !== getRecurringOccurrenceKey(original.id, occurrenceStart, dayTimezone)
     ) {
@@ -1737,8 +1747,8 @@ export class SchedulerStore<
     // the occurrence on its own day can keep the surface armed.
     const allDay = changes.allDay ?? occurrence.allDay;
     const nextDayTimezone = getDayTimezone(original, displayTimezone, allDay);
-    const changedStart = changes.start?.getTime();
-    const changedEnd = changes.end?.getTime();
+    const changedStart = changes.start?.epochMilliseconds;
+    const changedEnd = changes.end?.epochMilliseconds;
     const bounds: [number | undefined, number][] = [
       [changedStart, occurrenceStart],
       [
@@ -1759,79 +1769,33 @@ export class SchedulerStore<
       return;
     }
 
-    const displayBounds = getEditedBounds(
-      changedStart,
-      changedEnd,
-      occurrence,
-      allDay,
-      dayTimezone,
-      displayTimezone,
-    );
-    const becomesAllDay = allDay && !occurrence.allDay;
-    this.repointEditingOccurrence({
-      eventId: targetsCreatedEvent ? createdEventId : original.id,
-      start:
-        changedStart == null && !becomesAllDay
-          ? occurrence.start.epochMilliseconds
-          : displayBounds.start,
-      end:
-        changedEnd == null && !becomesAllDay ? occurrence.end.epochMilliseconds : displayBounds.end,
-      allDay,
-      isRecurring: targetsCreatedEvent ? createdEvent.rrule != null : true,
-    });
-  };
+    const eventId = targetsCreatedEvent ? createdEventId : original.id;
+    const isRecurring = !targetsCreatedEvent || createdEvent.rrule != null;
+    const { start, end } = getEditedBounds(occurrence, changes, dayTimezone, displayTimezone);
+    // An all-day event made timed moves to the display timezone.
+    const timezone =
+      occurrence.allDay && !allDay ? this.getDisplayTimezoneParameter() : occurrence.timezone;
+    const key = isRecurring
+      ? getRecurringOccurrenceKey(
+          eventId,
+          start.epochMilliseconds,
+          getDayTimezone({ allDay, timezone }, displayTimezone),
+        )
+      : getOccurrenceKey(eventId);
 
-  /**
-   * Re-points the edited occurrence after a confirmed recurring scope change, so the action toolbar
-   * and the selection highlight follow it instead of its now-stale key: onto the freshly-created
-   * event for `only-this` / `this-and-following`, or in place for `all`. No-op when nothing is
-   * being edited.
-   */
-  private repointEditingOccurrence = (parameters: {
-    eventId: SchedulerEventId;
-    /** The timestamps of the occurrence bounds, read in the display timezone. */
-    start: number;
-    end: number;
-    allDay: boolean | undefined;
-    isRecurring: boolean;
-  }) => {
-    const { eventId, start, end, allDay, isRecurring } = parameters;
-    const { editingOccurrence, displayTimezone } = this.state;
-    if (editingOccurrence == null) {
-      return;
-    }
-    const { occurrence } = editingOccurrence;
-    let timezone = isEventOccurrence(occurrence) ? occurrence.timezone : 'default';
-    if (occurrence.allDay && !allDay) {
-      // An all-day event made timed moves to the display timezone.
-      timezone = this.getDisplayTimezoneParameter();
-    }
-    const repointed = {
-      id: eventId,
-      key: isRecurring
-        ? // Keyed on the day of the occurrence, like the occurrence expansion.
-          getRecurringOccurrenceKey(
-            eventId,
-            start,
-            getDayTimezone({ allDay, timezone }, displayTimezone),
-          )
-        : getOccurrenceKey(eventId),
-      start: toZonedDateTime(start, displayTimezone),
-      end: toZonedDateTime(end, displayTimezone),
-      allDay,
-    };
     this.set('editingOccurrence', {
       ...editingOccurrence,
-      occurrence: isEventOccurrence(occurrence)
-        ? {
-            ...occurrence,
-            ...repointed,
-            timezone,
-            // Cleared by a `only-this` detach so the surface reads as non-recurring; otherwise
-            // the rule is the series' and the editor refreshes it from the store when it opens.
-            rrule: isRecurring ? occurrence.rrule : undefined,
-          }
-        : { ...occurrence, ...repointed },
+      occurrence: {
+        ...occurrence,
+        id: eventId,
+        key,
+        start,
+        end,
+        allDay,
+        timezone,
+        // A detached occurrence no longer belongs to the series.
+        rrule: isRecurring ? occurrence.rrule : undefined,
+      },
     });
   };
 

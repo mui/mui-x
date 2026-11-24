@@ -150,8 +150,7 @@ export function getProcessedEventFromModel<TEvent extends object>(
 
 /**
  * Updates an event model based on the provided changes and model structure.
- * Converts the `Date` objects to strings before applying them to the user's model, because
- * `SchedulerEvent` date fields are strings, with `stringifyEventDateChanges()`.
+ * Serializes dates in the format of the original event before calling the model setters.
  */
 export function getUpdatedEventModelFromChanges<TEvent extends object>(
   oldModel: TEvent,
@@ -200,13 +199,13 @@ export function createEventModel<TEvent extends object>(
 ) {
   const id = generateId('event');
 
-  const formatNewDate = (value: string | Date): string => {
+  const formatNewDate = (value: SchedulerEventCreationProperties['start']): string => {
     if (typeof value === 'string') {
       return value;
     }
     return event.allDay
-      ? allDayBoundToEventString(value.getTime(), displayTimezone)
-      : value.toISOString();
+      ? allDayBoundToEventString(value.epochMilliseconds, displayTimezone)
+      : new Date(value.epochMilliseconds).toISOString();
   };
   const start = formatNewDate(event.start);
 

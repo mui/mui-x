@@ -5,8 +5,9 @@ import type {
 } from '@mui/x-scheduler-internals/models';
 import type { UpdateEventsParameters } from '@mui/x-scheduler-internals/internals';
 import {
-  createStartOfPlainDate,
   getOccurrencePlainDate,
+  toEpochMs,
+  toZonedDateTime,
 } from '@mui/x-scheduler-internals/internals';
 import { resolveEventTimestamp } from '@mui/x-scheduler-internals/process-event';
 import { RecurringSeries } from './RecurringSeries';
@@ -52,20 +53,21 @@ export function applyRecurringDeleteOnlyThis(
   const occurrenceDay = getOccurrencePlainDate(occurrence);
   const previousExDates = originalEvent.exDates ?? [];
   const excludedDays = [...previousExDates.map((exDate) => exDate.toPlainDate()), occurrenceDay];
-  // The exceptions of an all-day series are dates, written as they are, even one the display
-  // timezone skips; a timed series keeps the instants of its exceptions.
-  const exDates = originalEvent.allDay
-    ? excludedDays.map((day) => day.toString())
-    : [
-        ...(originalEvent.modelInBuiltInFormat.exDates ?? []).map(
-          (exDate) => new Date(resolveEventTimestamp(exDate, timezone)),
-        ),
-        createStartOfPlainDate(occurrenceDay, timezone),
-      ];
-
   if (!RecurringSeries.fromEvent(originalEvent, excludedDays).hasOccurrence()) {
     return { deleted: [originalEvent.id] };
   }
+
+  // The exceptions of an all-day series are dates, written as they are, even one the display
+  // timezone skips; a timed series keeps the instants of its exceptions.
+  const displayTimezone = originalEvent.start.timeZoneId;
+  const exDates = originalEvent.allDay
+    ? excludedDays.map((day) => day.toString())
+    : [
+        ...(originalEvent.modelInBuiltInFormat.exDates ?? []).map((exDate) =>
+          toZonedDateTime(resolveEventTimestamp(exDate, timezone), displayTimezone),
+        ),
+        toZonedDateTime(toEpochMs(occurrenceDay, timezone), displayTimezone),
+      ];
 
   return {
     updated: [{ id: originalEvent.id, exDates }],

@@ -28,8 +28,8 @@ import {
   toLocalDayNumber,
   toPlainDate,
   toPlainDateTime,
+  toZonedDateTime,
 } from '@mui/x-scheduler-internals/internals';
-import { resolveEventTimestamp } from '@mui/x-scheduler-internals/process-event';
 import {
   getPlainDateWeekDayCode,
   getWeekDayCode,
@@ -116,7 +116,6 @@ export function applyRecurringUpdateFollowing(
       changes,
       displayTimezone,
     ),
-    displayTimezone,
   );
   const exDates =
     shiftedExDates ??
@@ -126,7 +125,7 @@ export function applyRecurringUpdateFollowing(
           originalEvent,
           changes,
           toPlainDate(
-            changes.start.getTime(),
+            changes.start.epochMilliseconds,
             getDayTimezone(originalEvent, displayTimezone, changes.allDay),
           ),
         ));
@@ -176,6 +175,8 @@ export function applyRecurringUpdateAll(
 ): UpdateEventsParameters {
   const occurrenceStart = getOccurrenceStart(occurrence, displayTimezone);
   const eventUpdatedProperties: SchedulerEventUpdatedProperties = { ...changes };
+  const toDisplayDate = (epochMs: number) =>
+    toZonedDateTime(epochMs, originalEvent.start.timeZoneId);
 
   // 1) Detect if caller changed the date part of start or end (vs only time)
   const originalAllDay = originalEvent.allDay ?? false;
@@ -193,10 +194,10 @@ export function applyRecurringUpdateAll(
   const occurrencePlainDate = getOccurrencePlainDate(occurrence);
   const touchedStartDate =
     changes.start != null &&
-    !toPlainDate(changes.start.getTime(), nextDayTimezone).equals(occurrencePlainDate);
+    !toPlainDate(changes.start.epochMilliseconds, nextDayTimezone).equals(occurrencePlainDate);
   const touchedEndDate =
     changes.end != null &&
-    !toPlainDate(getLastInstant(changes.end.getTime(), allDay), nextDayTimezone).equals(
+    !toPlainDate(getLastInstant(changes.end.epochMilliseconds, allDay), nextDayTimezone).equals(
       toPlainDate(getLastInstant(occurrenceEnd, originalAllDay), dayTimezone),
     );
 
@@ -225,19 +226,14 @@ export function applyRecurringUpdateAll(
     changes,
     displayTimezone,
   );
-  const shiftedExDates = getShiftedExDates(
-    originalEvent,
-    changes,
-    conversionDaysShift,
-    displayTimezone,
-  );
+  const shiftedExDates = getShiftedExDates(originalEvent, changes, conversionDaysShift);
   const exDates =
     shiftedExDates ??
     (touchedStartDate
       ? getExDatesWithoutDay(
           originalEvent,
           changes,
-          toPlainDate(changes.start!.getTime(), nextDayTimezone),
+          toPlainDate(changes.start!.epochMilliseconds, nextDayTimezone),
         )
       : undefined);
   if (exDates != null) {
@@ -249,14 +245,14 @@ export function applyRecurringUpdateAll(
   // representation of the edited occurrence: its times or its day count. Only the bounds in
   // `changes` are written.
   // The bounds of the edited occurrence in its new representation: the ones given, or its own.
-  const changedStart = changes.start?.getTime() ?? occurrenceStart;
-  const changedEnd = changes.end?.getTime() ?? occurrenceEnd;
+  const changedStart = changes.start?.epochMilliseconds ?? occurrenceStart;
+  const changedEnd = changes.end?.epochMilliseconds ?? occurrenceEnd;
   if (originalAllDay && !allDay && (!editedIsDtstart || changes.start == null)) {
     // The times of the edited occurrence on the first day of the series, in the display timezone
     // the series moves to.
     const startMs = moveTimestampToPlainDate(changedStart, firstPlainDate, nextDayTimezone);
-    eventUpdatedProperties.start = new Date(startMs);
-    eventUpdatedProperties.end = new Date(startMs + changedEnd - changedStart);
+    eventUpdatedProperties.start = toDisplayDate(startMs);
+    eventUpdatedProperties.end = toDisplayDate(startMs + changedEnd - changedStart);
   } else if (!editedIsDtstart) {
     if (allDay !== originalAllDay) {
       // Whole days from the first day of the series, as many as the edited occurrence covers: in
@@ -271,8 +267,10 @@ export function applyRecurringUpdateAll(
           : shiftToDisplayedDay(seriesStartPlainDate, displayedDaysShift),
         displayTimezone,
       );
-      eventUpdatedProperties.start = new Date(startMs);
-      eventUpdatedProperties.end = new Date(addDaysToDayStart(startMs, dayCount, displayTimezone));
+      eventUpdatedProperties.start = toDisplayDate(startMs);
+      eventUpdatedProperties.end = toDisplayDate(
+        addDaysToDayStart(startMs, dayCount, displayTimezone),
+      );
     } else if (allDay) {
       // The days of the series stay: only its day count follows the edited occurrence.
       delete eventUpdatedProperties.start;
@@ -280,12 +278,12 @@ export function applyRecurringUpdateAll(
       if (changes.start != null || changes.end != null) {
         const dayCount = getSnappedDayCount(changedStart, changedEnd, displayTimezone);
         if (seriesDaysShift !== 0) {
-          eventUpdatedProperties.start = new Date(
+          eventUpdatedProperties.start = toDisplayDate(
             addDaysToDayStart(seriesStartMs, seriesDaysShift, displayTimezone),
           );
         }
         if (seriesDaysShift !== 0 || dayCount !== getAllDayDayCount(originalEvent)) {
-          eventUpdatedProperties.end = new Date(
+          eventUpdatedProperties.end = toDisplayDate(
             addDaysToDayStart(seriesStartMs, seriesDaysShift + dayCount, displayTimezone),
           );
         }
@@ -293,18 +291,18 @@ export function applyRecurringUpdateAll(
     } else {
       let startMs = seriesStartMs;
       if (changes.start != null) {
-        startMs = moveTimestampToPlainDate(changes.start.getTime(), firstPlainDate, dayTimezone);
-        eventUpdatedProperties.start = new Date(startMs);
+        startMs = moveTimestampToPlainDate(changedStart, firstPlainDate, dayTimezone);
+        eventUpdatedProperties.start = toDisplayDate(startMs);
       }
       const endPlainDate = toPlainDate(originalEvent.end.epochMilliseconds, dayTimezone).add({
         days: seriesDaysShift,
       });
       if (changes.end != null) {
-        eventUpdatedProperties.end = new Date(
-          moveEndToPlainDate(changes.end.getTime(), endPlainDate, startMs, dayTimezone),
+        eventUpdatedProperties.end = toDisplayDate(
+          moveEndToPlainDate(changedEnd, endPlainDate, startMs, dayTimezone),
         );
       } else if (seriesDaysShift !== 0) {
-        eventUpdatedProperties.end = new Date(
+        eventUpdatedProperties.end = toDisplayDate(
           moveTimestampToPlainDate(originalEvent.end.epochMilliseconds, endPlainDate, dayTimezone),
         );
       }
@@ -321,7 +319,7 @@ export function applyRecurringUpdateAll(
       const newOccurrenceStart =
         changes.start == null
           ? nextOccurrenceStart
-          : getStartOfDayMs(changes.start.getTime(), nextDayTimezone);
+          : getStartOfDayMs(changes.start.epochMilliseconds, nextDayTimezone);
       rrule = adjustRRuleForAllMove(
         rrule,
         nextOccurrenceStart,
@@ -449,7 +447,7 @@ function getWholeSeriesDaysShift(
     return displayedDaysShift?.days ?? 0;
   }
   return (
-    toLocalDayNumber(changes.start.getTime(), nextDayTimezone) -
+    toLocalDayNumber(changes.start.epochMilliseconds, nextDayTimezone) -
     toLocalDayNumber(toEpochMs(occurrencePlainDate, nextDayTimezone), nextDayTimezone)
   );
 }
@@ -606,16 +604,13 @@ function getShiftedExDates(
   originalEvent: SchedulerProcessedEvent,
   changes: SchedulerEventUpdatedProperties,
   shift: DisplayedDaysShift | null,
-  displayTimezone: string,
-): Date[] | undefined {
-  const { exDates, timezone = 'default' } = originalEvent.modelInBuiltInFormat;
-  if (shift == null || exDates == null || changes.exDates != null) {
+): string[] | undefined {
+  if (shift == null || changes.exDates != null) {
     return undefined;
   }
-  return exDates.map((exDate) => {
-    const day = toPlainDate(resolveEventTimestamp(exDate, timezone), timezone);
-    return new Date(toEpochMs(shiftToDisplayedDay(day, shift), displayTimezone));
-  });
+  return originalEvent.exDates?.map((exDate) =>
+    shiftToDisplayedDay(exDate.toPlainDate(), shift).toString(),
+  );
 }
 
 /**
@@ -764,7 +759,7 @@ export function decideSplitRRule(
     realignedRule.byDay = realignWeeklyByDay(
       realignedRule.byDay as RecurringEventWeekDayCode[],
       toEpochMs(splitPlainDate, nextDayTimezone),
-      changes.start.getTime(),
+      changes.start.epochMilliseconds,
       nextDayTimezone,
     );
   }
@@ -784,7 +779,7 @@ export function decideSplitRRule(
   if (originalRule.freq === 'MONTHLY' && changes.start) {
     realignedRule = realignMonthlyRule(
       realignedRule,
-      toPlainDate(changes.start.getTime(), nextDayTimezone),
+      toPlainDate(changes.start.epochMilliseconds, nextDayTimezone),
     );
   }
 

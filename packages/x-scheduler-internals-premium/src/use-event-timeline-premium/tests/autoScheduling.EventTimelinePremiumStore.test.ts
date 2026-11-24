@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   createDate,
   createStoreOccurrence,
+  createZonedDate,
   EventBuilder,
   EventTimelinePremiumStoreWithFeatures,
   ResourceBuilder,
@@ -45,8 +46,8 @@ const DEFAULT_PARAMS = {
   onDependenciesChange: () => {},
 };
 
-const date = (value: string) => createDate(value);
-const timestampOf = (value: string | undefined) => new Date(value!).getTime();
+const date = createZonedDate;
+const timestampOf = (value: string | undefined) => Date.parse(value!);
 const cascadeNotWritableWarning = (property: 'start' | 'end') =>
   'MUI X Scheduler: A change was not applied because keeping a dependency would move an event whose date could not be written back.\n' +
   `\`eventModelStructure\` declares \`${property}\` with a getter but no setter, so it cannot be written back to your event model. Add a \`setter\` to make it editable.`;
@@ -74,8 +75,8 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
       // Moved to July 4th, the predecessor ends at 00:00 on July 5th in New York.
       store.updateEvent({
         id: 'a',
-        start: createDate('2025-07-04T00:00:00', 'Asia/Tokyo'),
-        end: createDate('2025-07-05T00:00:00', 'Asia/Tokyo'),
+        start: createZonedDate('2025-07-04T00:00:00', 'Asia/Tokyo'),
+        end: createZonedDate('2025-07-05T00:00:00', 'Asia/Tokyo'),
       });
 
       const emittedB = (onEventsChange.mock.lastCall![0] as SchedulerEvent[]).find(
@@ -103,9 +104,9 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
       const newEvents: SchedulerEvent[] = onEventsChange.mock.lastCall![0];
       const emittedA = newEvents.find((event) => event.id === 'a')!;
       const emittedB = newEvents.find((event) => event.id === 'b')!;
-      expect(timestampOf(emittedA.end)).to.equal(date('2025-07-03T12:00:00Z').getTime());
-      expect(timestampOf(emittedB.start)).to.equal(date('2025-07-03T12:00:00Z').getTime());
-      expect(timestampOf(emittedB.end)).to.equal(date('2025-07-03T13:00:00Z').getTime());
+      expect(timestampOf(emittedA.end)).to.equal(Date.parse('2025-07-03T12:00:00Z'));
+      expect(timestampOf(emittedB.start)).to.equal(Date.parse('2025-07-03T12:00:00Z'));
+      expect(timestampOf(emittedB.end)).to.equal(Date.parse('2025-07-03T13:00:00Z'));
     });
 
     it('should clamp a successor dropped before its predecessor within the same emission', () => {
@@ -126,8 +127,8 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
       const newEvents: SchedulerEvent[] = onEventsChange.mock.lastCall![0];
       const emittedB = newEvents.find((event) => event.id === 'b')!;
       // Clamped to the predecessor's end, keeping the rest of the user's entry.
-      expect(timestampOf(emittedB.start)).to.equal(date('2025-07-03T10:00:00Z').getTime());
-      expect(timestampOf(emittedB.end)).to.equal(date('2025-07-03T11:00:00Z').getTime());
+      expect(timestampOf(emittedB.start)).to.equal(Date.parse('2025-07-03T10:00:00Z'));
+      expect(timestampOf(emittedB.end)).to.equal(Date.parse('2025-07-03T11:00:00Z'));
       expect(emittedB.title).to.equal('Moved b');
     });
 
@@ -144,8 +145,8 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
       expect(onEventsChange.mock.calls.length).to.equal(1);
       const newEvents: SchedulerEvent[] = onEventsChange.mock.lastCall![0];
       const emittedB = newEvents.find((event) => event.id === 'b')!;
-      expect(timestampOf(emittedB.start)).to.equal(date('2025-07-03T10:30:00Z').getTime());
-      expect(timestampOf(emittedB.end)).to.equal(date('2025-07-03T11:30:00Z').getTime());
+      expect(timestampOf(emittedB.start)).to.equal(Date.parse('2025-07-03T10:30:00Z'));
+      expect(timestampOf(emittedB.end)).to.equal(Date.parse('2025-07-03T11:30:00Z'));
     });
 
     it('should leave the successor untouched when the predecessor moves earlier', () => {
@@ -164,7 +165,7 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
       expect(onEventsChange.mock.calls.length).to.equal(1);
       const newEvents: SchedulerEvent[] = onEventsChange.mock.lastCall![0];
       const emittedB = newEvents.find((event) => event.id === 'b')!;
-      expect(timestampOf(emittedB.start)).to.equal(date('2025-07-03T10:00:00Z').getTime());
+      expect(timestampOf(emittedB.start)).to.equal(Date.parse('2025-07-03T10:00:00Z'));
     });
 
     it('should report the changes as applied, with the clamped dates', () => {
@@ -183,8 +184,8 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
       expect(result.applied).to.equal(true);
       const { changes } = result as Extract<typeof result, { applied: true }>;
       expect(changes.title).to.equal('Moved b');
-      expect(changes.start!.getTime()).to.equal(date('2025-07-03T10:00:00Z').getTime());
-      expect(changes.end!.getTime()).to.equal(date('2025-07-03T11:00:00Z').getTime());
+      expect(changes.start!.epochMilliseconds).to.equal(Date.parse('2025-07-03T10:00:00Z'));
+      expect(changes.end!.epochMilliseconds).to.equal(Date.parse('2025-07-03T11:00:00Z'));
     });
 
     // The cascade appends `b`'s entry to the batch regardless of where either id sits in the
@@ -231,8 +232,8 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
           originalOccurrence: occurrenceB,
           sourceResourceId: null,
           resourceId: null,
-          start: date('2025-07-03T09:30:00Z').getTime(),
-          end: date('2025-07-03T11:00:00Z').getTime(),
+          start: Date.parse('2025-07-03T09:30:00Z'),
+          end: Date.parse('2025-07-03T11:00:00Z'),
         },
       );
 
@@ -324,8 +325,8 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
 
       const events: SchedulerEvent[] = onEventsChange.mock.calls[0][0];
       const emittedB = events.find((event) => event.id === 'b')!;
-      expect(timestampOf(emittedB.start)).to.equal(date('2025-03-10T04:00:00Z').getTime());
-      expect(timestampOf(emittedB.end)).to.equal(date('2025-03-10T05:00:00Z').getTime());
+      expect(timestampOf(emittedB.start)).to.equal(Date.parse('2025-03-10T04:00:00Z'));
+      expect(timestampOf(emittedB.end)).to.equal(Date.parse('2025-03-10T05:00:00Z'));
     });
 
     it('should push an all-day successor turned timed when its lag stops rounding down', () => {
@@ -381,8 +382,8 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
       const emittedA = events.find((event) => event.id === 'a')!;
       const emittedB = events.find((event) => event.id === 'b')!;
       expect(emittedA).not.to.have.property('timezone');
-      expect(timestampOf(emittedB.start)).to.equal(date('2025-07-03T14:00:00Z').getTime());
-      expect(timestampOf(emittedB.end)).to.equal(date('2025-07-03T15:00:00Z').getTime());
+      expect(timestampOf(emittedB.start)).to.equal(Date.parse('2025-07-03T14:00:00Z'));
+      expect(timestampOf(emittedB.end)).to.equal(Date.parse('2025-07-03T15:00:00Z'));
     });
   });
 
@@ -484,7 +485,11 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
       const result = (store as any).updateEvents({
         deleted: ['d'],
         updated: [
-          { id: 'a', start: date('2025-07-03T11:00:00Z'), end: date('2025-07-03T12:00:00Z') },
+          {
+            id: 'a',
+            start: date('2025-07-03T11:00:00Z'),
+            end: date('2025-07-03T12:00:00Z'),
+          },
         ],
       });
 
@@ -516,7 +521,11 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
         result = (store as any).updateEvents({
           deleted: ['d'],
           updated: [
-            { id: 'a', start: date('2025-07-03T11:00:00Z'), end: date('2025-07-03T12:00:00Z') },
+            {
+              id: 'a',
+              start: date('2025-07-03T11:00:00Z'),
+              end: date('2025-07-03T12:00:00Z'),
+            },
           ],
         });
       }).toWarnDev([
@@ -587,7 +596,7 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
       });
       expect(onEventsChange.mock.calls.length).to.equal(0);
       expect(store.state.processedEventLookup.get('a')!.end.epochMilliseconds).to.equal(
-        date('2025-07-03T10:00:00Z').getTime(),
+        Date.parse('2025-07-03T10:00:00Z'),
       );
     });
 
@@ -666,8 +675,8 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
       const newEvents: SchedulerEvent[] = onEventsChange.mock.lastCall![0];
       const emittedB = newEvents.find((event) => event.id === 'b')!;
       // `b` never moved: the cascade never saw a changed `end` to push it from.
-      expect(timestampOf(emittedB.start)).to.equal(date('2025-07-03T10:00:00Z').getTime());
-      expect(timestampOf(emittedB.end)).to.equal(date('2025-07-03T11:00:00Z').getTime());
+      expect(timestampOf(emittedB.start)).to.equal(Date.parse('2025-07-03T10:00:00Z'));
+      expect(timestampOf(emittedB.end)).to.equal(Date.parse('2025-07-03T11:00:00Z'));
     });
 
     // Same ordering as above, but for `checkCreatedDatesWritable`: a "this and following" split
@@ -700,7 +709,7 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
         });
 
         store.updateRecurringEvent({
-          occurrence: createStoreOccurrence(store, 'standup', date('2025-07-03T09:00:00Z')),
+          occurrence: createStoreOccurrence(store, 'standup', createDate('2025-07-03T09:00:00Z')),
           changes: {
             id: 'standup',
             start: date('2025-07-03T09:30:00Z'),
@@ -736,14 +745,14 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
 
       expect(result.applied).to.equal(true);
       const { changes } = result as Extract<typeof result, { applied: true }>;
-      expect(changes.start!.getTime()).to.equal(date('2025-07-03T10:00:00Z').getTime());
+      expect(changes.start!.epochMilliseconds).to.equal(Date.parse('2025-07-03T10:00:00Z'));
       expect('end' in changes).to.equal(false);
 
       expect(onEventsChange.mock.calls.length).to.equal(1);
       const newEvents: SchedulerEvent[] = onEventsChange.mock.lastCall![0];
       const emittedB = newEvents.find((event) => event.id === 'b')!;
-      expect(timestampOf(emittedB.start)).to.equal(date('2025-07-03T10:00:00Z').getTime());
-      expect(timestampOf(emittedB.end)).to.equal(date('2025-07-03T11:00:00Z').getTime());
+      expect(timestampOf(emittedB.start)).to.equal(Date.parse('2025-07-03T10:00:00Z'));
+      expect(timestampOf(emittedB.end)).to.equal(Date.parse('2025-07-03T11:00:00Z'));
     });
 
     // Mirror of the above: the clamp on an end resize keeps `b`'s start, so its contribution
@@ -767,14 +776,14 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
 
       expect(result.applied).to.equal(true);
       const { changes } = result as Extract<typeof result, { applied: true }>;
-      expect(changes.end!.getTime()).to.equal(date('2025-07-03T12:00:00Z').getTime());
+      expect(changes.end!.epochMilliseconds).to.equal(Date.parse('2025-07-03T12:00:00Z'));
       expect('start' in changes).to.equal(false);
 
       expect(onEventsChange.mock.calls.length).to.equal(1);
       const newEvents: SchedulerEvent[] = onEventsChange.mock.lastCall![0];
       const emittedB = newEvents.find((event) => event.id === 'b')!;
-      expect(timestampOf(emittedB.start)).to.equal(date('2025-07-03T10:00:00Z').getTime());
-      expect(timestampOf(emittedB.end)).to.equal(date('2025-07-03T12:00:00Z').getTime());
+      expect(timestampOf(emittedB.start)).to.equal(Date.parse('2025-07-03T10:00:00Z'));
+      expect(timestampOf(emittedB.end)).to.equal(Date.parse('2025-07-03T12:00:00Z'));
     });
 
     // Turning `b` all-day moves its start back to midnight, before `a` ends, and keeps its end
@@ -981,7 +990,11 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
       (store as any).updateEvents({
         deleted: ['d'],
         updated: [
-          { id: 'a', start: date('2025-07-03T11:00:00Z'), end: date('2025-07-03T12:00:00Z') },
+          {
+            id: 'a',
+            start: date('2025-07-03T11:00:00Z'),
+            end: date('2025-07-03T12:00:00Z'),
+          },
         ],
       });
 
@@ -1029,10 +1042,10 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
         const updatedIds = batch.updated.map((event: SchedulerEvent) => event.id);
         expect(updatedIds).to.have.members(['a', 'b']);
         const persistedA = batch.updated.find((event: SchedulerEvent) => event.id === 'a')!;
-        expect(timestampOf(persistedA.start)).to.equal(date('2025-07-03T11:00:00Z').getTime());
-        expect(timestampOf(persistedA.end)).to.equal(date('2025-07-03T12:00:00Z').getTime());
+        expect(timestampOf(persistedA.start)).to.equal(Date.parse('2025-07-03T11:00:00Z'));
+        expect(timestampOf(persistedA.end)).to.equal(Date.parse('2025-07-03T12:00:00Z'));
         const persistedB = batch.updated.find((event: SchedulerEvent) => event.id === 'b')!;
-        expect(timestampOf(persistedB.start)).to.equal(date('2025-07-03T12:00:00Z').getTime());
+        expect(timestampOf(persistedB.start)).to.equal(Date.parse('2025-07-03T12:00:00Z'));
       } finally {
         vi.useRealTimers();
       }
@@ -1061,8 +1074,8 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
       const emittedC = (onEventsChange.mock.lastCall![0] as SchedulerEvent[]).find(
         (event) => event.id === 'c',
       )!;
-      expect(timestampOf(emittedC.start)).to.equal(date('2025-07-03T10:00:00Z').getTime());
-      expect(timestampOf(emittedC.end)).to.equal(date('2025-07-03T11:00:00Z').getTime());
+      expect(timestampOf(emittedC.start)).to.equal(Date.parse('2025-07-03T10:00:00Z'));
+      expect(timestampOf(emittedC.end)).to.equal(Date.parse('2025-07-03T11:00:00Z'));
     });
 
     it('should not emit when the push would move a read-only event', () => {
@@ -1108,7 +1121,7 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
       const emittedC = (onEventsChange.mock.lastCall![0] as SchedulerEvent[]).find(
         (event) => event.id === 'c',
       )!;
-      expect(timestampOf(emittedC.start)).to.equal(date('2025-07-03T10:00:00Z').getTime());
+      expect(timestampOf(emittedC.start)).to.equal(Date.parse('2025-07-03T10:00:00Z'));
     });
   });
 
@@ -1137,7 +1150,7 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
       const emittedB = (onEventsChange.mock.lastCall![0] as SchedulerEvent[]).find(
         (event) => event.id === 'b',
       )!;
-      expect(timestampOf(emittedB.start)).to.equal(date('2025-07-03T10:00:00Z').getTime());
+      expect(timestampOf(emittedB.start)).to.equal(Date.parse('2025-07-03T10:00:00Z'));
     });
 
     it('should not move the target when a type change on a broken dependency is not stricter', () => {
@@ -1201,8 +1214,8 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
       const emittedB = (onEventsChange.mock.lastCall![0] as SchedulerEvent[]).find(
         (event) => event.id === 'b',
       )!;
-      expect(timestampOf(emittedB.start)).to.equal(date('2025-07-03T10:00:00Z').getTime());
-      expect(timestampOf(emittedB.end)).to.equal(date('2025-07-03T11:00:00Z').getTime());
+      expect(timestampOf(emittedB.start)).to.equal(Date.parse('2025-07-03T10:00:00Z'));
+      expect(timestampOf(emittedB.end)).to.equal(Date.parse('2025-07-03T11:00:00Z'));
     });
 
     it('should push an all-day target when a type change needs more days across a DST change', () => {
@@ -1256,8 +1269,8 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
       expect(onEventsChange.mock.calls.length).to.equal(1);
       const newEvents: SchedulerEvent[] = onEventsChange.mock.lastCall![0];
       const emittedC = newEvents.find((event) => event.id === 'c')!;
-      expect(timestampOf(emittedC.start)).to.equal(date('2025-07-03T11:00:00Z').getTime());
-      expect(timestampOf(emittedC.end)).to.equal(date('2025-07-03T12:00:00Z').getTime());
+      expect(timestampOf(emittedC.start)).to.equal(Date.parse('2025-07-03T11:00:00Z'));
+      expect(timestampOf(emittedC.end)).to.equal(Date.parse('2025-07-03T12:00:00Z'));
     });
 
     it('should not emit when the push would move a read-only event', () => {
@@ -1310,8 +1323,8 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
       const emittedB = (onEventsChange.mock.lastCall![0] as SchedulerEvent[]).find(
         (event) => event.id === 'b',
       )!;
-      expect(timestampOf(emittedB.start)).to.equal(date('2025-07-03T12:00:00Z').getTime());
-      expect(timestampOf(emittedB.end)).to.equal(date('2025-07-03T13:00:00Z').getTime());
+      expect(timestampOf(emittedB.start)).to.equal(Date.parse('2025-07-03T12:00:00Z'));
+      expect(timestampOf(emittedB.end)).to.equal(Date.parse('2025-07-03T13:00:00Z'));
     });
 
     it('should not move the target when the new lag fits in the slack', () => {
@@ -1352,7 +1365,7 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
       const emittedB = (onEventsChange.mock.lastCall![0] as SchedulerEvent[]).find(
         (event) => event.id === 'b',
       )!;
-      expect(timestampOf(emittedB.start)).to.equal(date('2025-07-03T13:00:00Z').getTime());
+      expect(timestampOf(emittedB.start)).to.equal(Date.parse('2025-07-03T13:00:00Z'));
     });
 
     it('should not move the target when an already broken lag gets shorter', () => {
@@ -1415,7 +1428,7 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
       const emittedB = (onEventsChange.mock.lastCall![0] as SchedulerEvent[]).find(
         (event) => event.id === 'b',
       )!;
-      expect(timestampOf(emittedB.start)).to.equal(date('2025-07-03T10:00:00Z').getTime());
+      expect(timestampOf(emittedB.start)).to.equal(Date.parse('2025-07-03T10:00:00Z'));
     });
 
     it('should cascade an update made from onEventsChange during a dependency change', () => {
@@ -1445,7 +1458,7 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
       const emittedC = (onEventsChange.mock.lastCall![0] as SchedulerEvent[]).find(
         (event) => event.id === 'c',
       )!;
-      expect(timestampOf(emittedC.start)).to.equal(date('2025-07-03T15:30:00Z').getTime());
+      expect(timestampOf(emittedC.start)).to.equal(Date.parse('2025-07-03T15:30:00Z'));
     });
   });
 
