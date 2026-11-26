@@ -8,6 +8,7 @@ import type { ChatProviderProps } from '../ChatProvider';
 import type { ChatConversation, ChatMessage } from '../types/chat-entities';
 import type { ChatToolMessagePart } from '../types/chat-message-parts';
 import type { ChatRealtimeEvent } from '../types/chat-realtime';
+import type { ChatStartMessageChunk } from '../types/chat-stream';
 import { useChat } from './useChat';
 import { useChatStatus } from './useChatStatus';
 import { useChatStore } from './useChatStore';
@@ -1782,6 +1783,49 @@ describe('useChat', () => {
         ['a1', 'c-new'],
       ]);
       expect(onError.mock.calls[0][0].details).toMatchObject({ conversationId: 'c-new' });
+    });
+
+    it('cancels an adopted stream before writing its assistant message when `start` reports a different conversation', async () => {
+      const onFinish = vi.fn();
+      const view = renderStreamingChat({ conversations: [], onFinish });
+      const store = view.result.current.store;
+      const onMessageIdsChange = vi.fn();
+      const unsubscribe = store.registerStoreEffect(
+        (state) => state.messageIds,
+        onMessageIdsChange,
+      );
+      await view.send();
+      await view.switchTo({
+        activeConversationId: 'c-new',
+        conversations: [{ id: 'c-new' }],
+      });
+      expect(store.state.streamingConversationId).toBe('c-new');
+      expect(view.signals[0].aborted).toBe(false);
+      onMessageIdsChange.mockClear();
+
+      const start: ChatStartMessageChunk = {
+        type: 'start',
+        messageId: 'assistant-new',
+        conversationId: 'c-other',
+      };
+      await expect(() => act(async () => view.stream.enqueue(start))).toWarnDev(
+        'MUI X Chat: The stream reported a different conversation ID from the one assigned to the chat.',
+      );
+
+      expect(view.stream.cancel).toHaveBeenCalledTimes(1);
+      expect(view.result.current.chat.isStreaming).toBe(false);
+      expect(view.getMessages()).toEqual([
+        expect.objectContaining({ role: 'user', conversationId: 'c-new', status: 'cancelled' }),
+      ]);
+      expect(onMessageIdsChange).not.toHaveBeenCalled();
+      expect(onFinish).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          isAbort: true,
+          isError: false,
+          message: expect.objectContaining({ conversationId: 'c-new', status: 'cancelled' }),
+        }),
+      );
+      unsubscribe();
     });
   });
 
