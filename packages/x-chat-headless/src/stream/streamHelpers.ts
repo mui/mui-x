@@ -4,9 +4,9 @@ import type { ChatMessagePart } from '../types/chat-message-parts';
 import type { ProcessStreamRun } from './processStream';
 
 /** Whether a run kept in an inferred conversation then reported a different one on `start`. */
-export function hasConversationConflict(run: ProcessStreamRun | undefined): boolean {
+export function hasConversationConflict(run: ProcessStreamRun): boolean {
   return Boolean(
-    run?.isConversationInferred &&
+    run.isConversationInferred &&
     run.reportedConversationId != null &&
     run.reportedConversationId !== run.conversationId,
   );

@@ -339,6 +339,13 @@ export async function processStream<Cursor = string>(
             // Stop before the reply is written; the caller then ends the request like a stop.
             endRun();
             stopReading();
+            // Like a first `start`, clear the error a disconnect left before this reconnect.
+            if (!didStartMessage) {
+              store.setError(null);
+              if (targetMessageId) {
+                store.clearMessageError(targetMessageId);
+              }
+            }
             return;
           }
         }

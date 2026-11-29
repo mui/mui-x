@@ -2,7 +2,7 @@ import type * as React from 'react';
 import { warnOnce } from '@mui/x-internals/warning';
 import type { ChatAdapter } from '../../adapters';
 import { processStream } from '../../stream';
-import type { ProcessStreamOptions, ProcessStreamResult, ProcessStreamRun } from '../../stream';
+import type { ProcessStreamResult, ProcessStreamRun } from '../../stream';
 import type { ChatStore } from '../../store';
 import type {
   ChatMessage,
@@ -117,12 +117,26 @@ export function createSendMessageActions<Cursor = string>(params: {
     const adapter = runtimeRef.current.adapter;
     const shouldDeferFinish = Boolean(adapter.reconnectToStream);
     run.canReconnect = shouldDeferFinish;
+    // A conflicting `start` stops the reading; end the request as `stopStreaming` does, before `onFinish`.
+    const endConflictingRequest = () => {
+      if (hasConversationConflict(run) && !abortController.signal.aborted) {
+        abortController.abort();
+        adapter.stop?.();
+      }
+    };
+    // Only wraps a real callback, so a missing `onFinish` still skips building its payload.
+    const withConflictCleanup = (onFinish: ChatOnFinish | undefined): ChatOnFinish | undefined =>
+      onFinish &&
+      (async (payload) => {
+        endConflictingRequest();
+        await onFinish(payload);
+      });
     const processOptions = {
       run,
       signal: abortController.signal,
       flushInterval: runtimeRef.current.streamFlushInterval,
       onToolCall: runtimeRef.current.onToolCall,
-      onFinish: shouldDeferFinish ? undefined : runtimeRef.current.onFinish,
+      onFinish: shouldDeferFinish ? undefined : withConflictCleanup(runtimeRef.current.onFinish),
       onData: runtimeRef.current.onData,
       // Unique-per-run fallback the stream binds to when the adapter omits a
       // `messageId` on `start`. A backend-supplied id still overrides it (see
@@ -152,22 +166,8 @@ export function createSendMessageActions<Cursor = string>(params: {
       });
     };
 
-    // A conflicting `start` stops the reading; end the request the way `stopStreaming` does.
-    const readStream = async (
-      source: Parameters<typeof processStream>[1],
-      options: ProcessStreamOptions,
-    ) => {
-      try {
-        return await processStream(store, source, options);
-      } finally {
-        if (hasConversationConflict(run) && !abortController.signal.aborted) {
-          abortController.abort();
-          adapter.stop?.();
-        }
-      }
-    };
-
-    const result = await readStream(stream, processOptions);
+    const result = await processStream(store, stream, processOptions);
+    endConflictingRequest();
 
     if (
       !result.isDisconnect ||
@@ -197,13 +197,15 @@ export function createSendMessageActions<Cursor = string>(params: {
         return result;
       }
 
-      return await readStream(reconnectStream, {
+      const reconnectResult = await processStream(store, reconnectStream, {
         ...processOptions,
-        onFinish: runtimeRef.current.onFinish,
+        onFinish: withConflictCleanup(runtimeRef.current.onFinish),
         messageId: result.messageId,
         reconnectFromSequence: result.nextSequence,
         seenEventIds: result.seenEventIds,
       });
+      endConflictingRequest();
+      return reconnectResult;
     } catch (error) {
       run.isFinished = true;
       store.setStreaming(false);
