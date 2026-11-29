@@ -102,8 +102,9 @@ export function useMessageListBehavior(parameters: {
   const resizeFrameRef = React.useRef(0);
   // Last visible scroller height, kept across observer re-subscriptions (e.g. while hidden).
   const viewportHeightRef = React.useRef<number | null>(null);
-  // Offset the hook last set or saw in a scroll event; a different live offset is a pending reader scroll.
-  const lastScrollTopRef = React.useRef(0);
+  // Offset the hook last set or saw in a scroll event, kept only when it was the exact bottom.
+  // A different live offset is a pending reader scroll.
+  const pinnedScrollTopRef = React.useRef<number | null>(0);
   const isMountedRef = React.useRef(true);
   const hasMountedRef = React.useRef(false);
   // Offset of a scroll the hook made itself (mount, resize re-pin); its scroll event must not load history.
@@ -208,7 +209,7 @@ export function useMessageListBehavior(parameters: {
     const nextOffsetFromBottom = containerBottom - element.getBoundingClientRect().bottom;
 
     root.scrollTop += anchor.offsetFromBottom - nextOffsetFromBottom;
-    lastScrollTopRef.current = root.scrollTop;
+    pinnedScrollTopRef.current = isScrollableToBottom(root, 1) ? root.scrollTop : null;
 
     return true;
   }, []);
@@ -229,7 +230,7 @@ export function useMessageListBehavior(parameters: {
       } else {
         root.scrollTop = root.scrollHeight;
       }
-      lastScrollTopRef.current = root.scrollTop;
+      pinnedScrollTopRef.current = isScrollableToBottom(root, 1) ? root.scrollTop : null;
       updateIsAtBottom();
       updateUnseenMessageCount(0);
       anchorRef.current = captureAnchor(itemIdsRef.current);
@@ -307,7 +308,7 @@ export function useMessageListBehavior(parameters: {
     if (!root) {
       return;
     }
-    lastScrollTopRef.current = root.scrollTop;
+    pinnedScrollTopRef.current = isScrollableToBottom(root, 1) ? root.scrollTop : null;
 
     anchorRef.current = captureAnchor(itemIdsRef.current);
     const nextIsAtBottom = updateIsAtBottom();
@@ -419,15 +420,16 @@ export function useMessageListBehavior(parameters: {
         return;
       }
       viewportHeightRef.current = height;
-      if (
-        previousHeight != null &&
-        autoScrollEnabled &&
-        isAtBottomRef.current &&
-        root.scrollTop === lastScrollTopRef.current &&
-        // Exactly at the old bottom (1px for fractional offsets): content that grew in the same
-        // frame, or a reader elsewhere in the buffer zone, is not moved.
-        isScrollableToBottom(root, 1, previousHeight)
-      ) {
+      if (previousHeight == null || !autoScrollEnabled || pinnedScrollTopRef.current == null) {
+        return;
+      }
+      if (root.scrollTop !== pinnedScrollTopRef.current) {
+        if (height > previousHeight && isScrollableToBottom(root, 1)) {
+          // The browser clamped the offset as the viewport grew; that scroll event must not load history.
+          programmaticScrollTopRef.current = root.scrollTop;
+        }
+        // Against the old height: content that grew in the same frame is not followed.
+      } else if (isScrollableToBottom(root, 1, previousHeight)) {
         pinToBottom();
       }
     });

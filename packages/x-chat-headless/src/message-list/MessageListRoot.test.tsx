@@ -914,6 +914,50 @@ describe('MessageListRoot', () => {
       },
     );
 
+    it.skipIf(isJSDOM)(
+      'does not pull a reader near the bottom down when the last message and the viewport shrink together',
+      async () => {
+        render(<ControlledMessageList autoScroll={{ buffer: 150 }} />);
+        const log = screen.getByRole('log');
+        await waitForTwoFrames();
+        log.scrollTop = 60;
+        await waitForTwoFrames();
+
+        screen.getByTestId('message-m6').style.height = '20px';
+        log.style.height = '120px';
+        await waitForTwoFrames();
+        await waitForTwoFrames();
+
+        expect(log.scrollTop).toBe(60);
+      },
+    );
+
+    it.skipIf(isJSDOM)(
+      'does not load history when the viewport shrinks and grows back in the top zone',
+      async () => {
+        const onReachTop = vi.fn();
+        const listMessages = createHistoryListMessages();
+        render(
+          <HistoryListMountedWhenLoaded listMessages={listMessages} onReachTop={onReachTop} />,
+        );
+        const log = await screen.findByRole('log');
+        await waitForTwoFrames();
+
+        log.style.height = '50px';
+        await waitFor(() => {
+          expect(log.scrollTop).toBe(30);
+        });
+        await waitForTwoFrames();
+        // Growing back clamps the offset to 20, which emits a scroll event.
+        log.style.height = '60px';
+        await waitForTwoFrames();
+        await waitForTwoFrames();
+
+        expect(log.scrollTop).toBe(20);
+        expect(onReachTop).toHaveBeenCalledTimes(0);
+      },
+    );
+
     it.skipIf(isJSDOM)('does not scroll when the autoScroll buffer changes', async () => {
       const view = render(<ControlledMessageList />);
       const log = screen.getByRole('log');
