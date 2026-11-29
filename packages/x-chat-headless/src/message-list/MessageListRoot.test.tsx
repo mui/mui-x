@@ -788,14 +788,20 @@ describe('MessageListRoot', () => {
           expect.objectContaining({ cursor: 'cursor-1' }),
         );
 
-        // Growing back in two steps clamps the offset to 25, then 20; each emits a scroll event.
+        // The last message getting shorter clamps the offset to 25, which emits a scroll event.
+        const rows = log.querySelectorAll<HTMLElement>('[data-testid^="message-"]');
+        rows[rows.length - 1].style.height = '35px';
+        await waitForTwoFrames();
+        expect(log.scrollTop).toBe(25);
+
+        // Growing back in two steps clamps the offset to 20, then 15.
         log.style.height = '55px';
         await waitForTwoFrames();
         log.style.height = '60px';
         await waitForTwoFrames();
         await waitForTwoFrames();
 
-        expect(log.scrollTop).toBe(20);
+        expect(log.scrollTop).toBe(15);
         expect(onReachTop).toHaveBeenCalledTimes(0);
       },
     );

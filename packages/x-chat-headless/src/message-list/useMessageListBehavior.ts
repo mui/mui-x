@@ -309,6 +309,14 @@ export function useMessageListBehavior(parameters: {
     if (!root) {
       return;
     }
+    // The browser clamping our resize re-pin (viewport grew back, content shrank) is not the reader's scroll.
+    const repinnedScrollTop = repinnedScrollTopRef.current;
+    const maxScrollTop = root.scrollHeight - root.clientHeight;
+    const isRepinClamp =
+      repinnedScrollTop != null &&
+      lastScrollTopRef.current === repinnedScrollTop &&
+      repinnedScrollTop > maxScrollTop &&
+      Math.abs(maxScrollTop - root.scrollTop) < 1;
     lastScrollTopRef.current = root.scrollTop;
 
     anchorRef.current = captureAnchor(itemIdsRef.current);
@@ -319,9 +327,12 @@ export function useMessageListBehavior(parameters: {
     }
 
     // Only the event still at the programmatic scroll's offset is skipped; a coalesced user scroll elsewhere loads.
-    const isProgrammaticScrollEvent = root.scrollTop === programmaticScrollTopRef.current;
+    const isProgrammaticScrollEvent =
+      isRepinClamp || root.scrollTop === programmaticScrollTopRef.current;
     programmaticScrollTopRef.current = null;
-    if (!isProgrammaticScrollEvent) {
+    if (isRepinClamp) {
+      repinnedScrollTopRef.current = root.scrollTop;
+    } else if (!isProgrammaticScrollEvent) {
       repinnedScrollTopRef.current = null;
     }
 
@@ -427,17 +438,8 @@ export function useMessageListBehavior(parameters: {
       if (previousHeight == null || !autoScrollEnabled || !isAtBottomRef.current) {
         return;
       }
+      // A scroll whose event is pending (the reader's, or a browser clamp) is left to the scroll handler.
       if (root.scrollTop !== lastScrollTopRef.current) {
-        // A pending reader scroll is left to the scroll handler. The viewport growing back and
-        // clamping the offset of our own re-pin is not the reader's: its event must not load history.
-        if (
-          height > previousHeight &&
-          lastScrollTopRef.current === repinnedScrollTopRef.current &&
-          Math.abs(root.scrollHeight - height - root.scrollTop) < 1
-        ) {
-          programmaticScrollTopRef.current = root.scrollTop;
-          repinnedScrollTopRef.current = root.scrollTop;
-        }
         return;
       }
       // Exactly at the old bottom (1px for fractional offsets): content that grew in the same
