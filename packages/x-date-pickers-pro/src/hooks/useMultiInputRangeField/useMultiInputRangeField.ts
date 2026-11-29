@@ -1,22 +1,21 @@
 'use client';
 import * as React from 'react';
-import type {
+import {
   PickerManagerError,
   PickerManagerFieldInternalProps,
-  UseFieldReturnValue,
-} from '@mui/x-date-pickers/internals';
-import {
   useControlledValue,
   useFieldInternalPropsWithDefaults,
+  UseFieldReturnValue,
   usePickerPrivateContext,
 } from '@mui/x-date-pickers/internals';
 import { useValidation } from '@mui/x-date-pickers/validation';
-import type { UseTextFieldBaseForwardedProps } from './useTextFieldProps';
-import { useTextFieldProps } from './useTextFieldProps';
+import { UseTextFieldBaseForwardedProps, useTextFieldProps } from './useTextFieldProps';
 import { useMultiInputRangeFieldSelectedSections } from './useMultiInputRangeFieldSelectedSections';
-import type { PickerAnyRangeManager } from '../../internals/models/managers';
-import type { UseMultiInputRangeFieldRootPropsReturnValue } from './useMultiInputRangeFieldRootProps';
-import { useMultiInputRangeFieldRootProps } from './useMultiInputRangeFieldRootProps';
+import { PickerAnyRangeManager } from '../../internals/models/managers';
+import {
+  useMultiInputRangeFieldRootProps,
+  UseMultiInputRangeFieldRootPropsReturnValue,
+} from './useMultiInputRangeFieldRootProps';
 
 /**
  * Basic example:

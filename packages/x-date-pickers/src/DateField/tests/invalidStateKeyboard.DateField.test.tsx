@@ -1,7 +1,5 @@
 import { DateField } from '@mui/x-date-pickers/DateField';
-import { getFieldInputRoot } from 'test/utils/pickers';
-import { describeAdapters } from 'test/utils/pickers/describeAdapters';
-import { it, expect } from 'vitest';
+import { describeAdapters, getFieldInputRoot } from 'test/utils/pickers';
 
 // Regression: invalid state should not temporarily clear during keyboard spin when sections are still invalid
 // Reproduction steps covered:
@@ -18,7 +16,7 @@ describeAdapters(
       const view = renderWithProps({}); // default format is numeric, e.g. MM/DD/YYYY
 
       // Make month invalid by typing "00"
-      await view.selectSection('month');
+      await view.selectSectionAsync('month');
       await view.user.keyboard('00');
       await view.user.tab();
 
@@ -27,11 +25,10 @@ describeAdapters(
       // Should be invalid now
       expect(inputRoot).to.have.attribute('aria-invalid', 'true');
 
-      await view.selectSection('day');
-
+      await view.selectSectionAsync('day');
       await view.user.keyboard('05');
 
-      await view.selectSection('year');
+      await view.selectSectionAsync('year');
       await view.user.keyboard('2025');
 
       // Should now be invalid
