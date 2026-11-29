@@ -836,22 +836,46 @@ describe('MessageListRoot', () => {
       },
     );
 
+    it.skipIf(isJSDOM).each([
+      ['the list is hidden and shown again', undefined],
+      ['the autoScroll buffer changes while hidden', 100],
+    ])('keeps the scroll position inside the bottom buffer when %s', async (_, nextBuffer) => {
+      const view = render(<ControlledMessageList autoScroll={{ buffer: 150 }} />);
+      const log = screen.getByRole('log');
+      await waitForTwoFrames();
+      log.scrollTop = 40;
+      await waitForTwoFrames();
+
+      log.parentElement!.style.display = 'none';
+      await waitForTwoFrames();
+      if (nextBuffer != null) {
+        view.setProps({ autoScroll: { buffer: nextBuffer } });
+      }
+      log.parentElement!.style.display = '';
+      await waitForTwoFrames();
+      await waitForTwoFrames();
+
+      expect(log.scrollTop).toBe(40);
+    });
+
     it.skipIf(isJSDOM)(
-      'keeps the scroll position inside the bottom buffer when the list is hidden and shown again',
+      'keeps the anchor for a later history prepend when a border shortens the viewport',
       async () => {
-        render(<ControlledMessageList autoScroll={{ buffer: 150 }} />);
+        render(<ControlledMessageList />);
         const log = screen.getByRole('log');
         await waitForTwoFrames();
         log.scrollTop = 40;
         await waitForTwoFrames();
 
-        log.parentElement!.style.display = 'none';
+        // The border box, which the anchor is measured against, keeps its height.
+        log.style.boxSizing = 'border-box';
+        log.style.borderBottom = '20px solid';
         await waitForTwoFrames();
-        log.parentElement!.style.display = '';
-        await waitForTwoFrames();
-        await waitForTwoFrames();
+        fireEvent.click(screen.getByRole('button', { name: 'prepend' }));
 
-        expect(log.scrollTop).toBe(40);
+        await waitFor(() => {
+          expect(log.scrollTop).toBe(120);
+        });
       },
     );
 
@@ -911,26 +935,6 @@ describe('MessageListRoot', () => {
             resolve();
           });
         });
-        await waitForTwoFrames();
-
-        expect(log.scrollTop).toBe(40);
-      },
-    );
-
-    it.skipIf(isJSDOM)(
-      'keeps the scroll position when the autoScroll buffer changes while hidden',
-      async () => {
-        const view = render(<ControlledMessageList autoScroll={{ buffer: 150 }} />);
-        const log = screen.getByRole('log');
-        await waitForTwoFrames();
-        log.scrollTop = 40;
-        await waitForTwoFrames();
-
-        log.parentElement!.style.display = 'none';
-        await waitForTwoFrames();
-        view.setProps({ autoScroll: { buffer: 100 } });
-        log.parentElement!.style.display = '';
-        await waitForTwoFrames();
         await waitForTwoFrames();
 
         expect(log.scrollTop).toBe(40);
