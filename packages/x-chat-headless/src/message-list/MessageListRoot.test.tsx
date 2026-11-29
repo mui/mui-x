@@ -841,6 +841,33 @@ describe('MessageListRoot', () => {
       },
     );
 
+    it.skipIf(isJSDOM)(
+      'does not load history when a clamped re-pin misses the rounded maximum offset',
+      async () => {
+        const onReachTop = vi.fn();
+        const listMessages = createHistoryListMessages();
+        render(
+          <HistoryListMountedWhenLoaded listMessages={listMessages} onReachTop={onReachTop} />,
+        );
+        const log = await screen.findByRole('log');
+        await waitForTwoFrames();
+        log.style.height = '50px';
+        await waitFor(() => {
+          expect(log.scrollTop).toBe(30);
+        });
+        await waitForTwoFrames();
+
+        // Under CSS zoom the integer `scrollHeight` can exceed the real one by more than a pixel.
+        Object.defineProperty(log, 'scrollHeight', { configurable: true, get: () => 81.7 });
+        log.style.height = '60px';
+        await waitForTwoFrames();
+        await waitForTwoFrames();
+
+        expect(log.scrollTop).toBe(20);
+        expect(onReachTop).toHaveBeenCalledTimes(0);
+      },
+    );
+
     // 80px of rows in a 60px viewport, pinned at 20. None of these offsets is a browser clamp
     // of a re-pin: at 79px the bottom is 1, at 80px the list stops scrolling, at 50px it is 30.
     it.skipIf(isJSDOM).each([

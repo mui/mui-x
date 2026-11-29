@@ -316,7 +316,8 @@ export function useMessageListBehavior(parameters: {
       repinnedScrollTop != null &&
       lastScrollTopRef.current === repinnedScrollTop &&
       repinnedScrollTop > maxScrollTop &&
-      Math.abs(maxScrollTop - root.scrollTop) < 1;
+      // `scrollHeight` and `clientHeight` are rounded, by more than a pixel under CSS zoom.
+      maxScrollTop - root.scrollTop < 2;
     lastScrollTopRef.current = root.scrollTop;
 
     anchorRef.current = captureAnchor(itemIdsRef.current);
