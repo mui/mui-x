@@ -1770,6 +1770,11 @@ describe('useChat', () => {
       });
 
       await act(async () => {
+        // A realtime copy of the removed reply, without a conversation, must still be moved to `c-new`.
+        onEvent({
+          type: 'message-added',
+          message: { id: 'a1', role: 'assistant', parts: [{ type: 'text', text: 'Hi' }] },
+        });
         rejectRegenerate(new Error('Unavailable'));
       });
 
