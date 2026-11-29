@@ -6,6 +6,7 @@ import type { MessageListRootOwnerState } from './messageList.types';
 type ScrollAnchor = {
   id: string;
   offsetFromBottom: number;
+  viewportHeight: number;
 };
 
 type ChangeKind = 'none' | 'append' | 'prepend' | 'other';
@@ -96,6 +97,8 @@ export function useMessageListBehavior(parameters: {
   const topReachedRef = React.useRef(false);
   const topLoadInFlightRef = React.useRef(false);
   const resizeFrameRef = React.useRef(0);
+  // Last visible scroller height, kept across observer re-subscriptions (e.g. while hidden).
+  const viewportHeightRef = React.useRef<number | null>(null);
   const isMountedRef = React.useRef(true);
   const hasMountedRef = React.useRef(false);
   // Offset of a scroll the hook made itself (mount, resize re-pin); its scroll event must not load history.
@@ -182,6 +185,7 @@ export function useMessageListBehavior(parameters: {
       return {
         id,
         offsetFromBottom: containerRect.bottom - rect.bottom,
+        viewportHeight: root.clientHeight,
       };
     }
 
@@ -402,27 +406,37 @@ export function useMessageListBehavior(parameters: {
     }
 
     // A viewport resize (typing indicator, composer, window) fires no scroll event.
-    let height = root.clientHeight;
+    if (root.clientHeight > 0) {
+      viewportHeightRef.current = root.clientHeight;
+    }
     const observer = new globalThis.ResizeObserver(() => {
-      const nextHeight = root.clientHeight;
+      const height = root.clientHeight;
+      const previousHeight = viewportHeightRef.current;
       // Unchanged, or hidden by a `display: none` ancestor (compare against the last visible height).
-      if (nextHeight === height || nextHeight === 0) {
+      if (height === previousHeight || height === 0) {
         return;
       }
-      const heightDelta = nextHeight - height;
-      height = nextHeight;
+      viewportHeightRef.current = height;
+      // Live offset against the old height, so a scroll whose event is still pending counts.
+      const wasAtBottom =
+        previousHeight != null &&
+        root.scrollHeight - previousHeight - root.scrollTop <= autoScrollBuffer;
       const anchor = anchorRef.current;
-      if (autoScrollEnabled && isAtBottomRef.current) {
+      if (autoScrollEnabled && isAtBottomRef.current && wasAtBottom) {
         pinToBottom();
       } else if (anchor) {
-        // The viewport bottom moved. Shift the anchor instead of re-capturing it: a row-resize restore may be pending.
-        anchorRef.current = { ...anchor, offsetFromBottom: anchor.offsetFromBottom + heightDelta };
+        // Shift the anchor instead of re-capturing it: a row-resize restore may be pending.
+        anchorRef.current = {
+          ...anchor,
+          offsetFromBottom: anchor.offsetFromBottom + height - anchor.viewportHeight,
+          viewportHeight: height,
+        };
       }
     });
     observer.observe(root);
 
     return () => observer.disconnect();
-  }, [autoScrollEnabled, pinToBottom]);
+  }, [autoScrollBuffer, autoScrollEnabled, pinToBottom]);
 
   React.useEffect(() => {
     // Restore on (re)mount so the resize-driven auto-scroll keeps working after

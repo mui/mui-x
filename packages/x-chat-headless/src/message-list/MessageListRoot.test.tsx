@@ -876,6 +876,67 @@ describe('MessageListRoot', () => {
       },
     );
 
+    it.skipIf(isJSDOM)(
+      'keeps the scroll position when a message arrives in the same frame the viewport shrinks',
+      async () => {
+        render(<ControlledMessageList />);
+        const log = screen.getByRole('log');
+        await waitForTwoFrames();
+        log.scrollTop = 40;
+        await waitForTwoFrames();
+
+        log.style.height = '120px';
+        fireEvent.click(screen.getByRole('button', { name: 'append assistant' }));
+        await waitForTwoFrames();
+        await waitForTwoFrames();
+
+        expect(log.scrollTop).toBe(40);
+      },
+    );
+
+    it.skipIf(isJSDOM)(
+      'does not undo a scroll away from the bottom made in the same frame the viewport shrinks',
+      async () => {
+        render(<ControlledMessageList />);
+        const log = screen.getByRole('log');
+        // Drain the mount's row-resize frames, which would refresh the bottom state.
+        await waitForTwoFrames();
+        await waitForTwoFrames();
+
+        // Both land before the observer runs and before the scroll event updates the bottom state.
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => {
+            log.scrollTop = 40;
+            log.style.height = '120px';
+            resolve();
+          });
+        });
+        await waitForTwoFrames();
+
+        expect(log.scrollTop).toBe(40);
+      },
+    );
+
+    it.skipIf(isJSDOM)(
+      'keeps the scroll position when the autoScroll buffer changes while hidden',
+      async () => {
+        const view = render(<ControlledMessageList autoScroll={{ buffer: 150 }} />);
+        const log = screen.getByRole('log');
+        await waitForTwoFrames();
+        log.scrollTop = 40;
+        await waitForTwoFrames();
+
+        log.parentElement!.style.display = 'none';
+        await waitForTwoFrames();
+        view.setProps({ autoScroll: { buffer: 100 } });
+        log.parentElement!.style.display = '';
+        await waitForTwoFrames();
+        await waitForTwoFrames();
+
+        expect(log.scrollTop).toBe(40);
+      },
+    );
+
     it.skipIf(isJSDOM)('does not scroll when the autoScroll buffer changes', async () => {
       const view = render(<ControlledMessageList />);
       const log = screen.getByRole('log');
