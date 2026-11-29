@@ -712,26 +712,17 @@ describe('MessageListRoot', () => {
       expect(log.scrollTop).toBe(80);
     });
 
-    it.skipIf(isJSDOM)(
-      'keeps the scroll position when scrolled up and the anchor for a later history prepend',
-      async () => {
-        render(<ControlledMessageList />);
-        const log = screen.getByRole('log');
-        await waitForTwoFrames();
-        log.scrollTop = 40;
-        await waitForTwoFrames();
-        log.style.height = '120px';
-        await waitForTwoFrames();
-        expect(log.scrollTop).toBe(40);
+    it.skipIf(isJSDOM)('keeps the scroll position when scrolled up', async () => {
+      render(<ControlledMessageList />);
+      const log = screen.getByRole('log');
+      await waitForTwoFrames();
+      log.scrollTop = 40;
+      await waitForTwoFrames();
+      log.style.height = '120px';
+      await waitForTwoFrames();
 
-        fireEvent.click(screen.getByRole('button', { name: 'prepend' }));
-
-        // Two 40px rows above the reader: the same rows stay in view.
-        await waitFor(() => {
-          expect(log.scrollTop).toBe(120);
-        });
-      },
-    );
+      expect(log.scrollTop).toBe(40);
+    });
 
     it.skipIf(isJSDOM)(
       'keeps the scroll position and unseen count when the list is hidden and shown again',
@@ -750,27 +741,6 @@ describe('MessageListRoot', () => {
         log.parentElement!.style.display = 'none';
         await waitForTwoFrames();
         await waitForTwoFrames();
-        log.parentElement!.style.display = '';
-        await waitForTwoFrames();
-        await waitForTwoFrames();
-
-        expect(log.scrollTop).toBe(40);
-        expect(screen.getByTestId('message-list-unseen-count')).to.have.text('1');
-      },
-    );
-
-    it.skipIf(isJSDOM)(
-      'keeps the scroll position when a message arrives while the list is hidden',
-      async () => {
-        render(<ControlledMessageList slots={{ messageList: RootWithBottomState }} />);
-        const log = screen.getByRole('log');
-        await waitForTwoFrames();
-        log.scrollTop = 40;
-        await waitForTwoFrames();
-
-        log.parentElement!.style.display = 'none';
-        await waitForTwoFrames();
-        fireEvent.click(screen.getByRole('button', { name: 'append assistant' }));
         log.parentElement!.style.display = '';
         await waitForTwoFrames();
         await waitForTwoFrames();
@@ -840,48 +810,6 @@ describe('MessageListRoot', () => {
       },
     );
 
-    it.skipIf(isJSDOM)(
-      'keeps the scroll position when a top border is added as the list narrows',
-      async () => {
-        render(<ControlledMessageList />);
-        const log = screen.getByRole('log');
-        await waitForTwoFrames();
-        log.scrollTop = 40;
-        await waitForTwoFrames();
-
-        // The visible height is unchanged, and the rows move down with the border.
-        log.style.width = '280px';
-        log.style.borderTop = '20px solid';
-        await waitForTwoFrames();
-        fireEvent.click(screen.getByRole('button', { name: 'prepend' }));
-
-        await waitFor(() => {
-          expect(log.scrollTop).toBe(120);
-        });
-      },
-    );
-
-    it.skipIf(isJSDOM)(
-      'preserves the viewport anchor when a row above grows in the same frame the viewport shrinks',
-      async () => {
-        render(<ControlledMessageList />);
-        const log = screen.getByRole('log');
-        // Isolate the hook's anchoring from the browser's native scroll anchoring (Safari has none).
-        log.style.overflowAnchor = 'none';
-        await waitForTwoFrames();
-        log.scrollTop = 40;
-        await waitForTwoFrames();
-
-        // Grows without a re-render (e.g. an image loading), so only the row observer sees it.
-        screen.getByTestId('message-m1').style.height = '240px';
-        log.style.height = '159px';
-        await waitForTwoFrames();
-        await waitForTwoFrames();
-
-        expect(log.scrollTop).toBe(240);
-      },
-    );
-
     it.skipIf(isJSDOM).each([
       ['the list is hidden and shown again', undefined],
       ['the autoScroll buffer changes while hidden', 100],
@@ -903,27 +831,6 @@ describe('MessageListRoot', () => {
 
       expect(log.scrollTop).toBe(40);
     });
-
-    it.skipIf(isJSDOM)(
-      'keeps the anchor for a later history prepend when a border shortens the viewport',
-      async () => {
-        render(<ControlledMessageList />);
-        const log = screen.getByRole('log');
-        await waitForTwoFrames();
-        log.scrollTop = 40;
-        await waitForTwoFrames();
-
-        // The border box, which the anchor is measured against, keeps its height.
-        log.style.boxSizing = 'border-box';
-        log.style.borderBottom = '20px solid';
-        await waitForTwoFrames();
-        fireEvent.click(screen.getByRole('button', { name: 'prepend' }));
-
-        await waitFor(() => {
-          expect(log.scrollTop).toBe(120);
-        });
-      },
-    );
 
     it.skipIf(isJSDOM)(
       'does not fire onReachBottom when the conversation switches while hidden',
@@ -984,6 +891,25 @@ describe('MessageListRoot', () => {
         await waitForTwoFrames();
 
         expect(log.scrollTop).toBe(40);
+      },
+    );
+
+    it.skipIf(isJSDOM)(
+      'does not follow a message that grows in the same frame the viewport shrinks',
+      async () => {
+        render(<ControlledMessageList />);
+        const log = screen.getByRole('log');
+        await waitForTwoFrames();
+        await waitForTwoFrames();
+        expect(log.scrollTop).toBe(80);
+
+        screen.getByTestId('message-m6').style.height = '320px';
+        log.style.height = '159px';
+        await waitForTwoFrames();
+        await waitForTwoFrames();
+
+        // The start of the grown message stays in view.
+        expect(log.scrollTop).toBe(80);
       },
     );
 

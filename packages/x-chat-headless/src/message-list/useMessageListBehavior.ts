@@ -6,9 +6,6 @@ import type { MessageListRootOwnerState } from './messageList.types';
 type ScrollAnchor = {
   id: string;
   offsetFromBottom: number;
-  // Distance from the rows' origin to the scroller's border-box bottom at capture time.
-  containerHeight: number;
-  scrollTop: number;
 };
 
 type ChangeKind = 'none' | 'append' | 'prepend' | 'other';
@@ -105,6 +102,8 @@ export function useMessageListBehavior(parameters: {
   const resizeFrameRef = React.useRef(0);
   // Last visible scroller height, kept across observer re-subscriptions (e.g. while hidden).
   const viewportHeightRef = React.useRef<number | null>(null);
+  // Offset the hook last set or saw in a scroll event; a different live offset is a pending reader scroll.
+  const lastScrollTopRef = React.useRef(0);
   const isMountedRef = React.useRef(true);
   const hasMountedRef = React.useRef(false);
   // Offset of a scroll the hook made itself (mount, resize re-pin); its scroll event must not load history.
@@ -135,11 +134,6 @@ export function useMessageListBehavior(parameters: {
 
   const updateIsAtBottom = React.useCallback(
     (options?: { silent?: boolean }) => {
-      // A hidden list (`display: none` ancestor) measures as at the bottom; keep the last visible state.
-      // A silent re-seed (item-set replacement) still applies so reveal can't fire `onReachBottom`.
-      if (!options?.silent && rootRef.current?.clientHeight === 0) {
-        return isAtBottomRef.current;
-      }
       const nextIsAtBottom = isScrollableToBottom(rootRef.current, autoScrollBuffer);
       const previousIsAtBottom = isAtBottomRef.current;
 
@@ -191,8 +185,6 @@ export function useMessageListBehavior(parameters: {
       return {
         id,
         offsetFromBottom: containerRect.bottom - rect.bottom,
-        containerHeight: containerRect.height - root.clientTop,
-        scrollTop: root.scrollTop,
       };
     }
 
@@ -216,6 +208,7 @@ export function useMessageListBehavior(parameters: {
     const nextOffsetFromBottom = containerBottom - element.getBoundingClientRect().bottom;
 
     root.scrollTop += anchor.offsetFromBottom - nextOffsetFromBottom;
+    lastScrollTopRef.current = root.scrollTop;
 
     return true;
   }, []);
@@ -236,6 +229,7 @@ export function useMessageListBehavior(parameters: {
       } else {
         root.scrollTop = root.scrollHeight;
       }
+      lastScrollTopRef.current = root.scrollTop;
       updateIsAtBottom();
       updateUnseenMessageCount(0);
       anchorRef.current = captureAnchor(itemIdsRef.current);
@@ -313,6 +307,7 @@ export function useMessageListBehavior(parameters: {
     if (!root) {
       return;
     }
+    lastScrollTopRef.current = root.scrollTop;
 
     anchorRef.current = captureAnchor(itemIdsRef.current);
     const nextIsAtBottom = updateIsAtBottom();
@@ -419,31 +414,20 @@ export function useMessageListBehavior(parameters: {
     const observer = new globalThis.ResizeObserver(() => {
       const height = root.clientHeight;
       const previousHeight = viewportHeightRef.current;
-      // Hidden by a `display: none` ancestor: keep comparing against the last visible height.
-      if (height === 0) {
+      // Unchanged, or hidden by a `display: none` ancestor (compare against the last visible height).
+      if (height === previousHeight || height === 0) {
         return;
       }
       viewportHeightRef.current = height;
-      const anchor = anchorRef.current;
       if (
-        height !== previousHeight &&
         previousHeight != null &&
         autoScrollEnabled &&
         isAtBottomRef.current &&
-        // A scroll whose event is still pending is the reader's: leave it to the scroll handler.
-        (anchor
-          ? root.scrollTop === anchor.scrollTop
-          : isScrollableToBottom(root, autoScrollBuffer, previousHeight))
+        root.scrollTop === lastScrollTopRef.current &&
+        // Against the old height: content that grew in the same frame is not followed.
+        isScrollableToBottom(root, autoScrollBuffer, previousHeight)
       ) {
         pinToBottom();
-      } else if (anchor) {
-        // Shift the anchor instead of re-capturing it: a row-resize restore may be pending.
-        const containerHeight = root.getBoundingClientRect().height - root.clientTop;
-        anchorRef.current = {
-          ...anchor,
-          offsetFromBottom: anchor.offsetFromBottom + containerHeight - anchor.containerHeight,
-          containerHeight,
-        };
       }
     });
     observer.observe(root);
