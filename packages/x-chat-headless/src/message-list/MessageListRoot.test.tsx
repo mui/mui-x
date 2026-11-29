@@ -798,56 +798,32 @@ describe('MessageListRoot', () => {
       },
     );
 
-    it.skipIf(isJSDOM)(
-      'loads history when the reader scrolls to the top in the same frame the viewport grows',
-      async () => {
-        const onReachTop = vi.fn();
-        const listMessages = createHistoryListMessages();
-        render(
-          <HistoryListMountedWhenLoaded listMessages={listMessages} onReachTop={onReachTop} />,
-        );
-        const log = await screen.findByRole('log');
-        await waitForTwoFrames();
-        await waitForTwoFrames();
+    // 80px of rows in a 60px viewport, pinned at 20. None of these offsets is a browser clamp
+    // of a re-pin: at 79px the bottom is 1, at 80px the list stops scrolling, at 50px it is 30.
+    it.skipIf(isJSDOM).each([
+      ['to the top as the viewport grows', 0, '79px'],
+      ['to the top as the viewport grows to fit the content', 0, '80px'],
+      ['to the top as the viewport shrinks', 0, '50px'],
+      ['to the new bottom as the viewport shrinks', 30, '50px'],
+    ])('loads history when the reader scrolls %s', async (_, scrollTop, height) => {
+      const onReachTop = vi.fn();
+      const listMessages = createHistoryListMessages();
+      render(<HistoryListMountedWhenLoaded listMessages={listMessages} onReachTop={onReachTop} />);
+      const log = await screen.findByRole('log');
+      await waitForTwoFrames();
+      await waitForTwoFrames();
 
-        // The new bottom is at 1, so the offset 0 is the reader's, not a clamp.
-        await new Promise<void>((resolve) => {
-          requestAnimationFrame(() => {
-            log.scrollTop = 0;
-            log.style.height = '79px';
-            resolve();
-          });
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          log.style.height = height;
+          log.scrollTop = scrollTop;
+          resolve();
         });
-        await waitForTwoFrames();
+      });
+      await waitForTwoFrames();
 
-        expect(onReachTop).toHaveBeenCalledTimes(1);
-      },
-    );
-
-    it.skipIf(isJSDOM)(
-      'loads history when the reader scrolls to the top in the same frame the viewport shrinks',
-      async () => {
-        const onReachTop = vi.fn();
-        const listMessages = createHistoryListMessages();
-        render(
-          <HistoryListMountedWhenLoaded listMessages={listMessages} onReachTop={onReachTop} />,
-        );
-        const log = await screen.findByRole('log');
-        await waitForTwoFrames();
-        await waitForTwoFrames();
-
-        await new Promise<void>((resolve) => {
-          requestAnimationFrame(() => {
-            log.scrollTop = 0;
-            log.style.height = '50px';
-            resolve();
-          });
-        });
-        await waitForTwoFrames();
-
-        expect(onReachTop).toHaveBeenCalledTimes(1);
-      },
-    );
+      expect(onReachTop).toHaveBeenCalledTimes(1);
+    });
 
     it.skipIf(isJSDOM).each([
       ['the list is hidden and shown again', undefined],

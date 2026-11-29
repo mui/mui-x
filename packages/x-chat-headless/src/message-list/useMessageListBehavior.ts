@@ -411,6 +411,7 @@ export function useMessageListBehavior(parameters: {
     if (root.clientHeight > 0) {
       viewportHeightRef.current = root.clientHeight;
     }
+    let repinnedScrollTop: number | null = null;
     const observer = new globalThis.ResizeObserver(() => {
       const height = root.clientHeight;
       const previousHeight = viewportHeightRef.current;
@@ -423,9 +424,13 @@ export function useMessageListBehavior(parameters: {
         return;
       }
       if (root.scrollTop !== lastScrollTopRef.current) {
-        // A pending reader scroll is left to the scroll handler. A grown viewport clamping the
-        // offset to the new bottom is not the reader's, so its scroll event must not load history.
-        if (Math.abs(root.scrollHeight - height - root.scrollTop) < 1) {
+        // A pending reader scroll is left to the scroll handler. The viewport growing back and
+        // clamping the offset of our own re-pin is not the reader's: its event must not load history.
+        if (
+          height > previousHeight &&
+          lastScrollTopRef.current === repinnedScrollTop &&
+          Math.abs(root.scrollHeight - height - root.scrollTop) < 1
+        ) {
           programmaticScrollTopRef.current = root.scrollTop;
         }
         return;
@@ -434,6 +439,7 @@ export function useMessageListBehavior(parameters: {
       // frame, or a reader elsewhere in the buffer zone, is not moved.
       if (isScrollableToBottom(root, 1, previousHeight)) {
         pinToBottom();
+        repinnedScrollTop = root.scrollTop;
       }
     });
     observer.observe(root);
