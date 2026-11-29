@@ -897,13 +897,14 @@ describe('MessageListRoot', () => {
     it.skipIf(isJSDOM)(
       'does not follow a message that grows in the same frame the viewport shrinks',
       async () => {
-        render(<ControlledMessageList />);
+        render(<ControlledMessageList autoScroll={{ buffer: 150 }} />);
         const log = screen.getByRole('log');
         await waitForTwoFrames();
         await waitForTwoFrames();
         expect(log.scrollTop).toBe(80);
 
-        screen.getByTestId('message-m6').style.height = '320px';
+        // The growth fits inside the bottom buffer.
+        screen.getByTestId('message-m6').style.height = '180px';
         log.style.height = '159px';
         await waitForTwoFrames();
         await waitForTwoFrames();

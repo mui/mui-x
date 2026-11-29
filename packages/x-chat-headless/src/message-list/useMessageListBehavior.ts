@@ -424,8 +424,9 @@ export function useMessageListBehavior(parameters: {
         autoScrollEnabled &&
         isAtBottomRef.current &&
         root.scrollTop === lastScrollTopRef.current &&
-        // Against the old height: content that grew in the same frame is not followed.
-        isScrollableToBottom(root, autoScrollBuffer, previousHeight)
+        // Exactly at the old bottom (1px for fractional offsets): content that grew in the same
+        // frame, or a reader elsewhere in the buffer zone, is not moved.
+        isScrollableToBottom(root, 1, previousHeight)
       ) {
         pinToBottom();
       }
@@ -433,7 +434,7 @@ export function useMessageListBehavior(parameters: {
     observer.observe(root);
 
     return () => observer.disconnect();
-  }, [autoScrollBuffer, autoScrollEnabled, pinToBottom]);
+  }, [autoScrollEnabled, pinToBottom]);
 
   React.useEffect(() => {
     // Restore on (re)mount so the resize-driven auto-scroll keeps working after
