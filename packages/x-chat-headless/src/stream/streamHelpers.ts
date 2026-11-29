@@ -1,6 +1,16 @@
 import type { ChatStore } from '../store/ChatStore';
 import type { ChatMessage } from '../types/chat-entities';
 import type { ChatMessagePart } from '../types/chat-message-parts';
+import type { ProcessStreamRun } from './processStream';
+
+/** Whether a run kept in an inferred conversation then reported a different one on `start`. */
+export function hasConversationConflict(run: ProcessStreamRun | undefined): boolean {
+  return Boolean(
+    run?.isConversationInferred &&
+    run.reportedConversationId != null &&
+    run.reportedConversationId !== run.conversationId,
+  );
+}
 
 export function getOrCreateMessage(
   store: ChatStore<unknown>,

@@ -26,6 +26,7 @@ import {
   finalizeStreamingParts,
   updateMessageParts,
   updateMessage,
+  hasConversationConflict,
 } from './streamHelpers';
 import { createTextDeltaBuffer } from './streamTextDeltaBuffer';
 
@@ -326,18 +327,16 @@ export async function processStream<Cursor = string>(
       case 'start':
         if (chunk.conversationId != null && options.run) {
           options.run.reportedConversationId = chunk.conversationId;
-          if (
-            options.run.isConversationInferred &&
-            options.run.conversationId !== chunk.conversationId
-          ) {
+          if (hasConversationConflict(options.run)) {
             if (process.env.NODE_ENV !== 'production') {
               warnOnce(
-                'MUI X Chat: The stream reported a different conversation ID from the one assigned to the chat.\n' +
-                  'The response was cancelled to keep it out of the wrong conversation.\n' +
-                  'Return the same conversation ID in the `start` chunk that the app uses when adding and opening the conversation.',
+                `MUI X Chat: The stream reported conversation "${chunk.conversationId}" after the chat switched to the added conversation "${options.run.conversationId}".\n` +
+                  'The reply was cancelled to keep it out of the wrong conversation.\n' +
+                  'Make the `start` chunk report the conversation the app adds and opens, or open the conversation it reports. ' +
+                  'See https://mui.com/x/react-chat/behavior/streaming/#switching-conversations-while-a-reply-streams.',
               );
             }
-            // Cancel before the reply is written to a conversation the stream says is not its own.
+            // Stop before the reply is written; the caller then ends the request like a stop.
             endRun();
             stopReading();
             return;

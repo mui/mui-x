@@ -8,7 +8,6 @@ import type { ChatProviderProps } from '../ChatProvider';
 import type { ChatConversation, ChatMessage } from '../types/chat-entities';
 import type { ChatToolMessagePart } from '../types/chat-message-parts';
 import type { ChatRealtimeEvent } from '../types/chat-realtime';
-import type { ChatStartMessageChunk } from '../types/chat-stream';
 import { useChat } from './useChat';
 import { useChatStatus } from './useChatStatus';
 import { useChatStore } from './useChatStore';
@@ -1114,7 +1113,7 @@ describe('useChat', () => {
       expectReplyIn(view.getMessages(), 'c-new');
     });
 
-    it('stops the stream when the opened conversation was loaded by `listConversations` during the reply', async () => {
+    it('stops the stream and loads the history when the opened conversation was loaded by `listConversations` during the reply', async () => {
       let resolveConversations: (value: { conversations: ChatConversation[] }) => void = () => {};
       const historyMessage: ChatMessage = {
         id: 'history',
@@ -1193,7 +1192,6 @@ describe('useChat', () => {
           });
         }
         const reply = view.getMessages().find((message) => message.id === 'assistant-new');
-        expect(reply?.id).toBe(addedConversation ? 'assistant-new' : undefined);
         expect(reply?.conversationId).toBe(addedConversation ? 'c-new' : undefined);
         expect(view.result.current.chat.isStreaming).toBe(false);
         expect(onFinish).toHaveBeenCalledExactlyOnceWith(
@@ -1808,16 +1806,21 @@ describe('useChat', () => {
       expect(view.signals[0].aborted).toBe(false);
       onMessageIdsChange.mockClear();
 
-      const start: ChatStartMessageChunk = {
-        type: 'start',
-        messageId: 'assistant-new',
-        conversationId: 'c-other',
-      };
-      await expect(() => act(async () => view.stream.enqueue(start))).toWarnDev(
-        'MUI X Chat: The stream reported a different conversation ID from the one assigned to the chat.',
+      await expect(() =>
+        act(async () =>
+          view.stream.enqueue({
+            type: 'start',
+            messageId: 'assistant-new',
+            conversationId: 'c-other',
+          }),
+        ),
+      ).toWarnDev(
+        'MUI X Chat: The stream reported conversation "c-other" after the chat switched to the added conversation "c-new".',
       );
 
       expect(view.stream.cancel).toHaveBeenCalledTimes(1);
+      expect(view.signals[0].aborted).toBe(true);
+      expect(view.adapter.stop).toHaveBeenCalledTimes(1);
       expect(view.result.current.chat.isStreaming).toBe(false);
       expect(view.getMessages()).toEqual([
         expect.objectContaining({ role: 'user', conversationId: 'c-new', status: 'cancelled' }),

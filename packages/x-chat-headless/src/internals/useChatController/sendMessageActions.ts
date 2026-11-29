@@ -2,7 +2,7 @@ import type * as React from 'react';
 import { warnOnce } from '@mui/x-internals/warning';
 import type { ChatAdapter } from '../../adapters';
 import { processStream } from '../../stream';
-import type { ProcessStreamResult, ProcessStreamRun } from '../../stream';
+import type { ProcessStreamOptions, ProcessStreamResult, ProcessStreamRun } from '../../stream';
 import type { ChatStore } from '../../store';
 import type {
   ChatMessage,
@@ -23,7 +23,7 @@ import {
   removeAssistantMessageIds,
   resolveRegenerateAnchor,
 } from './useChatControllerHelpers';
-import { getFinishMessage } from '../../stream/streamHelpers';
+import { getFinishMessage, hasConversationConflict } from '../../stream/streamHelpers';
 
 export interface SendMessageActionsRuntimeRef<Cursor = string> {
   adapter: ChatAdapter<Cursor>;
@@ -152,7 +152,22 @@ export function createSendMessageActions<Cursor = string>(params: {
       });
     };
 
-    const result = await processStream(store, stream, processOptions);
+    // A conflicting `start` stops the reading; end the request the way `stopStreaming` does.
+    const readStream = async (
+      source: Parameters<typeof processStream>[1],
+      options: ProcessStreamOptions,
+    ) => {
+      try {
+        return await processStream(store, source, options);
+      } finally {
+        if (hasConversationConflict(run) && !abortController.signal.aborted) {
+          abortController.abort();
+          adapter.stop?.();
+        }
+      }
+    };
+
+    const result = await readStream(stream, processOptions);
 
     if (
       !result.isDisconnect ||
@@ -182,7 +197,7 @@ export function createSendMessageActions<Cursor = string>(params: {
         return result;
       }
 
-      return await processStream(store, reconnectStream, {
+      return await readStream(reconnectStream, {
         ...processOptions,
         onFinish: runtimeRef.current.onFinish,
         messageId: result.messageId,
