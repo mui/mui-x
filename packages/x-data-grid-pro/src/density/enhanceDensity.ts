@@ -14,10 +14,11 @@ import type { DataGridProProps } from '../models/dataGridProProps';
 // types), where the key carries community props only. Pin the Pro props here so
 // the Pro-only emission typechecks in every program.
 type ProDensityComponents = NonNullable<Theme['components']> & {
-  MuiDataGrid?: {
-    defaultProps?: Partial<DataGridProProps>;
-    styleOverrides?: { multiSelectChips?: CSSInterpolation };
-  };
+  MuiDataGrid?: { defaultProps?: Partial<DataGridProProps> };
+};
+
+type SlotWithoutClassKeyComponents = {
+  MuiDataGrid?: { styleOverrides?: { multiSelectChips?: CSSInterpolation } };
 };
 
 /**
@@ -39,7 +40,7 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
 
   const { spacing } = theme;
   const { touchTarget, iconSize } = getDensitySizing(theme);
-  const components = enhanced.components as ProDensityComponents;
+  const { components } = enhanced;
   const smallBox = `calc(${touchTarget} - ${spacing('xxSmall')})`;
   const spacingUnitPx = parseFloat(/([\d.]+)px/.exec(String(spacing(1)))?.[1] ?? '8');
 
@@ -70,7 +71,9 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
       { paddingTop: spacing('xSmall') },
     [`& .${gridClasses.editMultiSelectCell}`]: { paddingInline: spacing('xSmall') },
   });
-  addStyleOverride(components, 'MuiDataGrid', 'multiSelectChips', { gap: spacing('xxSmall') });
+  addStyleOverride(components as SlotWithoutClassKeyComponents, 'MuiDataGrid', 'multiSelectChips', {
+    gap: spacing('xxSmall'),
+  });
   addStyleOverride(components, 'MuiDataGrid', 'columnHeaderFilterInput', {
     marginRight: spacing('xxSmall'),
     marginBottom: spacing('-xxSmall'),

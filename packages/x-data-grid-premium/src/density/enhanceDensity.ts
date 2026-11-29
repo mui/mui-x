@@ -36,7 +36,7 @@ type SlotWithoutClassKey =
   | 'computedColumnsPanelReferenceItem'
   | 'computedColumnsPanelReferenceNoResults';
 
-type PremiumDensityComponents = NonNullable<Theme['components']> & {
+type SlotWithoutClassKeyComponents = {
   MuiDataGrid?: { styleOverrides?: Partial<Record<SlotWithoutClassKey, CSSInterpolation>> };
 };
 
@@ -51,7 +51,8 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   const enhanced = enhanceProDensity(theme);
   const { spacing } = theme;
   const { touchTarget, iconSize } = getDensitySizing(theme);
-  const components: PremiumDensityComponents = enhanced.components;
+  const { components } = enhanced;
+  const slotsWithoutClassKey = components as SlotWithoutClassKeyComponents;
 
   // The same bar the toolbar and footer ride.
   const bar = `calc(${touchTarget} + ${spacing('medium')})`;
@@ -110,59 +111,59 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     marginLeft: spacing('-xSmall'),
   });
 
-  addStyleOverride(components, 'MuiDataGrid', 'chartsPanelHeader', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'chartsPanelHeader', {
     gap: `calc(${spacing('xxSmall')} / 2)`,
     padding: `${spacing('xSmall')} ${spacing('xxSmall')} 0 calc(${spacing('xxSmall')} * 1.5)`,
   });
-  addStyleOverride(components, 'MuiDataGrid', 'chartsPanelTitle', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'chartsPanelTitle', {
     marginLeft: spacing('xxSmall'),
   });
-  addStyleOverride(components, 'MuiDataGrid', 'chartsPanelChartSelection', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'chartsPanelChartSelection', {
     gap: `calc(${spacing('xxSmall')} / 2)`,
     padding: `calc(${spacing('xxSmall')} * 1.5) ${spacing('xxSmall')}`,
   });
-  addStyleOverride(components, 'MuiDataGrid', 'chartTypeRoot', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'chartTypeRoot', {
     gap: spacing('xSmall'),
     padding: spacing('xSmall'),
   });
-  addStyleOverride(components, 'MuiDataGrid', 'chartTypeSelectorButton', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'chartTypeSelectorButton', {
     gap: spacing('xxSmall'),
     padding: `${spacing('small')} ${spacing('xSmall')} ${spacing('xSmall')}`,
   });
-  addStyleOverride(components, 'MuiDataGrid', 'chartsPanelDataSearchContainer', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'chartsPanelDataSearchContainer', {
     padding: spacing('xSmall'),
     ...searchField,
   });
-  addStyleOverride(components, 'MuiDataGrid', 'chartsPanelDataSection', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'chartsPanelDataSection', {
     margin: `${spacing('xxSmall')} ${spacing('xSmall')}`,
   });
-  addStyleOverride(components, 'MuiDataGrid', 'chartsPanelDataSectionTitle', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'chartsPanelDataSectionTitle', {
     marginRight: spacing('small'),
     gap: spacing('xSmall'),
   });
-  addStyleOverride(components, 'MuiDataGrid', 'chartsPanelDataFieldList', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'chartsPanelDataFieldList', {
     paddingBlock: spacing('xxSmall'),
   });
-  addStyleOverride(components, 'MuiDataGrid', 'chartsPanelDataPlaceholder', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'chartsPanelDataPlaceholder', {
     minHeight: touchTarget,
     paddingInline: spacing('xSmall'),
   });
-  addStyleOverride(components, 'MuiDataGrid', 'chartsPanelDataField', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'chartsPanelDataField', {
     height: touchTarget,
     padding: `0 ${spacing('xSmall')} 0 ${spacing('medium')}`,
     gap: spacing('xxSmall'),
     ...fieldLabelGap,
   });
-  addStyleOverride(components, 'MuiDataGrid', 'chartsPanelDataFieldDragIcon', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'chartsPanelDataFieldDragIcon', {
     width: iconSize,
   });
-  addStyleOverride(components, 'MuiDataGrid', 'chartsPanelDataFieldCheckbox', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'chartsPanelDataFieldCheckbox', {
     marginLeft: spacing('-xSmall'),
   });
-  addStyleOverride(components, 'MuiDataGrid', 'chartsPanelCustomizeSection', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'chartsPanelCustomizeSection', {
     margin: `${spacing('xxSmall')} ${spacing('xSmall')}`,
   });
-  addStyleOverride(components, 'MuiDataGrid', 'chartsPanelSection', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'chartsPanelSection', {
     padding: `${spacing('medium')} ${spacing('small')}`,
     gap: spacing('large'),
     [`& .${formControlLabelClasses.root}`]: { gap: spacing('xxSmall'), margin: 0 },
@@ -250,42 +251,42 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     gap: spacing('xxSmall'),
     padding: `0 ${spacing('xSmall')} 0 ${spacing('xxSmall')}`,
   });
-  addStyleOverride(components, 'MuiDataGrid', 'computedColumnsPanelListItems', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'computedColumnsPanelListItems', {
     paddingBlock: spacing('xSmall'),
   });
-  addStyleOverride(components, 'MuiDataGrid', 'computedColumnsPanelListItemButton', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'computedColumnsPanelListItemButton', {
     gap: spacing('xSmall'),
     padding: `calc(${spacing('xxSmall')} * 1.5) ${spacing('xSmall')}`,
   });
-  addStyleOverride(components, 'MuiDataGrid', 'computedColumnsPanelListItemText', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'computedColumnsPanelListItemText', {
     gap: `calc(${spacing('xxSmall')} / 2)`,
   });
-  addStyleOverride(components, 'MuiDataGrid', 'computedColumnsPanelListFooter', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'computedColumnsPanelListFooter', {
     padding: spacing('small'),
   });
-  addStyleOverride(components, 'MuiDataGrid', 'computedColumnsPanelEditorBody', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'computedColumnsPanelEditorBody', {
     gap: spacing('medium'),
     padding: `${spacing('medium')} ${spacing('small')}`,
     [`& .${formControlLabelClasses.root}`]: { gap: spacing('xxSmall'), margin: 0 },
   });
-  addStyleOverride(components, 'MuiDataGrid', 'computedColumnsPanelFieldRow', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'computedColumnsPanelFieldRow', {
     gap: spacing('xSmall'),
   });
-  addStyleOverride(components, 'MuiDataGrid', 'computedColumnsPanelReferenceSearch', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'computedColumnsPanelReferenceSearch', {
     padding: `${spacing('xSmall')} ${spacing('xSmall')} ${spacing('xxSmall')}`,
     ...searchField,
   });
-  addStyleOverride(components, 'MuiDataGrid', 'computedColumnsPanelReferenceLists', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'computedColumnsPanelReferenceLists', {
     paddingBottom: spacing('xxSmall'),
   });
-  addStyleOverride(components, 'MuiDataGrid', 'computedColumnsPanelReferenceGroupTitle', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'computedColumnsPanelReferenceGroupTitle', {
     padding: `calc(${spacing('xxSmall')} * 1.5) ${spacing('small')} calc(${spacing('xxSmall')} / 2)`,
   });
-  addStyleOverride(components, 'MuiDataGrid', 'computedColumnsPanelReferenceItem', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'computedColumnsPanelReferenceItem', {
     gap: spacing('xSmall'),
     padding: `${spacing('xxSmall')} ${spacing('small')}`,
   });
-  addStyleOverride(components, 'MuiDataGrid', 'computedColumnsPanelReferenceNoResults', {
+  addStyleOverride(slotsWithoutClassKey, 'MuiDataGrid', 'computedColumnsPanelReferenceNoResults', {
     padding: `${spacing('xSmall')} ${spacing('small')}`,
   });
   addStyleOverride(components, 'MuiDataGrid', 'computedColumnsPanelEmpty', {
