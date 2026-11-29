@@ -816,6 +816,52 @@ describe('MessageListRoot', () => {
     });
 
     it.skipIf(isJSDOM)(
+      'loads history when the reader scrolls to the top in the same frame the viewport shrinks',
+      async () => {
+        const onReachTop = vi.fn();
+        const listMessages = createHistoryListMessages();
+        render(
+          <HistoryListMountedWhenLoaded listMessages={listMessages} onReachTop={onReachTop} />,
+        );
+        const log = await screen.findByRole('log');
+        await waitForTwoFrames();
+        await waitForTwoFrames();
+
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => {
+            log.scrollTop = 0;
+            log.style.height = '50px';
+            resolve();
+          });
+        });
+        await waitForTwoFrames();
+
+        expect(onReachTop).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it.skipIf(isJSDOM)(
+      'keeps the scroll position when a top border is added as the list narrows',
+      async () => {
+        render(<ControlledMessageList />);
+        const log = screen.getByRole('log');
+        await waitForTwoFrames();
+        log.scrollTop = 40;
+        await waitForTwoFrames();
+
+        // The visible height is unchanged, and the rows move down with the border.
+        log.style.width = '280px';
+        log.style.borderTop = '20px solid';
+        await waitForTwoFrames();
+        fireEvent.click(screen.getByRole('button', { name: 'prepend' }));
+
+        await waitFor(() => {
+          expect(log.scrollTop).toBe(120);
+        });
+      },
+    );
+
+    it.skipIf(isJSDOM)(
       'preserves the viewport anchor when a row above grows in the same frame the viewport shrinks',
       async () => {
         render(<ControlledMessageList />);

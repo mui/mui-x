@@ -6,8 +6,9 @@ import type { MessageListRootOwnerState } from './messageList.types';
 type ScrollAnchor = {
   id: string;
   offsetFromBottom: number;
-  // Border-box height of the scroller, which `offsetFromBottom` is measured against.
+  // Distance from the rows' origin to the scroller's border-box bottom at capture time.
   containerHeight: number;
+  scrollTop: number;
 };
 
 type ChangeKind = 'none' | 'append' | 'prepend' | 'other';
@@ -190,7 +191,8 @@ export function useMessageListBehavior(parameters: {
       return {
         id,
         offsetFromBottom: containerRect.bottom - rect.bottom,
-        containerHeight: containerRect.height,
+        containerHeight: containerRect.height - root.clientTop,
+        scrollTop: root.scrollTop,
       };
     }
 
@@ -428,13 +430,15 @@ export function useMessageListBehavior(parameters: {
         previousHeight != null &&
         autoScrollEnabled &&
         isAtBottomRef.current &&
-        // Against the old height and the live offset, so a scroll whose event is pending counts.
-        isScrollableToBottom(root, autoScrollBuffer, previousHeight)
+        // A scroll whose event is still pending is the reader's: leave it to the scroll handler.
+        (anchor
+          ? root.scrollTop === anchor.scrollTop
+          : isScrollableToBottom(root, autoScrollBuffer, previousHeight))
       ) {
         pinToBottom();
       } else if (anchor) {
         // Shift the anchor instead of re-capturing it: a row-resize restore may be pending.
-        const containerHeight = root.getBoundingClientRect().height;
+        const containerHeight = root.getBoundingClientRect().height - root.clientTop;
         anchorRef.current = {
           ...anchor,
           offsetFromBottom: anchor.offsetFromBottom + containerHeight - anchor.containerHeight,
