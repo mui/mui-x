@@ -108,6 +108,8 @@ export function useMessageListBehavior(parameters: {
   const hasMountedRef = React.useRef(false);
   // Offset of a scroll the hook made itself (mount, resize re-pin); its scroll event must not load history.
   const programmaticScrollTopRef = React.useRef<number | null>(null);
+  // Offset of the resize re-pin (or of its clamp), until the reader scrolls.
+  const repinnedScrollTopRef = React.useRef<number | null>(null);
   const isStreamingRef = React.useRef(isStreaming);
   isStreamingRef.current = isStreaming;
   const [isAtBottom, setIsAtBottom] = React.useState(true);
@@ -319,6 +321,9 @@ export function useMessageListBehavior(parameters: {
     // Only the event still at the programmatic scroll's offset is skipped; a coalesced user scroll elsewhere loads.
     const isProgrammaticScrollEvent = root.scrollTop === programmaticScrollTopRef.current;
     programmaticScrollTopRef.current = null;
+    if (!isProgrammaticScrollEvent) {
+      repinnedScrollTopRef.current = null;
+    }
 
     if (root.scrollTop > estimatedItemSize) {
       topReachedRef.current = false;
@@ -411,7 +416,6 @@ export function useMessageListBehavior(parameters: {
     if (root.clientHeight > 0) {
       viewportHeightRef.current = root.clientHeight;
     }
-    let repinnedScrollTop: number | null = null;
     const observer = new globalThis.ResizeObserver(() => {
       const height = root.clientHeight;
       const previousHeight = viewportHeightRef.current;
@@ -428,10 +432,11 @@ export function useMessageListBehavior(parameters: {
         // clamping the offset of our own re-pin is not the reader's: its event must not load history.
         if (
           height > previousHeight &&
-          lastScrollTopRef.current === repinnedScrollTop &&
+          lastScrollTopRef.current === repinnedScrollTopRef.current &&
           Math.abs(root.scrollHeight - height - root.scrollTop) < 1
         ) {
           programmaticScrollTopRef.current = root.scrollTop;
+          repinnedScrollTopRef.current = root.scrollTop;
         }
         return;
       }
@@ -439,7 +444,7 @@ export function useMessageListBehavior(parameters: {
       // frame, or a reader elsewhere in the buffer zone, is not moved.
       if (isScrollableToBottom(root, 1, previousHeight)) {
         pinToBottom();
-        repinnedScrollTop = root.scrollTop;
+        repinnedScrollTopRef.current = root.scrollTop;
       }
     });
     observer.observe(root);

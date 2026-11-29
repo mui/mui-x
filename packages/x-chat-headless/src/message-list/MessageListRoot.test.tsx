@@ -788,13 +788,50 @@ describe('MessageListRoot', () => {
           expect.objectContaining({ cursor: 'cursor-1' }),
         );
 
-        // Growing back clamps the offset to 20, which emits a scroll event.
+        // Growing back in two steps clamps the offset to 25, then 20; each emits a scroll event.
+        log.style.height = '55px';
+        await waitForTwoFrames();
         log.style.height = '60px';
         await waitForTwoFrames();
         await waitForTwoFrames();
 
         expect(log.scrollTop).toBe(20);
         expect(onReachTop).toHaveBeenCalledTimes(0);
+      },
+    );
+
+    it.skipIf(isJSDOM)(
+      'loads history when the reader scrolls to the top after scrolling away from a re-pin and back',
+      async () => {
+        const onReachTop = vi.fn();
+        const listMessages = createHistoryListMessages();
+        render(
+          <HistoryListMountedWhenLoaded listMessages={listMessages} onReachTop={onReachTop} />,
+        );
+        const log = await screen.findByRole('log');
+        await waitForTwoFrames();
+        log.style.height = '30px';
+        await waitFor(() => {
+          expect(log.scrollTop).toBe(50);
+        });
+        await waitForTwoFrames();
+        log.scrollTop = 45;
+        await waitForTwoFrames();
+        log.scrollTop = 50;
+        await waitForTwoFrames();
+        expect(onReachTop).toHaveBeenCalledTimes(0);
+
+        // The list now fits exactly, so this scroll is the reader's only chance to load history.
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => {
+            log.scrollTop = 0;
+            log.style.height = '80px';
+            resolve();
+          });
+        });
+        await waitForTwoFrames();
+
+        expect(onReachTop).toHaveBeenCalledTimes(1);
       },
     );
 
