@@ -86,12 +86,6 @@ describe('enhanceDensity', () => {
     ]);
   });
 
-  it("zeroes material's dialog content inset around a picker layout", () => {
-    const theme = enhanceDensity(enhancedTheme());
-    const [pickerLayer] = theme.components.MuiDialogContent?.styleOverrides?.root as any[];
-    expect(pickerLayer).toEqual({ '&:has(> .MuiPickersLayout-root)': { padding: 0 } });
-  });
-
   it("keeps the clock and layout controls at material's spacing", () => {
     const { components } = enhanceDensity(enhancedTheme());
     const meridiemButton = { minWidth: 0, minHeight: 0, height: 36, paddingInline: 4 };

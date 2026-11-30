@@ -161,9 +161,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
 
   // Toolbars. The landscape padding resets the portrait one after the base
   // rule, so it is restated in the same variant.
-  addStyleOverride(components, 'MuiDialogContent', 'root', {
-    [`&:has(> .${pickersLayoutClasses.root})`]: { padding: 0 },
-  });
   addStyleOverride(components, 'MuiPickersToolbar', 'root', {
     padding: `${spacing('medium')} ${spacing('large')}`,
     variants: [
