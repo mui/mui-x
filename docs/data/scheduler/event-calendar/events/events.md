@@ -144,8 +144,6 @@ const event = {
 };
 ```
 
-{{"demo": "HrefProperty.js", "bg": "inline", "defaultCodeOpen": false}}
-
 The event must be [read-only](/x/react-scheduler/event-calendar/editing/#read-only), otherwise the `href` is ignored.
 A link event doesn't open the event dialog or the context menu, and has a `data-link` attribute to style it.
 
