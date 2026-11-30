@@ -62,18 +62,15 @@ export interface FocusFallbackSnapshot {
   candidates: AgendaFallbackCandidate[];
 }
 
-function getFocusFallbackOwner(element: HTMLElement, view: HTMLElement): HTMLElement | null {
-  const owner = element.parentElement?.closest<HTMLElement>('[tabindex]');
-  return owner != null && view.contains(owner) ? owner : null;
+/** The scheduler view `element` is in, `null` when it is in none (in the "+N more" popover). */
+export function findSchedulerView(element: HTMLElement): HTMLElement | null {
+  return element.closest<HTMLElement>(VIEW_SELECTOR);
 }
 
-/**
- * The cell or row `element` lives in, `null` when it has none (in the agenda). `undefined` when
- * `element` has no scheduler view to fall back within (in the "+N more" popover).
- */
-export function findFocusFallbackOwner(element: HTMLElement): HTMLElement | null | undefined {
-  const view = element.closest<HTMLElement>(VIEW_SELECTOR);
-  return view == null ? undefined : getFocusFallbackOwner(element, view);
+/** The cell or row of `view` that `element` lives in, `null` when it has none (in the agenda). */
+export function getFocusFallbackOwner(element: HTMLElement, view: HTMLElement): HTMLElement | null {
+  const owner = element.parentElement?.closest<HTMLElement>('[tabindex]');
+  return owner != null && view.contains(owner) ? owner : null;
 }
 
 /** The day of the agenda `element` is listed under, `null` outside of the agenda. */
@@ -98,7 +95,7 @@ export function captureFocusFallback(
   eventId: SchedulerEventId,
   occurrenceTimestamp: number,
 ): FocusFallbackSnapshot | null {
-  const view = element.closest<HTMLElement>(VIEW_SELECTOR);
+  const view = findSchedulerView(element);
   if (view == null) {
     return null;
   }

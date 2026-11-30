@@ -18,7 +18,12 @@ import type {
   EventEditingTriggerProps,
 } from './EventEditing.types';
 import { getInitialEditingMode } from './editingModePolicy';
-import { findAgendaDay, findFocusFallbackOwner, isFocusLostFor } from '../../utils/focus-utils';
+import {
+  findAgendaDay,
+  findSchedulerView,
+  getFocusFallbackOwner,
+  isFocusLostFor,
+} from '../../utils/focus-utils';
 
 export const EventEditingContext = React.createContext<EventEditingContextValue | undefined>(
   undefined,
@@ -133,11 +138,16 @@ export function EventEditingProvider(props: EventEditingProviderProps) {
         setAnchor(forwardedAnchorRef.current);
         stableAnchorRef.current = stableAnchor ?? null;
         const trigger = forwardedAnchorRef.current;
-        // `undefined` in the "+N more" popover, which gives focus back itself.
-        const owner = trigger ? findFocusFallbackOwner(trigger) : undefined;
+        // Not in a view in the "+N more" popover, which gives focus back itself.
+        const view = trigger ? findSchedulerView(trigger) : null;
         focusFallbackRef.current =
-          trigger && owner !== undefined
-            ? { trigger, otherTriggers: [], owner, agendaDay: findAgendaDay(trigger) }
+          trigger && view
+            ? {
+                trigger,
+                otherTriggers: [],
+                owner: getFocusFallbackOwner(trigger, view),
+                agendaDay: findAgendaDay(trigger),
+              }
             : null;
       }
       return started;
