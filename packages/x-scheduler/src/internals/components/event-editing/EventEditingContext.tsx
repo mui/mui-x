@@ -22,7 +22,6 @@ import type { FocusFallbackSnapshot } from '../../utils/focus-utils';
 import {
   captureFocusFallback,
   getOccurrenceTimestamp,
-  isFocusOnDocument,
   resolveConnectedFocusFallback,
 } from '../../utils/focus-utils';
 
@@ -71,12 +70,10 @@ export function EventEditingProvider(props: EventEditingProviderProps) {
     if (element.isConnected) {
       return undefined;
     }
-    const ownerDocument = element.ownerDocument;
-    // Deferred: the surface gives focus back to the edited event as it closes.
+    // Deferred: a dialog's focus trap pulls back any focus moved while it is still open. Focus can
+    // still be inside the closing surface at that point, so it isn't checked.
     const timeout = setTimeout(() => {
-      if (isFocusOnDocument(ownerDocument)) {
-        resolveConnectedFocusFallback(snapshot)?.focus({ preventScroll: true });
-      }
+      resolveConnectedFocusFallback(snapshot)?.focus({ preventScroll: true });
     });
     return () => clearTimeout(timeout);
   }, [isEditing]);
