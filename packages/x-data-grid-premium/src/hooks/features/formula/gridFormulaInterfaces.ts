@@ -657,19 +657,4 @@ export interface GridFormulaPrivateApi {
     id: GridRowId,
     field: string,
   ) => ExcelFormulaCell | null;
-  /**
-   * Tells whether an exported cell holds, in the sheet, the value a formula reads from it in
-   * the grid. A live Excel formula is only correct when every cell it reads does.
-   * @param {FormulaExcelExportLayout} layout The layout built by `createFormulaExcelExportLayout`.
-   * @param {GridRowId} id The row id of the read cell.
-   * @param {string} field The field of the read cell.
-   * @param {boolean} formatted `true` for a `FORMATTED()` read, `false` for a plain reference.
-   * @returns {boolean} `true` when a live reference to the cell reads the grid value.
-   */
-  doesExcelCellHoldFormulaValue: (
-    layout: FormulaExcelExportLayout,
-    id: GridRowId,
-    field: string,
-    formatted: boolean,
-  ) => boolean;
 }

@@ -267,10 +267,10 @@ Excel itself stores a relative range endpoint as an offset from the formula cell
 - A cell exports as a live formula only when every function it calls is registered in the grid—including [custom functions](/x/react-data-grid/formula-engine/#custom-functions). A formula calling an unknown function exports its evaluated value instead, so untrusted row data can never smuggle a spreadsheet-evaluated formula into the file.
 - Registered functions are exported unchanged: a custom function that Excel does not recognize keeps its cached value but shows `#NAME?` if the spreadsheet recalculates.
 - `COLUMN_VALUES` and `RANGE_REF` export as contiguous A1 ranges. When the export includes grouped or pinned rows, those ranges also cover them, so the value is correct but a manual recalculation in Excel can differ.
-- A cell exports as a live formula only when every cell it reads holds the same value in the sheet as in the grid. Single select columns export their labels and text columns with a `valueFormatter` export the formatted text, so a formula that reads them, directly, through a range, or through a formula cell exported as a value, exports its evaluated value instead.
+- A cell exports as a live formula only when every cell it reads holds the same value in the sheet as in the grid. A single select whose labels differ from its values exports its labels, and a text column with a `valueFormatter` exports the formatted text, so a formula that reads them, directly, through a range, or through a formula cell exported as a value, exports its evaluated value instead.
 - CSV export always writes evaluated values.
 
-To keep such formulas live, store the value in a `number`, `date`, or `boolean` column, which exports its raw value, and let Excel format it with `columnsStyles`:
+To keep such formulas live, store the value in a `number`, `date`, `dateTime`, or `boolean` column, which exports its raw value, and let Excel format it with `columnsStyles`:
 
 ```ts
 apiRef.current.exportDataAsExcel({

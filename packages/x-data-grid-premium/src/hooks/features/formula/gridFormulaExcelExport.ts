@@ -28,7 +28,9 @@ import type {
 } from './engine';
 import { gridFormulaA1PositionContextSelector } from './gridFormulaPositionContext';
 import { gridCellFormulaResultSelector } from './gridFormulaSelectors';
-import { formatFormulaCellValue } from './gridFormulaUtils';
+import { areFormulaValuesEqual, formatFormulaCellValue } from './gridFormulaUtils';
+import { resolveComputedCellValue } from './gridComputedColumnsRuntime';
+import { getFormulaRecordKeysInDependencyOrder } from './createFormulaEvaluation';
 
 const PENDING = 'pending';
 
@@ -74,6 +76,8 @@ export interface FormulaExcelExportLayout {
   cellChecks: Map<string, boolean>;
   /** Per export memo: the sorted view positions where the field's cell doesn't hold its raw value. */
   columnChecks: Map<string, number[]>;
+  /** The pending cells read so far: an answer that read one is not memoized. */
+  pendingReads: FormulaCellKey[];
 }
 
 export function createFormulaExcelExportLayout(
@@ -112,7 +116,7 @@ export function createFormulaExcelExportLayout(
     rowIdToRowNumber.set(String(id), headerOffset + 1 + index);
   });
 
-  return {
+  const layout: FormulaExcelExportLayout = {
     positionContext: gridFormulaA1PositionContextSelector(apiRef),
     fieldToColumnLetter,
     rowIdToRowNumber,
@@ -121,17 +125,53 @@ export function createFormulaExcelExportLayout(
     formulaCells: new Map(),
     cellChecks: new Map(),
     columnChecks: new Map(),
+    pendingReads: [],
   };
+
+  // Resolves the formula cells dependencies first, so a cell only reads resolved ones and
+  // no chain recurses.
+  const records = apiRef.current.caches.formula?.records;
+  for (const key of getFormulaRecordKeysInDependencyOrder(apiRef)) {
+    const record = records?.get(key);
+    if (
+      record !== undefined &&
+      fieldToColumnLetter.has(record.field) &&
+      rowIdToRowNumber.has(String(record.id))
+    ) {
+      getCellExcelFormula(apiRef, layout, record.id, record.field);
+    }
+  }
+  return layout;
 }
 
 function areExcelValuesEqual(sheetValue: unknown, readValue: unknown): boolean {
-  if (sheetValue == null && readValue == null) {
-    return true;
+  return (sheetValue == null && readValue == null) || areFormulaValuesEqual(sheetValue, readValue);
+}
+
+/**
+ * Drops the reads of `settled` made since `mark`, and tells whether reads of other pending
+ * cells remain: an answer that depends on them must not be memoized.
+ */
+function hasPendingReadsSince(
+  layout: FormulaExcelExportLayout,
+  mark: number,
+  settled?: FormulaCellKey,
+): boolean {
+  const reads = layout.pendingReads;
+  let kept = mark;
+  for (let index = mark; index < reads.length; index += 1) {
+    if (reads[index] !== settled) {
+      reads[kept] = reads[index];
+      kept += 1;
+    }
   }
-  if (sheetValue instanceof Date && readValue instanceof Date) {
-    return sheetValue.getTime() === readValue.getTime();
-  }
-  return Object.is(sheetValue, readValue);
+  reads.length = kept;
+  return kept > mark;
+}
+
+function isResolvedFormulaCell(layout: FormulaExcelExportLayout, key: FormulaCellKey): boolean {
+  const state = layout.formulaCells.get(key);
+  return state !== undefined && state !== PENDING;
 }
 
 /**
@@ -146,53 +186,68 @@ export function doesExcelCellHoldFormulaValue(
   field: string,
   formatted: boolean,
 ): boolean {
-  const key = `${formatted ? 'f' : 'r'}${createFormulaCellKey(id, field)}`;
+  const cellKey = createFormulaCellKey(id, field);
+  const key = `${formatted ? 'f' : 'r'}${cellKey}`;
   const cached = layout.cellChecks.get(key);
   if (cached !== undefined) {
     return cached;
   }
   const row = apiRef.current.getRow(id);
   const colDef = gridColumnLookupSelector(apiRef)[field];
-  let holds = true;
   if (
-    row != null &&
-    colDef !== undefined &&
-    layout.fieldToColumnLetter.has(field) &&
-    layout.rowIdToRowNumber.has(String(id))
+    row == null ||
+    colDef === undefined ||
+    !layout.fieldToColumnLetter.has(field) ||
+    !layout.rowIdToRowNumber.has(String(id))
   ) {
-    const formulaResult = gridCellFormulaResultSelector(apiRef, { id, field });
-    const live = formulaResult !== null && getCellExcelFormula(apiRef, layout, id, field) !== null;
-    if (formulaResult?.type === 'error') {
-      // Only a live formula keeps an error an error: the value export writes its code as text.
-      holds = live;
+    return true;
+  }
+  const formulaResult = gridCellFormulaResultSelector(apiRef, { id, field });
+  if (formulaResult !== null && layout.formulaCells.get(cellKey) === PENDING) {
+    // Only a cycle reads a cell being resolved, and a real cycle is `#CYCLE!` in the grid.
+    layout.pendingReads.push(cellKey);
+    return formulaResult.type !== 'error';
+  }
+  const mark = layout.pendingReads.length;
+  const live = formulaResult !== null && getCellExcelFormula(apiRef, layout, id, field) !== null;
+  let holds: boolean;
+  if (formulaResult?.type === 'error') {
+    // Only a live formula keeps an error an error: the value export writes its code as text.
+    holds = live;
+  } else {
+    const gridValue = colDef.computed
+      ? resolveComputedCellValue(apiRef, row, field)
+      : apiRef.current.getRowValue(row, colDef);
+    if (isFormulaErrorValue(gridValue)) {
+      // A computed column exports its error as text.
+      holds = false;
     } else {
-      const gridValue = apiRef.current.getRowValue(row, colDef);
-      let readValue: unknown = gridValue;
       try {
-        if (formatted) {
-          readValue = formatFormulaCellValue(apiRef, row, colDef, gridValue);
-        }
-        if (live) {
-          holds = areExcelValuesEqual(gridValue, readValue);
-        } else {
-          holds = areExcelValuesEqual(
-            getExcelCellValue(apiRef, row, colDef),
-            readValue instanceof Date ? toExcelDate(readValue) : readValue,
-          );
-        }
+        const readValue = formatted
+          ? formatFormulaCellValue(apiRef, row, colDef, gridValue)
+          : gridValue;
+        holds = live
+          ? areExcelValuesEqual(gridValue, readValue)
+          : areExcelValuesEqual(
+              getExcelCellValue(apiRef, row, colDef),
+              readValue instanceof Date ? toExcelDate(readValue) : readValue,
+            );
       } catch {
         holds = false;
       }
     }
   }
-  layout.cellChecks.set(key, holds);
+  if (!hasPendingReadsSince(layout, mark)) {
+    layout.cellChecks.set(key, holds);
+  }
   return holds;
 }
 
 /**
  * Whether the cells of the field at view positions `fromIndex..toIndex` all hold their raw
- * value. The positions that don't are collected once per export and per field, so each range
- * or `COLUMN_VALUES()` check is a binary search.
+ * value. A view row left out of the export doesn't: the Excel range would skip it. The
+ * positions that don't are collected once per export and per field, so each later range or
+ * `COLUMN_VALUES()` check is a binary search.
  */
 function doesExcelColumnHoldRawValues(
   apiRef: RefObject<GridPrivateApiPremium>,
@@ -201,20 +256,41 @@ function doesExcelColumnHoldRawValues(
   fromIndex: number,
   toIndex: number,
 ): boolean {
+  if (!layout.fieldToColumnLetter.has(field)) {
+    // The range exports as `#REF!`.
+    return true;
+  }
   const { positionContext } = layout;
   let mismatches = layout.columnChecks.get(field);
   if (mismatches === undefined) {
     mismatches = [];
+    let complete = true;
+    const mark = layout.pendingReads.length;
     for (let index = 1; index <= positionContext.rowCount; index += 1) {
       const rowId = positionContext.getRowIdAtPosition(index);
+      if (rowId === undefined) {
+        continue;
+      }
+      if (!layout.rowIdToRowNumber.has(String(rowId))) {
+        mismatches.push(index);
+        continue;
+      }
+      // Outside the window, an unresolved formula cell may depend on the reader: skip it.
       if (
-        rowId !== undefined &&
-        !doesExcelCellHoldFormulaValue(apiRef, layout, rowId, field, false)
+        (index < fromIndex || index > toIndex) &&
+        gridCellFormulaResultSelector(apiRef, { id: rowId, field }) !== null &&
+        !isResolvedFormulaCell(layout, createFormulaCellKey(rowId, field))
       ) {
+        complete = false;
+        continue;
+      }
+      if (!doesExcelCellHoldFormulaValue(apiRef, layout, rowId, field, false)) {
         mismatches.push(index);
       }
     }
-    layout.columnChecks.set(field, mismatches);
+    if (!hasPendingReadsSince(layout, mark) && complete) {
+      layout.columnChecks.set(field, mismatches);
+    }
   }
   let low = 0;
   let high = mismatches.length;
@@ -330,23 +406,20 @@ export function getCellExcelFormula(
   const cached = layout.formulaCells.get(key);
   if (cached === PENDING) {
     // A reference cycle: its cells are `#CYCLE!` errors, exported as values.
+    layout.pendingReads.push(key);
     return null;
   }
   if (cached !== undefined) {
     return cached;
   }
+  const mark = layout.pendingReads.length;
   layout.formulaCells.set(key, PENDING);
-  let cell: ExcelFormulaCell | null;
-  try {
-    cell = computeCellExcelFormula(apiRef, layout, id, field);
-  } catch (error) {
-    // ponytail: a reference chain deeper than the stack exports as values.
-    if (!(error instanceof RangeError)) {
-      throw error;
-    }
-    cell = null;
+  const cell = computeCellExcelFormula(apiRef, layout, id, field);
+  if (hasPendingReadsSince(layout, mark, key)) {
+    layout.formulaCells.delete(key);
+  } else {
+    layout.formulaCells.set(key, cell);
   }
-  layout.formulaCells.set(key, cell);
   return cell;
 }
 

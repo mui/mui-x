@@ -86,11 +86,7 @@ import {
   resetFormulaEvaluationCache,
 } from './gridFormulaUtils';
 import { getFilledFormulaSource } from './gridFormulaFill';
-import {
-  createFormulaExcelExportLayout,
-  doesExcelCellHoldFormulaValue,
-  getCellExcelFormula,
-} from './gridFormulaExcelExport';
+import { createFormulaExcelExportLayout, getCellExcelFormula } from './gridFormulaExcelExport';
 import {
   bumpComputedColumnsRevision,
   evictComputedResultsForRows,
@@ -727,14 +723,6 @@ export const useGridFormula = (
     [apiRef],
   );
 
-  const doesExcelCellHoldFormulaValueMethod = React.useCallback<
-    GridFormulaPrivateApi['doesExcelCellHoldFormulaValue']
-  >(
-    (layout, id, field, formatted) =>
-      doesExcelCellHoldFormulaValue(apiRef, layout, id, field, formatted),
-    [apiRef],
-  );
-
   // The formula API stays private until a userland use case justifies exposing it.
   const formulaPrivateApi: GridFormulaPrivateApi = {
     setCellFormula,
@@ -746,7 +734,6 @@ export const useGridFormula = (
     getFilledFormulaSource: getFilledFormulaSourceMethod,
     createFormulaExcelExportLayout: createFormulaExcelExportLayoutMethod,
     getCellExcelFormula: getCellExcelFormulaMethod,
-    doesExcelCellHoldFormulaValue: doesExcelCellHoldFormulaValueMethod,
   };
 
   useGridApiMethod(apiRef, formulaPrivateApi, 'private');
