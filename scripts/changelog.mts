@@ -401,7 +401,7 @@ export function renderChangelog(data: ChangelogData, nextVersion?: string) {
       `<!-- generated comparing ${data.previous.ref}..${data.release.ref} -->`,
       `_${formatDate(data.date)}_`,
     ].join('\n'),
-    renderContributors(data.changes),
+    renderContributors([...data.changes, ...data.reverted]),
     PRODUCTS.map((product) => renderProduct(product, groups, data, nextVersion)),
     [DOCS, CORE, MISCELLANEOUS].map((name) =>
       section(`### ${name}`, renderEntries(groups.get(name))),
