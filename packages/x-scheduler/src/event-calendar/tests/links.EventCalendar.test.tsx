@@ -502,5 +502,42 @@ describe('EventCalendar - Event links', () => {
       });
       expect(getLink()).to.have.attribute('href', HREF);
     });
+
+    it.each([
+      ['becomes a link', undefined, '#order-1045', 'link'],
+      ['stops being a link', '#order-1045', undefined, 'button'],
+    ] as const)(
+      'should keep focus on an event of the "more events" popover that %s',
+      async (_, initialHref, nextHref, role) => {
+        const buildEvents = (href: string | undefined) =>
+          Array.from({ length: 6 }, (__, index) => {
+            const builder = EventBuilder.new()
+              .id(`order-${1042 + index}`)
+              .title(`Order ${1042 + index}`)
+              .span('2025-05-26T07:30:00Z', '2025-05-26T08:15:00Z')
+              .readOnly();
+            return index === 3 && href != null ? builder.href(href).build() : builder.build();
+          });
+        const { user, setProps } = render(
+          <EventCalendar events={buildEvents(initialHref)} defaultView="month" />,
+        );
+        await user.click(screen.getByRole('button', { name: /more/i }));
+        const popover = await screen.findByRole('presentation');
+        const itemNamePattern = getEventNamePattern('Order 1045');
+        await act(async () => {
+          within(popover)
+            .getByRole(role === 'link' ? 'button' : 'link', { name: itemNamePattern })
+            .focus();
+        });
+
+        setProps({ events: buildEvents(nextHref) });
+
+        await waitFor(() => {
+          expect(document.activeElement).to.equal(
+            within(popover).getByRole(role, { name: itemNamePattern }),
+          );
+        });
+      },
+    );
   });
 });

@@ -199,6 +199,32 @@ export function useMoveFocusOutOnUnmount(
 }
 
 /**
+ * Keeps focus on the element in `ref` when it is replaced by another one while focused, e.g. once
+ * its event becomes a link. Both elements share `wasFocusedRef`, owned by a parent that stays
+ * mounted.
+ */
+export function useKeepFocusOnReplacement(
+  ref: React.RefObject<HTMLElement | null>,
+  wasFocusedRef: React.RefObject<boolean>,
+  enabled: boolean,
+) {
+  useIsoLayoutEffect(() => {
+    const node = ref.current;
+    if (!enabled || node === null) {
+      return undefined;
+    }
+    if (wasFocusedRef.current) {
+      // eslint-disable-next-line react-compiler/react-compiler -- a ref shared by both elements
+      wasFocusedRef.current = false;
+      node.focus({ preventScroll: true });
+    }
+    return () => {
+      wasFocusedRef.current = contains(node, activeElement(node.ownerDocument));
+    };
+  }, [ref, wasFocusedRef, enabled]);
+}
+
+/**
  * Deletes `occurrence`, then moves focus to the fallback of `anchor` (the element it was opened
  * from) once the delete's scope (if any) is known. `onDelete` runs once the delete applies.
  */

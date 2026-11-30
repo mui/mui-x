@@ -9,6 +9,7 @@ import { schedulerOtherSelectors } from '@mui/x-scheduler-internals/scheduler-se
 import {
   captureFocusFallback,
   resolveFocusFallback,
+  useKeepFocusOnReplacement,
   useMoveFocusOutOnUnmount,
 } from '../../utils/focus-utils';
 import { useEventEditingTriggerProps } from '../event-editing';
@@ -146,13 +147,22 @@ export function EventContextMenuProvider(props: EventContextMenuProviderProps) {
  */
 export function EventContextMenuTrigger(props: EventContextMenuTriggerProps) {
   const href = useEventHref(props.occurrence);
+  const wasFocusedRef = React.useRef(false);
 
   // Two components, so the effects run again when the event becomes a link or stops being one.
-  return href != null ? <EventLinkTrigger {...props} /> : <EventButtonTrigger {...props} />;
+  return href != null ? (
+    <EventLinkTrigger {...props} wasFocusedRef={wasFocusedRef} />
+  ) : (
+    <EventButtonTrigger {...props} wasFocusedRef={wasFocusedRef} />
+  );
 }
 
-function EventLinkTrigger(props: EventContextMenuTriggerProps) {
-  const { occurrence, getFocusFallback, children } = props;
+interface EventTriggerVariantProps extends EventContextMenuTriggerProps {
+  wasFocusedRef: React.RefObject<boolean>;
+}
+
+function EventLinkTrigger(props: EventTriggerVariantProps) {
+  const { occurrence, getFocusFallback, wasFocusedRef, children } = props;
   const ref = React.useRef<HTMLElement | null>(null);
   const store = useSchedulerStoreContext();
 
@@ -165,13 +175,22 @@ function EventLinkTrigger(props: EventContextMenuTriggerProps) {
 
   // The "+N more" popover, which passes `getFocusFallback`, moves focus out of its own items.
   useMoveFocusOutOnUnmount(ref, occurrence, getFocusFallback == null);
+  // The item stays listed in the popover, so focus stays on it.
+  useKeepFocusOnReplacement(ref, wasFocusedRef, getFocusFallback != null);
 
   return React.cloneElement(children as React.ReactElement<any>, { ref });
 }
 
-function EventButtonTrigger(props: EventContextMenuTriggerProps) {
-  const { occurrence, onClick, onEditingCanceled, stableAnchor, getFocusFallback, children } =
-    props;
+function EventButtonTrigger(props: EventTriggerVariantProps) {
+  const {
+    occurrence,
+    onClick,
+    onEditingCanceled,
+    stableAnchor,
+    getFocusFallback,
+    wasFocusedRef,
+    children,
+  } = props;
   const editing = useEventEditingTriggerProps(occurrence, { onEditingCanceled, stableAnchor });
   const menuContext = useEventContextMenuContext();
 
@@ -185,6 +204,8 @@ function EventButtonTrigger(props: EventContextMenuTriggerProps) {
 
   // The "+N more" popover, which passes `getFocusFallback`, moves focus out of its own items.
   useMoveFocusOutOnUnmount(editing.ref, occurrence, getFocusFallback == null);
+  // The item stays listed in the popover, so focus stays on it.
+  useKeepFocusOnReplacement(editing.ref, wasFocusedRef, getFocusFallback != null);
 
   return React.cloneElement(children as React.ReactElement<any>, {
     ref: editing.ref,
