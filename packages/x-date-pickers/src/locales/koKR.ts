@@ -76,8 +76,8 @@ const koKRPickers: Partial<PickersLocaleText> = {
   fieldClearLabel: '지우기',
 
   // Table labels
-  timeTableLabel: '선택한 시간',
-  dateTableLabel: '선택한 날짜',
+  timeTableLabel: '시간 선택하기',
+  dateTableLabel: '날짜 선택하기',
 
   // Field section placeholders
   fieldYearPlaceholder: (params) => 'Y'.repeat(params.digitAmount),
@@ -93,7 +93,7 @@ const koKRPickers: Partial<PickersLocaleText> = {
   year: '년',
   month: '월',
   day: '일',
-  weekDay: '평일',
+  weekDay: '요일',
   hours: '시간',
   minutes: '분',
   seconds: '초',
