@@ -91,6 +91,7 @@ export default function MoreEventsPopoverContent(props: MoreEventsPopoverProps) 
   // Context hooks
   const store = useSchedulerStoreContext();
   const locale = useStore(store, schedulerOtherSelectors.dateLocale);
+  const editingMode = useStore(store, schedulerOtherSelectors.editingMode);
   const { classes } = useEventCalendarStyledContext();
   const isRtl = useRtl();
 
@@ -226,6 +227,8 @@ export default function MoreEventsPopoverContent(props: MoreEventsPopoverProps) 
       anchorOrigin={{ vertical: 'top', horizontal: isRtl ? 'right' : 'left' }}
       transformOrigin={{ vertical: 'top', horizontal: isRtl ? 'right' : 'left' }}
       onClose={onClose}
+      // The toolbar of an armed event is portaled outside of the popover.
+      disableEnforceFocus={editingMode === 'armed'}
       slotProps={{
         paper: { onKeyDown: handleKeyDown },
         transition: { onEntering: focusFirstItem, onExited: restoreFocusOnExit },

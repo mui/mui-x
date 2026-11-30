@@ -6,6 +6,7 @@ import type { AnyEventCalendarStore } from 'test/utils/scheduler';
 import {
   addMonths,
   createDate,
+  createMatchMedia,
   createSchedulerRenderer,
   DEFAULT_TESTING_VISIBLE_DATE,
   endOfDay,
@@ -467,6 +468,29 @@ describe('<MonthView />', () => {
         expect(onEventEditingStart.mock.lastCall?.[1].trigger).to.equal(editButton);
         expect(onEventEditingStart.mock.lastCall?.[1].anchor).to.equal(moreButton);
         expect(moreButton.isConnected).to.equal(true);
+      } finally {
+        window.matchMedia = originalMatchMedia;
+      }
+    });
+
+    it('should move focus between an armed event and its toolbar with Tab', async () => {
+      const originalMatchMedia = window.matchMedia;
+      window.matchMedia = createMatchMedia(true);
+      try {
+        const { user, popover } = await renderAndOpenPopover();
+        const firstEventButton = within(popover).getAllByRole('button')[0];
+
+        await act(async () => {
+          firstEventButton.focus();
+        });
+        await user.keyboard('{Enter}');
+        const editButton = screen.getByRole('button', { name: 'Edit event' });
+
+        await user.keyboard('{Tab}');
+        expect(document.activeElement).to.equal(editButton);
+
+        await user.keyboard('{Tab}');
+        expect(document.activeElement).to.equal(firstEventButton);
       } finally {
         window.matchMedia = originalMatchMedia;
       }
