@@ -10,7 +10,13 @@ import useLazyRef from '@mui/utils/useLazyRef';
 import { EMPTY_OBJECT } from '@base-ui/utils/empty';
 import type { SchedulerResourceId } from '@mui/x-scheduler-internals/models';
 import type { ColumnWithWidth, PinnedColumns } from '@mui/x-virtualizer';
-import { useVirtualizer, LayoutDataGrid, Dimensions, Virtualization } from '@mui/x-virtualizer';
+import {
+  useVirtualizer,
+  LayoutDataGrid,
+  Dimensions,
+  RowsMeta,
+  Virtualization,
+} from '@mui/x-virtualizer';
 import {
   TimelineGrid,
   useTimelineGridEventRowContext,
@@ -64,6 +70,7 @@ const EventTimelinePremiumContentRoot = styled('section', {
   name: 'MuiEventTimeline',
   slot: 'Content',
 })(({ theme }) => ({
+  boxSizing: 'border-box',
   borderRadius: theme.shape.borderRadius,
   border: `1px solid ${(theme.vars || theme).palette.divider}`,
   flexGrow: 1,
@@ -117,6 +124,7 @@ const EventTimelinePremiumTitleHeaderCell = styled(TimelineGrid.Cell, {
   name: 'MuiEventTimeline',
   slot: 'TitleHeaderCell',
 })(({ theme }) => ({
+  boxSizing: 'border-box',
   flex: '0 0 auto',
   width: 'var(--title-column-width)',
   fontWeight: theme.typography.fontWeightMedium,
@@ -142,6 +150,7 @@ const EventTimelinePremiumTitleHeaderCell = styled(TimelineGrid.Cell, {
   // HeaderRow's content bottom).
   '&::after': {
     content: '""',
+    boxSizing: 'border-box',
     position: 'absolute',
     insetInline: 0,
     bottom: -4,
@@ -362,6 +371,7 @@ const TitleScrollbarFiller = styled('div', {
   name: 'MuiEventTimeline',
   slot: 'TitleScrollbarFiller',
 })(({ theme }) => ({
+  boxSizing: 'border-box',
   position: 'absolute',
   bottom: 0,
   insetInlineStart: 0,
@@ -390,6 +400,7 @@ const EventTimelinePremiumFillerRow = styled('div', {
   width: 'var(--row-width)',
   position: 'relative',
   '& > div': {
+    boxSizing: 'border-box',
     width: 'var(--title-column-width)',
     borderInlineEnd: `1px solid ${(theme.vars || theme).palette.divider}`,
     position: 'absolute',
@@ -861,12 +872,13 @@ export const EventTimelinePremiumContent = React.forwardRef(function EventTimeli
   const scrollRowIntoView = useStableCallback((rowIndex: number) => {
     const scroller = gridRef.current;
     const state = virtualizer.store.state;
-    const { positions, currentPageTotalHeight } = Dimensions.selectors.rowsMeta(state);
-    const rowTop = positions[rowIndex];
+    const rowsMeta = Dimensions.selectors.rowsMeta(state);
+    const rowTop = RowsMeta.getPosition(rowsMeta, rowIndex);
     if (!scroller || rowTop === undefined) {
       return;
     }
-    const rowBottom = positions[rowIndex + 1] ?? currentPageTotalHeight;
+    const rowBottom =
+      RowsMeta.getPosition(rowsMeta, rowIndex + 1) ?? rowsMeta.currentPageTotalHeight;
     const { viewportInnerSize, scrollbarSize } = Dimensions.selectors.dimensions(state);
     // `viewportInnerSize` excludes the native scrollbar; use the bottom scrollbars instead,
     // which are drawn over the rows.

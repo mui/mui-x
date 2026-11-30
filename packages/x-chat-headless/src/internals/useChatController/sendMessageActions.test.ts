@@ -51,6 +51,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -73,6 +74,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage({
@@ -101,6 +103,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage({ parts: [{ type: 'text', text: 'Hi' }] });
@@ -138,6 +141,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage({ conversationId: 'c1', parts: [{ type: 'text', text: '1' }] });
@@ -168,6 +172,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -202,6 +207,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -221,6 +227,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -250,6 +257,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef,
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage({ id: 'user-msg-1', parts: [{ type: 'text', text: 'Hello' }] });
@@ -300,6 +308,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter, onFinish } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -342,6 +351,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter, onError } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -370,6 +380,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -390,6 +401,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -413,6 +425,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError,
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -433,6 +446,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -453,6 +467,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage({
@@ -483,6 +498,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await retry('nonexistent-id');
@@ -506,6 +522,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await retry('a1');
@@ -546,6 +563,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef,
+        inFlightRunRef: { current: null },
       });
 
       await retry('u1');
@@ -587,6 +605,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef,
+        inFlightRunRef: { current: null },
       });
 
       await retry('u1');
@@ -623,6 +642,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage({
@@ -653,6 +673,14 @@ describe('createSendMessageActions', () => {
       ];
     }
 
+    function makeTwoTurnThread(): ChatMessage[] {
+      return [
+        ...makeThread(),
+        { id: 'u2', role: 'user', status: 'sent', parts: [{ type: 'text', text: 'Again' }] },
+        { id: 'a2', role: 'assistant', status: 'sent', parts: [{ type: 'text', text: 'Second' }] },
+      ];
+    }
+
     it('removes the old assistant run and streams a new reply via adapter.regenerate', async () => {
       const store = new ChatStore({ initialMessages: makeThread() });
       store.setActiveConversation('c1');
@@ -676,6 +704,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1']]) },
+        inFlightRunRef: { current: null },
       });
 
       await regenerate('a1');
@@ -727,6 +756,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       // Clicking the first assistant message of a multi-message run removes BOTH.
@@ -773,6 +803,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a2']]) },
+        inFlightRunRef: { current: null },
       });
 
       await regenerate('a1');
@@ -799,6 +830,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await regenerate('u1');
@@ -824,6 +856,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1']]) },
+        inFlightRunRef: { current: null },
       });
 
       await regenerate('a1');
@@ -845,6 +878,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await regenerate('a1');
@@ -871,6 +905,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1']]) },
+        inFlightRunRef: { current: null },
       });
 
       // Fire twice without awaiting — the second must be a no-op because
@@ -900,6 +935,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await expect(() => regenerate('nope')).toWarnDev([
@@ -928,6 +964,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await expect(() => regenerate('a1')).toWarnDev([
@@ -953,6 +990,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter, onError } },
         setRuntimeError,
         assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1']]) },
+        inFlightRunRef: { current: null },
       });
 
       await regenerate('a1');
@@ -964,6 +1002,255 @@ describe('createSendMessageActions', () => {
       expect(setRuntimeError.mock.calls[0][0].message).toBe('Regen failed');
       expect(setRuntimeError.mock.calls[0][0].details.messageId).toBe('a1');
       expect(store.state.isStreaming).toBe(false);
+    });
+
+    it('restores the removed assistant run at its original position when regenerating a middle turn rejects', async () => {
+      const store = new ChatStore({
+        initialMessages: makeTwoTurnThread(),
+      });
+      const adapter = createAdapter({
+        regenerate: vi.fn().mockRejectedValue(new Error('Regen failed')),
+      });
+
+      const { regenerate } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter } },
+        setRuntimeError: vi.fn(),
+        assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
+      });
+
+      await regenerate('a1');
+
+      expect(store.state.messageIds).toEqual(['u1', 'a1', 'u2', 'a2']);
+    });
+
+    it('keeps messages prepended or appended while pending in place when regenerating rejects', async () => {
+      const store = new ChatStore({
+        initialMessages: makeTwoTurnThread(),
+      });
+      const adapter = createAdapter({
+        regenerate: vi.fn().mockImplementation(async () => {
+          store.prependMessages([
+            { id: 'u0', role: 'user', status: 'sent', parts: [{ type: 'text', text: 'Older' }] },
+          ]);
+          store.addMessage({
+            id: 'x',
+            role: 'user',
+            status: 'sent',
+            parts: [{ type: 'text', text: 'Newer' }],
+          });
+          throw new Error('Regen failed');
+        }),
+      });
+
+      const { regenerate } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter } },
+        setRuntimeError: vi.fn(),
+        assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
+      });
+
+      await regenerate('a1');
+
+      expect(store.state.messageIds).toEqual(['u0', 'u1', 'a1', 'u2', 'a2', 'x']);
+    });
+
+    it('keeps interleaved system messages in place when regenerating rejects', async () => {
+      const store = new ChatStore({
+        initialMessages: [
+          ...makeThread(),
+          { id: 's1', role: 'system', status: 'sent', parts: [{ type: 'text', text: 'Note' }] },
+          { id: 'a1b', role: 'assistant', status: 'sent', parts: [{ type: 'text', text: 'More' }] },
+          { id: 'u2', role: 'user', status: 'sent', parts: [{ type: 'text', text: 'Again' }] },
+          {
+            id: 'a2',
+            role: 'assistant',
+            status: 'sent',
+            parts: [{ type: 'text', text: 'Second' }],
+          },
+        ],
+      });
+      const adapter = createAdapter({
+        regenerate: vi.fn().mockRejectedValue(new Error('Regen failed')),
+      });
+
+      const { regenerate } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter } },
+        setRuntimeError: vi.fn(),
+        assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
+      });
+
+      await regenerate('a1');
+
+      expect(store.state.messageIds).toEqual(['u1', 'a1', 's1', 'a1b', 'u2', 'a2']);
+    });
+
+    it('restores a mapped assistant message that is not adjacent to its anchor in place', async () => {
+      const store = new ChatStore({
+        initialMessages: [
+          { id: 'u1', role: 'user', status: 'sent', parts: [{ type: 'text', text: 'Hello' }] },
+          { id: 'u2', role: 'user', status: 'sent', parts: [{ type: 'text', text: 'Again' }] },
+          {
+            id: 'a2',
+            role: 'assistant',
+            status: 'sent',
+            parts: [{ type: 'text', text: 'Second' }],
+          },
+          { id: 'a1x', role: 'assistant', status: 'sent', parts: [{ type: 'text', text: 'Late' }] },
+        ],
+      });
+      const adapter = createAdapter({
+        regenerate: vi.fn().mockRejectedValue(new Error('Regen failed')),
+      });
+
+      const { regenerate } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter } },
+        setRuntimeError: vi.fn(),
+        assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1x']]) },
+        inFlightRunRef: { current: null },
+      });
+
+      await regenerate('u1');
+
+      expect(store.state.messageIds).toEqual(['u1', 'u2', 'a2', 'a1x']);
+    });
+
+    it('does not restore the removed run when the thread was replaced while pending', async () => {
+      const store = new ChatStore({ initialMessages: makeThread() });
+      const setRuntimeError = vi.fn();
+      const adapter = createAdapter({
+        regenerate: vi.fn().mockImplementation(async () => {
+          store.setMessages([
+            { id: 'v1', role: 'user', status: 'sent', parts: [{ type: 'text', text: 'Other' }] },
+          ]);
+          throw new Error('Regen failed');
+        }),
+      });
+
+      const { regenerate } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter } },
+        setRuntimeError,
+        assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
+      });
+
+      await regenerate('a1');
+
+      expect(store.state.messageIds).toEqual(['v1']);
+      expect(store.state.isStreaming).toBe(false);
+      expect(setRuntimeError).toHaveBeenCalledWith(
+        expect.objectContaining({ code: 'REGENERATE_ERROR' }),
+      );
+    });
+
+    it('moves a reply re-added while pending back to its original position when regenerating rejects', async () => {
+      const store = new ChatStore({ initialMessages: makeTwoTurnThread() });
+      const adapter = createAdapter({
+        regenerate: vi.fn().mockImplementation(async () => {
+          store.addMessage({
+            id: 'a1',
+            role: 'assistant',
+            status: 'sent',
+            parts: [{ type: 'text', text: 'Edited' }],
+          });
+          throw new Error('Regen failed');
+        }),
+      });
+
+      const { regenerate } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter } },
+        setRuntimeError: vi.fn(),
+        assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
+      });
+
+      await regenerate('a1');
+
+      expect(store.state.messageIds).toEqual(['u1', 'a1', 'u2', 'a2']);
+      expect(store.state.messagesById.a1.parts).toEqual([{ type: 'text', text: 'Edited' }]);
+    });
+
+    it('restores a mapped reply that precedes its anchor when regenerating rejects', async () => {
+      const [u1, a1] = makeThread();
+      const store = new ChatStore({ initialMessages: [a1, u1] });
+      const adapter = createAdapter({
+        regenerate: vi.fn().mockRejectedValue(new Error('Regen failed')),
+      });
+
+      const { regenerate } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter } },
+        setRuntimeError: vi.fn(),
+        assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1']]) },
+        inFlightRunRef: { current: null },
+      });
+
+      await regenerate('u1');
+
+      expect(store.state.messageIds).toEqual(['a1', 'u1']);
+    });
+
+    it('restores a reply whose id matches an Object.prototype key when regenerating rejects', async () => {
+      const [u1, a1] = makeThread();
+      const reply = { ...a1, id: 'constructor' };
+      const store = new ChatStore({ initialMessages: [u1, reply] });
+      const adapter = createAdapter({
+        regenerate: vi.fn().mockRejectedValue(new Error('Regen failed')),
+      });
+
+      const { regenerate } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter } },
+        setRuntimeError: vi.fn(),
+        assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
+      });
+
+      await regenerate('constructor');
+
+      expect(store.state.messageIds).toEqual(['u1', 'constructor']);
+      expect(store.state.messagesById.constructor).toBe(reply);
+    });
+
+    it('does not write messages when a rejected regenerate had nothing to restore', async () => {
+      const [u1] = makeThread();
+      const store = new ChatStore({ initialMessages: [u1] });
+      const setRuntimeError = vi.fn();
+      const adapter = createAdapter({
+        regenerate: vi.fn().mockRejectedValue(new Error('Regen failed')),
+      });
+      const messageIdsBefore = store.state.messageIds;
+
+      const { regenerate } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter } },
+        setRuntimeError,
+        assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
+      });
+
+      await regenerate('u1');
+
+      expect(store.state.messageIds).toBe(messageIdsBefore);
+      expect(setRuntimeError).toHaveBeenCalledWith(
+        expect.objectContaining({ code: 'REGENERATE_ERROR' }),
+      );
     });
 
     it('fires onError on a mid-stream error and keeps partial output (no rollback)', async () => {
@@ -982,6 +1269,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter, onError } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1']]) },
+        inFlightRunRef: { current: null },
       });
 
       await regenerate('a1');
@@ -1015,6 +1303,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError,
         assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1']]) },
+        inFlightRunRef: { current: null },
       });
 
       const promise = regenerate('a1');
@@ -1047,6 +1336,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: ref,
+        inFlightRunRef: { current: null },
       });
 
       await regenerate('a1');
@@ -1072,6 +1362,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1']]) },
+        inFlightRunRef: { current: null },
       });
 
       await regenerate('a1');
@@ -1125,6 +1416,7 @@ describe('createSendMessageActions', () => {
             ['u2', 'a2'],
           ]),
         },
+        inFlightRunRef: { current: null },
       });
 
       await regenerate('a1');
