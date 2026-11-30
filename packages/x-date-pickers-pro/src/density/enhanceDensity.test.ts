@@ -44,19 +44,12 @@ describe('enhanceDensity', () => {
     });
   });
 
-  it('restates the range toolbar and tab values the theme layer would override', () => {
+  it('pads the time range toolbar by the scale', () => {
     const { components } = enhanceDensity(enhancedTheme());
-    expect(components.MuiDateTimeRangePickerToolbar?.styleOverrides?.startToolbar).toEqual([
-      { paddingBottom: 0 },
-    ]);
-    expect(components.MuiDateTimeRangePickerTabs?.styleOverrides?.tabButton).toEqual([
-      { textTransform: 'none' },
-    ]);
     expect(components.MuiTimeRangePickerToolbar?.styleOverrides?.root).toEqual([
       {
         paddingTop: '12px',
         paddingBottom: '8px',
-        paddingInline: 0,
         '& .MuiPickersToolbar-title': { paddingLeft: '12px' },
       },
     ]);

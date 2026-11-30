@@ -60,21 +60,14 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     minHeight: `calc(${touchTarget} + ${spacing('small')})`,
   });
   addStyleOverride(components, 'MuiDateTimeRangePickerTabs', 'filler', { width: touchTarget });
-  addStyleOverride(components, 'MuiDateTimeRangePickerTabs', 'tabButton', {
-    textTransform: 'none',
-  });
   addStyleOverride(components, 'MuiTimeRangePickerTabs', 'tab', {
     minHeight: touchTarget,
     gap: spacing('xSmall'),
   });
 
-  addStyleOverride(components, 'MuiDateTimeRangePickerToolbar', 'startToolbar', {
-    paddingBottom: 0,
-  });
   addStyleOverride(components, 'MuiTimeRangePickerToolbar', 'root', {
     paddingTop: spacing('small'),
     paddingBottom: spacing('xSmall'),
-    paddingInline: 0,
     [`& .${pickersToolbarClasses.title}`]: { paddingLeft: spacing('small') },
   });
   addStyleOverride(components, 'MuiTimeRangePickerToolbar', 'container', {

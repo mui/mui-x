@@ -23,9 +23,7 @@ describe('enhanceDensity', () => {
 
   it('emits the cell inline inset as the xSmall step, var ref on a vars theme', () => {
     const plain = enhanceDensity(enhancedTheme());
-    expect(plain.components.MuiDataGrid?.styleOverrides?.cell).toEqual([
-      { paddingInline: '8px', '&.MuiDataGrid-cell--editing': { padding: 1 } },
-    ]);
+    expect(plain.components.MuiDataGrid?.styleOverrides?.cell).toEqual([{ paddingInline: '8px' }]);
     expect(plain.components.MuiDataGrid?.styleOverrides?.cellCheckbox).toEqual([
       { paddingInline: 0 },
     ]);
@@ -35,10 +33,7 @@ describe('enhanceDensity', () => {
 
     const vars = enhanceDensity(enhancedTheme({}, { cssVariables: true }));
     expect(vars.components.MuiDataGrid?.styleOverrides?.cell).toEqual([
-      {
-        paddingInline: 'var(--mui-spacing-xSmall, 8px)',
-        '&.MuiDataGrid-cell--editing': { padding: 1 },
-      },
+      { paddingInline: 'var(--mui-spacing-xSmall, 8px)' },
     ]);
   });
 
@@ -108,9 +103,7 @@ describe('enhanceDensity', () => {
     ]);
     expect(styleOverrides?.booleanCell).toBe(undefined);
     expect(styleOverrides?.actionsCell).toEqual([{ gridGap: '8px' }]);
-    expect(styleOverrides?.editInputCell).toEqual([
-      { '& input': { padding: '0 8px', height: '100%' } },
-    ]);
+    expect(styleOverrides?.editInputCell).toEqual([{ '& input': { paddingInline: '8px' } }]);
     const popupInset = {
       paddingInline: 'calc(8px - 1px)',
       paddingBlock: 'calc((32px + 2 * 4px - 1px - 1lh) / 2)',
@@ -173,7 +166,7 @@ describe('enhanceDensity', () => {
       enhancedTheme({ MuiDataGrid: { styleOverrides: { cell: { paddingInline: 4 } } } }),
     );
     expect(theme.components.MuiDataGrid?.styleOverrides?.cell).toEqual([
-      { paddingInline: '8px', '&.MuiDataGrid-cell--editing': { padding: 1 } },
+      { paddingInline: '8px' },
       { paddingInline: 4 },
     ]);
   });

@@ -84,9 +84,7 @@ describe('enhanceDensity (pro)', () => {
 
   it('keeps the community slots underneath', () => {
     const { styleOverrides } = enhanceDensity(enhancedTheme()).components.MuiDataGrid!;
-    expect(styleOverrides?.cell).toEqual([
-      { paddingInline: '8px', '&.MuiDataGrid-cell--editing': { padding: 1 } },
-    ]);
+    expect(styleOverrides?.cell).toEqual([{ paddingInline: '8px' }]);
   });
 
   it('indents one grouping depth by the medium step on any spacing unit', () => {

@@ -97,9 +97,7 @@ describe('enhanceDensity (premium)', () => {
     expect(styleOverrides?.computedColumnsPanelFooter).toEqual([{ gap: '8px', padding: '12px' }]);
     // Pro and community emissions sit underneath.
     expect(styleOverrides?.columnHeaderFilterInput).toBeDefined();
-    expect(styleOverrides?.cell).toEqual([
-      { paddingInline: '8px', '&.MuiDataGrid-cell--editing': { padding: 1 } },
-    ]);
+    expect(styleOverrides?.cell).toEqual([{ paddingInline: '8px' }]);
     expect(styleOverrides?.aiAssistantPanelFooter).toEqual([
       { gap: '8px', padding: '8px', ...searchField },
     ]);

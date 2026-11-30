@@ -46,10 +46,7 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   const { spacing } = theme;
   const { touchTarget, iconSize } = getDensitySizing(theme);
   const wcagTargetSize = '24px';
-  addStyleOverride(components, 'MuiDataGrid', 'cell', {
-    paddingInline: spacing('xSmall'),
-    [`&.${gridClasses['cell--editing']}`]: { padding: 1 },
-  });
+  addStyleOverride(components, 'MuiDataGrid', 'cell', { paddingInline: spacing('xSmall') });
   // Master zeroes the checkbox column's inset after the shared cell/header
   // rule; the emissions above land later still, so the zero is restated.
   addStyleOverride(components, 'MuiDataGrid', 'cellCheckbox', { paddingInline: 0 });
@@ -115,7 +112,7 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   // Edit input: master pads the input 16px against the cell's 10px, so the
   // value jumps on edit entry; both ride the cell inset here.
   addStyleOverride(components, 'MuiDataGrid', 'editInputCell', {
-    '& input': { padding: `0 ${spacing('xSmall')}`, height: '100%' },
+    '& input': { paddingInline: spacing('xSmall') },
   });
   const cornerButtonTarget = {
     '&::before': {
