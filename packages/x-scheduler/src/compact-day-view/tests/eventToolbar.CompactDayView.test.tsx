@@ -391,6 +391,36 @@ describe('CompactDayView - event toolbar', () => {
 
   // The dock is not anchored to the event, so nothing hides it when its occurrence leaves the
   // visible range. It would keep offering Edit / Delete for an event the user can no longer see.
+  it('should move focus back to the event once the drawer closes after a save', async () => {
+    renderStatefulEvent();
+    // Held before the drawer opens: it makes the background inert, out of role queries.
+    const event = getEvent();
+    fireEvent.click(event);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit event' }));
+
+    fireEvent.change(screen.getByRole('textbox', { name: /Event title/i }), {
+      target: { value: 'Renamed' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(document.activeElement).to.equal(event);
+    });
+  });
+
+  it('should move focus back to the event once the drawer is dismissed', async () => {
+    renderStatefulEvent();
+    const event = getEvent();
+    fireEvent.click(event);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit event' }));
+
+    fireEvent.keyDown(screen.getByRole('textbox', { name: /Event title/i }), { key: 'Escape' });
+
+    await waitFor(() => {
+      expect(document.activeElement).to.equal(event);
+    });
+  });
+
   it('should disarm when navigating to another day', () => {
     const { onEventsChange, setProps } = renderEvent();
     fireEvent.click(getEvent());

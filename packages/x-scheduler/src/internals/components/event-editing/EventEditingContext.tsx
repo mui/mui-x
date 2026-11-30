@@ -51,35 +51,42 @@ export function EventEditingProvider(props: EventEditingProviderProps) {
   // An armed start skips `onEventEditingStart`, so the activation's stable anchor is retained
   // here until the toolbar's Edit finally fires the callback.
   const stableAnchorRef = React.useRef<HTMLElement | null>(null);
-  // Where focus goes once editing ends, when the surface can't give it back to the element it was
-  // opened from (for example once "Only this event" moves the occurrence out of its series): the
-  // last trigger of the edited occurrence, else the cell or row it was opened from.
+  // Where focus goes once the editing surface closes, when the surface doesn't give it back itself
+  // (the drawer opens from a toolbar that is gone by then, and "Only this event" moves the
+  // occurrence out of its series): the last trigger of the edited occurrence, else the cell or row
+  // it was opened from.
   const focusFallbackRef = React.useRef<{
-    element: HTMLElement;
     lastAnchor: HTMLElement;
     owner: HTMLElement | null;
   } | null>(null);
-  const isEditing = useStore(store, schedulerOtherSelectors.editingOccurrence) != null;
+  const hasSurfaceOpenedRef = React.useRef(false);
+  const editingMode = useStore(store, schedulerOtherSelectors.editingMode);
 
   React.useEffect(() => {
+    if (editingMode === 'edit') {
+      hasSurfaceOpenedRef.current = true;
+    }
+    if (editingMode != null) {
+      return undefined;
+    }
     const focusFallback = focusFallbackRef.current;
-    if (isEditing || focusFallback == null) {
-      return undefined;
-    }
+    const hasSurfaceOpened = hasSurfaceOpenedRef.current;
     focusFallbackRef.current = null;
-    const { element, lastAnchor, owner } = focusFallback;
-    if (element.isConnected) {
+    hasSurfaceOpenedRef.current = false;
+    // An armed event that is disarmed has no surface to close.
+    if (focusFallback == null || !hasSurfaceOpened) {
       return undefined;
     }
+    const { lastAnchor, owner } = focusFallback;
     // Deferred: a dialog's focus trap pulls back any focus moved while it is still open.
     const timeout = setTimeout(() => {
-      if (isFocusOnDocumentOrModal(element.ownerDocument)) {
+      if (isFocusOnDocumentOrModal(lastAnchor.ownerDocument)) {
         const target = lastAnchor.isConnected ? lastAnchor : owner;
         target?.focus({ preventScroll: true });
       }
     });
     return () => clearTimeout(timeout);
-  }, [isEditing]);
+  }, [editingMode]);
 
   const registerAnchor = useStableCallback((node: HTMLElement) => {
     registeredAnchorsRef.current.add(node);
@@ -128,9 +135,7 @@ export function EventEditingProvider(props: EventEditingProviderProps) {
         const owner = element
           ? captureFocusFallback(element, occurrence.id, getOccurrenceTimestamp(occurrence))?.owner
           : null;
-        focusFallbackRef.current = element
-          ? { element, lastAnchor: element, owner: owner ?? null }
-          : null;
+        focusFallbackRef.current = element ? { lastAnchor: element, owner: owner ?? null } : null;
       }
       return started;
     },
