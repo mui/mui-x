@@ -18,7 +18,7 @@ import type {
   EventEditingTriggerProps,
 } from './EventEditing.types';
 import { getInitialEditingMode } from './editingModePolicy';
-import { findFocusFallbackOwner, isFocusLostFor } from '../../utils/focus-utils';
+import { findAgendaDay, findFocusFallbackOwner, isFocusLostFor } from '../../utils/focus-utils';
 
 export const EventEditingContext = React.createContext<EventEditingContextValue | undefined>(
   undefined,
@@ -55,6 +55,7 @@ export function EventEditingProvider(props: EventEditingProviderProps) {
     trigger: HTMLElement;
     otherTriggers: HTMLElement[];
     owner: HTMLElement | null;
+    agendaDay: HTMLElement | null;
   } | null>(null);
   const hasSurfaceOpenedRef = React.useRef(false);
   const editingMode = useStore(store, schedulerOtherSelectors.editingMode);
@@ -74,13 +75,14 @@ export function EventEditingProvider(props: EventEditingProviderProps) {
     if (focusFallback == null || !hasSurfaceOpened) {
       return undefined;
     }
-    const { trigger, otherTriggers, owner } = focusFallback;
+    const { trigger, otherTriggers, owner, agendaDay } = focusFallback;
+    const group = owner ?? agendaDay;
     // Deferred: a dialog's focus trap pulls back any focus moved while it is still open.
     const timeout = setTimeout(() => {
       const connectedTriggers = [trigger, ...otherTriggers].filter((node) => node.isConnected);
       const target =
-        // The one in the cell or row the surface was opened from, for an event rendered in several.
-        connectedTriggers.find((node) => node === trigger || owner?.contains(node)) ??
+        // The one in the cell, row or day the surface was opened from, for an event rendered in several.
+        connectedTriggers.find((node) => node === trigger || group?.contains(node)) ??
         connectedTriggers[0] ??
         owner;
       if (target != null && isFocusLostFor(target)) {
@@ -134,7 +136,9 @@ export function EventEditingProvider(props: EventEditingProviderProps) {
         // `undefined` in the "+N more" popover, which gives focus back itself.
         const owner = trigger ? findFocusFallbackOwner(trigger) : undefined;
         focusFallbackRef.current =
-          trigger && owner !== undefined ? { trigger, otherTriggers: [], owner } : null;
+          trigger && owner !== undefined
+            ? { trigger, otherTriggers: [], owner, agendaDay: findAgendaDay(trigger) }
+            : null;
       }
       return started;
     },

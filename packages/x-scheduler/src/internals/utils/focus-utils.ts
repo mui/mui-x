@@ -76,6 +76,11 @@ export function findFocusFallbackOwner(element: HTMLElement): HTMLElement | null
   return view == null ? undefined : getFocusFallbackOwner(element, view);
 }
 
+/** The day of the agenda `element` is listed under, `null` outside of the agenda. */
+export function findAgendaDay(element: HTMLElement): HTMLElement | null {
+  return element.closest<HTMLElement>(`.${eventCalendarClasses.agendaViewRow}`);
+}
+
 /**
  * Snapshots where focus should go once `element` (an occurrence of `eventId`, started at
  * `occurrenceTimestamp`) is removed by a delete: the cell or row it lives in (`owner`), or in the
