@@ -215,7 +215,7 @@ export const useGridDataSourceNestedLazyLoader = (
   // Viewport loads and revalidations run alongside the children requests, so they must not abort them.
   const fetchRootRowsIncremental = React.useCallback(
     (params: Partial<GridGetRowsParams>) => {
-      privateApiRef.current.fetchRootRowsIncremental(params);
+      privateApiRef.current.fetchRowsIncremental(GRID_ROOT_GROUP_ID, params);
     },
     [privateApiRef],
   );
@@ -319,7 +319,7 @@ export const useGridDataSourceNestedLazyLoader = (
         return;
       }
 
-      privateApiRef.current.dataSource.fetchRows(parentId, {
+      privateApiRef.current.fetchRowsIncremental(parentId, {
         ...adjustRowParams({
           start: range.start,
           end: range.end,
@@ -524,7 +524,7 @@ export const useGridDataSourceNestedLazyLoader = (
             }),
           );
         } else {
-          privateApiRef.current.dataSource.fetchRows(
+          privateApiRef.current.fetchRowsIncremental(
             parentId,
             adjustRowParams({
               start: firstSkeletonIdx,

@@ -2386,6 +2386,66 @@ describe.skipIf(isJSDOM)('<DataGridPro /> - Data source lazy loader', () => {
         });
       });
 
+      describe('children request replaced by `dataSource.fetchRows(parentId)`', () => {
+        const isP1Request = (params: GridGetRowsParams) =>
+          JSON.stringify(params.groupKeys) === '["P1"]';
+
+        // The grid requests the children of P1, then the app clears the cache and requests them again
+        async function renderWithReplacedRequest() {
+          const cacheSet = vi.fn();
+          render(
+            <TestConcurrentRequests
+              deferRequest={isP1Request}
+              dataSourceCache={{ get: () => undefined, set: cacheSet, clear: () => {} }}
+            />,
+          );
+          await waitFor(() => expect(deferredRequests.length).to.equal(1));
+
+          act(() => {
+            apiRef.current!.dataSource.cache.clear();
+            apiRef.current!.dataSource.fetchRows('P1');
+          });
+          await waitFor(() => expect(deferredRequests.length).to.equal(2));
+          expect(deferredRequests.map((request) => request.params.start)).to.deep.equal([0, 0]);
+
+          const [replacedRequest, latestRequest] = deferredRequests;
+          const getCachedP1Rows = () =>
+            cacheSet.mock.calls
+              .filter(([params]) => isP1Request(params))
+              .flatMap(([, response]) => response.rows);
+          return { replacedRequest, latestRequest, getCachedP1Rows };
+        }
+
+        it('should ignore the response of the replaced request when it lands last', async () => {
+          const { replacedRequest, latestRequest, getCachedP1Rows } =
+            await renderWithReplacedRequest();
+
+          await act(async () => latestRequest.resolve());
+          await waitFor(() => expect(apiRef.current!.getRow('P1-0')).not.to.equal(null));
+          const latestRow = apiRef.current!.getRow('P1-0');
+
+          await act(async () => replacedRequest.resolve());
+
+          expect(apiRef.current!.getRow('P1-0')).to.equal(latestRow);
+          expect(getCachedP1Rows()).to.deep.equal([latestRow, apiRef.current!.getRow('P1-1')]);
+        });
+
+        it('should keep the group loading when the replaced request lands first', async () => {
+          const { replacedRequest, latestRequest, getCachedP1Rows } =
+            await renderWithReplacedRequest();
+
+          await act(async () => replacedRequest.resolve());
+
+          expect(apiRef.current!.getRow('P1-0')).to.equal(null);
+          expect(getCachedP1Rows()).to.deep.equal([]);
+          expect(apiRef.current!.state.dataSource.loading.P1).to.equal(true);
+
+          await act(async () => latestRequest.resolve());
+          await waitFor(() => expect(apiRef.current!.getRow('P1-0')).not.to.equal(null));
+          expect(apiRef.current!.state.dataSource.loading.P1).to.equal(undefined);
+        });
+      });
+
       describe('concurrent root requests', () => {
         // Loaded rows in the range are revalidated, like a polling tick does. Skeleton rows are requested.
         const revalidateRootRows = (lastRowIndex: number, firstRowIndex = 0) => {

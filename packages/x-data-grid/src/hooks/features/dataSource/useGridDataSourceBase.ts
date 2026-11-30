@@ -148,7 +148,8 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
       );
 
       if (parentId != null && parentId !== GRID_ROOT_GROUP_ID && props.signature !== 'DataGrid') {
-        options.fetchRowChildren?.([parentId], [fetchParams], showChildrenLoading);
+        // Like the root rows, a public call replaces the request in flight, the grid's own ones don't.
+        options.fetchRowChildren?.([parentId], [fetchParams], showChildrenLoading, invalidate);
         return;
       }
 
@@ -263,10 +264,11 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
     [fetchRowsInternal],
   );
 
-  // Leaves the in-flight child requests running.
-  const fetchRootRowsIncremental = React.useCallback(
-    (params?: GridDataSourceFetchRowsParams<GridGetRowsParams>) =>
-      fetchRowsInternal(GRID_ROOT_GROUP_ID, params, false),
+  // Replaces no request: a root fetch leaves the children requests running, and a fetch
+  // for a range that is already in flight is skipped.
+  const fetchRowsIncremental = React.useCallback(
+    (parentId?: GridRowId, params?: GridDataSourceFetchRowsParams<GridGetRowsParams>) =>
+      fetchRowsInternal(parentId, params, false),
     [fetchRowsInternal],
   );
 
@@ -585,7 +587,7 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
   return {
     api: { public: dataSourceApi },
     debouncedFetchRows,
-    fetchRootRowsIncremental,
+    fetchRowsIncremental,
     strategyProcessor: {
       strategyName: DataSourceRowsUpdateStrategy.Default,
       group: 'dataSourceRootRowsUpdate' as const,

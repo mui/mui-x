@@ -1,14 +1,11 @@
 import type { RefObject } from '@mui/x-internals/types';
 import { GRID_ROOT_GROUP_ID } from '@mui/x-data-grid';
 import type { GridGroupNode, GridKeyValue, GridRowId, GridRowTreeConfig } from '@mui/x-data-grid';
+import { gridGetRowsParamsSelector } from '@mui/x-data-grid/internals';
 import type { GridPrivateApiPro } from '../../../models';
 import type { GridGetRowsParamsPro } from './models';
 
 const MAX_CONCURRENT_REQUESTS = Infinity;
-
-// Two requests for the same row are the same request when they ask for the same range.
-const getRequestKey = (fetchParams: GridGetRowsParamsPro | undefined) =>
-  fetchParams?.start === undefined ? '' : `${fetchParams.start}-${fetchParams.end}`;
 
 /**
  * Fetches row children from the server with option to limit the number of concurrent requests
@@ -25,9 +22,14 @@ export class NestedDataManager {
   // Bumped by `clear()`, so the responses of the aborted requests can be told apart.
   private generation = 0;
 
+  // Bumped when a request replaces the one in flight for the same row and range.
+  private requestTokens: Map<GridRowId, Map<string, number>> = new Map();
+
   private fetchParams: Map<GridRowId, GridGetRowsParamsPro> = new Map();
 
   declare private api: GridPrivateApiPro;
+
+  declare private apiRef: RefObject<GridPrivateApiPro>;
 
   declare private maxConcurrentRequests: number;
 
@@ -36,6 +38,7 @@ export class NestedDataManager {
     maxConcurrentRequests = MAX_CONCURRENT_REQUESTS,
   ) {
     this.api = privateApiRef.current;
+    this.apiRef = privateApiRef;
     this.maxConcurrentRequests = maxConcurrentRequests;
   }
 
@@ -60,25 +63,48 @@ export class NestedDataManager {
     }
   };
 
+  /**
+   * Two requests for the same row are the same request when they ask for the same range.
+   * A request without a range asks for the default one.
+   */
+  public getRequestKey = (fetchParams: GridGetRowsParamsPro | undefined) => {
+    const { start, end } =
+      fetchParams?.start === undefined ? gridGetRowsParamsSelector(this.apiRef) : fetchParams;
+    return `${start}-${end}`;
+  };
+
+  /**
+   * @param {GridRowId[]} ids The rows to fetch the children of.
+   * @param {GridGetRowsParamsPro[]} fetchParams The params of each request, by index.
+   * @param {boolean} showChildrenLoading If `true`, the rows are marked as loading.
+   * @param {boolean} replace If `true`, a request already in flight for the same row and range
+   * is replaced: its response is ignored. Otherwise the new request is the one skipped.
+   */
   public queue = async (
     ids: GridRowId[],
     fetchParams: GridGetRowsParamsPro[],
     showChildrenLoading = true,
+    replace = false,
   ) => {
     const loadingIds: Record<GridRowId, boolean> = {};
     ids.forEach((id, index) => {
       if (showChildrenLoading) {
         loadingIds[id] = true;
       }
-      const requestKey = getRequestKey(fetchParams?.[index]);
+      const requestKey = this.getRequestKey(fetchParams?.[index]);
       const activeKeys = this.activeRequestKeys.get(id) ?? new Set();
-      // The same request is already on its way, its response serves this one too.
       if (activeKeys.has(requestKey)) {
-        return;
+        if (!replace) {
+          // The same request is already on its way, its response serves this one too.
+          return;
+        }
+        const tokens = this.requestTokens.get(id) ?? new Map<string, number>();
+        tokens.set(requestKey, (tokens.get(requestKey) ?? 0) + 1);
+        this.requestTokens.set(id, tokens);
       }
       if (this.queuedRequests.has(id)) {
         // Only the latest params of a queued row are sent.
-        activeKeys.delete(getRequestKey(this.fetchParams.get(id)));
+        activeKeys.delete(this.getRequestKey(this.fetchParams.get(id)));
       }
       activeKeys.add(requestKey);
       this.activeRequestKeys.set(id, activeKeys);
@@ -104,9 +130,11 @@ export class NestedDataManager {
     this.processQueue();
   };
 
-  public setRequestSettled = (id: GridRowId, fetchParams?: GridGetRowsParamsPro) => {
+  public setRequestSettled = (id: GridRowId, requestKey?: string) => {
     const activeKeys = this.activeRequestKeys.get(id);
-    activeKeys?.delete(getRequestKey(fetchParams));
+    if (requestKey !== undefined) {
+      activeKeys?.delete(requestKey);
+    }
     // Another range of the same row can still be pending.
     if (!activeKeys || activeKeys.size === 0) {
       this.activeRequestKeys.delete(id);
@@ -119,15 +147,20 @@ export class NestedDataManager {
     this.generation += 1;
     this.queuedRequests.clear();
     this.activeRequestKeys.clear();
+    // The generation already tells the requests in flight apart.
+    this.requestTokens.clear();
     Array.from(this.pendingRequests).forEach((id) => this.clearPendingRequest(id));
   };
 
-  public clearPendingRequest = (id: GridRowId, fetchParams?: GridGetRowsParamsPro) => {
+  public clearPendingRequest = (id: GridRowId, requestKey?: string) => {
     this.api.dataSource.setChildrenLoading(id, false);
-    this.setRequestSettled(id, fetchParams);
+    this.setRequestSettled(id, requestKey);
   };
 
   public getGeneration = () => this.generation;
+
+  public getRequestToken = (id: GridRowId, requestKey: string) =>
+    this.requestTokens.get(id)?.get(requestKey) ?? 0;
 
   public getActiveRequestsCount = () => this.pendingRequests.size + this.queuedRequests.size;
 }

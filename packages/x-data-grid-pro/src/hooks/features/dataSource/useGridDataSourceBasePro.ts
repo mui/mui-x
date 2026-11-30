@@ -90,7 +90,7 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
   const {
     api,
     debouncedFetchRows,
-    fetchRootRowsIncremental,
+    fetchRowsIncremental,
     strategyProcessor: flatTreeStrategyProcessor,
     events,
     startPolling,
@@ -162,23 +162,32 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
 
   const fetchRowChildren = React.useCallback<GridDataSourcePrivateApiPro['fetchRowChildren']>(
     async (id, argParams) => {
+      const requestKey = nestedDataManager.getRequestKey(argParams);
+      // A request that `clear()` aborted, or that another request for the same range replaced,
+      // must not touch the state of the one sent after it.
+      const generation = nestedDataManager.getGeneration();
+      const requestToken = nestedDataManager.getRequestToken(id, requestKey);
+      const isAborted = () =>
+        generation !== nestedDataManager.getGeneration() ||
+        requestToken !== nestedDataManager.getRequestToken(id, requestKey);
+
       const pipedParams = apiRef.current.unstable_applyPipeProcessors(
         'getRowsParams',
         {},
       ) as Partial<GridGetRowsParamsPro & { groupFields: string[] }>;
       if (!props.treeData && (pipedParams.groupFields?.length ?? 0) === 0) {
-        nestedDataManager.clearPendingRequest(id, argParams);
+        nestedDataManager.clearPendingRequest(id, requestKey);
         return;
       }
       const getRows = props.dataSource?.getRows;
       if (!getRows) {
-        nestedDataManager.clearPendingRequest(id, argParams);
+        nestedDataManager.clearPendingRequest(id, requestKey);
         return;
       }
 
       const rowNode = apiRef.current.getRowNode<GridDataSourceGroupNode>(id);
       if (!rowNode) {
-        nestedDataManager.clearPendingRequest(id, argParams);
+        nestedDataManager.clearPendingRequest(id, requestKey);
         return;
       }
 
@@ -196,7 +205,7 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
         : CacheChunkManager.mergeResponses(responses as GridGetRowsResponsePro[]);
 
       if (cachedData !== undefined) {
-        nestedDataManager.setRequestSettled(id, argParams);
+        nestedDataManager.setRequestSettled(id, requestKey);
         apiRef.current.applyStrategyProcessor('dataSourceNestedRowsUpdate', {
           parentId: id,
           path: rowNode.path,
@@ -212,10 +221,6 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
         apiRef.current.dataSource.setChildrenFetchError(id, null);
       }
 
-      // A request that `clear()` aborted must not touch the state of the one re-issued for `id`.
-      const generation = nestedDataManager.getGeneration();
-      const isAborted = () => generation !== nestedDataManager.getGeneration();
-
       try {
         const getRowsResponse = await getRows(fetchParams);
         if (isAborted()) {
@@ -223,10 +228,10 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
         }
         // The row was removed, or a root refresh turned it into a leaf
         if (gridRowNodeSelector(apiRef, id)?.type !== 'group') {
-          nestedDataManager.clearPendingRequest(id, argParams);
+          nestedDataManager.clearPendingRequest(id, requestKey);
           return;
         }
-        nestedDataManager.setRequestSettled(id, argParams);
+        nestedDataManager.setRequestSettled(id, requestKey);
 
         const cacheResponses = cacheChunkManager.splitResponse(fetchParams, getRowsResponse);
         cacheResponses.forEach((response, key) => {
@@ -243,7 +248,7 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
         if (isAborted()) {
           return;
         }
-        nestedDataManager.setRequestSettled(id, argParams);
+        nestedDataManager.setRequestSettled(id, requestKey);
         const childrenFetchError = error as Error;
         apiRef.current.dataSource.setChildrenFetchError(id, childrenFetchError);
         apiRef.current.applyStrategyProcessor('dataSourceNestedRowsUpdate', {
@@ -469,7 +474,7 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
 
   const dataSourcePrivateApi: GridDataSourcePrivateApiPro = {
     fetchRowChildren,
-    fetchRootRowsIncremental,
+    fetchRowsIncremental,
     resetDataSourceState,
     removeChildrenRows,
   };
