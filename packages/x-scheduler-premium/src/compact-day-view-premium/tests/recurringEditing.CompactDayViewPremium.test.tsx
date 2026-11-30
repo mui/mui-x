@@ -16,13 +16,13 @@ describe('CompactDayViewPremium - recurring event editing', () => {
     clockConfig: new Date(DEFAULT_TESTING_VISIBLE_DATE_STR),
   });
 
-  function renderStatefulEvent() {
-    const initialEvent = EventBuilder.new()
-      .id('event-1')
-      .title('Daily Standup')
-      .recurrent('DAILY')
-      .build();
+  const initialEvent = EventBuilder.new()
+    .id('event-1')
+    .title('Daily Standup')
+    .recurrent('DAILY')
+    .build();
 
+  function renderStatefulEvent() {
     function StatefulCompactDayView() {
       const [events, setEvents] = React.useState<SchedulerEvent[]>([initialEvent]);
       return (
@@ -38,6 +38,22 @@ describe('CompactDayViewPremium - recurring event editing', () => {
     return render(<StatefulCompactDayView />);
   }
 
+  async function editTitle(
+    user: ReturnType<typeof renderStatefulEvent>['user'],
+    event: HTMLElement,
+    scope: string,
+  ) {
+    await user.click(event);
+    await user.click(screen.getByRole('button', { name: 'Edit event' }));
+    await user.type(screen.getByRole('textbox', { name: /Event title/i }), ' (edited)');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('radio', { name: scope }));
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).to.equal(null);
+    });
+  }
+
   it.each(['Only this event', 'This and following events'])(
     'should move focus to the event once an edit with "%s" moves it out of the series',
     async (scope) => {
@@ -45,28 +61,18 @@ describe('CompactDayViewPremium - recurring event editing', () => {
       const event = screen.getByRole('button', { name: /Daily Standup/i });
       const column = event.closest<HTMLElement>('[role="gridcell"]')!;
 
-      await user.click(event);
-      await user.click(screen.getByRole('button', { name: 'Edit event' }));
-      await user.type(screen.getByRole('textbox', { name: /Event title/i }), ' (edited)');
-      await user.click(screen.getByRole('button', { name: 'Save' }));
-      await user.click(screen.getByRole('radio', { name: scope }));
-      await user.click(screen.getByRole('button', { name: 'Confirm' }));
+      await editTitle(user, event, scope);
 
-      await waitFor(() => {
-        expect(screen.queryByRole('dialog')).to.equal(null);
-      });
       expect(event.isConnected).to.equal(false);
-      expect(document.activeElement).to.equal(
-        within(column).getByRole('button', { name: /Daily Standup \(edited\)/i }),
-      );
+      await waitFor(() => {
+        expect(document.activeElement).to.equal(
+          within(column).getByRole('button', { name: /Daily Standup \(edited\)/i }),
+        );
+      });
     },
   );
+
   it('should move focus to the column of the event when the edit is saved after the drawer closes', async () => {
-    const initialEvent = EventBuilder.new()
-      .id('event-1')
-      .title('Daily Standup')
-      .recurrent('DAILY')
-      .build();
     let resolvePersist: (result: { success: boolean }) => void = () => {};
     const dataSource = {
       getEvents: async () => [initialEvent],
@@ -85,18 +91,12 @@ describe('CompactDayViewPremium - recurring event editing', () => {
     const event = await screen.findByRole('button', { name: /Daily Standup/i });
     const column = event.closest<HTMLElement>('[role="gridcell"]')!;
 
-    await user.click(event);
-    await user.click(screen.getByRole('button', { name: 'Edit event' }));
-    await user.type(screen.getByRole('textbox', { name: /Event title/i }), ' (edited)');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await user.click(screen.getByRole('radio', { name: 'Only this event' }));
-    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+    await editTitle(user, event, 'Only this event');
 
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).to.equal(null);
-    });
     // Still rendered while the save is pending.
-    expect(document.activeElement).to.equal(event);
+    await waitFor(() => {
+      expect(document.activeElement).to.equal(event);
+    });
 
     await act(async () => {
       resolvePersist({ success: true });

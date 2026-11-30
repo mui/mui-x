@@ -49,8 +49,10 @@ describe('<EventCalendarPremium /> - Agenda view recurring event editing', () =>
       expect(screen.queryByRole('dialog')).to.equal(null);
     });
     expect(event.isConnected).to.equal(false);
-    expect(document.activeElement).to.equal(
-      screen.getByRole('button', { name: /Daily Standup \(edited\)/i }),
-    );
+    await waitFor(() => {
+      expect(document.activeElement).to.equal(
+        screen.getByRole('button', { name: /Daily Standup \(edited\)/i }),
+      );
+    });
   });
 });

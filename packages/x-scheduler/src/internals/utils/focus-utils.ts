@@ -8,9 +8,10 @@ import type {
   SchedulerRenderableEventOccurrence,
 } from '@mui/x-scheduler-internals/models';
 import { isEventOccurrence } from '@mui/x-scheduler-internals/internals';
+import { modalClasses } from '@mui/material/Modal';
 import { eventCalendarClasses } from '../../event-calendar/eventCalendarClasses';
 
-// These helpers pierce shadow roots, where `document.activeElement` stops at the host.
+// Both helpers pierce shadow roots, where `document.activeElement` stops at the host.
 
 /** Whether focus is on the document, which is where it lands when the focused element unmounts. */
 export function isFocusOnDocument(ownerDocument: Document): boolean {
@@ -27,18 +28,17 @@ export function isFocusLostWith(container: HTMLElement): boolean {
   return isFocusOnDocument(ownerDocument) || contains(container, activeElement(ownerDocument));
 }
 
-// The root of Material UI's `Modal`.
-const MODAL_SELECTOR = '[role="presentation"]';
-
 /**
- * Whether focus is on the document or inside a modal (dialog, drawer), which loses it once it is
- * done closing.
+ * Whether focus has to be given to `target` for it not to be lost: it is on the document, or inside
+ * a modal (dialog, drawer) that `target` is not part of, which loses it once it is done closing.
  */
-export function isFocusOnDocumentOrModal(ownerDocument: Document): boolean {
-  return (
-    isFocusOnDocument(ownerDocument) ||
-    activeElement(ownerDocument)?.closest(MODAL_SELECTOR) != null
-  );
+export function isFocusLostFor(target: HTMLElement): boolean {
+  const ownerDocument = target.ownerDocument;
+  if (isFocusOnDocument(ownerDocument)) {
+    return true;
+  }
+  const modal = activeElement(ownerDocument)?.closest(`.${modalClasses.root}`);
+  return modal != null && !contains(modal, target);
 }
 
 const VIEW_SELECTOR = `[role="grid"], [role="treegrid"], .${eventCalendarClasses.agendaView}`;
@@ -60,6 +60,20 @@ export interface FocusFallbackSnapshot {
   eventId: string;
   occurrenceTimestamp: number;
   candidates: AgendaFallbackCandidate[];
+}
+
+function getFocusFallbackOwner(element: HTMLElement, view: HTMLElement): HTMLElement | null {
+  const owner = element.parentElement?.closest<HTMLElement>('[tabindex]');
+  return owner != null && view.contains(owner) ? owner : null;
+}
+
+/**
+ * The cell or row `element` lives in, `null` when it has none (in the agenda). `undefined` when
+ * `element` has no scheduler view to fall back within (in the "+N more" popover).
+ */
+export function findFocusFallbackOwner(element: HTMLElement): HTMLElement | null | undefined {
+  const view = element.closest<HTMLElement>(VIEW_SELECTOR);
+  return view == null ? undefined : getFocusFallbackOwner(element, view);
 }
 
 /**
@@ -84,7 +98,6 @@ export function captureFocusFallback(
     return null;
   }
 
-  const owner = element.parentElement?.closest<HTMLElement>('[tabindex]');
   const candidates = Array.from(view.querySelectorAll<HTMLElement>(AGENDA_EVENT_SELECTOR))
     .filter((candidate) => candidate !== element)
     .map((candidate) => ({
@@ -95,7 +108,7 @@ export function captureFocusFallback(
     }));
 
   return {
-    owner: owner != null && view.contains(owner) ? owner : null,
+    owner: getFocusFallbackOwner(element, view),
     eventId: String(eventId),
     occurrenceTimestamp,
     candidates,

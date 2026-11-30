@@ -18,11 +18,7 @@ import type {
   EventEditingTriggerProps,
 } from './EventEditing.types';
 import { getInitialEditingMode } from './editingModePolicy';
-import {
-  captureFocusFallback,
-  getOccurrenceTimestamp,
-  isFocusOnDocumentOrModal,
-} from '../../utils/focus-utils';
+import { findFocusFallbackOwner, isFocusLostFor } from '../../utils/focus-utils';
 
 export const EventEditingContext = React.createContext<EventEditingContextValue | undefined>(
   undefined,
@@ -53,10 +49,11 @@ export function EventEditingProvider(props: EventEditingProviderProps) {
   const stableAnchorRef = React.useRef<HTMLElement | null>(null);
   // Where focus goes once the editing surface closes, when the surface doesn't give it back itself
   // (the drawer opens from a toolbar that is gone by then, and "Only this event" moves the
-  // occurrence out of its series): the last trigger of the edited occurrence, else the cell or row
-  // it was opened from.
+  // occurrence out of its series): the trigger it was opened from, else another trigger of the
+  // edited occurrence, else the cell or row it was opened from.
   const focusFallbackRef = React.useRef<{
-    lastAnchor: HTMLElement;
+    trigger: HTMLElement;
+    otherTriggers: HTMLElement[];
     owner: HTMLElement | null;
   } | null>(null);
   const hasSurfaceOpenedRef = React.useRef(false);
@@ -77,12 +74,17 @@ export function EventEditingProvider(props: EventEditingProviderProps) {
     if (focusFallback == null || !hasSurfaceOpened) {
       return undefined;
     }
-    const { lastAnchor, owner } = focusFallback;
+    const { trigger, otherTriggers, owner } = focusFallback;
     // Deferred: a dialog's focus trap pulls back any focus moved while it is still open.
     const timeout = setTimeout(() => {
-      if (isFocusOnDocumentOrModal(lastAnchor.ownerDocument)) {
-        const target = lastAnchor.isConnected ? lastAnchor : owner;
-        target?.focus({ preventScroll: true });
+      const connectedTriggers = [trigger, ...otherTriggers].filter((node) => node.isConnected);
+      const target =
+        // The one in the cell or row the surface was opened from, for an event rendered in several.
+        connectedTriggers.find((node) => node === trigger || owner?.contains(node)) ??
+        connectedTriggers[0] ??
+        owner;
+      if (target != null && isFocusLostFor(target)) {
+        target.focus({ preventScroll: true });
       }
     });
     return () => clearTimeout(timeout);
@@ -90,9 +92,7 @@ export function EventEditingProvider(props: EventEditingProviderProps) {
 
   const registerAnchor = useStableCallback((node: HTMLElement) => {
     registeredAnchorsRef.current.add(node);
-    if (focusFallbackRef.current) {
-      focusFallbackRef.current.lastAnchor = node;
-    }
+    focusFallbackRef.current?.otherTriggers.push(node);
     // Siblings only step in when there is nothing to anchor to.
     setAnchor((current) => (current === null || !current.isConnected ? node : current));
 
@@ -130,12 +130,11 @@ export function EventEditingProvider(props: EventEditingProviderProps) {
         // Batched with the store write above, so the surface never renders anchored to `null`.
         setAnchor(forwardedAnchorRef.current);
         stableAnchorRef.current = stableAnchor ?? null;
-        const element = forwardedAnchorRef.current;
-        // Only the owner: the agenda's fallback is another event, which only suits a delete.
-        const owner = element
-          ? captureFocusFallback(element, occurrence.id, getOccurrenceTimestamp(occurrence))?.owner
-          : null;
-        focusFallbackRef.current = element ? { lastAnchor: element, owner: owner ?? null } : null;
+        const trigger = forwardedAnchorRef.current;
+        // `undefined` in the "+N more" popover, which gives focus back itself.
+        const owner = trigger ? findFocusFallbackOwner(trigger) : undefined;
+        focusFallbackRef.current =
+          trigger && owner !== undefined ? { trigger, otherTriggers: [], owner } : null;
       }
       return started;
     },
