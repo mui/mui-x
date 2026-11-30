@@ -55,7 +55,7 @@ function GridGroupingCriteriaCellIcon(props: GridGroupingCriteriaCellIconProps) 
     if (!rowNode.childrenExpanded) {
       if (!rootProps.lazyLoading) {
         // always fetch/get from cache the children when the node is expanded
-        apiRef.current.dataSource.fetchRows(id);
+        apiRef.current.fetchRowsIncremental(id);
       } else {
         apiRef.current.setRowChildrenExpansion(id, true);
       }
