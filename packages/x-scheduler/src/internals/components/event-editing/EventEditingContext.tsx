@@ -18,11 +18,10 @@ import type {
   EventEditingTriggerProps,
 } from './EventEditing.types';
 import { getInitialEditingMode } from './editingModePolicy';
-import type { FocusFallbackSnapshot } from '../../utils/focus-utils';
 import {
   captureFocusFallback,
   getOccurrenceTimestamp,
-  resolveConnectedFocusFallback,
+  isFocusOnDocumentOrModal,
 } from '../../utils/focus-utils';
 
 export const EventEditingContext = React.createContext<EventEditingContextValue | undefined>(
@@ -52,11 +51,13 @@ export function EventEditingProvider(props: EventEditingProviderProps) {
   // An armed start skips `onEventEditingStart`, so the activation's stable anchor is retained
   // here until the toolbar's Edit finally fires the callback.
   const stableAnchorRef = React.useRef<HTMLElement | null>(null);
-  // Where focus goes once editing ends, when the surface can't give it back to the edited event
-  // (for example once "Only this event" moves the occurrence out of its series).
+  // Where focus goes once editing ends, when the surface can't give it back to the element it was
+  // opened from (for example once "Only this event" moves the occurrence out of its series): the
+  // last trigger of the edited occurrence, else the cell or row it was opened from.
   const focusFallbackRef = React.useRef<{
     element: HTMLElement;
-    snapshot: FocusFallbackSnapshot;
+    lastAnchor: HTMLElement;
+    owner: HTMLElement | null;
   } | null>(null);
   const isEditing = useStore(store, schedulerOtherSelectors.editingOccurrence) != null;
 
@@ -66,20 +67,25 @@ export function EventEditingProvider(props: EventEditingProviderProps) {
       return undefined;
     }
     focusFallbackRef.current = null;
-    const { element, snapshot } = focusFallback;
+    const { element, lastAnchor, owner } = focusFallback;
     if (element.isConnected) {
       return undefined;
     }
-    // Deferred: a dialog's focus trap pulls back any focus moved while it is still open. Focus can
-    // still be inside the closing surface at that point, so it isn't checked.
+    // Deferred: a dialog's focus trap pulls back any focus moved while it is still open.
     const timeout = setTimeout(() => {
-      resolveConnectedFocusFallback(snapshot)?.focus({ preventScroll: true });
+      if (isFocusOnDocumentOrModal(element.ownerDocument)) {
+        const target = lastAnchor.isConnected ? lastAnchor : owner;
+        target?.focus({ preventScroll: true });
+      }
     });
     return () => clearTimeout(timeout);
   }, [isEditing]);
 
   const registerAnchor = useStableCallback((node: HTMLElement) => {
     registeredAnchorsRef.current.add(node);
+    if (focusFallbackRef.current) {
+      focusFallbackRef.current.lastAnchor = node;
+    }
     // Siblings only step in when there is nothing to anchor to.
     setAnchor((current) => (current === null || !current.isConnected ? node : current));
 
@@ -118,10 +124,13 @@ export function EventEditingProvider(props: EventEditingProviderProps) {
         setAnchor(forwardedAnchorRef.current);
         stableAnchorRef.current = stableAnchor ?? null;
         const element = forwardedAnchorRef.current;
-        const snapshot = element
-          ? captureFocusFallback(element, occurrence.id, getOccurrenceTimestamp(occurrence))
+        // Only the owner: the agenda's fallback is another event, which only suits a delete.
+        const owner = element
+          ? captureFocusFallback(element, occurrence.id, getOccurrenceTimestamp(occurrence))?.owner
           : null;
-        focusFallbackRef.current = element && snapshot ? { element, snapshot } : null;
+        focusFallbackRef.current = element
+          ? { element, lastAnchor: element, owner: owner ?? null }
+          : null;
       }
       return started;
     },

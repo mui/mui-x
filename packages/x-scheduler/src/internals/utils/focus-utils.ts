@@ -10,7 +10,7 @@ import type {
 import { isEventOccurrence } from '@mui/x-scheduler-internals/internals';
 import { eventCalendarClasses } from '../../event-calendar/eventCalendarClasses';
 
-// Both helpers pierce shadow roots, where `document.activeElement` stops at the host.
+// These helpers pierce shadow roots, where `document.activeElement` stops at the host.
 
 /** Whether focus is on the document, which is where it lands when the focused element unmounts. */
 export function isFocusOnDocument(ownerDocument: Document): boolean {
@@ -25,6 +25,20 @@ export function isFocusOnDocument(ownerDocument: Document): boolean {
 export function isFocusLostWith(container: HTMLElement): boolean {
   const ownerDocument = container.ownerDocument;
   return isFocusOnDocument(ownerDocument) || contains(container, activeElement(ownerDocument));
+}
+
+// The root of Material UI's `Modal`.
+const MODAL_SELECTOR = '[role="presentation"]';
+
+/**
+ * Whether focus is on the document or inside a modal (dialog, drawer), which loses it once it is
+ * done closing.
+ */
+export function isFocusOnDocumentOrModal(ownerDocument: Document): boolean {
+  return (
+    isFocusOnDocument(ownerDocument) ||
+    activeElement(ownerDocument)?.closest(MODAL_SELECTOR) != null
+  );
 }
 
 const VIEW_SELECTOR = `[role="grid"], [role="treegrid"], .${eventCalendarClasses.agendaView}`;
