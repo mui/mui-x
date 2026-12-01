@@ -21,7 +21,7 @@ const root = join(testDirectory, '../..');
 const chartPackages = ['@mui/x-charts', '@mui/x-charts-pro', '@mui/x-charts-premium'];
 // ESM NodeNext is not checked: Material UI v7 declarations fail there on their own
 // (`react-transition-group/Transition` has no types under ESM resolution).
-// Node16 also rejects CommonJS declarations that import ESM-only packages.
+// CommonJS Node16 also rejects declarations that import ESM-only packages.
 const modes = [
   { name: 'ESM bundler', type: 'module', module: 'ESNext', moduleResolution: 'bundler' },
   { name: 'CommonJS Node16', type: 'commonjs', module: 'Node16', moduleResolution: 'Node16' },
@@ -63,14 +63,14 @@ async function stagePackage(name) {
   }
 }
 
-async function getCompiler(name) {
-  const manifestPath = require.resolve(`${name}/package.json`);
+async function getCompiler() {
+  const manifestPath = require.resolve('typescript/package.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
   const executable = join(dirname(manifestPath), manifest.bin.tsc);
   const version = spawnSync(process.execPath, [executable, '--version'], {
     encoding: 'utf8',
   }).stdout.trim();
-  return { name, executable, version };
+  return { executable, version };
 }
 
 function runCompiler(compiler, directory, args) {
@@ -207,7 +207,7 @@ try {
       }
     }
   }
-  const compiler = await getCompiler('typescript');
+  const compiler = await getCompiler();
   const setups = [];
   for (const [index, mode] of modes.entries()) {
     const { directory, consumers } = await setUpMode(mode, index, entries);
