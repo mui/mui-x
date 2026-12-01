@@ -26,7 +26,9 @@ Check out their documentation page for more information:
 - [Digital Clock](/x/react-date-pickers/digital-clock/)
 
 You can check the available props of the combined component on the dedicated [API page](/x/api/date-pickers/date-time-range-picker/#props).
-Some [SingleInputDateTimeRangeField props](/x/api/date-pickers/single-input-date-time-range-field/#props) are not available on the Picker component, you can use `slotProps.field` to pass them to the field.
+Some [SingleInputDateTimeRangeField props](/x/api/date-pickers/single-input-date-time-range-field/#props) are not available on the Picker component.
+Use `slotProps.field` to pass field props (for example `format` or `shouldRespectLeadingZeros`), and `slotProps.textField` to pass props to the text field it renders (for example `size`, `variant`, or `helperText`).
+See [Customize the `TextField`](/x/react-date-pickers/custom-field/#customize-the-textfield) for more details.
 
 ## Uncontrolled vs. controlled value
 

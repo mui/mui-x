@@ -236,7 +236,7 @@
     "desktopTransition": "Custom component for the desktop popper <a href=\"https://mui.com/material-ui/transitions/\">Transition</a>.",
     "desktopTrapFocus": "Custom component for trapping the focus inside the views on desktop.",
     "dialog": "Custom component for the dialog inside which the views are rendered on mobile.",
-    "field": "Component used to enter the date with the keyboard.",
+    "field": "Component used to enter the date with the keyboard. It renders the <code>textField</code> slot: use <code>slotProps.textField</code> to pass props such as <code>size</code> or <code>variant</code> to it.",
     "inputAdornment": "Component displayed on the start or end input adornment used to open the Picker.",
     "layout": "Custom component for wrapping the layout. It wraps the toolbar, views, action bar, and shortcuts.",
     "leftArrowIcon": "Icon displayed in the left view switch button.",

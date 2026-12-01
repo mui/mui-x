@@ -197,7 +197,7 @@
     },
     {
       "name": "field",
-      "description": "Component used to enter the date with the keyboard.",
+      "description": "Component used to enter the date with the keyboard.\nIt renders the `textField` slot: use `slotProps.textField` to pass props such as `size` or `variant` to it.",
       "default": "SingleInputDateRangeField, SingleInputTimeRangeField, or SingleInputDateTimeRangeField, depending on the Picker.",
       "class": null
     },
