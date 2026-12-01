@@ -208,4 +208,4 @@ export { useApplyDefaultValuesToDateValidationProps } from '../managers/useDateM
 export { useApplyDefaultValuesToTimeValidationProps } from '../managers/useTimeManager';
 export { useApplyDefaultValuesToDateTimeValidationProps } from '../managers/useDateTimeManager';
 
-export { getPickersDensityGeometry } from '../density/enhanceDensity';
+export { getPickersDensityGeometry } from '../density/geometry';

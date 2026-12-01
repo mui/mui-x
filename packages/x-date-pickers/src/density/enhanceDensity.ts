@@ -11,21 +11,12 @@ import {
   multiSectionDigitalClockSectionClasses,
 } from '../MultiSectionDigitalClock';
 import { pickersLayoutClasses } from '../PickersLayout';
+import { getPickersDensityGeometry } from './geometry';
 
 /** A theme whose `components` object the enhancer chain owns and can write into. */
 export type DensityEnhancedTheme<T extends Theme> = T & {
   components: NonNullable<Theme['components']>;
 };
-
-export function getPickersDensityGeometry(theme: Theme) {
-  const { spacing } = theme;
-  const { touchTarget } = getDensitySizing(theme);
-  const dayGutter = `calc(${spacing('xxSmall')} / 2)`;
-  const dayRow = `calc(${touchTarget} + ${spacing('xxSmall')})`;
-  const weeksHeight = `calc(${dayRow} * 6)`;
-  const viewHeight = `calc(${spacing('small')} + ${touchTarget} + ${spacing('xxSmall')} + ${dayRow} * 7)`;
-  return { dayGutter, dayRow, weeksHeight, viewHeight };
-}
 
 /**
  * Make the date and time pickers density-aware on the scale the theme already

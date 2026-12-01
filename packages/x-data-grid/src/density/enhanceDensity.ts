@@ -1,8 +1,6 @@
 import type { Theme } from '@mui/material/styles';
 import { badgeClasses } from '@mui/material/Badge';
 import { formControlLabelClasses } from '@mui/material/FormControlLabel';
-import { iconButtonClasses } from '@mui/material/IconButton';
-import { inputAdornmentClasses } from '@mui/material/InputAdornment';
 import { tablePaginationClasses } from '@mui/material/TablePagination';
 import {
   addDefaultProps,
@@ -12,6 +10,7 @@ import {
 } from '@mui/x-internals/densityTheme';
 import { gridClasses } from '../constants/gridClasses';
 import type { GridClassKey } from '../constants/gridClasses';
+import { getGridDensityGeometry } from './geometry';
 
 // `MuiDataGrid` is typed by whichever tier's theme augmentation a program loads,
 // and programs that compile this file without one (docs, tests) have no key.
@@ -23,18 +22,6 @@ export type GridDensityComponents = NonNullable<Theme['components']> & {
 export type DensityEnhancedTheme<T extends Theme> = T & {
   components: GridDensityComponents;
 };
-
-export function getGridDensityGeometry(theme: Theme) {
-  const { spacing } = theme;
-  const { touchTarget, iconSize } = getDensitySizing(theme);
-  const bar = `calc(${touchTarget} + ${spacing('medium')})`;
-  const smallButtonPull = `calc((${iconSize} - ${touchTarget} + ${spacing('xxSmall')}) / 2)`;
-  const searchField = {
-    [`& .${inputAdornmentClasses.positionEnd} .${iconButtonClasses.sizeSmall}.${iconButtonClasses.edgeEnd}`]:
-      { marginRight: smallButtonPull },
-  };
-  return { bar, smallButtonPull, searchField };
-}
 
 /**
  * Make the Data Grid density-aware on the scale the theme already carries.
