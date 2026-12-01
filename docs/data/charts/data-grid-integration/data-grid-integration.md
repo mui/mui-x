@@ -21,7 +21,8 @@ The demo below shows how to implement all of the elements mentioned above:
 The reverse direction, from a chart to the records behind it, needs no dedicated component.
 Use the chart [click events](/x/react-charts/bars/#click-events) to filter the rows passed to a Data Grid.
 
-In the demo below, click a bar to list the orders of that region and month, or click anywhere else in a month to list all its orders.
+The demo below shows the pull requests merged into MUI X in the second half of 2025.
+Click a bar to list the pull requests of that product and month, click anywhere else in a month to list all of them, or click a pie slice to narrow down the current month by product.
 The Data Grid toolbar lets users filter, sort, or export the selected records.
 
 {{"demo": "ChartDrillDown.js"}}

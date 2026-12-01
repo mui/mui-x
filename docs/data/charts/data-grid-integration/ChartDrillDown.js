@@ -1,123 +1,236 @@
 import * as React from 'react';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
+import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import Chip from '@mui/material/Chip';
 import { BarChart } from '@mui/x-charts/BarChart';
+import { PieChart } from '@mui/x-charts/PieChart';
 import { DataGrid } from '@mui/x-data-grid';
+import pullRequests from './mergedPullRequests2025.json';
 
-const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
-const regions = ['Europe', 'Americas', 'Asia'];
-const products = ['Laptop', 'Monitor', 'Keyboard', 'Headset'];
+const products = [
+  'Charts',
+  'Data Grid',
+  'Scheduler',
+  'Date and Time Pickers',
+  'Tree View',
+  'Docs',
+  'Infrastructure',
+];
 
-const orders = months
-  .flatMap((month, monthIndex) =>
-    regions.flatMap((region, regionIndex) =>
-      Array.from({ length: 2 + ((monthIndex * 5 + regionIndex * 3) % 6) }, () => ({
-        month,
-        region,
-      })),
-    ),
-  )
-  .map((order, index) => ({
-    ...order,
-    id: index + 1,
-    product: products[(index * 5) % products.length],
-    amount: 150 + ((index * 7919) % 1350),
-  }));
+const months = ['2025-07', '2025-08', '2025-09', '2025-10', '2025-11', '2025-12'];
 
-const currencyFormatter = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  maximumFractionDigits: 0,
+const monthFormatter = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  year: 'numeric',
 });
 
-const series = regions.map((region) => ({
-  id: region,
-  label: region,
+const formatMonth = (month) => monthFormatter.format(new Date(`${month}-01T00:00`));
+
+const countBy = (rows, predicate) =>
+  rows.reduce((count, row) => (predicate(row) ? count + 1 : count), 0);
+
+const barSeries = products.map((product) => ({
+  id: product,
+  label: product,
+  stack: 'total',
   data: months.map((month) =>
-    orders
-      .filter((order) => order.month === month && order.region === region)
-      .reduce((sum, order) => sum + order.amount, 0),
+    countBy(
+      pullRequests,
+      (row) => row.product === product && row.mergedAt.startsWith(month),
+    ),
   ),
-  valueFormatter: (value) => (value === null ? '' : currencyFormatter.format(value)),
 }));
 
 const columns = [
-  { field: 'id', headerName: 'Order', width: 90 },
-  { field: 'month', headerName: 'Month', width: 100 },
-  { field: 'region', headerName: 'Region', width: 120 },
-  { field: 'product', headerName: 'Product', flex: 1 },
   {
-    field: 'amount',
-    headerName: 'Amount',
+    field: 'id',
+    headerName: 'PR',
+    width: 80,
+    renderCell: ({ value }) => (
+      <Link
+        href={`https://github.com/mui/mui-x/pull/${value}`}
+        target="_blank"
+        rel="noopener"
+      >
+        #{value}
+      </Link>
+    ),
+  },
+  { field: 'title', headerName: 'Title', flex: 1, minWidth: 260 },
+  {
+    field: 'product',
+    headerName: 'Product',
+    type: 'singleSelect',
+    valueOptions: products,
+    width: 140,
+  },
+  { field: 'author', headerName: 'Author', width: 150 },
+  {
+    field: 'mergedAt',
+    headerName: 'Merged',
+    type: 'date',
+    width: 110,
+    valueGetter: (value) => new Date(`${value}T00:00`),
+  },
+  {
+    field: 'changes',
+    headerName: 'Lines changed',
     type: 'number',
-    width: 120,
-    valueFormatter: (value) => currencyFormatter.format(value),
+    width: 130,
+    valueGetter: (value, row) => row.additions + row.deletions,
+    renderCell: ({ row }) => (
+      <span>
+        <Box component="span" sx={{ color: 'success.main' }}>
+          +{row.additions}
+        </Box>{' '}
+        <Box component="span" sx={{ color: 'error.main' }}>
+          −{row.deletions}
+        </Box>
+      </span>
+    ),
   },
 ];
 
+function Stat({ label, value }) {
+  return (
+    <div>
+      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+        {label}
+      </Typography>
+      <Typography variant="h6" component="p">
+        {value}
+      </Typography>
+    </div>
+  );
+}
+
 export default function ChartDrillDown() {
-  const [selection, setSelection] = React.useState(null);
+  const [filters, setFilters] = React.useState({});
+
+  const { month, product } = filters;
+
+  const monthRows = React.useMemo(
+    () =>
+      month
+        ? pullRequests.filter((row) => row.mergedAt.startsWith(month))
+        : pullRequests,
+    [month],
+  );
 
   const rows = React.useMemo(
-    () =>
-      selection
-        ? orders.filter(
-            (order) =>
-              order.month === selection.month &&
-              (!selection.region || order.region === selection.region),
-          )
-        : orders,
-    [selection],
+    () => (product ? monthRows.filter((row) => row.product === product) : monthRows),
+    [monthRows, product],
   );
+
+  const pieData = products.map((name, index) => ({
+    id: index,
+    label: name,
+    value: countBy(monthRows, (row) => row.product === name),
+  }));
+
+  const linesAdded = rows.reduce((sum, row) => sum + row.additions, 0);
+  const linesRemoved = rows.reduce((sum, row) => sum + row.deletions, 0);
+  const contributors = new Set(rows.map((row) => row.author)).size;
 
   return (
     <Stack spacing={2} sx={{ width: '100%' }}>
-      <BarChart
-        height={300}
-        series={series}
-        xAxis={[{ data: months }]}
-        yAxis={[{ width: 60, valueFormatter: (value) => `$${value / 1000}k` }]}
-        onAxisClick={(event, data) => {
-          if (data) {
-            setSelection({ month: String(data.axisValue) });
-          }
-        }}
-        onItemClick={(event, item) => {
-          setSelection({
-            month: months[item.dataIndex],
-            region: String(item.seriesId),
-          });
-        }}
-      />
+      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+        <Box sx={{ flex: 2, minWidth: 0 }}>
+          <Typography variant="subtitle2">Merged pull requests per month</Typography>
+          <BarChart
+            height={320}
+            series={barSeries}
+            xAxis={[{ data: months, valueFormatter: formatMonth }]}
+            yAxis={[{ width: 40 }]}
+            onAxisClick={(event, data) => {
+              if (data) {
+                setFilters({ month: String(data.axisValue) });
+              }
+            }}
+            onItemClick={(event, item) => {
+              setFilters({
+                month: months[item.dataIndex],
+                product: String(item.seriesId),
+              });
+            }}
+          />
+        </Box>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography variant="subtitle2">
+            By product · {month ? formatMonth(month) : 'Jul–Dec 2025'}
+          </Typography>
+          <PieChart
+            height={320}
+            hideLegend
+            series={[
+              {
+                data: pieData,
+                innerRadius: 50,
+                paddingAngle: 1,
+                cornerRadius: 4,
+                highlightScope: { highlight: 'item', fade: 'global' },
+              },
+            ]}
+            onItemClick={(event, item) => {
+              setFilters((prev) => ({ ...prev, product: products[item.dataIndex] }));
+            }}
+          />
+        </Box>
+      </Stack>
+
       <Stack
         direction="row"
         spacing={1}
-        sx={{ alignItems: 'center', minHeight: 32 }}
+        useFlexGap
+        sx={{ alignItems: 'center', flexWrap: 'wrap', minHeight: 32 }}
       >
-        <Typography variant="body2">
-          {selection
-            ? `${rows.length} orders behind the selection`
-            : 'Click a bar or a month to drill down into its orders'}
-        </Typography>
-        {selection && (
+        {!month && !product && (
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            Click a bar, a month, or a slice to drill down into its pull requests.
+          </Typography>
+        )}
+        {month && (
           <Chip
-            size="small"
-            label={[selection.month, selection.region].filter(Boolean).join(' · ')}
-            onDelete={() => setSelection(null)}
+            label={`Month: ${formatMonth(month)}`}
+            onDelete={() => setFilters((prev) => ({ ...prev, month: undefined }))}
           />
         )}
+        {product && (
+          <Chip
+            label={`Product: ${product}`}
+            onDelete={() => setFilters((prev) => ({ ...prev, product: undefined }))}
+          />
+        )}
+        {month && product && (
+          <Button size="small" onClick={() => setFilters({})}>
+            Clear all
+          </Button>
+        )}
       </Stack>
-      <div style={{ height: 320 }}>
+
+      <Stack direction="row" spacing={4} useFlexGap sx={{ flexWrap: 'wrap' }}>
+        <Stat label="Pull requests" value={rows.length} />
+        <Stat label="Contributors" value={contributors} />
+        <Stat label="Lines added" value={`+${linesAdded.toLocaleString()}`} />
+        <Stat label="Lines removed" value={`−${linesRemoved.toLocaleString()}`} />
+      </Stack>
+
+      <Box sx={{ height: 420 }}>
         <DataGrid
           rows={rows}
           columns={columns}
           density="compact"
           showToolbar
-          initialState={{ pagination: { paginationModel: { pageSize: 25 } } }}
-          pageSizeOptions={[25]}
+          initialState={{
+            sorting: { sortModel: [{ field: 'mergedAt', sort: 'desc' }] },
+            pagination: { paginationModel: { pageSize: 25 } },
+          }}
+          pageSizeOptions={[25, 50, 100]}
         />
-      </div>
+      </Box>
     </Stack>
   );
 }

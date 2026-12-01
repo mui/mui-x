@@ -1,0 +1,7436 @@
+[
+  {
+    "id": 18552,
+    "title": "Updates release script to fetch latest major version from upstream",
+    "product": "Infrastructure",
+    "author": "Michel Engelen",
+    "mergedAt": "2025-07-02",
+    "additions": 154,
+    "deletions": 56
+  },
+  {
+    "id": 18564,
+    "title": "Add a month view",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-07-02",
+    "additions": 819,
+    "deletions": 203
+  },
+  {
+    "id": 18661,
+    "title": "Fix AI Assistant proxy rewrite prefix",
+    "product": "Docs",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-07-02",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 18643,
+    "title": "Refactor eslint config",
+    "product": "Infrastructure",
+    "author": "Lukas Tyla",
+    "mergedAt": "2025-07-02",
+    "additions": 49,
+    "deletions": 83
+  },
+  {
+    "id": 18650,
+    "title": "Add missing `dataSource` JSDoc",
+    "product": "Tree View",
+    "author": "Lukas Tyla",
+    "mergedAt": "2025-07-02",
+    "additions": 20,
+    "deletions": 0
+  },
+  {
+    "id": 18652,
+    "title": "Add donut chart as a special case of a pie chart",
+    "product": "Docs",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-07-02",
+    "additions": 73,
+    "deletions": 0
+  },
+  {
+    "id": 18660,
+    "title": "Add tests and classes to zoom slider",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-07-02",
+    "additions": 215,
+    "deletions": 0
+  },
+  {
+    "id": 18651,
+    "title": "Fix geometry not handling gestures in specific scenarios",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-07-02",
+    "additions": 72,
+    "deletions": 37
+  },
+  {
+    "id": 18657,
+    "title": "Avoid stringifying `document` object",
+    "product": "Infrastructure",
+    "author": "VadimKdev",
+    "mergedAt": "2025-07-03",
+    "additions": 4,
+    "deletions": 1
+  },
+  {
+    "id": 18667,
+    "title": "Move pushArgos script to code-infra",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-07-03",
+    "additions": 8,
+    "deletions": 54
+  },
+  {
+    "id": 18267,
+    "title": "Add chart zoom preview",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-07-04",
+    "additions": 11811,
+    "deletions": 49
+  },
+  {
+    "id": 18539,
+    "title": "Add example to customise line interaction",
+    "product": "Docs",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-07-04",
+    "additions": 263,
+    "deletions": 1
+  },
+  {
+    "id": 18676,
+    "title": "Fix `useGridSelector` missing subscription in `React.StrictMode`",
+    "product": "Data Grid",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-07-04",
+    "additions": 6,
+    "deletions": 0
+  },
+  {
+    "id": 17447,
+    "title": "Refine charts overview page",
+    "product": "Docs",
+    "author": "Nora",
+    "mergedAt": "2025-07-07",
+    "additions": 13598,
+    "deletions": 155
+  },
+  {
+    "id": 18711,
+    "title": "Ensure all `@mui/*` packages are picked by `Material UI` renovate group",
+    "product": "Infrastructure",
+    "author": "Lukas Tyla",
+    "mergedAt": "2025-07-07",
+    "additions": 1,
+    "deletions": 10
+  },
+  {
+    "id": 18716,
+    "title": "Fix broken CI",
+    "product": "Infrastructure",
+    "author": "Lukas Tyla",
+    "mergedAt": "2025-07-07",
+    "additions": 5,
+    "deletions": 6
+  },
+  {
+    "id": 18557,
+    "title": "Fix row ordering not auto-scrolling when moving beyond viewport",
+    "product": "Data Grid",
+    "author": "Bilal Shafi",
+    "mergedAt": "2025-07-07",
+    "additions": 289,
+    "deletions": 26
+  },
+  {
+    "id": 18568,
+    "title": "Add `funnelDirection` to control pyramid direction",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-07-07",
+    "additions": 49,
+    "deletions": 17
+  },
+  {
+    "id": 18715,
+    "title": "Set correct parent paths when tree is refreshed with data source tree data and row grouping",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-07-07",
+    "additions": 42,
+    "deletions": 7
+  },
+  {
+    "id": 18636,
+    "title": "Set correct data source cache chunk size when pagination is disabled",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-07-07",
+    "additions": 174,
+    "deletions": 25
+  },
+  {
+    "id": 18688,
+    "title": "Fix scrollbar filler z-index",
+    "product": "Data Grid",
+    "author": "Kenan Yusuf",
+    "mergedAt": "2025-07-07",
+    "additions": 1,
+    "deletions": 0
+  },
+  {
+    "id": 18714,
+    "title": "Increase data points in chart benchmarks",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-07-07",
+    "additions": 32,
+    "deletions": 29
+  },
+  {
+    "id": 18720,
+    "title": "Refactor `prettier` config resolving",
+    "product": "Infrastructure",
+    "author": "Lukas Tyla",
+    "mergedAt": "2025-07-07",
+    "additions": 38,
+    "deletions": 22
+  },
+  {
+    "id": 18656,
+    "title": "Style events in the month view",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-07-07",
+    "additions": 474,
+    "deletions": 394
+  },
+  {
+    "id": 18682,
+    "title": "Add support for filtering gestures based on pointer types",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-07-07",
+    "additions": 235,
+    "deletions": 4
+  },
+  {
+    "id": 18681,
+    "title": "Allow gestures to require a key to be pressed",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-07-07",
+    "additions": 744,
+    "deletions": 22
+  },
+  {
+    "id": 17952,
+    "title": "Fix `size` column filtering in files tree demo",
+    "product": "Docs",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-07-08",
+    "additions": 12,
+    "deletions": 30
+  },
+  {
+    "id": 18722,
+    "title": "Add `onBeforeExport` callback",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-07-08",
+    "additions": 267,
+    "deletions": 23
+  },
+  {
+    "id": 18727,
+    "title": "Fix funnel regression",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-07-08",
+    "additions": 1609,
+    "deletions": 52
+  },
+  {
+    "id": 18712,
+    "title": "Avoid processing area plot data if area isn't used in series",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-07-08",
+    "additions": 2,
+    "deletions": 1
+  },
+  {
+    "id": 18721,
+    "title": "Improve bar chart demos on mobile",
+    "product": "Docs",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-07-08",
+    "additions": 131,
+    "deletions": 101
+  },
+  {
+    "id": 18527,
+    "title": "Add standalone Pyramid chart page to improve SEO",
+    "product": "Charts",
+    "author": "Prakhar Gupta",
+    "mergedAt": "2025-07-09",
+    "additions": 437,
+    "deletions": 9
+  },
+  {
+    "id": 17900,
+    "title": "Add control to the axis highlight",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-07-09",
+    "additions": 1152,
+    "deletions": 150
+  },
+  {
+    "id": 18726,
+    "title": "Allow customizing scatter preview marker size",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-07-09",
+    "additions": 235,
+    "deletions": 23
+  },
+  {
+    "id": 18595,
+    "title": "Generate `llms.txt` for X and their products",
+    "product": "Docs",
+    "author": "Siriwat K",
+    "mergedAt": "2025-07-09",
+    "additions": 1210,
+    "deletions": 22
+  },
+  {
+    "id": 18753,
+    "title": "Allow disabling the copy of styles in charts export",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-07-09",
+    "additions": 46,
+    "deletions": 6
+  },
+  {
+    "id": 18749,
+    "title": "Fix scrolling bug when lazy loading and checkboxSelection are enabled",
+    "product": "Tree View",
+    "author": "Rita",
+    "mergedAt": "2025-07-10",
+    "additions": 57,
+    "deletions": 2
+  },
+  {
+    "id": 18717,
+    "title": "Allow to navigate to previous / next time span in every relevant view",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-07-10",
+    "additions": 309,
+    "deletions": 19
+  },
+  {
+    "id": 18506,
+    "title": "Make smarter default domain limit",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-07-10",
+    "additions": 414,
+    "deletions": 40
+  },
+  {
+    "id": 18669,
+    "title": "Fix ESLint import restriction rule for test files",
+    "product": "Infrastructure",
+    "author": "Lukas Tyla",
+    "mergedAt": "2025-07-11",
+    "additions": 61,
+    "deletions": 56
+  },
+  {
+    "id": 18760,
+    "title": "Simplify radar internal hooks",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-07-11",
+    "additions": 13,
+    "deletions": 70
+  },
+  {
+    "id": 18765,
+    "title": "Allow group column overrides with pivoting",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-07-11",
+    "additions": 435,
+    "deletions": 6
+  },
+  {
+    "id": 18797,
+    "title": "Remove duplicate dependency from eslint-plugin-mui-x",
+    "product": "Infrastructure",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-07-14",
+    "additions": 2,
+    "deletions": 3
+  },
+  {
+    "id": 18800,
+    "title": "Remove charts benchmarks dependency on `@testing-library/jest-dom`",
+    "product": "Infrastructure",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-07-14",
+    "additions": 1,
+    "deletions": 43
+  },
+  {
+    "id": 18429,
+    "title": "Avoid useless date creation in `AdapterDayjs`",
+    "product": "Date and Time Pickers",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-07-15",
+    "additions": 39,
+    "deletions": 67
+  },
+  {
+    "id": 18798,
+    "title": "Add `minBarSize` to prevent bars from having 0 height",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-07-15",
+    "additions": 152,
+    "deletions": 11
+  },
+  {
+    "id": 18807,
+    "title": "Fix `timeSteps` JSDoc",
+    "product": "Date and Time Pickers",
+    "author": "Lukas Tyla",
+    "mergedAt": "2025-07-15",
+    "additions": 43,
+    "deletions": 908
+  },
+  {
+    "id": 18806,
+    "title": "Move mark outside clip-path",
+    "product": "Docs",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-07-15",
+    "additions": 4,
+    "deletions": 161
+  },
+  {
+    "id": 18810,
+    "title": "Rename `<TimeGrid />` `<DayTimeGrid />` to prepare for all-day events",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-07-15",
+    "additions": 76,
+    "deletions": 74
+  },
+  {
+    "id": 17929,
+    "title": "Revise the Pro filter docs",
+    "product": "Data Grid",
+    "author": "mapache-salvaje",
+    "mergedAt": "2025-07-15",
+    "additions": 103,
+    "deletions": 53
+  },
+  {
+    "id": 18775,
+    "title": "Improve scatter chart pointer move performance",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-07-15",
+    "additions": 84,
+    "deletions": 53
+  },
+  {
+    "id": 18816,
+    "title": "`minBarSize` now ignores `0` and `null` values",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-07-15",
+    "additions": 22,
+    "deletions": 10
+  },
+  {
+    "id": 18813,
+    "title": "Add multiple event color palettes",
+    "product": "Infrastructure",
+    "author": "Nora",
+    "mergedAt": "2025-07-16",
+    "additions": 669,
+    "deletions": 30
+  },
+  {
+    "id": 18773,
+    "title": "Add click listener to radar charts",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-07-16",
+    "additions": 908,
+    "deletions": 12
+  },
+  {
+    "id": 18744,
+    "title": "Fix y-axis tick label overlap when using log scale",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-07-16",
+    "additions": 209,
+    "deletions": 97
+  },
+  {
+    "id": 18805,
+    "title": "Expose `<ChartType>Series` type for all chart types",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-07-16",
+    "additions": 806,
+    "deletions": 143
+  },
+  {
+    "id": 18823,
+    "title": "Fix digital clock column width CSS",
+    "product": "Date and Time Pickers",
+    "author": "Nora",
+    "mergedAt": "2025-07-17",
+    "additions": 4,
+    "deletions": 3
+  },
+  {
+    "id": 18830,
+    "title": "Move the `<Popover.Trigger />` outside of the event components",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-07-17",
+    "additions": 343,
+    "deletions": 331
+  },
+  {
+    "id": 18627,
+    "title": "Row reorder using drop indicator",
+    "product": "Data Grid",
+    "author": "Bilal Shafi",
+    "mergedAt": "2025-07-17",
+    "additions": 470,
+    "deletions": 54
+  },
+  {
+    "id": 18032,
+    "title": "Fix shortcuts layout in RTL mode",
+    "product": "Date and Time Pickers",
+    "author": "Bulat",
+    "mergedAt": "2025-07-17",
+    "additions": 229,
+    "deletions": 2
+  },
+  {
+    "id": 18348,
+    "title": "Support sort-dependent aggregation and improve performance",
+    "product": "Data Grid",
+    "author": "Lauri",
+    "mergedAt": "2025-07-17",
+    "additions": 923,
+    "deletions": 459
+  },
+  {
+    "id": 18835,
+    "title": "Fix CI",
+    "product": "Infrastructure",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-07-17",
+    "additions": 0,
+    "deletions": 0
+  },
+  {
+    "id": 18834,
+    "title": "Revert CSS changes",
+    "product": "Date and Time Pickers",
+    "author": "Nora",
+    "mergedAt": "2025-07-17",
+    "additions": 3,
+    "deletions": 4
+  },
+  {
+    "id": 18820,
+    "title": "Generate `template` entries about documented generics",
+    "product": "Docs",
+    "author": "Lukas Tyla",
+    "mergedAt": "2025-07-17",
+    "additions": 3452,
+    "deletions": 1122
+  },
+  {
+    "id": 18832,
+    "title": "Remove local build and copy scripts",
+    "product": "Infrastructure",
+    "author": "Brijesh Bittu",
+    "mergedAt": "2025-07-18",
+    "additions": 29,
+    "deletions": 257
+  },
+  {
+    "id": 18683,
+    "title": "Extend renovate preset from infra repo",
+    "product": "Infrastructure",
+    "author": "Brijesh Bittu",
+    "mergedAt": "2025-07-18",
+    "additions": 6,
+    "deletions": 86
+  },
+  {
+    "id": 18837,
+    "title": "Fix issue where charts gestures weren't properly working when inside the shadow-dom",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-07-18",
+    "additions": 292,
+    "deletions": 42
+  },
+  {
+    "id": 18774,
+    "title": "Allow to only render events from certain resources",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-07-18",
+    "additions": 232,
+    "deletions": 67
+  },
+  {
+    "id": 18839,
+    "title": "Remove transform-runtime from next/babel",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-07-18",
+    "additions": 1,
+    "deletions": 32
+  },
+  {
+    "id": 18724,
+    "title": "Move conditional list view column logic into `gridVisibleColumnDefinitionsSelector`",
+    "product": "Data Grid",
+    "author": "Kenan Yusuf",
+    "mergedAt": "2025-07-18",
+    "additions": 53,
+    "deletions": 49
+  },
+  {
+    "id": 18844,
+    "title": "Fix row selection \"exclude\" model inconsistency",
+    "product": "Data Grid",
+    "author": "Bilal Shafi",
+    "mergedAt": "2025-07-20",
+    "additions": 82,
+    "deletions": 6
+  },
+  {
+    "id": 18764,
+    "title": "Hide toolbar by default when exporting",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-07-21",
+    "additions": 56,
+    "deletions": 18
+  },
+  {
+    "id": 18824,
+    "title": "Fix bar border radius on Firefox",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-07-21",
+    "additions": 310,
+    "deletions": 328
+  },
+  {
+    "id": 18845,
+    "title": "Fix crash when rendering large scatter dataset",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-07-21",
+    "additions": 137,
+    "deletions": 74
+  },
+  {
+    "id": 18840,
+    "title": "Copyedit the Charts Overview page",
+    "product": "Charts",
+    "author": "mapache-salvaje",
+    "mergedAt": "2025-07-21",
+    "additions": 18,
+    "deletions": 20
+  },
+  {
+    "id": 18842,
+    "title": "Allow to initialize or control the visible view and date",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-07-22",
+    "additions": 829,
+    "deletions": 1191
+  },
+  {
+    "id": 18879,
+    "title": "update form-data",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-07-23",
+    "additions": 6,
+    "deletions": 6
+  },
+  {
+    "id": 18709,
+    "title": "Use CI action from mui-public",
+    "product": "Infrastructure",
+    "author": "Brijesh Bittu",
+    "mergedAt": "2025-07-23",
+    "additions": 11,
+    "deletions": 29
+  },
+  {
+    "id": 18719,
+    "title": "Add debounce for columns panel search",
+    "product": "Data Grid",
+    "author": "Norbert Csaba Herczeg",
+    "mergedAt": "2025-07-23",
+    "additions": 75,
+    "deletions": 6
+  },
+  {
+    "id": 18811,
+    "title": "Allow to re-schedule an event in the Time Grid primitive by dragging it",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-07-24",
+    "additions": 549,
+    "deletions": 80
+  },
+  {
+    "id": 18877,
+    "title": "Remove unnecessary type assertion in tooltip valueFormatter",
+    "product": "Charts",
+    "author": "sai chand",
+    "mergedAt": "2025-07-24",
+    "additions": 3,
+    "deletions": 3
+  },
+  {
+    "id": 18884,
+    "title": "Add specific bundle size tracking",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-07-25",
+    "additions": 17,
+    "deletions": 1
+  },
+  {
+    "id": 18741,
+    "title": "Sidebar content and state is managed the same way as for preference panel",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-07-25",
+    "additions": 524,
+    "deletions": 80
+  },
+  {
+    "id": 18729,
+    "title": "Add symlog scale to charts",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-07-25",
+    "additions": 1598,
+    "deletions": 20
+  },
+  {
+    "id": 18890,
+    "title": "Allow to expand / shrink an event duration using drag & drop in the Time Grid",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-07-25",
+    "additions": 339,
+    "deletions": 51
+  },
+  {
+    "id": 18759,
+    "title": "Add `privateMode` to AI assistant prompt resolver",
+    "product": "Data Grid",
+    "author": "Bharat Kashyap",
+    "mergedAt": "2025-07-25",
+    "additions": 39,
+    "deletions": 6
+  },
+  {
+    "id": 18914,
+    "title": "Fix markdown formatting in llms generation",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-07-25",
+    "additions": 35,
+    "deletions": 46
+  },
+  {
+    "id": 18804,
+    "title": "Fix popper click-away behavior",
+    "product": "Date and Time Pickers",
+    "author": "Lukas Tyla",
+    "mergedAt": "2025-07-28",
+    "additions": 47,
+    "deletions": 6
+  },
+  {
+    "id": 18939,
+    "title": "Fix resource item hover",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-07-28",
+    "additions": 12,
+    "deletions": 3
+  },
+  {
+    "id": 18916,
+    "title": "Fix empty nested group values caused by main criterial valueFormatter",
+    "product": "Data Grid",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-07-28",
+    "additions": 29,
+    "deletions": 2
+  },
+  {
+    "id": 18180,
+    "title": "Add Data Grid demo pages (DX-5)",
+    "product": "Docs",
+    "author": "Kenan Yusuf",
+    "mergedAt": "2025-07-28",
+    "additions": 4854,
+    "deletions": 0
+  },
+  {
+    "id": 18869,
+    "title": "Turn on \"Edit in Chat\" for X docs",
+    "product": "Docs",
+    "author": "Siriwat K",
+    "mergedAt": "2025-07-29",
+    "additions": 2,
+    "deletions": 0
+  },
+  {
+    "id": 18944,
+    "title": "Fix usage not in main document",
+    "product": "Date and Time Pickers",
+    "author": "Lukas Tyla",
+    "mergedAt": "2025-07-29",
+    "additions": 37,
+    "deletions": 23
+  },
+  {
+    "id": 18948,
+    "title": "Stop using the name \"Joy\" for the styled version",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-07-29",
+    "additions": 96,
+    "deletions": 80
+  },
+  {
+    "id": 18936,
+    "title": "Add missing conformance test to the `TimeGridEventResizeHandler` part",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-07-29",
+    "additions": 26,
+    "deletions": 0
+  },
+  {
+    "id": 18906,
+    "title": "Add a `views` prop",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-07-29",
+    "additions": 230,
+    "deletions": 25
+  },
+  {
+    "id": 18950,
+    "title": "Fix voronoi interaction with zoom",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-07-29",
+    "additions": 32,
+    "deletions": 11
+  },
+  {
+    "id": 18910,
+    "title": "Allow to pick between 12h and 24h format",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-07-29",
+    "additions": 59,
+    "deletions": 9
+  },
+  {
+    "id": 18275,
+    "title": "Extract virtualization engine",
+    "product": "Data Grid",
+    "author": "Rom Grk",
+    "mergedAt": "2025-07-29",
+    "additions": 4936,
+    "deletions": 3328
+  },
+  {
+    "id": 18872,
+    "title": "New Timeline primitive",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-07-30",
+    "additions": 853,
+    "deletions": 26
+  },
+  {
+    "id": 18894,
+    "title": "Move the private components to `src/internals/components`",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-07-30",
+    "additions": 17,
+    "deletions": 17
+  },
+  {
+    "id": 18953,
+    "title": "Create several coherent datasets",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-07-30",
+    "additions": 987,
+    "deletions": 451
+  },
+  {
+    "id": 18968,
+    "title": "Hide the view switcher when there is only one view",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-07-30",
+    "additions": 19,
+    "deletions": 3
+  },
+  {
+    "id": 18966,
+    "title": "Export `ChartsWrapper` from `'./ChartsWrapper'` rather than `'./internals'`",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-07-30",
+    "additions": 155,
+    "deletions": 30
+  },
+  {
+    "id": 18184,
+    "title": "Improve types in GridEditSingleSelect",
+    "product": "Data Grid",
+    "author": "sai chand",
+    "mergedAt": "2025-07-30",
+    "additions": 6,
+    "deletions": 6
+  },
+  {
+    "id": 18984,
+    "title": "Make `api` param for the aggregation function optional",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-07-30",
+    "additions": 7,
+    "deletions": 10
+  },
+  {
+    "id": 18526,
+    "title": "Fix duplicate nested rows for dynamically updated row IDs",
+    "product": "Data Grid",
+    "author": "Bilal Shafi",
+    "mergedAt": "2025-07-30",
+    "additions": 85,
+    "deletions": 16
+  },
+  {
+    "id": 18917,
+    "title": "Auto-generate deep exports to prevent asymmetric exports",
+    "product": "Infrastructure",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-07-30",
+    "additions": 539,
+    "deletions": 26
+  },
+  {
+    "id": 18734,
+    "title": "Use `@base-ui-components/utils` package",
+    "product": "Scheduler",
+    "author": "Lukas Tyla",
+    "mergedAt": "2025-07-31",
+    "additions": 149,
+    "deletions": 949
+  },
+  {
+    "id": 18983,
+    "title": "Improve the drag&drop and the `TimeGrid.Column` API",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-07-31",
+    "additions": 997,
+    "deletions": 231
+  },
+  {
+    "id": 18971,
+    "title": "Fix complex `singleSelect` columns not working in pivot model",
+    "product": "Data Grid",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-07-31",
+    "additions": 86,
+    "deletions": 30
+  },
+  {
+    "id": 18998,
+    "title": "Refactor `createAxisFilterMapper`",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-07-31",
+    "additions": 247,
+    "deletions": 28
+  },
+  {
+    "id": 18970,
+    "title": "Skip codesandbox iframe demos in regressions tests",
+    "product": "Infrastructure",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-07-31",
+    "additions": 23,
+    "deletions": 5
+  },
+  {
+    "id": 18993,
+    "title": "Animation example using `motion` library",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-07-31",
+    "additions": 237,
+    "deletions": 6
+  },
+  {
+    "id": 18961,
+    "title": "Remove package.json `module` field",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-07-31",
+    "additions": 1883,
+    "deletions": 2242
+  },
+  {
+    "id": 18982,
+    "title": "Allow additional derived columns customization via `valueFormatter`",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-07-31",
+    "additions": 29,
+    "deletions": 15
+  },
+  {
+    "id": 18981,
+    "title": "MuiPickersLayout-toolbar is overlapping the Calendar in RTL MobileDatePicker variant",
+    "product": "Date and Time Pickers",
+    "author": "Rita",
+    "mergedAt": "2025-07-31",
+    "additions": 26,
+    "deletions": 10
+  },
+  {
+    "id": 18977,
+    "title": "Move `useEventCalendar` and all related types to the `primitives` folder",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-08-01",
+    "additions": 536,
+    "deletions": 506
+  },
+  {
+    "id": 19008,
+    "title": "RichTreeViewPro demo for dragging via custom drag-handle is not working properly @jwiebuschgn",
+    "product": "Docs",
+    "author": "Rita",
+    "mergedAt": "2025-08-01",
+    "additions": 6,
+    "deletions": 23
+  },
+  {
+    "id": 18992,
+    "title": "Fix zoom filtering adjusting axis too soon",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-08-01",
+    "additions": 17,
+    "deletions": 11
+  },
+  {
+    "id": 19023,
+    "title": "Fix incorrect code in line chart preview",
+    "product": "Charts",
+    "author": "noobyogi0010",
+    "mergedAt": "2025-08-04",
+    "additions": 28,
+    "deletions": 4
+  },
+  {
+    "id": 19026,
+    "title": "BaseSelect - Move spread operator to allow variant change",
+    "product": "Data Grid",
+    "author": "David",
+    "mergedAt": "2025-08-04",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 18904,
+    "title": "Allow to skip cache in `fetchRows()` API method",
+    "product": "Data Grid",
+    "author": "Bilal Shafi",
+    "mergedAt": "2025-08-04",
+    "additions": 48,
+    "deletions": 4
+  },
+  {
+    "id": 19015,
+    "title": "Fix performance issue for root level \"select all\"",
+    "product": "Data Grid",
+    "author": "Bilal Shafi",
+    "mergedAt": "2025-08-04",
+    "additions": 9,
+    "deletions": 2
+  },
+  {
+    "id": 19020,
+    "title": "Fix broken link to D3",
+    "product": "Charts",
+    "author": "Olivier Tassinari",
+    "mergedAt": "2025-08-04",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 17436,
+    "title": "Add CSS bundler breaking change to migration guide",
+    "product": "Docs",
+    "author": "Rom Grk",
+    "mergedAt": "2025-08-04",
+    "additions": 91,
+    "deletions": 0
+  },
+  {
+    "id": 19014,
+    "title": "Accept `PORT` env on `docs:dev` script",
+    "product": "Infrastructure",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-08-04",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 19047,
+    "title": "Remove unnecessary type assertion in tooltip valueFormatter in heatmap",
+    "product": "Charts",
+    "author": "sai chand",
+    "mergedAt": "2025-08-04",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 18902,
+    "title": "Fix `slotProps.tooltip.trigger` not respected in `ScatterChartPro` and `FunnelChart`",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-08-04",
+    "additions": 50,
+    "deletions": 25
+  },
+  {
+    "id": 19016,
+    "title": "Fix row reorder not working with column reorder disabled",
+    "product": "Data Grid",
+    "author": "Bilal Shafi",
+    "mergedAt": "2025-08-05",
+    "additions": 141,
+    "deletions": 3
+  },
+  {
+    "id": 19060,
+    "title": "Fix type assertion in axis highlight components",
+    "product": "Charts",
+    "author": "sai chand",
+    "mergedAt": "2025-08-05",
+    "additions": 2,
+    "deletions": 4
+  },
+  {
+    "id": 19063,
+    "title": "fix: use use-sync-external-store shim",
+    "product": "Data Grid",
+    "author": "Rom Grk",
+    "mergedAt": "2025-08-05",
+    "additions": 3,
+    "deletions": 1
+  },
+  {
+    "id": 19065,
+    "title": "docs: improve bundling instructions",
+    "product": "Data Grid",
+    "author": "Rom Grk",
+    "mergedAt": "2025-08-05",
+    "additions": 99,
+    "deletions": 88
+  },
+  {
+    "id": 18766,
+    "title": "Add `groups` to `band` and `point` axis config",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-08-05",
+    "additions": 1460,
+    "deletions": 347
+  },
+  {
+    "id": 19068,
+    "title": "Fix `renderCountry` throwing an error when used in tree data",
+    "product": "Data Grid",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-08-05",
+    "additions": 2,
+    "deletions": 5
+  },
+  {
+    "id": 19062,
+    "title": "remove dependency on `@mui/system`",
+    "product": "Infrastructure",
+    "author": "Abdullah Alaqeel",
+    "mergedAt": "2025-08-05",
+    "additions": 0,
+    "deletions": 5
+  },
+  {
+    "id": 19072,
+    "title": "Remove tracking from some modules",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-08-06",
+    "additions": 0,
+    "deletions": 3
+  },
+  {
+    "id": 18990,
+    "title": "Revise the Charts Animation doc (DX-36)",
+    "product": "Charts",
+    "author": "mapache-salvaje",
+    "mergedAt": "2025-08-06",
+    "additions": 51,
+    "deletions": 42
+  },
+  {
+    "id": 19049,
+    "title": "Mark zoom slider and preview as stable",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-08-06",
+    "additions": 2,
+    "deletions": 10
+  },
+  {
+    "id": 18940,
+    "title": "Add all day events",
+    "product": "Scheduler",
+    "author": "Nora",
+    "mergedAt": "2025-08-06",
+    "additions": 1048,
+    "deletions": 380
+  },
+  {
+    "id": 19048,
+    "title": "Mark `FunnelChart` as stable",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-08-06",
+    "additions": 77,
+    "deletions": 96
+  },
+  {
+    "id": 18405,
+    "title": "Do not call `preProcessEditCellProps()` if cell is not editable based on `isCellEditable()`",
+    "product": "Data Grid",
+    "author": "Steve Xu",
+    "mergedAt": "2025-08-07",
+    "additions": 6,
+    "deletions": 1
+  },
+  {
+    "id": 19053,
+    "title": "Add an option to show/hide the weekends",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-08-07",
+    "additions": 401,
+    "deletions": 71
+  },
+  {
+    "id": 19079,
+    "title": "Deprecate `Unstable_` radar exports",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-08-07",
+    "additions": 17,
+    "deletions": 4
+  },
+  {
+    "id": 19069,
+    "title": "Improve grouped axis logic",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-08-07",
+    "additions": 57,
+    "deletions": 88
+  },
+  {
+    "id": 19094,
+    "title": "Add missing dependency",
+    "product": "Data Grid",
+    "author": "Rom Grk",
+    "mergedAt": "2025-08-07",
+    "additions": 4,
+    "deletions": 0
+  },
+  {
+    "id": 19095,
+    "title": "Fix pagination `slotProps` being ignored by the grid",
+    "product": "Data Grid",
+    "author": "Rom Grk",
+    "mergedAt": "2025-08-08",
+    "additions": 22,
+    "deletions": 17
+  },
+  {
+    "id": 19004,
+    "title": "Reduce image size in the inventory grid demo",
+    "product": "Docs",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-08-08",
+    "additions": 43,
+    "deletions": 27
+  },
+  {
+    "id": 19090,
+    "title": "Fix header filters cache sharing issue",
+    "product": "Data Grid",
+    "author": "Bilal Shafi",
+    "mergedAt": "2025-08-08",
+    "additions": 5,
+    "deletions": 2
+  },
+  {
+    "id": 19089,
+    "title": "Reproduce npm sparkline",
+    "product": "Docs",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-08-08",
+    "additions": 739,
+    "deletions": 44
+  },
+  {
+    "id": 18985,
+    "title": "Fix default axis highlight for axes without data attribute",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-08-08",
+    "additions": 138,
+    "deletions": 95
+  },
+  {
+    "id": 19077,
+    "title": "Add all planned charts on the overview page",
+    "product": "Charts",
+    "author": "Prakhar Gupta",
+    "mergedAt": "2025-08-08",
+    "additions": 147,
+    "deletions": 39
+  },
+  {
+    "id": 19028,
+    "title": "Fix usage of :catalog for @babel/runtime",
+    "product": "Infrastructure",
+    "author": "renovate[bot]",
+    "mergedAt": "2025-08-10",
+    "additions": 4,
+    "deletions": 4
+  },
+  {
+    "id": 19081,
+    "title": "Allow Y axis to be grouped",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-08-11",
+    "additions": 728,
+    "deletions": 313
+  },
+  {
+    "id": 19127,
+    "title": "Replace `fs-extra` with `node:fs` where possible",
+    "product": "Infrastructure",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-08-11",
+    "additions": 41,
+    "deletions": 34
+  },
+  {
+    "id": 19132,
+    "title": "Fix `fs-extra` removal from `formattedTSDemos` script",
+    "product": "Infrastructure",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-08-11",
+    "additions": 2,
+    "deletions": 1
+  },
+  {
+    "id": 19071,
+    "title": "Remove namespaces",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-08-11",
+    "additions": 15,
+    "deletions": 6
+  },
+  {
+    "id": 18995,
+    "title": "Refactor virtualizer API",
+    "product": "Infrastructure",
+    "author": "Rom Grk",
+    "mergedAt": "2025-08-11",
+    "additions": 275,
+    "deletions": 317
+  },
+  {
+    "id": 19138,
+    "title": "Fix Heatmap docs duplicate text",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-08-11",
+    "additions": 0,
+    "deletions": 9
+  },
+  {
+    "id": 19131,
+    "title": "Remove preview from Toolbar & Funnel",
+    "product": "Docs",
+    "author": "Marija Najdova",
+    "mergedAt": "2025-08-11",
+    "additions": 9,
+    "deletions": 14
+  },
+  {
+    "id": 19104,
+    "title": "Remove default issue label",
+    "product": "Infrastructure",
+    "author": "Olivier Tassinari",
+    "mergedAt": "2025-08-11",
+    "additions": 2,
+    "deletions": 2
+  },
+  {
+    "id": 19140,
+    "title": "Add Future components link in the sidebar",
+    "product": "Charts",
+    "author": "Prakhar Gupta",
+    "mergedAt": "2025-08-12",
+    "additions": 7,
+    "deletions": 11
+  },
+  {
+    "id": 19139,
+    "title": "Remove unused code and dependency",
+    "product": "Infrastructure",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-08-12",
+    "additions": 0,
+    "deletions": 13
+  },
+  {
+    "id": 19122,
+    "title": "Fix tooltip mark unexpected wrapping in mobile",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-08-12",
+    "additions": 1,
+    "deletions": 0
+  },
+  {
+    "id": 19123,
+    "title": "Prevent overflow on charts tooltip",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-08-12",
+    "additions": 1,
+    "deletions": 0
+  },
+  {
+    "id": 19025,
+    "title": "Fix licensing model name",
+    "product": "Infrastructure",
+    "author": "Olivier Tassinari",
+    "mergedAt": "2025-08-12",
+    "additions": 69,
+    "deletions": 44
+  },
+  {
+    "id": 19156,
+    "title": "Fix scroll jumping",
+    "product": "Data Grid",
+    "author": "Rom Grk",
+    "mergedAt": "2025-08-12",
+    "additions": 7,
+    "deletions": 7
+  },
+  {
+    "id": 19148,
+    "title": "Replace `fs-extra` with `node:fs` calls",
+    "product": "Infrastructure",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-08-13",
+    "additions": 34,
+    "deletions": 30
+  },
+  {
+    "id": 19176,
+    "title": "Re-add `fs-extra` to fix Netlify deploy",
+    "product": "Infrastructure",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-08-13",
+    "additions": 4,
+    "deletions": 0
+  },
+  {
+    "id": 19159,
+    "title": "Fix missing rows in the print export window",
+    "product": "Data Grid",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-08-14",
+    "additions": 5,
+    "deletions": 13
+  },
+  {
+    "id": 19152,
+    "title": "Add demo for log-scale ticks without labels",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-08-14",
+    "additions": 270,
+    "deletions": 17
+  },
+  {
+    "id": 19178,
+    "title": "Fix broken scroll",
+    "product": "Data Grid",
+    "author": "Rom Grk",
+    "mergedAt": "2025-08-14",
+    "additions": 47,
+    "deletions": 38
+  },
+  {
+    "id": 19006,
+    "title": "Migrate build command to code-infra",
+    "product": "Infrastructure",
+    "author": "Brijesh Bittu",
+    "mergedAt": "2025-08-14",
+    "additions": 370,
+    "deletions": 502
+  },
+  {
+    "id": 19185,
+    "title": "Update animation customization docs",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-08-14",
+    "additions": 50,
+    "deletions": 49
+  },
+  {
+    "id": 19194,
+    "title": "Fix missing package resulting in build error",
+    "product": "Infrastructure",
+    "author": "Brijesh Bittu",
+    "mergedAt": "2025-08-15",
+    "additions": 4,
+    "deletions": 0
+  },
+  {
+    "id": 19088,
+    "title": "Fix root not loading from cache on remount",
+    "product": "Tree View",
+    "author": "Nora",
+    "mergedAt": "2025-08-15",
+    "additions": 26,
+    "deletions": 8
+  },
+  {
+    "id": 19196,
+    "title": "Don’t overwrite childrenIds when collapsed to preserve indeterminate state of the parent",
+    "product": "Tree View",
+    "author": "Rita",
+    "mergedAt": "2025-08-15",
+    "additions": 58,
+    "deletions": 0
+  },
+  {
+    "id": 19193,
+    "title": "Fix no row with id error",
+    "product": "Data Grid",
+    "author": "Rom Grk",
+    "mergedAt": "2025-08-15",
+    "additions": 5,
+    "deletions": 5
+  },
+  {
+    "id": 19182,
+    "title": "Fix scroll restoration",
+    "product": "Data Grid",
+    "author": "Rom Grk",
+    "mergedAt": "2025-08-15",
+    "additions": 60,
+    "deletions": 52
+  },
+  {
+    "id": 19192,
+    "title": "fix: type import",
+    "product": "Data Grid",
+    "author": "Nathan Bierema",
+    "mergedAt": "2025-08-15",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 19203,
+    "title": "Rename core to internal",
+    "product": "Infrastructure",
+    "author": "Olivier Tassinari",
+    "mergedAt": "2025-08-17",
+    "additions": 6,
+    "deletions": 5
+  },
+  {
+    "id": 19223,
+    "title": "Add an option to showhide the week end - enhancements",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-08-18",
+    "additions": 19,
+    "deletions": 10
+  },
+  {
+    "id": 19222,
+    "title": "Fix column header sortable classname when using `disableColumnSorting`",
+    "product": "Data Grid",
+    "author": "Wilco Schoneveld",
+    "mergedAt": "2025-08-18",
+    "additions": 32,
+    "deletions": 1
+  },
+  {
+    "id": 19229,
+    "title": "Prepare for incoming `execa` update",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-08-18",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 19246,
+    "title": "Add aria-hidden to the Tree Item Checkbox",
+    "product": "Tree View",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-08-20",
+    "additions": 2,
+    "deletions": 0
+  },
+  {
+    "id": 19254,
+    "title": "Fix quick filter not working in List View mode",
+    "product": "Data Grid",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-08-20",
+    "additions": 12,
+    "deletions": 4
+  },
+  {
+    "id": 19249,
+    "title": "Fix display for GridEditSingleSelect when density='compact'",
+    "product": "Data Grid",
+    "author": "sai chand",
+    "mergedAt": "2025-08-20",
+    "additions": 5,
+    "deletions": 0
+  },
+  {
+    "id": 19250,
+    "title": "Fix links to the pyramid chart",
+    "product": "Docs",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-08-20",
+    "additions": 3,
+    "deletions": 3
+  },
+  {
+    "id": 19244,
+    "title": "Make it clear that the API key must be private",
+    "product": "Infrastructure",
+    "author": "Olivier Tassinari",
+    "mergedAt": "2025-08-21",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 19247,
+    "title": "Improve the typing of the item's checkbox `slotProps`",
+    "product": "Tree View",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-08-21",
+    "additions": 5,
+    "deletions": 1
+  },
+  {
+    "id": 19230,
+    "title": "Use the locale week day on the Luxon adapter",
+    "product": "Date and Time Pickers",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-08-21",
+    "additions": 7,
+    "deletions": 5
+  },
+  {
+    "id": 19268,
+    "title": "Bring `columnUnsortedIcon` slot back",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-08-21",
+    "additions": 44,
+    "deletions": 4
+  },
+  {
+    "id": 19097,
+    "title": "Fix `columnsManagementRow` style override slot not working",
+    "product": "Data Grid",
+    "author": "David",
+    "mergedAt": "2025-08-21",
+    "additions": 7,
+    "deletions": 1
+  },
+  {
+    "id": 19177,
+    "title": "Add support for recurring events (basic rules only)",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-08-22",
+    "additions": 2423,
+    "deletions": 244
+  },
+  {
+    "id": 19267,
+    "title": "Improve some JSDocs",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-08-22",
+    "additions": 24,
+    "deletions": 9
+  },
+  {
+    "id": 19287,
+    "title": "RTL not applied correctly for Calendar Systems examples (works in v7.x but broken in latest version)",
+    "product": "Date and Time Pickers",
+    "author": "Rita",
+    "mergedAt": "2025-08-22",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 19288,
+    "title": "Update renovate, exclude infra packages from MUI group",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-08-22",
+    "additions": 0,
+    "deletions": 4
+  },
+  {
+    "id": 19251,
+    "title": "Allow to mark events as read-only",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-08-22",
+    "additions": 86,
+    "deletions": 39
+  },
+  {
+    "id": 19292,
+    "title": "Refactor optional chaining for props in PieChart, PieChartPro, and ScatterChartPro components",
+    "product": "Charts",
+    "author": "sai chand",
+    "mergedAt": "2025-08-22",
+    "additions": 7,
+    "deletions": 7
+  },
+  {
+    "id": 19295,
+    "title": "Handle item identifier with data",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-08-22",
+    "additions": 51,
+    "deletions": 34
+  },
+  {
+    "id": 19277,
+    "title": "Hide column separator of non-resizable pinned column",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-08-22",
+    "additions": 6,
+    "deletions": 0
+  },
+  {
+    "id": 19265,
+    "title": "Fix scroll issue in R17",
+    "product": "Data Grid",
+    "author": "Rom Grk",
+    "mergedAt": "2025-08-22",
+    "additions": 9,
+    "deletions": 10
+  },
+  {
+    "id": 19302,
+    "title": "Add comment for Codspeed triggers",
+    "product": "Infrastructure",
+    "author": "Olivier Tassinari",
+    "mergedAt": "2025-08-24",
+    "additions": 7,
+    "deletions": 5
+  },
+  {
+    "id": 19301,
+    "title": "Remove dead repository field",
+    "product": "Infrastructure",
+    "author": "Olivier Tassinari",
+    "mergedAt": "2025-08-24",
+    "additions": 0,
+    "deletions": 4
+  },
+  {
+    "id": 19303,
+    "title": "Improve GitHub Action that check PRs labels",
+    "product": "Infrastructure",
+    "author": "Olivier Tassinari",
+    "mergedAt": "2025-08-24",
+    "additions": 3,
+    "deletions": 5
+  },
+  {
+    "id": 19221,
+    "title": "Add pagination number formatting doc with a demo",
+    "product": "Docs",
+    "author": "Siriwat K",
+    "mergedAt": "2025-08-25",
+    "additions": 192,
+    "deletions": 30
+  },
+  {
+    "id": 19290,
+    "title": "Fix pagination state synchronization issue",
+    "product": "Data Grid",
+    "author": "Bilal Shafi",
+    "mergedAt": "2025-08-25",
+    "additions": 44,
+    "deletions": 3
+  },
+  {
+    "id": 19316,
+    "title": "Remove unused `fill` and `stroke` properties",
+    "product": "Charts",
+    "author": "sai chand",
+    "mergedAt": "2025-08-25",
+    "additions": 20,
+    "deletions": 374
+  },
+  {
+    "id": 19099,
+    "title": "Fix column menu sort when multipleColumnsSortingMode=\"always\"",
+    "product": "Data Grid",
+    "author": "Bilal Shafi",
+    "mergedAt": "2025-08-25",
+    "additions": 39,
+    "deletions": 2
+  },
+  {
+    "id": 19231,
+    "title": "Add all day events to month view",
+    "product": "Scheduler",
+    "author": "Nora",
+    "mergedAt": "2025-08-25",
+    "additions": 874,
+    "deletions": 24
+  },
+  {
+    "id": 19240,
+    "title": "Add component to render axis labels",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-08-25",
+    "additions": 672,
+    "deletions": 8
+  },
+  {
+    "id": 19294,
+    "title": "Improve the internal docs",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-08-25",
+    "additions": 443,
+    "deletions": 39
+  },
+  {
+    "id": 19317,
+    "title": "Add charts docs folder in codowner",
+    "product": "Infrastructure",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-08-25",
+    "additions": 1,
+    "deletions": 0
+  },
+  {
+    "id": 19297,
+    "title": "Correct some small grammar mistakes",
+    "product": "Charts",
+    "author": "mapache-salvaje",
+    "mergedAt": "2025-08-25",
+    "additions": 69,
+    "deletions": 70
+  },
+  {
+    "id": 19331,
+    "title": "Gestures config by pointermode",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-08-25",
+    "additions": 174,
+    "deletions": 24
+  },
+  {
+    "id": 19299,
+    "title": "Fix grammar and spelling mistakes",
+    "product": "Tree View",
+    "author": "mapache-salvaje",
+    "mergedAt": "2025-08-25",
+    "additions": 8,
+    "deletions": 8
+  },
+  {
+    "id": 19338,
+    "title": "Do not add `menu` role to the empty actions menu",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-08-26",
+    "additions": 10,
+    "deletions": 8
+  },
+  {
+    "id": 19269,
+    "title": "Migrate to use eslint without airbnb config",
+    "product": "Infrastructure",
+    "author": "Brijesh Bittu",
+    "mergedAt": "2025-08-26",
+    "additions": 717,
+    "deletions": 983
+  },
+  {
+    "id": 19225,
+    "title": "Let each view what \"previous\" and \"next\" visible date mean",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-08-26",
+    "additions": 327,
+    "deletions": 124
+  },
+  {
+    "id": 19342,
+    "title": "Add `synchronize` to workflow triggers",
+    "product": "Infrastructure",
+    "author": "Michel Engelen",
+    "mergedAt": "2025-08-26",
+    "additions": 2,
+    "deletions": 1
+  },
+  {
+    "id": 19264,
+    "title": "Set up publishing from GitHub actions",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-08-26",
+    "additions": 90,
+    "deletions": 7
+  },
+  {
+    "id": 18895,
+    "title": "Add new `SankeyChart`",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-08-26",
+    "additions": 4754,
+    "deletions": 12
+  },
+  {
+    "id": 19345,
+    "title": "Update 8.10.1 changelog with missing changes",
+    "product": "Infrastructure",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-08-26",
+    "additions": 19,
+    "deletions": 13
+  },
+  {
+    "id": 19346,
+    "title": "Fix publish workflow complaint",
+    "product": "Infrastructure",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-08-26",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 19319,
+    "title": "Add support for monthly recurrence modes (BYDAY rules)",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-08-27",
+    "additions": 968,
+    "deletions": 192
+  },
+  {
+    "id": 19348,
+    "title": "Remove unnecessary triggers from publish workflow",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-08-27",
+    "additions": 0,
+    "deletions": 8
+  },
+  {
+    "id": 19351,
+    "title": "Simplify release preparation script",
+    "product": "Infrastructure",
+    "author": "Michel Engelen",
+    "mergedAt": "2025-08-27",
+    "additions": 28,
+    "deletions": 94
+  },
+  {
+    "id": 18251,
+    "title": "Reordering support for row grouping",
+    "product": "Data Grid",
+    "author": "Bilal Shafi",
+    "mergedAt": "2025-08-27",
+    "additions": 5775,
+    "deletions": 246
+  },
+  {
+    "id": 19298,
+    "title": "Correct grammar mistakes",
+    "product": "Data Grid",
+    "author": "mapache-salvaje",
+    "mergedAt": "2025-08-27",
+    "additions": 55,
+    "deletions": 52
+  },
+  {
+    "id": 19352,
+    "title": "Use adapter to manipulate the dates in the recurrence tests",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-08-27",
+    "additions": 171,
+    "deletions": 162
+  },
+  {
+    "id": 19323,
+    "title": "Fix focused column header scroll jump",
+    "product": "Data Grid",
+    "author": "Lauri",
+    "mergedAt": "2025-08-27",
+    "additions": 21,
+    "deletions": 19
+  },
+  {
+    "id": 19266,
+    "title": "Fix changelog generation for infra tags",
+    "product": "Infrastructure",
+    "author": "Olivier Tassinari",
+    "mergedAt": "2025-08-27",
+    "additions": 3,
+    "deletions": 1
+  },
+  {
+    "id": 18772,
+    "title": "fix firefox bug causing crash when startContainer is Restricted object",
+    "product": "Date and Time Pickers",
+    "author": "Nicolas GASPARINI",
+    "mergedAt": "2025-08-28",
+    "additions": 2,
+    "deletions": 0
+  },
+  {
+    "id": 19315,
+    "title": "Move the instance declaration to a class",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-08-28",
+    "additions": 546,
+    "deletions": 542
+  },
+  {
+    "id": 18967,
+    "title": "Fix `valueFormatter` issues when `rowGroupingColumnMode=\"single\"`",
+    "product": "Data Grid",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-08-28",
+    "additions": 160,
+    "deletions": 78
+  },
+  {
+    "id": 19356,
+    "title": "Add an indicator for the current date and time in the time grid based views",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-08-28",
+    "additions": 247,
+    "deletions": 35
+  },
+  {
+    "id": 19318,
+    "title": "Fix display of placeholder when label is shrunk",
+    "product": "Date and Time Pickers",
+    "author": "sai chand",
+    "mergedAt": "2025-08-28",
+    "additions": 22,
+    "deletions": 0
+  },
+  {
+    "id": 19371,
+    "title": "Correct `hideLegend` prop description in docs",
+    "product": "Charts",
+    "author": "sai chand",
+    "mergedAt": "2025-08-28",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 19365,
+    "title": "Make sure the <EventCalendar /> takes all the vertical space of its parent",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-08-29",
+    "additions": 248,
+    "deletions": 255
+  },
+  {
+    "id": 19372,
+    "title": "Keep the drop effect if `keepColumnPositionIfDraggedOutside` is enabled",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-08-29",
+    "additions": 22,
+    "deletions": 0
+  },
+  {
+    "id": 19376,
+    "title": "Fix store update when props change",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-08-29",
+    "additions": 1,
+    "deletions": 0
+  },
+  {
+    "id": 19366,
+    "title": "Allow to disable items in the preferences menu",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-08-29",
+    "additions": 307,
+    "deletions": 136
+  },
+  {
+    "id": 19326,
+    "title": "Improve the internals of the Time Grid drag and drop",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-08-29",
+    "additions": 767,
+    "deletions": 626
+  },
+  {
+    "id": 19381,
+    "title": "Turn off git checks on publish command",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-08-29",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 19383,
+    "title": "Remove wrong legend info",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-08-29",
+    "additions": 8,
+    "deletions": 25
+  },
+  {
+    "id": 19388,
+    "title": "Fix action alert",
+    "product": "Infrastructure",
+    "author": "Olivier Tassinari",
+    "mergedAt": "2025-08-31",
+    "additions": 4,
+    "deletions": 3
+  },
+  {
+    "id": 19399,
+    "title": "Merge slotProps for input adornment in PickerFieldUI component",
+    "product": "Date and Time Pickers",
+    "author": "sai chand",
+    "mergedAt": "2025-09-02",
+    "additions": 4,
+    "deletions": 1
+  },
+  {
+    "id": 19248,
+    "title": "Expose the methods to manually refetch the children of an item",
+    "product": "Tree View",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-02",
+    "additions": 743,
+    "deletions": 107
+  },
+  {
+    "id": 19261,
+    "title": "Use the shared store implementation instead of the custom one",
+    "product": "Tree View",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-02",
+    "additions": 985,
+    "deletions": 1482
+  },
+  {
+    "id": 19300,
+    "title": "Fix grammar and spelling mistakes",
+    "product": "Docs",
+    "author": "mapache-salvaje",
+    "mergedAt": "2025-09-02",
+    "additions": 85,
+    "deletions": 91
+  },
+  {
+    "id": 19392,
+    "title": "Add tests for the `EventCalendarInstance` class",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-09-03",
+    "additions": 785,
+    "deletions": 63
+  },
+  {
+    "id": 19384,
+    "title": "Refine types in `GridCell` component",
+    "product": "Date and Time Pickers",
+    "author": "sai chand",
+    "mergedAt": "2025-09-03",
+    "additions": 15,
+    "deletions": 14
+  },
+  {
+    "id": 19397,
+    "title": "Prevent crash and warn user on incorrect `axisId` when composing",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-09-03",
+    "additions": 98,
+    "deletions": 0
+  },
+  {
+    "id": 19407,
+    "title": "Remove \"main\" fields from publishable packages",
+    "product": "Infrastructure",
+    "author": "Brijesh Bittu",
+    "mergedAt": "2025-09-03",
+    "additions": 6,
+    "deletions": 20
+  },
+  {
+    "id": 19395,
+    "title": "Allow to set a custom default color on the Event Calendar component",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-04",
+    "additions": 257,
+    "deletions": 394
+  },
+  {
+    "id": 19444,
+    "title": "Remove wrong publish option",
+    "product": "Infrastructure",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-09-04",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 19446,
+    "title": "Fix publish token",
+    "product": "Infrastructure",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-09-04",
+    "additions": 2,
+    "deletions": 0
+  },
+  {
+    "id": 19423,
+    "title": "Allow to opt out of row selection exclude model",
+    "product": "Data Grid",
+    "author": "Copilot",
+    "mergedAt": "2025-09-04",
+    "additions": 122,
+    "deletions": 1
+  },
+  {
+    "id": 19073,
+    "title": "Use `calendarState.currentMonth` in `MonthCalendar` when available",
+    "product": "Date and Time Pickers",
+    "author": "Lukas Tyla",
+    "mergedAt": "2025-09-04",
+    "additions": 58,
+    "deletions": 12
+  },
+  {
+    "id": 19427,
+    "title": "perf: fix stringify() for theme objects",
+    "product": "Data Grid",
+    "author": "Rom Grk",
+    "mergedAt": "2025-09-04",
+    "additions": 32,
+    "deletions": 27
+  },
+  {
+    "id": 19361,
+    "title": "Add recipe for save and manage filters from the panel",
+    "product": "Docs",
+    "author": "Siriwat K",
+    "mergedAt": "2025-09-08",
+    "additions": 730,
+    "deletions": 0
+  },
+  {
+    "id": 19460,
+    "title": "Fix styled API arguments error",
+    "product": "Data Grid",
+    "author": "Bilal Shafi",
+    "mergedAt": "2025-09-08",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 19466,
+    "title": "Fix indeterminate select all state with exclude model",
+    "product": "Data Grid",
+    "author": "Bilal Shafi",
+    "mergedAt": "2025-09-08",
+    "additions": 2,
+    "deletions": 2
+  },
+  {
+    "id": 19410,
+    "title": "Add an option to not render the week number in the week day and month views",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-09-08",
+    "additions": 246,
+    "deletions": 84
+  },
+  {
+    "id": 19483,
+    "title": "Do not mutate `props.items` in the `getItemTree` method",
+    "product": "Tree View",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-08",
+    "additions": 4,
+    "deletions": 3
+  },
+  {
+    "id": 19402,
+    "title": "Expose a new hook to apply selection propagation on the selected items",
+    "product": "Tree View",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-08",
+    "additions": 384,
+    "deletions": 0
+  },
+  {
+    "id": 19486,
+    "title": "Fix highlight regression",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-09-08",
+    "additions": 43,
+    "deletions": 5
+  },
+  {
+    "id": 19227,
+    "title": "Improve hour and minute placement in `DateTimePicker`",
+    "product": "Date and Time Pickers",
+    "author": "Bilal Shafi",
+    "mergedAt": "2025-09-08",
+    "additions": 14,
+    "deletions": 8
+  },
+  {
+    "id": 19462,
+    "title": "Fix column dropdown menu \"Unpin\" text alignment",
+    "product": "Data Grid",
+    "author": "Copilot",
+    "mergedAt": "2025-09-08",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 19442,
+    "title": "Add the UI to change the resource of the event",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-09-08",
+    "additions": 248,
+    "deletions": 41
+  },
+  {
+    "id": 19198,
+    "title": "Improve code reuse in `ChartsXAxis` and `ChartsYAxis`",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-09-09",
+    "additions": 307,
+    "deletions": 301
+  },
+  {
+    "id": 19490,
+    "title": "Remove log when restarting dev server",
+    "product": "Infrastructure",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-09-09",
+    "additions": 0,
+    "deletions": 2
+  },
+  {
+    "id": 19503,
+    "title": "Set nodejs versions of various CIs to 22.18",
+    "product": "Infrastructure",
+    "author": "Brijesh Bittu",
+    "mergedAt": "2025-09-09",
+    "additions": 7,
+    "deletions": 4
+  },
+  {
+    "id": 19369,
+    "title": "Styling adjustments prepare for timeline view",
+    "product": "Scheduler",
+    "author": "Nora",
+    "mergedAt": "2025-09-09",
+    "additions": 660,
+    "deletions": 396
+  },
+  {
+    "id": 19467,
+    "title": "Fallback to the regular reorder method for plain data",
+    "product": "Data Grid",
+    "author": "Bilal Shafi",
+    "mergedAt": "2025-09-09",
+    "additions": 10,
+    "deletions": 2
+  },
+  {
+    "id": 18980,
+    "title": "Gracefully handle `textField.slotProps`",
+    "product": "Date and Time Pickers",
+    "author": "Lukas Tyla",
+    "mergedAt": "2025-09-10",
+    "additions": 178,
+    "deletions": 12
+  },
+  {
+    "id": 19507,
+    "title": "Store test results in CI",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-09-10",
+    "additions": 7,
+    "deletions": 0
+  },
+  {
+    "id": 19199,
+    "title": "Handle domain edge cases with `filterMode: 'discard'`",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-09-10",
+    "additions": 50,
+    "deletions": 35
+  },
+  {
+    "id": 19517,
+    "title": "Simplify params in `getRange` and `createDateFormatter`",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-09-10",
+    "additions": 16,
+    "deletions": 14
+  },
+  {
+    "id": 19523,
+    "title": "Remove redundant `id` and `aria-labelledby` attributes from spinbuttons",
+    "product": "Date and Time Pickers",
+    "author": "Lukas Tyla",
+    "mergedAt": "2025-09-10",
+    "additions": 0,
+    "deletions": 5
+  },
+  {
+    "id": 19515,
+    "title": "Fix 0 total aggregation value when aggregation position is set to `null` for row groups",
+    "product": "Data Grid",
+    "author": "Copilot",
+    "mergedAt": "2025-09-10",
+    "additions": 60,
+    "deletions": 21
+  },
+  {
+    "id": 19357,
+    "title": "Improve invalid value pasting into a section",
+    "product": "Date and Time Pickers",
+    "author": "sai chand",
+    "mergedAt": "2025-09-10",
+    "additions": 13,
+    "deletions": 8
+  },
+  {
+    "id": 19174,
+    "title": "Add bar gradient example",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-09-11",
+    "additions": 590,
+    "deletions": 214
+  },
+  {
+    "id": 19514,
+    "title": "Rename `isBandScale` to `isDiscreteScale`",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-09-11",
+    "additions": 48,
+    "deletions": 46
+  },
+  {
+    "id": 19518,
+    "title": "Remove usage of copy-files command from code-infra",
+    "product": "Infrastructure",
+    "author": "Brijesh Bittu",
+    "mergedAt": "2025-09-11",
+    "additions": 29,
+    "deletions": 42
+  },
+  {
+    "id": 18973,
+    "title": "Allow to re-schedule events in the Day Grid primitive",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-11",
+    "additions": 1451,
+    "deletions": 303
+  },
+  {
+    "id": 19509,
+    "title": "Allow to edit recurring series => this and the following ones",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-09-11",
+    "additions": 565,
+    "deletions": 57
+  },
+  {
+    "id": 19500,
+    "title": "Stop looping through all items to publish the `removeItem` event",
+    "product": "Tree View",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-11",
+    "additions": 18,
+    "deletions": 27
+  },
+  {
+    "id": 19547,
+    "title": "Ignore empty tick labels in label overlap computation",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-09-12",
+    "additions": 6,
+    "deletions": 1
+  },
+  {
+    "id": 19549,
+    "title": "Group demos data into the dataset folder",
+    "product": "Docs",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-09-12",
+    "additions": 317,
+    "deletions": 658
+  },
+  {
+    "id": 19548,
+    "title": "Update cursor styles for disabled TreeItem",
+    "product": "Tree View",
+    "author": "sai chand",
+    "mergedAt": "2025-09-15",
+    "additions": 2,
+    "deletions": 0
+  },
+  {
+    "id": 18867,
+    "title": "Refactor `slots` and `slotProps` propagation strategy",
+    "product": "Date and Time Pickers",
+    "author": "Lukas Tyla",
+    "mergedAt": "2025-09-15",
+    "additions": 184,
+    "deletions": 116
+  },
+  {
+    "id": 19552,
+    "title": "Fix numeric font size not being applied",
+    "product": "Data Grid",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-09-15",
+    "additions": 32,
+    "deletions": 1
+  },
+  {
+    "id": 19382,
+    "title": "Add `inline-` piecewise legend options",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-09-15",
+    "additions": 231,
+    "deletions": 38
+  },
+  {
+    "id": 19349,
+    "title": "Add styling row group recipe",
+    "product": "Docs",
+    "author": "Siriwat K",
+    "mergedAt": "2025-09-15",
+    "additions": 227,
+    "deletions": 1
+  },
+  {
+    "id": 19350,
+    "title": "Support flat DOM structure",
+    "product": "Tree View",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-15",
+    "additions": 74,
+    "deletions": 10
+  },
+  {
+    "id": 19324,
+    "title": "Rework how the event occurrences and row index are computed",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-15",
+    "additions": 1406,
+    "deletions": 955
+  },
+  {
+    "id": 19577,
+    "title": "Axios update",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-09-15",
+    "additions": 17,
+    "deletions": 17
+  },
+  {
+    "id": 19416,
+    "title": "Add `shiny` bar chart example at the top",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-09-15",
+    "additions": 361,
+    "deletions": 0
+  },
+  {
+    "id": 19524,
+    "title": "Add chart title and caption to export demo",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-09-15",
+    "additions": 161,
+    "deletions": 53
+  },
+  {
+    "id": 19551,
+    "title": "Merge `store` and `instance` classes",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-15",
+    "additions": 276,
+    "deletions": 318
+  },
+  {
+    "id": 19529,
+    "title": "Improve `operator` types to display literal values",
+    "product": "Data Grid",
+    "author": "Siriwat K",
+    "mergedAt": "2025-09-16",
+    "additions": 58,
+    "deletions": 68
+  },
+  {
+    "id": 19584,
+    "title": "Fix weird imports",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-16",
+    "additions": 6,
+    "deletions": 6
+  },
+  {
+    "id": 19257,
+    "title": "Fix legend position affecting  toolbar's position",
+    "product": "Charts",
+    "author": "sai chand",
+    "mergedAt": "2025-09-16",
+    "additions": 130,
+    "deletions": 38
+  },
+  {
+    "id": 19586,
+    "title": "Prevent resizing events in the Time Grid Column when the event is present in the previous / next column",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-16",
+    "additions": 38,
+    "deletions": 6
+  },
+  {
+    "id": 19590,
+    "title": "Document behavioral change for `checkboxSelection` and `disableMultipleSelection` combination",
+    "product": "Docs",
+    "author": "sai chand",
+    "mergedAt": "2025-09-16",
+    "additions": 27,
+    "deletions": 0
+  },
+  {
+    "id": 18353,
+    "title": "Add Charts example collection page",
+    "product": "Docs",
+    "author": "Prakhar Gupta",
+    "mergedAt": "2025-09-17",
+    "additions": 1402,
+    "deletions": 817
+  },
+  {
+    "id": 19075,
+    "title": "Add batch renderer for scatter chart",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-09-17",
+    "additions": 55380,
+    "deletions": 91
+  },
+  {
+    "id": 19535,
+    "title": "Fix zoom discard inconsistency",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-09-17",
+    "additions": 670,
+    "deletions": 215
+  },
+  {
+    "id": 19574,
+    "title": "Fix updating recurring events when dragged",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-09-17",
+    "additions": 217,
+    "deletions": 58
+  },
+  {
+    "id": 19599,
+    "title": "Remove primitives doc page",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-17",
+    "additions": 0,
+    "deletions": 2472
+  },
+  {
+    "id": 19571,
+    "title": "Reduce time for wheel zoom test",
+    "product": "Infrastructure",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-09-17",
+    "additions": 52,
+    "deletions": 51
+  },
+  {
+    "id": 19501,
+    "title": "Remove renovate automerge",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-09-17",
+    "additions": 0,
+    "deletions": 5
+  },
+  {
+    "id": 19602,
+    "title": "Add composition demo for legends and tooltip",
+    "product": "Charts",
+    "author": "Prakhar Gupta",
+    "mergedAt": "2025-09-17",
+    "additions": 109,
+    "deletions": 1
+  },
+  {
+    "id": 19337,
+    "title": "Export chart plugins per series type",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-09-17",
+    "additions": 134,
+    "deletions": 88
+  },
+  {
+    "id": 19601,
+    "title": "Improve performances of `buildOccurrenceConflicts`",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-17",
+    "additions": 72,
+    "deletions": 50
+  },
+  {
+    "id": 19603,
+    "title": "Ensure `create-playground` script only runs if target file is absent",
+    "product": "Docs",
+    "author": "Michel Engelen",
+    "mergedAt": "2025-09-17",
+    "additions": 24,
+    "deletions": 148
+  },
+  {
+    "id": 19335,
+    "title": "Export plugins",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-09-17",
+    "additions": 118,
+    "deletions": 41
+  },
+  {
+    "id": 19609,
+    "title": "Remove unused ref in event placeholders",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-17",
+    "additions": 2,
+    "deletions": 6
+  },
+  {
+    "id": 19610,
+    "title": "Fix piecewise scale causing wrong colors in axis with min/max",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-09-17",
+    "additions": 96,
+    "deletions": 2
+  },
+  {
+    "id": 19334,
+    "title": "Add hook documentation pages",
+    "product": "Charts",
+    "author": "Copilot",
+    "mergedAt": "2025-09-17",
+    "additions": 1274,
+    "deletions": 6
+  },
+  {
+    "id": 19616,
+    "title": "Add missing label to example",
+    "product": "Charts",
+    "author": "Prakhar Gupta",
+    "mergedAt": "2025-09-18",
+    "additions": 6,
+    "deletions": 0
+  },
+  {
+    "id": 19605,
+    "title": "Add a demo showcasing bar and scatter composition",
+    "product": "Charts",
+    "author": "Prakhar Gupta",
+    "mergedAt": "2025-09-18",
+    "additions": 320,
+    "deletions": 0
+  },
+  {
+    "id": 19595,
+    "title": "Load `tsx` files in visual regression",
+    "product": "Infrastructure",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-09-18",
+    "additions": 73,
+    "deletions": 862
+  },
+  {
+    "id": 19606,
+    "title": "Fix performance issue with JS animations",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-09-18",
+    "additions": 80,
+    "deletions": 9
+  },
+  {
+    "id": 19620,
+    "title": "Add renderer suffix to performance benchmarks",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-09-18",
+    "additions": 4,
+    "deletions": 4
+  },
+  {
+    "id": 19619,
+    "title": "Fix `apiRef.current.isItemExpanded()` method",
+    "product": "Date and Time Pickers",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-18",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 19343,
+    "title": "Document how plugins can be used",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-09-18",
+    "additions": 141,
+    "deletions": 28
+  },
+  {
+    "id": 19624,
+    "title": "Update DEFAULT_TIMESTAMP format to ISO 8601",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-09-19",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 19626,
+    "title": "Preserve time format when using single column layout on TimeRangePicker",
+    "product": "Date and Time Pickers",
+    "author": "sai chand",
+    "mergedAt": "2025-09-19",
+    "additions": 15,
+    "deletions": 2
+  },
+  {
+    "id": 19623,
+    "title": "Add copilot instructions specific to x repo",
+    "product": "Infrastructure",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-09-19",
+    "additions": 42,
+    "deletions": 0
+  },
+  {
+    "id": 19627,
+    "title": "Refactor `getAxisExtremum`",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-09-19",
+    "additions": 37,
+    "deletions": 39
+  },
+  {
+    "id": 19618,
+    "title": "Replace axis type and axis data with a table",
+    "product": "Charts",
+    "author": "Prakhar Gupta",
+    "mergedAt": "2025-09-19",
+    "additions": 11,
+    "deletions": 17
+  },
+  {
+    "id": 19155,
+    "title": "Introduce keyboard navigation",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-09-19",
+    "additions": 1494,
+    "deletions": 5
+  },
+  {
+    "id": 19635,
+    "title": "Ensure reference value is not updated for invalid values",
+    "product": "Date and Time Pickers",
+    "author": "Michel Engelen",
+    "mergedAt": "2025-09-19",
+    "additions": 9,
+    "deletions": 11
+  },
+  {
+    "id": 18021,
+    "title": "Grid-Charts integration",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-09-22",
+    "additions": 14199,
+    "deletions": 155
+  },
+  {
+    "id": 18959,
+    "title": "Make `x-charts-premium` releasable",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-09-22",
+    "additions": 803,
+    "deletions": 181
+  },
+  {
+    "id": 19625,
+    "title": "Improve internals to get which days an event should be visible on",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-22",
+    "additions": 31,
+    "deletions": 125
+  },
+  {
+    "id": 19634,
+    "title": "Allow `source/target` keywords in sankey link color",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-09-22",
+    "additions": 206,
+    "deletions": 6
+  },
+  {
+    "id": 19636,
+    "title": "Add `valueFormatter` to sankey",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-09-22",
+    "additions": 207,
+    "deletions": 7
+  },
+  {
+    "id": 19580,
+    "title": "Allow to resize Day Grid Event using drag and drop",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-22",
+    "additions": 437,
+    "deletions": 122
+  },
+  {
+    "id": 19554,
+    "title": "Improve server-side `updateRow()` description",
+    "product": "Docs",
+    "author": "Francesco Pompò",
+    "mergedAt": "2025-09-22",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 19659,
+    "title": "Allow exporting `SankeyChart`",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-09-22",
+    "additions": 61,
+    "deletions": 10
+  },
+  {
+    "id": 19612,
+    "title": "Move the drag placeholder to the Event Calendar store",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-22",
+    "additions": 543,
+    "deletions": 563
+  },
+  {
+    "id": 19617,
+    "title": "Add recipe about server-side data export",
+    "product": "Docs",
+    "author": "Siriwat K",
+    "mergedAt": "2025-09-23",
+    "additions": 267,
+    "deletions": 1
+  },
+  {
+    "id": 19588,
+    "title": "Extract from `EventCalendarStore` the methods and selectors that will also be used in `TimelineStore`",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-23",
+    "additions": 1372,
+    "deletions": 1106
+  },
+  {
+    "id": 19664,
+    "title": "Fix Time Grid drag and drop with multi days events",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-23",
+    "additions": 10,
+    "deletions": 5
+  },
+  {
+    "id": 19669,
+    "title": "Fix `ExportServerSideData` demo layout shift",
+    "product": "Docs",
+    "author": "Siriwat K",
+    "mergedAt": "2025-09-23",
+    "additions": 34,
+    "deletions": 30
+  },
+  {
+    "id": 19569,
+    "title": "Allow to pass null to the icon slots",
+    "product": "Tree View",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-23",
+    "additions": 33,
+    "deletions": 14
+  },
+  {
+    "id": 19665,
+    "title": "Allow to skip the event param on the `focusItem()` api method",
+    "product": "Tree View",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-23",
+    "additions": 3,
+    "deletions": 3
+  },
+  {
+    "id": 19413,
+    "title": "Clarify DataGrid layout requirements",
+    "product": "Docs",
+    "author": "Rom Grk",
+    "mergedAt": "2025-09-23",
+    "additions": 7,
+    "deletions": 3
+  },
+  {
+    "id": 19679,
+    "title": "Add Prakharas a codeowner of the docs",
+    "product": "Infrastructure",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-09-24",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 19667,
+    "title": "Fix flex column width diff calculation while resizing",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-09-24",
+    "additions": 2,
+    "deletions": 2
+  },
+  {
+    "id": 19200,
+    "title": "Fix axis inversion when using axis `max` and `filterMode: 'discard'`",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-09-24",
+    "additions": 78,
+    "deletions": 3
+  },
+  {
+    "id": 19682,
+    "title": "Show how to customize drawing area background",
+    "product": "Docs",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-09-24",
+    "additions": 158,
+    "deletions": 0
+  },
+  {
+    "id": 19655,
+    "title": "Fix horizontal layout and toolbar",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-09-24",
+    "additions": 150,
+    "deletions": 52
+  },
+  {
+    "id": 19693,
+    "title": "Update `findLatestTaggedVersion` to filter tags based on major version",
+    "product": "Infrastructure",
+    "author": "Michel Engelen",
+    "mergedAt": "2025-09-24",
+    "additions": 24,
+    "deletions": 8
+  },
+  {
+    "id": 19673,
+    "title": "Remove unused code path from `getAxisScale`",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-09-25",
+    "additions": 11,
+    "deletions": 36
+  },
+  {
+    "id": 19694,
+    "title": "Make new hideLegend prop on ChartWrapper optional",
+    "product": "Charts",
+    "author": "Thomas McDonald",
+    "mergedAt": "2025-09-25",
+    "additions": 8,
+    "deletions": 6
+  },
+  {
+    "id": 19607,
+    "title": "Fix sorting and filtering of the tree group columns with aggregation",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-09-25",
+    "additions": 264,
+    "deletions": 133
+  },
+  {
+    "id": 19692,
+    "title": "Disable aggregation on the grouping column by default",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-09-25",
+    "additions": 1,
+    "deletions": 0
+  },
+  {
+    "id": 19677,
+    "title": "Do not rely on the group separation constant to retrieve the column name for the charts panel",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-09-25",
+    "additions": 8,
+    "deletions": 5
+  },
+  {
+    "id": 19690,
+    "title": "Fix stale aggregation state",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-09-25",
+    "additions": 15,
+    "deletions": 1
+  },
+  {
+    "id": 19702,
+    "title": "Run prettier on `createReleasePR.mjs`",
+    "product": "Infrastructure",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-09-25",
+    "additions": 2,
+    "deletions": 1
+  },
+  {
+    "id": 19701,
+    "title": "Fix changelog generation for charts premium",
+    "product": "Infrastructure",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-09-25",
+    "additions": 9,
+    "deletions": 6
+  },
+  {
+    "id": 19686,
+    "title": "Remove dead code",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-25",
+    "additions": 13,
+    "deletions": 37
+  },
+  {
+    "id": 19699,
+    "title": "Fix pivot column being hidden on autosizing",
+    "product": "Data Grid",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-09-25",
+    "additions": 78,
+    "deletions": 5
+  },
+  {
+    "id": 19711,
+    "title": "Fix chart crash in test environment",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-09-25",
+    "additions": 7,
+    "deletions": 1
+  },
+  {
+    "id": 19683,
+    "title": "Move the all day events to a standalone dataset",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-25",
+    "additions": 291,
+    "deletions": 163
+  },
+  {
+    "id": 19703,
+    "title": "Move all the `isEventResizable` and `isEventDraggable` logic inside selectors",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-25",
+    "additions": 77,
+    "deletions": 30
+  },
+  {
+    "id": 19713,
+    "title": "Fix `slotProps.textField.slotProps.htmlInput` resolution",
+    "product": "Date and Time Pickers",
+    "author": "Lukas Tyla",
+    "mergedAt": "2025-09-25",
+    "additions": 61,
+    "deletions": 0
+  },
+  {
+    "id": 19670,
+    "title": "Add support for drag and drop between Day Grid and Time Grid",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-25",
+    "additions": 151,
+    "deletions": 150
+  },
+  {
+    "id": 18646,
+    "title": "Allow zoom interactions to be configured",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-09-25",
+    "additions": 1087,
+    "deletions": 112
+  },
+  {
+    "id": 19684,
+    "title": "Allow to create an event by double clicking on a time grid/day grid",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-09-25",
+    "additions": 413,
+    "deletions": 65
+  },
+  {
+    "id": 19714,
+    "title": "Collect aggregated values properly for the charts integration context",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-09-25",
+    "additions": 10,
+    "deletions": 5
+  },
+  {
+    "id": 19717,
+    "title": "Refactor - use `original` when checking the source of truth before applying changes",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-09-26",
+    "additions": 5,
+    "deletions": 5
+  },
+  {
+    "id": 19544,
+    "title": "Fix indeterminate checkbox state",
+    "product": "Tree View",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-26",
+    "additions": 39,
+    "deletions": 5
+  },
+  {
+    "id": 19502,
+    "title": "Use Base UI utils whenever possible",
+    "product": "Tree View",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-26",
+    "additions": 30,
+    "deletions": 33
+  },
+  {
+    "id": 19633,
+    "title": "Port stylelint from core repo",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-09-26",
+    "additions": 478,
+    "deletions": 81
+  },
+  {
+    "id": 19729,
+    "title": "Change charts codspeed integration to use walltime",
+    "product": "Infrastructure",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-09-26",
+    "additions": 1,
+    "deletions": 0
+  },
+  {
+    "id": 19695,
+    "title": "Add `metadata.referenceId` to AI assistant prompt resolver",
+    "product": "Data Grid",
+    "author": "Vadym Raksha",
+    "mergedAt": "2025-09-28",
+    "additions": 33,
+    "deletions": 0
+  },
+  {
+    "id": 19651,
+    "title": "Add a recipe to customize editing component with Autocomplete",
+    "product": "Docs",
+    "author": "Siriwat K",
+    "mergedAt": "2025-09-29",
+    "additions": 295,
+    "deletions": 0
+  },
+  {
+    "id": 19724,
+    "title": "Fix aggregation value retrieval",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-09-29",
+    "additions": 139,
+    "deletions": 88
+  },
+  {
+    "id": 19689,
+    "title": "Refine the electricity scatter tooltip",
+    "product": "Docs",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-09-29",
+    "additions": 150,
+    "deletions": 12
+  },
+  {
+    "id": 19720,
+    "title": "Get correct active chart id while rebuilding data",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-09-29",
+    "additions": 19,
+    "deletions": 15
+  },
+  {
+    "id": 19704,
+    "title": "Prevent horizontal scroll on keyboard navigation",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-09-29",
+    "additions": 117,
+    "deletions": 192
+  },
+  {
+    "id": 19723,
+    "title": "Fix zoom preview having wrong domain in some cases",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-09-29",
+    "additions": 55,
+    "deletions": 12
+  },
+  {
+    "id": 19755,
+    "title": "Fix pnpm-lock.yaml broken lockfile",
+    "product": "Infrastructure",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-09-29",
+    "additions": 3,
+    "deletions": 3
+  },
+  {
+    "id": 19731,
+    "title": "Improve tooltip doc",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-09-29",
+    "additions": 3,
+    "deletions": 18
+  },
+  {
+    "id": 19696,
+    "title": "Add arc focus indicator that follows the arc form",
+    "product": "Charts",
+    "author": "Marija Najdova",
+    "mergedAt": "2025-09-29",
+    "additions": 93,
+    "deletions": 9
+  },
+  {
+    "id": 19752,
+    "title": "Fix outline color",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-09-29",
+    "additions": 3,
+    "deletions": 3
+  },
+  {
+    "id": 19543,
+    "title": "Export the `apiRef` type of each Tree View component",
+    "product": "Tree View",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-09-29",
+    "additions": 10,
+    "deletions": 3
+  },
+  {
+    "id": 16476,
+    "title": "Add scroll shadows and fix scrollbar overlap",
+    "product": "Data Grid",
+    "author": "Kenan Yusuf",
+    "mergedAt": "2025-09-29",
+    "additions": 954,
+    "deletions": 193
+  },
+  {
+    "id": 19052,
+    "title": "Revise the Axis doc (DX-38)",
+    "product": "Charts",
+    "author": "mapache-salvaje",
+    "mergedAt": "2025-09-29",
+    "additions": 100,
+    "deletions": 122
+  },
+  {
+    "id": 19733,
+    "title": "Fix row spanning stale state issue",
+    "product": "Data Grid",
+    "author": "Bilal Shafi",
+    "mergedAt": "2025-09-30",
+    "additions": 15,
+    "deletions": 16
+  },
+  {
+    "id": 19697,
+    "title": "Retain expansion state on rows update",
+    "product": "Data Grid",
+    "author": "Bilal Shafi",
+    "mergedAt": "2025-09-30",
+    "additions": 137,
+    "deletions": 9
+  },
+  {
+    "id": 19728,
+    "title": "Skip calling `fetchRows()` when strategy is not initialized",
+    "product": "Data Grid",
+    "author": "Bilal Shafi",
+    "mergedAt": "2025-09-30",
+    "additions": 9,
+    "deletions": 0
+  },
+  {
+    "id": 19631,
+    "title": "Make axis highlight reflect the keyboard interaction",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-09-30",
+    "additions": 132,
+    "deletions": 11
+  },
+  {
+    "id": 19719,
+    "title": "Stabilize fake timers in regression tests",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-09-30",
+    "additions": 36,
+    "deletions": 19
+  },
+  {
+    "id": 19767,
+    "title": "Simplify gestures by removing bindings",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-09-30",
+    "additions": 52,
+    "deletions": 49
+  },
+  {
+    "id": 19769,
+    "title": "Fix toolbar slotProps not being applied",
+    "product": "Data Grid",
+    "author": "sai chand",
+    "mergedAt": "2025-10-01",
+    "additions": 2,
+    "deletions": 1
+  },
+  {
+    "id": 19727,
+    "title": "Add `tapAndDrag` zoom gesture",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-10-01",
+    "additions": 1517,
+    "deletions": 70
+  },
+  {
+    "id": 19284,
+    "title": "Improve the lazy loading initial expansion",
+    "product": "Tree View",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-01",
+    "additions": 558,
+    "deletions": 497
+  },
+  {
+    "id": 19762,
+    "title": "Centralize now state in the store (updated every min)",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-01",
+    "additions": 239,
+    "deletions": 123
+  },
+  {
+    "id": 19674,
+    "title": "Stabilize size for bundles with `releaseInfo`",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-10-01",
+    "additions": 133,
+    "deletions": 127
+  },
+  {
+    "id": 19771,
+    "title": "Merge Day Grid and Time Grid primitives",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-01",
+    "additions": 873,
+    "deletions": 879
+  },
+  {
+    "id": 19773,
+    "title": "Remove reference to inexistent `FocusedMark` API page",
+    "product": "Docs",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-01",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 19764,
+    "title": "Add ampm as a preference",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-10-02",
+    "additions": 439,
+    "deletions": 150
+  },
+  {
+    "id": 19785,
+    "title": "Update release script PR checklist",
+    "product": "Infrastructure",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-02",
+    "additions": 6,
+    "deletions": 5
+  },
+  {
+    "id": 19672,
+    "title": "Add overview section for pie chart",
+    "product": "Charts",
+    "author": "Prakhar Gupta",
+    "mergedAt": "2025-10-02",
+    "additions": 551,
+    "deletions": 0
+  },
+  {
+    "id": 19768,
+    "title": "Link item highlight with keyboard navigation",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-10-02",
+    "additions": 111,
+    "deletions": 32
+  },
+  {
+    "id": 19448,
+    "title": "Add timeline view",
+    "product": "Scheduler",
+    "author": "Nora",
+    "mergedAt": "2025-10-02",
+    "additions": 1684,
+    "deletions": 68
+  },
+  {
+    "id": 19779,
+    "title": "Add `pressAndDrag` pan gesture",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-10-02",
+    "additions": 1166,
+    "deletions": 36
+  },
+  {
+    "id": 19788,
+    "title": "Cleanup unused dependencies",
+    "product": "Infrastructure",
+    "author": "Brijesh Bittu",
+    "mergedAt": "2025-10-02",
+    "additions": 282,
+    "deletions": 734
+  },
+  {
+    "id": 19775,
+    "title": "Prepare imports for standalone headless package",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-02",
+    "additions": 673,
+    "deletions": 669
+  },
+  {
+    "id": 19792,
+    "title": "Add `title` knob",
+    "product": "Docs",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-10-03",
+    "additions": 52,
+    "deletions": 7
+  },
+  {
+    "id": 19794,
+    "title": "Allow `minPointers` and `maxPointers` to be configured by pointer type",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-10-03",
+    "additions": 169,
+    "deletions": 42
+  },
+  {
+    "id": 19795,
+    "title": "Wait longer for print dialog",
+    "product": "Infrastructure",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-10-03",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 19776,
+    "title": "Add toggle for side panel",
+    "product": "Scheduler",
+    "author": "Nora",
+    "mergedAt": "2025-10-03",
+    "additions": 131,
+    "deletions": 39
+  },
+  {
+    "id": 19804,
+    "title": "Fix missing key in title knob",
+    "product": "Docs",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-10-03",
+    "additions": 8,
+    "deletions": 3
+  },
+  {
+    "id": 19803,
+    "title": "Support custom npm dist tags during release",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-10-03",
+    "additions": 20,
+    "deletions": 11
+  },
+  {
+    "id": 19761,
+    "title": "Fix  transpile issues",
+    "product": "Infrastructure",
+    "author": "Vadym Raksha",
+    "mergedAt": "2025-10-06",
+    "additions": 0,
+    "deletions": 19
+  },
+  {
+    "id": 19801,
+    "title": "Edit recurring events: \"all\"",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-10-06",
+    "additions": 233,
+    "deletions": 6
+  },
+  {
+    "id": 19833,
+    "title": "Simplify axes filters selectors",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-06",
+    "additions": 66,
+    "deletions": 82
+  },
+  {
+    "id": 19387,
+    "title": "Fixed the extra element for the disabled date picker",
+    "product": "Date and Time Pickers",
+    "author": "Utkarsh Agarwal",
+    "mergedAt": "2025-10-07",
+    "additions": 35,
+    "deletions": 2
+  },
+  {
+    "id": 19404,
+    "title": "Improve publishing docs",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-10-07",
+    "additions": 4,
+    "deletions": 7
+  },
+  {
+    "id": 19800,
+    "title": "Move headless code to a standalone package",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-07",
+    "additions": 630,
+    "deletions": 401
+  },
+  {
+    "id": 19837,
+    "title": "Remove tsconfig `baseUrl`",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-10-07",
+    "additions": 0,
+    "deletions": 2
+  },
+  {
+    "id": 19789,
+    "title": "Remove min/max from ordinal configuration",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-10-07",
+    "additions": 697,
+    "deletions": 402
+  },
+  {
+    "id": 19806,
+    "title": "Fix Tree View tooltip anchoring on overview page",
+    "product": "Tree View",
+    "author": "Nora",
+    "mergedAt": "2025-10-07",
+    "additions": 12,
+    "deletions": 14
+  },
+  {
+    "id": 19842,
+    "title": "Fix ref to deleted file",
+    "product": "Infrastructure",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-10-07",
+    "additions": 0,
+    "deletions": 14
+  },
+  {
+    "id": 19843,
+    "title": "Fix demo title knob keys",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-10-07",
+    "additions": 3,
+    "deletions": 8
+  },
+  {
+    "id": 19758,
+    "title": "Tests for event creation + create/update submit",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-10-08",
+    "additions": 895,
+    "deletions": 17
+  },
+  {
+    "id": 19844,
+    "title": "Correct scale domain types",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-08",
+    "additions": 40,
+    "deletions": 26
+  },
+  {
+    "id": 19847,
+    "title": "Prepare drag and drop for external drag",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-08",
+    "additions": 425,
+    "deletions": 350
+  },
+  {
+    "id": 19832,
+    "title": "Refactor domain/scale selectors",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-08",
+    "additions": 578,
+    "deletions": 404
+  },
+  {
+    "id": 19857,
+    "title": "Fix tooltip position when scrolling",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-10-08",
+    "additions": 2,
+    "deletions": 0
+  },
+  {
+    "id": 19853,
+    "title": "Replace `lodash` with `es-toolkit`",
+    "product": "Infrastructure",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-08",
+    "additions": 5,
+    "deletions": 34
+  },
+  {
+    "id": 19861,
+    "title": "Fix pnpm-lock issue",
+    "product": "Infrastructure",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-10-08",
+    "additions": 16,
+    "deletions": 1
+  },
+  {
+    "id": 19849,
+    "title": "Hide UI elements of unsupported features in the data source demos",
+    "product": "Docs",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-10-08",
+    "additions": 27,
+    "deletions": 16
+  },
+  {
+    "id": 19575,
+    "title": "Server-side pivoting",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-10-08",
+    "additions": 4277,
+    "deletions": 423
+  },
+  {
+    "id": 19855,
+    "title": "Update Base UI copy",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-09",
+    "additions": 8760,
+    "deletions": 154
+  },
+  {
+    "id": 19864,
+    "title": "Remove remaining usages of `lodash`",
+    "product": "Infrastructure",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-09",
+    "additions": 6,
+    "deletions": 10
+  },
+  {
+    "id": 19867,
+    "title": "Fix `useButton()` usage",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-09",
+    "additions": 30,
+    "deletions": 9
+  },
+  {
+    "id": 19852,
+    "title": "Allow to edit recurring series this event only",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-10-09",
+    "additions": 205,
+    "deletions": 29
+  },
+  {
+    "id": 19285,
+    "title": "Fix input `autoCapitalize` value for Firefox compatibility.",
+    "product": "Date and Time Pickers",
+    "author": "Michel Engelen",
+    "mergedAt": "2025-10-09",
+    "additions": 3,
+    "deletions": 1
+  },
+  {
+    "id": 19871,
+    "title": "Remove direct Luxon usages in tests",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-09",
+    "additions": 158,
+    "deletions": 189
+  },
+  {
+    "id": 19854,
+    "title": "Add header parts to the Calendar Grid primitive",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-09",
+    "additions": 379,
+    "deletions": 110
+  },
+  {
+    "id": 19772,
+    "title": "Do not forward the `ownerState` to the icon",
+    "product": "Tree View",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-09",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 19884,
+    "title": "Create standalone doc page for recurring events",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-09",
+    "additions": 108,
+    "deletions": 83
+  },
+  {
+    "id": 19885,
+    "title": "Move the preset generation to a selector",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-09",
+    "additions": 47,
+    "deletions": 43
+  },
+  {
+    "id": 19662,
+    "title": "Add `highlighting` to Sankey chart",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-10-09",
+    "additions": 1065,
+    "deletions": 30
+  },
+  {
+    "id": 19886,
+    "title": "Fix virtualizer memory leaks",
+    "product": "Data Grid",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-10-10",
+    "additions": 68,
+    "deletions": 43
+  },
+  {
+    "id": 19676,
+    "title": "Add `'bumpX'` and `'bumpY'` curve types to the interpolation demo",
+    "product": "Docs",
+    "author": "Diefferson Koderer Môro",
+    "mergedAt": "2025-10-10",
+    "additions": 4,
+    "deletions": 0
+  },
+  {
+    "id": 19874,
+    "title": "Create a single method for all the events updates",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-10",
+    "additions": 256,
+    "deletions": 367
+  },
+  {
+    "id": 19887,
+    "title": "Group the hooks in the biggest components",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-10",
+    "additions": 65,
+    "deletions": 25
+  },
+  {
+    "id": 19790,
+    "title": "Use more performant data structure for closest point",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-10",
+    "additions": 1355,
+    "deletions": 10237
+  },
+  {
+    "id": 19897,
+    "title": "Fix scatter chart `datasetKeys.id` not being optional",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-10",
+    "additions": 107,
+    "deletions": 107
+  },
+  {
+    "id": 19890,
+    "title": "Lint json through eslint",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-10-10",
+    "additions": 49,
+    "deletions": 89
+  },
+  {
+    "id": 19895,
+    "title": "Fix bar chart border radius when axis is reversed",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-10",
+    "additions": 88,
+    "deletions": 70
+  },
+  {
+    "id": 19889,
+    "title": "Move the default preset key to a selector",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-13",
+    "additions": 107,
+    "deletions": 88
+  },
+  {
+    "id": 19930,
+    "title": "Rename `resource.name` into `resource.title`",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-13",
+    "additions": 99,
+    "deletions": 99
+  },
+  {
+    "id": 19929,
+    "title": "Use published netlify cache plugin package",
+    "product": "Docs",
+    "author": "Brijesh Bittu",
+    "mergedAt": "2025-10-13",
+    "additions": 10,
+    "deletions": 3
+  },
+  {
+    "id": 19932,
+    "title": "Fix `minBarSize` when y-axis is reversed",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-13",
+    "additions": 60,
+    "deletions": 36
+  },
+  {
+    "id": 19873,
+    "title": "Clear cache before new request to the nested request queue after a row has been edited",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-10-13",
+    "additions": 10,
+    "deletions": 80
+  },
+  {
+    "id": 19900,
+    "title": "Add scatter chart with linear regression demo",
+    "product": "Docs",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-13",
+    "additions": 1305,
+    "deletions": 0
+  },
+  {
+    "id": 19898,
+    "title": "Fix cell not rerendering on `isCellEditable` prop change",
+    "product": "Data Grid",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-10-13",
+    "additions": 11,
+    "deletions": 8
+  },
+  {
+    "id": 19880,
+    "title": "Add more events popover",
+    "product": "Scheduler",
+    "author": "Nora",
+    "mergedAt": "2025-10-14",
+    "additions": 736,
+    "deletions": 255
+  },
+  {
+    "id": 19936,
+    "title": "Remove console warnings",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-14",
+    "additions": 11,
+    "deletions": 7
+  },
+  {
+    "id": 19092,
+    "title": "Fix `isExpanded` type in docs",
+    "product": "Tree View",
+    "author": "Mike Ellis",
+    "mergedAt": "2025-10-15",
+    "additions": 14,
+    "deletions": 14
+  },
+  {
+    "id": 19786,
+    "title": "Support dropping events from outside the calendar grid",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-15",
+    "additions": 902,
+    "deletions": 25
+  },
+  {
+    "id": 19950,
+    "title": "Disable Netlify cache plugin",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-10-15",
+    "additions": 6,
+    "deletions": 2
+  },
+  {
+    "id": 19926,
+    "title": "Update @mui/internal-scripts package version",
+    "product": "Docs",
+    "author": "sai chand",
+    "mergedAt": "2025-10-15",
+    "additions": 7,
+    "deletions": 17
+  },
+  {
+    "id": 19968,
+    "title": "Correctly describe Data Grid's row selection behavior",
+    "product": "Docs",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-10-15",
+    "additions": 3,
+    "deletions": 1
+  },
+  {
+    "id": 19846,
+    "title": "Fix tree data unable to deselect row for exclude model",
+    "product": "Data Grid",
+    "author": "Siriwat K",
+    "mergedAt": "2025-10-16",
+    "additions": 31,
+    "deletions": 1
+  },
+  {
+    "id": 19965,
+    "title": "Fix `GaugeValueArc` having wrong class",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-16",
+    "additions": 28,
+    "deletions": 15
+  },
+  {
+    "id": 19969,
+    "title": "Fix undefined path when highlight empty line chart axis",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-16",
+    "additions": 45,
+    "deletions": 10
+  },
+  {
+    "id": 19975,
+    "title": "Do not hide the rows with 0 event in the Timeline",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-16",
+    "additions": 11,
+    "deletions": 12
+  },
+  {
+    "id": 19976,
+    "title": "Remove unused `index.ts` files in Timeline",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-16",
+    "additions": 0,
+    "deletions": 6
+  },
+  {
+    "id": 19941,
+    "title": "Add clean JSDoc to the recurring event interfaces",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-16",
+    "additions": 509,
+    "deletions": 338
+  },
+  {
+    "id": 19946,
+    "title": "Turn on all testing-library eslint rules",
+    "product": "Infrastructure",
+    "author": "Brijesh Bittu",
+    "mergedAt": "2025-10-16",
+    "additions": 84,
+    "deletions": 39
+  },
+  {
+    "id": 19942,
+    "title": "Multi character type-ahead",
+    "product": "Tree View",
+    "author": "Nora",
+    "mergedAt": "2025-10-16",
+    "additions": 147,
+    "deletions": 43
+  },
+  {
+    "id": 19981,
+    "title": "Measure string sizes using SVG elements",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-16",
+    "additions": 114,
+    "deletions": 91
+  },
+  {
+    "id": 19894,
+    "title": "Remove @mui/monorepo usage for react versioning",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-10-16",
+    "additions": 38,
+    "deletions": 82
+  },
+  {
+    "id": 19987,
+    "title": "Remove unused babel aliases",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-10-16",
+    "additions": 5,
+    "deletions": 68
+  },
+  {
+    "id": 19993,
+    "title": "Remove invalid `environment: 'browser'` from vitest browser config",
+    "product": "Infrastructure",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-16",
+    "additions": 0,
+    "deletions": 17
+  },
+  {
+    "id": 19982,
+    "title": "Support scroll shadows customization",
+    "product": "Data Grid",
+    "author": "Kenan Yusuf",
+    "mergedAt": "2025-10-16",
+    "additions": 141,
+    "deletions": 3
+  },
+  {
+    "id": 19995,
+    "title": "Add `getStringSize` benchmark. Remove benchmarks from built package.",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-17",
+    "additions": 243,
+    "deletions": 3
+  },
+  {
+    "id": 19958,
+    "title": "Add loading state recipe",
+    "product": "Data Grid",
+    "author": "Siriwat K",
+    "mergedAt": "2025-10-17",
+    "additions": 114,
+    "deletions": 0
+  },
+  {
+    "id": 19999,
+    "title": "Improve string measurement benchmarks",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-17",
+    "additions": 38,
+    "deletions": 13
+  },
+  {
+    "id": 19831,
+    "title": "Support data visualization",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-10-17",
+    "additions": 507,
+    "deletions": 93
+  },
+  {
+    "id": 20002,
+    "title": "Fix word break/hyphens",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-10-17",
+    "additions": 4,
+    "deletions": 1
+  },
+  {
+    "id": 19994,
+    "title": "Batch string size measurement",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-17",
+    "additions": 154,
+    "deletions": 32
+  },
+  {
+    "id": 19956,
+    "title": "Add `ChartsBrushOverlay` and allow brush configuration",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-10-17",
+    "additions": 1908,
+    "deletions": 28
+  },
+  {
+    "id": 20003,
+    "title": "Add bell curve example",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-10-17",
+    "additions": 709,
+    "deletions": 0
+  },
+  {
+    "id": 20007,
+    "title": "Improve deep export script",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-10-17",
+    "additions": 16,
+    "deletions": 1
+  },
+  {
+    "id": 19937,
+    "title": "Allow views to be used as standalone",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-20",
+    "additions": 215,
+    "deletions": 144
+  },
+  {
+    "id": 19939,
+    "title": "Group hooks on Month View and Agenda View",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-20",
+    "additions": 24,
+    "deletions": 13
+  },
+  {
+    "id": 19989,
+    "title": "Add support for `data-started` and `data-ended` on `CalendarGridDayEventPlaceholder`",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-20",
+    "additions": 38,
+    "deletions": 18
+  },
+  {
+    "id": 20010,
+    "title": "Group hooks in `EventItem`",
+    "product": "Scheduler",
+    "author": "Nora",
+    "mergedAt": "2025-10-20",
+    "additions": 7,
+    "deletions": 1
+  },
+  {
+    "id": 19996,
+    "title": "Improve `getStringSize` and `batchMeasureStrings` performance",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-20",
+    "additions": 48,
+    "deletions": 41
+  },
+  {
+    "id": 20004,
+    "title": "Fix reference line middle spacing",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-10-20",
+    "additions": 366,
+    "deletions": 27
+  },
+  {
+    "id": 20025,
+    "title": "Fix console issue",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-10-20",
+    "additions": 5,
+    "deletions": 1
+  },
+  {
+    "id": 20031,
+    "title": "Fix pan with `axis.reverse`",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-10-20",
+    "additions": 137,
+    "deletions": 13
+  },
+  {
+    "id": 19888,
+    "title": "Add overview section for scatter chart and heatmap",
+    "product": "Docs",
+    "author": "Prakhar Gupta",
+    "mergedAt": "2025-10-20",
+    "additions": 2026,
+    "deletions": 5
+  },
+  {
+    "id": 19964,
+    "title": "Add grouped multiple fields for row grouping recipe",
+    "product": "Data Grid",
+    "author": "Siriwat K",
+    "mergedAt": "2025-10-21",
+    "additions": 297,
+    "deletions": 0
+  },
+  {
+    "id": 19934,
+    "title": "Keep children in the tree after parent row is re-fetched with the data source",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-10-21",
+    "additions": 758,
+    "deletions": 79
+  },
+  {
+    "id": 20005,
+    "title": "Allow to mark the `<EventCalendar />` as read-only",
+    "product": "Scheduler",
+    "author": "Nora",
+    "mergedAt": "2025-10-21",
+    "additions": 81,
+    "deletions": 12
+  },
+  {
+    "id": 19796,
+    "title": "Use Exceljs fork",
+    "product": "Data Grid",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-10-21",
+    "additions": 51,
+    "deletions": 132
+  },
+  {
+    "id": 20058,
+    "title": "Fix is[ZoomFeature]Enabled type",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-10-22",
+    "additions": 10,
+    "deletions": 10
+  },
+  {
+    "id": 20062,
+    "title": "Fix broken hash link",
+    "product": "Docs",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-10-22",
+    "additions": 9,
+    "deletions": 9
+  },
+  {
+    "id": 20064,
+    "title": "Revert \"Bump jsdom to v27.0.1 (#19924)\"",
+    "product": "Infrastructure",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-22",
+    "additions": 18,
+    "deletions": 171
+  },
+  {
+    "id": 20068,
+    "title": "Fix `dataSource.fetchRows` API's return type",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-10-23",
+    "additions": 7,
+    "deletions": 4
+  },
+  {
+    "id": 20069,
+    "title": "Add sankey performance check",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-10-23",
+    "additions": 52,
+    "deletions": 0
+  },
+  {
+    "id": 20072,
+    "title": "Use static data for perf",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-10-23",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 20034,
+    "title": "Improve the performance of the week day code <=> week day index conversion",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-23",
+    "additions": 152,
+    "deletions": 102
+  },
+  {
+    "id": 20070,
+    "title": "Fix grouping column valueFormatter crash",
+    "product": "Data Grid",
+    "author": "sai chand",
+    "mergedAt": "2025-10-23",
+    "additions": 3,
+    "deletions": 3
+  },
+  {
+    "id": 20078,
+    "title": "Fix AreaChartConnectNulls demo height not correctly resizing",
+    "product": "Charts",
+    "author": "sai chand",
+    "mergedAt": "2025-10-24",
+    "additions": 6,
+    "deletions": 0
+  },
+  {
+    "id": 20087,
+    "title": "Handle `undefined` id and color in series",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-24",
+    "additions": 13,
+    "deletions": 13
+  },
+  {
+    "id": 19990,
+    "title": "Create hooks to share the logic of the Event and Event Resize Handler parts",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-24",
+    "additions": 413,
+    "deletions": 347
+  },
+  {
+    "id": 20045,
+    "title": "Add an option to render the empty days in the agenda view",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-10-24",
+    "additions": 539,
+    "deletions": 123
+  },
+  {
+    "id": 19948,
+    "title": "Create UI to pick the recurrent event update behavior",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-10-24",
+    "additions": 646,
+    "deletions": 146
+  },
+  {
+    "id": 20105,
+    "title": "Setup eslint compat plugin",
+    "product": "Infrastructure",
+    "author": "Brijesh Bittu",
+    "mergedAt": "2025-10-27",
+    "additions": 38,
+    "deletions": 8
+  },
+  {
+    "id": 20080,
+    "title": "Fix charts resizing overflow",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-10-27",
+    "additions": 1,
+    "deletions": 6
+  },
+  {
+    "id": 20079,
+    "title": "Export and restore chart integration state",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-10-27",
+    "additions": 134,
+    "deletions": 12
+  },
+  {
+    "id": 20039,
+    "title": "Refetch aggregation data after row update with server-side aggregation",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-10-28",
+    "additions": 265,
+    "deletions": 29
+  },
+  {
+    "id": 20115,
+    "title": "Fix tooltip not showing on first render",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-28",
+    "additions": 37,
+    "deletions": 37
+  },
+  {
+    "id": 20116,
+    "title": "Add explicit return type to `getVisibleRowsLookup()` to fix the build with `tsc`",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-10-28",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 19657,
+    "title": "Support storing the event and resource information in other properties than the one defined in `CalendarEvent`",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-28",
+    "additions": 1817,
+    "deletions": 205
+  },
+  {
+    "id": 19825,
+    "title": "Prevent blur event propagation on individual Sections",
+    "product": "Date and Time Pickers",
+    "author": "Michel Engelen",
+    "mergedAt": "2025-10-28",
+    "additions": 21,
+    "deletions": 1
+  },
+  {
+    "id": 20110,
+    "title": "Ignore `Ctrl+A` key combination for the row selection in the community version",
+    "product": "Data Grid",
+    "author": "Felix W",
+    "mergedAt": "2025-10-28",
+    "additions": 3,
+    "deletions": 1
+  },
+  {
+    "id": 20122,
+    "title": "Skip telemetry tests on browser mode",
+    "product": "Infrastructure",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-29",
+    "additions": 2,
+    "deletions": 1
+  },
+  {
+    "id": 20129,
+    "title": "Improve store types",
+    "product": "Infrastructure",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-10-29",
+    "additions": 2,
+    "deletions": 2
+  },
+  {
+    "id": 20006,
+    "title": "Refactor the content in `<EventPopover />`",
+    "product": "Scheduler",
+    "author": "Nora",
+    "mergedAt": "2025-10-29",
+    "additions": 762,
+    "deletions": 529
+  },
+  {
+    "id": 19899,
+    "title": "Add `brush` zoom interaction",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-10-29",
+    "additions": 587,
+    "deletions": 34
+  },
+  {
+    "id": 20132,
+    "title": "Remove useMemo from isZoomOn*Enabled and isPanOn*Enabled hooks",
+    "product": "Charts",
+    "author": "Copilot",
+    "mergedAt": "2025-10-29",
+    "additions": 11,
+    "deletions": 28
+  },
+  {
+    "id": 19954,
+    "title": "Allow tooltip to anchor items",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-10-29",
+    "additions": 1064,
+    "deletions": 173
+  },
+  {
+    "id": 20118,
+    "title": "Fix behaviour of grouped axis (reimplement scale)",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-10-29",
+    "additions": 603,
+    "deletions": 15
+  },
+  {
+    "id": 20137,
+    "title": "Move scale symlog inside scales",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-10-29",
+    "additions": 47,
+    "deletions": 9
+  },
+  {
+    "id": 20123,
+    "title": "Refine changelog contributor acknowledgment messages",
+    "product": "Docs",
+    "author": "Matt",
+    "mergedAt": "2025-10-29",
+    "additions": 7,
+    "deletions": 3
+  },
+  {
+    "id": 20126,
+    "title": "Retain the expansion state with expansion configuration props",
+    "product": "Data Grid",
+    "author": "Bilal Shafi",
+    "mergedAt": "2025-10-29",
+    "additions": 7,
+    "deletions": 3
+  },
+  {
+    "id": 20127,
+    "title": "Update the callout in `rows` prop documentation",
+    "product": "Docs",
+    "author": "Bilal Shafi",
+    "mergedAt": "2025-10-29",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 20140,
+    "title": "Fix publish workflow",
+    "product": "Infrastructure",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-29",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 20121,
+    "title": "Use store from `@mui/x-internals`",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-10-30",
+    "additions": 266,
+    "deletions": 491
+  },
+  {
+    "id": 20144,
+    "title": "Remove React import requirement for jsx",
+    "product": "Infrastructure",
+    "author": "Brijesh Bittu",
+    "mergedAt": "2025-10-30",
+    "additions": 35,
+    "deletions": 2877
+  },
+  {
+    "id": 20119,
+    "title": "Remove hidden Tree View headless page",
+    "product": "Docs",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-30",
+    "additions": 0,
+    "deletions": 569
+  },
+  {
+    "id": 20149,
+    "title": "Create a utility hook to format a time with/without ampm",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-30",
+    "additions": 79,
+    "deletions": 66
+  },
+  {
+    "id": 20146,
+    "title": "Drop `EventProps` interface",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-30",
+    "additions": 9,
+    "deletions": 27
+  },
+  {
+    "id": 20133,
+    "title": "Remove unnecessary useMemo usages",
+    "product": "Scheduler",
+    "author": "Marija Najdova",
+    "mergedAt": "2025-10-30",
+    "additions": 25,
+    "deletions": 38
+  },
+  {
+    "id": 20135,
+    "title": "Split Event Calendar and Timeline selectors by feature",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-30",
+    "additions": 318,
+    "deletions": 209
+  },
+  {
+    "id": 20152,
+    "title": "Fix tick label overflow on multiple axes and series demo",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-30",
+    "additions": 3,
+    "deletions": 2
+  },
+  {
+    "id": 20155,
+    "title": "Organize series config",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-10-30",
+    "additions": 41,
+    "deletions": 41
+  },
+  {
+    "id": 20147,
+    "title": "Update cell editable state if `editable` prop is updated in the column definition",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-10-31",
+    "additions": 108,
+    "deletions": 1
+  },
+  {
+    "id": 20153,
+    "title": "Split the Scheduler selectors per feature",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-10-31",
+    "additions": 525,
+    "deletions": 422
+  },
+  {
+    "id": 20052,
+    "title": "Use selectors from `@mui/x-internals`",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-10-31",
+    "additions": 614,
+    "deletions": 685
+  },
+  {
+    "id": 19851,
+    "title": "Use `aria-checked` instead of `aria-selected` on items",
+    "product": "Tree View",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-03",
+    "additions": 56,
+    "deletions": 35
+  },
+  {
+    "id": 20177,
+    "title": "git-ignore next-env.d.ts",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-11-03",
+    "additions": 5,
+    "deletions": 8
+  },
+  {
+    "id": 19513,
+    "title": "Stop event propagation on data grid action buttons (GridActionsCellItem)",
+    "product": "Data Grid",
+    "author": "Copilot",
+    "mergedAt": "2025-11-03",
+    "additions": 6,
+    "deletions": 0
+  },
+  {
+    "id": 20088,
+    "title": "Improve the drag and drop utils to support resource change",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-03",
+    "additions": 128,
+    "deletions": 51
+  },
+  {
+    "id": 20175,
+    "title": "Fix the `isDragging` and `isResizing` state properties on event parts",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-03",
+    "additions": 53,
+    "deletions": 40
+  },
+  {
+    "id": 20081,
+    "title": "Testing - event builders for reducing test boilerplate",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-11-03",
+    "additions": 354,
+    "deletions": 209
+  },
+  {
+    "id": 20182,
+    "title": "Fix chart cut off when inside `overflow: scroll` container",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-11-03",
+    "additions": 30,
+    "deletions": 1
+  },
+  {
+    "id": 20163,
+    "title": "Fix zoom pan issue when controlled",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-11-03",
+    "additions": 249,
+    "deletions": 86
+  },
+  {
+    "id": 20084,
+    "title": "Add series color callback",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-11-03",
+    "additions": 382,
+    "deletions": 46
+  },
+  {
+    "id": 20179,
+    "title": "Increase JSDOM test parallelism",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-11-03",
+    "additions": 6,
+    "deletions": 1
+  },
+  {
+    "id": 20162,
+    "title": "Wait for external model updates before resetting pagination after sort/filter",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-11-04",
+    "additions": 19,
+    "deletions": 7
+  },
+  {
+    "id": 20180,
+    "title": "Expose ChartsSurface classes",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-11-04",
+    "additions": 43,
+    "deletions": 3
+  },
+  {
+    "id": 20178,
+    "title": "Fix focus issues in the action column demo",
+    "product": "Docs",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-11-04",
+    "additions": 88,
+    "deletions": 86
+  },
+  {
+    "id": 20193,
+    "title": "Fix cci job timeout due to buffered test output",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-11-04",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 20181,
+    "title": "Accept read only arrays in `expandedItems` prop",
+    "product": "Tree View",
+    "author": "Nathan Bierema",
+    "mergedAt": "2025-11-04",
+    "additions": 3,
+    "deletions": 3
+  },
+  {
+    "id": 20192,
+    "title": "Replace getInitialProps with getStaticProps",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-11-05",
+    "additions": 1260,
+    "deletions": 842
+  },
+  {
+    "id": 20160,
+    "title": "Add tests for `eventCalendarEventSelectors`",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-05",
+    "additions": 238,
+    "deletions": 44
+  },
+  {
+    "id": 20184,
+    "title": "Add `barLabel` to bar series. Deprecate `barLabel` in `BarPlot`.",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-11-05",
+    "additions": 201,
+    "deletions": 50
+  },
+  {
+    "id": 19868,
+    "title": "Stabilize screenshot testing",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-11-05",
+    "additions": 2,
+    "deletions": 0
+  },
+  {
+    "id": 20205,
+    "title": "Add `useDataset` hook",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-11-05",
+    "additions": 804,
+    "deletions": 3
+  },
+  {
+    "id": 20211,
+    "title": "Fix some external redirects",
+    "product": "Docs",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-11-05",
+    "additions": 13,
+    "deletions": 13
+  },
+  {
+    "id": 19700,
+    "title": "Add recipe for cursor pagination with data source",
+    "product": "Data Grid",
+    "author": "Siriwat K",
+    "mergedAt": "2025-11-06",
+    "additions": 515,
+    "deletions": 0
+  },
+  {
+    "id": 20073,
+    "title": "Add a demo for a custom tick label",
+    "product": "Docs",
+    "author": "Prakhar Gupta",
+    "mergedAt": "2025-11-06",
+    "additions": 175,
+    "deletions": 0
+  },
+  {
+    "id": 20220,
+    "title": "Fix applying dark mode styles to slider",
+    "product": "Charts",
+    "author": "sai chand",
+    "mergedAt": "2025-11-06",
+    "additions": 8,
+    "deletions": 8
+  },
+  {
+    "id": 20040,
+    "title": "Keep invalid date state consistent",
+    "product": "Date and Time Pickers",
+    "author": "Michel Engelen",
+    "mergedAt": "2025-11-06",
+    "additions": 165,
+    "deletions": 20
+  },
+  {
+    "id": 20227,
+    "title": "Fix events builder - occurrences",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-11-06",
+    "additions": 26,
+    "deletions": 23
+  },
+  {
+    "id": 20225,
+    "title": "Prepare tests for the new store structure",
+    "product": "Tree View",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-06",
+    "additions": 1835,
+    "deletions": 1812
+  },
+  {
+    "id": 20228,
+    "title": "Fix logo alignment",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-11-06",
+    "additions": 23,
+    "deletions": 16
+  },
+  {
+    "id": 20232,
+    "title": "Fix applying dark mode styles in ChartAxisZoomSliderThumb",
+    "product": "Charts",
+    "author": "sai chand",
+    "mergedAt": "2025-11-06",
+    "additions": 6,
+    "deletions": 8
+  },
+  {
+    "id": 20233,
+    "title": "Use `TreeItemId` type instead of raw string",
+    "product": "Tree View",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-06",
+    "additions": 148,
+    "deletions": 130
+  },
+  {
+    "id": 20198,
+    "title": "Add a demo for pinned rows aggregation",
+    "product": "Data Grid",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-11-06",
+    "additions": 392,
+    "deletions": 3
+  },
+  {
+    "id": 20243,
+    "title": "Use deployment config from docs-infra package",
+    "product": "Docs",
+    "author": "Brijesh Bittu",
+    "mergedAt": "2025-11-07",
+    "additions": 284,
+    "deletions": 3
+  },
+  {
+    "id": 20240,
+    "title": "Prepare the item plugin files for the store migration",
+    "product": "Tree View",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-07",
+    "additions": 177,
+    "deletions": 191
+  },
+  {
+    "id": 20229,
+    "title": "Create `useAxes` hook documentation page",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-11-07",
+    "additions": 627,
+    "deletions": 26
+  },
+  {
+    "id": 20236,
+    "title": "Fixes typo in import example",
+    "product": "Charts",
+    "author": "Harald Tollefsen",
+    "mergedAt": "2025-11-07",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 20145,
+    "title": "Store events with processed dates in the state",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-07",
+    "additions": 676,
+    "deletions": 467
+  },
+  {
+    "id": 19966,
+    "title": "Allow to drag and drop Timeline Event",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-07",
+    "additions": 1231,
+    "deletions": 58
+  },
+  {
+    "id": 20108,
+    "title": "Allow to have nested resources",
+    "product": "Scheduler",
+    "author": "Nora",
+    "mergedAt": "2025-11-10",
+    "additions": 298,
+    "deletions": 35
+  },
+  {
+    "id": 20224,
+    "title": "Return the correct `cellParams` value from the aggregation cells",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-11-10",
+    "additions": 59,
+    "deletions": 33
+  },
+  {
+    "id": 20269,
+    "title": "Update the tests to use the builder (styled layer)",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-11-10",
+    "additions": 160,
+    "deletions": 258
+  },
+  {
+    "id": 20053,
+    "title": "Allow specifying Content Security Policy nonce on export",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-11-11",
+    "additions": 121,
+    "deletions": 27
+  },
+  {
+    "id": 20274,
+    "title": "Event editing on the timeline",
+    "product": "Scheduler",
+    "author": "Nora",
+    "mergedAt": "2025-11-11",
+    "additions": 57,
+    "deletions": 47
+  },
+  {
+    "id": 20277,
+    "title": "Remove unnecessary generic from `useGridApiRef`",
+    "product": "Data Grid",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-11-11",
+    "additions": 5,
+    "deletions": 10
+  },
+  {
+    "id": 20194,
+    "title": "Add prop for positioning a bar label",
+    "product": "Charts",
+    "author": "Sigurd Drivstuen",
+    "mergedAt": "2025-11-11",
+    "additions": 321,
+    "deletions": 21
+  },
+  {
+    "id": 20273,
+    "title": "Change the prefix of events interfaces to be `Scheduler` instead of `Calendar`",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-12",
+    "additions": 279,
+    "deletions": 289
+  },
+  {
+    "id": 20272,
+    "title": "Allow default event in the column action cell item click event handler",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-11-12",
+    "additions": 0,
+    "deletions": 6
+  },
+  {
+    "id": 20283,
+    "title": "Support string version of the rrule prop",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-11-12",
+    "additions": 447,
+    "deletions": 4
+  },
+  {
+    "id": 20065,
+    "title": "Sankey should respect node order",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-11-12",
+    "additions": 173,
+    "deletions": 37
+  },
+  {
+    "id": 20287,
+    "title": "Use `Scheduler` as the prefix for all resource interfaces",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-12",
+    "additions": 93,
+    "deletions": 95
+  },
+  {
+    "id": 20234,
+    "title": "Adds new `source` property to `onChange` and `onAccept` context object",
+    "product": "Date and Time Pickers",
+    "author": "Michel Engelen",
+    "mergedAt": "2025-11-12",
+    "additions": 339,
+    "deletions": 100
+  },
+  {
+    "id": 20213,
+    "title": "add basic UI to edit the recurrence rule of an event",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-11-12",
+    "additions": 1035,
+    "deletions": 256
+  },
+  {
+    "id": 20304,
+    "title": "Revert JSDOM back to v26",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-11-13",
+    "additions": 31,
+    "deletions": 19
+  },
+  {
+    "id": 20307,
+    "title": "Optimize `checkMaterialVersion`",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-11-13",
+    "additions": 43,
+    "deletions": 85
+  },
+  {
+    "id": 20313,
+    "title": "Revert @docsearch/react",
+    "product": "Docs",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-11-13",
+    "additions": 38,
+    "deletions": 123
+  },
+  {
+    "id": 19998,
+    "title": "Add pan on `wheel` to zoom",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-11-13",
+    "additions": 609,
+    "deletions": 21
+  },
+  {
+    "id": 20250,
+    "title": "Expose `niceDomain` utility",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-11-13",
+    "additions": 98,
+    "deletions": 5
+  },
+  {
+    "id": 20309,
+    "title": "Use `getBBox()` for correct SVG sizes in firefox",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-11-13",
+    "additions": 25,
+    "deletions": 8
+  },
+  {
+    "id": 20318,
+    "title": "Fix browser tests skipping some projects",
+    "product": "Infrastructure",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-11-13",
+    "additions": 12,
+    "deletions": 3
+  },
+  {
+    "id": 20293,
+    "title": "Fix seperator opcaity in demo",
+    "product": "Docs",
+    "author": "sai chand",
+    "mergedAt": "2025-11-14",
+    "additions": 3,
+    "deletions": 9
+  },
+  {
+    "id": 19892,
+    "title": "Fix aggregation with sorting",
+    "product": "Data Grid",
+    "author": "Lauri",
+    "mergedAt": "2025-11-14",
+    "additions": 686,
+    "deletions": 529
+  },
+  {
+    "id": 20319,
+    "title": "Update `use-react-version` pnpm script",
+    "product": "Infrastructure",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-11-14",
+    "additions": 6,
+    "deletions": 5
+  },
+  {
+    "id": 20294,
+    "title": "Relax dataset type",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-11-14",
+    "additions": 192,
+    "deletions": 28
+  },
+  {
+    "id": 20320,
+    "title": "Add minimum Typescript version to migration guide",
+    "product": "Docs",
+    "author": "Siriwat K",
+    "mergedAt": "2025-11-17",
+    "additions": 4,
+    "deletions": 0
+  },
+  {
+    "id": 20332,
+    "title": "Fix failing tests",
+    "product": "Data Grid",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-11-17",
+    "additions": 23,
+    "deletions": 13
+  },
+  {
+    "id": 20300,
+    "title": "Group hooks by category in a few other components",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-17",
+    "additions": 26,
+    "deletions": 3
+  },
+  {
+    "id": 20204,
+    "title": "Remove `touch-action: pan-y` when zoom is disabled",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-11-17",
+    "additions": 129,
+    "deletions": 30
+  },
+  {
+    "id": 20317,
+    "title": "Add basic UI to edit the monthly/weekly recurrence rule of an event",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-11-17",
+    "additions": 310,
+    "deletions": 14
+  },
+  {
+    "id": 20314,
+    "title": "New store method: `duplicateEventOccurrence`",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-17",
+    "additions": 145,
+    "deletions": 73
+  },
+  {
+    "id": 20242,
+    "title": "Render multi-days event the same way as all-day events in all views",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-17",
+    "additions": 371,
+    "deletions": 348
+  },
+  {
+    "id": 20326,
+    "title": "Memoize series series selectors",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-11-17",
+    "additions": 99,
+    "deletions": 138
+  },
+  {
+    "id": 15041,
+    "title": "Alternative actions column definition API",
+    "product": "Data Grid",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-11-17",
+    "additions": 2431,
+    "deletions": 1640
+  },
+  {
+    "id": 20329,
+    "title": "Lock exceljs version",
+    "product": "Data Grid",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-11-17",
+    "additions": 2,
+    "deletions": 2
+  },
+  {
+    "id": 20358,
+    "title": "Fix Pie Chart keyboard focus highlight",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-11-17",
+    "additions": 64,
+    "deletions": 3
+  },
+  {
+    "id": 20360,
+    "title": "Remove `use-isomorphic-layout-effect` dependency",
+    "product": "Infrastructure",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-17",
+    "additions": 2,
+    "deletions": 25
+  },
+  {
+    "id": 20331,
+    "title": "Fix flaky `PreferencesMenu` test",
+    "product": "Scheduler",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-11-17",
+    "additions": 26,
+    "deletions": 3
+  },
+  {
+    "id": 19959,
+    "title": "Disabled checkbox cells should be focusable",
+    "product": "Data Grid",
+    "author": "Albert Yu",
+    "mergedAt": "2025-11-18",
+    "additions": 122,
+    "deletions": 16
+  },
+  {
+    "id": 20286,
+    "title": "Add `tabNavigation` prop to control tab navigation in the grid",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-11-18",
+    "additions": 1178,
+    "deletions": 50
+  },
+  {
+    "id": 20363,
+    "title": "Undeprecate the `autoHeight` prop",
+    "product": "Data Grid",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-11-18",
+    "additions": 40,
+    "deletions": 38
+  },
+  {
+    "id": 20365,
+    "title": "Use directly selector from `@mui/x-internals`",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-11-18",
+    "additions": 275,
+    "deletions": 312
+  },
+  {
+    "id": 20367,
+    "title": "Fix zoom slider preview having an opaque background in dark mode",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-11-18",
+    "additions": 22,
+    "deletions": 10
+  },
+  {
+    "id": 20212,
+    "title": "Add a \"color\" property to the `CalendarEvent` interface",
+    "product": "Scheduler",
+    "author": "Nora",
+    "mergedAt": "2025-11-18",
+    "additions": 295,
+    "deletions": 109
+  },
+  {
+    "id": 20349,
+    "title": "Remove unused `clean-css` package from docs",
+    "product": "Infrastructure",
+    "author": "Zeeshan Tamboli",
+    "mergedAt": "2025-11-18",
+    "additions": 0,
+    "deletions": 12
+  },
+  {
+    "id": 20330,
+    "title": "Allow the app to control initialize the preferences",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-11-18",
+    "additions": 387,
+    "deletions": 188
+  },
+  {
+    "id": 20370,
+    "title": "Disable Codspeed pipeline",
+    "product": "Infrastructure",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-11-18",
+    "additions": 18,
+    "deletions": 17
+  },
+  {
+    "id": 20368,
+    "title": "Fix unwanted behaviors on the item re-ordering",
+    "product": "Tree View",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-18",
+    "additions": 27,
+    "deletions": 41
+  },
+  {
+    "id": 20375,
+    "title": "Patch Base UI `useScrollLock` to fix `PreferencesMenu` test",
+    "product": "Scheduler",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-11-18",
+    "additions": 6,
+    "deletions": 6
+  },
+  {
+    "id": 20348,
+    "title": "Fix Autosizing documentation",
+    "product": "Docs",
+    "author": "Siriwat K",
+    "mergedAt": "2025-11-19",
+    "additions": 185,
+    "deletions": 17
+  },
+  {
+    "id": 20369,
+    "title": "Prevent Safari 26 error in the event handler",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-11-19",
+    "additions": 6,
+    "deletions": 2
+  },
+  {
+    "id": 20376,
+    "title": "Update Base UI to beta-6",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-19",
+    "additions": 194,
+    "deletions": 168
+  },
+  {
+    "id": 18680,
+    "title": "Enable lazy load when children count is not know in tree view",
+    "product": "Tree View",
+    "author": "noobyogi0010",
+    "mergedAt": "2025-11-19",
+    "additions": 20,
+    "deletions": 1
+  },
+  {
+    "id": 20325,
+    "title": "Replace `AdapterLuxon` with its Base UI counterpart",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-19",
+    "additions": 1307,
+    "deletions": 1554
+  },
+  {
+    "id": 20380,
+    "title": "Fix unnecessary errors in dev mode",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-11-19",
+    "additions": 2,
+    "deletions": 35
+  },
+  {
+    "id": 20372,
+    "title": "Fix 'no resource' not showing on certain events",
+    "product": "Scheduler",
+    "author": "Nora",
+    "mergedAt": "2025-11-19",
+    "additions": 10,
+    "deletions": 8
+  },
+  {
+    "id": 20305,
+    "title": "Allow to configure the event creation",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-19",
+    "additions": 411,
+    "deletions": 130
+  },
+  {
+    "id": 20322,
+    "title": "Do not loose `slotProps.field.slotProps`",
+    "product": "Date and Time Pickers",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-19",
+    "additions": 25,
+    "deletions": 9
+  },
+  {
+    "id": 20067,
+    "title": "Migrate circle ci to use code-infra orb",
+    "product": "Infrastructure",
+    "author": "Brijesh Bittu",
+    "mergedAt": "2025-11-19",
+    "additions": 37,
+    "deletions": 122
+  },
+  {
+    "id": 20270,
+    "title": "Re-add charts benchmark after Vitest v4 upgrade",
+    "product": "Infrastructure",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-11-19",
+    "additions": 186,
+    "deletions": 176
+  },
+  {
+    "id": 19835,
+    "title": "Fix print export grid dimensions with dynamic row height and print styles",
+    "product": "Data Grid",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-11-19",
+    "additions": 212,
+    "deletions": 31
+  },
+  {
+    "id": 20208,
+    "title": "Replace deprecated `LoadingButton` with `Button` component",
+    "product": "Docs",
+    "author": "Copilot",
+    "mergedAt": "2025-11-19",
+    "additions": 9,
+    "deletions": 26
+  },
+  {
+    "id": 20396,
+    "title": "Use date-fns instead of Luxon",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-20",
+    "additions": 1024,
+    "deletions": 874
+  },
+  {
+    "id": 20405,
+    "title": "Fix benchmark regression by downgrading to JSDOM v26",
+    "product": "Charts",
+    "author": "Copilot",
+    "mergedAt": "2025-11-20",
+    "additions": 11,
+    "deletions": 174
+  },
+  {
+    "id": 20120,
+    "title": "Add new broken links checker",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-11-20",
+    "additions": 27,
+    "deletions": 90
+  },
+  {
+    "id": 20406,
+    "title": "Use utils from code-infra for changelog and PR creation",
+    "product": "Infrastructure",
+    "author": "Brijesh Bittu",
+    "mergedAt": "2025-11-20",
+    "additions": 61,
+    "deletions": 145
+  },
+  {
+    "id": 20408,
+    "title": "Update monorepo",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-11-20",
+    "additions": 704,
+    "deletions": 1573
+  },
+  {
+    "id": 20409,
+    "title": "Fix RTL virtualization to display columns when viewport width is larger than the grid",
+    "product": "Data Grid",
+    "author": "Siriwat K",
+    "mergedAt": "2025-11-20",
+    "additions": 56,
+    "deletions": 2
+  },
+  {
+    "id": 20388,
+    "title": "Move series processing to selector",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-11-20",
+    "additions": 82,
+    "deletions": 53
+  },
+  {
+    "id": 20414,
+    "title": "Provide arguments to the `AreaPlotRoot` styled component",
+    "product": "Charts",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-11-20",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 20311,
+    "title": "Use `viewport` as a boundary for the `BasePopper` flip",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-11-20",
+    "additions": 0,
+    "deletions": 3
+  },
+  {
+    "id": 20312,
+    "title": "Add `llms.txt` link to the sidebar",
+    "product": "Docs",
+    "author": "Siriwat K",
+    "mergedAt": "2025-11-21",
+    "additions": 1,
+    "deletions": 0
+  },
+  {
+    "id": 20413,
+    "title": "Add explicit return type to `ChartsRenderer` for better compatibility with React 18",
+    "product": "Charts",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-11-21",
+    "additions": 15,
+    "deletions": 6
+  },
+  {
+    "id": 20412,
+    "title": "Remove grid outside the drawing area",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-11-21",
+    "additions": 95,
+    "deletions": 27
+  },
+  {
+    "id": 20362,
+    "title": "Add more tests (headless hooks)",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-11-21",
+    "additions": 533,
+    "deletions": 1
+  },
+  {
+    "id": 20403,
+    "title": "Timezone issue 1: add timezone prop and state to scheduler",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-11-21",
+    "additions": 45,
+    "deletions": 21
+  },
+  {
+    "id": 20385,
+    "title": "Prevent pointer out from removing controlled highlight",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-11-21",
+    "additions": 108,
+    "deletions": 12
+  },
+  {
+    "id": 20292,
+    "title": "Move each view's config outside of the render",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-21",
+    "additions": 63,
+    "deletions": 44
+  },
+  {
+    "id": 20416,
+    "title": "Avoid automatic scroll back to the focused header filter after it leaves the viewport",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-11-21",
+    "additions": 9,
+    "deletions": 5
+  },
+  {
+    "id": 20400,
+    "title": "Allow to mark some events as resizable / draggable but not all",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-24",
+    "additions": 651,
+    "deletions": 315
+  },
+  {
+    "id": 20432,
+    "title": "New store method: `registerStoreEffect`",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-24",
+    "additions": 21,
+    "deletions": 0
+  },
+  {
+    "id": 20419,
+    "title": "Allow to generate the visible days in the view config",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-24",
+    "additions": 521,
+    "deletions": 690
+  },
+  {
+    "id": 20430,
+    "title": "Improve accessibility of the sort icon",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-11-25",
+    "additions": 15,
+    "deletions": 2
+  },
+  {
+    "id": 20429,
+    "title": "Fix radar item tooltip closing bug",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-11-25",
+    "additions": 30,
+    "deletions": 18
+  },
+  {
+    "id": 20421,
+    "title": "Fix item tooltip position with node anchor",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-11-25",
+    "additions": 7,
+    "deletions": 8
+  },
+  {
+    "id": 20439,
+    "title": "Improve vertical zoom slider thumb on mobile",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-11-25",
+    "additions": 19,
+    "deletions": 5
+  },
+  {
+    "id": 20276,
+    "title": "Initialize data grid core packages",
+    "product": "Data Grid",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-11-25",
+    "additions": 606,
+    "deletions": 0
+  },
+  {
+    "id": 19401,
+    "title": "Tree data row reordering",
+    "product": "Data Grid",
+    "author": "Bilal Shafi",
+    "mergedAt": "2025-11-25",
+    "additions": 5828,
+    "deletions": 1133
+  },
+  {
+    "id": 20446,
+    "title": "Split the recurring event utils",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-26",
+    "additions": 3364,
+    "deletions": 3287
+  },
+  {
+    "id": 20239,
+    "title": "Add a line chart demo for the Overview section",
+    "product": "Docs",
+    "author": "Prakhar Gupta",
+    "mergedAt": "2025-11-26",
+    "additions": 521,
+    "deletions": 0
+  },
+  {
+    "id": 20411,
+    "title": "Timezone issue 2: use render timezone in `nowUpdatedEveryMinute` and date generating selectors",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-11-26",
+    "additions": 63,
+    "deletions": 10
+  },
+  {
+    "id": 20449,
+    "title": "Improve performance of `estimateOccurrencesUpTo`",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-26",
+    "additions": 275,
+    "deletions": 175
+  },
+  {
+    "id": 20442,
+    "title": "Fix row range selection",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-11-26",
+    "additions": 33,
+    "deletions": 1
+  },
+  {
+    "id": 20395,
+    "title": "Fix Content-Security-Policy nonce not being correctly set on export",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-11-26",
+    "additions": 12,
+    "deletions": 6
+  },
+  {
+    "id": 19465,
+    "title": "Virtualizer refactor",
+    "product": "Data Grid",
+    "author": "Rom Grk",
+    "mergedAt": "2025-11-26",
+    "additions": 670,
+    "deletions": 254
+  },
+  {
+    "id": 20466,
+    "title": "Make sure selector returned values are stable",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-27",
+    "additions": 14,
+    "deletions": 12
+  },
+  {
+    "id": 20454,
+    "title": "Fix string measuring types",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-11-27",
+    "additions": 10,
+    "deletions": 5
+  },
+  {
+    "id": 20467,
+    "title": "Move series-level values to series computed data in bar plot",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-11-27",
+    "additions": 55,
+    "deletions": 51
+  },
+  {
+    "id": 20444,
+    "title": "Migrate from sinon to Vitest mocking utilities for x-charts* packages",
+    "product": "Charts",
+    "author": "Copilot",
+    "mergedAt": "2025-11-27",
+    "additions": 208,
+    "deletions": 208
+  },
+  {
+    "id": 20407,
+    "title": "Migrate to `next/font` for fonts loading",
+    "product": "Docs",
+    "author": "Copilot",
+    "mergedAt": "2025-11-27",
+    "additions": 21,
+    "deletions": 29
+  },
+  {
+    "id": 20333,
+    "title": "Prevent pasting to non-editable cells",
+    "product": "Data Grid",
+    "author": "ElliottMiller",
+    "mergedAt": "2025-11-27",
+    "additions": 291,
+    "deletions": 0
+  },
+  {
+    "id": 20471,
+    "title": "Remove unused `drawingArea` from `findClosestPoints`",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-11-27",
+    "additions": 0,
+    "deletions": 12
+  },
+  {
+    "id": 20458,
+    "title": "Use new Base UI adapter methods",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-27",
+    "additions": 124,
+    "deletions": 141
+  },
+  {
+    "id": 20459,
+    "title": "Use the `EventBuilder` instead of the old `buildEvent` / `createEvent` functions in tests",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-11-28",
+    "additions": 300,
+    "deletions": 478
+  },
+  {
+    "id": 20476,
+    "title": "add `computeMonthlyOrdinal` tests",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-11-28",
+    "additions": 23,
+    "deletions": 0
+  },
+  {
+    "id": 20475,
+    "title": "Add areEventsDraggable and areEventsResizable properties to CalendarResource",
+    "product": "Scheduler",
+    "author": "Copilot",
+    "mergedAt": "2025-11-28",
+    "additions": 458,
+    "deletions": 19
+  },
+  {
+    "id": 20461,
+    "title": "Introduce the notion of series with positions",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-11-28",
+    "additions": 156,
+    "deletions": 37
+  },
+  {
+    "id": 20472,
+    "title": "Replace `SchedulerValidDate` with `TemporalSupportedObject`",
+    "product": "Scheduler",
+    "author": "Copilot",
+    "mergedAt": "2025-11-28",
+    "additions": 211,
+    "deletions": 200
+  },
+  {
+    "id": 20422,
+    "title": "Support tooltip anchor position for radar",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-11-28",
+    "additions": 158,
+    "deletions": 43
+  },
+  {
+    "id": 20462,
+    "title": "Add support for `anchor=\"node\"` on Sankey tooltip",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-11-28",
+    "additions": 79,
+    "deletions": 1
+  },
+  {
+    "id": 20480,
+    "title": "Fix missing font loading for local fonts",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-11-28",
+    "additions": 28,
+    "deletions": 7
+  },
+  {
+    "id": 20440,
+    "title": "Timezone issue 3: Convert event start/end to UI timezone during event processing",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-11-28",
+    "additions": 376,
+    "deletions": 189
+  },
+  {
+    "id": 20511,
+    "title": "Revert `useIsHydrated` to default=false",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-12-01",
+    "additions": 1,
+    "deletions": 3
+  },
+  {
+    "id": 20447,
+    "title": "Performance: use raw `useSyncExternalStore`",
+    "product": "Infrastructure",
+    "author": "Rom Grk",
+    "mergedAt": "2025-12-01",
+    "additions": 58,
+    "deletions": 30
+  },
+  {
+    "id": 20436,
+    "title": "Add tests for view and preference selectors",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-12-01",
+    "additions": 309,
+    "deletions": 0
+  },
+  {
+    "id": 20521,
+    "title": "Refactor bar chart components in preparation for range bar chart",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-12-01",
+    "additions": 253,
+    "deletions": 227
+  },
+  {
+    "id": 20514,
+    "title": "Migrate remaining hardcoded events to `EventBuilder`",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-12-01",
+    "additions": 4,
+    "deletions": 41
+  },
+  {
+    "id": 20520,
+    "title": "Add Base UI event details to our primitives",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-12-01",
+    "additions": 306,
+    "deletions": 98
+  },
+  {
+    "id": 20527,
+    "title": "Remove unnecessary `any` types",
+    "product": "Charts",
+    "author": "sai chand",
+    "mergedAt": "2025-12-02",
+    "additions": 4,
+    "deletions": 4
+  },
+  {
+    "id": 20530,
+    "title": "Enable vitest eslint plugin",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-12-02",
+    "additions": 147,
+    "deletions": 95
+  },
+  {
+    "id": 20529,
+    "title": "Fix typo in performance note for CustomLineMarks demo",
+    "product": "Charts",
+    "author": "sai chand",
+    "mergedAt": "2025-12-02",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 20323,
+    "title": "Fix autosizing header width calculation",
+    "product": "Data Grid",
+    "author": "Siriwat K",
+    "mergedAt": "2025-12-03",
+    "additions": 48,
+    "deletions": 9
+  },
+  {
+    "id": 20538,
+    "title": "Copy d3 sankey utils",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-12-03",
+    "additions": 996,
+    "deletions": 598
+  },
+  {
+    "id": 20546,
+    "title": "Add CustomLabelChart demo to line chart documentation",
+    "product": "Charts",
+    "author": "sai chand",
+    "mergedAt": "2025-12-03",
+    "additions": 119,
+    "deletions": 0
+  },
+  {
+    "id": 20282,
+    "title": "Add tick spacing property",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-12-03",
+    "additions": 2266,
+    "deletions": 37
+  },
+  {
+    "id": 20550,
+    "title": "Fix vitest lint error",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-12-03",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 20549,
+    "title": "Fix infinite loop when highlighting pie slices or scatter points",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-12-03",
+    "additions": 2,
+    "deletions": 2
+  },
+  {
+    "id": 20485,
+    "title": "Improve the timeline datasets",
+    "product": "Scheduler",
+    "author": "Copilot",
+    "mergedAt": "2025-12-03",
+    "additions": 4276,
+    "deletions": 208
+  },
+  {
+    "id": 20533,
+    "title": "Drop `useMonthList()`",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-12-03",
+    "additions": 44,
+    "deletions": 142
+  },
+  {
+    "id": 20524,
+    "title": "Fix the scheduler default color",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-12-03",
+    "additions": 50,
+    "deletions": 50
+  },
+  {
+    "id": 20558,
+    "title": "Automatically add teams to release PRs",
+    "product": "Infrastructure",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-12-04",
+    "additions": 3,
+    "deletions": 2
+  },
+  {
+    "id": 20560,
+    "title": "Enable `@typescript-eslint/consistent-type-imports` eslint rules",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-12-04",
+    "additions": 1748,
+    "deletions": 1508
+  },
+  {
+    "id": 20509,
+    "title": "Add `className` property to the `CalendarEvent` interface",
+    "product": "Scheduler",
+    "author": "Copilot",
+    "mergedAt": "2025-12-04",
+    "additions": 232,
+    "deletions": 0
+  },
+  {
+    "id": 20483,
+    "title": "Update the typing of `updateItemChildren()` to accept null",
+    "product": "Tree View",
+    "author": "Nora",
+    "mergedAt": "2025-12-04",
+    "additions": 42,
+    "deletions": 2
+  },
+  {
+    "id": 20532,
+    "title": "Add store methods to copy, paste and cut events",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-12-04",
+    "additions": 252,
+    "deletions": 19
+  },
+  {
+    "id": 20562,
+    "title": "Fix codeowners typo",
+    "product": "Infrastructure",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-12-04",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 20516,
+    "title": "Add tests for processedResourceFlatList and defaultPresetKey selectors",
+    "product": "Scheduler",
+    "author": "Copilot",
+    "mergedAt": "2025-12-04",
+    "additions": 117,
+    "deletions": 12
+  },
+  {
+    "id": 20523,
+    "title": "Do not update event when dropping on its initial position",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-12-04",
+    "additions": 7,
+    "deletions": 4
+  },
+  {
+    "id": 20513,
+    "title": "Replace `diffIn` with adapter methods",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-12-04",
+    "additions": 148,
+    "deletions": 251
+  },
+  {
+    "id": 20235,
+    "title": "Expose one hook per component to initialize the `apiRef`",
+    "product": "Tree View",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-12-04",
+    "additions": 239,
+    "deletions": 147
+  },
+  {
+    "id": 20554,
+    "title": "Enable `import/no-cycle` eslint rules",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-12-04",
+    "additions": 75,
+    "deletions": 76
+  },
+  {
+    "id": 20565,
+    "title": "General type improvements",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-12-04",
+    "additions": 59,
+    "deletions": 63
+  },
+  {
+    "id": 20564,
+    "title": "Add consistent animation duration and timing",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-12-04",
+    "additions": 27,
+    "deletions": 11
+  },
+  {
+    "id": 19793,
+    "title": "Revise the Charts Custom Components doc",
+    "product": "Docs",
+    "author": "mapache-salvaje",
+    "mergedAt": "2025-12-04",
+    "additions": 42,
+    "deletions": 42
+  },
+  {
+    "id": 20569,
+    "title": "Display sankey labels on top of nodes",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-12-05",
+    "additions": 107,
+    "deletions": 32
+  },
+  {
+    "id": 20570,
+    "title": "Simplify `MarkPlot` by moving calculation to `useMarkPlotData`",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-12-05",
+    "additions": 181,
+    "deletions": 114
+  },
+  {
+    "id": 20545,
+    "title": "timezone issue 4 - respect original event timezone when updating events dnd popover",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-12-05",
+    "additions": 420,
+    "deletions": 14
+  },
+  {
+    "id": 20548,
+    "title": "Remove layout data from the tooltip internals",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-12-05",
+    "additions": 401,
+    "deletions": 242
+  },
+  {
+    "id": 20574,
+    "title": "Remove unsafe dependency version from range",
+    "product": "Infrastructure",
+    "author": "Olivier Tassinari",
+    "mergedAt": "2025-12-07",
+    "additions": 3,
+    "deletions": 3
+  },
+  {
+    "id": 20553,
+    "title": "Use the main Timeline store in the headless parts",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-12-08",
+    "additions": 668,
+    "deletions": 840
+  },
+  {
+    "id": 20590,
+    "title": "Sync component props with theme defaults",
+    "product": "Data Grid",
+    "author": "Michel Engelen",
+    "mergedAt": "2025-12-08",
+    "additions": 24,
+    "deletions": 7
+  },
+  {
+    "id": 19808,
+    "title": "Place ordinal ticks according to a continuous scale",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-12-08",
+    "additions": 1343,
+    "deletions": 70
+  },
+  {
+    "id": 20596,
+    "title": "Modify the default value for the stacking demo",
+    "product": "Docs",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-12-08",
+    "additions": 4,
+    "deletions": 6
+  },
+  {
+    "id": 19782,
+    "title": "Add tutorial on building a Data Grid with server-side data (DX-22)",
+    "product": "Docs",
+    "author": "mapache-salvaje",
+    "mergedAt": "2025-12-08",
+    "additions": 2048,
+    "deletions": 0
+  },
+  {
+    "id": 20591,
+    "title": "Extract a tooltip plugin from the interaction one",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-12-09",
+    "additions": 256,
+    "deletions": 113
+  },
+  {
+    "id": 20588,
+    "title": "More selector tests",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-12-09",
+    "additions": 475,
+    "deletions": 2
+  },
+  {
+    "id": 20460,
+    "title": "Use `baseTooltip` slot for column header sort icon",
+    "product": "Data Grid",
+    "author": "Kazuho Maejima",
+    "mergedAt": "2025-12-09",
+    "additions": 52,
+    "deletions": 13
+  },
+  {
+    "id": 20605,
+    "title": "Add tests for the `sortOccurrences` utility",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-12-10",
+    "additions": 197,
+    "deletions": 0
+  },
+  {
+    "id": 20597,
+    "title": "Add fallback for CSS `color-mix` if unsupported",
+    "product": "Data Grid",
+    "author": "Andrew Cherniavskii",
+    "mergedAt": "2025-12-10",
+    "additions": 74,
+    "deletions": 15
+  },
+  {
+    "id": 20607,
+    "title": "Pass a row with aggregated value to the custom aggregation function `valueFormatter`",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-12-10",
+    "additions": 14,
+    "deletions": 10
+  },
+  {
+    "id": 19856,
+    "title": "Remove usage of focus outline for item highlight",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-12-10",
+    "additions": 188,
+    "deletions": 65
+  },
+  {
+    "id": 20610,
+    "title": "Vendor flatqueue",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-12-10",
+    "additions": 176,
+    "deletions": 13
+  },
+  {
+    "id": 20606,
+    "title": "Fixes invalid date tests",
+    "product": "Date and Time Pickers",
+    "author": "Michel Engelen",
+    "mergedAt": "2025-12-10",
+    "additions": 31,
+    "deletions": 6
+  },
+  {
+    "id": 20561,
+    "title": "Improve the performance of the recurring-events utils",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-12-10",
+    "additions": 947,
+    "deletions": 718
+  },
+  {
+    "id": 20608,
+    "title": "Handle pivoting column name generation for empty strings",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-12-10",
+    "additions": 56,
+    "deletions": 1
+  },
+  {
+    "id": 20616,
+    "title": "Use `store.state` over `store.getSnapshot()`",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-12-11",
+    "additions": 21,
+    "deletions": 28
+  },
+  {
+    "id": 20611,
+    "title": "Extract pie layout computation",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-12-11",
+    "additions": 140,
+    "deletions": 94
+  },
+  {
+    "id": 20620,
+    "title": "Remove copy pasted `aria-label`",
+    "product": "Docs",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-12-11",
+    "additions": 10,
+    "deletions": 10
+  },
+  {
+    "id": 20625,
+    "title": "Simplify tooltip position getter for pie chart",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-12-11",
+    "additions": 12,
+    "deletions": 23
+  },
+  {
+    "id": 20573,
+    "title": "Tentative fix tests",
+    "product": "Tree View",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-12-11",
+    "additions": 3,
+    "deletions": 1
+  },
+  {
+    "id": 20544,
+    "title": "Prevent clear cell selection on edit mode",
+    "product": "Data Grid",
+    "author": "Siriwat K",
+    "mergedAt": "2025-12-12",
+    "additions": 58,
+    "deletions": 0
+  },
+  {
+    "id": 20627,
+    "title": "Fix regression on the highlight control",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-12-12",
+    "additions": 58,
+    "deletions": 5
+  },
+  {
+    "id": 20613,
+    "title": "Extract `FocusedPieArc` from `PieArcPlot`",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-12-12",
+    "additions": 140,
+    "deletions": 83
+  },
+  {
+    "id": 20635,
+    "title": "Import `useId()` from `@mui/utils` to maintain React 17 compatibility",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-12-12",
+    "additions": 3,
+    "deletions": 2
+  },
+  {
+    "id": 20621,
+    "title": "Fix column menu keyboard shortcut",
+    "product": "Data Grid",
+    "author": "Albert Yu",
+    "mergedAt": "2025-12-12",
+    "additions": 20,
+    "deletions": 1
+  },
+  {
+    "id": 20643,
+    "title": "Create `BarChartPremium`",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-12-12",
+    "additions": 2484,
+    "deletions": 0
+  },
+  {
+    "id": 20639,
+    "title": "Fix `onAccept` returning wrong year after selecting year then month",
+    "product": "Date and Time Pickers",
+    "author": "Michel Engelen",
+    "mergedAt": "2025-12-12",
+    "additions": 10,
+    "deletions": 2
+  },
+  {
+    "id": 20528,
+    "title": "Fix tree data selection bug",
+    "product": "Data Grid",
+    "author": "Michel Engelen",
+    "mergedAt": "2025-12-12",
+    "additions": 69,
+    "deletions": 8
+  },
+  {
+    "id": 20633,
+    "title": "Add button to GitHub source code for the Data Grid advanced demos (DX-50)",
+    "product": "Docs",
+    "author": "Ale",
+    "mergedAt": "2025-12-12",
+    "additions": 55,
+    "deletions": 4
+  },
+  {
+    "id": 20640,
+    "title": "Refactor column merge logic to prioritize defined properties only",
+    "product": "Data Grid",
+    "author": "Michel Engelen",
+    "mergedAt": "2025-12-15",
+    "additions": 12,
+    "deletions": 3
+  },
+  {
+    "id": 20650,
+    "title": "Timezone Issue 10: Rename props.timezone and selector.uiTimezone",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-12-15",
+    "additions": 75,
+    "deletions": 72
+  },
+  {
+    "id": 20649,
+    "title": "Revise the API object doc for clarity and style",
+    "product": "Docs",
+    "author": "mapache-salvaje",
+    "mergedAt": "2025-12-15",
+    "additions": 22,
+    "deletions": 17
+  },
+  {
+    "id": 20479,
+    "title": "Update list of charts",
+    "product": "Docs",
+    "author": "Prakhar Gupta",
+    "mergedAt": "2025-12-16",
+    "additions": 14,
+    "deletions": 4
+  },
+  {
+    "id": 20642,
+    "title": "Remove unused generics from bar charts",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-12-16",
+    "additions": 21,
+    "deletions": 25
+  },
+  {
+    "id": 20641,
+    "title": "Fix row checkbox disabled state on first render and keep cell focusable (ARIA)",
+    "product": "Data Grid",
+    "author": "Michel Engelen",
+    "mergedAt": "2025-12-16",
+    "additions": 11,
+    "deletions": 10
+  },
+  {
+    "id": 20678,
+    "title": "Remove `seriesConfig` to prevent future confusion",
+    "product": "Docs",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-12-16",
+    "additions": 6,
+    "deletions": 6
+  },
+  {
+    "id": 20592,
+    "title": "Test utils upgrade",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-12-16",
+    "additions": 233,
+    "deletions": 335
+  },
+  {
+    "id": 20441,
+    "title": "Regression tests improvements",
+    "product": "Infrastructure",
+    "author": "Jan Potoms",
+    "mergedAt": "2025-12-16",
+    "additions": 80,
+    "deletions": 114
+  },
+  {
+    "id": 20661,
+    "title": "Reset row spanning on row expansion change",
+    "product": "Data Grid",
+    "author": "Siriwat K",
+    "mergedAt": "2025-12-17",
+    "additions": 116,
+    "deletions": 0
+  },
+  {
+    "id": 20615,
+    "title": "Add visibleResources / defaultVisibleResources / onVisibleResourcesChange props",
+    "product": "Scheduler",
+    "author": "Copilot",
+    "mergedAt": "2025-12-17",
+    "additions": 357,
+    "deletions": 45
+  },
+  {
+    "id": 20681,
+    "title": "Refactor: `useSelector` => `store.use`",
+    "product": "Charts",
+    "author": "Rom Grk",
+    "mergedAt": "2025-12-17",
+    "additions": 152,
+    "deletions": 241
+  },
+  {
+    "id": 20677,
+    "title": "Timezone issue 12: make SchedulerProcessedEvent timezone semantics explicit",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-12-17",
+    "additions": 562,
+    "deletions": 270
+  },
+  {
+    "id": 20637,
+    "title": "Timezone Issue 5: make recurring event expansion and comparisons timezone consistent",
+    "product": "Scheduler",
+    "author": "Rita",
+    "mergedAt": "2025-12-17",
+    "additions": 517,
+    "deletions": 111
+  },
+  {
+    "id": 20676,
+    "title": "Resize newly added rows while resize action is happening",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-12-17",
+    "additions": 61,
+    "deletions": 1
+  },
+  {
+    "id": 20695,
+    "title": "Add heatmap performance benchmark",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-12-18",
+    "additions": 41,
+    "deletions": 0
+  },
+  {
+    "id": 20694,
+    "title": "Remove duplicated types",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-12-17",
+    "additions": 24,
+    "deletions": 29
+  },
+  {
+    "id": 20672,
+    "title": "Add `minutesStep` validation test",
+    "product": "Date and Time Pickers",
+    "author": "Lee Kyeong Joon",
+    "mergedAt": "2025-12-18",
+    "additions": 31,
+    "deletions": 0
+  },
+  {
+    "id": 20701,
+    "title": "Move heatmap highlight handling to plot component",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-12-18",
+    "additions": 32,
+    "deletions": 6
+  },
+  {
+    "id": 20698,
+    "title": "Fix erroneous behaviour when adding/removing pointers from zoom&pan gestures",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-12-18",
+    "additions": 360,
+    "deletions": 20
+  },
+  {
+    "id": 20679,
+    "title": "Custom stack functions implementation",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-12-18",
+    "additions": 360,
+    "deletions": 16
+  },
+  {
+    "id": 20714,
+    "title": "Clarify feature availability and relationship between Community and Pro/Premium docs",
+    "product": "Docs",
+    "author": "mapache-salvaje",
+    "mergedAt": "2025-12-18",
+    "additions": 80,
+    "deletions": 32
+  },
+  {
+    "id": 20510,
+    "title": "Add new `includeHeaderFilters` flag to include header filters when autosizing columns",
+    "product": "Data Grid",
+    "author": "Siriwat K",
+    "mergedAt": "2025-12-19",
+    "additions": 213,
+    "deletions": 2
+  },
+  {
+    "id": 20703,
+    "title": "Fix columns state and columns prop sync issue",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-12-19",
+    "additions": 75,
+    "deletions": 4
+  },
+  {
+    "id": 20683,
+    "title": "Add aggregation for `'boolean'` column type",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-12-19",
+    "additions": 206,
+    "deletions": 131
+  },
+  {
+    "id": 20713,
+    "title": "Fix demo not wrapping in mobile",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-12-19",
+    "additions": 2,
+    "deletions": 2
+  },
+  {
+    "id": 20705,
+    "title": "Fix contributor generation logic in changelog script",
+    "product": "Infrastructure",
+    "author": "Brijesh Bittu",
+    "mergedAt": "2025-12-19",
+    "additions": 34,
+    "deletions": 14
+  },
+  {
+    "id": 20718,
+    "title": "Fix tick labels not being shown on a demo",
+    "product": "Docs",
+    "author": "sai chand",
+    "mergedAt": "2025-12-19",
+    "additions": 2,
+    "deletions": 2
+  },
+  {
+    "id": 20707,
+    "title": "Remove webkit test differences",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-12-19",
+    "additions": 51,
+    "deletions": 140
+  },
+  {
+    "id": 20716,
+    "title": "Allow registering preview plots from higher tier packages",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-12-19",
+    "additions": 43,
+    "deletions": 25
+  },
+  {
+    "id": 20717,
+    "title": "Bump Base UI deps",
+    "product": "Scheduler",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-12-19",
+    "additions": 304,
+    "deletions": 352
+  },
+  {
+    "id": 20652,
+    "title": "Copyedit Tree View docs and apply new component style rules (DX-19)",
+    "product": "Docs",
+    "author": "mapache-salvaje",
+    "mergedAt": "2025-12-19",
+    "additions": 247,
+    "deletions": 303
+  },
+  {
+    "id": 20700,
+    "title": "Clean up Charts docs sidebar (DX-97)",
+    "product": "Docs",
+    "author": "Ale",
+    "mergedAt": "2025-12-19",
+    "additions": 17,
+    "deletions": 17
+  },
+  {
+    "id": 20725,
+    "title": "Fix strategy value computation with row grouping",
+    "product": "Data Grid",
+    "author": "Bilal Shafi",
+    "mergedAt": "2025-12-21",
+    "additions": 18,
+    "deletions": 4
+  },
+  {
+    "id": 20666,
+    "title": "Add new APIs to disable selection feature for tree view item",
+    "product": "Tree View",
+    "author": "Siriwat K",
+    "mergedAt": "2025-12-22",
+    "additions": 582,
+    "deletions": 25
+  },
+  {
+    "id": 20215,
+    "title": "Fix crash on rows change in tree data with pagination",
+    "product": "Data Grid",
+    "author": "Copilot",
+    "mergedAt": "2025-12-22",
+    "additions": 51,
+    "deletions": 0
+  },
+  {
+    "id": 20685,
+    "title": "Fix missing dependencies in x-charts-vendor",
+    "product": "Charts",
+    "author": "Henk Erik van der Hoek",
+    "mergedAt": "2025-12-22",
+    "additions": 82,
+    "deletions": 72
+  },
+  {
+    "id": 20557,
+    "title": "Fix filter datetime with seconds",
+    "product": "Data Grid",
+    "author": "Siriwat K",
+    "mergedAt": "2025-12-22",
+    "additions": 75,
+    "deletions": 11
+  },
+  {
+    "id": 20668,
+    "title": "Handle `isRowSelectable()` checks for the rows missing due to `keepNonExistentRowsSelected`",
+    "product": "Data Grid",
+    "author": "Armin Mehinovic",
+    "mergedAt": "2025-12-22",
+    "additions": 173,
+    "deletions": 141
+  },
+  {
+    "id": 20750,
+    "title": "Fix `ColumnPinningDynamicRowHeight` demo",
+    "product": "Docs",
+    "author": "sai chand",
+    "mergedAt": "2025-12-23",
+    "additions": 2,
+    "deletions": 2
+  },
+  {
+    "id": 20693,
+    "title": "Extract keyboard focus navigation to the series config",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-12-23",
+    "additions": 727,
+    "deletions": 514
+  },
+  {
+    "id": 20751,
+    "title": "Prevent default on `Enter` key down",
+    "product": "Data Grid",
+    "author": "Siriwat K",
+    "mergedAt": "2025-12-23",
+    "additions": 14,
+    "deletions": 0
+  },
+  {
+    "id": 20708,
+    "title": "Add zoom to heatmap",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-12-23",
+    "additions": 896,
+    "deletions": 7
+  },
+  {
+    "id": 20420,
+    "title": "Removed `support: commercial` label from workflows",
+    "product": "Infrastructure",
+    "author": "Michel Engelen",
+    "mergedAt": "2025-12-23",
+    "additions": 2,
+    "deletions": 2
+  },
+  {
+    "id": 20767,
+    "title": "Fix v8.23.0 release date",
+    "product": "Infrastructure",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-12-24",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 20457,
+    "title": "Add bar batch renderer",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-12-24",
+    "additions": 1121,
+    "deletions": 111
+  },
+  {
+    "id": 20275,
+    "title": "Add range bar chart",
+    "product": "Charts",
+    "author": "Bernardo Belchior",
+    "mergedAt": "2025-12-24",
+    "additions": 4488,
+    "deletions": 28
+  },
+  {
+    "id": 20465,
+    "title": "Fix `onAccept`'s `context.source` documentation to use 'view' instead of 'picker'",
+    "product": "Docs",
+    "author": "Ismaila Abdoulahi",
+    "mergedAt": "2025-12-29",
+    "additions": 47,
+    "deletions": 47
+  },
+  {
+    "id": 20719,
+    "title": "Fix Styles applied to PickersDay when MuiPickersDay-dayOutsideMonth is used",
+    "product": "Date and Time Pickers",
+    "author": "sai chand",
+    "mergedAt": "2025-12-29",
+    "additions": 1,
+    "deletions": 1
+  },
+  {
+    "id": 20051,
+    "title": "Introduce a Tree View Store to clean the internals",
+    "product": "Tree View",
+    "author": "Flavien DELANGLE",
+    "mergedAt": "2025-12-29",
+    "additions": 4324,
+    "deletions": 5268
+  },
+  {
+    "id": 20775,
+    "title": "Add `identifierSerializer` configuration",
+    "product": "Charts",
+    "author": "Jose C Quintas Jr",
+    "mergedAt": "2025-12-30",
+    "additions": 66,
+    "deletions": 3
+  },
+  {
+    "id": 20781,
+    "title": "Fix Timeline demo in the docs overflows outside its container",
+    "product": "Scheduler",
+    "author": "sai chand",
+    "mergedAt": "2025-12-30",
+    "additions": 2,
+    "deletions": 2
+  },
+  {
+    "id": 20787,
+    "title": "Update What's New in MUI X page with post v8 features (DX-118)",
+    "product": "Docs",
+    "author": "Ale",
+    "mergedAt": "2025-12-30",
+    "additions": 80,
+    "deletions": 8
+  },
+  {
+    "id": 20783,
+    "title": "Fix tooltip anchored to item",
+    "product": "Charts",
+    "author": "Alexandre Fauquette",
+    "mergedAt": "2025-12-31",
+    "additions": 35,
+    "deletions": 26
+  },
+  {
+    "id": 20779,
+    "title": "Revise the Charts Export doc",
+    "product": "Docs",
+    "author": "mapache-salvaje",
+    "mergedAt": "2025-12-31",
+    "additions": 44,
+    "deletions": 59
+  }
+]
