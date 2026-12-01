@@ -7,6 +7,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { BarChart } from '@mui/x-charts/BarChart';
 import { PieChart } from '@mui/x-charts/PieChart';
+
 import { DataGrid } from '@mui/x-data-grid';
 import pullRequests from './mergedPullRequests2025.json';
 
@@ -36,6 +37,7 @@ const barSeries = products.map((product) => ({
   id: product,
   label: product,
   stack: 'total',
+  highlightScope: { highlight: 'item', fade: 'global' },
   data: months.map((month) =>
     countBy(
       pullRequests,
@@ -110,6 +112,8 @@ export default function ChartDrillDown() {
   const [filters, setFilters] = React.useState({});
 
   const { month, product } = filters;
+  const [barHighlight, setBarHighlight] = React.useState(null);
+  const [pieHighlight, setPieHighlight] = React.useState(null);
 
   const monthRows = React.useMemo(
     () =>
@@ -143,6 +147,8 @@ export default function ChartDrillDown() {
             series={barSeries}
             xAxis={[{ data: months, valueFormatter: formatMonth }]}
             yAxis={[{ width: 40 }]}
+            highlightedItem={barHighlight}
+            onHighlightChange={setBarHighlight}
             onAxisClick={(event, data) => {
               if (data) {
                 setFilters({ month: String(data.axisValue) });
@@ -163,8 +169,11 @@ export default function ChartDrillDown() {
           <PieChart
             height={320}
             hideLegend
+            highlightedItem={pieHighlight}
+            onHighlightChange={setPieHighlight}
             series={[
               {
+                id: 'products',
                 data: pieData,
                 innerRadius: 50,
                 paddingAngle: 1,
@@ -188,6 +197,7 @@ export default function ChartDrillDown() {
         {!month && !product && (
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             Click a bar, a month, or a slice to drill down into its pull requests.
+            Click a row to find it in the charts.
           </Typography>
         )}
         {month && (
@@ -226,6 +236,16 @@ export default function ChartDrillDown() {
             pagination: { paginationModel: { pageSize: 25 } },
           }}
           pageSizeOptions={[25, 50, 100]}
+          onRowClick={({ row }) => {
+            setBarHighlight({
+              seriesId: row.product,
+              dataIndex: months.indexOf(row.mergedAt.slice(0, 7)),
+            });
+            setPieHighlight({
+              seriesId: 'products',
+              dataIndex: products.indexOf(row.product),
+            });
+          }}
         />
       </Box>
     </Stack>

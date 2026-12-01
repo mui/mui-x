@@ -25,4 +25,6 @@ The demo below shows the pull requests merged into MUI X in the second half of 2
 Click a bar to list the pull requests of that product and month, click anywhere else in a month to list all of them, or click a pie slice to narrow down the current month by product.
 The Data Grid toolbar lets users filter, sort, or export the selected records.
 
+The link also works the other way around: clicking a row sets the controlled [`highlightedItem`](/x/react-charts/highlighting/#controlled-item-highlight) of both charts to the bar and slice that contain the pull request.
+
 {{"demo": "ChartDrillDown.js"}}
