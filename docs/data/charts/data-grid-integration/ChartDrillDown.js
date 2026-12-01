@@ -67,7 +67,6 @@ const columns = [
     valueOptions: products,
     width: 140,
   },
-  { field: 'author', headerName: 'Author', width: 150 },
   {
     field: 'mergedAt',
     headerName: 'Merged',
@@ -133,7 +132,6 @@ export default function ChartDrillDown() {
 
   const linesAdded = rows.reduce((sum, row) => sum + row.additions, 0);
   const linesRemoved = rows.reduce((sum, row) => sum + row.deletions, 0);
-  const contributors = new Set(rows.map((row) => row.author)).size;
 
   return (
     <Stack spacing={2} sx={{ width: '100%' }}>
@@ -213,7 +211,6 @@ export default function ChartDrillDown() {
 
       <Stack direction="row" spacing={4} useFlexGap sx={{ flexWrap: 'wrap' }}>
         <Stat label="Pull requests" value={rows.length} />
-        <Stat label="Contributors" value={contributors} />
         <Stat label="Lines added" value={`+${linesAdded.toLocaleString()}`} />
         <Stat label="Lines removed" value={`−${linesRemoved.toLocaleString()}`} />
       </Stack>
