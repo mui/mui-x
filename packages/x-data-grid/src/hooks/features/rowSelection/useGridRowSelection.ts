@@ -215,25 +215,39 @@ export const useGridRowSelection = (
   const reconcileRowSelectionRetention = React.useCallback<
     GridRowSelectionPrivateApi['reconcileRowSelectionRetention']
   >(
-    (parentId, childIds) => {
+    (parentId, childIds, isComplete = true) => {
       const retained = gridRowSelectionRetentionSelector(apiRef);
       if (retained.size === 0) {
         return;
       }
       const tree = gridRowSelectionTreeSelector(apiRef);
-      const next = new Map(retained);
-      retained.forEach((row, id) => {
+      const getBranchId = (id: GridRowId) => {
         let childId = id;
-        let ancestor = row.parent;
-        while (ancestor !== parentId && ancestor !== GRID_ROOT_GROUP_ID) {
+        let ancestor = tree[id]?.parent;
+        while (ancestor != null && ancestor !== parentId) {
           childId = ancestor;
-          const node = tree[ancestor];
-          if (node?.parent == null) {
-            return;
-          }
-          ancestor = node.parent;
+          ancestor = tree[ancestor]?.parent;
         }
-        if (ancestor === parentId && !childIds.has(childId)) {
+        return ancestor === parentId ? childId : undefined;
+      };
+      const selectedBranches = new Set<GridRowId>();
+      if (!isComplete) {
+        const model = gridRowSelectionStateSelector(apiRef);
+        retained.forEach((row, id) => {
+          // An exclude model implicitly selects even IDs not in the model. A root
+          // seen while paging, without any known descendants, has no links to keep.
+          if (model.ids.has(id) || (model.type === 'exclude' && row.parent !== parentId)) {
+            const branch = getBranchId(id);
+            if (branch !== undefined) {
+              selectedBranches.add(branch);
+            }
+          }
+        });
+      }
+      const next = new Map(retained);
+      retained.forEach((_, id) => {
+        const branch = getBranchId(id);
+        if (branch !== undefined && !childIds.has(branch) && !selectedBranches.has(branch)) {
           next.delete(id);
         }
       });

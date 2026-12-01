@@ -23,6 +23,13 @@ describe('<DataGridPremium /> - Data source row grouping selection', () => {
   async function renderGroupedGrid(
     props: TestProps = {},
     rootRows = [{ id: 'G', name: 'G', childrenCount: 1 }],
+    getRootResponse = (
+      rows: GridGetRowsResponse['rows'],
+      params: GridGetRowsParams,
+    ): GridGetRowsResponse => ({
+      rows: rows.slice(Number(params.start), params.end + 1),
+      rowCount: rows.length,
+    }),
   ) {
     let apiRef!: RefObject<GridApi | null>;
     const rowsByPath: Record<string, GridGetRowsResponse['rows']> = {
@@ -39,7 +46,7 @@ describe('<DataGridPremium /> - Data source row grouping selection', () => {
         return { rows };
       }
       const ordered = params.sortModel[0]?.sort === 'desc' ? [...rows].reverse() : rows;
-      return { rows: ordered.slice(Number(params.start), params.end + 1), rowCount: rows.length };
+      return getRootResponse(ordered, params);
     });
     const dataSource: GridDataSource = {
       getRows,
@@ -238,10 +245,15 @@ describe('<DataGridPremium /> - Data source row grouping selection', () => {
     },
   );
 
-  it.each([{ rowCount: 2 }, { pageInfo: { hasNextPage: true } }, {}])(
-    'should preserve selection for a partial root response even without pagination (%j)',
-    async (pageInfo) => {
+  it.each([
+    { pagination: false, response: { rowCount: 2 } },
+    { pagination: false, response: { pageInfo: { hasNextPage: true } } },
+    { pagination: true, response: {} },
+  ])(
+    'should preserve selection for a partial root response (%j)',
+    async ({ pagination, response }) => {
       const { user, apiRef, checkbox, toggle, getRows } = await renderGroupedGrid({
+        pagination,
         initialState: {
           rowGrouping: { model: ['company', 'department'] },
           pagination: { paginationModel: { page: 0, pageSize: 1 } },
@@ -252,7 +264,7 @@ describe('<DataGridPremium /> - Data source row grouping selection', () => {
       await toggle('P');
       getRows.mockResolvedValueOnce({
         rows: [{ id: 'H', name: 'H', childrenCount: 0 }],
-        ...pageInfo,
+        ...response,
       });
       act(() => apiRef.current!.setSortModel([{ field: 'name', sort: 'desc' }]));
       await waitFor(() => expect(apiRef.current!.getRowElement('H')).not.to.equal(null));
@@ -262,6 +274,74 @@ describe('<DataGridPremium /> - Data source row grouping selection', () => {
       expect(checkbox('G')).to.have.attribute('data-indeterminate', 'true');
     },
   );
+
+  it.each(['empty', 'include', 'exclude'] as const)(
+    'should not accumulate unrelated groups when paging (selection: %s)',
+    async (selection) => {
+      const roots = Array.from({ length: 12 }, (_, index) => {
+        const id = index === 0 ? 'G' : `Group ${index}`;
+        return { id, name: id, childrenCount: 1 };
+      });
+      const { user, apiRef, checkbox, toggle } = await renderGroupedGrid(
+        {
+          pagination: true,
+          pageSizeOptions: [3],
+          initialState: {
+            rowGrouping: { model: ['company', 'department'] },
+            pagination: { paginationModel: { page: 0, pageSize: 3 } },
+          },
+        },
+        roots,
+      );
+      if (selection === 'exclude') {
+        act(() => apiRef.current!.setRowSelectionModel({ type: 'exclude', ids: new Set() }));
+        act(() => apiRef.current!.selectRow('L1', false));
+      } else if (selection === 'include') {
+        await user.click(checkbox('L1'));
+      }
+      await toggle('G');
+
+      const goToPage = async (page: number) => {
+        act(() => apiRef.current!.setPage(page));
+        await waitFor(() => expect(apiRef.current!.getRow(roots[page * 3].id)).not.to.equal(null));
+      };
+      await goToPage(1);
+      await goToPage(2);
+      await goToPage(3);
+      // Only the previously expanded branch (G, P, L1, L2) can be needed off-page.
+      expect(apiRef.current!.state.rowSelectionRetention.size).to.be.at.most(
+        selection === 'empty' ? 0 : 4,
+      );
+      await goToPage(0);
+      expect(checkbox('G')).to.have.attribute('data-indeterminate', String(selection !== 'empty'));
+    },
+  );
+
+  it('should forget a deleted group in a full unpaginated response without a row count', async () => {
+    const group = { id: 'G', name: 'G', childrenCount: 1 };
+    const otherRoots = Array.from({ length: 100 }, (_, i) => ({
+      id: String(i),
+      name: String(i),
+      childrenCount: 0,
+    }));
+    const { user, apiRef, checkbox, toggle, rowsByPath } = await renderGroupedGrid(
+      {},
+      [group, ...otherRoots],
+      (rows) => ({ rows }),
+    );
+    await user.click(checkbox('L1'));
+    await toggle('G');
+    rowsByPath[''] = otherRoots;
+    await act(() => apiRef.current!.dataSource.fetchRows());
+    expect(apiRef.current!.getRow('G')).to.equal(null);
+
+    rowsByPath[''] = [group, ...otherRoots];
+    rowsByPath.G = [{ id: 'M1', name: 'New child', childrenCount: 0 }];
+    await act(() => apiRef.current!.dataSource.fetchRows());
+    expect(checkbox('G')).to.have.attribute('data-indeterminate', 'false');
+    await user.click(checkbox('G'));
+    expect(apiRef.current!.state.rowSelection.ids).to.deep.equal(new Set(['L1', 'G']));
+  });
 
   it('should discard a removed group when the controlled row count covers the whole response', async () => {
     const { user, apiRef, checkbox, toggle, getRows } = await renderGroupedGrid({
@@ -484,6 +564,94 @@ describe('<DataGridPremium /> - Data source row grouping selection', () => {
     });
     expect(checkbox('G')).to.have.attribute('data-indeterminate', 'false');
     expect(apiRef.current!.isRowSelected('L1')).to.equal(true);
+  });
+
+  const pivotModel = {
+    rows: [{ field: 'company' }, { field: 'name' }, { field: 'department' }],
+    columns: [],
+    values: [],
+  };
+
+  it.each(['enable', 'disable', 'change model'] as const)(
+    'should not select descendants from the previous hierarchy after a pivot change (%s)',
+    async (action) => {
+      const { user, apiRef, checkbox, toggle, getRows } = await renderGroupedGrid({
+        initialState: {
+          rowGrouping: { model: ['company', 'department'] },
+          pivoting: { enabled: action !== 'enable', model: pivotModel },
+        },
+      });
+      await user.click(checkbox('L1'));
+      await toggle('G');
+      const previousCalls = getRows.mock.calls.length;
+      if (action === 'change model') {
+        act(() =>
+          apiRef.current!.setPivotModel({
+            rows: [{ field: 'company' }, { field: 'department' }],
+            columns: [],
+            values: [],
+          }),
+        );
+      } else {
+        act(() => apiRef.current!.setPivotActive(action === 'enable'));
+      }
+      await waitFor(() => {
+        expect(getRows.mock.calls.length).to.be.greaterThan(previousCalls);
+        expect(apiRef.current!.getRowElement('G')).not.to.equal(null);
+      });
+      await user.click(checkbox('G'));
+      expect(apiRef.current!.state.rowSelection.ids).to.deep.equal(
+        new Set(action === 'change model' ? ['L1', 'G'] : ['G']),
+      );
+    },
+  );
+
+  it('should keep collapsed selection when only pivot values change', async () => {
+    const { user, apiRef, checkbox, toggle, getRows } = await renderGroupedGrid({
+      initialState: { pivoting: { enabled: true, model: pivotModel } },
+    });
+    await user.click(checkbox('L1'));
+    await toggle('G');
+    const previousCalls = getRows.mock.calls.length;
+    act(() =>
+      apiRef.current!.setPivotModel({
+        ...pivotModel,
+        values: [{ field: 'name', aggFunc: 'size' }],
+      }),
+    );
+    await waitFor(() => expect(getRows.mock.calls.length).to.be.greaterThan(previousCalls));
+    expect(checkbox('G')).to.have.attribute('data-indeterminate', 'true');
+  });
+
+  it('should not retain the previous pivot hierarchy when its expanded group moves off-page', async () => {
+    const { user, apiRef, checkbox, rowsByPath } = await renderGroupedGrid(
+      {
+        pagination: true,
+        pageSizeOptions: [1],
+        initialState: {
+          pagination: { paginationModel: { page: 0, pageSize: 1 } },
+          pivoting: { enabled: true, model: pivotModel },
+        },
+      },
+      [
+        { id: 'G', name: 'G', childrenCount: 1 },
+        { id: 'H', name: 'H', childrenCount: 0 },
+      ],
+    );
+    await user.click(checkbox('L1'));
+    rowsByPath[''].reverse();
+    act(() =>
+      apiRef.current!.setPivotModel({
+        rows: [{ field: 'company' }, { field: 'department' }],
+        columns: [],
+        values: [],
+      }),
+    );
+    await waitFor(() => expect(apiRef.current!.getRowElement('H')).not.to.equal(null));
+    act(() => apiRef.current!.setPage(1));
+    await waitFor(() => expect(apiRef.current!.getRowElement('G')).not.to.equal(null));
+    await user.click(checkbox('G'));
+    expect(apiRef.current!.state.rowSelection.ids).to.deep.equal(new Set(['L1', 'G']));
   });
 });
 

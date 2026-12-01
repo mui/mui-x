@@ -29,8 +29,13 @@ export interface GridRowSelectionPrivateApi {
    * Discard relationships that are absent from a new response for this group.
    * @param {GridRowId} parentId The group whose children have been fetched.
    * @param {Set<GridRowId>} childIds The direct children in the response.
+   * @param {boolean} isComplete Whether missing groups can be treated as deleted rather than off-page.
    */
-  reconcileRowSelectionRetention: (parentId: GridRowId, childIds: Set<GridRowId>) => void;
+  reconcileRowSelectionRetention: (
+    parentId: GridRowId,
+    childIds: Set<GridRowId>,
+    isComplete?: boolean,
+  ) => void;
   /** Forget the relationships when the server-side hierarchy is reset. */
   clearRowSelectionRetention: () => void;
 }

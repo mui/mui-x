@@ -124,10 +124,12 @@ Without this prop, collapsing a group removes its child rows from the Grid and c
 With it enabled, a partially selected group and its ancestors keep their indeterminate checkboxes, even while the selected descendants are not loaded.
 
 The Grid remembers the parent-child relationships of previously loaded rows for the current filters and grouping.
-Sorting and switching pages preserve these relationships; changing the filters or grouping clears them.
+Sorting preserves these relationships. When switching pages, the Grid keeps off-page relationships needed for the current selection.
+Changing the filters, row grouping, pivot mode, or rows of the active pivot model clears the remembered relationships.
 It cannot derive a group's partial-selection state from selected IDs whose rows have never been loaded.
 When a group is fetched again, the Grid updates its known descendants from the response.
-This does not require fetching additional rows.
+If pagination is off and the server returns only part of the root level, return a total `rowCount` or set `pageInfo.hasNextPage` to `true` so the Grid doesn't treat missing groups as deleted.
+Tracking selection does not require fetching additional rows.
 For unloaded descendants, the Grid uses the last known result of `isRowSelectable` until the rows are fetched again.
 
 The `rowSelectionPropagation` prop controls whether selecting or deselecting a group also affects its descendants.
