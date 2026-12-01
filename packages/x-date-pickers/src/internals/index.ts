@@ -187,6 +187,7 @@ export {
 } from './utils/utils';
 export { useReduceAnimations } from './hooks/useReduceAnimations';
 export { applyDefaultViewProps } from './utils/views';
+export { alphaThemeColor } from './utils/alphaThemeColor';
 
 export { DayCalendar } from '../DateCalendar/DayCalendar';
 export type {
