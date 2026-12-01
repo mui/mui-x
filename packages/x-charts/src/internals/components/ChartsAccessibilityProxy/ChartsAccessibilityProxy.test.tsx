@@ -1,6 +1,9 @@
+import * as React from 'react';
 import { isJSDOM } from 'test/utils/skipIf';
-import { createRenderer } from '@mui/internal-test-utils/createRenderer';
-import { BarChart } from '@mui/x-charts/BarChart';
+import { getCenter } from 'test/utils/charts/getCenter';
+import { createRenderer, screen } from '@mui/internal-test-utils';
+import { BarChart, barClasses } from '@mui/x-charts/BarChart';
+import { chartsSvgLayerClasses } from '@mui/x-charts/ChartsSvgLayer';
 import { describe, it, expect } from 'vitest';
 
 describe('<ChartsAccessibilityProxy />', () => {
@@ -52,4 +55,58 @@ describe('<ChartsAccessibilityProxy />', () => {
       expect(ariaHiddenValues).to.include('true');
     },
   );
+
+  describe.skipIf(isJSDOM)('when the data changes while the focus is outside the chart', () => {
+    function FilteredChart() {
+      const [filter, setFilter] = React.useState('');
+      return (
+        <div>
+          <input
+            aria-label="Filter"
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+          />
+          <BarChart
+            height={100}
+            width={100}
+            skipAnimation
+            margin={0}
+            series={[{ id: 'A', data: [10 + filter.length, 20] }]}
+          />
+        </div>
+      );
+    }
+
+    it('keeps the focus on the input after a keyboard focus', async () => {
+      const { user } = render(<FilteredChart />);
+      const input = screen.getByRole('textbox');
+
+      await user.click(input);
+      await user.keyboard('{Tab}');
+      await user.keyboard('[ArrowRight]');
+      await user.keyboard('{Shift>}{Tab}{/Shift}');
+      expect(document.activeElement).to.equal(input);
+
+      await user.keyboard('ab');
+
+      expect(document.activeElement).to.equal(input);
+      expect(input).to.have.property('value', 'ab');
+    });
+
+    it('keeps the focus on the input after a click focus', async () => {
+      const { container, user } = render(<FilteredChart />);
+      const input = screen.getByRole('textbox');
+      const layerContainer = container.querySelector<HTMLElement>(
+        `.${chartsSvgLayerClasses.root}`,
+      )!.parentElement!;
+      const bar = container.querySelector<SVGElement>(`.${barClasses.series} rect`)!;
+
+      await user.pointer([{ keys: '[MouseLeft]', target: layerContainer, coords: getCenter(bar) }]);
+      await user.click(input);
+      await user.keyboard('ab');
+
+      expect(document.activeElement).to.equal(input);
+      expect(input).to.have.property('value', 'ab');
+    });
+  });
 });

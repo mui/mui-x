@@ -91,6 +91,10 @@ export function ChartsAccessibilityProxy() {
     if (message && message !== currentFormatRef.current) {
       currentFormatRef.current = message;
 
+      // Read before the tab stop moves: removing it from the focused div blurs it.
+      // A data change also gives a new message, and must not take the focus from outside the chart.
+      const hasFocus = container.contains(document.activeElement);
+
       const inactiveIndex = currentIndexRef.current;
 
       currentIndexRef.current = (currentIndexRef.current + 1) % 2;
@@ -123,7 +127,9 @@ export function ChartsAccessibilityProxy() {
       );
       inactiveDiv.removeAttribute('tabindex');
 
-      activeDiv.focus();
+      if (hasFocus) {
+        activeDiv.focus();
+      }
     }
   }, [message, chartId]);
 
