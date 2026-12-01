@@ -42,7 +42,7 @@
   {
     "id": 18652,
     "title": "Add donut chart as a special case of a pie chart",
-    "product": "Docs",
+    "product": "Charts",
     "mergedAt": "2025-07-02",
     "additions": 73,
     "deletions": 0
@@ -418,7 +418,7 @@
   {
     "id": 18813,
     "title": "Add multiple event color palettes",
-    "product": "Infrastructure",
+    "product": "Scheduler",
     "mergedAt": "2025-07-16",
     "additions": 669,
     "deletions": 30
@@ -1642,7 +1642,7 @@
   {
     "id": 19221,
     "title": "Add pagination number formatting doc with a demo",
-    "product": "Docs",
+    "product": "Data Grid",
     "mergedAt": "2025-08-25",
     "additions": 192,
     "deletions": 30
@@ -1994,7 +1994,7 @@
   {
     "id": 19300,
     "title": "Fix grammar and spelling mistakes",
-    "product": "Docs",
+    "product": "Date and Time Pickers",
     "mergedAt": "2025-09-02",
     "additions": 85,
     "deletions": 91
@@ -2010,7 +2010,7 @@
   {
     "id": 19384,
     "title": "Refine types in `GridCell` component",
-    "product": "Date and Time Pickers",
+    "product": "Data Grid",
     "mergedAt": "2025-09-03",
     "additions": 15,
     "deletions": 14
@@ -2442,7 +2442,7 @@
   {
     "id": 19590,
     "title": "Document behavioral change for `checkboxSelection` and `disableMultipleSelection` combination",
-    "product": "Docs",
+    "product": "Data Grid",
     "mergedAt": "2025-09-16",
     "additions": 27,
     "deletions": 0
@@ -2810,7 +2810,7 @@
   {
     "id": 19679,
     "title": "Add Prakharas a codeowner of the docs",
-    "product": "Infrastructure",
+    "product": "Charts",
     "mergedAt": "2025-09-24",
     "additions": 1,
     "deletions": 1
@@ -4906,7 +4906,7 @@
   {
     "id": 20293,
     "title": "Fix seperator opcaity in demo",
-    "product": "Docs",
+    "product": "Date and Time Pickers",
     "mergedAt": "2025-11-14",
     "additions": 3,
     "deletions": 9
@@ -6186,7 +6186,7 @@
   {
     "id": 20649,
     "title": "Revise the API object doc for clarity and style",
-    "product": "Docs",
+    "product": "Data Grid",
     "mergedAt": "2025-12-15",
     "additions": 22,
     "deletions": 17
@@ -6386,7 +6386,7 @@
   {
     "id": 20718,
     "title": "Fix tick labels not being shown on a demo",
-    "product": "Docs",
+    "product": "Charts",
     "mergedAt": "2025-12-19",
     "additions": 2,
     "deletions": 2
@@ -6408,17 +6408,9 @@
     "deletions": 25
   },
   {
-    "id": 20717,
-    "title": "Bump Base UI deps",
-    "product": "Scheduler",
-    "mergedAt": "2025-12-19",
-    "additions": 304,
-    "deletions": 352
-  },
-  {
     "id": 20652,
     "title": "Copyedit Tree View docs and apply new component style rules (DX-19)",
-    "product": "Docs",
+    "product": "Tree View",
     "mergedAt": "2025-12-19",
     "additions": 247,
     "deletions": 303
@@ -6426,7 +6418,7 @@
   {
     "id": 20700,
     "title": "Clean up Charts docs sidebar (DX-97)",
-    "product": "Docs",
+    "product": "Charts",
     "mergedAt": "2025-12-19",
     "additions": 17,
     "deletions": 17
@@ -6482,7 +6474,7 @@
   {
     "id": 20750,
     "title": "Fix `ColumnPinningDynamicRowHeight` demo",
-    "product": "Docs",
+    "product": "Data Grid",
     "mergedAt": "2025-12-23",
     "additions": 2,
     "deletions": 2
@@ -6546,7 +6538,7 @@
   {
     "id": 20465,
     "title": "Fix `onAccept`'s `context.source` documentation to use 'view' instead of 'picker'",
-    "product": "Docs",
+    "product": "Date and Time Pickers",
     "mergedAt": "2025-12-29",
     "additions": 47,
     "deletions": 47
@@ -6602,7 +6594,7 @@
   {
     "id": 20779,
     "title": "Revise the Charts Export doc",
-    "product": "Docs",
+    "product": "Charts",
     "mergedAt": "2025-12-31",
     "additions": 44,
     "deletions": 59

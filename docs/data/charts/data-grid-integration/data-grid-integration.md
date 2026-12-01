@@ -21,10 +21,11 @@ The demo below shows how to implement all of the elements mentioned above:
 The reverse direction, from a chart to the records behind it, needs no dedicated component.
 Use the chart [click events](/x/react-charts/bars/#click-events) to filter the rows passed to a Data Grid.
 
-The demo below shows the pull requests merged into MUI X in the second half of 2025.
+The demo below shows the pull requests merged into MUI X in the second half of 2025, excluding dependency updates, releases, and translations.
 Click a bar to list the pull requests of that product and month, click anywhere else in a month to list all of them, or click a pie slice to narrow down the current month by product.
-The Data Grid toolbar lets users filter, sort, or export the selected records.
+The Data Grid toolbar lets users search, filter, or export the matching pull requests.
+This pattern only needs the MIT packages `@mui/x-charts` and `@mui/x-data-grid`.
 
-The link also works the other way around: clicking a row sets the controlled [`highlightedItem`](/x/react-charts/highlighting/#controlled-item-highlight) of both charts to the bar and slice that contain the pull request.
+It also works in reverse: selecting a row sets the controlled [`highlightedItem`](/x/react-charts/highlighting/#controlled-item-highlight) of both charts to the bar and slice that contain the pull request.
 
 {{"demo": "ChartDrillDown.js"}}

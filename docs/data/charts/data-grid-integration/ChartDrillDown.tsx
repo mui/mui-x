@@ -156,6 +156,7 @@ export default function ChartDrillDown() {
             yAxis={[{ width: 40 }]}
             highlightedItem={barHighlight}
             onHighlightChange={setBarHighlight}
+            // `onAxisClick` fires before `onItemClick`, so a bar click keeps its product.
             onAxisClick={(event, data) => {
               if (data) {
                 setFilters({ month: String(data.axisValue) });
@@ -228,8 +229,11 @@ export default function ChartDrillDown() {
 
       <Stack direction="row" spacing={4} useFlexGap sx={{ flexWrap: 'wrap' }}>
         <Stat label="Pull requests" value={rows.length} />
-        <Stat label="Lines added" value={`+${linesAdded.toLocaleString()}`} />
-        <Stat label="Lines removed" value={`−${linesRemoved.toLocaleString()}`} />
+        <Stat label="Lines added" value={`+${linesAdded.toLocaleString('en-US')}`} />
+        <Stat
+          label="Lines removed"
+          value={`−${linesRemoved.toLocaleString('en-US')}`}
+        />
       </Stack>
 
       <Box sx={{ height: 420 }}>
@@ -243,7 +247,14 @@ export default function ChartDrillDown() {
             pagination: { paginationModel: { pageSize: 25 } },
           }}
           pageSizeOptions={[25, 50, 100]}
-          onRowClick={({ row }) => {
+          onRowSelectionModelChange={(selection) => {
+            const [id] = selection.ids;
+            const row = pullRequests.find((pullRequest) => pullRequest.id === id);
+            if (!row) {
+              setBarHighlight(null);
+              setPieHighlight(null);
+              return;
+            }
             setBarHighlight({
               seriesId: row.product,
               dataIndex: months.indexOf(row.mergedAt.slice(0, 7)),
