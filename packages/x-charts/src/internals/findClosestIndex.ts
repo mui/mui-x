@@ -5,24 +5,17 @@ import { getAsNumber } from './getAsNumber';
  * to `valueAsNumber`. Returns -1 if `axisData` is empty.
  */
 export function findClosestIndex(axisData: readonly any[], valueAsNumber: number): number {
-  return axisData.findIndex((pointValue, index) => {
-    const v = getAsNumber(pointValue);
-    if (v > valueAsNumber) {
-      if (
-        index === 0 ||
-        Math.abs(valueAsNumber - v) <= Math.abs(valueAsNumber - getAsNumber(axisData[index - 1]))
-      ) {
-        return true;
-      }
+  let closestIndex = -1;
+  let closestDistance = Infinity;
+
+  for (let index = 0; index < axisData.length; index += 1) {
+    const distance = Math.abs(valueAsNumber - getAsNumber(axisData[index]));
+
+    if (distance <= closestDistance) {
+      closestIndex = index;
+      closestDistance = distance;
     }
-    if (v <= valueAsNumber) {
-      if (
-        index === axisData.length - 1 ||
-        Math.abs(valueAsNumber - v) < Math.abs(valueAsNumber - getAsNumber(axisData[index + 1]))
-      ) {
-        return true;
-      }
-    }
-    return false;
-  });
+  }
+
+  return closestIndex;
 }
