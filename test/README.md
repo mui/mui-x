@@ -84,7 +84,7 @@ pnpm test:types:charts
 ```
 
 CI runs all consumers through ESM `bundler` and CommonJS `Node16` resolution with the repository TypeScript version.
-ESM `NodeNext` is skipped because Material UI v7 declarations fail there on their own.
+ESM `NodeNext` is skipped because Material UI v7 declarations fail there on their own.
 
 ## Regression tests
 
