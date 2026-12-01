@@ -33,7 +33,7 @@ export const useGridTreeData = (
         }
 
         if (props.dataSource && !params.rowNode.childrenExpanded) {
-          apiRef.current.dataSource.fetchRows(params.id);
+          apiRef.current.fetchRowsIncremental(params.id);
           return;
         }
 

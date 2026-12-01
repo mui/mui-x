@@ -297,7 +297,7 @@ export abstract class Gesture<GestureName extends string> {
    * Update the gesture options with new values
    * @param options Object containing properties to update
    */
-  protected updateOptions(options: typeof this.mutableOptionsType): void {
+  protected updateOptions(options: this['mutableOptionsType']): void {
     // Update common options
     this.preventDefault = options.preventDefault ?? this.preventDefault;
     this.stopPropagation = options.stopPropagation ?? this.stopPropagation;
@@ -356,7 +356,7 @@ export abstract class Gesture<GestureName extends string> {
    * Update the gesture state with new values
    * @param stateChanges Object containing state properties to update
    */
-  protected updateState(stateChanges: typeof this.mutableStateType): void {
+  protected updateState(stateChanges: this['mutableStateType']): void {
     // This is a base implementation - concrete gesture classes should override
     // to handle specific state updates based on their state structure
     Object.assign(this.state, stateChanges);
