@@ -59,6 +59,7 @@ import {
   serializeCellForClipboard as serializeCell,
 } from './fillHandleUtils';
 import type { FillSourceState } from './fillHandleUtils';
+import { useGridFillHandlePointer } from './useGridFillHandlePointer';
 
 export const cellSelectionStateInitializer: GridStateInitializer<
   Pick<DataGridPremiumProcessedProps, 'cellSelectionModel' | 'initialState'>
@@ -151,8 +152,10 @@ export const useGridCellSelection = (
   const fillSource = React.useRef<FillSourceState | null>(null);
   const fillDrag = React.useRef<FillDragState>(createInitialFillDragState());
   const skipNextCellClick = React.useRef(false);
-  // Touch and pen drags of the fill handle are handled by `useGridFillHandlePointer`
+  // The mouse path of the fill handle ignores the mouse events of a touch or pen press
   const lastPressPointerType = React.useRef<string | null>(null);
+  const isLastPressOnFillHandle = React.useRef(false);
+  const isPointerFillActive = useGridFillHandlePointer(apiRef, props);
 
   const ignoreValueFormatterProp = props.ignoreValueFormatterDuringExport;
   const ignoreValueFormatter =
@@ -511,13 +514,11 @@ export const useGridCellSelection = (
 
     // Same for a touch or pen tap on the fill handle. They don't use `skipNextCellClick`:
     // the click after a pointer drag is suppressed, and would leave it set.
+    // A click from the keyboard has no press, and `detail` is 0: it is not that tap.
     if (
+      event.detail > 0 &&
       isPointerDragType(lastPressPointerType.current) &&
-      isPointerOnFillHandle(
-        apiRef.current.getCellElement(id, field),
-        event,
-        apiRef.current.state.isRtl,
-      )
+      isLastPressOnFillHandle.current
     ) {
       return;
     }
@@ -1271,6 +1272,12 @@ export const useGridCellSelection = (
 
   const handlePointerDown = useEventCallback((event: PointerEvent) => {
     lastPressPointerType.current = event.pointerType;
+    // Checked at the press: a tap can focus its cell, which then shows a handle at the click
+    isLastPressOnFillHandle.current = isPointerOnFillHandle(
+      (event.target as Element | null)?.closest?.(`.${gridClasses.cell}`) ?? null,
+      event,
+      apiRef.current.state.isRtl,
+    );
   });
 
   // Capture phase: the compatibility `mousedown` of the press must see its pointer type
@@ -1314,12 +1321,13 @@ export const useGridCellSelection = (
       const visibleRows = getVisibleRows(apiRef);
 
       // Note: Fill preview classes during drag are applied via direct DOM manipulation
-      // in handleFillMouseMove for performance. The pipe processor only handles
+      // by the mouse and the pointer fill for performance. The pipe processor only handles
       // the fill handle indicator (cell--withFillHandle) on the selection's bottom-right cell.
+      const isFillDragging = fillDrag.current.isDragging || isPointerFillActive();
 
       if (!visibleRows.range || !apiRef.current.isCellSelected(id, field)) {
         // Show fill handle on the focused cell when no cell selection exists
-        if (props.cellSelectionFillHandle && !fillDrag.current.isDragging) {
+        if (props.cellSelectionFillHandle && !isFillDragging) {
           const focusedCell = gridFocusCellSelector(apiRef);
           if (focusedCell && focusedCell.id === id && focusedCell.field === field) {
             const selectionModel = apiRef.current.getCellSelectionModel();
@@ -1388,7 +1396,7 @@ export const useGridCellSelection = (
 
       // Add fill handle to the bottom-right cell of the selection
       // Show if any selected column is editable (not just the bottom-right column)
-      if (props.cellSelectionFillHandle && isBottom && isRight && !fillDrag.current.isDragging) {
+      if (props.cellSelectionFillHandle && isBottom && isRight && !isFillDragging) {
         const selectionModel = apiRef.current.getCellSelectionModel();
         const selectedFieldsInRow = selectionModel[id];
         const hasEditableColumn =
@@ -1404,7 +1412,7 @@ export const useGridCellSelection = (
 
       return newClasses;
     },
-    [apiRef, props.cellSelectionFillHandle],
+    [apiRef, props.cellSelectionFillHandle, isPointerFillActive],
   );
 
   const canUpdateFocus = React.useCallback<GridPipeProcessor<'canUpdateFocus'>>(

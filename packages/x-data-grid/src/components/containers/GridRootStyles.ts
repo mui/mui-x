@@ -4,7 +4,6 @@ import { styled, css } from '@mui/material/styles';
 import type {} from '../../themeAugmentation/overrides';
 import { gridClasses as c, gridClassesOverrides } from '../../constants/gridClasses';
 import { vars } from '../../constants/cssVariables';
-import { FILL_HANDLE_IMMEDIATE_TOUCH_DRAG } from '../../constants/fillHandle';
 import type { DataGridProcessedProps } from '../../models/props/DataGridProps';
 import { useGridSelector } from '../../hooks/utils/useGridSelector';
 import { useGridPrivateApiContext } from '../../hooks/utils/useGridPrivateApiContext';
@@ -918,13 +917,15 @@ export const GridRootStyles = styled('div', {
         cursor: 'crosshair',
         zIndex: 50,
       },
-      // A press on the handle starts a touch drag: it must not select text or open the iOS callout.
-      // Only on devices with a touch screen, so the cell text stays selectable with a mouse.
-      '@media (any-pointer: coarse)': {
+      // A long press on the handle must not select text or open the iOS callout.
+      // Only when touch is the main input, so the text stays selectable with a mouse.
+      '@media (pointer: coarse)': {
         userSelect: 'none',
         WebkitUserSelect: 'none',
         WebkitTouchCallout: 'none',
-        touchAction: FILL_HANDLE_IMMEDIATE_TOUCH_DRAG ? 'none' : undefined,
+      },
+      // A finger hides more of the handle: it is bigger as soon as one input is touch
+      '@media (any-pointer: coarse)': {
         '&::after': {
           width: 11,
           height: 11,

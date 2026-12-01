@@ -328,19 +328,16 @@ export function decorateFillPreview(
       const cellEl = cellsByField.get(field);
       if (cellEl) {
         nextDecorated.add(cellEl);
-        cellEl.classList.add(gridClasses['cell--fillPreview']);
-        if (rowIdx === 0) {
-          cellEl.classList.add(gridClasses['cell--fillPreviewTop']);
-        }
-        if (rowIdx === targetRowIds.length - 1) {
-          cellEl.classList.add(gridClasses['cell--fillPreviewBottom']);
-        }
-        if (colIdx === 0) {
-          cellEl.classList.add(gridClasses['cell--fillPreviewLeft']);
-        }
-        if (colIdx === targetFields.length - 1) {
-          cellEl.classList.add(gridClasses['cell--fillPreviewRight']);
-        }
+        const { classList } = cellEl;
+        classList.add(gridClasses['cell--fillPreview']);
+        // A cell that stays in the preview can stop being on one of its edges
+        classList.toggle(gridClasses['cell--fillPreviewTop'], rowIdx === 0);
+        classList.toggle(
+          gridClasses['cell--fillPreviewBottom'],
+          rowIdx === targetRowIds.length - 1,
+        );
+        classList.toggle(gridClasses['cell--fillPreviewLeft'], colIdx === 0);
+        classList.toggle(gridClasses['cell--fillPreviewRight'], colIdx === targetFields.length - 1);
       }
     });
   });

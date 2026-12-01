@@ -13,7 +13,7 @@ import type {
   GridRowId,
 } from '@mui/x-data-grid-premium';
 import { isJSDOM } from 'test/utils/skipIf';
-import { vi, describe, it, expect } from 'vitest';
+import { vi, describe, it, expect, afterEach } from 'vitest';
 import { setCaretOffset } from '../components/formulaEditorCaret';
 
 // Longer than the long press delay of touch input
@@ -33,7 +33,7 @@ async function waitForFrames(duration = 100) {
   });
 }
 
-// A drag release suppresses the next click for 100ms, on the document. It also reaches the next test.
+// A drag release suppresses the next click for 100ms, on the document
 async function waitForClickSuppressionEnd() {
   await waitForFrames(150);
 }
@@ -93,6 +93,18 @@ function getPreviewSnapshot() {
     .sort();
 }
 
+function getPreviewRows(name: (typeof PREVIEW_CLASSES)[number] = 'cell--fillPreview') {
+  return Array.from(document.querySelectorAll(`.${gridClasses[name]}`))
+    .map((cell) => Number(cell.closest('[data-id]')!.getAttribute('data-id')))
+    .sort((a, b) => a - b);
+}
+
+function getPreviewFields(name: (typeof PREVIEW_CLASSES)[number] = 'cell--fillPreview') {
+  return Array.from(document.querySelectorAll(`.${gridClasses[name]}`))
+    .map((cell) => cell.getAttribute('data-field')!)
+    .sort();
+}
+
 function hasPreview() {
   return document.querySelector(`.${gridClasses['cell--fillPreview']}`) !== null;
 }
@@ -111,7 +123,7 @@ function pressAt(pointerType: string, point: Point) {
 // The events a browser fires for a tap: the pointer events, then the compatibility mouse events and the click
 function tapAt(pointerType: string, point: Point) {
   const target = pressAt(pointerType, point);
-  const init = { clientX: point.x, clientY: point.y };
+  const init = { clientX: point.x, clientY: point.y, detail: 1 };
   fireEvent.pointerUp(target, { ...pointer(pointerType, point.x, point.y), buttons: 0 });
   fireEvent.mouseDown(target, init);
   fireEvent.mouseUp(target, init);
@@ -147,11 +159,7 @@ async function touchFill(to: Element, from?: Point) {
 }
 
 // The mouse path of `useGridCellSelection`, like the mouse drag tests of the cell selection
-async function startMouseFill(to: Element) {
-  const handle = getHandleCell()!;
-  const corner = getCorner(handle);
-  fireEvent.pointerDown(handle, pointer('mouse', corner.x, corner.y));
-  fireEvent.mouseDown(handle, { clientX: corner.x, clientY: corner.y });
+async function mouseMoveTo(to: Element) {
   const point = getCenter(to);
   act(() => {
     document.dispatchEvent(
@@ -159,6 +167,14 @@ async function startMouseFill(to: Element) {
     );
   });
   await waitForFrames();
+}
+
+async function startMouseFill(to: Element) {
+  const handle = getHandleCell()!;
+  const corner = getCorner(handle);
+  fireEvent.pointerDown(handle, pointer('mouse', corner.x, corner.y));
+  fireEvent.mouseDown(handle, { clientX: corner.x, clientY: corner.y });
+  await mouseMoveTo(to);
 }
 
 function endMouseFill() {
@@ -201,6 +217,12 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
   const { render } = createRenderer();
 
   let apiRef: RefObject<GridApi | null>;
+
+  afterEach(async () => {
+    // Ends the drag of a test that failed before its release
+    fireEvent.pointerCancel(document.body, pointer('touch', 0, 0));
+    await waitForClickSuppressionEnd();
+  });
 
   function Test(
     props: Partial<DataGridPremiumProps> & { width?: number; height?: number; rtl?: boolean },
@@ -332,6 +354,78 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
       expect(getValue(0, 'category')).to.equal('Alice');
       expect(getValue(1, 'city')).to.equal('Bob');
     });
+
+    it('should move the edges of the preview when the fill grows and shrinks', async () => {
+      render(<Test />);
+      await selectCells({ 0: { name: true } });
+
+      const target = await startTouchFill();
+      await moveTo(target, getCenter(getCell(2, 0)));
+      expect(getPreviewRows()).to.deep.equal([1, 2]);
+      expect(getPreviewRows('cell--fillPreviewBottom')).to.deep.equal([2]);
+
+      await moveTo(target, getCenter(getCell(4, 0)));
+      expect(getPreviewRows()).to.deep.equal([1, 2, 3, 4]);
+      expect(getPreviewRows('cell--fillPreviewTop')).to.deep.equal([1]);
+      expect(getPreviewRows('cell--fillPreviewBottom')).to.deep.equal([4]);
+
+      const point = await moveTo(target, getCenter(getCell(3, 0)));
+      expect(getPreviewRows()).to.deep.equal([1, 2, 3]);
+      expect(getPreviewRows('cell--fillPreviewBottom')).to.deep.equal([3]);
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      release(target, point);
+    });
+
+    it('should move the top edge of the preview when a fill up grows', async () => {
+      render(<Test />);
+      await selectCells({ 4: { name: true } });
+
+      const target = await startTouchFill();
+      await moveTo(target, getCenter(getCell(2, 0)));
+      expect(getPreviewRows('cell--fillPreviewTop')).to.deep.equal([2]);
+
+      const point = await moveTo(target, getCenter(getCell(0, 0)));
+      expect(getPreviewRows()).to.deep.equal([0, 1, 2, 3]);
+      expect(getPreviewRows('cell--fillPreviewTop')).to.deep.equal([0]);
+      expect(getPreviewRows('cell--fillPreviewBottom')).to.deep.equal([3]);
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      release(target, point);
+    });
+
+    it('should move the side edge of the preview when a fill along a row grows', async () => {
+      render(<Test />);
+      await selectCells({ 0: { name: true } });
+
+      const target = await startTouchFill();
+      await moveTo(target, getCenter(getCell(0, 1)));
+      expect(getPreviewFields('cell--fillPreviewRight')).to.deep.equal(['city']);
+
+      const point = await moveTo(target, getCenter(getCell(0, 2)));
+      expect(getPreviewFields()).to.deep.equal(['category', 'city']);
+      expect(getPreviewFields('cell--fillPreviewRight')).to.deep.equal(['category']);
+      expect(getPreviewFields('cell--fillPreviewLeft')).to.deep.equal(['city']);
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      release(target, point);
+    });
+
+    it('should fill nothing when the finger comes back to the source', async () => {
+      const processRowUpdate = vi.fn((newRow) => newRow);
+      render(<Test processRowUpdate={processRowUpdate} />);
+      await selectCells({ 0: { name: true } });
+
+      const target = await startTouchFill();
+      await moveTo(target, getCenter(getCell(2, 0)));
+      expect(getPreviewRows()).to.deep.equal([1, 2]);
+      const point = await moveTo(target, getCenter(getCell(0, 0)));
+      expect(hasPreview()).to.equal(false);
+      release(target, point);
+
+      await waitFor(() => {
+        expect(getHandleCell()).to.equal(getCell(0, 0));
+      });
+      expect(processRowUpdate).toHaveBeenCalledTimes(0);
+      expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({ 0: { name: true } });
+    });
   });
 
   describe('starting a fill', () => {
@@ -352,6 +446,136 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
       });
     });
 
+    it('should not fill the neighbor cell of a long press until the finger moves 10px away', async () => {
+      const processRowUpdate = vi.fn((newRow) => newRow);
+      render(<Test processRowUpdate={processRowUpdate} />);
+      await selectCells({ 0: { name: true } });
+      const rect = getHandleCell()!.getBoundingClientRect();
+      // Over the next row, in the touch hit area
+      const press = { x: rect.right - 5, y: rect.bottom + 12 };
+      expect(getCell(1, 0).contains(document.elementFromPoint(press.x, press.y))).to.equal(true);
+
+      let target = await startTouchFill(press);
+      expect(isUserSelectionDisabled()).to.equal(true);
+      let point = await moveTo(target, { x: press.x, y: press.y + 9 });
+      expect(hasPreview()).to.equal(false);
+      release(target, point);
+      await waitForFrames();
+      expect(processRowUpdate).toHaveBeenCalledTimes(0);
+      expect(getValue(1, 'name')).to.equal('Bob');
+
+      // Still over the same cell, but far enough from the press
+      await waitFor(() => {
+        expect(getHandleCell()).not.to.equal(null);
+      });
+      target = await startTouchFill(press);
+      point = await moveTo(target, { x: press.x, y: press.y + 11 });
+      expect(getPreviewRows()).to.deep.equal([1]);
+      release(target, point);
+      await waitFor(() => {
+        expect(getValue(1, 'name')).to.equal('Alice');
+      });
+    });
+
+    it('should fill along the row from a press under the handle cell', async () => {
+      render(<Test />);
+      await selectCells({ 0: { name: true } });
+      const rect = getHandleCell()!.getBoundingClientRect();
+      // Over the next row, in the touch hit area
+      const press = { x: rect.right - 5, y: rect.bottom + 12 };
+      expect(getCell(1, 0).contains(document.elementFromPoint(press.x, press.y))).to.equal(true);
+
+      const target = await startTouchFill(press);
+      // Straight to the right: the finger stays over the next row
+      const point = await moveTo(target, { x: press.x + 150, y: press.y });
+      expect(getPreviewSnapshot()).to.deep.equal([
+        '0/category: cell--fillPreview cell--fillPreviewTop cell--fillPreviewBottom cell--fillPreviewRight',
+        '0/city: cell--fillPreview cell--fillPreviewTop cell--fillPreviewBottom cell--fillPreviewLeft',
+      ]);
+      release(target, point);
+
+      await waitFor(() => {
+        expect(getValue(0, 'category')).to.equal('Alice');
+      });
+      expect(getValue(1, 'name')).to.equal('Bob');
+    });
+
+    it('should fill along the column from a press past the last column', async () => {
+      render(<Test columns={columns.slice(0, 2)} />);
+      await selectCells({ 0: { city: true } });
+      const rect = getHandleCell()!.getBoundingClientRect();
+      // Over the empty space after the last column, in the touch hit area
+      const press = { x: rect.right + 10, y: rect.bottom - 5 };
+      expect(getHandleCell()!.contains(document.elementFromPoint(press.x, press.y))).to.equal(
+        false,
+      );
+
+      const target = await startTouchFill(press);
+      const point = await moveTo(target, { x: press.x, y: press.y + 100 });
+      expect(getPreviewRows()).to.deep.equal([1, 2]);
+      release(target, point);
+
+      await waitFor(() => {
+        expect(getValue(2, 'city')).to.equal('Paris');
+      });
+    });
+
+    it('should fill nothing when the finger comes back to a press next to the handle cell', async () => {
+      const processRowUpdate = vi.fn((newRow) => newRow);
+      render(<Test processRowUpdate={processRowUpdate} />);
+      await selectCells({ 0: { name: true } });
+      const rect = getHandleCell()!.getBoundingClientRect();
+      const press = { x: rect.right - 5, y: rect.bottom + 12 };
+
+      const target = await startTouchFill(press);
+      await moveTo(target, { x: press.x, y: press.y + 100 });
+      expect(hasPreview()).to.equal(true);
+      await moveTo(target, press);
+      expect(hasPreview()).to.equal(false);
+      release(target, press);
+
+      await waitForFrames();
+      expect(processRowUpdate).toHaveBeenCalledTimes(0);
+    });
+
+    it('should start a fill from each handle of a selection made of several blocks', async () => {
+      render(<Test />);
+      await selectCells({ 0: { name: true }, 2: { category: true } });
+      const handleCells = document.querySelectorAll(`.${gridClasses['cell--withFillHandle']}`);
+      expect(Array.from(handleCells)).to.deep.equal([getCell(0, 0), getCell(2, 2)]);
+
+      const target = await startTouchFill(getCorner(getCell(2, 2)));
+      expect(isUserSelectionDisabled()).to.equal(true);
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      release(target, getCorner(getCell(2, 2)));
+    });
+
+    it('should hide the handle during the drag, and show it again after', async () => {
+      const processRowUpdate = vi.fn((newRow) => newRow);
+      render(<Test processRowUpdate={processRowUpdate} />);
+      await selectCells({ 0: { name: true } });
+      const corner = getCorner(getHandleCell()!);
+
+      const target = await startTouchFill(corner);
+      await waitFor(() => {
+        expect(getHandleCell()).to.equal(null);
+      });
+      // Released in place: nothing is filled, and no grid state changes
+      release(target, corner);
+      await waitFor(() => {
+        expect(getHandleCell()).to.equal(getCell(0, 0));
+      });
+      expect(processRowUpdate).toHaveBeenCalledTimes(0);
+
+      await touchFill(getCell(2, 0), corner);
+      await waitFor(() => {
+        expect(getValue(2, 'name')).to.equal('Alice');
+      });
+      await waitFor(() => {
+        expect(getHandleCell()).to.equal(getCell(2, 0));
+      });
+    });
+
     it('should not start a fill from a press just outside of the touch hit area', async () => {
       const processRowUpdate = vi.fn((newRow) => newRow);
       render(<Test processRowUpdate={processRowUpdate} />);
@@ -366,24 +590,6 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
       await waitForFrames();
       expect(processRowUpdate).toHaveBeenCalledTimes(0);
       expect(getValue(1, 'name')).to.equal('Bob');
-    });
-
-    it('should not start a fill from a swipe that starts on another cell', async () => {
-      const processRowUpdate = vi.fn((newRow) => newRow);
-      render(<Test processRowUpdate={processRowUpdate} />);
-      await selectCells({ 0: { name: true } });
-
-      const start = getCenter(getCell(1, 1));
-      const target = pressAt('touch', start);
-      // Moves before the long press: the browser scrolls
-      await moveTo(target, { x: start.x, y: start.y + 40 });
-      await waitForLongPress();
-      const point = await moveTo(target, getCenter(getCell(3, 0)));
-      expect(hasPreview()).to.equal(false);
-      release(target, point);
-
-      await waitForFrames();
-      expect(processRowUpdate).toHaveBeenCalledTimes(0);
     });
 
     it('should not start a fill when the press moves before the long press', async () => {
@@ -403,14 +609,13 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
       expect(processRowUpdate).toHaveBeenCalledTimes(0);
     });
 
-    // The handle cell is rendered, and its corner is in the touch hit area, but another part of the grid covers it
-    async function expectNoFillFromHiddenHandle(coveringSelector: string, to: Element) {
-      const corner = getCorner(getHandleCell()!);
-      expect(document.elementFromPoint(corner.x, corner.y)!.closest(coveringSelector)).not.to.equal(
+    // A long press in the touch hit area, on an element that matches `pressedSelector`
+    async function expectNoFillFromPressOn(pressedSelector: string, press: Point, to: Element) {
+      expect(document.elementFromPoint(press.x, press.y)!.closest(pressedSelector)).not.to.equal(
         null,
       );
 
-      const target = await startTouchFill(corner);
+      const target = await startTouchFill(press);
       expect(isUserSelectionDisabled()).to.equal(false);
       const point = await moveTo(target, getCenter(to));
       expect(hasPreview()).to.equal(false);
@@ -418,6 +623,127 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
 
       await waitForFrames();
     }
+
+    // The handle cell is rendered, and its corner is in the touch hit area, but another part of the grid covers it
+    async function expectNoFillFromHiddenHandle(coveringSelector: string, to: Element) {
+      await expectNoFillFromPressOn(coveringSelector, getCorner(getHandleCell()!), to);
+    }
+
+    it('should not start a fill from a long press on a control of a neighbor cell', async () => {
+      const processRowUpdate = vi.fn((newRow) => newRow);
+      render(
+        <Test
+          processRowUpdate={processRowUpdate}
+          columns={[
+            columns[0],
+            {
+              field: 'city',
+              editable: true,
+              width: 100,
+              renderCell: () => (
+                <button type="button" style={{ width: '100%', height: '100%' }}>
+                  Open
+                </button>
+              ),
+            },
+          ]}
+        />,
+      );
+      await selectCells({ 0: { name: true } });
+      const rect = getHandleCell()!.getBoundingClientRect();
+
+      await expectNoFillFromPressOn(
+        'button',
+        { x: rect.right + 14, y: rect.bottom - 14 },
+        getCell(2, 0),
+      );
+      expect(processRowUpdate).toHaveBeenCalledTimes(0);
+    });
+
+    it('should not start a fill from a long press on a neighbor cell in edit mode', async () => {
+      const processRowUpdate = vi.fn((newRow) => newRow);
+      render(
+        <Test
+          processRowUpdate={processRowUpdate}
+          columns={[
+            {
+              ...columns[0],
+              // No control under the press: only the edit mode of the cell stops the fill
+              renderEditCell: () => <div style={{ width: '100%', height: '100%' }} />,
+            },
+            columns[1],
+          ]}
+        />,
+      );
+      await selectCells({ 0: { name: true } });
+      act(() => {
+        apiRef.current!.startCellEditMode({ id: 1, field: 'name' });
+      });
+      await waitFor(() => {
+        expect(apiRef.current!.getCellMode(1, 'name')).to.equal('edit');
+      });
+      const rect = getHandleCell()!.getBoundingClientRect();
+
+      await expectNoFillFromPressOn(
+        `.${gridClasses['cell--editing']}`,
+        { x: rect.right - 5, y: rect.bottom + 12 },
+        getCell(3, 0),
+      );
+      expect(processRowUpdate).toHaveBeenCalledTimes(0);
+    });
+
+    it('should not start a fill from a long press on a cell of a nested grid', async () => {
+      const processRowUpdate = vi.fn((newRow) => newRow);
+      render(
+        <Test
+          height={600}
+          processRowUpdate={processRowUpdate}
+          getDetailPanelHeight={() => 150}
+          detailPanelExpandedRowIds={new Set<GridRowId>([0])}
+          getDetailPanelContent={({ row }) =>
+            row.id === 0 ? (
+              <div style={{ height: 150 }}>
+                <DataGridPremium
+                  rows={[{ id: 'nested', name: 'Nested' }]}
+                  columns={[{ field: 'name', width: 400 }]}
+                  columnHeaderHeight={0}
+                  hideFooter
+                />
+              </div>
+            ) : null
+          }
+        />,
+      );
+      await selectCells({ 0: { name: true } });
+      const rect = getHandleCell()!.getBoundingClientRect();
+
+      await expectNoFillFromPressOn(
+        `.${gridClasses.detailPanel} .${gridClasses.cell}`,
+        { x: rect.right - 5, y: rect.bottom + 12 },
+        getCell(2, 0),
+      );
+      expect(processRowUpdate).toHaveBeenCalledTimes(0);
+    });
+
+    it('should not start a fill from a press on the footer under a visible handle', async () => {
+      const processRowUpdate = vi.fn((newRow) => newRow);
+      render(<Test processRowUpdate={processRowUpdate} hideFooter={false} autoHeight />);
+      await selectCells({ 5: { name: true } });
+      const handleCell = getHandleCell()!;
+      const corner = getCorner(handleCell);
+      expect(handleCell.contains(document.elementFromPoint(corner.x, corner.y))).to.equal(true);
+      const footerTop = document
+        .querySelector(`.${gridClasses.footerContainer}`)!
+        .getBoundingClientRect().top;
+      expect(footerTop - corner.y).to.be.lessThan(12);
+
+      await expectNoFillFromPressOn(
+        `.${gridClasses.footerContainer}`,
+        { x: corner.x, y: footerTop + 3 },
+        getCell(3, 0),
+      );
+      expect(processRowUpdate).toHaveBeenCalledTimes(0);
+    });
 
     it('should not start a fill from a press on the footer over a hidden handle', async () => {
       const processRowUpdate = vi.fn((newRow) => newRow);
@@ -444,6 +770,49 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
       await waitForFrames();
 
       await expectNoFillFromHiddenHandle(`.${gridClasses.columnHeaders}`, getCell(3, 0));
+      expect(processRowUpdate).toHaveBeenCalledTimes(0);
+    });
+
+    it('should not start a fill from a press on a pinned row over a hidden handle', async () => {
+      const processRowUpdate = vi.fn((newRow) => newRow);
+      const pinned = { ...manyRows[0], id: 'pinned' };
+      render(
+        <Test
+          processRowUpdate={processRowUpdate}
+          rows={manyRows}
+          columns={manyColumns}
+          pinnedRows={{ bottom: [pinned] }}
+        />,
+      );
+      await selectCells({ 8: { c0: true } });
+      const pinnedRect = document.querySelector('[data-id="pinned"]')!.getBoundingClientRect();
+      const handleBottom = getHandleCell()!.getBoundingClientRect().bottom;
+      // The bottom of the handle cell is halfway down the pinned row
+      await act(async () => {
+        apiRef.current!.scroll({ top: handleBottom - pinnedRect.top - pinnedRect.height / 2 });
+      });
+      await waitForFrames();
+
+      await expectNoFillFromHiddenHandle('[data-id="pinned"]', getCell(3, 0));
+      expect(processRowUpdate).toHaveBeenCalledTimes(0);
+    });
+
+    it('should not start a fill when the handle cell enters edit mode during the long press', async () => {
+      const processRowUpdate = vi.fn((newRow) => newRow);
+      render(<Test processRowUpdate={processRowUpdate} />);
+      await selectCells({ 0: { name: true } });
+
+      const target = pressAt('touch', getCorner(getHandleCell()!));
+      act(() => {
+        apiRef.current!.startCellEditMode({ id: 0, field: 'name' });
+      });
+      await waitForLongPress();
+      expect(isUserSelectionDisabled()).to.equal(false);
+      const point = await moveTo(target, getCenter(getCell(2, 0)));
+      expect(hasPreview()).to.equal(false);
+      release(target, point);
+
+      await waitForFrames();
       expect(processRowUpdate).toHaveBeenCalledTimes(0);
     });
 
@@ -524,18 +893,15 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
       render(<TestManyCells />);
       await selectCells({ 0: { c0: true } });
 
-      const target = await startTouchFill();
       const corner = getCorner(getHandleCell()!);
+      const target = await startTouchFill(corner);
       const point = await moveTo(target, { x: corner.x, y: getCellsBounds().bottom - 10 });
       // The finger holds still while the grid scrolls
-      await waitForFrames(400);
-      expect(getScroller().scrollTop).to.be.greaterThan(200);
+      await waitFor(() => {
+        expect(getScroller().scrollTop).to.be.greaterThan(200);
+      });
       // Rendered by the virtualization during the drag
-      const lastPreviewRow = Math.max(
-        ...Array.from(document.querySelectorAll(`.${gridClasses['cell--fillPreview']}`)).map(
-          (cell) => Number(cell.closest('[data-id]')!.getAttribute('data-id')),
-        ),
-      );
+      const lastPreviewRow = Math.max(...getPreviewRows());
       expect(lastPreviewRow).to.be.greaterThan(6);
       release(target, point);
 
@@ -550,8 +916,8 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
       render(<TestManyCells />);
       await selectCells({ 0: { c0: true } });
 
-      const target = await startTouchFill();
       const corner = getCorner(getHandleCell()!);
+      const target = await startTouchFill(corner);
       const point = await moveTo(target, { x: getCellsBounds().right - 10, y: corner.y - 20 });
       await waitForFrames(400);
       expect(getScroller().scrollLeft).to.be.greaterThan(100);
@@ -585,6 +951,73 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
       await waitForFrames();
     });
 
+    it('should keep scrolling and filling when the finger is past the cells, outside of the grid', async () => {
+      render(<TestManyCells />);
+      await selectCells({ 0: { c0: true } });
+
+      const target = await startTouchFill();
+      const rootRect = getRoot().getBoundingClientRect();
+      // Below the grid, and to its right
+      const point = await moveTo(target, { x: rootRect.right + 30, y: rootRect.bottom + 30 });
+      await waitForFrames(400);
+      expect(getScroller().scrollTop).to.be.greaterThan(200);
+      expect(getScroller().scrollLeft).to.equal(0);
+      const lastPreviewRow = Math.max(...getPreviewRows());
+      expect(lastPreviewRow).to.be.greaterThan(6);
+      release(target, point);
+
+      await waitFor(() => {
+        expect(getValue(lastPreviewRow, 'c0')).to.equal('0-c0');
+      });
+      expect(getValue(lastPreviewRow, 'c1')).to.equal(`${lastPreviewRow}-c1`);
+      expect(getValue(lastPreviewRow + 2, 'c0')).to.equal(`${lastPreviewRow + 2}-c0`);
+    });
+
+    it('should not scroll down during a fill along a row at the bottom edge', async () => {
+      // The handle of the first row is in the bottom scroll zone
+      render(<TestManyCells height={56 + 52 + 30} />);
+      await selectCells({ 0: { c0: true } });
+      const corner = getCorner(getHandleCell()!);
+      expect(corner.y).to.be.greaterThan(getCellsBounds().bottom - 24);
+
+      const target = await startTouchFill(corner);
+      // Still inside of the source cell
+      await moveTo(target, { x: corner.x - 30, y: corner.y });
+      await waitForFrames(200);
+      expect(getScroller().scrollTop).to.equal(0);
+
+      const point = await moveTo(target, { x: corner.x + 80, y: corner.y });
+      await waitForFrames(200);
+      expect(getScroller().scrollTop).to.equal(0);
+      expect(hasPreview()).to.equal(true);
+      release(target, point);
+
+      await waitFor(() => {
+        expect(getValue(0, 'c1')).to.equal('0-c0');
+      });
+      expect(getValue(1, 'c0')).to.equal('1-c0');
+    });
+
+    it('should not scroll right during a fill along a column at the right edge', async () => {
+      render(<TestManyCells width={230} />);
+      await selectCells({ 0: { c1: true } });
+      const corner = getCorner(getHandleCell()!);
+      expect(corner.x).to.be.greaterThan(getCellsBounds().right - 24);
+      expect(corner.x).to.be.lessThan(getCellsBounds().right);
+
+      const target = await startTouchFill(corner);
+      const point = await moveTo(target, { x: corner.x, y: corner.y + 100 });
+      await waitForFrames(300);
+      expect(getScroller().scrollLeft).to.equal(0);
+      expect(getScroller().scrollTop).to.equal(0);
+      release(target, point);
+
+      await waitFor(() => {
+        expect(getValue(2, 'c1')).to.equal('0-c1');
+      });
+      expect(getValue(0, 'c2')).to.equal('0-c2');
+    });
+
     it('should scroll above the bottom pinned rows', async () => {
       const pinned = { ...manyRows[0], id: 'pinned', c0: 'pinned' };
       render(<TestManyCells height={400} pinnedRows={{ bottom: [pinned] }} />);
@@ -592,23 +1025,84 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
       const pinnedTop = document.querySelector(`[data-id="pinned"]`)!.getBoundingClientRect().top;
       expect(getCellsBounds().bottom - pinnedTop).to.be.greaterThan(24);
 
-      const target = await startTouchFill();
       const corner = getCorner(getHandleCell()!);
+      const target = await startTouchFill(corner);
       await moveTo(target, { x: corner.x, y: pinnedTop - 10 });
       await waitForFrames(300);
       expect(getScroller().scrollTop).to.be.greaterThan(0);
 
-      // Over the pinned row, which is not a target: the fill keeps its last target
+      // Over the pinned row, which is not a target: the fill follows the scroll with the row above it
       const overPinned = await moveTo(target, { x: corner.x, y: pinnedTop + 20 });
-      await waitForFrames(200);
+      const previewRowAtStart = Math.max(...getPreviewRows());
+      await waitForFrames(300);
       expect(
         document.querySelector(`[data-id="pinned"] .${gridClasses['cell--fillPreview']}`),
       ).to.equal(null);
+      const lastPreviewRow = Math.max(...getPreviewRows());
+      expect(lastPreviewRow).to.be.greaterThan(previewRowAtStart);
       release(target, overPinned);
       await waitFor(() => {
-        expect(getValue(1, 'c0')).to.equal('0-c0');
+        expect(getValue(lastPreviewRow, 'c0')).to.equal('0-c0');
       });
       expect(getValue('pinned', 'c0')).to.equal('pinned');
+    });
+
+    it('should scroll up and fill up when the finger is over the column headers', async () => {
+      render(<TestManyCells />);
+      const rowHeight = 52;
+      await act(async () => {
+        apiRef.current!.scroll({ top: 10 * rowHeight });
+      });
+      await waitFor(() => {
+        expect(document.querySelector('[data-id="12"]')).not.to.equal(null);
+      });
+      await selectCells({ 12: { c0: true } });
+
+      const corner = getCorner(getHandleCell()!);
+      const target = await startTouchFill(corner);
+      const headersRect = document
+        .querySelector(`.${gridClasses.columnHeaders}`)!
+        .getBoundingClientRect();
+      const point = await moveTo(target, {
+        x: corner.x,
+        y: headersRect.top + headersRect.height / 2,
+      });
+      await waitForFrames(400);
+      expect(getScroller().scrollTop).to.be.lessThan(8 * rowHeight);
+      // Rendered by the virtualization during the drag
+      const firstPreviewRow = Math.min(...getPreviewRows());
+      expect(firstPreviewRow).to.be.lessThan(8);
+      release(target, point);
+
+      await waitFor(() => {
+        expect(getValue(firstPreviewRow, 'c0')).to.equal('12-c0');
+      });
+      expect(getValue(11, 'c0')).to.equal('12-c0');
+      expect(getValue(12, 'c0')).to.equal('12-c0');
+      expect(getValue(13, 'c0')).to.equal('13-c0');
+    });
+
+    it('should keep scrolling and filling along a row when the finger is above the grid', async () => {
+      render(<TestManyCells />);
+      await selectCells({ 0: { c0: true } });
+
+      const target = await startTouchFill();
+      const rootRect = getRoot().getBoundingClientRect();
+      // To the right of the grid, and above it
+      const point = await moveTo(target, { x: rootRect.right + 30, y: rootRect.top - 30 });
+      await waitForFrames(400);
+      expect(getScroller().scrollLeft).to.be.greaterThan(100);
+      expect(getScroller().scrollTop).to.equal(0);
+      const previewFields = getPreviewFields();
+      expect(previewFields.length).to.be.greaterThan(2);
+      release(target, point);
+
+      const lastField = previewFields[previewFields.length - 1];
+      await waitFor(() => {
+        expect(getValue(0, lastField)).to.equal('0-c0');
+      });
+      expect(getValue(0, 'c1')).to.equal('0-c0');
+      expect(getValue(1, 'c1')).to.equal('1-c1');
     });
 
     it('should scroll before the right pinned columns', async () => {
@@ -616,13 +1110,21 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
       await selectCells({ 0: { c0: true } });
       const pinnedLeft = apiRef.current!.getCellElement(0, 'c7')!.getBoundingClientRect().left;
 
-      const target = await startTouchFill();
       const corner = getCorner(getHandleCell()!);
-      const point = await moveTo(target, { x: pinnedLeft - 10, y: corner.y - 20 });
-      await waitForFrames(300);
+      const target = await startTouchFill(corner);
+      await moveTo(target, { x: pinnedLeft - 10, y: corner.y - 20 });
+      await waitForFrames(200);
       expect(getScroller().scrollLeft).to.be.greaterThan(0);
+
+      // A pinned column is a target, like for the mouse
+      const point = await moveTo(target, { x: pinnedLeft + 20, y: corner.y - 20 });
+      expect(getPreviewFields()).to.include('c7');
       release(target, point);
-      await waitForFrames();
+      await waitFor(() => {
+        expect(getValue(0, 'c7')).to.equal('0-c0');
+      });
+      expect(getValue(0, 'c6')).to.equal('0-c0');
+      expect(getValue(1, 'c7')).to.equal('1-c7');
     });
 
     it('should scroll toward the end in RTL, and keep the horizontal position while scrolling down', async () => {
@@ -635,35 +1137,39 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
       });
       await selectCells({ 0: { c2: true } });
 
-      const target = await startTouchFill(getCorner(getHandleCell()!, true));
       const corner = getCorner(getHandleCell()!, true);
-      await moveTo(target, { x: corner.x, y: getCellsBounds().bottom - 10 });
-      await waitForFrames(300);
-      expect(getScroller().scrollTop).to.be.greaterThan(0);
-      expect(getScroller().scrollLeft).to.equal(-100);
-
+      const target = await startTouchFill(corner);
       // The end of the columns is on the left. The vertical scrollbar is on the left too.
       const scrollerRect = getScroller().getBoundingClientRect();
       const { scrollbarSize } = apiRef.current!.state.dimensions;
-      const point = await moveTo(target, {
-        x: scrollerRect.left + scrollbarSize + 10,
-        y: getCenter(getHandleCell() ?? getScroller()).y,
-      });
+      const leftEdge = scrollerRect.left + scrollbarSize + 10;
+      await moveTo(target, { x: leftEdge, y: corner.y - 10 });
       await waitForFrames(300);
-      expect(getScroller().scrollLeft).to.be.lessThan(-150);
+      const scrollLeft = getScroller().scrollLeft;
+      expect(scrollLeft).to.be.lessThan(-150);
+      // Not at the end: a horizontal scroll during the next part would show
+      expect(-scrollLeft).to.be.lessThan(getScroller().scrollWidth - getScroller().clientWidth);
+      expect(getScroller().scrollTop).to.equal(0);
+
+      // Out of the source row, the fill goes along the column: it only scrolls down
+      const point = await moveTo(target, { x: leftEdge, y: getCellsBounds().bottom - 10 });
+      await waitForFrames(300);
+      expect(getScroller().scrollTop).to.be.greaterThan(0);
+      expect(getScroller().scrollLeft).to.equal(scrollLeft);
       release(target, point);
       await waitForFrames();
     });
   });
 
   describe('ending a fill', () => {
-    it('should fill to the last target when released outside of the grid', async () => {
+    it('should fill to the last target when released under the last row, outside of the grid', async () => {
       render(<Test />);
       await selectCells({ 0: { name: true } });
 
       const target = await startTouchFill();
       await moveTo(target, getCenter(getCell(2, 0)));
       const rootRect = getRoot().getBoundingClientRect();
+      // The rows don't fill the grid: there is no cell at its bottom edge either
       const outside = await moveTo(target, { x: rootRect.left + 50, y: rootRect.bottom + 100 });
       release(target, outside);
 
@@ -671,6 +1177,21 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
         expect(getValue(2, 'name')).to.equal('Alice');
       });
       expect(getValue(3, 'name')).to.equal('');
+    });
+
+    it('should fill to the cell of the release when it comes before the next frame', async () => {
+      render(<Test />);
+      await selectCells({ 0: { name: true } });
+
+      const target = await startTouchFill();
+      await moveTo(target, getCenter(getCell(1, 0)));
+      const point = getCenter(getCell(3, 0));
+      fireEvent.pointerMove(target, pointer('touch', point.x, point.y));
+      release(target, point);
+
+      await waitFor(() => {
+        expect(getValue(3, 'name')).to.equal('Alice');
+      });
     });
 
     it('should cancel with Escape', async () => {
@@ -688,8 +1209,16 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
       expect(isUserSelectionDisabled()).to.equal(false);
       release(target, point);
 
-      await waitForFrames();
+      await waitFor(() => {
+        expect(getHandleCell()).to.equal(getCell(0, 0));
+      });
       expect(processRowUpdate).toHaveBeenCalledTimes(0);
+
+      // The handle works again
+      await touchFill(getCell(1, 0));
+      await waitFor(() => {
+        expect(getValue(1, 'name')).to.equal('Alice');
+      });
     });
 
     it('should cancel on pointercancel', async () => {
@@ -704,7 +1233,9 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
       expect(isUserSelectionDisabled()).to.equal(false);
       release(target, point);
 
-      await waitForFrames();
+      await waitFor(() => {
+        expect(getHandleCell()).to.equal(getCell(0, 0));
+      });
       expect(processRowUpdate).toHaveBeenCalledTimes(0);
     });
 
@@ -717,9 +1248,12 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
       const point = await moveTo(target, getCenter(getCell(2, 0)));
       fireEvent.lostPointerCapture(getRoot(), pointer('touch', point.x, point.y));
       expect(hasPreview()).to.equal(false);
+      expect(isUserSelectionDisabled()).to.equal(false);
       release(target, point);
 
-      await waitForFrames();
+      await waitFor(() => {
+        expect(getHandleCell()).to.equal(getCell(0, 0));
+      });
       expect(processRowUpdate).toHaveBeenCalledTimes(0);
     });
 
@@ -756,6 +1290,43 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
       expect(processRowUpdate).toHaveBeenCalledTimes(0);
     });
 
+    it('should clear the preview and show the handle again when a listener of the fill throws', async () => {
+      const processRowUpdate = vi.fn((newRow) => newRow);
+      render(
+        <Test
+          processRowUpdate={processRowUpdate}
+          onClipboardPasteStart={() => {
+            throw new Error('Listener failed');
+          }}
+        />,
+      );
+      await selectCells({ 0: { name: true } });
+      // The error is thrown in the `pointerup` listener: the browser reports it on the window.
+      // With a listener for it, the test runner only logs the error.
+      const errors: string[] = [];
+      const handleError = (event: ErrorEvent) => {
+        errors.push(event.message);
+      };
+      window.addEventListener('error', handleError);
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      try {
+        await touchFill(getCell(2, 0));
+      } finally {
+        window.removeEventListener('error', handleError);
+        consoleError.mockRestore();
+      }
+
+      expect(errors.length).to.equal(1);
+      expect(errors[0]).to.contain('Listener failed');
+      expect(hasPreview()).to.equal(false);
+      expect(isUserSelectionDisabled()).to.equal(false);
+      await waitFor(() => {
+        expect(getHandleCell()).to.equal(getCell(0, 0));
+      });
+      expect(processRowUpdate).toHaveBeenCalledTimes(0);
+    });
+
     it('should clear the preview and report the error when `processRowUpdate` throws', async () => {
       const onProcessRowUpdateError = vi.fn();
       render(
@@ -777,12 +1348,12 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
       expect(hasPreview()).to.equal(false);
       expect(isUserSelectionDisabled()).to.equal(false);
       expect(getValue(1, 'name')).to.equal('Bob');
+      expect(getHandleCell()).not.to.equal(null);
     });
   });
 
   describe('clicks', () => {
     it('should keep a multi-cell selection after a tap on the handle', async () => {
-      await waitForClickSuppressionEnd();
       render(<Test />);
       const selection = { 0: { name: true, city: true }, 1: { name: true, city: true } };
       await selectCells(selection);
@@ -797,6 +1368,43 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
       tapAt('touch', { x: rect.left + 5, y: rect.top + 5 });
       await waitForFrames();
       expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({ 1: { city: true } });
+    });
+
+    it('should select a cell without a handle on a tap in its corner', async () => {
+      render(<Test />);
+      const cell = getCell(1, 1);
+      const point = getCorner(cell);
+      const init = { clientX: point.x, clientY: point.y, detail: 1 };
+      const target = pressAt('touch', point);
+      expect(getHandleCell()).to.equal(null);
+      fireEvent.pointerUp(target, { ...pointer('touch', point.x, point.y), buttons: 0 });
+      fireEvent.mouseDown(target, init);
+      fireEvent.mouseUp(target, init);
+      // The cell gets the focus, and its handle, between the press and the click
+      await waitFor(() => {
+        expect(getHandleCell()).to.equal(cell);
+      });
+      fireEvent.click(target, init);
+
+      await waitFor(() => {
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({ 1: { city: true } });
+      });
+    });
+
+    it('should select the cell of a click from the keyboard after a tap on the handle', async () => {
+      render(<Test />);
+      const selection = { 0: { name: true, city: true }, 1: { name: true, city: true } };
+      await selectCells(selection);
+      tapAt('touch', getCorner(getHandleCell()!));
+      await waitForFrames();
+      expect(apiRef.current!.getCellSelectionModel()).to.deep.equal(selection);
+
+      // Enter on a button of a cell clicks it with no press, and `detail` is 0
+      fireEvent.click(getCell(3, 0), { detail: 0 });
+
+      await waitFor(() => {
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({ 3: { name: true } });
+      });
     });
 
     it('should not click the cell after a drag', async () => {
@@ -830,7 +1438,9 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
       expect(getHandleCell()).to.equal(null);
 
       const target = await startTouchFill(getCorner(getCell(0, 3)));
+      expect(isUserSelectionDisabled()).to.equal(false);
       const point = await moveTo(target, getCenter(getCell(2, 3)));
+      expect(hasPreview()).to.equal(false);
       release(target, point);
 
       await waitForFrames();
@@ -863,6 +1473,29 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
 
       const target = await startTouchFill(getCorner(getCell(0, 0)));
       const point = await moveTo(target, getCenter(getCell(2, 0)));
+      expect(hasPreview()).to.equal(false);
+      release(target, point);
+
+      await waitForFrames();
+      expect(processRowUpdate).toHaveBeenCalledTimes(0);
+    });
+
+    it('should not start from a press under a handle cell in edit mode', async () => {
+      const processRowUpdate = vi.fn((newRow) => newRow);
+      render(<Test processRowUpdate={processRowUpdate} />);
+      await selectCells({ 0: { name: true } });
+      act(() => {
+        apiRef.current!.startCellEditMode({ id: 0, field: 'name' });
+      });
+      await waitFor(() => {
+        expect(apiRef.current!.getCellMode(0, 'name')).to.equal('edit');
+      });
+      const rect = getCell(0, 0).getBoundingClientRect();
+
+      // On the cell of the next row, which is not in edit mode
+      const target = await startTouchFill({ x: rect.right - 5, y: rect.bottom + 12 });
+      expect(isUserSelectionDisabled()).to.equal(false);
+      const point = await moveTo(target, getCenter(getCell(3, 0)));
       expect(hasPreview()).to.equal(false);
       release(target, point);
 
@@ -934,7 +1567,6 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
       }
 
       it('should pick the cell of a tap in the touch hit area outside of the handle cell', async () => {
-        await waitForClickSuppressionEnd();
         await startPicking();
         const rect = getHandleCell()!.getBoundingClientRect();
 
@@ -973,6 +1605,28 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
 
       await waitFor(() => {
         expect(getValue(2, 'name')).to.equal('Alice');
+      });
+    });
+
+    it('should fill the cell under the pen as soon as the drag starts, and hide the handle', async () => {
+      render(<Test />);
+      await selectCells({ 0: { name: true } });
+      const corner = getCorner(getHandleCell()!);
+
+      const target = pressAt('pen', corner);
+      // Enough to start the drag, in the next row. A finger has to move further.
+      const point = await moveTo(target, { x: corner.x, y: corner.y + 6 }, 'pen');
+      expect(getPreviewRows()).to.deep.equal([1]);
+      await waitFor(() => {
+        expect(getHandleCell()).to.equal(null);
+      });
+      release(target, point, 'pen');
+
+      await waitFor(() => {
+        expect(getValue(1, 'name')).to.equal('Alice');
+      });
+      await waitFor(() => {
+        expect(getHandleCell()).to.equal(getCell(1, 0));
       });
     });
 
@@ -1027,22 +1681,48 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
   });
 
   describe('mouse', () => {
+    it('should move the edges of the preview when the fill grows and shrinks', async () => {
+      render(<Test />);
+      await selectCells({ 0: { name: true } });
+
+      await startMouseFill(getCell(2, 0));
+      expect(getPreviewRows('cell--fillPreviewBottom')).to.deep.equal([2]);
+
+      await mouseMoveTo(getCell(4, 0));
+      expect(getPreviewRows()).to.deep.equal([1, 2, 3, 4]);
+      expect(getPreviewRows('cell--fillPreviewTop')).to.deep.equal([1]);
+      expect(getPreviewRows('cell--fillPreviewBottom')).to.deep.equal([4]);
+
+      await mouseMoveTo(getCell(3, 0));
+      expect(getPreviewRows()).to.deep.equal([1, 2, 3]);
+      expect(getPreviewRows('cell--fillPreviewBottom')).to.deep.equal([3]);
+      // Ends the drag without a fill, back over the source
+      await mouseMoveTo(getCell(0, 0));
+      endMouseFill();
+    });
+
     it('should keep the mouse path after a touch press, and not start a pointer drag', async () => {
-      await waitForClickSuppressionEnd();
       const processRowUpdate = vi.fn((newRow) => newRow);
-      render(<Test processRowUpdate={processRowUpdate} />);
+      const onClipboardPasteStart = vi.fn();
+      render(
+        <Test processRowUpdate={processRowUpdate} onClipboardPasteStart={onClipboardPasteStart} />,
+      );
       await selectCells({ 0: { name: true } });
       tapAt('touch', getCenter(getCell(4, 2)));
       await selectCells({ 0: { name: true } });
 
+      const to = getCenter(getCell(2, 0));
       await startMouseFill(getCell(2, 0));
-      // Longer than a long press: the pointer path must not start for a mouse
+      // A mouse fires the pointer events too: they must not start a second fill
+      fireEvent.pointerMove(document.body, pointer('mouse', to.x, to.y));
       await waitForLongPress();
+      fireEvent.pointerUp(document.body, { ...pointer('mouse', to.x, to.y), buttons: 0 });
       endMouseFill();
 
       await waitFor(() => {
         expect(getValue(2, 'name')).to.equal('Alice');
       });
+      expect(onClipboardPasteStart).toHaveBeenCalledTimes(1);
       expect(processRowUpdate).toHaveBeenCalledTimes(2);
     });
   });

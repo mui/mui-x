@@ -442,6 +442,12 @@ export function usePointerDrag<TData>(
       // Capture phase: the focused element can stop the propagation of `Escape`
       doc.addEventListener('keydown', handleKeyDown, true);
       doc.addEventListener('touchmove', handleTouchMove, { passive: false });
+      // Touch events keep firing on the pressed element once it's removed, but they stop bubbling.
+      // Virtualization can remove it during the drag, and the browser would then scroll and cancel.
+      const touchTarget = event.target as EventTarget | null;
+      touchTarget?.addEventListener('touchmove', handleTouchMove as EventListener, {
+        passive: false,
+      });
       doc.addEventListener('contextmenu', handleContextMenu);
       doc.addEventListener('selectstart', handleSelectStart);
 
@@ -453,6 +459,7 @@ export function usePointerDrag<TData>(
         doc.removeEventListener('lostpointercapture', handleLostPointerCapture);
         doc.removeEventListener('keydown', handleKeyDown, true);
         doc.removeEventListener('touchmove', handleTouchMove);
+        touchTarget?.removeEventListener('touchmove', handleTouchMove as EventListener);
         doc.removeEventListener('contextmenu', handleContextMenu);
       };
 

@@ -9,10 +9,12 @@ type TestProps = Partial<UsePointerDragOptions<string>> & {
   onHandleClick?: () => void;
   // Renders an element over the target
   withOverlay?: boolean;
+  // Unmounts the handle, like virtualization does
+  withoutHandle?: boolean;
 };
 
 function Test(props: TestProps) {
-  const { onHandleClick, withOverlay, ...options } = props;
+  const { onHandleClick, withOverlay, withoutHandle, ...options } = props;
   const rootRef = React.useRef<HTMLDivElement>(null);
   const { onPointerDown } = usePointerDrag<string>({
     getCaptureElement: () => rootRef.current,
@@ -21,12 +23,14 @@ function Test(props: TestProps) {
 
   return (
     <div ref={rootRef} data-testid="root" style={{ width: 200, height: 200, position: 'relative' }}>
-      <div
-        data-testid="handle"
-        style={{ width: 50, height: 50 }}
-        onPointerDown={(event) => onPointerDown(event, 'item')}
-        onClick={onHandleClick}
-      />
+      {!withoutHandle && (
+        <div
+          data-testid="handle"
+          style={{ width: 50, height: 50 }}
+          onPointerDown={(event) => onPointerDown(event, 'item')}
+          onClick={onHandleClick}
+        />
+      )}
       <div data-testid="target" style={{ width: 50, height: 50 }} />
       {withOverlay && (
         <div
@@ -280,6 +284,26 @@ describe('usePointerDrag', () => {
       fireEvent.pointerUp(handle, pointer('touch', 10, 10));
       expect(fireEvent.touchMove(handle, { cancelable: true })).to.equal(true);
     });
+
+    it.skipIf(!hasTouchSupport)(
+      'should prevent scrolling when the pressed element was unmounted during the drag',
+      () => {
+        vi.useFakeTimers();
+        const { setProps } = render(<Test touchDelay={300} />);
+        const handle = screen.getByTestId('handle');
+
+        fireEvent.pointerDown(handle, pointer('touch', 10, 10));
+        vi.advanceTimersByTime(300);
+        setProps({ withoutHandle: true });
+        expect(handle.isConnected).to.equal(false);
+
+        // The touch events keep targeting the unmounted element, and don't reach the document
+        expect(fireEvent.touchMove(handle, { cancelable: true })).to.equal(false);
+
+        fireEvent.pointerUp(document.body, pointer('touch', 10, 10));
+        expect(fireEvent.touchMove(handle, { cancelable: true })).to.equal(true);
+      },
+    );
 
     it('should prevent the context menu of a long press', () => {
       render(<Test />);
