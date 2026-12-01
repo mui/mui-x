@@ -4,6 +4,7 @@ import { createTheme, ThemeProvider } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
 import type { AnyEventCalendarStore } from 'test/utils/scheduler';
 import {
+  absorbObserverFrames,
   addMonths,
   createDate,
   createMatchMedia,
@@ -1853,6 +1854,8 @@ describe('<MonthView />', () => {
 
     it('should move through the day number button, the events and the "+N more" button', async () => {
       const { user } = renderMonthView({ events: manyEvents });
+      // How many events fit depends on the height of the cell.
+      await absorbObserverFrames();
       const cell = getCell(/May 1,/);
 
       act(() => {
@@ -1860,7 +1863,6 @@ describe('<MonthView />', () => {
       });
       await user.keyboard('{Enter}');
 
-      // How many events fit depends on the height of the cell, read once the layout is done.
       const items = within(cell).getAllByRole('button');
       expect(items[0]).toHaveAccessibleName('May 1');
       expect(items[items.length - 1].textContent).to.match(/more/i);
