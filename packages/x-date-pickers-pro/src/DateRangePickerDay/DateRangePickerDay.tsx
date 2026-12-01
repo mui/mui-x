@@ -3,9 +3,9 @@ import * as React from 'react';
 import PropTypes from 'prop-types';
 import clsx from 'clsx';
 import { useLicenseVerifier } from '@mui/x-license';
-import { alpha, styled, useThemeProps } from '@mui/material/styles';
+import { styled, useThemeProps } from '@mui/material/styles';
 import composeClasses from '@mui/utils/composeClasses';
-import { usePickerDayOwnerState } from '@mui/x-date-pickers/internals';
+import { alphaThemeColor, usePickerDayOwnerState } from '@mui/x-date-pickers/internals';
 import { PickersDay, PickersDayProps } from '@mui/x-date-pickers/PickersDay';
 import { usePickerAdapter } from '@mui/x-date-pickers/hooks';
 import {
@@ -134,9 +134,7 @@ const DateRangePickerDayRoot = styled('div', {
       style: {
         borderRadius: 0,
         color: (theme.vars || theme).palette.primary.contrastText,
-        backgroundColor: theme.vars
-          ? `rgba(${theme.vars.palette.primary.mainChannel} / ${theme.vars.palette.action.focusOpacity})`
-          : alpha(theme.palette.primary.main, theme.palette.action.focusOpacity),
+        backgroundColor: alphaThemeColor(theme, 'primary.main', 'focusOpacity'),
         '&:first-of-type': startBorderStyle,
         '&:last-of-type': endBorderStyle,
       },

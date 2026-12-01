@@ -7,10 +7,11 @@ import ButtonBase from '@mui/material/ButtonBase';
 import useEnhancedEffect from '@mui/utils/useEnhancedEffect';
 import composeClasses from '@mui/utils/composeClasses';
 import useForkRef from '@mui/utils/useForkRef';
-import { alpha, styled, useThemeProps, Theme } from '@mui/material/styles';
+import { styled, useThemeProps, Theme } from '@mui/material/styles';
 import { MuiEvent } from '@mui/x-internals/types';
 import { usePickerAdapter } from '../hooks/usePickerAdapter';
 import { DAY_SIZE, DAY_MARGIN } from '../internals/constants/dimensions';
+import { alphaThemeColor } from '../internals/utils/alphaThemeColor';
 import {
   PickersDayClasses,
   PickersDayClassKey,
@@ -67,15 +68,11 @@ const styleArg = ({ theme }: { theme: Theme }) => ({
   color: (theme.vars || theme).palette.text.primary,
   '@media (pointer: fine)': {
     '&:hover': {
-      backgroundColor: theme.vars
-        ? `rgba(${theme.vars.palette.primary.mainChannel} / ${theme.vars.palette.action.hoverOpacity})`
-        : alpha(theme.palette.primary.main, theme.palette.action.hoverOpacity),
+      backgroundColor: alphaThemeColor(theme, 'primary.main', 'hoverOpacity'),
     },
   },
   '&:focus': {
-    backgroundColor: theme.vars
-      ? `rgba(${theme.vars.palette.primary.mainChannel} / ${theme.vars.palette.action.focusOpacity})`
-      : alpha(theme.palette.primary.main, theme.palette.action.focusOpacity),
+    backgroundColor: alphaThemeColor(theme, 'primary.main', 'focusOpacity'),
     [`&.${pickersDayClasses.selected}`]: {
       willChange: 'background-color',
       backgroundColor: (theme.vars || theme).palette.primary.dark,
