@@ -89,7 +89,6 @@ ignoredBuiltDependencies:
 
 onlyBuiltDependencies:
   - '@swc/core'
-  - '@vvago/vale'
   - esbuild
   - nx
   - sharp
