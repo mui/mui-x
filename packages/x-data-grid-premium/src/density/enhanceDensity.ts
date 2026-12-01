@@ -1,12 +1,10 @@
 import type { CSSInterpolation, Theme } from '@mui/material/styles';
 import { formControlLabelClasses } from '@mui/material/FormControlLabel';
-import { iconButtonClasses } from '@mui/material/IconButton';
-import { inputAdornmentClasses } from '@mui/material/InputAdornment';
 import { unstable_enhanceDensity as enhanceProDensity } from '@mui/x-data-grid-pro/density';
 import type { DensityEnhancedTheme } from '@mui/x-data-grid-pro/density';
 import { gridClasses } from '@mui/x-data-grid';
-import { getDensitySizing } from '@mui/x-data-grid/internals';
-import { addStyleOverride } from '@mui/x-internals/densityTheme';
+import { getGridDensityGeometry } from '@mui/x-data-grid/internals';
+import { addStyleOverride, getDensitySizing } from '@mui/x-internals/densityTheme';
 
 type SlotWithoutClassKey =
   | 'chartsPanelHeader'
@@ -54,19 +52,11 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   const { components } = enhanced;
   const slotsWithoutClassKey = components as SlotWithoutClassKeyComponents;
 
-  // The same bar the toolbar and footer ride.
-  const bar = `calc(${touchTarget} + ${spacing('medium')})`;
+  const { bar, searchField } = getGridDensityGeometry(theme);
   const fieldLabelGap = {
     [`& .${formControlLabelClasses.root}`]: { gap: spacing('xxSmall') },
   };
-  // Search fields: clear button pull restated above the grid's internal
-  // adornment rule (same as the community columns panel).
-  const searchField = {
-    [`& .${inputAdornmentClasses.positionEnd} .${iconButtonClasses.sizeSmall}.${iconButtonClasses.edgeEnd}`]:
-      { marginRight: `calc((${iconSize} - ${touchTarget} + ${spacing('xxSmall')}) / 2)` },
-  };
 
-  // Pivot panel (sidebar).
   addStyleOverride(components, 'MuiDataGrid', 'pivotPanelHeader', {
     height: bar,
     gap: spacing('xSmall'),
@@ -97,8 +87,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     minHeight: touchTarget,
     paddingInline: spacing('xSmall'),
   });
-  // Field row: the interactive box high; `marginInlineStart` pulls the row off
-  // the sidebar edge so the hover drag handle gets room.
   addStyleOverride(components, 'MuiDataGrid', 'pivotPanelField', {
     height: touchTarget,
     padding: `0 ${spacing('xSmall')} 0 ${spacing('medium')}`,
@@ -169,7 +157,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     [`& .${formControlLabelClasses.root}`]: { gap: spacing('xxSmall'), margin: 0 },
   });
 
-  // AI assistant panel.
   addStyleOverride(components, 'MuiDataGrid', 'aiAssistantPanelHeader', {
     height: bar,
     padding: `0 ${spacing('xSmall')} 0 ${spacing('medium')}`,
@@ -197,7 +184,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     gap: spacing('xSmall'),
     paddingLeft: spacing('xxSmall'),
   });
-  // Prompt entries in the conversation.
   addStyleOverride(components, 'MuiDataGrid', 'prompt', {
     padding: `${spacing('xSmall')} ${spacing('small')}`,
   });
@@ -223,8 +209,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     },
   });
 
-  // Actionable rows (collapsible trigger, formula bar): the interactive box
-  // high, inline inset only.
   addStyleOverride(components, 'MuiDataGrid', 'collapsibleTrigger', {
     height: touchTarget,
     paddingInline: spacing('small'),

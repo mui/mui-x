@@ -7,7 +7,11 @@ import {
   multiSectionDigitalClockClasses,
   multiSectionDigitalClockSectionClasses,
 } from '@mui/x-date-pickers/MultiSectionDigitalClock';
-import { pickersArrowSwitcherClasses, pickersToolbarClasses } from '@mui/x-date-pickers/internals';
+import {
+  getPickersDensityGeometry,
+  pickersArrowSwitcherClasses,
+  pickersToolbarClasses,
+} from '@mui/x-date-pickers/internals';
 import { addDefaultProps, addStyleOverride, getDensitySizing } from '@mui/x-internals/densityTheme';
 import { dateRangeCalendarClasses } from '../DateRangeCalendar';
 
@@ -24,11 +28,7 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   const { touchTarget } = getDensitySizing(theme);
   const { components } = enhanced;
 
-  // Range days use the same box and gutters as the community day; the range
-  // highlight and preview pseudo-elements read the two vars, so they follow.
-  const dayGutter = `calc(${spacing('xxSmall')} / 2)`;
-  const dayRow = `calc(${touchTarget} + ${spacing('xxSmall')})`;
-  const viewHeight = `calc(${spacing('small')} + ${touchTarget} + ${spacing('xxSmall')} + ${dayRow} * 7)`;
+  const { dayGutter, weeksHeight, viewHeight } = getPickersDensityGeometry(theme);
   addStyleOverride(components, 'MuiPickersLayout', 'root', {
     [`&:has(.${dateRangeCalendarClasses.root})`]: {
       [`& .${multiSectionDigitalClockClasses.root}, & .${multiSectionDigitalClockSectionClasses.root}, & .${digitalClockClasses.root}`]:
@@ -45,17 +45,13 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   // key of its own, so both nest under the column; the child combinator
   // outranks the switcher's own class, which is injected later.
   addStyleOverride(components, 'MuiDateRangeCalendar', 'monthContainer', {
-    [`& .${dayCalendarClasses.root}`]: { minHeight: `calc(${dayRow} * 6)` },
-    [`& .${dayCalendarClasses.slideTransition}`]: { minHeight: `calc(${dayRow} * 6)` },
+    [`& .${dayCalendarClasses.root}`]: { minHeight: weeksHeight },
+    [`& .${dayCalendarClasses.slideTransition}`]: { minHeight: weeksHeight },
     [`& > .${pickersArrowSwitcherClasses.root}`]: {
       padding: `${spacing('small')} ${spacing('medium')} ${spacing('xxSmall')}`,
     },
   });
 
-  // Tab strips. The date time range strip holds a large Button between two
-  // navigation IconButtons, so it is as high as material's large box; the
-  // filler stands in for a hidden IconButton. The time range tabs are
-  // material Tabs, so they take material's tab height.
   addStyleOverride(components, 'MuiDateTimeRangePickerTabs', 'root', {
     minHeight: `calc(${touchTarget} + ${spacing('small')})`,
   });

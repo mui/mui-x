@@ -53,10 +53,9 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   addDefaultProps(components, 'MuiSimpleTreeView', indentation);
   addDefaultProps(components, 'MuiRichTreeView', indentation);
 
-  // An item row is the interactive box. A row height set through `itemHeight`
-  // (the tree writes it to `--TreeView-itemHeight`, and the Pro virtualizer
-  // positions rows with it) stays the floor, so CSS and JS never disagree.
-  // The inline start keeps master's indentation term.
+  // A row height set through `itemHeight` (the tree writes it to
+  // `--TreeView-itemHeight`, and the Pro virtualizer positions rows with it)
+  // stays the floor, so CSS and JS never disagree.
   const row = {
     minHeight: `var(--TreeView-itemHeight, ${touchTarget})`,
     paddingBlock: 0,
@@ -86,8 +85,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     height: iconSize,
     '& input': { width: targetSize, height: targetSize, ...centered },
   });
-  // The editable label and its inline input share a 2px inset so the text
-  // does not move on edit; it is half the smallest step.
   const editInset = `calc(${spacing('xxSmall')} / 2)`;
   addStyleOverride(components, 'MuiTreeItem', 'label', {
     variants: [{ props: { editable: true }, style: { paddingLeft: editInset } }],

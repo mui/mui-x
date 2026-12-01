@@ -1,5 +1,5 @@
 import type { DensityKey, ResolvedDensityScale } from '@mui/material/styles';
-import type { DensityScale, DensityStepKey } from './densityScale';
+import type { DensityScale, DensityStepKey } from '@mui/x-internals/densityTheme';
 
 declare const materialKey: DensityKey;
 declare const localKey: DensityStepKey;

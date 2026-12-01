@@ -23,7 +23,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   const components: ChartsProDensityComponents = enhanced.components;
 
   addStyleOverride(components, 'MuiChartsToolbar', 'divider', { marginInline: spacing('xxSmall') });
-  // Mirrors the community tooltip caption.
   addStyleOverride(components, 'MuiChartsHeatmapTooltip', 'axesValue', {
     padding: `${spacing('xxSmall')} ${spacing('small')}`,
     '& span': { marginRight: spacing('small') },

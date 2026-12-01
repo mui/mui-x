@@ -13,20 +13,18 @@ describe('enhanceDensity', () => {
 
   it('maps the legend spacing to the same-size steps, var refs on a vars theme', () => {
     const theme = enhanceDensity(enhancedTheme({}, { cssVariables: true }));
-    expect(theme.components.MuiChartsLegend?.styleOverrides?.root).toEqual([
-      {
-        marginBlock: 'var(--mui-spacing-xSmall, 8px)',
-        marginInline: 'var(--mui-spacing-xSmall, 8px)',
-        gap: 'var(--mui-spacing-medium, 16px)',
-        '& .MuiChartsLegend-series': { gap: 'var(--mui-spacing-xSmall, 8px)' },
-      },
-    ]);
+    expect(theme.components.MuiChartsLegend?.styleOverrides?.root).toEqual({
+      marginBlock: 'var(--mui-spacing-xSmall, 8px)',
+      marginInline: 'var(--mui-spacing-xSmall, 8px)',
+      gap: 'var(--mui-spacing-medium, 16px)',
+      '& .MuiChartsLegend-series': { gap: 'var(--mui-spacing-xSmall, 8px)' },
+    });
   });
 
   it('steps the legend marks off the glyph size', () => {
     const theme = enhanceDensity(enhancedTheme());
-    const [mark] = (theme.components as ChartsDensityComponents).MuiChartsLabelMark?.styleOverrides
-      ?.root as any[];
+    const mark = (theme.components as ChartsDensityComponents).MuiChartsLabelMark?.styleOverrides
+      ?.root as any;
     expect(mark.width).toBe('calc(16px - 2px)');
     expect(mark['&.MuiChartsLabelMark-line']).toEqual({ width: '16px', height: 'calc(16px / 2)' });
     expect(
@@ -38,14 +36,12 @@ describe('enhanceDensity', () => {
     const theme = enhanceDensity(enhancedTheme());
     expect(
       (theme.components as ChartsDensityComponents).MuiChartsToolbar?.styleOverrides?.root,
-    ).toEqual([
-      {
-        gap: 'calc(4px / 2)',
-        padding: '4px',
-        marginBottom: '12px',
-        minHeight: 'calc(32px + 2 * 4px)',
-      },
-    ]);
+    ).toEqual({
+      gap: 'calc(4px / 2)',
+      padding: '4px',
+      marginBottom: '12px',
+      minHeight: 'calc(32px + 2 * 4px)',
+    });
   });
 
   it('does not mutate the input theme', () => {

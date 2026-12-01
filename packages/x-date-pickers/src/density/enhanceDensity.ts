@@ -17,6 +17,16 @@ export type DensityEnhancedTheme<T extends Theme> = T & {
   components: NonNullable<Theme['components']>;
 };
 
+export function getPickersDensityGeometry(theme: Theme) {
+  const { spacing } = theme;
+  const { touchTarget } = getDensitySizing(theme);
+  const dayGutter = `calc(${spacing('xxSmall')} / 2)`;
+  const dayRow = `calc(${touchTarget} + ${spacing('xxSmall')})`;
+  const weeksHeight = `calc(${dayRow} * 6)`;
+  const viewHeight = `calc(${spacing('small')} + ${touchTarget} + ${spacing('xxSmall')} + ${dayRow} * 7)`;
+  return { dayGutter, dayRow, weeksHeight, viewHeight };
+}
+
 /**
  * Make the date and time pickers density-aware on the scale the theme already
  * carries. Apply after `@mui/material`'s `unstable_enhanceDensity`; without it
@@ -29,12 +39,9 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   const { spacing } = theme;
   const { touchTarget, iconSize } = getDensitySizing(theme);
 
-  // Day grid. A day is the interactive box; the 2px gutters around it are half
-  // the smallest step, so a week row stays `touchTarget + xxSmall` high. The
-  // weekday and week-number labels and the weeks container hardcode the same
+  // The weekday and week-number labels and the weeks container hardcode the same
   // master constants, so all of them move together or the grid tears.
-  const dayGutter = `calc(${spacing('xxSmall')} / 2)`;
-  const dayRow = `calc(${touchTarget} + ${spacing('xxSmall')})`;
+  const { dayGutter, dayRow, weeksHeight, viewHeight } = getPickersDensityGeometry(theme);
   addStyleOverride(components, 'MuiPickerDay', 'root', {
     '--PickerDay-size': touchTarget,
     '--PickerDay-horizontalMargin': dayGutter,
@@ -48,17 +55,13 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     marginInline: dayGutter,
   });
   addStyleOverride(components, 'MuiDayCalendar', 'weekContainer', { marginBlock: dayGutter });
-  // Six week rows, the same product master computes from its day constants.
-  const weeksHeight = { minHeight: `calc(${dayRow} * 6)` };
-  addStyleOverride(components, 'MuiDayCalendar', 'slideTransition', weeksHeight);
-  addStyleOverride(components, 'MuiDayCalendar', 'loadingContainer', weeksHeight);
+  addStyleOverride(components, 'MuiDayCalendar', 'slideTransition', { minHeight: weeksHeight });
+  addStyleOverride(components, 'MuiDayCalendar', 'loadingContainer', { minHeight: weeksHeight });
 
   // The calendar view is the header block plus seven rows (weekday labels and
   // six weeks), the sum master hardcodes as its view height (336 = 56 + 7 * 40).
   // The date time picker caps its clock columns at that constant with
   // `maxHeight`, so a shorter calendar leaves that row at the clock height.
-  const headerBlock = `${spacing('small')} + ${touchTarget} + ${spacing('xxSmall')}`;
-  const viewHeight = `calc(${headerBlock} + ${dayRow} * 7)`;
   const viewWidth = `max(320px, calc(${dayRow} * 7 + 2 * ${spacing('large')}))`;
   addStyleOverride(components, 'MuiDateCalendar', 'root', {
     height: viewHeight,
@@ -66,7 +69,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     width: viewWidth,
   });
 
-  // Calendar header: the bar is as high as its arrow buttons.
   addStyleOverride(components, 'MuiPickersCalendarHeader', 'root', {
     minHeight: touchTarget,
     maxHeight: touchTarget,
@@ -82,7 +84,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     width: `calc(${touchTarget} - ${iconSize})`,
   });
 
-  // Month and year grids: pill buttons twice as wide as they are high.
   const pill = {
     height: touchTarget,
     width: `calc(${touchTarget} * 2)`,
@@ -100,7 +101,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   addStyleOverride(components, 'MuiYearCalendar', 'root', {
     width: viewWidth,
     rowGap: spacing('small'),
-    // The year list fills the calendar view below the header (280 = 7 * 40).
     maxHeight: `calc(${dayRow} * 7)`,
     variants: [
       {
@@ -114,10 +114,7 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   });
   addStyleOverride(components, 'MuiYearCalendar', 'button', pill);
 
-  // Clock lists: their items are MenuItems, so they ride material's actionable
-  // row (`touchTarget` high, no block padding) with the list's own inline inset.
-  // The 2px item gutters are half a step, as on the day grid. The first item's
-  // extra 4px top margin is subtracted as a literal by the digital clock's
+  // The first item's extra 4px top margin is subtracted as a literal by the digital clock's
   // scroll code, so it is left alone there.
   const clockItem = {
     minHeight: touchTarget,
@@ -159,7 +156,7 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     gap: spacing('xSmall'),
   });
 
-  // Toolbars. The landscape padding resets the portrait one after the base
+  // The landscape padding resets the portrait one after the base
   // rule, so it is restated in the same variant.
   addStyleOverride(components, 'MuiPickersToolbar', 'root', {
     padding: `${spacing('medium')} ${spacing('large')}`,
@@ -212,7 +209,7 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   });
   addStyleOverride(components, 'MuiDateTimePickerToolbar', 'ampmSelection', ampmSelection);
 
-  // Fields. Material's enhancer places every form control label through
+  // Material's enhancer places every form control label through
   // `--_restY` / `--_shrinkY` / `--_inlinePad`, read with no fallback, and only
   // its own inputs write them; the picker inputs write the same values for
   // their label, and size their sections container the way material sizes its
@@ -261,7 +258,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     variants: [{ props: { inputSize: 'small' }, style: { paddingBlock: padBlockSmall } }],
   });
 
-  // Filled: the label takes `medium` above the value.
   const filledPadTop = `calc(${spacing('medium')} + (${touchTarget} - 1lh) / 2)`;
   const filledPadTopSmall = `calc(${spacing('medium')} + (${touchTarget} - 1lh) / 4)`;
   addStyleOverride(components, 'MuiPickersFilledInput', 'root', {
@@ -307,7 +303,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     ],
   });
 
-  // Standard: the label sits in the margin above the underline.
   addStyleOverride(components, 'MuiPickersInput', 'root', {
     'label + &': { marginTop: spacing('small') },
     [label]: { '--_restY': `calc(${spacing('small')} + ${padBlock})` },

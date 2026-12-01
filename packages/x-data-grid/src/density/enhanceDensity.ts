@@ -4,10 +4,14 @@ import { formControlLabelClasses } from '@mui/material/FormControlLabel';
 import { iconButtonClasses } from '@mui/material/IconButton';
 import { inputAdornmentClasses } from '@mui/material/InputAdornment';
 import { tablePaginationClasses } from '@mui/material/TablePagination';
-import { addDefaultProps, addStyleOverride } from '@mui/x-internals/densityTheme';
+import {
+  addDefaultProps,
+  addStyleOverride,
+  getDensityScale,
+  getDensitySizing,
+} from '@mui/x-internals/densityTheme';
 import { gridClasses } from '../constants/gridClasses';
 import type { GridClassKey } from '../constants/gridClasses';
-import { getDensityScale, getDensitySizing, gridDensityHeight } from './densityScale';
 
 // `MuiDataGrid` is typed by whichever tier's theme augmentation a program loads,
 // and programs that compile this file without one (docs, tests) have no key.
@@ -20,6 +24,18 @@ export type DensityEnhancedTheme<T extends Theme> = T & {
   components: GridDensityComponents;
 };
 
+export function getGridDensityGeometry(theme: Theme) {
+  const { spacing } = theme;
+  const { touchTarget, iconSize } = getDensitySizing(theme);
+  const bar = `calc(${touchTarget} + ${spacing('medium')})`;
+  const smallButtonPull = `calc((${iconSize} - ${touchTarget} + ${spacing('xxSmall')}) / 2)`;
+  const searchField = {
+    [`& .${inputAdornmentClasses.positionEnd} .${iconButtonClasses.sizeSmall}.${iconButtonClasses.edgeEnd}`]:
+      { marginRight: smallButtonPull },
+  };
+  return { bar, smallButtonPull, searchField };
+}
+
 /**
  * Make the Data Grid density-aware on the scale the theme already carries.
  * Apply after `@mui/material`'s `unstable_enhanceDensity`; without it the
@@ -29,12 +45,10 @@ export type DensityEnhancedTheme<T extends Theme> = T & {
 export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<T> {
   const scale = getDensityScale(theme);
   const components: GridDensityComponents = { ...theme.components };
-  const height = gridDensityHeight(scale);
+  const height = scale.touchTarget + 2 * scale.spacing.xxSmall;
   // The checkbox column's width is a colDef number fed to the virtualizer;
   // `checkboxColDef` is spread over the built-in definition, so the width
-  // rides it. Master leaves xxSmall on each side of the checkbox, the same
-  // inset as the row height, so the cell is square. Its 50px `minWidth`
-  // would clamp a narrower width, so both move.
+  // rides it. Its 50px `minWidth` would clamp a narrower width, so both move.
   addDefaultProps(components, 'MuiDataGrid', {
     rowHeight: height,
     columnHeaderHeight: height,
@@ -44,15 +58,16 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   // Keyed spacing: `@mui/material`'s enhancer wraps `theme.spacing` so a scale
   // key resolves to its step (var ref with px fallback on a vars theme, px otherwise).
   const { spacing } = theme;
-  const { touchTarget, iconSize } = getDensitySizing(theme);
+  const { touchTarget } = getDensitySizing(theme);
   const wcagTargetSize = '24px';
-  addStyleOverride(components, 'MuiDataGrid', 'cell', { paddingInline: spacing('xSmall') });
+  addStyleOverride(components, 'MuiDataGrid', 'cell', {
+    paddingInline: spacing('xSmall'),
+    [`&.${gridClasses.cellEmpty}`]: { padding: 0 },
+  });
   // Master zeroes the checkbox column's inset after the shared cell/header
   // rule; the emissions above land later still, so the zero is restated.
   addStyleOverride(components, 'MuiDataGrid', 'cellCheckbox', { paddingInline: 0 });
   addStyleOverride(components, 'MuiDataGrid', 'columnHeaderCheckbox', { paddingInline: 0 });
-  // Same bar as material's regular Toolbar: the interactive box plus one xSmall
-  // above and below, with the padding carrying that inset.
   addStyleOverride(components, 'MuiDataGrid', 'toolbar', {
     minHeight: `calc(${touchTarget} + 2 * ${spacing('xSmall')})`,
     padding: spacing('xSmall'),
@@ -71,8 +86,8 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   });
   addStyleOverride(components, 'MuiDataGrid', 'toolbarLabel', { marginInline: spacing('xxSmall') });
 
-  // Columns management panel. The row checkbox+label is the grid's internal
-  // FormControlLabel wrapper (no slot key of its own), so its gap nests here.
+  // The row checkbox+label is the grid's internal FormControlLabel wrapper
+  // (no slot key of its own), so its gap nests here.
   const labelGap = {
     [`& .${formControlLabelClasses.root}`]: { gap: spacing('xxSmall'), margin: 0 },
   };
@@ -80,11 +95,7 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     padding: `${spacing('xxSmall')} ${spacing('small')}`,
     ...labelGap,
   });
-  const smallButtonPull = `calc((${iconSize} - ${touchTarget} + ${spacing('xxSmall')}) / 2)`;
-  const searchField = {
-    [`& .${inputAdornmentClasses.positionEnd} .${iconButtonClasses.sizeSmall}.${iconButtonClasses.edgeEnd}`]:
-      { marginRight: smallButtonPull },
-  };
+  const { bar, smallButtonPull, searchField } = getGridDensityGeometry(theme);
   addStyleOverride(components, 'MuiDataGrid', 'toolbarQuickFilterControl', searchField);
   addStyleOverride(components, 'MuiDataGrid', 'columnsManagementHeader', {
     padding: `${spacing('small')} ${spacing('medium')}`,
@@ -109,8 +120,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   });
 
   addStyleOverride(components, 'MuiDataGrid', 'actionsCell', { gridGap: spacing('xSmall') });
-  // Edit input: master pads the input 16px against the cell's 10px, so the
-  // value jumps on edit entry; both ride the cell inset here.
   addStyleOverride(components, 'MuiDataGrid', 'editInputCell', {
     '& input': { paddingInline: spacing('xSmall') },
   });
@@ -130,11 +139,12 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
       ...cornerButtonTarget,
     },
   });
-  // Long-text popups: inline inset = cell inset minus the 1px border; block
-  // inset centres the first line on the row the way master's 15.5px did.
+  const popupBorder = '1px';
+  const rowHeight = `${touchTarget} + 2 * ${spacing('xxSmall')}`;
+  const firstLine = '1lh';
   const popupInset = {
-    paddingInline: `calc(${spacing('xSmall')} - 1px)`,
-    paddingBlock: `calc((${touchTarget} + 2 * ${spacing('xxSmall')} - 1px - 1lh) / 2)`,
+    paddingInline: `calc(${spacing('xSmall')} - ${popupBorder})`,
+    paddingBlock: `calc((${rowHeight} - ${popupBorder} - ${firstLine}) / 2)`,
   };
   addStyleOverride(components, 'MuiDataGrid', 'editLongTextCellValue', {
     paddingInline: spacing('xSmall'),
@@ -146,7 +156,7 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     [`& .${gridClasses.longTextCellCollapseButton}`]: cornerButtonTarget,
   });
 
-  // Filter panel. `panelContent` resolves on both the filter content wrapper
+  // `panelContent` resolves on both the filter content wrapper
   // and the panel shell's inner slot, so the content inset nests under `panel`.
   addStyleOverride(components, 'MuiDataGrid', 'panel', {
     [`& .${gridClasses.panelContent}`]: {
@@ -157,14 +167,12 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   addStyleOverride(components, 'MuiDataGrid', 'panelFooter', { padding: spacing('xSmall') });
   addStyleOverride(components, 'MuiDataGrid', 'filterForm', { gap: spacing('small') });
 
-  // Footer: the same bar material gives TablePagination (`touchTarget + medium`).
   // The pagination's own toolbar is held 1px under the footer (the footer's
   // top border) by an internal grid rule, restated here at higher specificity.
-  const footerBar = `calc(${touchTarget} + ${spacing('medium')})`;
   addStyleOverride(components, 'MuiDataGrid', 'footerContainer', {
-    minHeight: footerBar,
+    minHeight: bar,
     [`& .${tablePaginationClasses.root} .${tablePaginationClasses.toolbar}`]: {
-      minHeight: `calc(${footerBar} - 1px)`,
+      minHeight: `calc(${bar} - 1px)`,
     },
   });
   addStyleOverride(components, 'MuiDataGrid', 'rowCount', { marginInline: spacing('medium') });

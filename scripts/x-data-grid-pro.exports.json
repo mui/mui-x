@@ -49,8 +49,6 @@
   { "name": "DEFAULT_GRID_AUTOSIZE_OPTIONS", "kind": "Variable" },
   { "name": "DEFAULT_GRID_COL_TYPE_KEY", "kind": "Variable" },
   { "name": "DensityEnhancedTheme", "kind": "TypeAlias" },
-  { "name": "DensityScale", "kind": "Interface" },
-  { "name": "DensityStepKey", "kind": "TypeAlias" },
   { "name": "DetailPanelsPropsOverrides", "kind": "Interface" },
   { "name": "ElementSize", "kind": "Interface" },
   { "name": "EMPTY_PINNED_COLUMN_FIELDS", "kind": "Variable" },

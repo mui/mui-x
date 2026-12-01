@@ -12,7 +12,7 @@ With both applied, the Data Grid, Date and Time Pickers, Tree View, and Charts u
 
 Select a density and a component to compare how the scale resizes it:
 
-{{"demo": "DensityDemo.js", "bg": "inline"}}
+{{"demo": "DensityDemo.js"}}
 
 ## Apply density
 
@@ -61,7 +61,7 @@ The enhancers change spacing and control sizes only.
 Colors, typography, and behavior stay the same.
 
 - Data Grid: cell, header, and footer insets, the toolbar, panels, menus, popups, and edit cells, the row and column header heights, and the checkbox column width.
-  On the Pro and Premium plans, also the header filters, row grouping and tree data indentation, and the pivot, charts, computed columns, and AI assistant panels.
+  On the Pro and Premium plans, also the header filters, the row grouping indentation, and the pivot, charts, computed columns, and AI assistant panels.
 - Date and Time Pickers: day, month, and year cells, the calendar header, clocks, toolbars, the action bar, and the picker fields, which match a Text Field of the same variant and size.
 - Tree View: the item height, indentation, and icon and checkbox sizes.
 - Charts: legends, tooltips, the toolbar, and axis value labels.
@@ -80,6 +80,9 @@ The table compares the heights without the enhancer and with the enhancer at its
 | `standard` (default) | 52px / 56px                               | 40px / 40px                            |
 | `comfortable`        | 67px / 72px                               | 52px / 52px                            |
 
+On the Pro and Premium plans, the enhancer also sets the header filter row height, 56px at the default scale, so that row no longer follows `columnHeaderHeight`.
+Use the `headerFilterHeight` prop to change it.
+
 Use the theme scale to size the whole app, and the `density` prop for a choice that belongs to one grid, such as a compact grid in a dense dashboard.
 The [Data Grid accessibility](/x/react-data-grid/accessibility/#density) page describes the prop itself.
 
@@ -88,7 +91,7 @@ The [Data Grid accessibility](/x/react-data-grid/accessibility/#density) page de
 Your customizations win over the enhancers:
 
 - Style overrides that your theme sets for a component apply after the ones the enhancers add.
-- Default props that your theme sets replace the enhancer defaults.
+- Default props that your theme sets win over the enhancer defaults.
 - Props that you pass to a component replace both.
 
 Put your customizations in the theme you pass to the enhancers, so each enhancer sees them and keeps them last.
@@ -124,3 +127,4 @@ These parts keep their default size with an enhanced theme:
   The axis size, the gap between ticks and labels, and the line mark size are not theme options, so scaling the rest of the drawing would clip labels or mismatch charts on the same page.
 - Sizes that a component sets as inline styles: the AI assistant pending spinner, the tree data indentation, the chart type icons in the charts panel, and the Tree View loading checkbox placeholder.
 - The Data Grid row reorder column, which stays 50px wide.
+- The Data Grid row grouping indentation when the theme spacing unit is not px, such as rem.

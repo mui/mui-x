@@ -10,13 +10,14 @@ describe('enhanceDensity', () => {
     expect(theme).not.toBe(input);
     expect(
       (theme.components as ChartsDensityComponents).MuiChartsToolbar?.styleOverrides?.divider,
-    ).toEqual([{ marginInline: '4px' }]);
-    expect((theme.components as any).MuiChartsHeatmapTooltip.styleOverrides.axesValue).toEqual([
-      { padding: '4px 12px', '& span': { marginRight: '12px' } },
-    ]);
-    expect((theme.components as any).MuiChartsZoomSliderTooltip.styleOverrides.root).toEqual([
-      { '& > div': { paddingInline: '4px' } },
-    ]);
+    ).toEqual({ marginInline: '4px' });
+    expect((theme.components as any).MuiChartsHeatmapTooltip.styleOverrides.axesValue).toEqual({
+      padding: '4px 12px',
+      '& span': { marginRight: '12px' },
+    });
+    expect((theme.components as any).MuiChartsZoomSliderTooltip.styleOverrides.root).toEqual({
+      '& > div': { paddingInline: '4px' },
+    });
     expect(theme.components.MuiChartsLegend?.styleOverrides?.root).toBeDefined();
   });
 });

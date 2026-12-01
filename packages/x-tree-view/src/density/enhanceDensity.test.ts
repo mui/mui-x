@@ -27,16 +27,14 @@ describe('enhanceDensity', () => {
 
   it('puts the item row on the touch target, keeping the item height and indentation', () => {
     const theme = enhanceDensity(enhancedTheme({}, { cssVariables: true }));
-    expect(theme.components.MuiTreeItem?.styleOverrides?.content).toEqual([
-      {
-        minHeight: 'var(--TreeView-itemHeight, var(--mui-touchTarget, 32px))',
-        paddingBlock: 0,
-        paddingRight: 'var(--mui-spacing-xSmall, 8px)',
-        paddingLeft:
-          'calc(var(--mui-spacing-xSmall, 8px) + var(--TreeView-itemChildrenIndentation) * var(--TreeView-itemDepth, 0))',
-        gap: 'var(--mui-spacing-xSmall, 8px)',
-      },
-    ]);
+    expect(theme.components.MuiTreeItem?.styleOverrides?.content).toEqual({
+      minHeight: 'var(--TreeView-itemHeight, var(--mui-touchTarget, 32px))',
+      paddingBlock: 0,
+      paddingRight: 'var(--mui-spacing-xSmall, 8px)',
+      paddingLeft:
+        'calc(var(--mui-spacing-xSmall, 8px) + var(--TreeView-itemChildrenIndentation) * var(--TreeView-itemDepth, 0))',
+      gap: 'var(--mui-spacing-xSmall, 8px)',
+    });
   });
 
   it("lets the theme's own defaultProps win", () => {

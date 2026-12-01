@@ -23,7 +23,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   const components: ChartsPremiumDensityComponents = enhanced.components;
 
   addStyleOverride(components, 'MuiDataGrid', 'paletteOptionRoot', { gap: spacing('xSmall') });
-  // The palette swatch sits where a menu icon would, so it takes the glyph size.
   addStyleOverride(components, 'MuiDataGrid', 'paletteOptionIcon', {
     width: iconSize,
     height: iconSize,

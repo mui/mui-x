@@ -76,6 +76,7 @@ export type {
   GridColumnPinningState,
 } from '../hooks/features/columns/gridColumnsInterfaces';
 export { useGridDensity, densityStateInitializer } from '../hooks/features/density/useGridDensity';
+export { getGridDensityGeometry } from '../density/enhanceDensity';
 export { useGridCsvExport } from '../hooks/features/export/useGridCsvExport';
 export { useGridPrintExport } from '../hooks/features/export/useGridPrintExport';
 export { useGridFilter, filterStateInitializer } from '../hooks/features/filter/useGridFilter';
@@ -302,5 +303,3 @@ export const useSyncExternalStore: <Snapshot>(
   getSnapshot: () => Snapshot,
   getServerSnapshot?: () => Snapshot,
 ) => Snapshot = useSyncExternalStoreShim;
-
-export { getDensityScale, getDensitySizing, gridDensityHeight } from '../density/densityScale';

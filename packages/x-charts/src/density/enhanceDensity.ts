@@ -31,6 +31,8 @@ export type ChartsDensityComponents = NonNullable<Theme['components']> & {
   MuiChartsLabelGradient?: { defaultProps?: { thickness?: number } };
 };
 
+const MATERIAL_DEFAULT_ICON_SIZE_PX = 16;
+
 /**
  * Make the charts' HTML parts (legends, tooltips, toolbar, axis value labels)
  * density-aware on the scale the theme already carries. Apply after
@@ -52,20 +54,14 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     padding: `${spacing('xxSmall')} ${spacing('xSmall')}`,
   });
 
-  // Legend and tooltip marks are glyphs, so they step off `iconSize` (master's
-  // 14 / 16x8 / 13 / 15 at the default 16).
+  const markSize = (masterPx: number) =>
+    `calc(${iconSize} - ${MATERIAL_DEFAULT_ICON_SIZE_PX - masterPx}px)`;
   addStyleOverride(components, 'MuiChartsLabelMark', 'root', {
-    width: `calc(${iconSize} - 2px)`,
-    height: `calc(${iconSize} - 2px)`,
+    width: markSize(14),
+    height: markSize(14),
     [`&.${labelMarkClasses.line}`]: { width: iconSize, height: `calc(${iconSize} / 2)` },
-    [`&.${labelMarkClasses.square}`]: {
-      width: `calc(${iconSize} - 3px)`,
-      height: `calc(${iconSize} - 3px)`,
-    },
-    [`&.${labelMarkClasses.circle}`]: {
-      width: `calc(${iconSize} - 1px)`,
-      height: `calc(${iconSize} - 1px)`,
-    },
+    [`&.${labelMarkClasses.square}`]: { width: markSize(13), height: markSize(13) },
+    [`&.${labelMarkClasses.circle}`]: { width: markSize(15), height: markSize(15) },
   });
 
   const legendBox = { marginBlock: spacing('xSmall'), marginInline: spacing('xSmall') };
@@ -88,7 +84,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     },
   });
 
-  // Tooltip table: the mark column holds a mark plus a gutter.
   addStyleOverride(components, 'MuiChartsTooltip', 'table', {
     [`& .${chartsTooltipClasses.markContainer}`]: {
       width: `calc(${iconSize} + ${spacing('xxSmall')} + ${spacing('small')})`,
@@ -102,7 +97,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     'tr:first-of-type& td': { paddingTop: spacing('xxSmall') },
     'tr:last-of-type& td': { paddingBottom: spacing('xxSmall') },
   });
-  // Same selector order as master, so the first and last cell insets still win.
   addStyleOverride(components, 'MuiChartsTooltip', 'cell', {
     [`&.${chartsTooltipClasses.cell}`]: { paddingInline: spacing('xSmall') },
     [`&.${chartsTooltipClasses.valueCell}`]: { paddingInline: spacing('small') },
@@ -110,7 +104,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     'td:last-of-type&, th:last-of-type&': { paddingRight: spacing('small') },
   });
 
-  // Toolbar: a bar as high as its IconButtons plus its own block padding.
   addStyleOverride(components, 'MuiChartsToolbar', 'root', {
     gap: halfStep,
     padding: spacing('xxSmall'),

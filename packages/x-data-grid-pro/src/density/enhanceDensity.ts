@@ -5,8 +5,12 @@ import { inputBaseClasses } from '@mui/material/InputBase';
 import { unstable_enhanceDensity as enhanceCommunityDensity } from '@mui/x-data-grid/density';
 import type { DensityEnhancedTheme } from '@mui/x-data-grid/density';
 import { DATA_GRID_PROPS_DEFAULT_VALUES, gridClasses } from '@mui/x-data-grid';
-import { getDensityScale, getDensitySizing } from '@mui/x-data-grid/internals';
-import { addDefaultProps, addStyleOverride } from '@mui/x-internals/densityTheme';
+import {
+  addDefaultProps,
+  addStyleOverride,
+  getDensityScale,
+  getDensitySizing,
+} from '@mui/x-internals/densityTheme';
 import type { DataGridProProps } from '../models/dataGridProProps';
 
 // `MuiDataGrid.defaultProps` is typed by whichever tier's theme augmentation a
@@ -42,22 +46,22 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   const { touchTarget, iconSize } = getDensitySizing(theme);
   const { components } = enhanced;
   const smallBox = `calc(${touchTarget} - ${spacing('xxSmall')})`;
-  const spacingUnitPx = parseFloat(/([\d.]+)px/.exec(String(spacing(1)))?.[1] ?? '8');
+  const spacingUnitPx = Number(/([\d.]+)px/.exec(String(spacing(1)))?.[1]);
 
-  // Header filter row: the same block inset the row height formula carries
-  // (xxSmall above and below the touch target), so the small input fits.
   // `paddingRight` stays physical, as master's, so RTL flips identically.
   // `columnHeader--filter`, `rowReorderIcon`, `multiSelectCell` and
   // `editMultiSelectCell` have class keys but no entry in the root resolver's
   // override list, so their `styleOverrides` keys are dropped; they nest under
   // the root slot instead (all four render inside the root, not in a portal).
   addStyleOverride(components, 'MuiDataGrid', 'root', {
-    '--DataGrid-cellOffsetMultiplier': scale.spacing.medium / spacingUnitPx,
+    ...(spacingUnitPx > 0 && {
+      '--DataGrid-cellOffsetMultiplier': scale.spacing.medium / spacingUnitPx,
+    }),
     [`& .${gridClasses.columnHeader}.${gridClasses['columnHeader--filter']}`]: {
       paddingBlock: spacing('xxSmall'),
       paddingRight: `calc(${spacing('xSmall')} + (${iconSize} - ${smallBox}) / 2)`,
       minHeight: 0,
-      [`& .${iconButtonClasses.root}`]: {
+      [`& > .${iconButtonClasses.root}`]: {
         minWidth: 0,
         minHeight: 0,
         marginBlock: 0,
@@ -65,8 +69,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
         aspectRatio: 1,
       },
     },
-    // The edit row carries master's `0 10px` inset; the rowspan stack inset
-    // mirrors master's selector.
     [`& .${gridClasses.cell}[aria-rowspan]:not([aria-rowspan="1"]) .${gridClasses.multiSelectCell}`]:
       { paddingTop: spacing('xSmall') },
     [`& .${gridClasses.editMultiSelectCell}`]: { paddingInline: spacing('xSmall') },
@@ -86,8 +88,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   // rule, restated here.
   addStyleOverride(components, 'MuiDataGrid', 'rowReorderCellContainer', { paddingInline: 0 });
 
-  // Tree data / grouping toggles: a small icon button (`flex: 0 0 28px` in
-  // master) and its gap to the label.
   const toggle = {
     flexBasis: smallBox,
     marginRight: spacing('medium'),
@@ -95,7 +95,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   addStyleOverride(components, 'MuiDataGrid', 'treeDataGroupingCellToggle', toggle);
   addStyleOverride(components, 'MuiDataGrid', 'groupingCriteriaCellToggle', toggle);
 
-  // Multi-select popover list and the edit autocomplete's inner block inset.
   addStyleOverride(components, 'MuiDataGrid', 'multiSelectCellPopperContent', {
     padding: spacing('xSmall'),
     gap: spacing('xxSmall'),

@@ -7,20 +7,11 @@ type StyleOverridesOf<Components extends ThemeComponentsLike, Name extends keyof
     ? NonNullable<Overrides>
     : never;
 
-/** The slots (class keys) a component's `styleOverrides` accepts. */
 export type ThemeComponentSlot<
   Components extends ThemeComponentsLike,
   Name extends keyof Components,
 > = Extract<keyof StyleOverridesOf<Components, Name>, string>;
 
-/**
- * Attach a `styleOverrides` object to a component slot as the first layer,
- * with any override the incoming theme already had as the last (winning) one:
- * enhancement provides defaults, it does not beat explicit customization.
- * Call it once per slot — a second call would wrap the first, putting the
- * user's layer between the two emissions. **Mutates `components` in place** —
- * pass a `components` object the caller owns.
- */
 export function addStyleOverride<
   Components extends ThemeComponentsLike,
   Name extends Extract<keyof Components, string>,
@@ -37,7 +28,7 @@ export function addStyleOverride<
     ...component,
     styleOverrides: {
       ...component?.styleOverrides,
-      [slot]: existing === undefined ? [overrides] : [overrides, existing],
+      [slot]: existing === undefined ? overrides : [overrides, existing],
     },
   };
 }
