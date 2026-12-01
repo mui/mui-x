@@ -37,7 +37,7 @@ The demos on this page turn off the ripple effect, so you only see the focus rin
 Press <kbd class="key">Tab</kbd> to move into the demo below, then use the arrow keys to move between items.
 To reach the year list, open the month dropdown in the calendar header.
 
-{{"demo": "FocusVisiblePickers.js", "bg": "inline"}}
+{{"demo": "FocusVisiblePickers.js"}}
 
 ## Style changes
 
@@ -59,4 +59,4 @@ Days, month and year buttons, clock items, and the buttons in the calendar heade
 
 The demo below uses a two-color focus ring: an outline, with a band in the paper color between the outline and the element.
 
-{{"demo": "FocusVisibleRingPickers.js", "bg": "inline"}}
+{{"demo": "FocusVisibleRingPickers.js"}}

@@ -35,7 +35,7 @@ The demos on this page turn off the ripple effect, so you only see the focus rin
 Press <kbd class="key">Tab</kbd> to move into the demo below, then use the arrow keys to move between items.
 Press <kbd class="key">Enter</kbd> on an item to rename it.
 
-{{"demo": "FocusVisibleTreeView.js", "bg": "inline"}}
+{{"demo": "FocusVisibleTreeView.js"}}
 
 ## Style changes
 
@@ -53,4 +53,4 @@ Items and the input used to rename an item use the [inner focus indicator](/mate
 
 The demo below uses a two-color focus ring: an outline, with a band in the paper color between the outline and the element.
 
-{{"demo": "FocusVisibleRingTreeView.js", "bg": "inline"}}
+{{"demo": "FocusVisibleRingTreeView.js"}}
