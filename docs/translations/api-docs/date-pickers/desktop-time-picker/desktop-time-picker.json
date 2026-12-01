@@ -187,7 +187,7 @@
     "desktopTrapFocus": "Custom component for trapping the focus inside the views on desktop.",
     "digitalClockItem": "Component responsible for rendering a single digital clock item.",
     "digitalClockSectionItem": "Component responsible for rendering a single multi section digital clock section item.",
-    "field": "Component used to enter the date with the keyboard. It renders the <code>textField</code> slot: use <code>slotProps.textField</code> to pass props such as <code>size</code> or <code>variant</code> to it.",
+    "field": "Component used to enter the date with the keyboard.",
     "inputAdornment": "Component displayed on the start or end input adornment used to open the Picker.",
     "layout": "Custom component for wrapping the layout. It wraps the toolbar, views, action bar, and shortcuts.",
     "leftArrowIcon": "Icon displayed in the left view switch button.",

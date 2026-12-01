@@ -28,7 +28,6 @@ export interface UseMobileRangePickerSlots
     PickerFieldUISlotsFromContext {
   /**
    * Component used to enter the date with the keyboard.
-   * It renders the `textField` slot: use `slotProps.textField` to pass props such as `size` or `variant` to it.
    * @default SingleInputDateRangeField, SingleInputTimeRangeField, or SingleInputDateTimeRangeField, depending on the Picker.
    */
   field: React.ElementType;
