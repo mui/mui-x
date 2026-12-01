@@ -28,16 +28,14 @@ function transformTheme(t: Theme): GridCSSVariablesInterface {
   const backgroundHeader = dataGridPalette?.headerBg ?? backgroundBase;
   const backgroundPinned = dataGridPalette?.pinnedBg ?? backgroundBase;
   const backgroundBackdrop = t.vars
-    ? `rgba(${t.vars.palette.background.defaultChannel} / ${t.vars.palette.action.disabledOpacity})`
+    ? setOpacity(t.vars.palette.background.default, t.vars.palette.action.disabledOpacity)
     : alpha(t.palette.background.default, t.palette.action.disabledOpacity);
   const backgroundOverlay =
     t.palette.mode === 'dark'
       ? colorMixIfSupported(`color-mix(in srgb, ${paperColor} 90%, #fff)`, paperColor)
       : paperColor;
 
-  const selectedColor = t.vars
-    ? `rgb(${t.vars.palette.primary.mainChannel})`
-    : t.palette.primary.main;
+  const selectedColor = (t.vars || t).palette.primary.main;
 
   const radius = getRadius(t);
 

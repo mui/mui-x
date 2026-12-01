@@ -54,7 +54,7 @@ const GridRowDragAndDropOverlayRoot = styled('div', {
 
   ...(action === 'inside' && {
     backgroundColor: theme.vars
-      ? `rgba(${theme.vars.palette.primary.mainChannel} / 0.1)`
+      ? `rgba(from ${theme.vars.palette.primary.main} r g b / 0.1)`
       : alpha(theme.palette.primary.main, 0.1),
   }),
 }));
