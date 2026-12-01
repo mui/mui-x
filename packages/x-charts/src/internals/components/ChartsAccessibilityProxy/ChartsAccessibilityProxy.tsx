@@ -1,6 +1,8 @@
 'use client';
 import * as React from 'react';
 import useForkRef from '@mui/utils/useForkRef';
+import ownerDocument from '@mui/utils/ownerDocument';
+import getActiveElement from '@mui/utils/getActiveElement';
 import { useChartId } from '../../../hooks/useChartId';
 import { useChartsContext } from '../../../context/ChartsProvider';
 import { useDescription } from './useDescription';
@@ -91,6 +93,10 @@ export function ChartsAccessibilityProxy() {
     if (message && message !== currentFormatRef.current) {
       currentFormatRef.current = message;
 
+      // Read before `removeAttribute('tabindex')` below, which blurs the focused announcer.
+      // The item is kept after a blur, so a data change must not pull the focus back.
+      const hasFocus = container.contains(getActiveElement(ownerDocument(container)));
+
       const inactiveIndex = currentIndexRef.current;
 
       currentIndexRef.current = (currentIndexRef.current + 1) % 2;
@@ -123,7 +129,9 @@ export function ChartsAccessibilityProxy() {
       );
       inactiveDiv.removeAttribute('tabindex');
 
-      activeDiv.focus();
+      if (hasFocus) {
+        activeDiv.focus();
+      }
     }
   }, [message, chartId]);
 
