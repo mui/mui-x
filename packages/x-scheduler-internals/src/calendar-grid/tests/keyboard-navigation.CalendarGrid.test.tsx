@@ -543,7 +543,7 @@ describe('CalendarGrid keyboard navigation', () => {
     const day1 = createDate('2025-05-05T12:00:00');
     const day2 = addDays(day1, 1);
 
-    function DayEvent(props: { id: string; day: Date; hidden?: boolean }) {
+    function DayEvent(props: { id: string; day: Date; hidden?: boolean; href?: string }) {
       return (
         <CalendarGrid.DayEvent
           eventId={props.id}
@@ -551,13 +551,15 @@ describe('CalendarGrid keyboard navigation', () => {
           start={toZonedDateTime(props.day.getTime(), 'default')}
           end={toZonedDateTime(addHours(props.day, 1).getTime(), 'default')}
           renderDragPreview={() => null}
+          href={props.href}
           aria-hidden={props.hidden}
           data-testid={props.hidden ? `${props.id}-copy` : props.id}
         />
       );
     }
 
-    function GridWithEvents() {
+    function GridWithEvents(props: { href?: string }) {
+      const { href } = props;
       return (
         <EventCalendarProvider events={[]}>
           <CalendarGrid.Root rowTypes={['day-grid']}>
@@ -573,8 +575,8 @@ describe('CalendarGrid keyboard navigation', () => {
                 <button type="button" data-testid="day-button" {...CALENDAR_GRID_ITEM_PROPS}>
                   5
                 </button>
-                <DayEvent id="event-1" day={day1} />
-                <DayEvent id="event-2" day={day1} />
+                <DayEvent id="event-1" day={day1} href={href} />
+                <DayEvent id="event-2" day={day1} href={href} />
               </CalendarGrid.DayCell>
               <CalendarGrid.DayCell
                 value={toPlainDate(day2.getTime(), 'default')}
@@ -582,7 +584,7 @@ describe('CalendarGrid keyboard navigation', () => {
               >
                 {/* The copy of a multi-day event that starts in the previous cell. */}
                 <DayEvent id="event-1" day={day1} hidden />
-                <DayEvent id="event-3" day={day2} />
+                <DayEvent id="event-3" day={day2} href={href} />
               </CalendarGrid.DayCell>
               <CalendarGrid.DayCell
                 value={toPlainDate(addDays(day1, 2).getTime(), 'default')}
@@ -594,8 +596,11 @@ describe('CalendarGrid keyboard navigation', () => {
       );
     }
 
-    it('should keep the events out of the Tab sequence', () => {
-      render(<GridWithEvents />);
+    it.each([
+      ['buttons', undefined],
+      ['links', '#event'],
+    ])('should keep the events out of the Tab sequence (%s)', (_, href) => {
+      render(<GridWithEvents href={href} />);
 
       ['event-1', 'event-2', 'event-3'].forEach((id) => {
         expect(screen.getByTestId(id)).to.have.attribute('tabindex', '-1');
