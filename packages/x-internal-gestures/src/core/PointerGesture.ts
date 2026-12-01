@@ -92,7 +92,7 @@ export abstract class PointerGesture<GestureName extends string> extends Gesture
 
   protected abstract readonly optionsType: PointerGestureOptions<GestureName>;
 
-  protected abstract readonly mutableOptionsType: Omit<typeof this.optionsType, 'name'>;
+  public abstract readonly mutableOptionsType: Omit<typeof this.optionsType, 'name'>;
 
   /**
    * Minimum number of simultaneous pointers required to activate the gesture.
@@ -123,7 +123,7 @@ export abstract class PointerGesture<GestureName extends string> extends Gesture
     this.unregisterHandler = this.pointerManager!.registerGestureHandler(this.handlePointerEvent);
   }
 
-  protected updateOptions(options: typeof this.mutableOptionsType): void {
+  protected updateOptions(options: this['mutableOptionsType']): void {
     super.updateOptions(options);
 
     this.minPointers = options.minPointers ?? this.minPointers;

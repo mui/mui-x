@@ -4,15 +4,15 @@ import { Gesture } from '.';
 export class MockGesture extends Gesture<string> {
   protected state = {};
 
-  protected readonly isSinglePhase!: false;
+  public readonly isSinglePhase!: false;
 
-  protected readonly eventType!: never;
+  public readonly eventType!: never;
 
   protected readonly optionsType!: never;
 
-  protected readonly mutableOptionsType!: never;
+  public readonly mutableOptionsType!: never;
 
-  protected readonly mutableStateType!: never;
+  public readonly mutableStateType!: never;
 
   protected resetState(): void {}
 

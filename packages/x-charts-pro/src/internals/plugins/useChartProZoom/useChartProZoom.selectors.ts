@@ -2,6 +2,7 @@ import { createSelector } from '@mui/x-internals/store';
 import {
   type AxisId,
   type ChartRootSelector,
+  type ZoomData,
   selectorChartZoomMap,
   selectorChartZoomOptionsLookup,
 } from '@mui/x-charts/internals';
@@ -11,22 +12,29 @@ export const selectorChartZoomState: ChartRootSelector<UseChartProZoomSignature,
   state,
 ) => state.zoom;
 
-export const selectorChartZoomIsInteracting = createSelector(
-  selectorChartZoomState,
-  (zoom) => zoom.isInteracting,
-);
+// Keep references to the exported selectors' state types in declarations instead of expanding
+// them into imports of private Community modules that are not package entry points.
+export const selectorChartZoomIsInteracting: (
+  state: Parameters<typeof selectorChartZoomState>[0],
+) => boolean = createSelector(selectorChartZoomState, (zoom) => zoom.isInteracting);
 
-export const selectorChartZoomIsEnabled = createSelector(
+export const selectorChartZoomIsEnabled: (
+  state: Parameters<typeof selectorChartZoomOptionsLookup>[0],
+) => boolean = createSelector(
   selectorChartZoomOptionsLookup,
   (optionsLookup) => Object.keys(optionsLookup).length > 0,
 );
 
-export const selectorChartAxisZoomData = createSelector(
-  selectorChartZoomMap,
-  (zoomMap, axisId: AxisId) => zoomMap?.get(axisId),
+export const selectorChartAxisZoomData: (
+  state: Parameters<typeof selectorChartZoomMap>[0],
+  axisId: AxisId,
+) => ZoomData | undefined = createSelector(selectorChartZoomMap, (zoomMap, axisId: AxisId) =>
+  zoomMap?.get(axisId),
 );
 
-export const selectorChartCanZoomOut = createSelector(
+export const selectorChartCanZoomOut: (
+  state: Parameters<typeof selectorChartZoomState>[0],
+) => boolean = createSelector(
   selectorChartZoomState,
   selectorChartZoomOptionsLookup,
   (zoomState, zoomOptions) => {
@@ -41,7 +49,9 @@ export const selectorChartCanZoomOut = createSelector(
   },
 );
 
-export const selectorChartCanZoomIn = createSelector(
+export const selectorChartCanZoomIn: (
+  state: Parameters<typeof selectorChartZoomState>[0],
+) => boolean = createSelector(
   selectorChartZoomState,
   selectorChartZoomOptionsLookup,
   (zoomState, zoomOptions) => {

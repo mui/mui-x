@@ -97,15 +97,15 @@ export class TapAndDragGesture<GestureName extends string> extends PointerGestur
     dragTimeoutId: null,
   };
 
-  protected readonly isSinglePhase!: false;
+  public readonly isSinglePhase!: false;
 
-  protected readonly eventType!: TapAndDragEvent;
+  public readonly eventType!: TapAndDragEvent;
 
   protected readonly optionsType!: TapAndDragGestureOptions<GestureName>;
 
-  protected readonly mutableOptionsType!: Omit<typeof this.optionsType, 'name'>;
+  public readonly mutableOptionsType!: Omit<typeof this.optionsType, 'name'>;
 
-  protected readonly mutableStateType!: Omit<Partial<typeof this.state>, 'phase' | 'dragTimeoutId'>;
+  public readonly mutableStateType!: Omit<Partial<typeof this.state>, 'phase' | 'dragTimeoutId'>;
 
   /**
    * Maximum distance a pointer can move during tap for it to still be considered a tap
@@ -216,7 +216,7 @@ export class TapAndDragGesture<GestureName extends string> extends PointerGestur
     super.destroy();
   }
 
-  protected updateOptions(options: typeof this.mutableOptionsType): void {
+  protected updateOptions(options: this['mutableOptionsType']): void {
     super.updateOptions(options);
 
     this.tapMaxDistance = options.tapMaxDistance ?? this.tapMaxDistance;

@@ -273,6 +273,9 @@ jobs:
       - run:
           name: Build packages
           command: pnpm release:build
+      - run:
+          name: Check charts consumer declarations
+          command: pnpm test:types:charts
       - code-infra/upload-size-snapshot
       - run:
           name: Run danger on PRs
