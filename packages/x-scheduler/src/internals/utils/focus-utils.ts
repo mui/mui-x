@@ -8,7 +8,6 @@ import type {
   SchedulerRenderableEventOccurrence,
 } from '@mui/x-scheduler-internals/models';
 import { isEventOccurrence } from '@mui/x-scheduler-internals/internals';
-import { modalClasses } from '@mui/material/Modal';
 import { eventCalendarClasses } from '../../event-calendar/eventCalendarClasses';
 
 // Both helpers pierce shadow roots, where `document.activeElement` stops at the host.
@@ -30,14 +29,15 @@ export function isFocusLostWith(container: HTMLElement): boolean {
 
 /**
  * Whether focus has to be given to `target` for it not to be lost: it is on the document, or inside
- * a modal (dialog, drawer) that `target` is not part of, which loses it once it is done closing.
+ * a modal of the scheduler (`data-scheduler-modal`) that `target` is not part of, which loses it
+ * once it is done closing. Focus inside any other modal belongs to the app.
  */
 export function isFocusLostFor(target: HTMLElement): boolean {
   const ownerDocument = target.ownerDocument;
   if (isFocusOnDocument(ownerDocument)) {
     return true;
   }
-  const modal = activeElement(ownerDocument)?.closest(`.${modalClasses.root}`);
+  const modal = activeElement(ownerDocument)?.closest('[data-scheduler-modal]');
   return modal != null && !contains(modal, target);
 }
 
@@ -52,8 +52,9 @@ interface AgendaFallbackCandidate {
 }
 
 /**
- * Snapshot captured by `captureFocusFallback`, resolved by `resolveFocusFallback` once the
- * delete's actual scope is known (`null` for a non-recurring delete, which has none to pick).
+ * Snapshot captured by `captureFocusFallback`. A delete resolves it with `resolveFocusFallback`
+ * once its actual scope is known (`null` for a non-recurring delete, which has none to pick), an
+ * edit that moves the occurrence (`EventEditingProvider`) with `resolveConnectedFocusFallback`.
  */
 export interface FocusFallbackSnapshot {
   owner: HTMLElement | null;
@@ -64,10 +65,10 @@ export interface FocusFallbackSnapshot {
 
 /**
  * Snapshots where focus should go once `element` (an occurrence of `eventId`, started at
- * `occurrenceTimestamp`) is removed by a delete: the cell or row it lives in (`owner`), or in the
- * agenda every other row's identity (`data-event-id`, `data-occurrence-timestamp` — both rendered
- * by `EventItemCard`) and position relative to `element` (`candidates`). `null` when `element`
- * has no scheduler view to fall back within.
+ * `occurrenceTimestamp`) is removed, by a delete or by an edit that moves the occurrence: the cell
+ * or row it lives in (`owner`), or in the agenda every other row's identity (`data-event-id`,
+ * `data-occurrence-timestamp` — both rendered by `EventItemCard`) and position relative to
+ * `element` (`candidates`). `null` when `element` has no scheduler view to fall back within.
  *
  * Captured before the delete is requested: a row can still be connected when the delete resolves
  * (a `dataSource`'s `persistEvents` pending), and a recurring delete's scope isn't picked yet
