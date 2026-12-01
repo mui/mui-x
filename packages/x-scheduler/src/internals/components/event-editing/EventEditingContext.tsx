@@ -18,11 +18,13 @@ import type {
   EventEditingTriggerProps,
 } from './EventEditing.types';
 import { getInitialEditingMode } from './editingModePolicy';
+import { eventCalendarClasses } from '../../../event-calendar/eventCalendarClasses';
+import type { FocusFallbackSnapshot } from '../../utils/focus-utils';
 import {
-  findAgendaDay,
-  findSchedulerView,
-  getFocusFallbackOwner,
+  captureFocusFallback,
+  getOccurrenceTimestamp,
   isFocusLostFor,
+  resolveConnectedFocusFallback,
 } from '../../utils/focus-utils';
 
 export const EventEditingContext = React.createContext<EventEditingContextValue | undefined>(
@@ -52,56 +54,54 @@ export function EventEditingProvider(props: EventEditingProviderProps) {
   // An armed start skips `onEventEditingStart`, so the activation's stable anchor is retained
   // here until the toolbar's Edit finally fires the callback.
   const stableAnchorRef = React.useRef<HTMLElement | null>(null);
-  // Where focus goes once the editing surface closes, when the surface doesn't give it back itself
-  // (the drawer opens from a toolbar that is gone by then, and "Only this event" moves the
-  // occurrence out of its series): the trigger it was opened from, else another trigger of the
-  // edited occurrence, else the cell or row it was opened from.
-  const focusFallbackRef = React.useRef<{
-    trigger: HTMLElement;
-    otherTriggers: HTMLElement[];
-    owner: HTMLElement | null;
-    agendaDay: HTMLElement | null;
-  } | null>(null);
-  const hasSurfaceOpenedRef = React.useRef(false);
+  // The cell, row or agenda day editing started from. For an event rendered in several, the
+  // trigger rendered there takes over as the anchor once the anchor unmounts.
+  const groupRef = React.useRef<HTMLElement | null>(null);
+  // The anchor of the open surface, and where focus goes when it is not rendered anymore. The
+  // surface gives focus back to the element it was opened from, which is gone once it closes in
+  // the compact views (the toolbar's Edit button) and after "Only this event" moves the occurrence
+  // out of its series. Focus goes to the anchor instead, which follows the occurrence onto the
+  // event created by the edit.
+  const returnFocusRef = React.useRef<[HTMLElement, FocusFallbackSnapshot] | null>(null);
   const editingMode = useStore(store, schedulerOtherSelectors.editingMode);
 
   React.useEffect(() => {
-    if (editingMode === 'edit') {
-      hasSurfaceOpenedRef.current = true;
+    const returnFocus = returnFocusRef.current;
+    if (editingMode === 'edit' && anchor) {
+      const occurrence = schedulerOtherSelectors.editingOccurrence(store.state)!;
+      // `null` in the "+N more" popover, which gives focus back itself.
+      const fallback = captureFocusFallback(
+        anchor,
+        occurrence.id,
+        getOccurrenceTimestamp(occurrence),
+      );
+      returnFocusRef.current = fallback && [anchor, fallback];
+    } else if (!editingMode && returnFocus) {
+      returnFocusRef.current = null;
+      // Deferred: a dialog's focus trap pulls back any focus moved while it is still open.
+      setTimeout(() => {
+        const target = returnFocus[0].isConnected
+          ? returnFocus[0]
+          : resolveConnectedFocusFallback(returnFocus[1]);
+        if (target && isFocusLostFor(target)) {
+          target.focus({ preventScroll: true });
+        }
+      });
     }
-    if (editingMode != null) {
-      return undefined;
-    }
-    const focusFallback = focusFallbackRef.current;
-    const hasSurfaceOpened = hasSurfaceOpenedRef.current;
-    focusFallbackRef.current = null;
-    hasSurfaceOpenedRef.current = false;
-    // An armed event that is disarmed has no surface to close.
-    if (focusFallback == null || !hasSurfaceOpened) {
-      return undefined;
-    }
-    const { trigger, otherTriggers, owner, agendaDay } = focusFallback;
-    const group = owner ?? agendaDay;
-    // Deferred: a dialog's focus trap pulls back any focus moved while it is still open.
-    const timeout = setTimeout(() => {
-      const connectedTriggers = [trigger, ...otherTriggers].filter((node) => node.isConnected);
-      const target =
-        // The one in the cell, row or day the surface was opened from, for an event rendered in several.
-        connectedTriggers.find((node) => node === trigger || group?.contains(node)) ??
-        connectedTriggers[0] ??
-        owner;
-      if (target != null && isFocusLostFor(target)) {
-        target.focus({ preventScroll: true });
-      }
-    });
-    return () => clearTimeout(timeout);
-  }, [editingMode]);
+  }, [store, editingMode, anchor]);
 
   const registerAnchor = useStableCallback((node: HTMLElement) => {
     registeredAnchorsRef.current.add(node);
-    focusFallbackRef.current?.otherTriggers.push(node);
-    // Siblings only step in when there is nothing to anchor to.
-    setAnchor((current) => (current === null || !current.isConnected ? node : current));
+    const group = groupRef.current;
+    // Siblings only step in when there is nothing to anchor to, or when the anchor is not where
+    // editing started from anymore.
+    setAnchor((current) =>
+      current === null ||
+      !current.isConnected ||
+      (group?.contains(node) && !group.contains(current))
+        ? node
+        : current,
+    );
 
     return () => {
       registeredAnchorsRef.current.delete(node);
@@ -137,18 +137,10 @@ export function EventEditingProvider(props: EventEditingProviderProps) {
         // Batched with the store write above, so the surface never renders anchored to `null`.
         setAnchor(forwardedAnchorRef.current);
         stableAnchorRef.current = stableAnchor ?? null;
-        const trigger = forwardedAnchorRef.current;
-        // Not in a view in the "+N more" popover, which gives focus back itself.
-        const view = trigger ? findSchedulerView(trigger) : null;
-        focusFallbackRef.current =
-          trigger && view
-            ? {
-                trigger,
-                otherTriggers: [],
-                owner: getFocusFallbackOwner(trigger, view),
-                agendaDay: findAgendaDay(trigger),
-              }
-            : null;
+        groupRef.current =
+          forwardedAnchorRef.current?.parentElement?.closest<HTMLElement>(
+            `[tabindex], .${eventCalendarClasses.agendaViewRow}`,
+          ) ?? null;
       }
       return started;
     },
