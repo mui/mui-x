@@ -10,6 +10,7 @@ import {
 } from '@mui/internal-test-utils';
 import {
   DataGrid,
+  GridActionsCellItem,
   GridEditModes,
   useGridApiRef,
   gridRowSelectionIdsSelector,
@@ -872,6 +873,60 @@ describe('<DataGrid /> - Row selection', () => {
         );
       });
 
+      it('should keep the selected rows that cannot be unselected', async () => {
+        const handleKeyDown = vi.fn();
+        const apiRef: RefObject<GridApi | null> = { current: null };
+        function ControlledSelectionGrid() {
+          const [model, setModel] = React.useState<GridRowSelectionModel>(
+            includeRowSelection([0, 1, 2]),
+          );
+          return (
+            <div onKeyDown={handleKeyDown}>
+              <TestDataGridSelection
+                apiRef={apiRef}
+                checkboxSelection
+                isRowSelectable={(params) => params.id !== 0}
+                rowSelectionModel={model}
+                onRowSelectionModelChange={setModel}
+              />
+            </div>
+          );
+        }
+        const { user } = render(<ControlledSelectionGrid />);
+        await act(() => getCell(1, 1).focus());
+
+        await user.keyboard('[Escape]');
+        expect(Array.from(apiRef.current!.getSelectedRows().keys())).to.deep.equal([0]);
+        expect(handleKeyDown.mock.calls.filter(([event]) => event.key === 'Escape')).to.have.length(
+          0,
+        );
+
+        // Nothing left to clear
+        await user.keyboard('[Escape]');
+        expect(Array.from(apiRef.current!.getSelectedRows().keys())).to.deep.equal([0]);
+        expect(handleKeyDown.mock.calls.filter(([event]) => event.key === 'Escape')).to.have.length(
+          1,
+        );
+      });
+
+      it('should let the key reach the parent when the model excludes all the rows', async () => {
+        const handleKeyDown = vi.fn();
+        const { user } = render(
+          <div onKeyDown={handleKeyDown}>
+            <TestDataGridSelection
+              checkboxSelection
+              rowSelectionModel={excludeRowSelection([0, 1, 2, 3])}
+            />
+          </div>,
+        );
+        await act(() => getCell(1, 1).focus());
+
+        await user.keyboard('[Escape]');
+        expect(handleKeyDown.mock.calls.filter(([event]) => event.key === 'Escape')).to.have.length(
+          1,
+        );
+      });
+
       [GridEditModes.Cell, GridEditModes.Row].forEach((editMode) => {
         it(`should stop the editing and keep the selected rows when editMode="${editMode}"`, async () => {
           const { user } = render(
@@ -931,6 +986,69 @@ describe('<DataGrid /> - Row selection', () => {
 
         await user.keyboard('[Escape]');
         expect(getSelectedRowIds()).to.deep.equal([0]);
+      });
+
+      it('should keep the selected rows when closing the menu of a cell', async () => {
+        const { user } = render(
+          <TestDataGridSelection
+            checkboxSelection
+            columns={[
+              { field: 'id' },
+              {
+                field: 'actions',
+                type: 'actions',
+                getActions: () => [<GridActionsCellItem label="print" showInMenu />],
+              },
+            ]}
+            rows={[{ id: 0 }, { id: 1 }]}
+          />,
+        );
+        await user.click(getCell(0, 1));
+        expect(getSelectedRowIds()).to.deep.equal([0]);
+        await user.click(getCell(0, 2).querySelector('button')!);
+        expect(screen.queryByRole('menu')).not.to.equal(null);
+
+        await user.keyboard('[Escape]');
+        await waitFor(() => expect(screen.queryByRole('menu')).to.equal(null));
+        expect(getSelectedRowIds()).to.deep.equal([0]);
+      });
+
+      it('should clear the selected row without the checkbox selection', async () => {
+        const { user } = render(<TestDataGridSelection />);
+        await user.click(getCell(1, 0));
+        expect(getSelectedRowIds()).to.deep.equal([1]);
+
+        await user.keyboard('[Escape]');
+        expect(getSelectedRowIds()).to.deep.equal([]);
+      });
+
+      it('should keep the selected rows that are filtered out', async () => {
+        const handleKeyDown = vi.fn();
+        const apiRef: RefObject<GridApi | null> = { current: null };
+        const { user } = render(
+          <div onKeyDown={handleKeyDown}>
+            <TestDataGridSelection apiRef={apiRef} checkboxSelection keepNonExistentRowsSelected />
+          </div>,
+        );
+        await act(async () => apiRef.current!.setRowSelectionModel(includeRowSelection([0, 1])));
+        await act(async () =>
+          apiRef.current!.setFilterModel({ items: [{ field: 'id', operator: '!=', value: '0' }] }),
+        );
+        expect(Array.from(apiRef.current!.getSelectedRows().keys())).to.deep.equal([0, 1]);
+        await act(() => getCell(0, 1).focus());
+
+        await user.keyboard('[Escape]');
+        expect(Array.from(apiRef.current!.getSelectedRows().keys())).to.deep.equal([0]);
+        expect(handleKeyDown.mock.calls.filter(([event]) => event.key === 'Escape')).to.have.length(
+          0,
+        );
+
+        // Nothing left to clear
+        await user.keyboard('[Escape]');
+        expect(Array.from(apiRef.current!.getSelectedRows().keys())).to.deep.equal([0]);
+        expect(handleKeyDown.mock.calls.filter(([event]) => event.key === 'Escape')).to.have.length(
+          1,
+        );
       });
     });
 
@@ -1154,15 +1272,19 @@ describe('<DataGrid /> - Row selection', () => {
           '{Shift>}[Space]{/Shift}',
           '{Shift>}[ArrowDown]{/Shift}',
           '{Control>}{Shift>}[ArrowDown]{/Shift}{/Control}',
-          '{Control>}a{/Control}',
         ];
+        const getElement = () =>
+          getCell(1, 3).querySelector<HTMLElement>('input:not([type]), select')!;
         for (const key of keys) {
           // Click again, the keyboard navigation can move the focus out of the element
           // eslint-disable-next-line no-await-in-loop
-          await user.click(getCell(1, 3).querySelector<HTMLElement>('input:not([type]), select')!);
+          await user.click(getElement());
           // eslint-disable-next-line no-await-in-loop
           await user.keyboard(key);
         }
+        await user.click(getElement());
+        // The select all shortcut reads the `keyCode`, which `user.keyboard()` does not set
+        fireEvent.keyDown(getElement(), { key: 'a', keyCode: 65, ctrlKey: true });
         expect(getSelectedRowIds()).to.deep.equal([]);
       });
 

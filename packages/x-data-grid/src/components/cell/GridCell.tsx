@@ -243,7 +243,7 @@ const GridCell = forwardRef<HTMLDivElement, GridCellProps>(function GridCell(pro
   // - https://github.com/mui/mui-x/issues/20143
   useGridSelector(apiRef, () => apiRef.current.isCellEditable(cellParams));
 
-  // `undefined` when the cell cannot be selected
+  // `undefined` when the cell cannot be selected, or when it's not selected but its row is
   const selectedState = useGridSelector(apiRef, () =>
     apiRef.current.unstable_applyPipeProcessors('isCellSelected', undefined, {
       id: rowId,

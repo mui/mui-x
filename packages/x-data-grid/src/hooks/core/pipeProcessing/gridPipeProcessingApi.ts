@@ -59,7 +59,7 @@ export interface GridPipeProcessingLookup {
   };
   cellClassName: { value: string[]; context: GridCellCoordinates };
   /**
-   * `undefined` when the cell cannot be selected.
+   * `undefined` when the cell cannot be selected, or when it's not selected but its row is.
    */
   isCellSelected: { value: boolean | undefined; context: GridCellCoordinates };
   canUpdateFocus: {

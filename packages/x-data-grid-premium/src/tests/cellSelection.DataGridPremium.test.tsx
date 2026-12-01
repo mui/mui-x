@@ -2,9 +2,14 @@ import * as React from 'react';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import Dialog from '@mui/material/Dialog';
 import type { RefObject } from '@mui/x-internals/types';
-import { spyApi, getCell, grid, microtasks } from 'test/utils/helperFn';
+import { spyApi, getCell, getRow, grid, microtasks } from 'test/utils/helperFn';
 import { createRenderer, act, fireEvent, screen, waitFor } from '@mui/internal-test-utils';
-import { DataGridPremium, useGridApiRef, gridClasses } from '@mui/x-data-grid-premium';
+import {
+  DataGridPremium,
+  GridActionsCellItem,
+  useGridApiRef,
+  gridClasses,
+} from '@mui/x-data-grid-premium';
 import type { DataGridPremiumProps, GridApi, GridColDef } from '@mui/x-data-grid-premium';
 import { getBasicGridData } from '@mui/x-data-grid-generator';
 import { isJSDOM, isOSX } from 'test/utils/skipIf';
@@ -488,6 +493,31 @@ describe('<DataGridPremium /> - Cell selection', () => {
       expect(getCell(2, 1)).to.have.class(gridClasses['cell--rangeEnd']);
     });
 
+    it('should not extend a later range from the end of a drag that started on the focused cell', async () => {
+      const { user } = render(<TestDataGridSelection />);
+      await user.click(getCell(0, 0));
+      await user.pointer([
+        { keys: '[MouseLeft>]', target: getCell(0, 0) },
+        { target: getCell(1, 1) },
+        { keys: '[/MouseLeft]' },
+      ]);
+      expect(apiRef.current?.getCellSelectionModel()).to.deep.equal({
+        0: { id: true, currencyPair: true },
+        1: { id: true, currencyPair: true },
+      });
+
+      // To the header and back, the same cell gets the focus again and the cells stay selected
+      await act(async () => apiRef.current!.setColumnHeaderFocus('id'));
+      await act(async () => apiRef.current!.setCellFocus(0, 'id'));
+      expect(getCell(0, 0)).toHaveFocus();
+
+      await user.keyboard('{Shift>}{ArrowDown}{/Shift}');
+      expect(apiRef.current?.getCellSelectionModel()).to.deep.equal({
+        0: { id: true },
+        1: { id: true },
+      });
+    });
+
     it('should move the range end mark with the extended corner', async () => {
       const { user } = render(<TestDataGridSelection />);
       const cell = getCell(1, 1);
@@ -573,7 +603,9 @@ describe('<DataGridPremium /> - Cell selection', () => {
 
   describe('accessibility', () => {
     it('should add aria-selected to the cells that can be selected', async () => {
-      const { user } = render(<TestDataGridSelection rowSelection checkboxSelection />);
+      const { user } = render(
+        <TestDataGridSelection rowSelection checkboxSelection disableRowSelectionOnClick />,
+      );
       await user.click(getCell(1, 1));
 
       expect(getCell(1, 1)).to.have.attribute('aria-selected', 'true');
@@ -581,6 +613,21 @@ describe('<DataGridPremium /> - Cell selection', () => {
       expect(getCell(0, 1)).to.have.attribute('aria-selected', 'false');
       // The checkbox column
       expect(getCell(1, 0)).not.to.have.attribute('aria-selected');
+    });
+
+    it('should not add aria-selected="false" to the cells of a selected row', async () => {
+      const { user } = render(<TestDataGridSelection rowSelection disableRowSelectionOnClick />);
+      await user.click(getCell(1, 1));
+      expect(getCell(1, 2)).to.have.attribute('aria-selected', 'false');
+
+      await act(() => apiRef.current!.selectRow(1));
+      expect(getRow(1)).to.have.attribute('aria-selected', 'true');
+      expect(getCell(1, 1)).to.have.attribute('aria-selected', 'true');
+      expect(getCell(1, 2)).not.to.have.attribute('aria-selected');
+      expect(getCell(0, 1)).to.have.attribute('aria-selected', 'false');
+
+      await act(() => apiRef.current!.selectRow(1, false));
+      expect(getCell(1, 2)).to.have.attribute('aria-selected', 'false');
     });
 
     it('should not add aria-selected to the cells of the pinned rows', () => {
@@ -780,14 +827,38 @@ describe('<DataGridPremium /> - Cell selection', () => {
         expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({ 1: allFields });
       });
 
-      it('should select the focused cell and toggle the row when the row selection is enabled', async () => {
-        const { user } = render(<TestDataGridSelection rowSelection />);
-        await focusCell(1, 1);
-        await user.keyboard('{Shift>}[Space]{/Shift}');
+      it('should keep extending the range from a cell that cannot be selected', async () => {
+        const { user } = render(<TestDataGridSelection rowReordering />);
+        await focusCell(1, 0);
+        await user.keyboard('{Shift>}[Space][ArrowDown][ArrowDown]{/Shift}');
         expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({
-          1: { currencyPair: true },
+          1: allFields,
+          2: allFields,
+          3: allFields,
         });
+      });
+
+      it('should toggle only the row when the row selection is enabled', async () => {
+        const { user } = render(<TestDataGridSelection rowSelection disableRowSelectionOnClick />);
+        await user.click(getCell(1, 1));
+        await user.keyboard('{Shift>}[ArrowDown]{/Shift}');
+        const cellSelectionModel = { 1: { currencyPair: true }, 2: { currencyPair: true } };
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal(cellSelectionModel);
+        expect(getSelectedRowIds()).to.deep.equal([]);
+
+        await user.keyboard('{Shift>}[Space]{/Shift}');
         expect(getSelectedRowIds()).to.deep.equal([1]);
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal(cellSelectionModel);
+
+        // The range of cells keeps extending from where it ended
+        await user.keyboard('{Shift>}[ArrowDown]{/Shift}');
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({
+          ...cellSelectionModel,
+          3: { currencyPair: true },
+        });
+
+        await user.keyboard('{Shift>}[Space]{/Shift}');
+        expect(getSelectedRowIds()).to.deep.equal([]);
       });
     });
 
@@ -811,10 +882,10 @@ describe('<DataGridPremium /> - Cell selection', () => {
         expect(apiRef.current!.getCellSelectionModel()).to.deep.equal(cellSelectionModel);
       });
 
-      it('should select all the cells of the row when the row selection is disabled', async () => {
+      it('should select all the cells of the row with Cmd when the row selection is disabled', async () => {
         const { user } = render(<TestDataGridSelection />);
         await focusCell(1, 1);
-        await user.keyboard('{Control>}{Shift>}[Space]{/Shift}{/Control}');
+        await user.keyboard('{Meta>}{Shift>}[Space]{/Shift}{/Meta}');
         expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({
           1: { id: true, currencyPair: true, price1M: true },
         });
@@ -959,6 +1030,18 @@ describe('<DataGridPremium /> - Cell selection', () => {
         expect(getSelectedRowIds()).to.deep.equal([]);
         expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({});
         expect(getCell(2, 1)).toHaveFocus();
+      });
+
+      it('should clear the selected rows and cells when the focus is on the checkbox of a row', async () => {
+        const { user } = render(<TestDataGridSelection rowSelection checkboxSelection />);
+        await user.click(getCell(1, 1));
+        await user.click(getCell(2, 0).querySelector('input')!);
+        expect(getSelectedRowIds()).to.deep.equal([1, 2]);
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({ 1: { id: true } });
+
+        await user.keyboard('[Escape]');
+        expect(getSelectedRowIds()).to.deep.equal([]);
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({});
       });
 
       it('should restart the range from the focused cell', async () => {
@@ -1173,6 +1256,125 @@ describe('<DataGridPremium /> - Cell selection', () => {
           0: { id: true, b: true },
         });
       });
+
+      it('should restart the range from the focused cell after clicking on it', async () => {
+        const { user } = render(<TestDataGridSelection rowLength={6} />);
+        const cell = getCell(1, 1);
+        await user.click(cell);
+        await user.keyboard('{Shift>}[ArrowDown][ArrowDown]{/Shift}');
+        expect(Object.keys(apiRef.current!.getCellSelectionModel())).to.deep.equal(['1', '2', '3']);
+
+        await user.click(cell);
+        await user.keyboard('{Shift>}[ArrowDown]{/Shift}');
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({
+          1: { currencyPair: true },
+          2: { currencyPair: true },
+        });
+      });
+
+      it('should restart the range from the focused cell after unselecting it with Ctrl + click', async () => {
+        const { user } = render(<TestDataGridSelection rowLength={6} />);
+        const cell = getCell(1, 1);
+        await user.click(cell);
+        await user.keyboard('{Shift>}[ArrowDown][ArrowDown]{/Shift}');
+
+        await user.keyboard('{Control>}');
+        await user.click(cell);
+        await user.keyboard('{/Control}');
+        await user.keyboard('{Shift>}[ArrowDown]{/Shift}');
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({
+          1: { currencyPair: true },
+          2: { currencyPair: true },
+        });
+      });
+
+      it('should restart the range from the focused cell after selecting all the cells', async () => {
+        const { user } = render(<TestDataGridSelection rowLength={6} />);
+        const cell = getCell(1, 1);
+        await user.click(cell);
+        await user.keyboard('{Shift>}[ArrowDown][ArrowDown]{/Shift}');
+        fireEvent.keyDown(cell, { key: 'a', keyCode: 65, ctrlKey: true });
+        expect(Object.keys(apiRef.current!.getCellSelectionModel())).to.have.length(6);
+
+        // The whole focused row is selected, the range is made of whole rows
+        await user.keyboard('{Shift>}[ArrowDown]{/Shift}');
+        const allFields = { id: true, currencyPair: true, price1M: true };
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({
+          1: allFields,
+          2: allFields,
+        });
+      });
+
+      it('should restart the range from the focused cell when the selection is replaced', async () => {
+        const { user } = render(<TestDataGridSelection rowLength={6} />);
+        await user.click(getCell(1, 1));
+        await user.keyboard('{Shift>}[ArrowDown][ArrowDown]{/Shift}');
+
+        await act(async () => apiRef.current!.setCellSelectionModel({}));
+
+        await user.keyboard('{Shift>}[ArrowDown]{/Shift}');
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({
+          1: { currencyPair: true },
+          2: { currencyPair: true },
+        });
+      });
+
+      it('should start the range from the cell that gets the focus when the focused row is removed', async () => {
+        const { user } = render(<TestDataGridSelection rowLength={6} />);
+        await user.click(getCell(2, 1));
+
+        await act(async () => apiRef.current!.updateRows([{ id: 2, _action: 'delete' }]));
+        // The row that took the place of the removed one gets the focus
+        await waitFor(() => expect(getCell(2, 1)).toHaveFocus());
+        expect(apiRef.current!.state.focus.cell).to.deep.equal({ id: 3, field: 'currencyPair' });
+
+        await user.keyboard('{Shift>}[ArrowDown]{/Shift}');
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({
+          3: { currencyPair: true },
+          4: { currencyPair: true },
+        });
+      });
+
+      it('should keep extending a range that ends on a group footer row', async () => {
+        const { user } = render(
+          <TestDataGridSelection
+            columns={[{ field: 'id' }, { field: 'category' }, { field: 'value', type: 'number' }]}
+            rows={[
+              { id: 0, category: 'Cat A', value: 5 },
+              { id: 1, category: 'Cat A', value: 10 },
+              { id: 2, category: 'Cat B', value: 15 },
+            ]}
+            initialState={{
+              rowGrouping: { model: ['category'] },
+              aggregation: { model: { value: 'sum' } },
+            }}
+            getAggregationPosition={() => 'footer'}
+            defaultGroupingExpansionDepth={-1}
+          />,
+        );
+        await microtasks();
+        // The rows are the group, the two leaves and the group footer
+        await user.click(getCell(1, 1));
+        await user.keyboard('{Shift>}');
+        await user.click(getCell(3, 3));
+        await user.keyboard('{/Shift}');
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({
+          0: { id: true, category: true, value: true },
+          1: { id: true, category: true, value: true },
+        });
+
+        await user.keyboard('{Shift>}[ArrowLeft]{/Shift}');
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({
+          0: { id: true, category: true },
+          1: { id: true, category: true },
+        });
+
+        // After clearing the selection, the range restarts from the focused cell
+        await user.keyboard('[Escape]{Shift>}[ArrowRight]{/Shift}');
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({
+          0: { id: true, category: true },
+        });
+      });
     });
 
     describe('keys for the content of the cell', () => {
@@ -1195,6 +1397,8 @@ describe('<DataGridPremium /> - Cell selection', () => {
         );
         const element = getCell(1, 1).querySelector<HTMLElement>('input, select')!;
         await act(() => element.focus());
+        const cellSelectionModel = { 0: { id: true }, 1: { id: true } };
+        await act(() => apiRef.current!.setCellSelectionModel(cellSelectionModel));
 
         const keys = [
           { key: ' ', shiftKey: true },
@@ -1202,11 +1406,74 @@ describe('<DataGridPremium /> - Cell selection', () => {
           { key: 'ArrowRight', shiftKey: true },
           { key: 'ArrowDown', shiftKey: true, ctrlKey: true },
           { key: 'a', keyCode: 65, ctrlKey: true },
+          { key: 'Escape' },
         ];
         for (const key of keys) {
           // `false` if the default action of the element was prevented
           expect(fireEvent.keyDown(element, key)).to.equal(true);
+          expect(apiRef.current!.getCellSelectionModel()).to.deep.equal(cellSelectionModel);
         }
+
+        // The keyboard navigation handles these keys, the selection still ignores them
+        fireEvent.keyDown(element, { key: ' ' });
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal(cellSelectionModel);
+        fireEvent.keyDown(element, { key: 'ArrowLeft' });
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal(cellSelectionModel);
+      });
+
+      it('should keep the selected cells when closing the menu of a cell', async () => {
+        const { user } = render(
+          <TestDataGridSelection
+            columns={[
+              { field: 'id' },
+              {
+                field: 'actions',
+                type: 'actions',
+                getActions: () => [<GridActionsCellItem label="print" showInMenu />],
+              },
+            ]}
+            rows={[{ id: 0 }, { id: 1 }]}
+          />,
+        );
+        await user.click(getCell(0, 0));
+        await user.click(getCell(0, 1).querySelector('button')!);
+        expect(screen.queryByRole('menu')).not.to.equal(null);
+
+        await user.keyboard('[Escape]');
+        await waitFor(() => expect(screen.queryByRole('menu')).to.equal(null));
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({ 0: { id: true } });
+      });
+
+      it('should clear the selection when pressing an arrow key in an element that does not use it', async () => {
+        const { user } = render(
+          <TestDataGridSelection
+            columns={[
+              { field: 'id' },
+              { field: 'action', renderCell: () => <button type="button">Action</button> },
+            ]}
+            rows={[{ id: 0 }, { id: 1 }]}
+          />,
+        );
+        const button = getCell(0, 1).querySelector('button')!;
+        await user.click(button);
+        expect(button).toHaveFocus();
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({ 0: { action: true } });
+
+        await user.keyboard('[ArrowDown]');
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({});
+      });
+
+      it('should clear the selection when pressing an arrow key in the checkbox of a row', async () => {
+        const { user } = render(<TestDataGridSelection rowSelection checkboxSelection />);
+        await user.click(getCell(1, 1));
+        await user.keyboard('{Shift>}[ArrowDown]{/Shift}');
+        await user.click(getCell(0, 0).querySelector('input')!);
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({
+          1: { id: true },
+          2: { id: true },
+        });
+
+        await user.keyboard('[ArrowDown]');
         expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({});
       });
 

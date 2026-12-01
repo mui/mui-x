@@ -81,6 +81,28 @@ describe('<DataGridPremium /> - Keyboard reorder', () => {
     });
   });
 
+  it('should restart the Shift + arrow keys cell selection after moving the column where the range started', async () => {
+    const { user } = render(<Test cellSelection rowReordering={false} />);
+    await user.click(getCell(0, 1));
+    await user.keyboard('{Shift>}[ArrowRight]{/Shift}');
+    expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({
+      0: { group: true, amount: true },
+    });
+
+    // `group` moves before `name`, the end of the range stays in place
+    await user.keyboard('{Alt>}[ArrowLeft]{/Alt}');
+    expect(apiRef.current!.getAllColumns().map((column) => column.field)).to.deep.equal([
+      'group',
+      'name',
+      'amount',
+    ]);
+
+    await user.keyboard('{Shift>}[ArrowRight]{/Shift}');
+    expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({
+      0: { group: true, name: true },
+    });
+  });
+
   it('should not move rows with row grouping', async () => {
     const onRowOrderChange = vi.fn();
     render(

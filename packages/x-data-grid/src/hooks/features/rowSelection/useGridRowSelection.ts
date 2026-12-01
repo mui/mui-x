@@ -434,6 +434,11 @@ You need to upgrade to DataGridPro or DataGridPremium component to unlock multip
         selectionManager.unselect(rowId);
       };
       const propagationSelectionManager = propagateFromNewModel ? selectionManager : undefined;
+      const autoSelectParents = props.rowSelectionPropagation?.parents ?? false;
+      // The selection of a parent only depends on the model once all the rows are selected.
+      // Each parent is checked once at the end, instead of once per child, which is slow with large groups.
+      const selectParentsAtTheEnd =
+        isSelected && applyAutoSelection && propagateFromNewModel && autoSelectParents;
 
       for (const id of selectableIds) {
         if (isSelected) {
@@ -444,7 +449,7 @@ You need to upgrade to DataGridPro or DataGridPremium component to unlock multip
               tree,
               id,
               props.rowSelectionPropagation?.descendants ?? false,
-              props.rowSelectionPropagation?.parents ?? false,
+              autoSelectParents && !selectParentsAtTheEnd,
               addRow,
               propagationSelectionManager,
             );
@@ -461,6 +466,17 @@ You need to upgrade to DataGridPro or DataGridPremium component to unlock multip
               removeRow,
               propagationSelectionManager,
             );
+          }
+        }
+      }
+
+      if (selectParentsAtTheEnd) {
+        const checkedParents = new Set<GridRowId>();
+        for (const id of selectableIds) {
+          const parent = tree[id]?.parent;
+          if (parent != null && !checkedParents.has(parent)) {
+            checkedParents.add(parent);
+            findRowsToSelect(apiRef, tree, id, false, true, addRow, selectionManager);
           }
         }
       }
@@ -947,21 +963,36 @@ You need to upgrade to DataGridPro or DataGridPremium component to unlock multip
     [apiRef, expandMouseRowRangeSelection, canHaveMultipleSelection],
   );
 
+  /**
+   * `true` when toggling all the rows applies to every row,
+   * so the model can be replaced with an empty one of the right type.
+   */
+  const canToggleAllRowsWithEmptyModel = React.useCallback(() => {
+    const filterModel = gridFilterModelSelector(apiRef);
+    const quickFilterModel = gridQuickFilterValuesSelector(apiRef);
+    const hasFilters = filterModel.items.length > 0 || quickFilterModel?.some((val) => val.length);
+
+    return (
+      !props.isRowSelectable &&
+      !props.checkboxSelectionVisibleOnly &&
+      (!isNestedData || props.rowSelectionPropagation?.descendants) &&
+      !hasFilters &&
+      !props.disableRowSelectionExcludeModel
+    );
+  }, [
+    apiRef,
+    props.checkboxSelectionVisibleOnly,
+    props.isRowSelectable,
+    props.rowSelectionPropagation?.descendants,
+    props.disableRowSelectionExcludeModel,
+    isNestedData,
+  ]);
+
   const toggleAllRows = React.useCallback(
     (value: boolean) => {
       keyboardRange.current = null;
-      const filterModel = gridFilterModelSelector(apiRef);
-      const quickFilterModel = gridQuickFilterValuesSelector(apiRef);
-      const hasFilters =
-        filterModel.items.length > 0 || quickFilterModel?.some((val) => val.length);
 
-      if (
-        !props.isRowSelectable &&
-        !props.checkboxSelectionVisibleOnly &&
-        (!isNestedData || props.rowSelectionPropagation?.descendants) &&
-        !hasFilters &&
-        !props.disableRowSelectionExcludeModel
-      ) {
+      if (canToggleAllRowsWithEmptyModel()) {
         apiRef.current.setRowSelectionModel(
           {
             type: value ? 'exclude' : 'include',
@@ -973,16 +1004,36 @@ You need to upgrade to DataGridPro or DataGridPremium component to unlock multip
         apiRef.current.selectRows(getRowsToBeSelected(), value);
       }
     },
-    [
-      apiRef,
-      getRowsToBeSelected,
-      props.checkboxSelectionVisibleOnly,
-      props.isRowSelectable,
-      props.rowSelectionPropagation?.descendants,
-      props.disableRowSelectionExcludeModel,
-      isNestedData,
-    ],
+    [apiRef, canToggleAllRowsWithEmptyModel, getRowsToBeSelected],
   );
+
+  /**
+   * `true` when `toggleAllRows(false)` unselects at least one row.
+   */
+  const hasRowToUnselect = React.useCallback(() => {
+    const model = gridRowSelectionStateSelector(apiRef);
+    if (model.type === 'include' && model.ids.size === 0) {
+      return false;
+    }
+    if (canToggleAllRowsWithEmptyModel()) {
+      return (
+        model.type === 'include' || gridDataRowIdsSelector(apiRef).some((id) => !model.ids.has(id))
+      );
+    }
+    // The selection propagation also unselects rows that are not visible, for example, the children of a collapsed group
+    const newModel = getModelWithRowsSelection(
+      model,
+      getSelectableIds(getRowsToBeSelected()),
+      false,
+    );
+    return !areRowSelectionModelsEqual(newModel, model);
+  }, [
+    apiRef,
+    canToggleAllRowsWithEmptyModel,
+    getModelWithRowsSelection,
+    getRowsToBeSelected,
+    getSelectableIds,
+  ]);
 
   const handleHeaderSelectionCheckboxChange = React.useCallback<
     GridEventListener<'headerSelectionCheckboxChange'>
@@ -1105,10 +1156,11 @@ You need to upgrade to DataGridPro or DataGridPremium component to unlock multip
       }
 
       // The keys belong to the content of the cell, for example, to type in a text field.
-      // The keyboard navigation, which runs before, prevents the default of the navigation keys.
-      if (
-        isNavigationKey(event.key) ? isEventTargetCellContent(event) : isEventForCellContent(event)
-      ) {
+      // The listeners that run before prevent the default of the keys they handle, which then says nothing
+      // about the content: the keyboard navigation for the navigation keys, and the cell selection for Escape.
+      // The cell selection also stops the propagation, which the content cannot do, the event would not reach the cell.
+      const isHandledByGrid = isNavigationKey(event.key) || event.isPropagationStopped();
+      if (isHandledByGrid ? isEventTargetCellContent(event) : isEventForCellContent(event)) {
         return;
       }
 
@@ -1117,19 +1169,15 @@ You need to upgrade to DataGridPro or DataGridPremium component to unlock multip
         if (apiRef.current.getRowMode(params.id) === GridRowModes.Edit) {
           return;
         }
-        const model = gridRowSelectionStateSelector(apiRef);
-        if (model.type === 'include' && model.ids.size === 0) {
+        // The same rows as the header checkbox: the rows that cannot be unselected stay selected
+        if (!hasRowToUnselect()) {
           // Nothing to clear, Escape keeps its default behavior, for example, to close a dialog
           return;
         }
         event.preventDefault();
         // Only the next Escape closes a parent dialog
         event.stopPropagation();
-        keyboardRange.current = null;
-        apiRef.current.setRowSelectionModel(
-          { type: 'include', ids: new Set() },
-          'multipleRowsSelection',
-        );
+        toggleAllRows(false);
         return;
       }
 
@@ -1186,6 +1234,7 @@ You need to upgrade to DataGridPro or DataGridPremium component to unlock multip
       canHaveMultipleSelection,
       extendKeyboardRowRange,
       handleSingleRowSelection,
+      hasRowToUnselect,
       toggleAllRows,
     ],
   );

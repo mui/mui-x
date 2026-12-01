@@ -13,6 +13,7 @@ import {
   GRID_TREE_DATA_GROUPING_FIELD,
   isEventForCellContent,
   isEventFromPreMountedEditor,
+  isEventTargetCellContent,
   isFillDownShortcut,
   isFillRightShortcut,
   isNavigationKey,
@@ -430,6 +431,9 @@ export const useGridCellSelection = (
 
   const handleMouseUp = useEventCallback(() => {
     lastMouseDownCell.current = null;
+    // `cellFocusIn` is not published when the drag starts on the cell that already has the focus.
+    // Otherwise, the focus feature, which listens to `mouseup` before, already published it.
+    lastDrag.current = null;
     apiRef.current.rootElementRef?.current?.classList.remove(
       gridClasses['root--disableUserSelection'],
     );
@@ -487,10 +491,14 @@ export const useGridCellSelection = (
     },
   );
 
-  const hasRangeEndMoved = useEventCallback(
+  /**
+   * `true` when the range between the focused cell and the cell with the virtual focus is still
+   * the one that was last extended, so the next shortcut can keep extending it.
+   */
+  const canContinueRange = useEventCallback(
     (anchor: GridCellCoordinates, end: GridCellCoordinates) => {
       const saved = rangeEnds.current;
-      // The range was not extended from these cells
+      // The focus moved without `cellFocusIn` being published, for example, when the focused row is removed
       if (!saved || !isSameCell(saved.anchor, anchor) || !isSameCell(saved.end, end)) {
         return false;
       }
@@ -501,7 +509,15 @@ export const useGridCellSelection = (
           currentEnd.columnIndex !== savedEnd.columnIndex
         );
       };
-      return hasMoved(saved.anchor) || hasMoved(saved.end);
+      if (hasMoved(saved.anchor) || hasMoved(saved.end)) {
+        return false;
+      }
+      // A range can end on a cell that is never selected, for example, in a group footer row
+      if (!isSelectableField(end.field) || !isSelectableRow(end.id)) {
+        return true;
+      }
+      // The selection was replaced by something else, for example, by `setCellSelectionModel()`
+      return apiRef.current.isCellSelected(end.id, end.field);
     },
   );
 
@@ -653,6 +669,11 @@ export const useGridCellSelection = (
       return;
     }
 
+    // The next range starts from the clicked cell.
+    // `cellFocusIn` is not published when the cell already has the focus.
+    cellWithVirtualFocus.current = { id, field };
+    rangeEnds.current = null;
+
     if (event.ctrlKey || event.metaKey) {
       // Add the clicked cell to the selection
       const prevModel = apiRef.current.getCellSelectionModel();
@@ -707,6 +728,9 @@ export const useGridCellSelection = (
       newModel[row.id] = rowModel;
     });
 
+    // The next range starts from the focused cell
+    cellWithVirtualFocus.current = { id: params.id, field: params.field };
+    rangeEnds.current = null;
     apiRef.current.setCellSelectionModel(newModel);
   });
 
@@ -865,15 +889,13 @@ export const useGridCellSelection = (
   /**
    * `true` when Shift + the key selects all the cells of the rows, instead of a range of cells:
    * - With Ctrl/Cmd, see `isRowRangeShortcut`.
-   * - Space without the row selection, the same as Excel.
+   * - Space, the same as Excel.
    * - Vertical keys when the whole focused row is selected, so a range of whole rows keeps extending as whole rows.
+   * With the row selection, the first two select rows instead and never get here.
    */
   const isWholeRowsShortcut = (id: GridRowId, event: React.KeyboardEvent) => {
-    if (isRowRangeShortcut(event)) {
+    if (isRowRangeShortcut(event) || event.key === ' ') {
       return true;
-    }
-    if (event.key === ' ') {
-      return !props.rowSelection;
     }
     return VERTICAL_KEYS.has(event.key) && isWholeRowSelected(id);
   };
@@ -902,8 +924,9 @@ export const useGridCellSelection = (
       return;
     }
 
-    // The keys belong to the content of the cell, for example, to select the text of a text field
-    if (isEventForCellContent(event)) {
+    // The keys belong to the content of the cell, for example, to select the text of a text field.
+    // The keyboard navigation, which runs before, prevents the default of the navigation keys.
+    if (isEventTargetCellContent(event)) {
       return;
     }
 
@@ -925,15 +948,18 @@ export const useGridCellSelection = (
       return;
     }
 
-    if (isRowRangeShortcut(event) && props.rowSelection) {
-      // The focus moves and the row selection handles the shortcut
+    if (props.rowSelection && (isRowRangeShortcut(event) || event.key === ' ')) {
+      // The row selection handles the shortcut and the cells stay selected
       return;
     }
 
     // The focus does not move, the browser should not scroll
     event.preventDefault();
 
-    if (hasRangeEndMoved(params, cellWithVirtualFocus.current)) {
+    if (
+      !isSameCell(params, cellWithVirtualFocus.current) &&
+      !canContinueRange(params, cellWithVirtualFocus.current)
+    ) {
       // Restart the range from the focused cell
       cellWithVirtualFocus.current = { id: params.id, field: params.field };
     }
@@ -2008,9 +2034,13 @@ export const useGridCellSelection = (
         // The cell can still be in the model, for example, with `setCellSelectionModel()`
         return apiRef.current.isCellSelected(id, field) || isSelected;
       }
-      return apiRef.current.isCellSelected(id, field);
+      if (apiRef.current.isCellSelected(id, field)) {
+        return true;
+      }
+      // The selected row already has `aria-selected="true"`, `false` on its cells would contradict it
+      return props.rowSelection && apiRef.current.isRowSelected(id) ? undefined : false;
     },
-    [apiRef, props.cellSelection, isSelectableField, isSelectableRow],
+    [apiRef, props.cellSelection, props.rowSelection, isSelectableField, isSelectableRow],
   );
 
   const addClassesToCells = React.useCallback<GridPipeProcessor<'cellClassName'>>(

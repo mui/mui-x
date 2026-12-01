@@ -43,17 +43,17 @@ Try out the various actions to select cells in the demo below—you can toggle [
 
 ### Selecting rows with the keyboard
 
-When both cell selection and row selection are enabled, pressing <kbd><kbd class="key">Shift</kbd>+<kbd class="key">Space</kbd></kbd> selects the focused cell and selects or deselects its row.
-To act on the rows only, also hold <kbd class="key">Cmd</kbd> (or <kbd class="key">Ctrl</kbd> on Windows):
+When both cell selection and row selection are enabled, pressing <kbd><kbd class="key">Shift</kbd>+<kbd class="key">Space</kbd></kbd> selects or deselects the focused row.
+<kbd><kbd class="key">Cmd</kbd>+<kbd class="key">Shift</kbd>+<kbd class="key">Space</kbd></kbd> (or <kbd><kbd class="key">Ctrl</kbd>+<kbd class="key">Shift</kbd>+<kbd class="key">Space</kbd></kbd> on Windows) does the same.
 
-- <kbd><kbd class="key">Cmd</kbd>+<kbd class="key">Shift</kbd>+<kbd class="key">Space</kbd></kbd> selects or deselects the focused row.
-- <kbd><kbd class="key">Cmd</kbd>+<kbd class="key">Shift</kbd>+<kbd class="key">Arrow Up</kbd></kbd> and <kbd><kbd class="key">Cmd</kbd>+<kbd class="key">Shift</kbd>+<kbd class="key">Arrow Down</kbd></kbd> extend the selected rows to the row above or below.
-  With <kbd class="key">Page Up</kbd>, <kbd class="key">Page Down</kbd>, <kbd class="key">Home</kbd>, and <kbd class="key">End</kbd>, they extend by one scrollable page, or to the first or last row.
+To extend the selected rows instead of the selected cells, also hold <kbd class="key">Cmd</kbd> (or <kbd class="key">Ctrl</kbd> on Windows):
+<kbd><kbd class="key">Cmd</kbd>+<kbd class="key">Shift</kbd>+<kbd class="key">Arrow Up</kbd></kbd> and <kbd><kbd class="key">Cmd</kbd>+<kbd class="key">Shift</kbd>+<kbd class="key">Arrow Down</kbd></kbd> extend the selected rows to the row above or below.
+With <kbd class="key">Page Up</kbd>, <kbd class="key">Page Down</kbd>, <kbd class="key">Home</kbd>, and <kbd class="key">End</kbd>, they extend by one scrollable page, or to the first or last row.
 
 The selected cells are kept when rows are selected.
 
 When row selection is disabled, these shortcuts select all the cells of the rows instead.
-<kbd><kbd class="key">Shift</kbd>+<kbd class="key">Space</kbd></kbd> then also selects all the cells of the focused row, or of all the rows in the selected range.
+<kbd><kbd class="key">Shift</kbd>+<kbd class="key">Space</kbd></kbd> selects all the cells of the focused row, or of all the rows in the selected range.
 
 See the [accessibility](/x/react-data-grid/accessibility/#selection) page for the full list of keyboard shortcuts.
 
