@@ -94,7 +94,6 @@ export function ChartsAccessibilityProxy() {
       currentFormatRef.current = message;
 
       // Read before `removeAttribute('tabindex')` below, which blurs the focused announcer.
-      // The item is kept after a blur, so a data change must not pull the focus back.
       const hasFocus = container.contains(getActiveElement(ownerDocument(container)));
 
       const inactiveIndex = currentIndexRef.current;
