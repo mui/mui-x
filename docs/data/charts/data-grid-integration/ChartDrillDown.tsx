@@ -7,8 +7,9 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { BarChart } from '@mui/x-charts/BarChart';
 import { PieChart } from '@mui/x-charts/PieChart';
-import { HighlightItemIdentifier } from '@mui/x-charts/models';
-import { DataGrid, GridColDef } from '@mui/x-data-grid';
+import type { HighlightItemIdentifier } from '@mui/x-charts/models';
+import type { GridColDef } from '@mui/x-data-grid';
+import { DataGrid } from '@mui/x-data-grid';
 import pullRequests from './mergedPullRequests2025.json';
 
 type PullRequest = (typeof pullRequests)[number];

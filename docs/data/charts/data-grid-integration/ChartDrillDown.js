@@ -7,7 +7,6 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { BarChart } from '@mui/x-charts/BarChart';
 import { PieChart } from '@mui/x-charts/PieChart';
-
 import { DataGrid } from '@mui/x-data-grid';
 import pullRequests from './mergedPullRequests2025.json';
 
