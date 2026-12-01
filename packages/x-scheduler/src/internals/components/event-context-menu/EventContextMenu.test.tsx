@@ -5,6 +5,11 @@ import { StandaloneDayView } from '@mui/x-scheduler/day-view';
 import { StandaloneAgendaView } from '@mui/x-scheduler/agenda-view';
 import type { SchedulerEvent } from '@mui/x-scheduler/models';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { mergeProps } from '@base-ui/react/merge-props';
+import type { WithBaseUIEvent } from '@base-ui/react/internals/types';
+import { EventCalendarProvider } from '../EventCalendarProvider';
+import { EventDialogProvider } from '../event-dialog';
+import { EventContextMenuTrigger } from './index';
 
 describe('EventContextMenu', () => {
   const { render } = createSchedulerRenderer({ clockConfig: new Date('2025-07-03Z') });
@@ -147,6 +152,30 @@ describe('EventContextMenu', () => {
     const event = getEvent();
     event.focus();
     event.addEventListener('keydown', (nativeEvent) => nativeEvent.preventDefault());
+
+    fireEvent.keyDown(event, { key: 'F10', shiftKey: true });
+
+    expect(screen.queryByRole('menu')).to.equal(null);
+  });
+
+  it('should not open the menu when the event cancels the key with `preventBaseUIHandler`', () => {
+    const occurrence = EventBuilder.new().title('Morning Meeting').toOccurrence();
+
+    function Event(props: WithBaseUIEvent<React.ComponentProps<'button'>>) {
+      return <button type="button" {...mergeProps<'button'>({ onKeyDown: () => {} }, props)} />;
+    }
+
+    render(
+      <EventCalendarProvider events={[]} resources={[]}>
+        <EventDialogProvider>
+          <EventContextMenuTrigger occurrence={occurrence}>
+            <Event onKeyDown={(event) => event.preventBaseUIHandler()}>Morning Meeting</Event>
+          </EventContextMenuTrigger>
+        </EventDialogProvider>
+      </EventCalendarProvider>,
+    );
+    const event = getEvent();
+    event.focus();
 
     fireEvent.keyDown(event, { key: 'F10', shiftKey: true });
 

@@ -2,6 +2,7 @@
 import * as React from 'react';
 import { useStableCallback } from '@base-ui/utils/useStableCallback';
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect';
+import type { MaybeBaseUIEvent } from '@base-ui/react/internals/types';
 import { isCoarsePointer, isEventOccurrence } from '@mui/x-scheduler-internals/internals';
 import type { SchedulerRenderableEventOccurrence } from '@mui/x-scheduler-internals/models';
 import { useSchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
@@ -242,9 +243,10 @@ function EventButtonTrigger(props: EventTriggerVariantProps) {
         getFocusFallback,
       });
     },
-    onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
+    onKeyDown: (event: MaybeBaseUIEvent<React.KeyboardEvent<HTMLElement>>) => {
       childProps.onKeyDown?.(event);
-      if (event.defaultPrevented || !isContextMenuKey(event) || !menuContext || isCoarsePointer()) {
+      const isCanceled = event.defaultPrevented || event.baseUIHandlerPrevented;
+      if (isCanceled || !isContextMenuKey(event) || !menuContext || isCoarsePointer()) {
         return;
       }
       event.preventDefault();

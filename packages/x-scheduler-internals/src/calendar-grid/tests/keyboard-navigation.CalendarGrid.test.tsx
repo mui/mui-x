@@ -538,6 +538,46 @@ describe('CalendarGrid keyboard navigation', () => {
       expect(getTabbableCells()).to.deep.equal([screen.getByTestId('day-1')]);
     });
 
+    it('should move the tab stop to a remaining row when the row of the last focused cell is removed', async () => {
+      function Grid(props: { hasTimeGrid: boolean }) {
+        return (
+          <EventCalendarProvider events={[]}>
+            <CalendarGrid.Root
+              rowTypes={props.hasTimeGrid ? ['day-grid', 'time-grid'] : ['day-grid']}
+            >
+              <CalendarGrid.DayRow
+                start={days[0].getTime()}
+                end={endOfDay(days[0]).getTime()}
+                days={toRowDays(days.slice(0, 1))}
+              >
+                <CalendarGrid.DayCell
+                  value={toPlainDate(days[0].getTime(), 'default')}
+                  data-testid="day-0"
+                />
+              </CalendarGrid.DayRow>
+              {props.hasTimeGrid && (
+                <CalendarGrid.TimeScrollableContent>
+                  <CalendarGrid.TimeColumn
+                    value={toPlainDate(days[0].getTime(), 'default')}
+                    data-testid="time-0"
+                  />
+                </CalendarGrid.TimeScrollableContent>
+              )}
+            </CalendarGrid.Root>
+          </EventCalendarProvider>
+        );
+      }
+
+      const { user, setProps } = render(<Grid hasTimeGrid />);
+
+      await user.click(screen.getByTestId('time-0'));
+      expect(getTabbableCells()).to.deep.equal([screen.getByTestId('time-0')]);
+
+      setProps({ hasTimeGrid: false });
+
+      expect(getTabbableCells()).to.deep.equal([screen.getByTestId('day-0')]);
+    });
+
     it('should keep moving to a cell whose element is replaced', async () => {
       function Grid(props: { cellRender: React.ReactElement }) {
         return (

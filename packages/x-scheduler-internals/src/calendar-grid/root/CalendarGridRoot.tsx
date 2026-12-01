@@ -89,7 +89,10 @@ export const CalendarGridRoot = React.forwardRef(function CalendarGridRoot(
     }),
     [rowTypes],
   );
-  const tabStop = activeCell ?? defaultFocusedCell ?? fallbackTabStop;
+  // The row of the last focused cell can stop being rendered.
+  const validActiveCell =
+    activeCell != null && rowTypes.includes(activeCell.rowType) ? activeCell : null;
+  const tabStop = validActiveCell ?? defaultFocusedCell ?? fallbackTabStop;
 
   // Focusing the cell makes it the tab stop (`handleFocus`).
   const focusCell = React.useCallback((coordinates: GridCellCoordinates) => {
