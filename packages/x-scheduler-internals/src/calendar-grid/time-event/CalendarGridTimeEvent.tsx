@@ -165,7 +165,8 @@ export namespace CalendarGridTimeEvent {
       NonNativeButtonProps,
       useDraggableEvent.PublicParameters {
     /**
-     * Whether the event behaves like a button, or like a link when `href` is set, with a roving `tabIndex`.
+     * Whether the event behaves like a button, or like a link when `href` is set.
+     * It is not in the Tab sequence: Enter or F2 on its column moves focus to it.
      * Set it to `false` for an inert preview (creation / resize placeholder) that
      * only hosts pointer interactions — it then renders a plain `div`, so it is never focusable.
      * @default true

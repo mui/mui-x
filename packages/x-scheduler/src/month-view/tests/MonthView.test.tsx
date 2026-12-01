@@ -1880,7 +1880,11 @@ describe('<MonthView />', () => {
     });
 
     it('should reach a multi-day event from a later day it covers', async () => {
+      const onEventEditingStart = vi.fn((_occurrence: any, eventDetails: any) =>
+        eventDetails.cancel(),
+      );
       const { user } = renderMonthView({
+        onEventEditingStart,
         events: [
           EventBuilder.new()
             .span('2025-05-05T09:00:00Z', '2025-05-07T17:00:00Z')
@@ -1895,6 +1899,13 @@ describe('<MonthView />', () => {
       });
       await user.keyboard('{Enter}{ArrowDown}');
       expect(document.activeElement).to.equal(screen.getByRole('button', { name: /^Conference,/ }));
+
+      // The event is rendered in the cell of May 5, but C creates in the entered cell.
+      await user.keyboard('c');
+      expect(onEventEditingStart.mock.lastCall?.[1].reason).to.equal('creation');
+      expect(onEventEditingStart.mock.lastCall?.[0].start.milliseconds).to.equal(
+        new Date('2025-05-06T00:00:00Z').getTime(),
+      );
 
       await user.keyboard('{Escape}');
       expect(cell).toHaveFocus();

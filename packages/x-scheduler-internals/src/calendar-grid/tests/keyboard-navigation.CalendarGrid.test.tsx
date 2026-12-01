@@ -537,6 +537,39 @@ describe('CalendarGrid keyboard navigation', () => {
 
       expect(getTabbableCells()).to.deep.equal([screen.getByTestId('day-1')]);
     });
+
+    it('should keep moving to a cell whose element is replaced', async () => {
+      function Grid(props: { cellRender: React.ReactElement }) {
+        return (
+          <EventCalendarProvider events={[]}>
+            <CalendarGrid.Root rowTypes={['day-grid']}>
+              <CalendarGrid.DayRow
+                start={days[0].getTime()}
+                end={endOfDay(days[1]).getTime()}
+                days={toRowDays(days.slice(0, 2))}
+              >
+                <CalendarGrid.DayCell
+                  value={toPlainDate(days[0].getTime(), 'default')}
+                  data-testid="day-0"
+                />
+                <CalendarGrid.DayCell
+                  value={toPlainDate(days[1].getTime(), 'default')}
+                  render={props.cellRender}
+                  data-testid="day-1"
+                />
+              </CalendarGrid.DayRow>
+            </CalendarGrid.Root>
+          </EventCalendarProvider>
+        );
+      }
+      const { user, setProps } = render(<Grid cellRender={<div />} />);
+
+      setProps({ cellRender: <section /> });
+      await user.click(screen.getByTestId('day-0'));
+      await user.keyboard('{ArrowRight}');
+
+      expect(screen.getByTestId('day-1')).toHaveFocus();
+    });
   });
 
   describe('moving into a cell', () => {
@@ -558,11 +591,11 @@ describe('CalendarGrid keyboard navigation', () => {
       );
     }
 
-    function GridWithEvents(props: { href?: string }) {
-      const { href } = props;
+    function GridWithEvents(props: { href?: string; onKeyDown?: React.KeyboardEventHandler }) {
+      const { href, onKeyDown } = props;
       return (
         <EventCalendarProvider events={[]}>
-          <CalendarGrid.Root rowTypes={['day-grid']}>
+          <CalendarGrid.Root rowTypes={['day-grid']} onKeyDown={onKeyDown}>
             <CalendarGrid.DayRow
               start={day1.getTime()}
               end={endOfDay(addDays(day1, 2)).getTime()}
@@ -673,6 +706,23 @@ describe('CalendarGrid keyboard navigation', () => {
       expect(screen.getByTestId('cell-0')).toHaveFocus();
     });
 
+    it('should not handle a key canceled by the `onKeyDown` of the root', async () => {
+      const { user } = render(
+        <GridWithEvents
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+            }
+          }}
+        />,
+      );
+
+      await user.click(screen.getByTestId('cell-0'));
+      await user.keyboard('{Enter}{Escape}');
+
+      expect(screen.getByTestId('day-button')).toHaveFocus();
+    });
+
     it('should do nothing on Enter in a cell without items', async () => {
       const { user } = render(<GridWithEvents />);
 
@@ -694,6 +744,48 @@ describe('CalendarGrid keyboard navigation', () => {
 
       await user.keyboard('{ArrowDown}{Escape}');
       expect(screen.getByTestId('cell-1')).toHaveFocus();
+    });
+
+    it('should reach the segment of a multi-day event that covers the cell', async () => {
+      const rowDays = [day1, day2, addDays(day1, 2), addDays(day1, 3)];
+      // The event is hidden on the second day, so it has a visible segment on each side of it.
+      const cellSegments = ['segment-1', null, 'segment-2', 'copy'];
+      const { user } = render(
+        <EventCalendarProvider events={[]}>
+          <CalendarGrid.Root rowTypes={['day-grid']}>
+            <CalendarGrid.DayRow
+              start={day1.getTime()}
+              end={endOfDay(rowDays[3]).getTime()}
+              days={toRowDays(rowDays)}
+            >
+              {rowDays.map((day, i) => (
+                <CalendarGrid.DayCell
+                  key={i}
+                  value={toPlainDate(day.getTime(), 'default')}
+                  data-testid={`cell-${i}`}
+                >
+                  {cellSegments[i] != null && (
+                    <CalendarGrid.DayEvent
+                      eventId="event-1"
+                      occurrenceKey="event-1-key"
+                      start={toZonedDateTime(day1.getTime(), 'default')}
+                      end={toZonedDateTime(rowDays[3].getTime(), 'default')}
+                      renderDragPreview={() => null}
+                      aria-hidden={cellSegments[i] === 'copy'}
+                      data-testid={cellSegments[i]}
+                    />
+                  )}
+                </CalendarGrid.DayCell>
+              ))}
+            </CalendarGrid.DayRow>
+          </CalendarGrid.Root>
+        </EventCalendarProvider>,
+      );
+
+      await user.click(screen.getByTestId('cell-3'));
+      await user.keyboard('{Enter}');
+
+      expect(screen.getByTestId('segment-2')).toHaveFocus();
     });
 
     it('should move back to the entered cell of a multi-day event once focus comes back to it', async () => {

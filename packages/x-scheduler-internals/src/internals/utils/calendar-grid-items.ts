@@ -27,30 +27,36 @@ export interface CalendarGridItemProps {
 /**
  * The items of a cell, in DOM order.
  * An `aria-hidden` event (the copy of a multi-day event that starts in an earlier cell of the row)
- * is replaced by the visible event of the row with the same occurrence key.
+ * is replaced by the visible event with the same occurrence key that covers the cell: the last one
+ * before the copy, as a "+N more" button can split the event in several visible segments.
  */
 export function getCalendarGridCellItems(cell: HTMLElement): HTMLElement[] {
   const selector = `[${CALENDAR_GRID_ITEM_ATTRIBUTE}]`;
-  const row = cell.closest<HTMLElement>('[role="row"]') ?? cell;
-  const items: HTMLElement[] = [];
+  const cellElements = Array.from(cell.querySelectorAll<HTMLElement>(selector));
+  if (!cellElements.some(isHidden)) {
+    return cellElements;
+  }
 
-  cell.querySelectorAll<HTMLElement>(selector).forEach((element) => {
-    let item: HTMLElement | undefined = element;
-    if (isHidden(element)) {
-      const key = element.getAttribute(CALENDAR_GRID_ITEM_ATTRIBUTE);
-      item = key
-        ? Array.from(row.querySelectorAll<HTMLElement>(selector)).find(
-            (candidate) =>
-              candidate.getAttribute(CALENDAR_GRID_ITEM_ATTRIBUTE) === key && !isHidden(candidate),
-          )
-        : undefined;
-    }
-    if (item != null && !items.includes(item)) {
-      items.push(item);
+  const row = cell.closest<HTMLElement>('[role="row"]') ?? cell;
+  const items = new Set<HTMLElement>();
+  const lastVisibleByKey = new Map<string, HTMLElement>();
+
+  row.querySelectorAll<HTMLElement>(selector).forEach((element) => {
+    const key = element.getAttribute(CALENDAR_GRID_ITEM_ATTRIBUTE);
+    const isInCell = cell.contains(element);
+    if (!isHidden(element)) {
+      if (key) {
+        lastVisibleByKey.set(key, element);
+      }
+      if (isInCell) {
+        items.add(element);
+      }
+    } else if (isInCell && key && lastVisibleByKey.has(key)) {
+      items.add(lastVisibleByKey.get(key)!);
     }
   });
 
-  return items;
+  return Array.from(items);
 }
 
 /**

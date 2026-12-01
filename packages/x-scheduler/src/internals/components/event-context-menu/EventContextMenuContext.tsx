@@ -244,7 +244,7 @@ function EventButtonTrigger(props: EventTriggerVariantProps) {
     },
     onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
       childProps.onKeyDown?.(event);
-      if (!isContextMenuKey(event) || !menuContext || isCoarsePointer()) {
+      if (event.defaultPrevented || !isContextMenuKey(event) || !menuContext || isCoarsePointer()) {
         return;
       }
       event.preventDefault();

@@ -146,6 +146,9 @@ Once you move into a cell, focus goes through its items: the events, and in the 
 | <kbd class="key">Tab</kbd> / <kbd class="key">Shift</kbd>+<kbd class="key">Tab</kbd> | Same as the arrow keys                            |
 |                           <kbd class="key">Escape</kbd> or <kbd class="key">F2</kbd> | Moves focus back to the cell                      |
 
+On touch devices, activating an event shows a toolbar with its actions instead of opening it.
+<kbd class="key">Tab</kbd> then moves between the event and the toolbar, the arrow keys, <kbd class="key">Home</kbd> and <kbd class="key">End</kbd> move between its buttons, and <kbd class="key">Escape</kbd> closes it.
+
 ### Resources sidebar
 
 The Resources sidebar uses the [MUI X Rich Tree View](/x/react-tree-view/) internally and inherits its full keyboard behavior. See the [Tree View accessibility page](/x/react-tree-view/accessibility/) for the complete keyboard interaction reference.

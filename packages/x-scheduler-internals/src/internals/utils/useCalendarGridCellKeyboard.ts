@@ -31,6 +31,7 @@ export function useCalendarGridCellKeyboard(
   const stableCreateEvent = useStableCallback((event: Event) => createEvent?.(event));
   const canCreateEvent = createEvent != null;
 
+  // No dependencies: a new `render` element replaces the cell without changing any of them.
   useIsoLayoutEffect(() => {
     const cell = cellRef.current;
     if (cell == null) {
@@ -40,7 +41,7 @@ export function useCalendarGridCellKeyboard(
       coordinates,
       createEvent: canCreateEvent ? stableCreateEvent : undefined,
     });
-  }, [cellRef, coordinates, canCreateEvent, stableCreateEvent, registerCell]);
+  });
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) {

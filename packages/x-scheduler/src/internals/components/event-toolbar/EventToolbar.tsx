@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useStore } from '@base-ui/utils/store';
+import { getTarget } from '@base-ui/utils/shadowDom';
 import { styled } from '@mui/material/styles';
 import { useRtl } from '@mui/system/RtlProvider';
 import Paper from '@mui/material/Paper';
@@ -120,7 +121,7 @@ export function EventToolbar(props: EventToolbarProps) {
       return undefined;
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement;
+      const target = getTarget(event) as HTMLElement;
       if (event.key === 'Escape' && toolbar.contains(target)) {
         // Disarming unmounts the toolbar, so focus goes back to the event first.
         anchor.focus();

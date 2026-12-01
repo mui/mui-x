@@ -253,7 +253,6 @@ export const CalendarGridRoot = React.forwardRef(function CalendarGridRoot(
   const element = useRenderElement('div', componentProps, {
     ref: [forwardedRef, rootRef],
     props: [
-      elementProps,
       {
         role: 'grid',
         id,
@@ -261,6 +260,7 @@ export const CalendarGridRoot = React.forwardRef(function CalendarGridRoot(
         onBlur: handleBlur,
         onKeyDown: handleKeyDown,
       },
+      elementProps,
     ],
   });
 

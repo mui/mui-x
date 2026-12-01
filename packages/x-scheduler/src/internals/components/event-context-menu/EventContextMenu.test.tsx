@@ -142,6 +142,17 @@ describe('EventContextMenu', () => {
     expect(screen.queryByRole('menu')).to.equal(null);
   });
 
+  it('should not open the menu when the content of the event cancels the key', () => {
+    renderEvent();
+    const event = getEvent();
+    event.focus();
+    event.addEventListener('keydown', (nativeEvent) => nativeEvent.preventDefault());
+
+    fireEvent.keyDown(event, { key: 'F10', shiftKey: true });
+
+    expect(screen.queryByRole('menu')).to.equal(null);
+  });
+
   it('should close the menu on Escape', () => {
     renderEvent();
 
