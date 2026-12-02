@@ -371,7 +371,7 @@ You need to upgrade to DataGridPro or DataGridPremium component to unlock this f
         // The root group is not a row, so its expansion is not configurable.
         if (nodeId !== GRID_ROOT_GROUP_ID) {
           const isExpanded = !!node.childrenExpanded;
-          const shouldBeExpanded = shouldExpand(node, isExpanded);
+          const shouldBeExpanded = !!shouldExpand(node, isExpanded);
           if (shouldBeExpanded !== isExpanded) {
             tree[nodeId] = { ...node, childrenExpanded: shouldBeExpanded };
             hasChanged = true;

@@ -453,6 +453,22 @@ describe('<DataGridPro /> - Tree data', () => {
       act(() => apiRef.current?.setRowsExpansion(() => true));
       expect(handleRowExpansionChange).toHaveBeenCalledTimes(1);
     });
+
+    it('should coerce the value returned by the callback to a boolean', () => {
+      render(<Test />);
+      const handleRowExpansionChange = vi.fn();
+      act(() => apiRef.current?.subscribeEvent('rowExpansionChange', handleRowExpansionChange));
+
+      // @ts-expect-error The callback must return a boolean: JavaScript only
+      act(() => apiRef.current?.setRowsExpansion(() => undefined));
+      expect(handleRowExpansionChange).toHaveBeenCalledTimes(0);
+      expect(apiRef.current?.getRowNode<GridGroupNode>('A')?.childrenExpanded).to.equal(false);
+
+      // @ts-expect-error The callback must return a boolean: JavaScript only
+      act(() => apiRef.current?.setRowsExpansion(() => 1));
+      expect(handleRowExpansionChange).toHaveBeenCalledTimes(1);
+      expect(apiRef.current?.getRowNode<GridGroupNode>('A')?.childrenExpanded).to.equal(true);
+    });
   });
 
   describe('apiRef: scrollToIndexes', () => {
