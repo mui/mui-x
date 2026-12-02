@@ -271,12 +271,17 @@ function getSection(markdown: string, pattern: RegExp) {
 /**
  * The notes on breaking changes in the body of a pull request: of a labeled one, or under the
  * `## Changelog` heading of the template. Elsewhere, authors explain their choices to reviewers.
+ * A labeled one without a breaking changes heading has its notes under `## Changelog`.
  */
 function getBreakingNotes({ labels, pullRequest }: ChangelogChange) {
   const body = (pullRequest?.body ?? '').replace(/\r\n/g, '\n');
-  const source = labels.includes(BREAKING_LABEL) ? body : getSection(body, CHANGELOG_HEADING);
+  const changelog = getSection(body, CHANGELOG_HEADING);
 
-  return getSection(source, BREAKING_HEADING).replace(TRAILING_TASKS, '').trim();
+  const notes = labels.includes(BREAKING_LABEL)
+    ? getSection(body, BREAKING_HEADING) || changelog
+    : getSection(changelog, BREAKING_HEADING);
+
+  return notes.replace(TRAILING_TASKS, '').trim();
 }
 
 function renderBreakingChanges(entries: Entry[]) {
