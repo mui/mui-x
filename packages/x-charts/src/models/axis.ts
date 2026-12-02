@@ -12,7 +12,7 @@ import type {
   NumberValue,
 } from '@mui/x-charts-vendor/d3-scale';
 import { type SxProps } from '@mui/system/styleFunctionSx';
-import { type HasProperty, type MakeOptional, type MakeRequired } from '@mui/x-internals/types';
+import { type MakeOptional, type MakeRequired } from '@mui/x-internals/types';
 import type { DefaultizedZoomOptions } from '../internals/plugins/featurePlugins/useChartCartesianAxis';
 import { type ChartsAxisClasses } from '../ChartsAxis/axisClasses';
 import type { TickParams } from '../hooks/useTicks';
@@ -652,9 +652,9 @@ export interface ChartsAxisData {
    */
   seriesValues: Record<
     string,
-    HasProperty<ChartsTypeFeatureFlags, 'seriesValueOverride'> extends true
-      ? // @ts-ignore this property is added through module augmentation
-        ChartsTypeFeatureFlags['seriesValuesOverride']
+    // Premium supplies `seriesValuesOverride` only when its augmentation is loaded.
+    ChartsTypeFeatureFlags extends { seriesValuesOverride: infer SeriesValues }
+      ? SeriesValues
       : number | null | undefined
   >;
 }

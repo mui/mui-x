@@ -9,6 +9,10 @@ import type {
   SankeyNodeHighlight,
 } from '../sankey.highlight.types';
 
+// Explicit selector types keep declarations from importing private Community modules.
+type SankeySeriesState = Parameters<typeof selectorChartSeriesProcessed>[0];
+type SankeyState = UseSankeyHighlightSignature['state'] & SankeySeriesState;
+
 const selectorSankeyHighlight = (state: UseSankeyHighlightSignature['state']) => state.highlight;
 
 const selectorSankeySeries = createSelector(
@@ -25,16 +29,17 @@ const DEFAULT_FADE: SankeyNodeFade & SankeyLinkFade = 'none';
  * Get the node highlight configuration from the Sankey series.
  * Defaults to 'nodes' if not specified.
  */
-export const selectorNodeHighlightConfig = createSelector(
-  selectorSankeySeries,
-  (series): SankeyNodeHighlight => series?.nodeOptions?.highlight ?? DEFAULT_NODE_HIGHLIGHT,
-);
+export const selectorNodeHighlightConfig: (state: SankeySeriesState) => SankeyNodeHighlight =
+  createSelector(
+    selectorSankeySeries,
+    (series): SankeyNodeHighlight => series?.nodeOptions?.highlight ?? DEFAULT_NODE_HIGHLIGHT,
+  );
 
 /**
  * Get the node fade configuration from the Sankey series.
  * Defaults to 'none' if not specified.
  */
-export const selectorNodeFadeConfig = createSelector(
+export const selectorNodeFadeConfig: (state: SankeySeriesState) => SankeyNodeFade = createSelector(
   selectorSankeySeries,
   (series): SankeyNodeFade => series?.nodeOptions?.fade ?? DEFAULT_FADE,
 );
@@ -43,16 +48,17 @@ export const selectorNodeFadeConfig = createSelector(
  * Get the link highlight configuration from the Sankey series.
  * Defaults to 'links' if not specified.
  */
-export const selectorLinkHighlightConfig = createSelector(
-  selectorSankeySeries,
-  (series): SankeyLinkHighlight => series?.linkOptions?.highlight ?? DEFAULT_LINK_HIGHLIGHT,
-);
+export const selectorLinkHighlightConfig: (state: SankeySeriesState) => SankeyLinkHighlight =
+  createSelector(
+    selectorSankeySeries,
+    (series): SankeyLinkHighlight => series?.linkOptions?.highlight ?? DEFAULT_LINK_HIGHLIGHT,
+  );
 
 /**
  * Get the link fade configuration from the Sankey series.
  * Defaults to 'none' if not specified.
  */
-export const selectorLinkFadeConfig = createSelector(
+export const selectorLinkFadeConfig: (state: SankeySeriesState) => SankeyLinkFade = createSelector(
   selectorSankeySeries,
   (series): SankeyLinkFade => series?.linkOptions?.fade ?? DEFAULT_FADE,
 );
@@ -73,41 +79,42 @@ export const selectorSankeyHighlightedItem = createSelector(
  * - It's the highlighted node (unless highlight mode is 'none')
  * - It's connected to a highlighted link (based on linkOptions.highlight)
  */
-export const selectorIsNodeHighlighted = createSelector(
-  selectorSankeyHighlightedItem,
-  selectorNodeHighlightConfig,
-  selectorLinkHighlightConfig,
-  (highlightedItem, nodeHighlight, linkHighlight, nodeId: SankeyNodeId): boolean => {
-    if (!highlightedItem) {
-      return false;
-    }
-
-    if (highlightedItem.subType === 'node' && highlightedItem.nodeId === nodeId) {
-      return nodeHighlight !== 'none';
-    }
-
-    if (highlightedItem.subType === 'link') {
-      if (!linkHighlight || linkHighlight === 'none' || linkHighlight === 'links') {
+export const selectorIsNodeHighlighted: (state: SankeyState, nodeId: SankeyNodeId) => boolean =
+  createSelector(
+    selectorSankeyHighlightedItem,
+    selectorNodeHighlightConfig,
+    selectorLinkHighlightConfig,
+    (highlightedItem, nodeHighlight, linkHighlight, nodeId: SankeyNodeId): boolean => {
+      if (!highlightedItem) {
         return false;
       }
 
-      const { sourceId, targetId } = highlightedItem;
-
-      switch (linkHighlight) {
-        case 'nodes':
-          return nodeId === sourceId || nodeId === targetId;
-        case 'source':
-          return nodeId === sourceId;
-        case 'target':
-          return nodeId === targetId;
-        default:
-          return false;
+      if (highlightedItem.subType === 'node' && highlightedItem.nodeId === nodeId) {
+        return nodeHighlight !== 'none';
       }
-    }
 
-    return false;
-  },
-);
+      if (highlightedItem.subType === 'link') {
+        if (!linkHighlight || linkHighlight === 'none' || linkHighlight === 'links') {
+          return false;
+        }
+
+        const { sourceId, targetId } = highlightedItem;
+
+        switch (linkHighlight) {
+          case 'nodes':
+            return nodeId === sourceId || nodeId === targetId;
+          case 'source':
+            return nodeId === sourceId;
+          case 'target':
+            return nodeId === targetId;
+          default:
+            return false;
+        }
+      }
+
+      return false;
+    },
+  );
 
 /**
  * Selector that determines if a specific link should be highlighted.
@@ -115,45 +122,46 @@ export const selectorIsNodeHighlighted = createSelector(
  * - It's the highlighted link (unless highlight mode is 'none')
  * - It's connected to a highlighted node (based on nodeOptions.highlight)
  */
-export const selectorIsLinkHighlighted = createSelector(
-  selectorSankeyHighlightedItem,
-  selectorNodeHighlightConfig,
-  selectorLinkHighlightConfig,
-  (highlightedItem, nodeHighlight, linkHighlight, link: SankeyLayoutLink): boolean => {
-    if (!highlightedItem) {
-      return false;
-    }
-
-    if (
-      highlightedItem.subType === 'link' &&
-      highlightedItem.sourceId === link.source.id &&
-      highlightedItem.targetId === link.target.id
-    ) {
-      return linkHighlight !== 'none';
-    }
-
-    if (highlightedItem.subType === 'node') {
-      if (!nodeHighlight || nodeHighlight === 'none' || nodeHighlight === 'nodes') {
+export const selectorIsLinkHighlighted: (state: SankeyState, link: SankeyLayoutLink) => boolean =
+  createSelector(
+    selectorSankeyHighlightedItem,
+    selectorNodeHighlightConfig,
+    selectorLinkHighlightConfig,
+    (highlightedItem, nodeHighlight, linkHighlight, link: SankeyLayoutLink): boolean => {
+      if (!highlightedItem) {
         return false;
       }
 
-      const highlightedNodeId = highlightedItem.nodeId;
-
-      switch (nodeHighlight) {
-        case 'links':
-          return link.source.id === highlightedNodeId || link.target.id === highlightedNodeId;
-        case 'incoming':
-          return link.target.id === highlightedNodeId;
-        case 'outgoing':
-          return link.source.id === highlightedNodeId;
-        default:
-          return false;
+      if (
+        highlightedItem.subType === 'link' &&
+        highlightedItem.sourceId === link.source.id &&
+        highlightedItem.targetId === link.target.id
+      ) {
+        return linkHighlight !== 'none';
       }
-    }
 
-    return false;
-  },
-);
+      if (highlightedItem.subType === 'node') {
+        if (!nodeHighlight || nodeHighlight === 'none' || nodeHighlight === 'nodes') {
+          return false;
+        }
+
+        const highlightedNodeId = highlightedItem.nodeId;
+
+        switch (nodeHighlight) {
+          case 'links':
+            return link.source.id === highlightedNodeId || link.target.id === highlightedNodeId;
+          case 'incoming':
+            return link.target.id === highlightedNodeId;
+          case 'outgoing':
+            return link.source.id === highlightedNodeId;
+          default:
+            return false;
+        }
+      }
+
+      return false;
+    },
+  );
 
 /**
  * Selector that determines if an item should be faded.
@@ -162,17 +170,18 @@ export const selectorIsLinkHighlighted = createSelector(
  * - This item is not highlighted
  * - The fade mode is 'global' for the highlighted element type
  */
-export const selectorIsSankeyItemFaded = createSelector(
-  selectorSankeyHighlightedItem,
-  selectorNodeFadeConfig,
-  selectorLinkFadeConfig,
-  (highlightedItem, nodeFade, linkFade, isHighlighted: boolean): boolean => {
-    if (!highlightedItem || isHighlighted) {
-      return false;
-    }
+export const selectorIsSankeyItemFaded: (state: SankeyState, isHighlighted: boolean) => boolean =
+  createSelector(
+    selectorSankeyHighlightedItem,
+    selectorNodeFadeConfig,
+    selectorLinkFadeConfig,
+    (highlightedItem, nodeFade, linkFade, isHighlighted: boolean): boolean => {
+      if (!highlightedItem || isHighlighted) {
+        return false;
+      }
 
-    const fadeMode = highlightedItem.subType === 'node' ? nodeFade : linkFade;
+      const fadeMode = highlightedItem.subType === 'node' ? nodeFade : linkFade;
 
-    return fadeMode === 'global';
-  },
-);
+      return fadeMode === 'global';
+    },
+  );

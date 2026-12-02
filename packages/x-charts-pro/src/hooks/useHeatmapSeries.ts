@@ -1,4 +1,6 @@
 'use client';
+import '../typeOverloads';
+
 import {
   useSeriesOfType,
   useAllSeriesOfType,

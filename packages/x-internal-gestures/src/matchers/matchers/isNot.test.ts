@@ -9,15 +9,15 @@ import { toUpdateState } from './toUpdateState';
 class TestGesture extends Gesture<string> {
   protected readonly state = {};
 
-  protected readonly isSinglePhase!: false;
+  public readonly isSinglePhase!: false;
 
-  protected readonly eventType!: never;
+  public readonly eventType!: never;
 
   protected readonly optionsType!: never;
 
-  protected readonly mutableOptionsType!: never;
+  public readonly mutableOptionsType!: never;
 
-  protected readonly mutableStateType!: never;
+  public readonly mutableStateType!: never;
 
   protected resetState(): void {}
 

@@ -126,15 +126,15 @@ export class PanGesture<GestureName extends string> extends PointerGesture<Gestu
     lastDeltas: null,
   };
 
-  protected readonly isSinglePhase!: false;
+  public readonly isSinglePhase!: false;
 
-  protected readonly eventType!: PanEvent;
+  public readonly eventType!: PanEvent;
 
   protected readonly optionsType!: PanGestureOptions<GestureName>;
 
-  protected readonly mutableOptionsType!: Omit<typeof this.optionsType, 'name'>;
+  public readonly mutableOptionsType!: Omit<typeof this.optionsType, 'name'>;
 
-  protected readonly mutableStateType!: Omit<
+  public readonly mutableStateType!: Omit<
     Partial<typeof this.state>,
     | 'startPointers'
     | 'startCentroid'
@@ -184,7 +184,7 @@ export class PanGesture<GestureName extends string> extends PointerGesture<Gestu
     super.destroy();
   }
 
-  protected updateOptions(options: typeof this.mutableOptionsType): void {
+  protected updateOptions(options: this['mutableOptionsType']): void {
     super.updateOptions(options);
 
     this.direction = options.direction || this.direction;

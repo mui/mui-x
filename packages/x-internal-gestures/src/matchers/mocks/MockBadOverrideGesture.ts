@@ -3,15 +3,15 @@ import { Gesture } from '../../core';
 export class MockBadOverrideGesture extends Gesture<string> {
   protected readonly state = {};
 
-  protected readonly isSinglePhase!: false;
+  public readonly isSinglePhase!: false;
 
-  protected readonly eventType!: never;
+  public readonly eventType!: never;
 
   protected readonly optionsType!: never;
 
-  protected readonly mutableOptionsType!: { preventDefault?: boolean };
+  public readonly mutableOptionsType!: { preventDefault?: boolean };
 
-  protected readonly mutableStateType!: never;
+  public readonly mutableStateType!: never;
 
   protected resetState(): void {}
 

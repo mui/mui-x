@@ -78,15 +78,15 @@ export class RotateGesture<GestureName extends string> extends PointerGesture<Ge
     lastDelta: 0,
   };
 
-  protected readonly isSinglePhase!: false;
+  public readonly isSinglePhase!: false;
 
-  protected readonly eventType!: RotateEvent;
+  public readonly eventType!: RotateEvent;
 
   protected readonly optionsType!: RotateGestureOptions<GestureName>;
 
-  protected readonly mutableOptionsType!: Omit<typeof this.optionsType, 'name'>;
+  public readonly mutableOptionsType!: Omit<typeof this.optionsType, 'name'>;
 
-  protected readonly mutableStateType!: Omit<
+  public readonly mutableStateType!: Omit<
     Partial<typeof this.state>,
     'startAngle' | 'lastAngle' | 'lastTime' | 'velocity' | 'lastDelta'
   >;
@@ -117,7 +117,7 @@ export class RotateGesture<GestureName extends string> extends PointerGesture<Ge
     super.destroy();
   }
 
-  protected updateOptions(options: typeof this.mutableOptionsType): void {
+  protected updateOptions(options: this['mutableOptionsType']): void {
     super.updateOptions(options);
   }
 

@@ -109,15 +109,15 @@ export class PinchGesture<GestureName extends string> extends PointerGesture<Ges
     deltaScale: 0,
   };
 
-  protected readonly isSinglePhase!: false;
+  public readonly isSinglePhase!: false;
 
-  protected readonly eventType!: PinchEvent;
+  public readonly eventType!: PinchEvent;
 
   protected readonly optionsType!: PinchGestureOptions<GestureName>;
 
-  protected readonly mutableOptionsType!: Omit<typeof this.optionsType, 'name'>;
+  public readonly mutableOptionsType!: Omit<typeof this.optionsType, 'name'>;
 
-  protected readonly mutableStateType!: Omit<
+  public readonly mutableStateType!: Omit<
     Partial<typeof this.state>,
     'startDistance' | 'lastDistance' | 'lastScale' | 'lastTime' | 'velocity'
   >;
@@ -159,7 +159,7 @@ export class PinchGesture<GestureName extends string> extends PointerGesture<Ges
     super.destroy();
   }
 
-  protected updateOptions(options: typeof this.mutableOptionsType): void {
+  protected updateOptions(options: this['mutableOptionsType']): void {
     super.updateOptions(options);
   }
 

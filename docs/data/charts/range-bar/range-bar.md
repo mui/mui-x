@@ -77,7 +77,7 @@ In case you use `onItemClick`, the `itemIdentifier` type will be missing `RangeB
 To correct both these types, you need to import the following file:
 
 ```ts
-import type {} from '@mui/x-charts-pro/moduleAugmentation/rangeBarOnClick';
+import type {} from '@mui/x-charts-premium/moduleAugmentation/rangeBarOnClick';
 ```
 
 :::

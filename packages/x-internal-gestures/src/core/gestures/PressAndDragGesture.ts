@@ -106,15 +106,15 @@ export class PressAndDragGesture<GestureName extends string> extends PointerGest
     dragTimeoutId: null,
   };
 
-  protected readonly isSinglePhase!: false;
+  public readonly isSinglePhase!: false;
 
-  protected readonly eventType!: PressAndDragEvent;
+  public readonly eventType!: PressAndDragEvent;
 
   protected readonly optionsType!: PressAndDragGestureOptions<GestureName>;
 
-  protected readonly mutableOptionsType!: Omit<typeof this.optionsType, 'name'>;
+  public readonly mutableOptionsType!: Omit<typeof this.optionsType, 'name'>;
 
-  protected readonly mutableStateType!: Omit<Partial<typeof this.state>, 'phase' | 'dragTimeoutId'>;
+  public readonly mutableStateType!: Omit<Partial<typeof this.state>, 'phase' | 'dragTimeoutId'>;
 
   /**
    * Duration required for press recognition
@@ -240,7 +240,7 @@ export class PressAndDragGesture<GestureName extends string> extends PointerGest
     super.destroy();
   }
 
-  protected updateOptions(options: typeof this.mutableOptionsType): void {
+  protected updateOptions(options: this['mutableOptionsType']): void {
     super.updateOptions(options);
 
     this.pressDuration = options.pressDuration ?? this.pressDuration;

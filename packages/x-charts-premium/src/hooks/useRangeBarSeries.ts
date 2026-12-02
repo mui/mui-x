@@ -1,5 +1,7 @@
 'use client';
 
+import '../typeOverloads';
+
 import {
   type ChartSeriesDefaultized,
   type ProcessedSeries,

@@ -79,15 +79,15 @@ export class TapGesture<GestureName extends string> extends PointerGesture<Gestu
     lastPosition: null,
   };
 
-  protected readonly isSinglePhase!: true;
+  public readonly isSinglePhase!: true;
 
-  protected readonly eventType!: TapEvent;
+  public readonly eventType!: TapEvent;
 
   protected readonly optionsType!: TapGestureOptions<GestureName>;
 
-  protected readonly mutableOptionsType!: Omit<typeof this.optionsType, 'name'>;
+  public readonly mutableOptionsType!: Omit<typeof this.optionsType, 'name'>;
 
-  protected readonly mutableStateType!: never;
+  public readonly mutableStateType!: never;
 
   /**
    * Maximum distance a pointer can move for a gesture to still be considered a tap
@@ -128,7 +128,7 @@ export class TapGesture<GestureName extends string> extends PointerGesture<Gestu
     super.destroy();
   }
 
-  protected updateOptions(options: typeof this.mutableOptionsType): void {
+  protected updateOptions(options: this['mutableOptionsType']): void {
     super.updateOptions(options);
 
     this.maxDistance = options.maxDistance ?? this.maxDistance;

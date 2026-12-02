@@ -129,18 +129,18 @@ export class TurnWheelGesture<GestureName extends string> extends Gesture<Gestur
     totalDeltaZ: 0,
   };
 
-  protected readonly isSinglePhase!: true;
+  public readonly isSinglePhase!: true;
 
-  protected readonly eventType!: TurnWheelEvent;
+  public readonly eventType!: TurnWheelEvent;
 
   protected readonly optionsType!: TurnWheelGestureOptions<GestureName>;
 
-  protected readonly mutableOptionsType!: Omit<
+  public readonly mutableOptionsType!: Omit<
     typeof this.optionsType,
     'name' | 'pointerMode' | 'pointerOptions'
   >;
 
-  protected readonly mutableStateType!: Partial<typeof this.state>;
+  public readonly mutableStateType!: Partial<typeof this.state>;
 
   /**
    * Scaling factor for delta values
@@ -232,7 +232,7 @@ export class TurnWheelGesture<GestureName extends string> extends Gesture<Gestur
     };
   }
 
-  protected updateOptions(options: typeof this.mutableOptionsType): void {
+  protected updateOptions(options: this['mutableOptionsType']): void {
     super.updateOptions(options);
 
     this.sensitivity = options.sensitivity ?? this.sensitivity;
