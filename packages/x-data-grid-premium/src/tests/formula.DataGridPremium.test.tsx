@@ -1274,6 +1274,46 @@ describe('<DataGridPremium /> - Formulas', () => {
       expect(Array.from(reads?.keys() ?? []).map((row) => row.id)).to.deep.equal([1]);
     });
 
+    it('should follow a label change after a hidden computed column result was evicted', async () => {
+      const columns: DataGridPremiumProps['columns'] = [
+        {
+          field: 'status',
+          type: 'singleSelect',
+          valueOptions: [{ value: 'd', label: 'Discontinued' }],
+        },
+        { field: 'total', allowFormulas: true },
+        { field: 'result', allowFormulas: true },
+      ];
+      const { setProps } = await render(
+        <Test
+          rows={[{ id: 0, status: 'd', total: '=1', result: '=label' }]}
+          columns={columns}
+          computedColumns={[
+            {
+              field: 'label',
+              headerName: 'Label',
+              formula: '=FORMATTED(status) & total',
+              type: 'string',
+            },
+          ]}
+          columnVisibilityModel={{ label: false }}
+        />,
+      );
+      await act(async () => {
+        apiRef.current?.updateRows([{ id: 0, total: '=2' }]);
+      });
+      expect(apiRef.current?.getCellValue(0, 'result')).to.equal('Discontinued2');
+      await act(async () => {
+        setProps({
+          columns: [
+            { ...columns[0], valueOptions: [{ value: 'd', label: 'Retired' }] },
+            ...columns.slice(1),
+          ],
+        });
+      });
+      expect(apiRef.current?.getCellValue(0, 'result')).to.equal('Retired2');
+    });
+
     it('should stop tracking a FORMATTED() read once its formula is gone', async () => {
       const apply = vi.fn(() => 1);
       const { setProps } = await render(

@@ -533,8 +533,8 @@ export function evictComputedResultsForRow(
   row: GridValidRowModel | undefined,
 ) {
   if (row !== undefined) {
+    // The `FORMATTED(...)` reads stay: a hidden column may not evaluate again before a column change.
     cache.computedColumns.results.delete(row);
-    cache.computedColumns.formattedReads.delete(row);
   }
 }
 
@@ -573,7 +573,6 @@ export function evictComputedResultsForRows(
     const row = rowsLookup[id];
     if (row !== undefined) {
       cache.computedColumns.results.delete(row);
-      cache.computedColumns.formattedReads.delete(row);
     }
   }
 }
