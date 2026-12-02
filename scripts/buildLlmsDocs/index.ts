@@ -83,6 +83,17 @@ import { pageToTitleI18n } from '@mui/internal-core-docs/helpers';
 import type { MuiPage } from '@mui/internal-core-docs/MuiPage';
 import pages from 'docs/data/pages';
 
+/**
+ * Failures are collected instead of aborting right away, so that a single run reports all of them.
+ * The build fails at the end if any were recorded, so docs never silently go missing.
+ */
+const failures: string[] = [];
+
+function recordFailure(message: string, error?: unknown): void {
+  console.error(`✗ ${message}`, ...(error === undefined ? [] : [error]));
+  failures.push(error === undefined ? message : `${message}: ${String(error)}`);
+}
+
 function processApiFile(filePath: string): string {
   const content = fs.readFileSync(filePath, 'utf-8');
 
@@ -183,8 +194,7 @@ async function findComponentsToProcess(
           apiJsonPath: fs.existsSync(apiJsonPath) ? apiJsonPath : undefined,
         });
       } catch (error) {
-        // Skip components that can't be processed
-        continue;
+        recordFailure(`Error reading component ${component.filename}`, error);
       }
     }
   }
@@ -336,7 +346,7 @@ function findNonComponentMarkdownFiles(
 async function processComponent(component: ComponentDocInfo): Promise<string | null> {
   // Skip if no markdown file found
   if (!component.markdownPath) {
-    console.error(`Warning: No markdown file found for component: ${component.name}`);
+    recordFailure(`No markdown file found for component: ${component.name}`);
     return null;
   }
 
@@ -536,7 +546,7 @@ async function processApiSection(
 
       generatedFiles.push(fileInfo);
     } catch (error) {
-      console.error(`Error processing API item ${apiItem.pathname}:`, error);
+      recordFailure(`Error processing API item ${apiItem.pathname}`, error);
     }
   }
 
@@ -917,7 +927,7 @@ async function buildLlmsDocs(argv: ArgumentsCamelCase<CommandOptions>): Promise<
           }
         }
       } catch (error) {
-        console.error(`✗ Error processing ${component.name}:`, error);
+        recordFailure(`Error processing ${component.name}`, error);
       }
     }
 
@@ -970,7 +980,7 @@ async function buildLlmsDocs(argv: ArgumentsCamelCase<CommandOptions>): Promise<
         generatedFiles.push(fileInfo);
         currentProjectFiles.push(fileInfo);
       } catch (error) {
-        console.error(`✗ Error processing ${file.markdownPath}:`, error);
+        recordFailure(`Error processing ${file.markdownPath}`, error);
       }
     }
 
@@ -1015,7 +1025,7 @@ async function buildLlmsDocs(argv: ArgumentsCamelCase<CommandOptions>): Promise<
             generatedFiles.push(...apiFiles);
             processedCount += apiFiles.length;
           } catch (error) {
-            console.error(`✗ Error processing API section for ${projectKey}:`, error);
+            recordFailure(`Error processing API section for ${projectKey}`, error);
           }
         }
       }
@@ -1085,6 +1095,15 @@ async function buildLlmsDocs(argv: ArgumentsCamelCase<CommandOptions>): Promise<
 
     fs.writeFileSync(rootLlmsPath, formattedRootLlmsContent, 'utf-8');
     processedCount += 1;
+  }
+
+  if (failures.length > 0) {
+    throw new Error(
+      `MUI X: The llms docs build failed for ${failures.length} item(s):\n` +
+        `${failures.map((failure) => `  - ${failure}`).join('\n')}\n` +
+        'These docs would be missing from llms.txt, the website markdown and the published packages.\n' +
+        'Fix the errors logged above, then run "pnpm docs:llms:build" again.',
+    );
   }
 
   // eslint-disable-next-line no-console
