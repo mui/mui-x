@@ -289,6 +289,7 @@ export interface EventCalendarLocaleText extends EventEditingLocaleText, Schedul
 
   // Main calendar region
   calendarContentAriaLabel: string;
+  visibleRangeAnnouncement: (view: string, range: string) => string;
 
   // Timeline title sub grid
   timelineResourceTitleHeader: string;

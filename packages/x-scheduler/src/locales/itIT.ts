@@ -186,6 +186,7 @@ const itITCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   // calendarContentAriaLabel: 'Calendar content',
+  // visibleRangeAnnouncement: (view, range) => `${view} view, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Titolo risorsa',

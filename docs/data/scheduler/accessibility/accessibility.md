@@ -165,8 +165,8 @@ The Resources sidebar uses the [MUI X Rich Tree View](/x/react-tree-view/) inte
 
 ## Live region announcements
 
-The current month and year label in the header toolbar is wrapped in an `aria-live="polite"` region.
-When a user navigates to the previous or next time span (for example, clicking **Previous week**), the updated toolbar label is automatically announced by screen readers without requiring focus to move.
+The Event Calendar has a visually hidden `role="status"` region.
+When the view or the visible dates change (for example, clicking **Next week** or opening a day from the Month view), screen readers announce the new view and dates, like "Day view, Monday, July 7, 2025", without requiring focus to move.
 
 ## Event dialog
 

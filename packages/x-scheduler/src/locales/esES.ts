@@ -186,6 +186,7 @@ const esESCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   // calendarContentAriaLabel: 'Calendar content',
+  visibleRangeAnnouncement: (view, range) => `Vista ${view}, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Nombre del recurso',

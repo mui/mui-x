@@ -219,6 +219,47 @@ describe('EventCalendar', () => {
     },
   );
 
+  describe('visible range announcement', () => {
+    const getAnnouncement = () => screen.getByRole('status');
+
+    it('should not announce the initial view', () => {
+      render(<EventCalendar events={[]} defaultView="month" />);
+
+      expect(getAnnouncement()).to.have.text('');
+    });
+
+    it('should announce the view and the date when opening a day', async () => {
+      const { user } = render(<EventCalendar events={[]} defaultView="month" />);
+
+      await user.click(screen.getByRole('button', { name: '26' }));
+
+      expect(getAnnouncement()).to.have.text('Day view, Monday, May 26, 2025');
+    });
+
+    it('should announce the visible days when navigating within the same month', async () => {
+      const { user } = render(
+        <EventCalendar
+          events={[]}
+          defaultView="week"
+          defaultVisibleDate={new Date('2025-05-05T12:00:00Z')}
+        />,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Next week' }));
+
+      expect(getAnnouncement().textContent).to.match(/^Week view, May 11\s–\s17, 2025$/);
+    });
+
+    it('should announce the month when switching to the month view', async () => {
+      const { user } = render(<EventCalendar events={[]} defaultView="week" />);
+
+      await user.click(screen.getByRole('button', { name: 'Week' }));
+      await user.click(screen.getByRole('menuitemradio', { name: 'Month' }));
+
+      expect(getAnnouncement()).to.have.text('Month view, May 2025');
+    });
+  });
+
   describe('current day', () => {
     // Browsers cannot change their timezone through process.env.TZ.
     it.skipIf(!isJSDOM).each([
@@ -543,7 +584,7 @@ describe('EventCalendar', () => {
       );
 
       const header = document.querySelector(`.${eventCalendarClasses.headerToolbar}`);
-      const headerLabel = header?.querySelector('[aria-live="polite"]');
+      const headerLabel = header?.querySelector(`.${eventCalendarClasses.headerToolbarLabel}`);
       expect(headerLabel).not.to.equal(null);
       expect(headerLabel).to.have.text('czerwiec 2026');
     });

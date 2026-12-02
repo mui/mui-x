@@ -192,6 +192,7 @@ const enUSCalendar: Omit<
 
   // Main calendar region
   calendarContentAriaLabel: 'Calendar content',
+  visibleRangeAnnouncement: (view, range) => `${view} view, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Resource title',
