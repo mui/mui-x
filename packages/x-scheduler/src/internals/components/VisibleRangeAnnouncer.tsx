@@ -11,7 +11,7 @@ import type { EventCalendarState } from '@mui/x-scheduler-internals/use-event-ca
 import { schedulerOtherSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
 import { eventCalendarViewSelectors } from '@mui/x-scheduler-internals/event-calendar-selectors';
 import { useEventCalendarStoreContext } from '@mui/x-scheduler-internals/use-event-calendar-store-context';
-import { useEventCalendarStyledContext } from './EventCalendarStyledContext';
+import { useEventCalendarStyledContext } from '../../event-calendar/EventCalendarStyledContext';
 
 const visibleDaysSelector = (state: EventCalendarState) =>
   state.viewDefinition?.visibleDaysSelector(state);

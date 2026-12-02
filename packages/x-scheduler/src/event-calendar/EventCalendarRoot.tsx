@@ -32,7 +32,7 @@ import { ResourcesTree } from './resources-tree';
 import { MiniCalendar } from './mini-calendar';
 import { SidePanelDrawer } from './side-panel-drawer';
 import { useEventCalendarStyledContext } from './EventCalendarStyledContext';
-import { VisibleRangeAnnouncer } from './VisibleRangeAnnouncer';
+import { VisibleRangeAnnouncer } from '../internals/components/VisibleRangeAnnouncer';
 
 export interface EventCalendarRootProps extends React.HTMLAttributes<HTMLDivElement> {
   /**
