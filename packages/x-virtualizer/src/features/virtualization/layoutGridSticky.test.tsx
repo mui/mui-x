@@ -600,6 +600,23 @@ describe.skipIf(isJSDOM)('<LayoutGridSticky />', () => {
     expect(scroller.scrollTop).to.equal(300);
   });
 
+  it('stops at the end of the rows when the scrollbar has no visible track', async () => {
+    await renderGrid();
+    const scroller = screen.getByTestId('scroller');
+    const scrollbar = screen.getByTestId('scrollbar-vertical');
+    scrollbar.style.height = '0px';
+    (scrollbar.firstElementChild as HTMLElement).style.height = '300px';
+    expect(scrollbar.clientHeight).to.equal(0);
+
+    scroller.scrollTop = 500;
+    await waitFor(() => expect(scroller.scrollTop).to.equal(300));
+    expect(scrollbar.scrollTop).to.equal(300);
+
+    // Scrolling past the end again doesn't move the already-clamped scrollbar.
+    scroller.scrollTop = 500;
+    await waitFor(() => expect(scroller.scrollTop).to.equal(300));
+  });
+
   it('keeps pinned columns in place across horizontal scrolling', async () => {
     await renderGrid();
     const scroller = screen.getByTestId('scroller');
