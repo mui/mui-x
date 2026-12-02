@@ -39,12 +39,16 @@ export function VisibleRangeAnnouncer() {
   const previousTextRef = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (text == null) {
-      return;
+      return undefined;
     }
-    if (previousTextRef.current != null && previousTextRef.current !== text) {
-      setAnnouncement(text);
-    }
+    const previousText = previousTextRef.current;
     previousTextRef.current = text;
+    if (previousText == null || previousText === text) {
+      return undefined;
+    }
+    // Deferred: a menu closing in the same render still hides the page from screen readers.
+    const timeout = setTimeout(() => setAnnouncement(text));
+    return () => clearTimeout(timeout);
   }, [text]);
 
   return (

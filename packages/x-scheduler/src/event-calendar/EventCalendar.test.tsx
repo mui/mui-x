@@ -238,7 +238,9 @@ describe('EventCalendar', () => {
 
       await user.click(screen.getByRole('button', { name: '26' }));
 
-      expect(getAnnouncement()).to.have.text('Day view, Monday, May 26, 2025');
+      await waitFor(() => {
+        expect(getAnnouncement()).to.have.text('Day view, Monday, May 26, 2025');
+      });
     });
 
     it('should announce the visible days when navigating within the same month', async () => {
@@ -252,7 +254,9 @@ describe('EventCalendar', () => {
 
       await user.click(screen.getByRole('button', { name: 'Next week' }));
 
-      expect(getAnnouncement().textContent).to.match(/^Week view, May 11\s–\s17, 2025$/);
+      await waitFor(() => {
+        expect(getAnnouncement().textContent).to.match(/^Week view, May 11\s–\s17, 2025$/);
+      });
     });
 
     it('should announce the month when switching to the month view', async () => {
@@ -261,7 +265,9 @@ describe('EventCalendar', () => {
       await user.click(screen.getByRole('button', { name: 'Week' }));
       await user.click(screen.getByRole('menuitemradio', { name: 'Month' }));
 
-      expect(getAnnouncement()).to.have.text('Month view, May 2025');
+      await waitFor(() => {
+        expect(getAnnouncement()).to.have.text('Month view, May 2025');
+      });
     });
   });
 
