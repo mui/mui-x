@@ -3,12 +3,43 @@ import * as React from 'react';
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect';
 import { useStableCallback } from '@base-ui/utils/useStableCallback';
 import type { BaseTemporal } from '@mui/x-scheduler-internals/internals';
-import { getDayNumber } from '@mui/x-scheduler-internals/internals';
 import type { GridCellCoordinates } from '@mui/x-scheduler-internals/models';
 import type { CalendarGrid } from '@mui/x-scheduler-internals/calendar-grid';
 import { useEventCalendarStoreContext } from '@mui/x-scheduler-internals/use-event-calendar-store-context';
+import { schedulerOtherSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
+import { isFocusLostWith } from '../utils/focus-utils';
 
-type PendingFocus = { dayNumber: number } | { coordinates: GridCellCoordinates };
+interface PendingFocus {
+  /**
+   * The cell the navigation started from.
+   */
+  origin: HTMLElement;
+  target: { dayOfMonth: number } | { coordinates: GridCellCoordinates };
+}
+
+/**
+ * The cell of a day of the displayed month. When that day is hidden (a weekend) or the month is
+ * shorter, the next visible day of the month, or the last one.
+ */
+function getCellOfDayOfMonth(
+  rows: BaseTemporal.PlainDate[][],
+  month: BaseTemporal.PlainDate,
+  dayOfMonth: number,
+): GridCellCoordinates | null {
+  let cell: GridCellCoordinates | null = null;
+  for (let rowIndex = 0; rowIndex < rows.length; rowIndex += 1) {
+    for (let columnIndex = 0; columnIndex < rows[rowIndex].length; columnIndex += 1) {
+      const day = rows[rowIndex][columnIndex];
+      if (day.year === month.year && day.month === month.month) {
+        cell = { rowType: 'day-grid', rowIndex, columnIndex };
+        if (day.day >= dayOfMonth) {
+          return cell;
+        }
+      }
+    }
+  }
+  return cell;
+}
 
 /**
  * Page Up and Page Down on a cell of the calendar grid: moves to the previous or the next visible
@@ -30,50 +61,42 @@ export function useCalendarGridPageNavigation(
         moveByMonth && coordinates.rowType === 'day-grid'
           ? rows[coordinates.rowIndex]?.[coordinates.columnIndex]
           : undefined;
-      const pendingFocus: PendingFocus = day
-        ? { dayNumber: getDayNumber(day.add({ months: direction })) }
-        : { coordinates };
-      pendingFocusRef.current = pendingFocus;
+      pendingFocusRef.current = {
+        origin: event.currentTarget as HTMLElement,
+        target: day ? { dayOfMonth: day.day } : { coordinates },
+      };
 
       if (direction === 1) {
         store.goToNextVisibleDate(event);
       } else {
         store.goToPreviousVisibleDate(event);
       }
-
-      // The change can be canceled, in which case the days never change.
-      setTimeout(() => {
-        if (pendingFocusRef.current === pendingFocus) {
-          pendingFocusRef.current = null;
-        }
-      });
     },
   );
 
+  // The days can change later (controlled visible date) or never (canceled change).
   useIsoLayoutEffect(() => {
     const pendingFocus = pendingFocusRef.current;
     pendingFocusRef.current = null;
-    if (pendingFocus == null) {
+    // The focus moved somewhere else in the meantime.
+    if (pendingFocus == null || !isFocusLostWith(pendingFocus.origin)) {
       return;
     }
-    if ('coordinates' in pendingFocus) {
-      actionsRef.current?.focusCell(pendingFocus.coordinates);
+    const { target } = pendingFocus;
+    if ('coordinates' in target) {
+      actionsRef.current?.focusCell(target.coordinates);
       return;
     }
-    // The day can be hidden (a weekend), in which case focus moves to the next visible one.
-    let target: GridCellCoordinates | null = null;
-    for (let rowIndex = 0; rowIndex < rows.length && target == null; rowIndex += 1) {
-      const columnIndex = rows[rowIndex].findIndex(
-        (day) => getDayNumber(day) >= pendingFocus.dayNumber,
-      );
-      if (columnIndex !== -1) {
-        target = { rowType: 'day-grid', rowIndex, columnIndex };
-      }
+
+    const cell = getCellOfDayOfMonth(
+      rows,
+      schedulerOtherSelectors.visiblePlainDate(store.state),
+      target.dayOfMonth,
+    );
+    if (cell != null) {
+      actionsRef.current?.focusCell(cell);
     }
-    if (target != null) {
-      actionsRef.current?.focusCell(target);
-    }
-  }, [rows]);
+  }, [rows, store]);
 
   return { actionsRef, onPageNavigation };
 }

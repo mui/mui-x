@@ -1,4 +1,4 @@
-import type * as React from 'react';
+import * as React from 'react';
 import { config } from 'react-transition-group';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
@@ -1938,6 +1938,97 @@ describe('<MonthView />', () => {
       await user.keyboard('{PageDown}');
 
       expect(getCell(/February 28,/)).toHaveFocus();
+    });
+
+    it('should move to the same day of the displayed month with Page Down from a day of the next month', async () => {
+      const { user } = renderMonthView({ defaultVisibleDate: new Date('2025-03-15T12:00:00Z') });
+
+      act(() => {
+        getCell(/April 5,/).focus();
+      });
+      await user.keyboard('{PageDown}');
+
+      expect(screen.getByRole('grid')).to.have.attribute(
+        'aria-label',
+        'April 2025, events calendar',
+      );
+      expect(getCell(/April 5,/)).toHaveFocus();
+    });
+
+    it('should move to the same day of the displayed month with Page Down from a day of the previous month', async () => {
+      const { user } = renderMonthView();
+
+      act(() => {
+        getCell(/April 30,/).focus();
+      });
+      await user.keyboard('{PageDown}');
+
+      expect(getCell(/June 30,/)).toHaveFocus();
+    });
+
+    it('should move to the last visible day with Page Down when the end of the month is hidden', async () => {
+      const { user } = renderMonthView({
+        defaultVisibleDate: new Date('2026-01-15T12:00:00Z'),
+        defaultPreferences: { showWeekends: false },
+      });
+
+      act(() => {
+        getCell(/January 30,/).focus();
+      });
+      await user.keyboard('{PageDown}');
+
+      expect(getCell(/February 27,/)).toHaveFocus();
+    });
+
+    function ControlledMonthView() {
+      const [visibleDate, setVisibleDate] = React.useState(() => new Date('2025-03-15T12:00:00Z'));
+      return (
+        <React.Fragment>
+          <button type="button">Outside</button>
+          <EventCalendarProvider
+            {...standaloneDefaults}
+            visibleDate={visibleDate}
+            onVisibleDateChange={(date) => {
+              setTimeout(() => setVisibleDate(date), 50);
+            }}
+          >
+            <EventDialogProvider>
+              <MonthView />
+            </EventDialogProvider>
+          </EventCalendarProvider>
+        </React.Fragment>
+      );
+    }
+
+    it('should move the focus with Page Down when the controlled visible date is updated later', async () => {
+      const { user } = render(<ControlledMonthView />);
+
+      act(() => {
+        getCell(/March 15,/).focus();
+      });
+      await user.keyboard('{PageDown}');
+
+      await waitFor(() => {
+        expect(getCell(/April 15,/)).toHaveFocus();
+      });
+    });
+
+    it('should not take the focus back when it left the grid before the visible date is updated', async () => {
+      const { user } = render(<ControlledMonthView />);
+      const outside = screen.getByRole('button', { name: 'Outside' });
+
+      act(() => {
+        getCell(/March 15,/).focus();
+      });
+      await user.keyboard('{PageDown}');
+      act(() => {
+        outside.focus();
+      });
+
+      await waitFor(() => {
+        expect(getCell(/April 15,/)).not.to.equal(null);
+      });
+      expect(outside).toHaveFocus();
     });
 
     it('should keep the focus on the cell when the change of month is canceled', async () => {
