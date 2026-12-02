@@ -120,10 +120,17 @@ Set the series `baseline` property to start them from another value:
 With `'min'`, the axis minimum often equals the smallest value, so that bar has no height.
 Set the axis `min` below your data to keep it visible.
 
-Unlike the [area baseline](/x/react-charts/lines/#baseline), which applies to every stacked series, the bar baseline only applies to the bottom of the stack.
-The start of each bottom bar stays between 0 and its value, so stacked bars never overlap.
+#### Baseline with stacking
+
+Unlike the [area baseline](/x/react-charts/lines/#baseline), which isn't supported on stacked areas, the bar baseline works with stacks that use the default `'diverging'` stack offset.
+It only applies to the bars at the bottom of the stack, and only moves their start toward their value, so stacked bars never overlap:
+
+- A bottom bar starts from the baseline when the baseline lies between 0 and the bar value.
+- `'min'` only applies to positive values, and `'max'` only to negative values.
+- Otherwise, the bar starts from 0, as if no baseline was set.
+
 Series of the same stack share one baseline.
-The baseline only applies to stacks with the default `'diverging'` stack offset, since other offsets don't start the stack at 0.
+With other stack offsets, the baseline is ignored, since they don't start the stack at 0.
 
 ### Log scale
 
