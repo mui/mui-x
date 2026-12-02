@@ -102,6 +102,7 @@ export const EventDialogContent = React.forwardRef(function EventDialogContent(
       aria-labelledby={`${schedulerId}-event-dialog-title`}
       aria-modal="false"
       className={classes.eventDialog}
+      data-scheduler-modal=""
       slotProps={{
         paper: {
           className: classes.eventDialogPaper,

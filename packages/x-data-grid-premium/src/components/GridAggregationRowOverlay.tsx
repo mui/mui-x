@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import { forwardRef } from '@mui/x-internals/forwardRef';
 import composeClasses from '@mui/utils/composeClasses';
 import { getDataGridUtilityClass, useGridRootProps } from '@mui/x-data-grid-pro';

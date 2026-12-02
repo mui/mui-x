@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import { styled } from '@mui/material/styles';
 import IconButton from '@mui/material/IconButton';
 import { useRtl } from '@mui/system/RtlProvider';
@@ -33,6 +33,7 @@ const EventTimelinePremiumTitleCellRoot = styled(TimelineGrid.TitleRow, {
   name: 'MuiEventTimeline',
   slot: 'TitleCell',
 })(({ theme }) => ({
+  boxSizing: 'border-box',
   flex: '0 0 auto',
   width: 'var(--title-column-width)',
   borderInlineEnd: `1px solid ${(theme.vars || theme).palette.divider}`,

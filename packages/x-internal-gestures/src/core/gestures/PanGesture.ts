@@ -185,7 +185,7 @@ export class PanGesture<GestureName extends string> extends PointerGesture<Gestu
     super.destroy();
   }
 
-  protected updateOptions(options: typeof this.mutableOptionsType): void {
+  protected updateOptions(options: this['mutableOptionsType']): void {
     super.updateOptions(options);
 
     this.direction = options.direction || this.direction;
