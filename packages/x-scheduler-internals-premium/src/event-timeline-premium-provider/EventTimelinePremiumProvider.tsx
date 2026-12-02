@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { SchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
 import type { EventTimelinePremiumStoreParameters } from '../use-event-timeline-premium';
 import { useEventTimelinePremium } from '../use-event-timeline-premium';

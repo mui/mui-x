@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import clsx from 'clsx';
 import { TransitionGroup } from 'react-transition-group';
 import Fade from '@mui/material/Fade';
