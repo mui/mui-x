@@ -292,6 +292,7 @@ function findNonComponentMarkdownFiles(
       .replace(/\/charts\//, '/x/react-charts/')
       .replace(/\/tree-view\//, '/x/react-tree-view/')
       .replace(/\/scheduler\//, '/x/react-scheduler/')
+      .replace(/^\/chat\//, '/x/react-chat/')
       .replace(/\/migration\//, '/x/migration/')
       .replace(/^\//, '');
     const outputPath = `${fixedPathname.replace(/^\//, '').replace(/\/$/, '')}.md`;

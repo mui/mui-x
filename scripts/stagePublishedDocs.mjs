@@ -26,11 +26,15 @@ if (!process.env.MUI_PUBLISH_DOCS) {
   process.exit(0);
 }
 
+// Migration guides don't always use the product name, e.g. `migration-pickers-v8`.
+const MIGRATION_PREFIXES = { 'date-pickers': 'pickers' };
+const migrationPrefix = MIGRATION_PREFIXES[product] ?? product;
+
 const patterns = [
   `react-${product}/**/*.md`,
   `api/${product}/**/*.md`,
   `api/${product}.md`,
-  `migration/migration-${product}-*.md`,
+  `migration/migration-${migrationPrefix}-*.md`,
 ];
 
 let count = 0;
