@@ -8,6 +8,7 @@ import {
   formatDayOfMonth,
   formatMonthShortAndDayOfMonth,
   getDayNumber,
+  getOccurrenceFirstDayNumber,
   isWeekendPlainDate,
 } from '@mui/x-scheduler-internals/internals';
 import { CalendarGrid } from '@mui/x-scheduler-internals/calendar-grid';
@@ -25,6 +26,7 @@ import type { useEventOccurrencesWithDayGridPosition } from '@mui/x-scheduler-in
 import { DayGridEvent } from '../../internals/components/event/day-grid-event/DayGridEvent';
 import { MoreEventsPopoverTrigger } from '../../internals/components/more-events-popover/MoreEventsPopover';
 import { isOccurrenceAllDayOrMultipleDay } from '../../internals/utils/event-utils';
+import { openDayAndFocus } from '../../internals/utils/focus-utils';
 import { useEventEditingContext } from '../../internals/components/event-editing';
 import { EventContextMenuTrigger } from '../../internals/components/event-context-menu';
 import { useEventCalendarStyledContext } from '../../event-calendar/EventCalendarStyledContext';
@@ -182,12 +184,11 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
   const hasDayView = useStore(store, eventCalendarViewSelectors.hasDayView);
   const visiblePlainDate = useStore(store, schedulerOtherSelectors.visiblePlainDate);
   const locale = useStore(store, schedulerOtherSelectors.dateLocale);
-  const displayTimezone = useStore(store, schedulerOtherSelectors.displayTimezone);
   const weekend = useStore(store, schedulerPreferenceSelectors.weekend);
   const isCreatingAnEvent = useStore(
     store,
     eventCalendarOccurrencePlaceholderSelectors.isCreatingInDayCell,
-    day,
+    day.plainDate,
   );
   const nowDayNumber = useStore(store, schedulerNowSelectors.nowDayNumber);
   const isLoading = useStore(store, schedulerOtherSelectors.isLoading);
@@ -200,7 +201,8 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
   const isCurrentMonth =
     day.plainDate.year === visiblePlainDate.year && day.plainDate.month === visiblePlainDate.month;
   const isFirstDayOfMonth = day.plainDate.day === 1;
-  const isToday = getDayNumber(day.plainDate) === nowDayNumber;
+  const dayNumber = getDayNumber(day.plainDate);
+  const isToday = dayNumber === nowDayNumber;
 
   const inBoundOccurrences = day.withPosition.filter((o) => o.position.index <= maxEvents);
   const hasOverflow = inBoundOccurrences.length < day.withPosition.length;
@@ -234,7 +236,6 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
     <MonthViewCellRoot
       className={classes.monthViewCell}
       ref={handleRef}
-      key={day.key}
       value={day.plainDate}
       aria-colindex={colIndex}
       aria-labelledby={ariaLabelledBy}
@@ -249,7 +250,7 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
         <MonthViewCellNumberButton
           type="button"
           className={classes.monthViewCellNumberButton}
-          onClick={(event) => store.switchToDay(new Date(day.timestamp), event)}
+          onClick={(event) => openDayAndFocus(store, day.plainDate, event)}
           tabIndex={-1}
         >
           {cellNumberContent}
@@ -267,18 +268,13 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
               );
             }
 
-            // `day.timestamp` is the first instant of the day.
-            const startsBeforeThisDay = occurrence.start.timestamp < day.timestamp;
+            const startsBeforeThisDay = getOccurrenceFirstDayNumber(occurrence) < dayNumber;
 
             return (
               <EventContextMenuTrigger key={occurrence.key} occurrence={occurrence}>
                 <DayGridEvent
                   occurrence={occurrence}
-                  variant={
-                    isOccurrenceAllDayOrMultipleDay(occurrence, displayTimezone)
-                      ? 'filled'
-                      : 'compact'
-                  }
+                  variant={isOccurrenceAllDayOrMultipleDay(occurrence) ? 'filled' : 'compact'}
                   {...(startsBeforeThisDay ? { 'data-starting-before-edge': '' } : {})}
                 />
               </EventContextMenuTrigger>

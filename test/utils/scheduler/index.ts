@@ -1,6 +1,7 @@
 import type { EventCalendarStore } from '@mui/x-scheduler-internals/use-event-calendar';
 
 export * from './absorb-observer-frames';
+export * from './box-sizing';
 export * from './createSchedulerRenderer';
 export * from './describeConformance';
 export * from './dates';
@@ -10,7 +11,6 @@ export * from './StoreSpy';
 export * from './state';
 export * from './event-builder';
 export * from './fixtures';
-export * from './days';
 export * from './timeline-axis';
 export * from './resource-builder';
 export * from './storeClasses';

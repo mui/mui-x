@@ -54,7 +54,7 @@ export class MockGoodGesture extends Gesture<string> {
   }
 
   // Override the updateOptions method to handle our custom properties
-  protected updateOptions(options: typeof this.mutableOptionsType): void {
+  protected updateOptions(options: this['mutableOptionsType']): void {
     super.updateOptions(options);
     this.complexOption = options.complexOption ?? this.complexOption;
     this.arrayOption = options.arrayOption ?? this.arrayOption;
