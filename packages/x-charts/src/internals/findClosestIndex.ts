@@ -7,13 +7,16 @@ import { getAsNumber } from './getAsNumber';
 export function findClosestIndex(axisData: readonly any[], valueAsNumber: number): number {
   let closestIndex = -1;
   let closestDistance = Infinity;
+  let closestValue = -Infinity;
 
   for (let index = 0; index < axisData.length; index += 1) {
-    const distance = Math.abs(valueAsNumber - getAsNumber(axisData[index]));
+    const value = getAsNumber(axisData[index]);
+    const distance = Math.abs(valueAsNumber - value);
 
-    if (distance <= closestDistance) {
+    if (distance < closestDistance || (distance === closestDistance && value >= closestValue)) {
       closestIndex = index;
       closestDistance = distance;
+      closestValue = value;
     }
   }
 

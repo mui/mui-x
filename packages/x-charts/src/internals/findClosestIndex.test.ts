@@ -17,6 +17,7 @@ describe('findClosestIndex', () => {
 
   it('should pick the larger value when two values are at the same distance', () => {
     expect(findClosestIndex([1, 2, 3], 2.5)).to.equal(2);
+    expect(findClosestIndex([3, 2, 1], 2.5)).to.equal(0);
   });
 
   it('should find the closest index in descending data', () => {
