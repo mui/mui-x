@@ -278,8 +278,10 @@ function renderContributors(changes: ChangelogChange[]) {
   const members = team.map(formatAuthor).sort(compareLogins);
   const contributors = community.map(formatAuthor).sort(compareLogins);
 
+  const noun = all.length === 1 ? 'contributor' : 'contributors';
+
   return joinBlocks(
-    `We'd like to extend a big thank you to the ${all.length} contributors who made this release possible. Here are some highlights ✨:`,
+    `We'd like to extend a big thank you to the ${all.length} ${noun} who made this release possible. Here are some highlights ✨:`,
     'TODO INSERT HIGHLIGHTS',
     contributors.length === 1 &&
       `Special thanks go out to community member ${contributors[0]} for their valuable contribution.`,
