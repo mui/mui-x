@@ -1954,6 +1954,12 @@ describe('<MonthView />', () => {
       expect(cell).toHaveFocus();
     });
 
+    it('should name the grid with the visible month', () => {
+      renderMonthView();
+
+      expect(screen.getByRole('grid')).toHaveAccessibleName('May 2025, events calendar');
+    });
+
     it('should name the dialog of a new event with its day', async () => {
       const { user } = renderMonthView();
       const cell = getCell(/May 2,/);

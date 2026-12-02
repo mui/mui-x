@@ -37,7 +37,7 @@ import { DayGridCell, EVENT_HEIGHT } from './DayGridCell';
 import { useEventEditingContext } from '../event-editing';
 import { useDisarmOnOutsidePointer } from '../armed-occurrence';
 import { isOccurrenceInDayGrid } from '../../utils/event-utils';
-import { getDefaultFocusedCell } from '../../utils/date-utils';
+import { formatVisibleDays, getDefaultFocusedCell } from '../../utils/date-utils';
 import { useCalendarGridPageNavigation } from '../../hooks/useCalendarGridPageNavigation';
 import { openDayAndFocus } from '../../utils/focus-utils';
 import { useEventCalendarStyledContext } from '../../../event-calendar/EventCalendarStyledContext';
@@ -492,6 +492,7 @@ export const DayTimeGrid = React.forwardRef(function DayTimeGrid(
   return (
     <DayTimeGridContainer
       ref={handleRef}
+      aria-label={localeText.calendarGridAriaLabel(formatVisibleDays(locale, days))}
       {...other}
       className={clsx(className, classes.dayTimeGridContainer)}
       aria-rowcount={3}

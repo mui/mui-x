@@ -6,6 +6,7 @@ import { useResizeObserver } from '@mui/x-internals/useResizeObserver';
 import type { EventCalendarViewDefinition, GridRowType } from '@mui/x-scheduler-internals/models';
 import { getDayListFromPlainDates } from '@mui/x-scheduler-internals/get-day-list';
 import {
+  formatMonthAndYear,
   formatWeekdayShort,
   getDayNumber,
   getPlainDateWeekStart,
@@ -226,6 +227,9 @@ export const MonthView = React.memo(
         <MoreEventsPopoverProvider>
           <MonthViewGrid
             className={classes.monthViewGrid}
+            aria-label={localeText.calendarGridAriaLabel(
+              formatMonthAndYear(locale, visiblePlainDate),
+            )}
             rowTypes={MONTH_VIEW_ROW_TYPES}
             rowsPerType={monthViewRowsPerType}
             defaultFocusedCell={defaultFocusedCell}

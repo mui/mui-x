@@ -157,6 +157,7 @@ const esESCalendar: SchedulerCalendarTranslations = {
   // weekdaySaturday: 'Saturday',
 
   // Grid cells
+  calendarGridAriaLabel: (range) => `${range}, calendario de eventos`,
   // gridCellAriaLabel: (date, eventCount) => {
   //   if (eventCount === 0) {
   //     return `${date}, has no events`;

@@ -31,7 +31,7 @@ The Scheduler uses WAI-ARIA grid and tree roles to expose its structure to assis
 
 ### Week and Day views
 
-The day-time grid is exposed as a `role="grid"` with three logical rows:
+The day-time grid is exposed as a `role="grid"` named after the days it displays (for example, "July 6 – 12, 2025, events calendar"), with three logical rows:
 
 |     Row | `aria-rowindex` | Content                                                                                                                                                                                                                                  |
 | ------: | :-------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -47,6 +47,7 @@ The time axis (hour labels and grid lines) is `aria-hidden="true"` as it is deco
 ### Month view
 
 The month grid uses the same `role="grid"` pattern with `aria-rowcount`, `aria-colcount`, `aria-rowindex`, and `aria-colindex`.
+It is named after the visible month, for example "July 2025, events calendar".
 Each weekday header cell carries a `role="columnheader"`.
 Today's cell carries `aria-current="date"`.
 

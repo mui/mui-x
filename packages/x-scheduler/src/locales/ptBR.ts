@@ -155,6 +155,7 @@ const ptBRCalendar: SchedulerCalendarTranslations = {
   // weekdaySaturday: 'Saturday',
 
   // Grid cells
+  // calendarGridAriaLabel: range => `${range}, events calendar`,
   // gridCellAriaLabel: (date, eventCount) => {
   //   if (eventCount === 0) {
   //     return `${date}, has no events`;

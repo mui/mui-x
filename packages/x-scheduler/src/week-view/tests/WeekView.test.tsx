@@ -548,6 +548,14 @@ describe('<WeekView />', () => {
       expect(document.activeElement).to.equal(column);
     });
 
+    it('should name the grid with the visible days', () => {
+      renderWeekView();
+
+      expect(screen.getByRole('grid').getAttribute('aria-label')).to.match(
+        /^May 4\s–\s10, 2025, events calendar$/,
+      );
+    });
+
     it('should move to the next and the previous week with Page Down and Page Up, keeping the focused column', async () => {
       const { user } = renderWeekView();
 

@@ -173,6 +173,7 @@ const arSDCalendar: SchedulerCalendarTranslations = {
   weekdaySaturday: 'السبت',
 
   // Grid cells
+  // calendarGridAriaLabel: range => `${range}, events calendar`,
   // gridCellAriaLabel: (date, eventCount) => {
   //   if (eventCount === 0) {
   //     return `${date}, has no events`;

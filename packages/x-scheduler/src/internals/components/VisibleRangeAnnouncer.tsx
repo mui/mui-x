@@ -2,15 +2,12 @@
 import * as React from 'react';
 import { useStore } from '@base-ui/utils/store';
 import visuallyHidden from '@mui/utils/visuallyHidden';
-import {
-  formatFullDate,
-  formatMonthAndYear,
-  formatMonthDayOfMonthAndYearRange,
-} from '@mui/x-scheduler-internals/internals';
+import { formatMonthAndYear } from '@mui/x-scheduler-internals/internals';
 import type { EventCalendarState } from '@mui/x-scheduler-internals/use-event-calendar';
 import { schedulerOtherSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
 import { eventCalendarViewSelectors } from '@mui/x-scheduler-internals/event-calendar-selectors';
 import { useEventCalendarStoreContext } from '@mui/x-scheduler-internals/use-event-calendar-store-context';
+import { formatVisibleDays } from '../utils/date-utils';
 import { useEventCalendarStyledContext } from '../../event-calendar/EventCalendarStyledContext';
 
 const visibleDaysSelector = (state: EventCalendarState) =>
@@ -32,10 +29,8 @@ export function VisibleRangeAnnouncer() {
   if (view === 'month') {
     // The grid also displays days of the months around it.
     range = formatMonthAndYear(locale, visiblePlainDate);
-  } else if (days != null && days.length === 1) {
-    range = formatFullDate(locale, days[0]);
-  } else if (days != null && days.length > 1) {
-    range = formatMonthDayOfMonthAndYearRange(locale, days[0], days[days.length - 1]);
+  } else if (days != null && days.length > 0) {
+    range = formatVisibleDays(locale, days);
   }
   const text = range == null ? null : localeText.visibleRangeAnnouncement(localeText[view], range);
 
