@@ -72,19 +72,14 @@ pnpm test:browser BarChart
 
 This will run only the test that has `it.only` in it and will ignore all other tests in the file.
 
-## Charts consumer declarations
+## Built package declarations
 
-These checks compile isolated consumers against the built Charts packages with `skipLibCheck: false`.
-The consumers are the fixtures and one file for each `exports` entry of the Charts packages.
-Consumers share a TypeScript program only when they load the same module augmentations, so Premium and optional augmentations cannot mask errors in other consumers.
+`validate-built-types` installs the packed public packages into a fresh project and type-checks them as a consumer would, with `skipLibCheck: false`. Each package is one program. Entry points matching `--isolate` are also checked each in a program of its own, so another entry point's module augmentations or globals can't hide what it fails to load.
 
 ```bash
-pnpm --filter '@mui/x-charts-premium...' build
-pnpm test:types:charts
+pnpm release:build
+pnpm code-infra validate-built-types --isolate '@mui/x-{data-grid,charts}-{pro,premium}/*'
 ```
-
-CI runs all consumers through ESM `NodeNext` and CommonJS `Node16` resolution with the native TypeScript 7 compiler, plus a Community bundler smoke check with TypeScript 6.
-For the full matrix with bundler resolution and both compilers, run `pnpm test:types:charts --full`.
 
 ## Regression tests
 

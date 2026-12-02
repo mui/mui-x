@@ -218,8 +218,8 @@ jobs:
           name: Build packages
           command: pnpm release:build --concurrency 2
       - run:
-          name: Check charts consumer declarations
-          command: pnpm test:types:charts
+          name: Validate built types
+          command: pnpm code-infra validate-built-types --isolate '@mui/x-{data-grid,charts}-{pro,premium}/*'
       - code-infra/upload-size-snapshot
   test_regressions:
     <<: *default-job
