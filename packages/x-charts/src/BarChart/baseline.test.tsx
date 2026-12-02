@@ -2,7 +2,7 @@ import { createRenderer } from '@mui/internal-test-utils';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { clearWarningsCache } from '@mui/x-internals/warning';
 import { BarChart, barClasses } from '@mui/x-charts/BarChart';
-import type { BarChartProps } from '@mui/x-charts/BarChart';
+import type { BarChartProps, BarProps } from '@mui/x-charts/BarChart';
 import { isJSDOM } from 'test/utils/skipIf';
 import { getCenter } from 'test/utils/charts/getCenter';
 import { getBarExtent } from '../internals/createGetBarDimensions';
@@ -424,6 +424,150 @@ describe('BarChart - baseline', () => {
       ).toWarnDev(
         'MUI X Charts: The bar series of the stack "a" have different `baseline` values.',
       );
+    });
+  });
+
+  describe('origin', () => {
+    const mixedStack = (baseline?: 'min' | 'max') => [
+      { data: [4, -2], stack: 'a', baseline, barLabel: 'value' as const },
+      { data: [-3, 3], stack: 'a', barLabel: 'value' as const },
+      { data: [2, -6], stack: 'a', barLabel: 'value' as const },
+    ];
+    const positiveStack = (baseline?: 'min' | 'max') => [
+      { data: [2, 4], stack: 'a', baseline, barLabel: 'value' as const },
+      { data: [3, 1], stack: 'a', barLabel: 'value' as const },
+    ];
+
+    function getLabels(props: Partial<BarChartProps> & Pick<BarChartProps, 'series'>) {
+      const { container } = render(<BarChart {...config} {...props} />);
+      return Array.from(container.querySelectorAll(`.${barClasses.label}`), (label) => ({
+        text: label.textContent,
+        x: label.getAttribute('x'),
+        y: label.getAttribute('y'),
+        dominantBaseline: label.getAttribute('dominant-baseline'),
+        textAnchor: label.getAttribute('text-anchor'),
+      }));
+    }
+
+    it.each([
+      {
+        name: "'min' on a mixed-sign stack",
+        layout: 'vertical',
+        baseline: 'min',
+        series: mixedStack,
+      },
+      {
+        name: "'min' on a horizontal mixed-sign stack",
+        layout: 'horizontal',
+        baseline: 'min',
+        series: mixedStack,
+      },
+      {
+        name: "'max' on a positive stack",
+        layout: 'vertical',
+        baseline: 'max',
+        series: positiveStack,
+      },
+    ] as const)('should place outside labels as without baseline with $name', (testCase) => {
+      const axes =
+        testCase.layout === 'vertical'
+          ? { yAxis: [{ position: 'none' as const }] }
+          : {
+              xAxis: [{ position: 'none' as const }],
+              yAxis: [{ data: ['A', 'B'], position: 'none' as const }],
+            };
+      const series = (withBaseline: boolean) =>
+        testCase.series(withBaseline ? testCase.baseline : undefined).map((item) => ({
+          ...item,
+          layout: testCase.layout,
+          barLabelPlacement: 'outside' as const,
+        }));
+
+      const expected = getLabels({ ...axes, series: series(false) });
+      let labels: ReturnType<typeof getLabels> = [];
+      expect(() => {
+        labels = getLabels({ ...axes, series: series(true) });
+      }).toWarnDev(STACK_IGNORED_WARNING);
+
+      expect(labels).to.have.length(expected.length);
+      expect(labels).to.deep.equal(expected);
+    });
+
+    it('should animate stacked bars from where they start', () => {
+      const getOrigins = (baseline?: 'min') => {
+        const origins: number[] = [];
+        function OriginSpy(props: BarProps) {
+          origins.push(props.yOrigin);
+          return null;
+        }
+        render(
+          <BarChart
+            {...config}
+            yAxis={[{ position: 'none' }]}
+            series={mixedStack(baseline)}
+            slots={{ bar: OriginSpy }}
+          />,
+        );
+        return origins;
+      };
+
+      const expected = getOrigins();
+      let origins: number[] = [];
+      expect(() => {
+        origins = getOrigins('min');
+      }).toWarnDev(STACK_IGNORED_WARNING);
+
+      expect(origins).to.deep.equal(expected);
+    });
+
+    // JSDOM has no `matchMedia`, so charts skip animations there.
+    it.skipIf(isJSDOM)('should reveal svg-batch stacks from where their bars start', () => {
+      const getRevealRects = (baseline?: 'min') => {
+        const { container } = render(
+          <BarChart
+            {...config}
+            skipAnimation={false}
+            renderer="svg-batch"
+            yAxis={[{ position: 'none' }]}
+            series={mixedStack(baseline)}
+          />,
+        );
+        return Array.from(
+          container.querySelectorAll('clipPath rect[data-orientation]'),
+          (rect) => ({
+            y: rect.getAttribute('y'),
+            height: rect.getAttribute('height'),
+          }),
+        );
+      };
+
+      const expected = getRevealRects();
+      let rects: ReturnType<typeof getRevealRects> = [];
+      expect(() => {
+        rects = getRevealRects('min');
+      }).toWarnDev(STACK_IGNORED_WARNING);
+
+      expect(rects.length).to.be.greaterThan(0);
+      expect(rects).to.deep.equal(expected);
+    });
+
+    it('should start a log-scale stack and its labels from the axis min', () => {
+      const labels = getLabels({
+        series: [
+          {
+            data: [10],
+            stack: 'a',
+            baseline: 'min',
+            barLabel: 'value',
+            barLabelPlacement: 'outside',
+          },
+          { data: [90], stack: 'a', barLabel: 'value', barLabelPlacement: 'outside' },
+        ],
+        xAxis: [{ data: ['A'], position: 'none' }],
+        yAxis: [{ scaleType: 'log', min: 1, max: 100, position: 'none' }],
+      });
+
+      expect(labels.map((label) => label.dominantBaseline)).to.deep.equal(['auto', 'auto']);
     });
   });
 

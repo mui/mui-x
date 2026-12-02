@@ -113,8 +113,16 @@ export function processBarDataForPlot(
     const yMax = drawingArea.top + drawingArea.height;
     const lastNegativePerIndex = new Map<number, ProcessedBarData>();
     const lastPositivePerIndex = new Map<number, ProcessedBarData>();
+    // With a stack baseline, bottom bars may start from the baseline or from 0, per index and side.
+    const stackStarts = new Map<string, { positive: number; negative: number }>();
+    const barsToOrigin: {
+      bar: ProcessedBarData;
+      direction: number;
+      toPixel: (value: number) => number;
+      verticalLayout: boolean;
+    }[] = [];
 
-    return seriesIds.map((seriesId) => {
+    const groupData = seriesIds.map((seriesId) => {
       const xAxisId = series[seriesId].xAxisId ?? defaultXAxisId;
       const yAxisId = series[seriesId].yAxisId ?? defaultYAxisId;
       const layout = series[seriesId].layout;
@@ -147,6 +155,8 @@ export function processBarDataForPlot(
       const yOrigin = Math.round(yScale(verticalLayout ? baselineValue : 0) ?? 0);
       const stacked = series[seriesId].visibleStackedData;
       const isStacked = series[seriesId].stack !== undefined;
+      const hasBarOrigins = isStacked && series[seriesId].baseline !== undefined;
+      const toPixel = (value: number) => Math.round(valueScale(value) ?? 0);
       const getExtent = (dataIndex: number) =>
         getBarExtent(
           stacked[dataIndex],
@@ -175,7 +185,24 @@ export function processBarDataForPlot(
         const lastNegative = lastNegativePerIndex.get(dataIndex);
         const lastPositive = lastPositivePerIndex.get(dataIndex);
         const [start, end] = getExtent(dataIndex);
-        const sign = (reverse ? -1 : 1) * Math.sign(end - start || (result.value ?? 0));
+        const direction = Math.sign(end - start || (result.value ?? 0));
+        const sign = (reverse ? -1 : 1) * direction;
+
+        if (hasBarOrigins) {
+          barsToOrigin.push({ bar: result, direction, toPixel, verticalLayout });
+          if (start !== end) {
+            const starts = stackStarts.get(result.maskId) ?? {
+              positive: Infinity,
+              negative: -Infinity,
+            };
+            if (direction > 0) {
+              starts.positive = Math.min(starts.positive, start);
+            } else {
+              starts.negative = Math.max(starts.negative, start);
+            }
+            stackStarts.set(result.maskId, starts);
+          }
+        }
         if (sign > 0) {
           if (lastPositive) {
             delete lastPositive.borderRadiusSide;
@@ -233,6 +260,8 @@ export function processBarDataForPlot(
         color: colorGetter(dataIndex),
         value: series[seriesId].data[dataIndex],
         maskId: `${chartId}_${stackId || seriesId}_${groupIndex}_${dataIndex}`,
+        xOrigin,
+        yOrigin,
       });
 
       const pyramid = samplingPyramids[seriesId];
@@ -325,10 +354,34 @@ export function processBarDataForPlot(
         yOrigin,
       };
     });
+
+    for (const { bar, direction, toPixel, verticalLayout } of barsToOrigin) {
+      const starts = stackStarts.get(bar.maskId);
+      const start = direction > 0 ? starts?.positive : starts?.negative;
+      if (start !== undefined && Number.isFinite(start)) {
+        if (verticalLayout) {
+          bar.yOrigin = toPixel(start);
+        } else {
+          bar.xOrigin = toPixel(start);
+        }
+      }
+    }
+    if (barsToOrigin.length > 0) {
+      for (const seriesData of groupData) {
+        const key = seriesData.layout === 'vertical' ? 'yOrigin' : 'xOrigin';
+        const origin = seriesData.data[0]?.[key];
+        // The batch renderer animates a whole series from one origin.
+        if (origin !== undefined && seriesData.data.every((bar) => bar[key] === origin)) {
+          seriesData[key] = origin;
+        }
+      }
+    }
+
+    return groupData;
   });
 
   const masksData = Object.values(masks);
-  // The clip path grows from the origin. A clamped stack baseline can differ from the stack base.
+  // The clip path grows from the origin, which must be the base of the bars it clips.
   for (const mask of masksData) {
     if (mask.hasPositive !== mask.hasNegative) {
       if (mask.layout === 'vertical') {

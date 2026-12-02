@@ -27,8 +27,6 @@ export interface ProcessedBarLabelSeriesData {
    * The orientation of the bar.
    */
   layout?: 'vertical' | 'horizontal';
-  xOrigin: number;
-  yOrigin: number;
 }
 
 export interface ProcessedBarLabelData extends AnimationData {
@@ -46,6 +44,14 @@ export interface ProcessedBarLabelData extends AnimationData {
   color: string;
   value: BarValueType | null;
   hidden: boolean;
+  /**
+   * The position in the x-axis the bar starts from.
+   */
+  xOrigin: number;
+  /**
+   * The position in the y-axis the bar starts from.
+   */
+  yOrigin: number;
 }
 
 /**
@@ -53,7 +59,7 @@ export interface ProcessedBarLabelData extends AnimationData {
  */
 function BarLabelPlot(props: BarLabelPlotProps) {
   const { processedSeries, className, skipAnimation, ...other } = props;
-  const { seriesId, data, layout, xOrigin, yOrigin, barLabel } = processedSeries;
+  const { seriesId, data, layout, barLabel } = processedSeries;
 
   if (!barLabel) {
     return null;
@@ -61,7 +67,7 @@ function BarLabelPlot(props: BarLabelPlotProps) {
 
   return (
     <g key={seriesId} className={className} data-series={seriesId}>
-      {data.map(({ x, y, dataIndex, color, value, width, height, hidden }) => {
+      {data.map(({ x, y, xOrigin, yOrigin, dataIndex, color, value, width, height, hidden }) => {
         const label = getBarLabel({ barLabel, value, dataIndex, seriesId, height, width });
 
         if (!label) {
