@@ -141,7 +141,8 @@ export function processBarDataForPlot(
       const xScale = xAxisConfig.scale;
       const yScale = yAxisConfig.scale;
       const valueScale = verticalLayout ? yScale : xScale;
-      const baselineValue = getBarBaselineValue(series[seriesId].baseline, valueScale.domain());
+      const valueDomain = valueScale.domain();
+      const baselineValue = getBarBaselineValue(series[seriesId].baseline, valueDomain);
       const xOrigin = Math.round(xScale(verticalLayout ? 0 : baselineValue) ?? 0);
       const yOrigin = Math.round(yScale(verticalLayout ? baselineValue : 0) ?? 0);
       const stacked = series[seriesId].visibleStackedData;
@@ -150,7 +151,8 @@ export function processBarDataForPlot(
         getBarExtent(
           stacked[dataIndex],
           series[seriesId].hidden ? null : series[seriesId].data[dataIndex],
-          baselineValue,
+          series[seriesId].baseline,
+          valueDomain,
           isStacked,
         );
 

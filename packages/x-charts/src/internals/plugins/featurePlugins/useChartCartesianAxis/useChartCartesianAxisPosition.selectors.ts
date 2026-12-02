@@ -2,7 +2,7 @@ import { createSelector } from '@base-ui/utils/store';
 import { selectorChartXAxis, selectorChartYAxis } from './useChartCartesianAxisRendering.selectors';
 import { selectorChartSeriesProcessed } from '../../corePlugins/useChartSeries';
 import { getBandSize } from '../../../../internals/getBandSize';
-import { getBarBaselineValue, getBarExtent } from '../../../../internals/createGetBarDimensions';
+import { getBarExtent } from '../../../../internals/createGetBarDimensions';
 import { isBandScale } from '../../../../internals/scaleGuards';
 import { getDataIndexForOrdinalScaleValue } from '../../../../internals/invertScale';
 import type {
@@ -101,7 +101,8 @@ export const selectorBarItemAtPosition = createSelector(
         const [startValue, endValue] = getBarExtent(
           aSeries.visibleStackedData[dataIndex],
           aSeries.hidden ? null : aSeries.data[dataIndex],
-          getBarBaselineValue(aSeries.baseline, continuousAxis.scale.domain()),
+          aSeries.baseline,
+          continuousAxis.scale.domain(),
           aSeries.stack !== undefined,
         );
         const start = continuousAxis.scale(startValue);

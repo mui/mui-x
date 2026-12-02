@@ -73,7 +73,7 @@ export interface BarSeriesType
   barLabelPlacement?: 'center' | 'outside';
   /**
    * The value the bars start from.
-   * In a stack, only the bars at the bottom use it, and their start stays between 0 and their value so bars never overlap.
+   * In a stack, a bottom bar starts from it only when it lies between 0 and the bar value (`'min'` for positive values, `'max'` for negative ones), otherwise from 0.
    * Series of the same stack share one baseline. It is ignored unless the stack uses the `'diverging'` stack offset.
    *
    * - `'min'` bars start from the axis minimum. Useful with a log scale.

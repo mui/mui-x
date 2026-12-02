@@ -53,8 +53,8 @@ function getClipPathBounds(d: string) {
   };
 }
 
-const STACK_CLAMP_WARNING =
-  'MUI X Charts: A stacked bar series has a `baseline` outside the range between 0 and the value of a bar at the bottom of the stack.';
+const STACK_IGNORED_WARNING =
+  'MUI X Charts: A stacked bar series has a `baseline` that cannot apply to a bar at the bottom of the stack, so that bar starts from 0.';
 
 describe('BarChart - baseline', () => {
   const { render } = createRenderer();
@@ -100,7 +100,7 @@ describe('BarChart - baseline', () => {
   }
 
   it('should treat values missing from a shorter series as null', () => {
-    expect(getBarExtent([0, 0], undefined, 50, false)).to.deep.equal([50, 50]);
+    expect(getBarExtent([0, 0], undefined, 50, undefined, false)).to.deep.equal([50, 50]);
   });
 
   it('should start bars from 0 by default', () => {
@@ -241,23 +241,7 @@ describe('BarChart - baseline', () => {
       expect(top).to.include({ y: 0, height: 50 });
     });
 
-    it('should not move the bottom bar past its value with `baseline: "max"`', () => {
-      let bars: ReturnType<typeof getBars> = [];
-      expect(() => {
-        bars = getBars({
-          series: [
-            { data: [2], stack: 'a', baseline: 'max' },
-            { data: [3], stack: 'a' },
-          ],
-          xAxis: [{ data: ['A'], position: 'none' }],
-        });
-      }).toWarnDev(STACK_CLAMP_WARNING);
-
-      expect(bars[0]).to.include({ y: 80, height: 0 });
-      expect(bars[1]).to.include({ y: 50, height: 30 });
-    });
-
-    it('should not move the bottom bar past its value with a number baseline', () => {
+    it('should start the bottom bar from 0 when the baseline is past its value', () => {
       let bars: ReturnType<typeof getBars> = [];
       expect(() => {
         bars = getBars({
@@ -267,9 +251,9 @@ describe('BarChart - baseline', () => {
           ],
           xAxis: [{ data: ['A'], position: 'none' }],
         });
-      }).toWarnDev(STACK_CLAMP_WARNING);
+      }).toWarnDev(STACK_IGNORED_WARNING);
 
-      expect(bars[0]).to.include({ y: 95, height: 0 });
+      expect(bars[0]).to.include({ y: 95, height: 5 });
       expect(bars[1]).to.include({ y: 65, height: 30 });
     });
 
@@ -284,13 +268,53 @@ describe('BarChart - baseline', () => {
           xAxis: [{ data: ['A'], position: 'none' }],
           yAxis: [{ min: -10, max: 10, position: 'none' }],
         });
-      }).toWarnDev(STACK_CLAMP_WARNING);
+      }).toWarnDev(STACK_IGNORED_WARNING);
 
       expect(bars[0]).to.include({ y: 25, height: 25 });
-      expect(bars[1]).to.include({ y: 65, height: 0 });
+      expect(bars[1]).to.include({ y: 50, height: 15 });
     });
 
-    it('should keep the clip path on a stack whose baseline is clamped', () => {
+    it.each([
+      {
+        name: "'min' on a mixed-sign diverging stack",
+        baseline: 'min',
+        data: [
+          [4, -2, 3],
+          [-3, 3, -1],
+          [2, -1, -2],
+        ],
+      },
+      {
+        name: "'max' on a positive stack",
+        baseline: 'max',
+        data: [
+          [2, 4],
+          [3, 1],
+        ],
+      },
+    ] as const)('should keep every bar of the stack with $name', ({ baseline, data }) => {
+      const series = (withBaseline: boolean) =>
+        data.map((values) => ({
+          data: values,
+          stack: 'a',
+          baseline: withBaseline ? baseline : undefined,
+        }));
+      const props = {
+        xAxis: [{ data: ['A', 'B', 'C'], position: 'none' as const }],
+        yAxis: [{ position: 'none' as const }],
+      };
+
+      const expected = getBars({ ...props, series: series(false) });
+      let bars: ReturnType<typeof getBars> = [];
+      expect(() => {
+        bars = getBars({ ...props, series: series(true) });
+      }).toWarnDev(STACK_IGNORED_WARNING);
+
+      expect(bars).to.deep.equal(expected);
+      expect(bars.every((bar) => bar.height > 0)).to.equal(true);
+    });
+
+    it('should keep the clip path on a stack whose baseline is ignored', () => {
       let result: ReturnType<typeof getBarsAndClipBounds> = { bars: [], clips: [] };
       expect(() => {
         result = getBarsAndClipBounds({
@@ -300,12 +324,12 @@ describe('BarChart - baseline', () => {
           ],
           xAxis: [{ data: ['A'], position: 'none' }],
         });
-      }).toWarnDev(STACK_CLAMP_WARNING);
+      }).toWarnDev(STACK_IGNORED_WARNING);
 
       expectClipToCoverBars(result);
     });
 
-    it('should keep the clip path on a mixed-sign stack whose baseline is clamped', () => {
+    it('should keep the clip path on a mixed-sign stack whose baseline is ignored', () => {
       let result: ReturnType<typeof getBarsAndClipBounds> = { bars: [], clips: [] };
       expect(() => {
         result = getBarsAndClipBounds({
@@ -316,12 +340,12 @@ describe('BarChart - baseline', () => {
           xAxis: [{ data: ['A'], position: 'none' }],
           yAxis: [{ min: -10, max: 10, position: 'none' }],
         });
-      }).toWarnDev(STACK_CLAMP_WARNING);
+      }).toWarnDev(STACK_IGNORED_WARNING);
 
       expectClipToCoverBars(result);
     });
 
-    it('should keep the clip path on a negative stack whose baseline is clamped', () => {
+    it('should keep the clip path on a negative stack whose baseline is ignored', () => {
       let result: ReturnType<typeof getBarsAndClipBounds> = { bars: [], clips: [] };
       expect(() => {
         result = getBarsAndClipBounds({
@@ -332,12 +356,12 @@ describe('BarChart - baseline', () => {
           xAxis: [{ data: ['A'], position: 'none' }],
           yAxis: [{ min: -10, max: 0, position: 'none' }],
         });
-      }).toWarnDev(STACK_CLAMP_WARNING);
+      }).toWarnDev(STACK_IGNORED_WARNING);
 
       expectClipToCoverBars(result);
     });
 
-    it('should keep the clip path on a horizontal stack whose baseline is clamped', () => {
+    it('should keep the clip path on a horizontal stack whose baseline is ignored', () => {
       let result: ReturnType<typeof getBarsAndClipBounds> = { bars: [], clips: [] };
       expect(() => {
         result = getBarsAndClipBounds({
@@ -348,7 +372,7 @@ describe('BarChart - baseline', () => {
           xAxis: [{ min: -10, max: 10, position: 'none' }],
           yAxis: [{ data: ['A'], position: 'none' }],
         });
-      }).toWarnDev(STACK_CLAMP_WARNING);
+      }).toWarnDev(STACK_IGNORED_WARNING);
 
       expectClipToCoverBars(result);
     });

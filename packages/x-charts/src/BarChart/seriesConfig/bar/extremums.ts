@@ -1,6 +1,6 @@
 import type { CartesianExtremumGetter } from '../../../internals/plugins/corePlugins/useChartSeriesConfig';
 import { findMinMax } from '../../../internals/findMinMax';
-import { getBarBaselineValue, getBarExtent } from '../../../internals/createGetBarDimensions';
+import { getBarExtent } from '../../../internals/createGetBarDimensions';
 
 const createResult = (data: any, direction: 'x' | 'y') => {
   if (direction === 'x') {
@@ -39,8 +39,6 @@ const getValueExtremum =
       .reduce(
         (acc, seriesId) => {
           const { stackedData, visibleStackedData, data, baseline, stack } = series[seriesId];
-          // `'min'`/`'max'` give infinite bar starts, which are left out of the domain.
-          const baselineValue = getBarBaselineValue(baseline);
           const isInDomain = (v: number) =>
             Number.isFinite(v) && (axis.scaleType !== 'log' || v > 0);
 
@@ -66,7 +64,9 @@ const getValueExtremum =
               const extent = getBarExtent(
                 values,
                 data[index],
-                baselineValue,
+                // Without a domain, `'min'`/`'max'` give infinite starts, left out of the domain.
+                baseline,
+                undefined,
                 stack !== undefined,
               ).filter(isInDomain);
               return [Math.min(...extent, seriesAcc[0]), Math.max(...extent, seriesAcc[1])];
