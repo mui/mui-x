@@ -77,9 +77,6 @@ const L10N_SCOPES = new Map([
   ['scheduler', 'x-scheduler'],
 ]);
 
-const REVERTS = /^[ \t]*reverts\b.*(?:\n[ \t]*[-*][ \t]+#\d+.*)*/gim;
-const PULL_REFERENCE = /#(\d+)/g;
-
 /** A heading in the body of a pull request, above notes on how to migrate. */
 const BREAKING_HEADING = /^(#{1,6})\s*breaking changes?\b.*$/im;
 
@@ -243,34 +240,6 @@ function renderEntries(entries: Entry[] = []) {
   );
 }
 
-/** The pull requests that a `Reverts #1` line, or a list below `Reverts:`, of a body points at. */
-function getRevertedNumbers({ pullRequest }: ChangelogChange) {
-  const body = (pullRequest?.body ?? '').replace(/\r\n/g, '\n');
-
-  return Array.from(body.matchAll(REVERTS), ([block]) =>
-    Array.from(block.matchAll(PULL_REFERENCE), (match) => Number(match[1])),
-  ).flat();
-}
-
-/** Changes that a revert in the same release undoes, and the reverts. */
-function getReverted(changes: ChangelogChange[]) {
-  const numbers = new Set(changes.map(({ pullRequest }) => pullRequest?.number));
-  const reverted = new Set<number>();
-
-  for (const change of changes) {
-    const targets = getRevertedNumbers(change).filter((number) => numbers.has(number));
-
-    if (!change.pullRequest || targets.length === 0) {
-      continue;
-    }
-
-    reverted.add(change.pullRequest.number);
-    targets.forEach((number) => reverted.add(number));
-  }
-
-  return reverted;
-}
-
 /** The section on breaking changes in the body of a pull request, without its heading. */
 function getBreakingNotes({ pullRequest }: ChangelogChange) {
   const body = (pullRequest?.body ?? '').replace(/\r\n/g, '\n');
@@ -385,12 +354,8 @@ export function getReleaseDate() {
  * `__VERSION__` placeholders.
  */
 export function renderChangelog(data: ChangelogData, nextVersion?: string) {
-  const reverted = getReverted(data.changes);
-
   const listed = data.changes.filter(
-    ({ labels, pullRequest }) =>
-      !labels.some((label) => EXCLUDED_LABELS.has(label)) &&
-      !reverted.has(pullRequest?.number ?? 0),
+    ({ labels }) => !labels.some((label) => EXCLUDED_LABELS.has(label)),
   );
 
   const groups = groupChanges(listed, createRouter());
