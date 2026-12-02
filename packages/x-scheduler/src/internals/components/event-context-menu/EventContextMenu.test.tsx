@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { screen, fireEvent, waitFor } from '@mui/internal-test-utils';
+import { act, screen, fireEvent, waitFor } from '@mui/internal-test-utils';
 import { createMatchMedia, createSchedulerRenderer, EventBuilder } from 'test/utils/scheduler';
 import { StandaloneDayView } from '@mui/x-scheduler/day-view';
 import { StandaloneAgendaView } from '@mui/x-scheduler/agenda-view';
@@ -89,7 +89,7 @@ describe('EventContextMenu', () => {
   ])('should open the menu anchored to the event on $name', ({ key, shiftKey }) => {
     renderEvent();
     const event = getEvent();
-    event.focus();
+    act(() => event.focus());
 
     fireEvent.keyDown(event, { key, shiftKey });
 
@@ -100,7 +100,7 @@ describe('EventContextMenu', () => {
   it('should keep the menu anchored to the event when the browser also fires contextmenu for the key', () => {
     renderEvent();
     const event = getEvent();
-    event.focus();
+    act(() => event.focus());
 
     fireEvent.keyDown(event, { key: 'ContextMenu' });
     const paper = screen.getByRole('menu').parentElement!;
@@ -364,7 +364,7 @@ describe('EventContextMenu', () => {
     const eventElement = getEvent();
     // `fireEvent.contextMenu` alone doesn't focus the target the way a real keyboard/pointer
     // interaction would; focusing it first reflects what MUI's dialog actually captures on open.
-    eventElement.focus();
+    act(() => eventElement.focus());
 
     fireEvent.contextMenu(eventElement);
     fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
@@ -384,7 +384,7 @@ describe('EventContextMenu', () => {
     const { setProps } = renderEvent();
     const event = getEvent();
     const column = event.closest<HTMLElement>('[role="gridcell"]')!;
-    event.focus();
+    act(() => event.focus());
 
     fireEvent.keyDown(event, { key: 'F10', shiftKey: true });
     expect(screen.getByRole('menu')).not.to.equal(null);
@@ -403,7 +403,7 @@ describe('EventContextMenu', () => {
     const { setProps } = renderEvent();
     const event = getEvent();
     const column = event.closest<HTMLElement>('[role="gridcell"]')!;
-    event.focus();
+    act(() => event.focus());
 
     fireEvent.contextMenu(event);
     expect(screen.getByRole('menu')).not.to.equal(null);
@@ -532,7 +532,7 @@ describe('EventContextMenu', () => {
     it('should not offer Delete when opened with the keyboard either', () => {
       renderReadOnlyEvent();
       const event = getEvent(/Read-only event/i);
-      event.focus();
+      act(() => event.focus());
 
       fireEvent.keyDown(event, { key: 'F10', shiftKey: true });
 
@@ -571,7 +571,7 @@ describe('EventContextMenu', () => {
     it('should arm the toolbar on Space', () => {
       renderEvent();
       const event = getEvent();
-      event.focus();
+      act(() => event.focus());
 
       fireEvent.keyDown(event, { key: ' ' });
       fireEvent.keyUp(event, { key: ' ' });

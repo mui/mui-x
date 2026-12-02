@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import { styled } from '@mui/material/styles';
 import { EVENT_CALENDAR_CONTAINER_NAME, responsiveTokens } from '../constants/responsiveTypography';
 import { eventCalendarClasses } from '../../event-calendar/eventCalendarClasses';

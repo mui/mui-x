@@ -7,7 +7,6 @@ import { useMergedRefs } from '@base-ui/utils/useMergedRefs';
 import { useId } from '@base-ui/utils/useId';
 import {
   CALENDAR_GRID_ITEM_PROPS,
-  createStartOfPlainDate,
   formatDayOfMonth,
   formatMonthAndDayOfMonth,
   formatMonthShortAndDayOfMonth,
@@ -30,6 +29,7 @@ import type { useEventOccurrencesWithDayGridPosition } from '@mui/x-scheduler-in
 import { DayGridEvent } from '../../internals/components/event/day-grid-event/DayGridEvent';
 import { MoreEventsPopoverTrigger } from '../../internals/components/more-events-popover/MoreEventsPopover';
 import { isOccurrenceAllDayOrMultipleDay } from '../../internals/utils/event-utils';
+import { openDayAndFocus } from '../../internals/utils/focus-utils';
 import { useEventEditingContext } from '../../internals/components/event-editing';
 import { EventContextMenuTrigger } from '../../internals/components/event-context-menu';
 import { useEventCalendarStyledContext } from '../../event-calendar/EventCalendarStyledContext';
@@ -265,15 +265,7 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
         <MonthViewCellNumberButton
           type="button"
           className={classes.monthViewCellNumberButton}
-          onClick={(event) =>
-            store.switchToDay(
-              createStartOfPlainDate(
-                day.plainDate,
-                schedulerOtherSelectors.displayTimezone(store.state),
-              ),
-              event,
-            )
-          }
+          onClick={(event) => openDayAndFocus(store, day.plainDate, event)}
           {...CALENDAR_GRID_ITEM_PROPS}
         >
           {cellNumberContent}

@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import { styled } from '@mui/material/styles';
 import DialogActions from '@mui/material/DialogActions';
 import IconButton from '@mui/material/IconButton';
