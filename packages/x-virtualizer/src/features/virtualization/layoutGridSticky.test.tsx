@@ -572,6 +572,34 @@ describe.skipIf(isJSDOM)('<LayoutGridSticky />', () => {
     verifyDelayedEcho(scrollbar, scroller);
   });
 
+  it('keeps the scroller position when the scrollbar has a smaller range', async () => {
+    await renderGrid();
+    const scroller = screen.getByTestId('scroller');
+    const scrollbar = screen.getByTestId('scrollbar-vertical');
+    const spacer = scrollbar.firstElementChild as HTMLElement;
+    const height = spacer.style.height;
+    spacer.style.height = `${scrollbar.clientHeight + 100}px`;
+
+    await act(async () => {
+      const scrollbarScrolled = new Promise<void>((resolve) => {
+        scrollbar.addEventListener('scroll', () => resolve(), { once: true });
+      });
+      scroller.scrollTop = 500;
+      await scrollbarScrolled;
+    });
+    expect(scrollbar.scrollTop).to.equal(100);
+    expect(scroller.scrollTop).to.equal(500);
+
+    spacer.style.height = height;
+    await waitFor(() => expect(scrollbar.scrollTop).to.equal(500));
+
+    act(() => {
+      scrollbar.scrollTop = 300;
+      scrollbar.dispatchEvent(new Event('scroll'));
+    });
+    expect(scroller.scrollTop).to.equal(300);
+  });
+
   it('keeps pinned columns in place across horizontal scrolling', async () => {
     await renderGrid();
     const scroller = screen.getByTestId('scroller');
