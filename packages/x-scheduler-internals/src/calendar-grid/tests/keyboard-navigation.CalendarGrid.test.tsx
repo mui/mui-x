@@ -297,6 +297,28 @@ describe('CalendarGrid keyboard navigation', () => {
       expect(screen.getByTestId('w0-3')).toHaveFocus();
     });
 
+    it('should move to the first and the last cell of the row on Home and End', async () => {
+      const { user } = render(<MonthLikeGrid />);
+
+      await user.click(screen.getByTestId('w1-3'));
+      await user.keyboard('{Home}');
+      expect(screen.getByTestId('w1-0')).toHaveFocus();
+
+      await user.keyboard('{End}');
+      expect(screen.getByTestId('w1-6')).toHaveFocus();
+    });
+
+    it('should move to the first and the last cell of the grid on Ctrl+Home and Ctrl+End', async () => {
+      const { user } = render(<MonthLikeGrid />);
+
+      await user.click(screen.getByTestId('w1-3'));
+      await user.keyboard('{Control>}{End}{/Control}');
+      expect(screen.getByTestId('w2-6')).toHaveFocus();
+
+      await user.keyboard('{Control>}{Home}{/Control}');
+      expect(screen.getByTestId('header-0')).toHaveFocus();
+    });
+
     it('should not move down from the last week row', async () => {
       const { user } = render(<MonthLikeGrid />);
 

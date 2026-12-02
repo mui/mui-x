@@ -10,7 +10,7 @@ import { useCalendarGridCellsRefsContext } from './CalendarGridCellsRefsContext'
 
 /**
  * The keyboard behavior shared by the cells of the calendar grid: a roving tab stop, the arrow
- * keys to move between cells, and Enter or F2 to move into the cell's items. It also registers the
+ * keys, Home and End to move between cells, and Enter or F2 to move into the cell's items. It also registers the
  * cell, so C creates an event in it.
  */
 export function useCalendarGridCellKeyboard(
@@ -53,6 +53,7 @@ export function useCalendarGridCellKeyboard(
       rowTypes,
       rowsPerType,
       isRtl,
+      ctrlKey: event.ctrlKey || event.metaKey,
     });
     if (target) {
       event.preventDefault();
