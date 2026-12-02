@@ -114,9 +114,8 @@ interface Entry {
   prefixes: string[];
 }
 
-function compareText(a: string, b: string) {
-  return a.localeCompare(b);
-}
+// Pinned, so that the order doesn't depend on the locale of the machine.
+const COLLATOR = new Intl.Collator('en');
 
 function spell(prefix: string) {
   const known = matchPrefix(prefix, SPELLINGS.keys());
@@ -231,7 +230,7 @@ function renderEntries(entries: Entry[] = []) {
       .map((entry) => ({ entry, line: renderLine(entry) }))
       .sort(
         (a, b) =>
-          compareText(a.line, b.line) ||
+          COLLATOR.compare(a.line, b.line) ||
           (a.entry.change.pullRequest?.number ?? 0) - (b.entry.change.pullRequest?.number ?? 0),
       )
       .map(({ entry, line }) =>
@@ -270,7 +269,7 @@ function renderBreakingChanges(entries: Entry[]) {
 }
 
 function compareLogins(a: string, b: string) {
-  return compareText(a.toLowerCase(), b.toLowerCase());
+  return COLLATOR.compare(a.toLowerCase(), b.toLowerCase());
 }
 
 function renderContributors(changes: ChangelogChange[]) {
