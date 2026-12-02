@@ -84,6 +84,10 @@ const L10N_SCOPES = new Map([
 
 /** A heading in the body of a pull request, above notes on how to migrate. */
 const BREAKING_HEADING = /^(#{1,6})\s*breaking changes?\b.*$/im;
+const CHANGELOG_HEADING = /^(#{1,6})\s*changelog\s*$/im;
+
+/** Checkboxes at the end of a body, like the one of the template. */
+const TRAILING_TASKS = /(?:\n[ \t]*[-*] \[[ x]\] .*)+\s*$/i;
 
 interface Product {
   name: string;
@@ -250,23 +254,29 @@ function renderEntries(entries: Entry[] = []) {
   );
 }
 
-/** The section on breaking changes in the body of a pull request, without its heading. */
-function getBreakingNotes({ labels, pullRequest }: ChangelogChange) {
-  if (!labels.includes(BREAKING_LABEL)) {
-    return '';
-  }
-
-  const body = (pullRequest?.body ?? '').replace(/\r\n/g, '\n');
-  const heading = BREAKING_HEADING.exec(body);
+/** The text under the first heading `pattern` matches, up to the next heading of its level. */
+function getSection(markdown: string, pattern: RegExp) {
+  const heading = pattern.exec(markdown);
 
   if (!heading) {
     return '';
   }
 
-  const rest = body.slice(heading.index + heading[0].length);
+  const rest = markdown.slice(heading.index + heading[0].length);
   const end = rest.search(new RegExp(`^#{1,${heading[1].length}}\\s`, 'm'));
 
-  return (end === -1 ? rest : rest.slice(0, end)).trim();
+  return end === -1 ? rest : rest.slice(0, end);
+}
+
+/**
+ * The notes on breaking changes in the body of a pull request: of a labeled one, or under the
+ * `## Changelog` heading of the template. Elsewhere, authors explain their choices to reviewers.
+ */
+function getBreakingNotes({ labels, pullRequest }: ChangelogChange) {
+  const body = (pullRequest?.body ?? '').replace(/\r\n/g, '\n');
+  const source = labels.includes(BREAKING_LABEL) ? body : getSection(body, CHANGELOG_HEADING);
+
+  return getSection(source, BREAKING_HEADING).replace(TRAILING_TASKS, '').trim();
 }
 
 function renderBreakingChanges(entries: Entry[]) {
