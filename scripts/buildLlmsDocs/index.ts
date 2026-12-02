@@ -90,8 +90,13 @@ import pages from 'docs/data/pages';
 const failures: string[] = [];
 
 function recordFailure(message: string, error?: unknown): void {
-  console.error(`✗ ${message}`, ...(error === undefined ? [] : [error]));
-  failures.push(error === undefined ? message : `${message}: ${String(error)}`);
+  if (error === undefined) {
+    console.error(`✗ ${message}`);
+    failures.push(message);
+    return;
+  }
+  console.error(`✗ ${message}`, error);
+  failures.push(`${message}: ${String(error)}`);
 }
 
 function processApiFile(filePath: string): string {
@@ -265,17 +270,12 @@ function findNonComponentMarkdownFiles(
 
   for (const page of allMarkdownFiles) {
     // Check if the page belongs to one of the specified folders or matches specific file paths
-    const matchingFolder = folders.find((folder) => pageMatchesFolder(page, folder));
-    if (!matchingFolder) {
+    const matchingFolders = folders.filter((folder) => pageMatchesFolder(page, folder));
+    if (matchingFolders.length === 0) {
       continue;
     }
-    const extensionMatched = matchingFolder.endsWith('.md');
-    // Record every folder the page belongs to (before the grep filter), so unmatched folders can be reported
-    for (const folder of folders) {
-      if (pageMatchesFolder(page, folder)) {
-        matchedFolders.add(folder);
-      }
-    }
+    // Record matches before the grep filter, so unmatched folders can be reported
+    matchingFolders.forEach((folder) => matchedFolders.add(folder));
 
     // Apply grep filter if specified
     if (grep) {
@@ -287,8 +287,11 @@ function findNonComponentMarkdownFiles(
 
     let fixedPathname = '';
 
-    if (extensionMatched) {
-      fixedPathname = page.filename.replace(/^.*\/data\//, '/');
+    if (matchingFolders[0].endsWith('.md')) {
+      fixedPathname = `/${path.relative(dataDir, page.filename).split(path.sep).join('/')}`.replace(
+        /\.md$/,
+        '',
+      );
     } else {
       const fragments = page.filename.split('/');
       const lastFragment = fragments[fragments.length - 1].replace(/\.md$/, '');
@@ -299,17 +302,12 @@ function findNonComponentMarkdownFiles(
       }
     }
 
-    // Apply fixPathname first, then replaceUrl to get the proper output structure (like components)
+    // Map the top-level docs/data folder to the output structure (like components):
+    // `/migration/...` -> `x/migration/...`, `/<product>/...` -> `x/react-<product>/...`
     fixedPathname = fixedPathname
-      .replace(/\/data-grid\//, '/x/react-data-grid/')
-      .replace(/\/date-pickers\//, '/x/react-date-pickers/')
-      .replace(/\/charts\//, '/x/react-charts/')
-      .replace(/\/tree-view\//, '/x/react-tree-view/')
-      .replace(/\/scheduler\//, '/x/react-scheduler/')
-      .replace(/^\/chat\//, '/x/react-chat/')
-      .replace(/\/migration\//, '/x/migration/')
-      .replace(/^\//, '');
-    const outputPath = `${fixedPathname.replace(/^\//, '').replace(/\/$/, '')}.md`;
+      .replace(/^\/migration\//, 'x/migration/')
+      .replace(/^\/([^/]+)\//, 'x/react-$1/');
+    const outputPath = `${fixedPathname.replace(/\/$/, '')}.md`;
 
     files.push({
       markdownPath: page.filename,
@@ -317,17 +315,12 @@ function findNonComponentMarkdownFiles(
     });
   }
 
-  // Folders that only hold demo data (for example `charts/dataset`) legitimately produce no pages.
-  const isFolderWithoutMarkdown = (folder: string) => {
-    const folderPath = path.join(dataDir, folder);
-    return (
-      fs.existsSync(folderPath) &&
-      fs.statSync(folderPath).isDirectory() &&
-      fs.globSync('**/*.{md,mdx}', { cwd: folderPath }).length === 0
-    );
-  };
+  // An existing folder that matched no page holds no markdown (for example demo data only), which is fine.
+  // Entries that don't exist on disk are stale.
   const unmatchedFolders = folders.filter(
-    (folder) => !matchedFolders.has(folder) && !isFolderWithoutMarkdown(folder),
+    (folder) =>
+      !matchedFolders.has(folder) &&
+      !fs.statSync(path.join(dataDir, folder), { throwIfNoEntry: false })?.isDirectory(),
   );
   if (unmatchedFolders.length > 0) {
     throw new Error(
@@ -772,14 +765,14 @@ function inferProjectName(outputPath: string, projectSettings: ProjectSettings):
 /**
  * Generate llms.txt content for a project using pages.ts structure for organization.
  *
- * When `relative` is true, links are relative to `baseDir` instead of absolute.
+ * When `relativeTo` is set, links are relative to that directory instead of absolute.
  * This is used to generate the `index.md` that is shipped inside the package.
  */
 function generateProjectLlmsTxt(
   generatedFiles: GeneratedFile[],
   projectName: string,
   baseDir: string,
-  relative = false,
+  relativeTo?: string,
 ): string {
   // Extract project key from baseDir (e.g., "x/react-data-grid" -> "data-grid")
   const pathParts = baseDir.split('/');
@@ -807,7 +800,7 @@ function generateProjectLlmsTxt(
 
   // Process the pages structure to generate organized content
   for (const child of pagesSection.children) {
-    content += generateStructuredContent(child, fileMap, 1, relative ? baseDir : undefined);
+    content += generateStructuredContent(child, fileMap, 1, relativeTo);
   }
 
   return content.trim();
@@ -1063,7 +1056,7 @@ async function buildLlmsDocs(argv: ArgumentsCamelCase<CommandOptions>): Promise<
         currentProjectFiles,
         projectDisplayName,
         baseDir,
-        true,
+        baseDir,
       );
       const indexPath = path.join(outputDir, baseDir, 'index.md');
       fs.writeFileSync(indexPath, await formatMarkdown(indexContent, indexPath), 'utf-8');

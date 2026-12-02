@@ -4,6 +4,7 @@
 // Usage (from a package's prebuild script): node ../../scripts/stagePublishedDocs.mjs <product>
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { getWorkspaceRoot } from './utils.mjs';
 
 const product = process.argv[2];
 if (!product) {
@@ -15,7 +16,7 @@ if (!product) {
 }
 
 const PACKAGE_ROOT = process.cwd();
-const DOCS_PUBLIC = path.resolve(import.meta.dirname, '../docs/public');
+const DOCS_DIR = path.join(getWorkspaceRoot(), 'docs/public/x');
 const STAGE_DIR = path.join(PACKAGE_ROOT, 'published-docs');
 
 // Always clean up, so stale docs from a previous run never end up in a regular build.
@@ -38,8 +39,8 @@ const patterns = [
 ];
 
 let count = 0;
-for await (const entry of fs.glob(patterns, { cwd: path.join(DOCS_PUBLIC, 'x') })) {
-  const src = path.join(DOCS_PUBLIC, 'x', entry);
+for await (const entry of fs.glob(patterns, { cwd: DOCS_DIR })) {
+  const src = path.join(DOCS_DIR, entry);
   const dst = path.join(STAGE_DIR, entry);
   await fs.mkdir(path.dirname(dst), { recursive: true });
   await fs.copyFile(src, dst);
