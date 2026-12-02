@@ -22,7 +22,9 @@ const DOCS_LABEL = 'docs';
 const TEST_PREFIX = 'test';
 const RECIPE = 'recipe';
 
-const EXCLUDED_LABELS = new Set(['dependencies', 'release']);
+const RELEASE_LABEL = 'release';
+const BREAKING_LABEL = 'breaking change';
+const EXCLUDED_LABELS = new Set(['dependencies', RELEASE_LABEL]);
 
 const PRO_ICON = `[![pro](https://mui.com/r/x-pro-svg)](https://mui.com/r/x-pro-svg-link 'Pro plan')`;
 const PREMIUM_ICON = `[![premium](https://mui.com/r/x-premium-svg)](https://mui.com/r/x-premium-svg-link 'Premium plan')`;
@@ -65,6 +67,9 @@ const SPELLINGS = new Map([
   ['DataGrid', 'DataGrid'],
   ['x-virtualizer', 'virtualizer'],
 ]);
+
+// Matched as written: editors keep `[TreeView]`, which `matchPrefix` would take for `tree-view`.
+const HYPHENATED = new Map([['tree-view', 'tree view']]);
 
 const L10N_PREFIXES = ['l10n', '118n'];
 
@@ -118,6 +123,12 @@ interface Entry {
 const COLLATOR = new Intl.Collator('en');
 
 function spell(prefix: string) {
+  const hyphenated = HYPHENATED.get(prefix.toLowerCase());
+
+  if (hyphenated) {
+    return hyphenated;
+  }
+
   const known = matchPrefix(prefix, SPELLINGS.keys());
 
   return known ? (SPELLINGS.get(known) ?? prefix) : prefix;
@@ -240,7 +251,11 @@ function renderEntries(entries: Entry[] = []) {
 }
 
 /** The section on breaking changes in the body of a pull request, without its heading. */
-function getBreakingNotes({ pullRequest }: ChangelogChange) {
+function getBreakingNotes({ labels, pullRequest }: ChangelogChange) {
+  if (!labels.includes(BREAKING_LABEL)) {
+    return '';
+  }
+
   const body = (pullRequest?.body ?? '').replace(/\r\n/g, '\n');
   const heading = BREAKING_HEADING.exec(body);
 
@@ -273,7 +288,10 @@ function compareLogins(a: string, b: string) {
 }
 
 function renderContributors(changes: ChangelogChange[]) {
-  const people = changes.filter(({ author }) => !author?.isBot);
+  const people = changes.filter(
+    ({ author, labels }) => !author?.isBot && !labels.includes(RELEASE_LABEL),
+  );
+
   const { all, team, community } = creditAuthors(people);
   const members = team.map(formatAuthor).sort(compareLogins);
   const contributors = community.map(formatAuthor).sort(compareLogins);
