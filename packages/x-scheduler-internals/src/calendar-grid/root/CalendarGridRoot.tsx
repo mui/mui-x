@@ -54,6 +54,8 @@ export const CalendarGridRoot = React.forwardRef(function CalendarGridRoot(
     rowTypes = DEFAULT_ROW_TYPES,
     rowsPerType: rowsPerTypeProp = DEFAULT_ROWS_PER_TYPE,
     defaultFocusedCell,
+    actionsRef,
+    onPageNavigation,
     // Props forwarded to the DOM element
     ...elementProps
   } = componentProps;
@@ -94,15 +96,47 @@ export const CalendarGridRoot = React.forwardRef(function CalendarGridRoot(
     activeCell != null && rowTypes.includes(activeCell.rowType) ? activeCell : null;
   const tabStop = validActiveCell ?? defaultFocusedCell ?? fallbackTabStop;
 
-  // Focusing the cell makes it the tab stop (`handleFocus`).
   const focusCell = React.useCallback((coordinates: GridCellCoordinates) => {
     for (const [cell, registration] of cellsRef.current) {
       if (isSameCell(registration.coordinates, coordinates)) {
         cell.focus({ preventScroll: true });
+        // No focus event when the cell already has the focus.
+        setActiveCell((prev) => (isSameCell(prev, coordinates) ? prev : coordinates));
         return;
       }
     }
   }, []);
+
+  // A cell to focus once it is registered: a new cell only knows its column after its first render.
+  const pendingFocusCellRef = React.useRef<GridCellCoordinates | null>(null);
+
+  React.useImperativeHandle(
+    actionsRef,
+    () => ({
+      focusCell: (coordinates) => {
+        const isRegistered = Array.from(cellsRef.current.values()).some((registration) =>
+          isSameCell(registration.coordinates, coordinates),
+        );
+        if (isRegistered) {
+          focusCell(coordinates);
+          return;
+        }
+        pendingFocusCellRef.current = coordinates;
+        setTimeout(() => {
+          if (pendingFocusCellRef.current === coordinates) {
+            pendingFocusCellRef.current = null;
+          }
+        });
+      },
+    }),
+    [focusCell],
+  );
+
+  const stableOnPageNavigation = useStableCallback(
+    (direction: 1 | -1, coordinates: GridCellCoordinates, event: React.KeyboardEvent) =>
+      onPageNavigation?.(direction, coordinates, event),
+  );
+  const navigatePage = onPageNavigation ? stableOnPageNavigation : undefined;
 
   const isTabStop = React.useCallback(
     (coordinates: GridCellCoordinates) => isSameCell(tabStop, coordinates),
@@ -112,13 +146,17 @@ export const CalendarGridRoot = React.forwardRef(function CalendarGridRoot(
   const registerCell = React.useCallback(
     (cell: HTMLElement, registration: CalendarGridCellRegistration) => {
       cellsRef.current.set(cell, registration);
+      if (isSameCell(pendingFocusCellRef.current, registration.coordinates)) {
+        pendingFocusCellRef.current = null;
+        focusCell(registration.coordinates);
+      }
       return () => {
         if (cellsRef.current.get(cell) === registration) {
           cellsRef.current.delete(cell);
         }
       };
     },
-    [],
+    [focusCell],
   );
 
   const enterCell = React.useCallback((cell: HTMLElement) => {
@@ -247,10 +285,11 @@ export const CalendarGridRoot = React.forwardRef(function CalendarGridRoot(
       isTabStop,
       enterCell,
       registerCell,
+      navigatePage,
       rowTypes,
       rowsPerType,
     }),
-    [id, focusCell, isTabStop, enterCell, registerCell, rowTypes, rowsPerType],
+    [id, focusCell, isTabStop, enterCell, registerCell, navigatePage, rowTypes, rowsPerType],
   );
 
   const element = useRenderElement('div', componentProps, {
@@ -297,5 +336,23 @@ export namespace CalendarGridRoot {
      * Defaults to the first cell of the first row that is not the header.
      */
     defaultFocusedCell?: GridCellCoordinates;
+    /**
+     * A ref to imperative actions.
+     * - `focusCell`: moves focus to a cell and makes it the tab stop of the grid.
+     */
+    actionsRef?: React.RefObject<CalendarGridRoot.Actions | null>;
+    /**
+     * Called when Page Down (`1`) or Page Up (`-1`) is pressed on a cell.
+     * When not provided, the grid does not handle these keys.
+     */
+    onPageNavigation?: (
+      direction: 1 | -1,
+      coordinates: GridCellCoordinates,
+      event: React.KeyboardEvent,
+    ) => void;
+  }
+
+  export interface Actions {
+    focusCell: (coordinates: GridCellCoordinates) => void;
   }
 }

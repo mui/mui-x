@@ -10,7 +10,8 @@ import { useCalendarGridCellsRefsContext } from './CalendarGridCellsRefsContext'
 
 /**
  * The keyboard behavior shared by the cells of the calendar grid: a roving tab stop, the arrow
- * keys, Home and End to move between cells, and Enter or F2 to move into the cell's items. It also registers the
+ * keys, Home and End to move between cells, Page Up and Page Down to move between pages, and
+ * Enter or F2 to move into the cell's items. It also registers the
  * cell, so C creates an event in it.
  */
 export function useCalendarGridCellKeyboard(
@@ -18,7 +19,7 @@ export function useCalendarGridCellKeyboard(
 ): useCalendarGridCellKeyboard.ReturnValue {
   const { rowType, rowIndex, columnIndex, cellRef, createEvent, onEnter } = parameters;
 
-  const { focusCell, isTabStop, enterCell, registerCell, rowTypes, rowsPerType } =
+  const { focusCell, isTabStop, enterCell, registerCell, navigatePage, rowTypes, rowsPerType } =
     useCalendarGridRootContext();
   const isRtl = useDirection() === 'rtl';
   const cellsRefs = useCalendarGridCellsRefsContext();
@@ -58,6 +59,14 @@ export function useCalendarGridCellKeyboard(
     if (target) {
       event.preventDefault();
       focusCell(target);
+      return;
+    }
+
+    const isPageKey = event.key === 'PageDown' || event.key === 'PageUp';
+    const hasModifier = event.shiftKey || event.ctrlKey || event.metaKey || event.altKey;
+    if (isPageKey && !hasModifier && navigatePage) {
+      event.preventDefault();
+      navigatePage(event.key === 'PageDown' ? 1 : -1, coordinates, event);
       return;
     }
 

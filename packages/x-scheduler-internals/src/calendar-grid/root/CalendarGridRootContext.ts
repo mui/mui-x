@@ -37,6 +37,13 @@ export interface CalendarGridRootContext {
    */
   registerCell: (cell: HTMLElement, registration: CalendarGridCellRegistration) => () => void;
   /**
+   * Moves to the next (`1`) or the previous (`-1`) page of the grid (Page Down or Page Up).
+   * `undefined` when the grid has no pages.
+   */
+  navigatePage:
+    | ((direction: 1 | -1, coordinates: GridCellCoordinates, event: React.KeyboardEvent) => void)
+    | undefined;
+  /**
    * The ordered list of row types that are rendered in the grid.
    * Used for vertical arrow-key navigation so it only targets rows that actually exist.
    */

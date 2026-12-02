@@ -3,7 +3,7 @@ import { act, screen } from '@mui/internal-test-utils';
 import { DirectionProvider } from '@base-ui/react/direction-provider';
 import { CalendarGrid } from '@mui/x-scheduler-internals/calendar-grid';
 import { EventCalendarProvider } from '@mui/x-scheduler-internals/event-calendar-provider';
-import type { GridCellCoordinates, GridRowType } from '@mui/x-scheduler-internals/models';
+import type { GridRowType } from '@mui/x-scheduler-internals/models';
 import { CALENDAR_GRID_ITEM_PROPS, toZonedDateTime } from '@mui/x-scheduler-internals/internals';
 import {
   addDays,
@@ -12,7 +12,7 @@ import {
   createSchedulerRenderer,
   endOfDay,
 } from 'test/utils/scheduler';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { toPlainDate } from '../../internals/utils/plain-date-utils/timeZone';
 
 /**
@@ -472,7 +472,9 @@ describe('CalendarGrid keyboard navigation', () => {
   });
 
   describe('single tab stop', () => {
-    function GridBetweenButtons(props: { defaultFocusedCell?: GridCellCoordinates }) {
+    function GridBetweenButtons(
+      props: Pick<CalendarGrid.Root.Props, 'defaultFocusedCell' | 'onPageNavigation'>,
+    ) {
       return (
         <EventCalendarProvider events={[]}>
           <button type="button">before</button>
@@ -542,6 +544,20 @@ describe('CalendarGrid keyboard navigation', () => {
 
       await user.keyboard('{Shift>}{Tab}{/Shift}');
       expect(screen.getByTestId('day-3')).toHaveFocus();
+    });
+
+    it('should call `onPageNavigation` with the direction and the cell on Page Down and Page Up', async () => {
+      const onPageNavigation = vi.fn();
+      const { user } = render(<GridBetweenButtons onPageNavigation={onPageNavigation} />);
+
+      await user.click(screen.getByTestId('day-2'));
+      await user.keyboard('{PageDown}{PageUp}');
+
+      const cell = { rowType: 'day-grid', rowIndex: 0, columnIndex: 2 };
+      expect(onPageNavigation.mock.calls.map((call) => call.slice(0, 2))).to.deep.equal([
+        [1, cell],
+        [-1, cell],
+      ]);
     });
 
     it('should reset the tab stop when a new default focused cell is passed', async () => {

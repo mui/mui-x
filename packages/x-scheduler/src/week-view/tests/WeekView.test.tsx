@@ -546,5 +546,25 @@ describe('<WeekView />', () => {
       await user.keyboard('{Escape}');
       expect(document.activeElement).to.equal(column);
     });
+
+    it('should move to the next and the previous week with Page Down and Page Up, keeping the focused column', async () => {
+      const { user } = renderWeekView();
+
+      act(() => {
+        getColumns()[5].focus();
+      });
+      await user.keyboard('{PageDown}');
+
+      expect(screen.getByRole('columnheader', { name: 'Friday, May 16' })).not.to.equal(null);
+      expect(document.activeElement).to.equal(getColumns()[5]);
+      expect(
+        screen.getAllByRole('gridcell').filter((cell) => cell.getAttribute('tabindex') === '0'),
+      ).to.deep.equal([getColumns()[5]]);
+
+      await user.keyboard('{PageUp}{PageUp}');
+
+      expect(screen.getByRole('columnheader', { name: 'Friday, May 2' })).not.to.equal(null);
+      expect(document.activeElement).to.equal(getColumns()[5]);
+    });
   });
 });

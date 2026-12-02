@@ -1913,6 +1913,47 @@ describe('<MonthView />', () => {
       expect(cell).toHaveFocus();
     });
 
+    it('should move to the same day of the next and the previous month with Page Down and Page Up', async () => {
+      const { user } = renderMonthView();
+
+      act(() => {
+        getCell(/May 15,/).focus();
+      });
+      await user.keyboard('{PageDown}');
+
+      const june15 = getCell(/June 15,/);
+      expect(june15).toHaveFocus();
+      expect(june15).to.have.attribute('tabindex', '0');
+
+      await user.keyboard('{PageUp}{PageUp}');
+      expect(getCell(/April 15,/)).toHaveFocus();
+    });
+
+    it('should move to the last day of a shorter month with Page Down', async () => {
+      const { user } = renderMonthView({ defaultVisibleDate: new Date('2025-01-15T12:00:00Z') });
+
+      act(() => {
+        getCell(/January 31,/).focus();
+      });
+      await user.keyboard('{PageDown}');
+
+      expect(getCell(/February 28,/)).toHaveFocus();
+    });
+
+    it('should keep the focus on the cell when the change of month is canceled', async () => {
+      const { user } = renderMonthView({
+        onVisibleDateChange: (_date, eventDetails) => eventDetails.cancel(),
+      });
+      const cell = getCell(/May 15,/);
+
+      act(() => {
+        cell.focus();
+      });
+      await user.keyboard('{PageDown}');
+
+      expect(cell).toHaveFocus();
+    });
+
     it('should name the dialog of a new event with its day', async () => {
       const { user } = renderMonthView();
       const cell = getCell(/May 2,/);

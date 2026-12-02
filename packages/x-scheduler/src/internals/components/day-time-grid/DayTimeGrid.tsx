@@ -39,6 +39,7 @@ import { useEventEditingContext } from '../event-editing';
 import { useDisarmOnOutsidePointer } from '../armed-occurrence';
 import { isOccurrenceInDayGrid } from '../../utils/event-utils';
 import { getDefaultFocusedCell } from '../../utils/date-utils';
+import { useCalendarGridPageNavigation } from '../../hooks/useCalendarGridPageNavigation';
 import { useEventCalendarStyledContext } from '../../../event-calendar/EventCalendarStyledContext';
 import { eventCalendarClasses } from '../../../event-calendar/eventCalendarClasses';
 import { eventCalendarContentCompactQuery } from '../../constants/responsiveTypography';
@@ -431,6 +432,9 @@ export const DayTimeGrid = React.forwardRef(function DayTimeGrid(
     [days, nowDayNumber],
   );
 
+  const rows = React.useMemo(() => [days], [days]);
+  const pageNavigation = useCalendarGridPageNavigation(rows);
+
   const updateHasScroll = React.useCallback(() => {
     const body = bodyRef.current;
     const allDayHeader = allDayHeaderWrapperRef.current;
@@ -493,6 +497,8 @@ export const DayTimeGrid = React.forwardRef(function DayTimeGrid(
       aria-rowcount={3}
       aria-colcount={days.length}
       defaultFocusedCell={defaultFocusedCell}
+      actionsRef={pageNavigation.actionsRef}
+      onPageNavigation={pageNavigation.onPageNavigation}
     >
       <DayTimeGridHeader
         className={classes.dayTimeGridHeader}

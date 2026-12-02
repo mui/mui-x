@@ -29,6 +29,7 @@ import MonthViewWeekRow from './month-view-row/MonthViewWeekRow';
 import { MoreEventsPopoverProvider } from '../internals/components/more-events-popover';
 import { useEventCalendarStyledContext } from '../event-calendar/EventCalendarStyledContext';
 import { getDefaultFocusedCell, getSiblingMonthStart } from '../internals/utils/date-utils';
+import { useCalendarGridPageNavigation } from '../internals/hooks/useCalendarGridPageNavigation';
 
 const FIXED_CELL_WIDTH = 28;
 
@@ -201,6 +202,8 @@ export const MonthView = React.memo(
       ]);
     }, [weeks, nowDayNumber, startOfMonthDayNumber]);
 
+    const pageNavigation = useCalendarGridPageNavigation(weeks, true);
+
     const occurrencesMap = useEventOccurrencesGroupedByDay({ days });
 
     useResizeObserver(
@@ -226,6 +229,8 @@ export const MonthView = React.memo(
             rowTypes={MONTH_VIEW_ROW_TYPES}
             rowsPerType={monthViewRowsPerType}
             defaultFocusedCell={defaultFocusedCell}
+            actionsRef={pageNavigation.actionsRef}
+            onPageNavigation={pageNavigation.onPageNavigation}
             aria-rowcount={1 + weeks.length}
             aria-colcount={weeks[0].length}
           >
