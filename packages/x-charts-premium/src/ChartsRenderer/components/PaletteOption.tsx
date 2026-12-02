@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { styled, useTheme } from '@mui/material/styles';
 import { GridChartsPaletteIcon } from '../icons';
 
