@@ -1954,6 +1954,14 @@ describe('<MonthView />', () => {
       expect(cell).toHaveFocus();
     });
 
+    it('should name each row of the grid', () => {
+      renderMonthView();
+
+      expect(screen.getAllByRole('row').map((row) => row.getAttribute('aria-label'))).to.deep.equal(
+        ['Days', 'Week 18', 'Week 19', 'Week 20', 'Week 21', 'Week 22'],
+      );
+    });
+
     it('should name the grid with the visible month', () => {
       renderMonthView();
 

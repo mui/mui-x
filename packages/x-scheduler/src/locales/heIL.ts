@@ -224,6 +224,8 @@ const heILCalendar: SchedulerCalendarTranslations = {
   // WeekView
   allDay: 'כל היום',
   // dayGridLabel: 'All-day and multi-day events',
+  // timeGridLabel: 'Timed events',
+  // gridHeaderRowLabel: 'Days',
   hiddenEvents: (count) => (count === 1 ? 'אירוע נוסף' : `עוד ${count} אירועים`),
   nextTimeSpan: (view) =>
     ({

@@ -240,6 +240,7 @@ export const MonthView = React.memo(
           >
             <MonthViewHeader
               className={classes.monthViewHeader}
+              aria-label={localeText.gridHeaderRowLabel}
               ownerState={{ showWeekNumber }}
               aria-rowindex={1}
             >

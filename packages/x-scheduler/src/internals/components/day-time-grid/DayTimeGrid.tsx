@@ -505,6 +505,7 @@ export const DayTimeGrid = React.forwardRef(function DayTimeGrid(
         className={classes.dayTimeGridHeader}
         as={CalendarGrid.HeaderRow}
         aria-rowindex={1}
+        aria-label={localeText.gridHeaderRowLabel}
         style={{ '--column-count': days.length } as React.CSSProperties}
       >
         <DayTimeGridAllDayEventsCell
@@ -555,6 +556,7 @@ export const DayTimeGrid = React.forwardRef(function DayTimeGrid(
         </DayTimeGridAllDayEventsHeaderCell>
         <DayTimeGridAllDayEventsRow
           as={CalendarGrid.DayRow}
+          aria-label={localeText.dayGridLabel}
           // Unlike the time grid, the all-day scroll position means nothing in another period.
           key={start}
           ref={allDayRowRef}
@@ -612,6 +614,7 @@ export const DayTimeGrid = React.forwardRef(function DayTimeGrid(
               className={classes.dayTimeGridGrid}
               role="row"
               aria-rowindex={3}
+              aria-label={localeText.timeGridLabel}
               data-has-scroll={hasScroll || undefined}
             >
               {occurrences.days.map((day, index) => (

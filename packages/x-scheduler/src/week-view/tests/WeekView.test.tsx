@@ -548,6 +548,14 @@ describe('<WeekView />', () => {
       expect(document.activeElement).to.equal(column);
     });
 
+    it('should name each row of the grid', () => {
+      renderWeekView();
+
+      expect(screen.getAllByRole('row').map((row) => row.getAttribute('aria-label'))).to.deep.equal(
+        ['Days', 'All-day and multi-day events', 'Timed events'],
+      );
+    });
+
     it('should name the grid with the visible days', () => {
       renderWeekView();
 
