@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import PropTypes from 'prop-types';
 import useSlotProps from '@mui/utils/useSlotProps';
 import type { WithDataAttributes } from '@mui/utils/types';
@@ -23,9 +23,21 @@ export interface HeatmapItemSlotProps {
 export interface HeatmapItemProps {
   seriesId: SeriesId;
   value: number;
+  /**
+   * The width of the element.
+   */
   width: number;
+  /**
+   * The height of the element.
+   */
   height: number;
+  /**
+   * The position of the element in the x-axis.
+   */
   x: number;
+  /**
+   * The position of the element in the y-axis.
+   */
   y: number;
   xIndex: number;
   yIndex: number;

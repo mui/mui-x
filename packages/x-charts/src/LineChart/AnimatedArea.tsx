@@ -1,12 +1,18 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import PropTypes from 'prop-types';
 import { useAnimateArea } from '../hooks/animation/useAnimateArea';
 import type { AreaElementOwnerState } from './AreaElement';
 import { AppearingMask } from './AppearingMask';
 
 export interface AnimatedAreaProps extends React.ComponentPropsWithoutRef<'path'> {
+  /**
+   * @ignore
+   */
   ownerState: AreaElementOwnerState;
+  /**
+   * The SVG path of the element.
+   */
   d: string;
   /**
    * If `true`, animations are skipped.
@@ -58,7 +64,13 @@ AnimatedArea.propTypes /* remove-proptypes */ = {
   // | These PropTypes are generated from the TypeScript type definitions |
   // | To update them edit the TypeScript types and run "pnpm proptypes"  |
   // ----------------------------------------------------------------------
+  /**
+   * The SVG path of the element.
+   */
   d: PropTypes.string.isRequired,
+  /**
+   * @ignore
+   */
   ownerState: PropTypes.shape({
     classes: PropTypes.object,
     color: PropTypes.string.isRequired,

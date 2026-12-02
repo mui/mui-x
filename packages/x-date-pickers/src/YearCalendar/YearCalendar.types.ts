@@ -49,7 +49,13 @@ export interface YearCalendarProps
     BaseDateValidationProps,
     TimezoneProps,
     FormProps {
+  /**
+   * If `true`, the component is focused when it mounts.
+   */
   autoFocus?: boolean;
+  /**
+   * A CSS class name applied to the root element.
+   */
   className?: string;
   /**
    * If `true`, the picker uses compact dimensions following the Material Design spec.
@@ -99,8 +105,20 @@ export interface YearCalendarProps
    * @default false
    */
   disableHighlightToday?: boolean;
+  /**
+   * @ignore
+   */
   onYearFocus?: (year: number) => void;
+  /**
+   * @ignore
+   */
   hasFocus?: boolean;
+  /**
+   * @ignore
+   */
   onFocusedViewChange?: (hasFocus: boolean) => void;
+  /**
+   * @ignore
+   */
   gridLabelId?: string;
 }

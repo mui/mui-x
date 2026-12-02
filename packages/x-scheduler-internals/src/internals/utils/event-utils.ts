@@ -1,36 +1,104 @@
-import type { TemporalTimezone } from '@base-ui/react/internals/temporal';
 import type {
-  TemporalSupportedObject,
   SchedulerProcessedEvent,
-  SchedulerProcessedDate,
   SchedulerEventOccurrence,
   SchedulerEventId,
   SchedulerRenderableEventOccurrence,
   SchedulerResourceId,
 } from '../../models';
 import type { SchedulerRecurringEventsPluginInterface } from '../plugins/SchedulerRecurringEventsPlugin.types';
-import type { Adapter } from '../../use-adapter/useAdapter.types';
-import { getDateKey } from './date-utils';
+import type { BaseTemporal } from './base-temporal';
+import { toEpochMs, toLocalDayNumber, toPlainDate } from './plain-date-utils/timeZone';
+import { getDayNumber, getPlainDateKey } from './plain-date-utils/plainDate';
+import { parseDateOnlyString } from './plain-date-utils/date';
 import type { SchedulerEventRangeIndex } from './event-range-index';
 
 /**
+ * The last instant an event covers: its end for a timed event, and the instant before its end for
+ * an all-day one, whose end is exclusive (the first instant of the day after its last day).
+ */
+export function getLastInstant(end: number, allDay: boolean | undefined): number {
+  return allDay ? end - 1 : end;
+}
+
+/**
+ * The day number of the first day an occurrence covers in the display timezone.
+ */
+export function getOccurrenceFirstDayNumber(
+  occurrence: Pick<SchedulerRenderableEventOccurrence, 'start'>,
+): number {
+  return getDayNumber(occurrence.start.toPlainDate());
+}
+
+/**
+ * The day number of the last day an occurrence covers in the display timezone. The end of an
+ * all-day occurrence is exclusive: the first instant of the day after its last day.
+ */
+export function getOccurrenceLastDayNumber(
+  occurrence: Pick<SchedulerRenderableEventOccurrence, 'allDay' | 'end'>,
+): number {
+  const { end } = occurrence;
+  return occurrence.allDay
+    ? toLocalDayNumber(getLastInstant(end.epochMilliseconds, occurrence.allDay), end.timeZoneId)
+    : getDayNumber(end.toPlainDate());
+}
+
+/**
  * Whether the occurrence is a persisted event occurrence, as opposed to a
- * placeholder (creation draft, drag preview) that has no `dataTimezone`.
+ * placeholder (creation draft, drag preview) that has no event model.
  */
 export function isEventOccurrence(
   occurrence: SchedulerRenderableEventOccurrence,
 ): occurrence is SchedulerEventOccurrence {
-  return 'dataTimezone' in occurrence;
+  return 'modelInBuiltInFormat' in occurrence;
 }
 
 /**
- * The occurrence in the data timezone, the identity recurring drag updates target;
- * placeholders have none.
+ * The timezone the day math of an event runs in: the display timezone for an all-day event, whose
+ * days are the displayed ones, and its own timezone for a timed event.
+ * With `nextAllDay`, the timezone after an update to `allDay`: an all-day event made timed moves to
+ * the display timezone, where its days were read.
  */
-export function getOccurrenceDataTimezone(
-  occurrence: SchedulerRenderableEventOccurrence,
-): SchedulerEventOccurrence['dataTimezone'] | undefined {
-  return isEventOccurrence(occurrence) ? occurrence.dataTimezone : undefined;
+export function getDayTimezone(
+  event: Pick<SchedulerProcessedEvent, 'allDay' | 'timezone'>,
+  displayTimezone: string,
+  nextAllDay?: boolean,
+): string {
+  return event.allDay || nextAllDay ? displayTimezone : event.timezone;
+}
+
+/**
+ * The day of an occurrence, which its recurring key and the recurring edits are based on: the date
+ * of an all-day occurrence, and the day of a timed one in its timezone.
+ */
+export function getOccurrencePlainDate(
+  occurrence: Pick<SchedulerProcessedEvent, 'id' | 'allDay' | 'start' | 'timezone'> & {
+    key?: string;
+  },
+): BaseTemporal.PlainDate {
+  if (occurrence.allDay) {
+    // The key of a recurring occurrence names its date, even one the display timezone skips,
+    // where the occurrence starts on the next day.
+    const keyPrefix = getRecurringOccurrenceKeyFromDateKey(occurrence.id, '');
+    const keyDate = occurrence.key?.startsWith(keyPrefix)
+      ? parseDateOnlyString(occurrence.key.slice(keyPrefix.length))
+      : null;
+    return keyDate ?? occurrence.start.toPlainDate();
+  }
+  return toPlainDate(occurrence.start.epochMilliseconds, occurrence.timezone);
+}
+
+/**
+ * The first instant of an occurrence in the display timezone. An all-day occurrence keeps its day
+ * when the display timezone changes after it was read.
+ */
+export function getOccurrenceStart(
+  occurrence: Pick<SchedulerProcessedEvent, 'allDay' | 'start'>,
+  displayTimezone: string,
+): number {
+  if (occurrence.allDay) {
+    return toEpochMs(occurrence.start.toPlainDate(), displayTimezone);
+  }
+  return occurrence.start.epochMilliseconds;
 }
 
 /**
@@ -49,10 +117,23 @@ export function getOccurrenceKey(eventId: SchedulerEventId): string {
  */
 export function getRecurringOccurrenceKey(
   eventId: SchedulerEventId,
-  day: TemporalSupportedObject,
-  adapter: Adapter,
+  timestamp: number,
+  timezone: string,
 ): string {
-  return `${eventId}::${getDateKey(day, adapter)}`;
+  return getRecurringOccurrenceKeyFromDateKey(
+    eventId,
+    getPlainDateKey(toPlainDate(timestamp, timezone)),
+  );
+}
+
+/**
+ * The render key of a recurring occurrence, from the key of its day (`getPlainDateKey()`).
+ */
+export function getRecurringOccurrenceKeyFromDateKey(
+  eventId: SchedulerEventId,
+  dateKey: string,
+): string {
+  return `${eventId}::${dateKey}`;
 }
 
 export function generateOccurrenceFromEvent({
@@ -61,61 +142,54 @@ export function generateOccurrenceFromEvent({
   occurrenceKey,
   start,
   end,
-  dataTimezone,
 }: {
   event: SchedulerProcessedEvent;
   eventId: SchedulerEventId;
   occurrenceKey: string;
-  start: SchedulerProcessedDate;
-  end: SchedulerProcessedDate;
-  /**
-   * The occurrence in the data timezone; only its bounds are read. Defaults to the display
-   * `start`/`end`, a fallback only placeholder occurrences may rely on.
-   */
-  dataTimezone?: SchedulerEventOccurrence['dataTimezone'];
+  start: BaseTemporal.ZonedDateTime;
+  end: BaseTemporal.ZonedDateTime;
 }): SchedulerEventOccurrence {
-  return {
+  // `exDates` is cleared rather than left out with a rest destructuring, which is about 8 times
+  // slower.
+  const occurrence = {
     ...event,
+    exDates: undefined,
     id: eventId,
     key: occurrenceKey,
-    displayTimezone: {
-      ...event?.displayTimezone,
-      start,
-      end,
-    },
-    dataTimezone: {
-      ...event?.dataTimezone,
-      start: dataTimezone?.start ?? start,
-      end: dataTimezone?.end ?? end,
-    },
+    start,
+    end,
   };
+  return occurrence;
 }
 
 /**
- *  Returns the key of the days an event occurrence should be visible on.
+ * Returns the keys of the days an event occurrence should be visible on.
+ * `dayNumbers` and `dayKeys` are the day numbers and the keys, from `getPlainDateKey()`, of the
+ * days, in their order, read once for all the occurrences of the days.
  */
 export function getDaysTheOccurrenceIsVisibleOn(
   event: SchedulerEventOccurrence,
-  days: SchedulerProcessedDate[],
-  adapter: Adapter,
+  dayNumbers: readonly number[],
+  dayKeys: readonly string[],
 ) {
-  const eventStartStartOfDay = adapter.startOfDay(event.displayTimezone.start.value);
-  const eventEndEndOfDay = adapter.endOfDay(event.displayTimezone.end.value);
+  const startDayNumber = getOccurrenceFirstDayNumber(event);
+  const endDayNumber = getOccurrenceLastDayNumber(event);
 
-  const dayKeys: string[] = [];
-  for (const day of days) {
+  const visibleDayKeys: string[] = [];
+  for (let index = 0; index < dayNumbers.length; index += 1) {
+    const dayNumber = dayNumbers[index];
     // If the day is before the event start, skip to the next day
-    if (adapter.isBefore(day.value, eventStartStartOfDay)) {
+    if (dayNumber < startDayNumber) {
       continue;
     }
 
     // If the day is after the event end, break as the days are sorted by start date
-    if (adapter.isAfter(day.value, eventEndEndOfDay)) {
+    if (dayNumber > endDayNumber) {
       break;
     }
-    dayKeys.push(day.key);
+    visibleDayKeys.push(dayKeys[index]);
   }
-  return dayKeys;
+  return visibleDayKeys;
 }
 
 /**
@@ -124,13 +198,13 @@ export function getDaysTheOccurrenceIsVisibleOn(
  */
 export function getOccurrencesFromEvents(parameters: GetOccurrencesFromEventsParameters) {
   const {
-    adapter,
     start,
     end,
     eventRangeIndex,
     visibleResources,
     displayTimezone,
     recurringEventsPlugin,
+    visibleRanges,
   } = parameters;
   const occurrences: SchedulerEventOccurrence[] = [];
   const eventsInRange = eventRangeIndex.getEventsForRange(start, end);
@@ -145,28 +219,24 @@ export function getOccurrencesFromEvents(parameters: GetOccurrencesFromEventsPar
     }
 
     // STEP 2: Recurrent event processing, if it is recurrent expand it for the visible days
-    if (event.dataTimezone.rrule) {
-      // Without the premium recurring-events plugin attached, recurring events
-      // are not expanded into occurrences — they are treated as single non-recurring events.
-      if (recurringEventsPlugin == null) {
-        occurrences.push({ ...event, key: getOccurrenceKey(event.id) });
-        continue;
-      }
-
-      // TODO: Check how this behave when the occurrence is between start and end but not in the visible days (e.g: hidden week end).
+    if (event.rrule && recurringEventsPlugin != null) {
       occurrences.push(
         ...recurringEventsPlugin.getOccurrencesForVisibleDays(
           event,
           start,
           end,
-          adapter,
           displayTimezone,
+          visibleRanges,
         ),
       );
       continue;
     }
 
-    occurrences.push({ ...event, key: getOccurrenceKey(event.id) });
+    // Without the recurring-events plugin, recurring events are treated as single events.
+    // `exDates` is cleared rather than left out with a rest destructuring, which is about 8 times
+    // slower.
+    const occurrence = { ...event, exDates: undefined, key: getOccurrenceKey(event.id) };
+    occurrences.push(occurrence);
   }
 
   return occurrences;
@@ -236,11 +306,22 @@ export function getResourceSelectionMode(
 }
 
 export interface GetOccurrencesFromEventsParameters {
-  adapter: Adapter;
-  start: TemporalSupportedObject;
-  end: TemporalSupportedObject;
+  /**
+   * The first instant of the range, as a timestamp.
+   */
+  start: number;
+  /**
+   * The last instant of the range, as a timestamp.
+   */
+  end: number;
   eventRangeIndex: SchedulerEventRangeIndex;
   visibleResources: Record<string, boolean>;
-  displayTimezone: TemporalTimezone;
+  displayTimezone: string;
   recurringEventsPlugin: SchedulerRecurringEventsPluginInterface | null;
+  /**
+   * The sorted and disjoint ranges of the visible days, from the first instant of a day to the last
+   * instant of a day, when the range has hidden days, like the weekends of a month view that hides
+   * them. The occurrences of recurring events that don't overlap one of them are left out.
+   */
+  visibleRanges?: readonly { start: number; end: number }[];
 }

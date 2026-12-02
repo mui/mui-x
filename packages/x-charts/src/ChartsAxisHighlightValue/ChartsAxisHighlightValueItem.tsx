@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import { styled } from '@mui/material/styles';
 import type { SxProps } from '@mui/material/styles';
 import { shouldForwardProp } from '@mui/system/createStyled';
@@ -52,6 +52,9 @@ export interface ChartsAxisHighlightValueItemProps {
   minCoord: number;
   maxCoord: number;
   space: number;
+  /**
+   * The system prop that allows defining system overrides as well as additional CSS styles.
+   */
   sx?: SxProps;
 }
 

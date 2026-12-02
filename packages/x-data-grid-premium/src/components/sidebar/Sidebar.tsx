@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import clsx from 'clsx';
 import { styled } from '@mui/material/styles';
 import { getDataGridUtilityClass, useGridSelector } from '@mui/x-data-grid-pro';
@@ -31,7 +31,7 @@ const SidebarRoot = styled(ResizablePanel, {
   flexDirection: 'column',
   width: 300,
   minWidth: 260,
-  maxWidth: 400,
+  maxWidth: 520,
   overflow: 'hidden',
 });
 

@@ -71,6 +71,15 @@ describe('CompactDayView - event toolbar', () => {
     render(<StatefulCompactDayView />);
   }
 
+  // The focus move of the editing provider is deferred with a timeout.
+  async function flushFocusTimer() {
+    await act(async () => {
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve);
+      });
+    });
+  }
+
   it('should keep arming built-in and only fire `onEventEditingStart` when the toolbar Edit is tapped', () => {
     const onEventEditingStart = vi.fn((_occurrence: any, eventDetails: any) =>
       eventDetails.cancel(),
@@ -258,6 +267,15 @@ describe('CompactDayView - event toolbar', () => {
     expect(screen.queryByRole('button', { name: 'Edit event' })).to.equal(null);
   });
 
+  it('should not render the docked toolbar Delete button when `eventDeletion` is `false`', () => {
+    renderEvent(vi.fn(), { eventDeletion: false });
+
+    fireEvent.click(getEvent());
+
+    expect(screen.getByRole('button', { name: 'Edit event' })).not.to.equal(null);
+    expect(screen.queryByRole('button', { name: 'Delete event' })).to.equal(null);
+  });
+
   // The docked toolbar's own Delete is one entry point; the drawer's editing form has its own
   // Delete event button too, reached by tapping Edit first.
   describe('Deletion (drawer form)', () => {
@@ -320,6 +338,15 @@ describe('CompactDayView - event toolbar', () => {
       expect(screen.queryByRole('textbox', { name: /Event title/i })).to.equal(null);
     });
 
+    it('should not render the form Delete event button when `eventDeletion` is `false`', () => {
+      renderEvent(vi.fn(), { eventDeletion: false });
+      openForm();
+
+      expect(screen.getByRole('textbox', { name: /Event title/i })).not.to.equal(null);
+      expect(screen.getByRole('button', { name: 'Save' })).not.to.equal(null);
+      expect(screen.queryByRole('button', { name: 'Delete event' })).to.equal(null);
+    });
+
     it('should return focus to the form Delete event button after Cancel', async () => {
       renderEvent();
       openForm();
@@ -369,6 +396,68 @@ describe('CompactDayView - event toolbar', () => {
         expect(document.activeElement).to.equal(column);
       });
     });
+  });
+
+  it('should move focus back to the event once the drawer closes after a save', async () => {
+    renderStatefulEvent();
+    // Held before the drawer opens: it makes the background inert, out of role queries.
+    const event = getEvent();
+    fireEvent.click(event);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit event' }));
+
+    fireEvent.change(screen.getByRole('textbox', { name: /Event title/i }), {
+      target: { value: 'Renamed' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(document.activeElement).to.equal(event);
+    });
+  });
+
+  it('should move focus back to the event once the drawer is dismissed', async () => {
+    renderStatefulEvent();
+    const event = getEvent();
+    fireEvent.click(event);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit event' }));
+
+    fireEvent.keyDown(screen.getByRole('textbox', { name: /Event title/i }), { key: 'Escape' });
+
+    await waitFor(() => {
+      expect(document.activeElement).to.equal(event);
+    });
+  });
+
+  it('should leave focus alone when it moved out of the drawer while it was closing', async () => {
+    renderStatefulEvent();
+    const event = getEvent();
+    const column = event.closest<HTMLElement>('[role="gridcell"]')!;
+    fireEvent.click(event);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit event' }));
+
+    fireEvent.keyDown(screen.getByRole('textbox', { name: /Event title/i }), { key: 'Escape' });
+    await act(async () => {
+      column.focus();
+    });
+
+    await waitFor(() => {
+      expect(document.querySelector('[data-editing]')).to.equal(null);
+    });
+    await flushFocusTimer();
+    expect(document.activeElement).to.equal(column);
+  });
+
+  it('should not move focus when the event is disarmed without opening the drawer', async () => {
+    renderStatefulEvent();
+    const event = getEvent();
+    fireEvent.click(event);
+    expect(event).to.have.attribute('data-armed');
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+
+    expect(event).not.to.have.attribute('data-armed');
+    await flushFocusTimer();
+    expect(document.activeElement).to.equal(document.body);
   });
 
   // The dock is not anchored to the event, so nothing hides it when its occurrence leaves the

@@ -48,7 +48,21 @@ Set `eventCreation.interaction` to `"double-click"` to open the creation form wh
 
 Deleting an event asks for confirmation first, through a dialog with a Cancel and a Delete event action. With [recurring events](/x/react-scheduler/recurring-events/), deleting a recurring event opens the recurring scope dialog instead, which already asks the user to confirm a scope before applying the change—no second prompt is shown on top of it.
 
-Use the `eventDeletion` prop to customize this behavior.
+Use the `eventDeletion` prop to customize or disable this behavior.
+
+### Disable event deletion
+
+Pass `eventDeletion={false}` to remove every delete action from the UI: the Delete button of the event toolbar, the Delete event button of the editing form, and the Delete item of the event context menu.
+Users can still edit, drag, and resize events.
+
+```tsx
+<EventCalendar eventDeletion={false} />
+```
+
+{{"demo": "EventDeletionDisabled.js", "bg": "inline", "defaultCodeOpen": false}}
+
+Unlike [`readOnly`](#read-only), which blocks every change to an event, `eventDeletion={false}` only removes the delete actions.
+Your own code can still remove events, for example by updating the `events` prop.
 
 ### Skip the confirmation dialog
 
@@ -68,7 +82,7 @@ The dialog has two tabs:
 
 - **General**: title, start/end date and time, all-day toggle, resource and color selectors, and description.
 - **Recurrence**: frequency, interval, days of the week, and end condition.
-  Only available with the Premium package (`@mui/x-scheduler-premium`).
+  Only available with the Premium package (`@mui/x-scheduler-premium`), when the [`recurringEvents` feature](/x/react-scheduler/recurring-events/) is enabled.
 
 Click any event in the demo below to open the dialog.
 From there you can edit the event details or delete it.
@@ -76,7 +90,7 @@ From there you can edit the event details or delete it.
 {{"demo": "EventDialog.js", "bg": "inline", "defaultCodeOpen": false}}
 
 :::info
-This demo uses `EventCalendarPremium` to showcase the Recurrence tab.
+This demo uses `EventCalendarPremium` with the `recurringEvents` feature to showcase the Recurrence tab.
 All other dialog features (editing title, dates, resources, colors, description, and deleting events) are available in the standard `EventCalendar` component.
 :::
 
@@ -106,13 +120,20 @@ Call `eventDetails.cancel()` to keep the built-in dialog closed and open your ow
     eventDetails.cancel();
     if (eventDetails.reason === 'creation') {
       // Creation drafts have a synthetic `id` — use the proposed dates instead.
-      openYourCreationUI(eventDetails.occurrence.displayTimezone);
+      openYourCreationUI({
+        start: eventDetails.occurrence.start,
+        end: eventDetails.occurrence.end,
+      });
     } else {
       openYourEditingUI(eventDetails.occurrence.id);
     }
   }}
 />
 ```
+
+The proposed dates use the [occurrence date format](/x/react-scheduler/timezone/#reading-occurrence-dates).
+To store an all-day occurrence in an event model, write its dates back as `YYYY-MM-DD` strings: `occurrence.start.toPlainDate().toString()`, and the same for `end`, which is already the day after the last day.
+An all-day event dropped on the time grid becomes a timed event in the display timezone: its `timezone` becomes the display timezone, and its dates are written as wall-time strings in it, like `2025-07-04T14:00:00`.
 
 In the demo below, both clicking an event and clicking an empty cell open a custom dialog instead of the built-in one:
 
@@ -133,6 +154,9 @@ Use the `readOnly` prop to disable all editing interactions (event creation, dra
 ```
 
 {{"demo": "ReadOnly.js", "bg": "inline", "defaultCodeOpen": false}}
+
+A read-only event with an `href` renders as a link instead of opening the event dialog.
+See [Events—Link](/x/react-scheduler/event-calendar/events/#link) for details.
 
 ### Only set on some events
 

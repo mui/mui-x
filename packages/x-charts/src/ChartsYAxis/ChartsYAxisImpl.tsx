@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import clsx from 'clsx';
 import useSlotProps from '@mui/utils/useSlotProps';
 import { useThemeProps, useTheme, styled } from '@mui/material/styles';
@@ -23,6 +23,9 @@ const YAxisRoot = styled(AxisRoot, {
 })({});
 
 interface ChartsYAxisImplProps extends Omit<ChartsYAxisProps, 'axis'> {
+  /**
+   * The computed axis to render.
+   */
   axis: ComputedAxis<ScaleName, any, ChartsYAxisProps>;
 }
 

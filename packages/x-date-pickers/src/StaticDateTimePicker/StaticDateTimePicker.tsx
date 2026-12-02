@@ -169,6 +169,9 @@ StaticDateTimePicker.propTypes /* remove-proptypes */ = {
    * - the `input` element if there is a field rendered.
    */
   autoFocus: PropTypes.bool,
+  /**
+   * A CSS class name applied to the root element.
+   */
   className: PropTypes.string,
   /**
    * If `true`, the picker uses compact dimensions following the Material Design spec.

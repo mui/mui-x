@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import PropTypes from 'prop-types';
 import { styled } from '@mui/material/styles';
 import type { SxProps, Theme } from '@mui/material/styles';
@@ -53,7 +53,13 @@ export interface PiecewiseColorLegendProps
    */
   classes?: Partial<PiecewiseColorLegendClasses>;
   className?: string;
+  /**
+   * The system prop that allows defining system overrides as well as additional CSS styles.
+   */
   sx?: SxProps<Theme>;
+  /**
+   * The `tabIndex` of the root element.
+   */
   tabIndex?: number;
 }
 

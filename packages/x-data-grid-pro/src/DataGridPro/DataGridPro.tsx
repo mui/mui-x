@@ -9,18 +9,28 @@ import {
   useGridApiInitialization,
   useGridParamsOverridableMethods,
   useIsCellEditable,
+  pickDataAttributes,
 } from '@mui/x-data-grid/internals';
 import type { GridConfiguration } from '@mui/x-data-grid/internals';
 import { useMaterialCSSVariables } from '@mui/x-data-grid/material';
 import { forwardRef } from '@mui/x-internals/forwardRef';
 import { useGridRowsOverridableMethods } from '../hooks/features/rows/useGridRowsOverridableMethods';
 import { GridMultiSelectMeasurer } from '../components/cell/GridMultiSelectMeasurer';
+import { GridKeyboardReorderDescriptions } from '../components/GridKeyboardReorderDescriptions';
 import { useDataGridProComponent } from './useDataGridProComponent';
 import type { DataGridProProcessedProps, DataGridProProps } from '../models/dataGridProProps';
 import { useDataGridProProps } from './useDataGridProProps';
 import { propValidatorsDataGridPro } from '../internals/propValidation';
 import { useGridAriaAttributesPro } from '../hooks/utils/useGridAriaAttributes';
 import { useGridRowAriaAttributesPro } from '../hooks/features/rows/useGridRowAriaAttributes';
+import {
+  useIsColumnKeyboardReorderTarget,
+  useIsRowKeyboardReorderTarget,
+} from '../hooks/features/keyboardReorder/useGridKeyboardReorderTarget';
+import {
+  useKeyboardReorderCellDescription,
+  useKeyboardReorderColumnHeaderDescribedBy,
+} from '../hooks/features/keyboardReorder/useGridKeyboardReorderDescription';
 import type { GridApiPro, GridPrivateApiPro } from '../models/gridApiPro';
 
 export type { GridProSlotsComponent as GridSlots } from '../models';
@@ -36,6 +46,10 @@ const configuration: GridConfiguration<GridPrivateApiPro, DataGridProProcessedPr
     useCellAggregationResult: () => null,
     useFilterValueGetter: (apiRef) => apiRef.current.getRowValue,
     useColumnHeaderAdornment: () => null,
+    useIsRowKeyboardReorderTarget,
+    useIsColumnKeyboardReorderTarget,
+    useKeyboardReorderCellDescription,
+    useKeyboardReorderColumnHeaderDescribedBy,
   },
 };
 const packageInfo = {
@@ -71,11 +85,13 @@ const DataGridProRaw = forwardRef(function DataGridPro<R extends GridValidRowMod
         className={props.className}
         style={props.style}
         sx={props.sx}
+        {...pickDataAttributes(props)}
         {...props.slotProps?.root}
         ref={ref}
       >
         {watermark}
         <GridMultiSelectMeasurer />
+        <GridKeyboardReorderDescriptions />
       </GridRoot>
     </GridContextProvider>
   );
@@ -247,6 +263,10 @@ DataGridProRaw.propTypes /* remove-proptypes */ = {
    * Inherits the `columnHeaderHeight` value if not set.
    */
   columnGroupHeaderHeight: PropTypes.number,
+  /**
+   * The column groups of the header.
+   * @see See {@link https://mui.com/x/react-data-grid/column-groups/ column grouping docs} for more details.
+   */
   columnGroupingModel: PropTypes.arrayOf(PropTypes.object),
   /**
    * Sets the height in pixel of the column headers in the Data Grid.
@@ -307,7 +327,8 @@ DataGridProRaw.propTypes /* remove-proptypes */ = {
   /**
    * The row ids to show the detail panel.
    */
-  detailPanelExpandedRowIds: PropTypes /* @typescript-to-proptypes-ignore */.instanceOf(Set),
+  detailPanelExpandedRowIds: PropTypes /* @typescript-to-proptypes-ignore */
+    .instanceOf(Set),
   /**
    * If `true`, column autosizing on header separator double-click is disabled.
    * @default false
@@ -415,6 +436,7 @@ DataGridProRaw.propTypes /* remove-proptypes */ = {
    * For each feature, if the flag is not explicitly set to `true`, the feature will be fully disabled and any property / method call will not have any effect.
    */
   experimentalFeatures: PropTypes.shape({
+    imeFastEdit: PropTypes.bool,
     virtualizerLayoutMode: PropTypes.oneOf(['controlled', 'uncontrolled']),
     warnIfFocusStateIsNotSynced: PropTypes.bool,
   }),
@@ -840,14 +862,16 @@ DataGridProRaw.propTypes /* remove-proptypes */ = {
    */
   onFilterModelChange: PropTypes.func,
   /**
-   * Callback fired when the menu is closed.
+   * Callback fired when a grid menu is closed.
+   * This includes the column menu, the actions cell menu, and the toolbar menus.
    * @param {GridMenuParams} params With all properties from [[GridMenuParams]].
    * @param {MuiEvent<{}>} event The event object.
    * @param {GridCallbackDetails} details Additional details for this callback.
    */
   onMenuClose: PropTypes.func,
   /**
-   * Callback fired when the menu is opened.
+   * Callback fired when a grid menu is opened.
+   * This includes the column menu, the actions cell menu, and the toolbar menus.
    * @param {GridMenuParams} params With all properties from [[GridMenuParams]].
    * @param {MuiEvent<{}>} event The event object.
    * @param {GridCallbackDetails} details Additional details for this callback.
@@ -1081,10 +1105,11 @@ DataGridProRaw.propTypes /* remove-proptypes */ = {
   /**
    * Sets the row selection model of the Data Grid.
    */
-  rowSelectionModel: PropTypes /* @typescript-to-proptypes-ignore */.shape({
-    ids: PropTypes.instanceOf(Set).isRequired,
-    type: PropTypes.oneOf(['exclude', 'include']).isRequired,
-  }),
+  rowSelectionModel: PropTypes /* @typescript-to-proptypes-ignore */
+    .shape({
+      ids: PropTypes.instanceOf(Set).isRequired,
+      type: PropTypes.oneOf(['exclude', 'include']).isRequired,
+    }),
   /**
    * When `rowSelectionPropagation.descendants` is set to `true`.
    * - Selecting a parent selects all its filtered descendants automatically.

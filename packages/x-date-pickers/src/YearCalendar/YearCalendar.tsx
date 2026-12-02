@@ -15,6 +15,7 @@ import { useNow } from '../internals/hooks/useUtils';
 import type { YearCalendarClasses } from './yearCalendarClasses';
 import { getYearCalendarUtilityClass } from './yearCalendarClasses';
 import type { YearCalendarProps } from './YearCalendar.types';
+import { findClosestEnabledNumber } from '../internals/utils/date-utils';
 import { singleItemValueManager } from '../internals/utils/valueManagers';
 import { SECTION_TYPE_GRANULARITY } from '../internals/utils/getDefaultReferenceDate';
 import { useControlledValue } from '../internals/hooks/useControlledValue';
@@ -294,12 +295,6 @@ export const YearCalendar = React.forwardRef(function YearCalendar(
     focusYear(year);
   });
 
-  const handleYearBlur = useEventCallback((event: React.FocusEvent, year: number) => {
-    if (focusedYear === year) {
-      changeHasFocus(false);
-    }
-  });
-
   const scrollerRef = React.useRef<HTMLDivElement>(null);
   const handleRef = useForkRef(ref, scrollerRef);
   React.useEffect(() => {
@@ -346,6 +341,22 @@ export const YearCalendar = React.forwardRef(function YearCalendar(
     fillerAmount = 0;
   }
 
+  const yearsWithState = years.map((year) => ({
+    ...year,
+    isDisabled: disabled || isYearDisabled(year.date),
+  }));
+  // The focused year can get disabled, the years must stay reachable with the keyboard anyway.
+  const tabStopYear = findClosestEnabledNumber(
+    focusedYear,
+    yearsWithState.filter((year) => !year.isDisabled).map((year) => year.yearNumber),
+  );
+
+  const handleYearBlur = useEventCallback((event: React.FocusEvent, year: number) => {
+    if (tabStopYear === year) {
+      changeHasFocus(false);
+    }
+  });
+
   return (
     <YearCalendarRoot
       ref={handleRef}
@@ -356,9 +367,8 @@ export const YearCalendar = React.forwardRef(function YearCalendar(
       yearsPerRow={yearsPerRow}
       {...other}
     >
-      {years.map(({ date, yearNumber, label }) => {
+      {yearsWithState.map(({ yearNumber, label, isDisabled }) => {
         const isSelected = yearNumber === selectedYear;
-        const isDisabled = disabled || isYearDisabled(date);
 
         return (
           <YearCalendarButton
@@ -367,9 +377,9 @@ export const YearCalendar = React.forwardRef(function YearCalendar(
             value={yearNumber}
             onClick={handleYearSelection}
             onKeyDown={handleKeyDown}
-            autoFocus={internalHasFocus && yearNumber === focusedYear}
+            autoFocus={internalHasFocus && yearNumber === tabStopYear}
             disabled={isDisabled}
-            tabIndex={yearNumber === focusedYear && !isDisabled ? 0 : -1}
+            tabIndex={yearNumber === tabStopYear ? 0 : -1}
             onFocus={handleYearFocus}
             onBlur={handleYearBlur}
             aria-current={todayYear === yearNumber ? 'date' : undefined}
@@ -394,11 +404,17 @@ YearCalendar.propTypes /* remove-proptypes */ = {
   // | These PropTypes are generated from the TypeScript type definitions |
   // | To update them edit the TypeScript types and run "pnpm proptypes"  |
   // ----------------------------------------------------------------------
+  /**
+   * If `true`, the component is focused when it mounts.
+   */
   autoFocus: PropTypes.bool,
   /**
    * Override or extend the styles applied to the component.
    */
   classes: PropTypes.object,
+  /**
+   * A CSS class name applied to the root element.
+   */
   className: PropTypes.string,
   /**
    * If `true`, the picker uses compact dimensions following the Material Design spec.
@@ -431,7 +447,13 @@ YearCalendar.propTypes /* remove-proptypes */ = {
    * @default false
    */
   disablePast: PropTypes.bool,
+  /**
+   * @ignore
+   */
   gridLabelId: PropTypes.string,
+  /**
+   * @ignore
+   */
   hasFocus: PropTypes.bool,
   /**
    * Maximal selectable date.
@@ -448,7 +470,13 @@ YearCalendar.propTypes /* remove-proptypes */ = {
    * @param {PickerValidDate} value The new value.
    */
   onChange: PropTypes.func,
+  /**
+   * @ignore
+   */
   onFocusedViewChange: PropTypes.func,
+  /**
+   * @ignore
+   */
   onYearFocus: PropTypes.func,
   /**
    * If `true`, the component is read-only.

@@ -1,6 +1,9 @@
 import type { EventCalendarState } from '@mui/x-scheduler-internals/use-event-calendar';
+import { getPlainDateRangeMs } from '@mui/x-scheduler-internals/internals';
 import type { EventCalendarFetchRange } from '@mui/x-scheduler-internals/models';
 import { SchedulerLazyLoadingPlugin } from '../../internals/plugins/SchedulerLazyLoadingPlugin';
+import { getDateRangeKey } from '../../internals/utils/queue';
+import type { DateRange } from '../../internals/utils/queue';
 import type {
   EventCalendarPremiumState,
   EventCalendarPremiumParameters,
@@ -25,7 +28,7 @@ export class EventCalendarPremiumLazyLoadingPlugin<
             return null;
           }
 
-          return `${state.adapter.getTime(range.start)}:${state.adapter.getTime(range.end)}`;
+          return getDateRangeKey(range);
         },
 
         (previousKey, nextKey) => {
@@ -42,11 +45,11 @@ export class EventCalendarPremiumLazyLoadingPlugin<
 }
 
 /**
- * Returns the range to fetch for the registered view, spanning whole days,
+ * Returns the range to fetch for the registered view, spanning whole days of the display timezone,
  * or `null` when there is nothing to fetch.
  */
-function getRangeToFetch(state: EventCalendarPremiumState): EventCalendarFetchRange | null {
-  const { viewDefinition, adapter } = state;
+function getRangeToFetch(state: EventCalendarPremiumState): DateRange | null {
+  const { viewDefinition, displayTimezone } = state;
   if (!viewDefinition) {
     return null;
   }
@@ -60,8 +63,7 @@ function getRangeToFetch(state: EventCalendarPremiumState): EventCalendarFetchRa
     if (days.length === 0) {
       return null;
     }
-    range = { start: days[0].value, end: days[days.length - 1].value };
+    range = { start: days[0], end: days[days.length - 1] };
   }
-
-  return { start: adapter.startOfDay(range.start), end: adapter.endOfDay(range.end) };
+  return getPlainDateRangeMs(range.start, range.end, displayTimezone);
 }

@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import type { SxProps, Theme } from '@mui/material/styles';
 import type { SlotComponentPropsFromProps } from '@mui/x-internals/types';
 import { ChartsLoadingOverlay } from './ChartsLoadingOverlay';
@@ -38,6 +38,9 @@ export function useNoData() {
 }
 
 export type CommonOverlayProps = React.SVGAttributes<SVGTextElement> & {
+  /**
+   * The system prop that allows defining system overrides as well as additional CSS styles.
+   */
   sx?: SxProps<Theme>;
 };
 

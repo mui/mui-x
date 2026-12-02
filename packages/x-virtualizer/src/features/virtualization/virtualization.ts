@@ -8,55 +8,34 @@ import useEnhancedEffect from '@mui/utils/useEnhancedEffect';
 import type { integer } from '@mui/x-internals/types';
 import { platform } from '@base-ui/utils/platform';
 import { useRunOnce } from '@mui/x-internals/useRunOnce';
-import { createSelector, useStore, Store } from '@base-ui/utils/store';
+import type { Store } from '@base-ui/utils/store';
+import { createSelector, useStore } from '@base-ui/utils/store';
 import { useStoreEffect } from '@mui/x-internals/useStoreEffect';
 import useRefCallback from '../../utils/useRefCallback';
-import { PinnedRows, PinnedColumns, Size } from '../../models/core';
+import type { Size } from '../../models/core';
+import { PinnedRows, PinnedColumns } from '../../models/core';
+import type { RowsMetaState } from '../../models/dimensions';
+import { RowsMeta } from '../../models/dimensions';
 import type { CellColSpanInfo } from '../../models/colspan';
 import { Dimensions, observeRootNode } from '../dimensions';
 import type { BaseState, ParamsWithDefaults } from '../../useVirtualizer';
 import type { Layout } from './layout';
 import { nextAnchorTop } from './anchor';
-import {
+import type {
   PinnedRowPosition,
   RenderContext,
   ColumnsRenderContext,
   ColumnWithWidth,
   RowId,
   RowEntry,
-  ScrollPosition,
-  ScrollDirection,
 } from '../../models';
+import { ScrollPosition, ScrollDirection } from '../../models';
 
 /* eslint-disable import/export, @typescript-eslint/no-redeclare */
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 const MINIMUM_COLUMN_WIDTH = 50;
-
-// Beyond this gap, the previous scroll event says nothing about the current speed: a jump
-// after an idle period would read as a fling and defer the advance with nothing to cover it.
-const MAX_VELOCITY_SAMPLE_GAP_MS = 100;
-
-// For fast scrolls in sticky mode, defer the render-context advance by a number of
-// frames so the window isn't re-rendered mid-fling (the inverse-sticky clamp shows stale
-// content meanwhile); faster scrolls defer more. Below the lowest threshold, updates
-// commit immediately. Ordered by descending speed - the first match wins.
-const SCROLL_DELAY_LEVELS: ReadonlyArray<{ minVelocityPxPerMs: number; frames: number }> = [
-  { minVelocityPxPerMs: 28, frames: 6 },
-  { minVelocityPxPerMs: 20, frames: 4 },
-  { minVelocityPxPerMs: 16, frames: 2 },
-  { minVelocityPxPerMs: 8, frames: 1 },
-];
-
-function scrollDelayFrames(velocityPxPerMs: number): number {
-  for (const level of SCROLL_DELAY_LEVELS) {
-    if (velocityPxPerMs >= level.minVelocityPxPerMs) {
-      return level.frames;
-    }
-  }
-  return 0;
-}
 
 export type VirtualizationParams = {
   /** @default false */
@@ -118,12 +97,12 @@ const selectors = (() => {
     offsetTop: createSelector(
       layoutModeSelector,
       Dimensions.selectors.dimensions,
-      Dimensions.selectors.rowPositions,
+      Dimensions.selectors.rowsMeta,
       firstRowIndexSelector,
-      (layoutMode, dimensions, rowPositions, firstRowIndex) => {
+      (layoutMode, dimensions, rowsMeta, firstRowIndex) => {
         return (
           (layoutMode === 'uncontrolled' ? dimensions.topContainerHeight : 0) +
-          (rowPositions[firstRowIndex] ?? 0)
+          (RowsMeta.getPosition(rowsMeta, firstRowIndex) ?? 0)
         );
       },
     ),
@@ -275,26 +254,17 @@ function useVirtualization(store: Store<BaseState>, params: ParamsWithDefaults, 
    * work that's not necessary. Thus we store the context at the start of the scroll in `frozenContext`, and the rows
    * that are part of this old context will keep their same render context as to avoid re-rendering.
    */
-  const scrollPosition = React.useRef(initialState?.scroll ?? EMPTY_SCROLL_POSITION);
+  const scrollPosition = React.useRef(
+    initialState?.scroll
+      ? { top: initialState.scroll.top ?? 0, left: initialState.scroll.left ?? 0 }
+      : EMPTY_SCROLL_POSITION,
+  );
   const ignoreNextScrollEvent = React.useRef(false);
   const previousContextScrollPosition = React.useRef(EMPTY_SCROLL_POSITION);
   const previousRowContext = React.useRef(EMPTY_RENDER_CONTEXT);
 
   const scrollTimeout = useTimeout();
   const frozenContext = React.useRef<RenderContext | undefined>(undefined);
-  // Frames deferral of sticky render-context advances during fast scroll
-  const deferredStickyFrame = React.useRef(0);
-  const deferredFramesRemaining = React.useRef(0);
-  const forceStickyCommit = React.useRef(false);
-  const lastScrollTimestamp = React.useRef(0);
-  React.useEffect(
-    () => () => {
-      if (deferredStickyFrame.current !== 0) {
-        cancelAnimationFrame(deferredStickyFrame.current);
-      }
-    },
-    [],
-  );
   const scrollCache = useLazyRef(() =>
     createScrollCache(
       isRtl,
@@ -393,17 +363,6 @@ function useVirtualization(store: Store<BaseState>, params: ParamsWithDefaults, 
     const dx = newScroll.left - scrollPosition.current.left;
     const dy = newScroll.top - scrollPosition.current.top;
 
-    const now = performance.now();
-    const dtSinceLastScroll = now - lastScrollTimestamp.current;
-    lastScrollTimestamp.current = now;
-    // Zero on the first event and after a long gap, so neither reads as fast. The delta
-    // can also land in the same tick as the previous one — `performance.now()` is
-    // coarsened to 1ms on some engines — which would divide by zero.
-    const rowVelocity =
-      dtSinceLastScroll > 0 && dtSinceLastScroll < MAX_VELOCITY_SAMPLE_GAP_MS
-        ? Math.abs(dy) / dtSinceLastScroll
-        : 0;
-
     const isScrolling = dx !== 0 || dy !== 0;
 
     scrollPosition.current = newScroll;
@@ -440,7 +399,13 @@ function useVirtualization(store: Store<BaseState>, params: ParamsWithDefaults, 
       // PERF: use the computed minimum column width instead of a static one
       const didCrossThreshold =
         rowScroll >= averageRowHeight(store, rowHeight) || columnScroll >= MINIMUM_COLUMN_WIDTH;
-      shouldUpdate = didCrossThreshold || didChangeDirection;
+      shouldUpdate =
+        didCrossThreshold ||
+        didChangeDirection ||
+        // The controlled layout renders no buffer, so a scroll below the threshold can
+        // already reach past the rendered rows or columns.
+        (layoutMode === 'controlled' &&
+          isLowOnRenderedBuffer(store, params, scrollPosition.current, scrollCache));
     }
 
     if (!shouldUpdate) {
@@ -450,54 +415,6 @@ function useVirtualization(store: Store<BaseState>, params: ParamsWithDefaults, 
         scrollPosition: { current: { ...scrollPosition.current } },
       });
       return renderContext;
-    }
-
-    // Fast sticky scroll: advancing the render context mid-fling re-renders the window
-    // and competes with the compositor. Instead keep showing the current (stale) window
-    // — the inverse-sticky clamp covers the viewport — and defer the advance by a
-    // velocity-scaled number of animation frames (faster flings defer more), then commit
-    // the latest scroll position. Direction changes (which reallocate the buffer) and
-    // the settle pass always commit immediately; a deferral in flight re-enters with
-    // `forceStickyCommit` set, so at most one commit runs per deferral window.
-    const isDeferralPending = deferredStickyFrame.current !== 0;
-    if (
-      layoutMode === 'sticky' &&
-      !forceStickyCommit.current &&
-      !didChangeDirection &&
-      !isSettlePass &&
-      (isDeferralPending || scrollDelayFrames(rowVelocity) > 0)
-    ) {
-      if (!isDeferralPending) {
-        deferredFramesRemaining.current = scrollDelayFrames(rowVelocity);
-        const advanceOneFrame = () => {
-          deferredFramesRemaining.current -= 1;
-          if (deferredFramesRemaining.current > 0) {
-            deferredStickyFrame.current = requestAnimationFrame(advanceOneFrame);
-            return;
-          }
-          deferredStickyFrame.current = 0;
-          forceStickyCommit.current = true;
-          try {
-            triggerUpdateRenderContext(false);
-          } finally {
-            forceStickyCommit.current = false;
-          }
-        };
-        deferredStickyFrame.current = requestAnimationFrame(advanceOneFrame);
-      }
-      store.set('virtualization', {
-        ...store.state.virtualization,
-        anchorTop: anchorTopFor(store, layoutMode, renderContext, isSettled),
-        scrollPosition: { current: { ...scrollPosition.current } },
-      });
-      return renderContext;
-    }
-
-    // Committing now (direction change, settle, or slow scroll): drop any deferral
-    // still counting down so it can't fire a redundant commit afterward.
-    if (deferredStickyFrame.current !== 0) {
-      cancelAnimationFrame(deferredStickyFrame.current);
-      deferredStickyFrame.current = 0;
     }
 
     // Render a new context
@@ -673,7 +590,7 @@ function useVirtualization(store: Store<BaseState>, params: ParamsWithDefaults, 
         virtualRowIndex = focusedVirtualCell.rowIndex;
       }
       if (
-        focusedVirtualCell.rowIndex > lastRowToRender &&
+        focusedVirtualCell.rowIndex >= lastRowToRender &&
         focusedVirtualCell.rowIndex < rowModels.length
       ) {
         rowIndexes.push(focusedVirtualCell.rowIndex);
@@ -998,15 +915,16 @@ function computeRenderContext(
   const realLeft = Math.abs(left) + inputs.leftPinnedWidth;
 
   if (inputs.enabledForRows) {
+    const { rowsMeta } = inputs;
     // Clamp the value because the search may return an index out of bounds.
     // In the last index, this is not needed because Array.slice doesn't include it.
     let firstRowIndex = Math.min(
       getNearestIndexToRender(inputs, top, {
         atStart: true,
         lastPosition:
-          inputs.rowsMeta.positions[inputs.rowsMeta.positions.length - 1] + inputs.lastRowHeight,
+          (RowsMeta.getPosition(rowsMeta, rowsMeta.rowCount - 1) ?? 0) + inputs.lastRowHeight,
       }),
-      inputs.rowsMeta.positions.length - 1,
+      rowsMeta.rowCount - 1,
     );
 
     // If any of the cells in the `firstRowIndex` is hidden due to an extended row span,
@@ -1038,16 +956,11 @@ function computeRenderContext(
 
     let hasRowWithAutoHeight = false;
 
-    const [firstRowToRender, lastRowToRender] = getIndexesToRender({
-      firstIndex: renderContext.firstRowIndex,
-      lastIndex: renderContext.lastRowIndex,
-      minFirstIndex: 0,
-      maxLastIndex: inputs.rows.length,
-      bufferBefore: scrollCache.buffer.rowBefore,
-      bufferAfter: scrollCache.buffer.rowAfter,
-      positions: inputs.rowsMeta.positions,
-      lastSize: inputs.lastRowHeight,
-    });
+    const [firstRowToRender, lastRowToRender] = getRowIndexesToRender(
+      inputs,
+      renderContext,
+      scrollCache,
+    );
 
     if (!inputs.virtualizeColumnsWithAutoRowHeight) {
       for (let i = firstRowToRender; i < lastRowToRender && !hasRowWithAutoHeight; i += 1) {
@@ -1084,6 +997,11 @@ function getNearestIndexToRender(
   offset: number,
   options?: SearchOptions,
 ) {
+  const { rowsMeta } = inputs;
+  if (rowsMeta.hasUniformRowHeight) {
+    return searchRows(rowsMeta, offset, options);
+  }
+
   const lastMeasuredIndexRelativeToAllRows = inputs.api.rowsMeta.getLastMeasuredRowIndex();
   let allRowsMeasured = lastMeasuredIndexRelativeToAllRows === Infinity;
   if (inputs.range?.lastRowIndex && !allRowsMeasured) {
@@ -1094,16 +1012,13 @@ function getNearestIndexToRender(
   const lastMeasuredIndexRelativeToCurrentPage = clamp(
     lastMeasuredIndexRelativeToAllRows - (inputs.range?.firstRowIndex || 0),
     0,
-    inputs.rowsMeta.positions.length,
+    rowsMeta.rowCount,
   );
 
-  if (
-    allRowsMeasured ||
-    inputs.rowsMeta.positions[lastMeasuredIndexRelativeToCurrentPage] >= offset
-  ) {
+  if (allRowsMeasured || rowsMeta.positions[lastMeasuredIndexRelativeToCurrentPage] >= offset) {
     // If all rows were measured (when no row has "auto" as height) or all rows before the offset
     // were measured, then use a binary search because it's faster.
-    return binarySearch(offset, inputs.rowsMeta.positions, options);
+    return binarySearch(offset, rowsMeta.positions, options);
   }
 
   // Otherwise, use an exponential search.
@@ -1112,7 +1027,7 @@ function getNearestIndexToRender(
   // Inspired by https://github.com/bvaughn/react-virtualized/blob/master/source/Grid/utils/CellSizeAndPositionManager.js
   return exponentialSearch(
     offset,
-    inputs.rowsMeta.positions,
+    rowsMeta.positions,
     lastMeasuredIndexRelativeToCurrentPage,
     options,
   );
@@ -1128,16 +1043,11 @@ function deriveRenderContext(
   nextRenderContext: RenderContext,
   scrollCache: ScrollCache,
 ) {
-  const [firstRowToRender, lastRowToRender] = getIndexesToRender({
-    firstIndex: nextRenderContext.firstRowIndex,
-    lastIndex: nextRenderContext.lastRowIndex,
-    minFirstIndex: 0,
-    maxLastIndex: inputs.rows.length,
-    bufferBefore: scrollCache.buffer.rowBefore,
-    bufferAfter: scrollCache.buffer.rowAfter,
-    positions: inputs.rowsMeta.positions,
-    lastSize: inputs.lastRowHeight,
-  });
+  const [firstRowToRender, lastRowToRender] = getRowIndexesToRender(
+    inputs,
+    nextRenderContext,
+    scrollCache,
+  );
 
   const [initialFirstColumnToRender, lastColumnToRender] = getIndexesToRender({
     firstIndex: nextRenderContext.firstColumnIndex,
@@ -1209,6 +1119,32 @@ function binarySearch(
     : binarySearch(offset, positions, options, pivot + 1, sliceEnd);
 }
 
+/**
+ * `binarySearch` over the row positions. Uniform rows have no positions array: their
+ * index follows from the offset directly.
+ */
+function searchRows(
+  rowsMeta: RowsMetaState,
+  offset: number,
+  options: SearchOptions | undefined = undefined,
+): number {
+  const { rowCount } = rowsMeta;
+  if (!rowsMeta.hasUniformRowHeight) {
+    return binarySearch(offset, rowsMeta.positions, options);
+  }
+  if (rowCount <= 0) {
+    return -1;
+  }
+  const uniformRowHeight = RowsMeta.getUniformRowHeight(rowsMeta);
+  if (uniformRowHeight <= 0) {
+    return offset <= 0 ? 0 : rowCount;
+  }
+  const index = options?.atStart
+    ? Math.floor(offset / uniformRowHeight)
+    : Math.ceil(offset / uniformRowHeight);
+  return clamp(index, 0, rowCount);
+}
+
 function exponentialSearch(
   offset: number,
   positions: number[],
@@ -1229,6 +1165,35 @@ function exponentialSearch(
     Math.floor(index / 2),
     Math.min(index, positions.length),
   );
+}
+
+function getRowIndexesToRender(
+  inputs: RenderContextInputs,
+  renderContext: RenderContext,
+  scrollCache: ScrollCache,
+) {
+  const { rowsMeta } = inputs;
+  const { rowBefore: bufferBefore, rowAfter: bufferAfter } = scrollCache.buffer;
+  const firstPosition =
+    (RowsMeta.getPosition(rowsMeta, renderContext.firstRowIndex) ?? 0) - bufferBefore;
+  // `lastRowIndex` is exclusive: when it points past the last row, the window extends to
+  // the end of the rows, trailing zero-height rows included.
+  const lastPosition = RowsMeta.getPosition(rowsMeta, renderContext.lastRowIndex);
+
+  const firstIndexPadded = searchRows(rowsMeta, firstPosition, {
+    atStart: true,
+    lastPosition:
+      (RowsMeta.getPosition(rowsMeta, rowsMeta.rowCount - 1) ?? 0) + inputs.lastRowHeight,
+  });
+  const lastIndexPadded =
+    lastPosition === undefined
+      ? inputs.rows.length
+      : searchRows(rowsMeta, lastPosition + bufferAfter) + 1;
+
+  return [
+    clamp(firstIndexPadded, 0, inputs.rows.length),
+    clamp(lastIndexPadded, 0, inputs.rows.length),
+  ];
 }
 
 function getIndexesToRender({
@@ -1307,8 +1272,12 @@ function anchorTopFor(
   if (layoutMode !== 'sticky') {
     return anchorTop;
   }
-  const rowPositions = Dimensions.selectors.rowPositions(store.state);
-  return nextAnchorTop(anchorTop, rowPositions[renderContext.firstRowIndex] ?? 0, isSettled);
+  const rowsMeta = Dimensions.selectors.rowsMeta(store.state);
+  return nextAnchorTop(
+    anchorTop,
+    RowsMeta.getPosition(rowsMeta, renderContext.firstRowIndex) ?? 0,
+    isSettled,
+  );
 }
 
 /**
@@ -1323,7 +1292,7 @@ function anchorTopFor(
  */
 function averageRowHeight(store: Store<BaseState>, rowHeight: number) {
   const rowsMeta = Dimensions.selectors.rowsMeta(store.state);
-  const rowCount = rowsMeta.positions.length;
+  const { rowCount } = rowsMeta;
   if (rowCount === 0) {
     return rowHeight;
   }
@@ -1458,9 +1427,10 @@ function bufferForDirection(
 /**
  * Whether the viewport has consumed more than half of the rendered buffer on a side
  * that can still be extended.
- * Triggers the sticky-mode rendering logic for computing a new render context.
- * Consecutive updates are thereby spaced half a buffer apart instead of one
+ * In sticky mode, it spaces consecutive updates half a buffer apart instead of one
  * row apart, leaving the raster pipeline idle time to fill the buffers between them.
+ * In controlled mode, where the buffer is empty, it triggers as soon as the viewport
+ * reaches past the rendered rows or columns.
  * The visible bounds mirror the ones `computeRenderContext` searches with.
  */
 function isLowOnRenderedBuffer(
@@ -1472,13 +1442,13 @@ function isLowOnRenderedBuffer(
   const context = store.state.virtualization.renderContext;
   const { buffer } = scrollCache;
   const dimensions = Dimensions.selectors.dimensions(store.state);
-  const rowPositions = Dimensions.selectors.rowPositions(store.state);
+  const rowsMeta = Dimensions.selectors.rowsMeta(store.state);
   const contentHeight = Dimensions.selectors.contentHeight(store.state);
 
   const visibleTop = scrollPosition.top;
   const visibleBottom = visibleTop + dimensions.viewportInnerSize.height;
-  const renderedTop = rowPositions[context.firstRowIndex] ?? 0;
-  const renderedBottom = rowPositions[context.lastRowIndex] ?? contentHeight;
+  const renderedTop = RowsMeta.getPosition(rowsMeta, context.firstRowIndex) ?? 0;
+  const renderedBottom = RowsMeta.getPosition(rowsMeta, context.lastRowIndex) ?? contentHeight;
 
   if (context.firstRowIndex > 0 && visibleTop - renderedTop < buffer.rowBefore / 2) {
     return true;
@@ -1495,7 +1465,11 @@ function isLowOnRenderedBuffer(
   const pinnedRightCount = params.pinnedColumns?.right.length ?? 0;
 
   const visibleLeft = Math.abs(scrollPosition.left) + dimensions.leftPinnedWidth;
-  const visibleRight = visibleLeft + dimensions.viewportInnerSize.width;
+  // In controlled mode, the pinned-right section overlays the horizontal window.
+  const visibleRight =
+    visibleLeft +
+    dimensions.viewportInnerSize.width -
+    (store.state.virtualization.layoutMode === 'controlled' ? dimensions.rightPinnedWidth : 0);
   const renderedLeft = columnPositions[context.firstColumnIndex] ?? 0;
   const renderedRight = columnPositions[context.lastColumnIndex] ?? dimensions.columnsTotalWidth;
 

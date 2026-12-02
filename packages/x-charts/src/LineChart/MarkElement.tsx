@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import PropTypes from 'prop-types';
 import { styled } from '@mui/material/styles';
 import { symbol as d3Symbol, symbolsFill as d3SymbolsFill } from '@mui/x-charts-vendor/d3-shape';
@@ -14,9 +14,15 @@ import { lineClasses, useUtilityClasses as useLineUtilityClasses } from './lineC
 import type { LineClasses } from './lineClasses';
 
 export interface MarkElementOwnerState {
+  /**
+   * The id of the series the element belongs to.
+   */
   seriesId: SeriesId;
   isFaded: boolean;
   isHighlighted: boolean;
+  /**
+   * Override or extend the styles applied to the component.
+   */
   classes?: Partial<Pick<LineClasses, 'mark'>>;
   skipAnimation?: boolean;
 }
@@ -143,6 +149,9 @@ MarkElement.propTypes /* remove-proptypes */ = {
   // | These PropTypes are generated from the TypeScript type definitions |
   // | To update them edit the TypeScript types and run "pnpm proptypes"  |
   // ----------------------------------------------------------------------
+  /**
+   * Override or extend the styles applied to the component.
+   */
   classes: PropTypes.object,
   /**
    * The index to the element in the series' data array.
@@ -163,6 +172,9 @@ MarkElement.propTypes /* remove-proptypes */ = {
    * @default false
    */
   isHighlighted: PropTypes.bool,
+  /**
+   * The id of the series the element belongs to.
+   */
   seriesId: PropTypes.string.isRequired,
   /**
    * The shape of the marker.
