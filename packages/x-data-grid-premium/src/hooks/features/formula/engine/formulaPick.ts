@@ -229,14 +229,12 @@ function isReferenceFromThisEdit(
 const RESERVED_NAMES = new Set(FORMULA_RESERVED_NAMES);
 
 /**
- * `true` when `offset` (EDITOR coordinates) is directly inside the argument
- * list of a function call: the innermost parenthesis still open there belongs
- * to a call (`SUM(`), not to a group (`(`) and not to a reference form
- * (`REF(`).
+ * The uppercase name of the call whose parenthesis is the innermost one still open at
+ * `offset` (EDITOR coordinates), or `null` outside a call or inside a group (`(`).
  */
-function isInsideCallArguments(text: string, offset: number, a1Notation: boolean): boolean {
+function getEnclosingCallName(text: string, offset: number, a1Notation: boolean): string | null {
   const { tokens } = tokenizeFormula(text.slice(1), { a1Notation, tolerant: true });
-  const openCalls: boolean[] = [];
+  const openCalls: (string | null)[] = [];
   for (let index = 0; index < tokens.length; index += 1) {
     const token = tokens[index];
     if (token.span.start >= offset - 1) {
@@ -248,15 +246,38 @@ function isInsideCallArguments(text: string, offset: number, a1Notation: boolean
     if (token.value === '(') {
       const previous = tokens[index - 1];
       openCalls.push(
-        previous !== undefined &&
-          previous.type === 'identifier' &&
-          !RESERVED_NAMES.has(previous.value.toUpperCase()),
+        previous !== undefined && previous.type === 'identifier'
+          ? previous.value.toUpperCase()
+          : null,
       );
     } else if (token.value === ')') {
       openCalls.pop();
     }
   }
-  return openCalls.length > 0 && openCalls[openCalls.length - 1];
+  return openCalls.length > 0 ? openCalls[openCalls.length - 1] : null;
+}
+
+/**
+ * `true` when `offset` (EDITOR coordinates) is directly inside the argument
+ * list of a function call: the innermost parenthesis still open there belongs
+ * to a call (`SUM(`), not to a group (`(`) and not to a reference form
+ * (`REF(`).
+ */
+function isInsideCallArguments(text: string, offset: number, a1Notation: boolean): boolean {
+  const name = getEnclosingCallName(text, offset, a1Notation);
+  return name !== null && !RESERVED_NAMES.has(name);
+}
+
+/**
+ * `true` when a reference at `offset` (EDITOR coordinates) must stay a single cell:
+ * it is the argument of `FORMATTED(`, which a range would not parse in.
+ */
+export function isFormulaSingleCellPickAt(
+  text: string,
+  offset: number,
+  a1Notation: boolean = false,
+): boolean {
+  return getEnclosingCallName(text, offset, a1Notation) === 'FORMATTED';
 }
 
 /**
@@ -368,7 +389,9 @@ export function getFormulaPickAction(
 
   if (reference !== null) {
     if (options.mode === 'extend') {
-      return { type: 'extend', start: reference.start, end: reference.end };
+      return isFormulaSingleCellPickAt(text, reference.start, a1Notation)
+        ? { type: 'replace', start: reference.start, end: reference.end }
+        : { type: 'extend', start: reference.start, end: reference.end };
     }
     if (options.mode === 'append' && isInsideCallArguments(text, reference.start, a1Notation)) {
       return { type: 'append', start: reference.end, end: reference.end };
