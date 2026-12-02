@@ -928,17 +928,19 @@ describe.skipIf(isJSDOM)('<DataGridPro /> - Data source tree data', () => {
       data?: Record<string, any[]>;
       withUpdateRow?: boolean;
       onGetRows?: (params: GridGetRowsParams) => void;
+      // Resolves with the rows of the request, to control when and with what it settles
+      respond?: (params: GridGetRowsParams) => Promise<any[]> | undefined;
     };
 
     function NestedRowsTest(props: NestedRowsTestProps) {
       apiRef = useGridApiRef();
-      const { data = NESTED_DATA, withUpdateRow = false, onGetRows, ...other } = props;
+      const { data = NESTED_DATA, withUpdateRow = false, onGetRows, respond, ...other } = props;
 
       const dataSource: GridDataSource = React.useMemo(
         () => ({
           getRows: async (params: GridGetRowsParams) => {
             onGetRows?.(params);
-            const rows = data[JSON.stringify(params.groupKeys)] ?? [];
+            const rows = (await respond?.(params)) ?? data[JSON.stringify(params.groupKeys)] ?? [];
             return { rows, rowCount: rows.length };
           },
           updateRow: withUpdateRow
@@ -947,7 +949,7 @@ describe.skipIf(isJSDOM)('<DataGridPro /> - Data source tree data', () => {
           getGroupKey: (row) => row.name,
           getChildrenCount: (row) => row.descendantCount,
         }),
-        [data, withUpdateRow, onGetRows],
+        [data, withUpdateRow, onGetRows, respond],
       );
 
       return (
@@ -996,6 +998,35 @@ describe.skipIf(isJSDOM)('<DataGridPro /> - Data source tree data', () => {
         expect(apiRef.current!.getRow(id)[field]).to.equal(value);
       });
     }
+
+    it('should replace the children request in flight when `dataSource.fetchRows(parentId)` is called', async () => {
+      const childrenRequests: Array<(rows: any[]) => void> = [];
+      const respond = (params: GridGetRowsParams) =>
+        params.groupKeys?.length
+          ? new Promise<any[]>((resolve) => {
+              childrenRequests.push(resolve);
+            })
+          : undefined;
+      // The grid requests the children of the expanded parent by itself
+      render(<NestedRowsTest respond={respond} defaultGroupingExpansionDepth={-1} />);
+      await waitFor(() => expect(childrenRequests.length).to.equal(1));
+
+      act(() => {
+        apiRef.current!.dataSource.fetchRows('p1');
+      });
+      await waitFor(() => expect(childrenRequests.length).to.equal(2));
+
+      const [resolveReplacedRequest, resolveLatestRequest] = childrenRequests;
+      await act(async () =>
+        resolveLatestRequest([{ id: 'c1', name: 'Child 1', website: 'new', descendantCount: 0 }]),
+      );
+      await waitFor(() => expect(apiRef.current!.getRow('c1')?.website).to.equal('new'));
+
+      await act(async () =>
+        resolveReplacedRequest([{ id: 'c1', name: 'Child 1', website: 'old', descendantCount: 0 }]),
+      );
+      expect(apiRef.current!.getRow('c1').website).to.equal('new');
+    });
 
     it('should keep an updated nested row under its parent', async () => {
       await renderWithExpandedParent();
