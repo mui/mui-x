@@ -234,33 +234,37 @@ function findNonComponentMarkdownFiles(
   folders: string[],
   grep: RegExp | null,
 ): Array<{ markdownPath: string; outputPath: string }> {
-  // Get all markdown files using the existing findPagesMarkdown utility
-  const allMarkdownFiles = findPagesMarkdown(path.resolve(process.cwd(), 'docs/data')).map(
-    (page) => ({
-      ...page,
-      pathname: page.pathname.replace(/^-grid\//, '/data-grid/'),
-    }),
-  );
+  const dataDir = path.resolve(process.cwd(), 'docs/data');
+  // Get all markdown files using the existing findPagesMarkdown utility.
+  // Its pathname strips everything up to the last `/data` in the path, which breaks for paths
+  // like `data-grid/...` or `charts/data-grid-integration/...`, so derive it from the file path instead.
+  const allMarkdownFiles = findPagesMarkdown(dataDir).map((page) => ({
+    ...page,
+    pathname: `/${path.relative(dataDir, path.dirname(page.filename)).split(path.sep).join('/')}`,
+  }));
 
   const files: Array<{ markdownPath: string; outputPath: string }> = [];
+  const matchedFolders = new Set<string>();
+
+  const pageMatchesFolder = (page: (typeof allMarkdownFiles)[number], folder: string) =>
+    folder.endsWith('.md')
+      ? // Handle specific file paths with extensions
+        page.filename.endsWith(folder)
+      : // Handle folder paths
+        page.pathname.startsWith(`/${folder}`);
 
   for (const page of allMarkdownFiles) {
-    let extensionMatched = false;
     // Check if the page belongs to one of the specified folders or matches specific file paths
-    const belongsToFolder = folders.some((folder) => {
-      if (folder.endsWith('.md')) {
-        // Handle specific file paths with extensions
-        const matches = page.filename.endsWith(folder);
-        if (matches) {
-          extensionMatched = true;
-        }
-        return matches;
-      }
-      // Handle folder paths
-      return page.pathname.startsWith(`/${folder}`);
-    });
-    if (!belongsToFolder) {
+    const matchingFolder = folders.find((folder) => pageMatchesFolder(page, folder));
+    if (!matchingFolder) {
       continue;
+    }
+    const extensionMatched = matchingFolder.endsWith('.md');
+    // Record every folder the page belongs to (before the grep filter), so unmatched folders can be reported
+    for (const folder of folders) {
+      if (pageMatchesFolder(page, folder)) {
+        matchedFolders.add(folder);
+      }
     }
 
     // Apply grep filter if specified
@@ -301,6 +305,26 @@ function findNonComponentMarkdownFiles(
       markdownPath: page.filename,
       outputPath,
     });
+  }
+
+  // Folders that only hold demo data (for example `charts/dataset`) legitimately produce no pages.
+  const isFolderWithoutMarkdown = (folder: string) => {
+    const folderPath = path.join(dataDir, folder);
+    return (
+      fs.existsSync(folderPath) &&
+      fs.statSync(folderPath).isDirectory() &&
+      fs.globSync('**/*.{md,mdx}', { cwd: folderPath }).length === 0
+    );
+  };
+  const unmatchedFolders = folders.filter(
+    (folder) => !matchedFolders.has(folder) && !isFolderWithoutMarkdown(folder),
+  );
+  if (unmatchedFolders.length > 0) {
+    throw new Error(
+      `MUI X: No markdown files found for the nonComponentFolders entries: ${unmatchedFolders.join(', ')}.\n` +
+        'These docs would be silently left out of the llms docs and the published packages.\n' +
+        'Make sure each entry matches a folder (or .md file) in docs/data/, and remove entries for docs that no longer exist.',
+    );
   }
 
   return files;
