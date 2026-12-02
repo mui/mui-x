@@ -66,6 +66,7 @@ const idIDDialog: SchedulerDialogTranslations = {
   endDateLabel: 'Tanggal selesai',
   endTimeLabel: 'Waktu selesai',
   eventTitleAriaLabel: 'Judul acara',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'Umum',
   labelNoResource: 'Tanpa sumber daya',
   labelInvalidResource: 'Sumber daya tidak valid',

@@ -88,6 +88,7 @@ const heILDialog: SchedulerDialogTranslations = {
   endDateLabel: 'תאריך סיום',
   endTimeLabel: 'שעת סיום',
   eventTitleAriaLabel: 'כותרת האירוע',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'כללי',
   labelNoResource: 'ללא משאב',
   labelInvalidResource: 'משאב לא תקין',

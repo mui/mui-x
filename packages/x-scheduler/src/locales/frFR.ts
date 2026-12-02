@@ -30,6 +30,7 @@ const frFRDialog: SchedulerDialogTranslations = {
   endDateLabel: 'Date de fin',
   endTimeLabel: 'Heure de fin',
   eventTitleAriaLabel: "Titre de l'événement",
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'Général',
   labelNoResource: 'Aucune ressource',
   labelInvalidResource: 'Ressource invalide',

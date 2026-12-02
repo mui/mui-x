@@ -83,6 +83,7 @@ export interface EventEditingLocaleText extends SchedulerErrorLocaleText {
   endDateLabel: string;
   endTimeLabel: string;
   eventTitleAriaLabel: string;
+  newEventDialogLabel: (date: string) => string;
   generalTabLabel: string;
   labelNoResource: string;
   labelInvalidResource: string;

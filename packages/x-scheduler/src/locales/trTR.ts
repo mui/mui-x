@@ -58,6 +58,7 @@ const trTRDialog: SchedulerDialogTranslations = {
   endDateLabel: 'Bitiş tarihi',
   endTimeLabel: 'Bitiş saati',
   eventTitleAriaLabel: 'Etkinlik başlığı',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'Genel',
   labelNoResource: 'Kaynak yok',
   labelInvalidResource: 'Geçersiz kaynak',

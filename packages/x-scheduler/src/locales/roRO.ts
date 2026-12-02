@@ -30,6 +30,7 @@ const roRODialog: SchedulerDialogTranslations = {
   endDateLabel: 'Data de sfârșit',
   endTimeLabel: 'Ora de sfârșit',
   eventTitleAriaLabel: 'Titlul evenimentului',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'General',
   labelNoResource: 'Fără resursă',
   labelInvalidResource: 'Resursă invalidă',

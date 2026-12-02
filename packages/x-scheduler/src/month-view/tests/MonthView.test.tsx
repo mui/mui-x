@@ -1913,6 +1913,18 @@ describe('<MonthView />', () => {
       expect(cell).toHaveFocus();
     });
 
+    it('should name the dialog of a new event with its day', async () => {
+      const { user } = renderMonthView();
+      const cell = getCell(/May 2,/);
+
+      act(() => {
+        cell.focus();
+      });
+      await user.keyboard('c');
+
+      expect(await screen.findByRole('dialog')).toHaveAccessibleName('New event, Friday, May 2');
+    });
+
     it('should do nothing on Enter in an empty cell without items', async () => {
       const { user } = renderMonthView({
         events: [],

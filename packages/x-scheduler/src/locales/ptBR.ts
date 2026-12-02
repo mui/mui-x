@@ -30,6 +30,7 @@ const ptBRDialog: SchedulerDialogTranslations = {
   endDateLabel: 'Data de término',
   endTimeLabel: 'Hora de término',
   eventTitleAriaLabel: 'Título do evento',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'Geral',
   labelNoResource: 'Sem recurso',
   labelInvalidResource: 'Recurso inválido',

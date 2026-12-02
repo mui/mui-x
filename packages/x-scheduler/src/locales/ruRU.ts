@@ -58,6 +58,7 @@ const ruRUDialog: SchedulerDialogTranslations = {
   endDateLabel: 'Дата окончания',
   endTimeLabel: 'Время окончания',
   eventTitleAriaLabel: 'Название события',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'Общие',
   labelNoResource: 'Нет ресурса',
   labelInvalidResource: 'Недопустимый ресурс',

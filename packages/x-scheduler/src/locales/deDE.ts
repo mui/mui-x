@@ -30,6 +30,7 @@ const deDEDialog: SchedulerDialogTranslations = {
   endDateLabel: 'Enddatum',
   endTimeLabel: 'Endzeit',
   eventTitleAriaLabel: 'Ereignistitel',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'Allgemein',
   labelNoResource: 'Keine Ressource',
   labelInvalidResource: 'Ungültige Ressource',

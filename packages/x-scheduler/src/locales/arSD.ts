@@ -51,6 +51,7 @@ const arSDDialog: SchedulerDialogTranslations = {
   endDateLabel: 'تاريخ الانتهاء',
   endTimeLabel: 'وقت الانتهاء',
   eventTitleAriaLabel: 'عنوان الحدث',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'عام',
   labelNoResource: 'بدون مورد',
   labelInvalidResource: 'مورد غير صالح',

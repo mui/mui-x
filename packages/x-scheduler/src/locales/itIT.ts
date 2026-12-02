@@ -30,6 +30,7 @@ const itITDialog: SchedulerDialogTranslations = {
   endDateLabel: 'Data di fine',
   endTimeLabel: 'Ora di fine',
   eventTitleAriaLabel: 'Titolo evento',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'Generale',
   labelNoResource: 'Nessuna risorsa',
   labelInvalidResource: 'Risorsa non valida',

@@ -30,6 +30,7 @@ const esESDialog: SchedulerDialogTranslations = {
   endDateLabel: 'Fecha de fin',
   endTimeLabel: 'Hora de fin',
   eventTitleAriaLabel: 'Título del evento',
+  newEventDialogLabel: (date) => `Nuevo evento, ${date}`,
   generalTabLabel: 'General',
   labelNoResource: 'Sin recurso',
   labelInvalidResource: 'Recurso no válido',

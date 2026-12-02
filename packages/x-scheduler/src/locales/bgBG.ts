@@ -30,6 +30,7 @@ const bgBGDialog: SchedulerDialogTranslations = {
   // endDateLabel: 'End date',
   // endTimeLabel: 'End time',
   // eventTitleAriaLabel: 'Event title',
+  // newEventDialogLabel: date => `New event, ${date}`,
   // generalTabLabel: 'General',
   // labelNoResource: 'No resource',
   // labelInvalidResource: 'Invalid resource',

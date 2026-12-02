@@ -30,6 +30,7 @@ const nbNODialog: SchedulerDialogTranslations = {
   endDateLabel: 'Sluttdato',
   endTimeLabel: 'Sluttidspunkt',
   eventTitleAriaLabel: 'Hendelsestittel',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'Generelt',
   labelNoResource: 'Ingen ressurs',
   labelInvalidResource: 'Ugyldig ressurs',

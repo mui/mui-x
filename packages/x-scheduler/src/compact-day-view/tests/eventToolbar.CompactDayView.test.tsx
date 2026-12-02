@@ -490,6 +490,32 @@ describe('CompactDayView - event toolbar', () => {
     expect(within(summaryHeader).getByText('Morning Meeting')).not.to.equal(null);
   });
 
+  it('should name the drawer with the title of the edited event', () => {
+    renderEvent();
+    fireEvent.click(getEvent());
+    fireEvent.click(screen.getByRole('button', { name: 'Edit event' }));
+
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Morning Meeting');
+  });
+
+  it('should name the drawer with the title of a read-only event', () => {
+    renderEvent(vi.fn(), { readOnly: true });
+    fireEvent.click(getEvent());
+
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Morning Meeting');
+  });
+
+  it('should name the drawer of a new event with its day', async () => {
+    const { user } = renderEvent();
+    const column = screen.getAllByRole('gridcell').at(-1)!;
+    act(() => {
+      column.focus();
+    });
+    await user.keyboard('c');
+
+    expect(await screen.findByRole('dialog')).toHaveAccessibleName('New event, Thursday, July 3');
+  });
+
   it('should move focus between the armed event and the docked toolbar with Tab', async () => {
     const { user } = renderEvent();
     const event = getEvent();
