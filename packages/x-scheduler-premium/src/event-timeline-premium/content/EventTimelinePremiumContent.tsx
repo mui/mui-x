@@ -10,7 +10,13 @@ import useLazyRef from '@mui/utils/useLazyRef';
 import { EMPTY_OBJECT } from '@base-ui/utils/empty';
 import type { SchedulerResourceId } from '@mui/x-scheduler-internals/models';
 import type { ColumnWithWidth, PinnedColumns } from '@mui/x-virtualizer';
-import { useVirtualizer, LayoutDataGrid, Dimensions, Virtualization } from '@mui/x-virtualizer';
+import {
+  useVirtualizer,
+  LayoutDataGrid,
+  Dimensions,
+  RowsMeta,
+  Virtualization,
+} from '@mui/x-virtualizer';
 import {
   TimelineGrid,
   useTimelineGridEventRowContext,
@@ -51,10 +57,11 @@ import {
 import {
   TitleColumnWidthProvider,
   useTitleColumnWidth,
-  useReportTitleWidth,
+  useTitleCellMeasurement,
   TITLE_HEADER_KEY,
 } from './useTitleColumnWidth';
 import { useTitleScrollSync } from './useTitleScrollSync';
+import { observeResizeNextFrame } from './observeResizeNextFrame';
 import { useEventTabNavigation } from './useEventTabNavigation';
 import { getRowHeightForLaneCount } from './rowGeometry';
 import { getVisibleFractionRange } from './getVisibleFractionRange';
@@ -63,6 +70,7 @@ const EventTimelinePremiumContentRoot = styled('section', {
   name: 'MuiEventTimeline',
   slot: 'Content',
 })(({ theme }) => ({
+  boxSizing: 'border-box',
   borderRadius: theme.shape.borderRadius,
   border: `1px solid ${(theme.vars || theme).palette.divider}`,
   flexGrow: 1,
@@ -116,6 +124,7 @@ const EventTimelinePremiumTitleHeaderCell = styled(TimelineGrid.Cell, {
   name: 'MuiEventTimeline',
   slot: 'TitleHeaderCell',
 })(({ theme }) => ({
+  boxSizing: 'border-box',
   flex: '0 0 auto',
   width: 'var(--title-column-width)',
   fontWeight: theme.typography.fontWeightMedium,
@@ -141,6 +150,7 @@ const EventTimelinePremiumTitleHeaderCell = styled(TimelineGrid.Cell, {
   // HeaderRow's content bottom).
   '&::after': {
     content: '""',
+    boxSizing: 'border-box',
     position: 'absolute',
     insetInline: 0,
     bottom: -4,
@@ -361,6 +371,7 @@ const TitleScrollbarFiller = styled('div', {
   name: 'MuiEventTimeline',
   slot: 'TitleScrollbarFiller',
 })(({ theme }) => ({
+  boxSizing: 'border-box',
   position: 'absolute',
   bottom: 0,
   insetInlineStart: 0,
@@ -389,6 +400,7 @@ const EventTimelinePremiumFillerRow = styled('div', {
   width: 'var(--row-width)',
   position: 'relative',
   '& > div': {
+    boxSizing: 'border-box',
     width: 'var(--title-column-width)',
     borderInlineEnd: `1px solid ${(theme.vars || theme).palette.divider}`,
     position: 'absolute',
@@ -403,7 +415,6 @@ const HeaderRowContent = React.forwardRef<HTMLDivElement, { showCurrentTimeIndic
     const { showCurrentTimeIndicator } = props;
     const virtualizerStore = useEventTimelinePremiumVirtualizerStore();
     const { classes, localeText, resourceColumnLabel } = useEventTimelinePremiumStyledContext();
-    const reportTitleWidth = useReportTitleWidth();
 
     const pinnedLeftOffset = virtualizerStore.use(
       Virtualization.selectors.pinnedLeftOffsetSelector,
@@ -423,22 +434,7 @@ const HeaderRowContent = React.forwardRef<HTMLDivElement, { showCurrentTimeIndic
       [renderContext.firstColumnIndex, renderContext.lastColumnIndex],
     );
 
-    // Measure the header title cell's natural width so the title column
-    // also accounts for the header label, not just the body rows.
-    const titleHeaderCellRef = React.useRef<HTMLDivElement | null>(null);
-    const titleHeaderContentRef = React.useRef<HTMLSpanElement | null>(null);
-    useIsoLayoutEffect(() => {
-      const cell = titleHeaderCellRef.current;
-      const content = titleHeaderContentRef.current;
-      if (!cell || !content || typeof ResizeObserver === 'undefined') {
-        return undefined;
-      }
-      const observer = new ResizeObserver(() => {
-        reportTitleWidth(TITLE_HEADER_KEY, cell.scrollWidth);
-      });
-      observer.observe(content);
-      return () => observer.disconnect();
-    }, [reportTitleWidth]);
+    const { cellRef, contentRef } = useTitleCellMeasurement(TITLE_HEADER_KEY);
 
     return (
       <EventTimelinePremiumHeaderRow
@@ -448,12 +444,12 @@ const HeaderRowContent = React.forwardRef<HTMLDivElement, { showCurrentTimeIndic
         {...containerVerticalProps}
       >
         <EventTimelinePremiumTitleHeaderCell
-          ref={titleHeaderCellRef}
+          ref={cellRef}
           className={classes.titleHeaderCell}
           style={{ transform: `translateX(${pinnedLeftOffset}px)` }}
         >
           <span
-            ref={titleHeaderContentRef}
+            ref={contentRef}
             style={{ width: 'max-content', whiteSpace: 'nowrap', flexShrink: 0 }}
           >
             {resourceColumnLabel ?? localeText.timelineResourceTitleHeader}
@@ -650,16 +646,11 @@ function useElementSize(
       return undefined;
     }
 
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const box = entry.borderBoxSize[0];
-        setSize(dimension === 'width' ? box.inlineSize : box.blockSize);
-      }
-    });
-
     setSize(measure(element));
-    observer.observe(element);
-    return () => observer.disconnect();
+    return observeResizeNextFrame(element, (entry) => {
+      const box = entry.borderBoxSize[0];
+      setSize(dimension === 'width' ? box.inlineSize : box.blockSize);
+    });
   }, [ref, dimension]);
 
   return size;
@@ -881,12 +872,13 @@ export const EventTimelinePremiumContent = React.forwardRef(function EventTimeli
   const scrollRowIntoView = useStableCallback((rowIndex: number) => {
     const scroller = gridRef.current;
     const state = virtualizer.store.state;
-    const { positions, currentPageTotalHeight } = Dimensions.selectors.rowsMeta(state);
-    const rowTop = positions[rowIndex];
+    const rowsMeta = Dimensions.selectors.rowsMeta(state);
+    const rowTop = RowsMeta.getPosition(rowsMeta, rowIndex);
     if (!scroller || rowTop === undefined) {
       return;
     }
-    const rowBottom = positions[rowIndex + 1] ?? currentPageTotalHeight;
+    const rowBottom =
+      RowsMeta.getPosition(rowsMeta, rowIndex + 1) ?? rowsMeta.currentPageTotalHeight;
     const { viewportInnerSize, scrollbarSize } = Dimensions.selectors.dimensions(state);
     // `viewportInnerSize` excludes the native scrollbar; use the bottom scrollbars instead,
     // which are drawn over the rows.

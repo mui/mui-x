@@ -8,14 +8,14 @@ import {
   ResourceBuilder,
   startOfDay,
 } from 'test/utils/scheduler';
-import { createProcessedDate } from '@mui/x-scheduler-internals/process-date';
+import { toZonedDateTime } from '@mui/x-scheduler-internals/internals';
 import { describe, it, expect } from 'vitest';
 
 describe('<TimelineGrid.Event />', () => {
   const { render } = createSchedulerRenderer();
 
-  const start = createProcessedDate(startOfDay(new Date()).getTime(), 'default');
-  const end = createProcessedDate(endOfDay(new Date()).getTime(), 'default');
+  const start = toZonedDateTime(startOfDay(new Date()).getTime(), 'default');
+  const end = toZonedDateTime(endOfDay(new Date()).getTime(), 'default');
 
   // Mounts the event in the row context it needs.
   function renderEvent(node: React.ReactElement) {
@@ -86,5 +86,28 @@ describe('<TimelineGrid.Event />', () => {
     const event = screen.getByTestId('event');
     expect(event).not.to.have.attribute('aria-label');
     expect(event).not.to.have.attribute('aria-labelledby');
+  });
+
+  it('should render a link instead of a button when an href is provided', () => {
+    renderEvent(
+      <TimelineGrid.Event
+        eventId="fake-id"
+        occurrenceKey="fake-key"
+        start={start}
+        end={end}
+        renderDragPreview={() => null}
+        href="/orders/1"
+        data-testid="event"
+      />,
+    );
+
+    const event = screen.getByTestId('event');
+    expect(event.tagName).to.equal('A');
+    expect(event).to.have.attribute('href', '/orders/1');
+    expect(event).to.have.attribute('data-link');
+    expect(event).to.have.attribute('data-occurrence-key', 'fake-key');
+    expect(event).not.to.have.attribute('role');
+    // An `<a href>` is focusable by default, so the roving `tabIndex` must be set explicitly.
+    expect(event).to.have.attribute('tabindex', '-1');
   });
 });

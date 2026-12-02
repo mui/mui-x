@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import MuiLicenseInfoContext from './MuiLicenseInfoContext';
 import type { MuiLicenseInfo } from '../utils/licenseInfo';
 
