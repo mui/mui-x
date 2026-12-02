@@ -48,6 +48,7 @@ export default function CandlestickValueFormatter() {
           return dollarFormatter.format(value);
         }
       }]
-      } />
+      }
+    />
   );
 }
