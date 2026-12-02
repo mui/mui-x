@@ -263,7 +263,7 @@ export interface EventCalendarLocaleText extends EventEditingLocaleText, Schedul
   weekdaySaturday: string;
 
   // Grid cells
-  eventCountAriaLabel: (eventCount: number) => string;
+  gridCellAriaLabel: (date: string, eventCount: number) => string;
 
   // WeekView
   allDay: string;

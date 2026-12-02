@@ -1825,8 +1825,8 @@ describe('<MonthView />', () => {
         events: [EventBuilder.new().singleDay('2025-05-01T09:00:00Z').title('Meeting').build()],
       });
 
-      expect(getCell(/^Thursday May 1, 1 event$/)).not.to.equal(null);
-      expect(getCell(/^Friday May 2, No events$/)).not.to.equal(null);
+      expect(getCell(/^Thursday, May 1, has 1 event$/)).not.to.equal(null);
+      expect(getCell(/^Friday, May 2, has no events$/)).not.to.equal(null);
     });
 
     it('should leave the number of events out of the cell names while loading', () => {
@@ -1849,7 +1849,7 @@ describe('<MonthView />', () => {
         store!.set('isLoading', true);
       });
 
-      expect(getCell(/^Friday May 2$/)).not.to.equal(null);
+      expect(getCell(/^Friday, May 2$/)).not.to.equal(null);
     });
 
     it('should move through the day number button, the events and the "+N more" button', async () => {
@@ -1894,7 +1894,7 @@ describe('<MonthView />', () => {
             .build(),
         ],
       });
-      const cell = getCell(/May 6, 1 event$/);
+      const cell = getCell(/May 6, has 1 event$/);
 
       act(() => {
         cell.focus();
@@ -1973,7 +1973,7 @@ describe('<MonthView />', () => {
         defaultView: 'month',
         readOnly: true,
       });
-      const cell = getCell(/May 2, No events$/);
+      const cell = getCell(/May 2, has no events$/);
 
       act(() => {
         cell.focus();

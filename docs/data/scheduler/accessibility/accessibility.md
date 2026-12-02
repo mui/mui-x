@@ -135,7 +135,7 @@ In right-to-left layouts, <kbd class="key">Arrow Left</kbd> and <kbd class="key"
 |          <kbd class="key">Enter</kbd> or <kbd class="key">F2</kbd> | On a day-grid or time-grid cell: moves focus to the first item of the cell. On a header cell, <kbd class="key">Enter</kbd> opens that day's view                                                                           |
 |                                           <kbd class="key">C</kbd> | Creates an event in the focused cell                                                                                                                                                                                       |
 
-Each day cell's accessible name includes its number of events, for example "Wednesday July 2, 2 events".
+Each day cell's accessible name includes its date and its number of events, for example "Wednesday, July 2, has 2 events".
 
 #### Tab sequence
 

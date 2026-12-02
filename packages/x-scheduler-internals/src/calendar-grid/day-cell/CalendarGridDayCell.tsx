@@ -25,6 +25,7 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
     value,
     addPropertiesToDroppedEvent,
     lockSurfaceType,
+    includeColumnHeaderInLabel = true,
     // Props forwarded to the DOM element
     ...elementProps
   } = componentProps;
@@ -33,7 +34,9 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
   const { rowIndex } = useCalendarGridDayRowContext();
   const { ref: listItemRef, index } = useCompositeListItem();
   const dropTargetRef = useDayCellDropTarget({ value, addPropertiesToDroppedEvent });
-  const columnHeaderId = getCalendarGridHeaderCellId(rootId, index);
+  const columnHeaderId = includeColumnHeaderInLabel
+    ? getCalendarGridHeaderCellId(rootId, index)
+    : undefined;
 
   const cellRef = React.useRef<HTMLDivElement>(null);
 
@@ -89,5 +92,10 @@ export namespace CalendarGridDayCell {
      * When true, the surfaceType will not be updated when editing the placeholder.
      */
     lockSurfaceType?: boolean;
+    /**
+     * Whether to include the column header in the cell's accessible name.
+     * @default true
+     */
+    includeColumnHeaderInLabel?: boolean;
   }
 }

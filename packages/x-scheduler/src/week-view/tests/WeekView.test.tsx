@@ -38,16 +38,12 @@ describe('<WeekView />', () => {
         </EventCalendarProvider>,
       );
 
-      const getEventsFromDate = (date: number) => {
-        const header = Array.from(
-          document.querySelectorAll<HTMLElement>('[role="columnheader"][aria-label]'),
-        ).find((h) => h.getAttribute('aria-label')?.endsWith(` ${date}`));
-
-        return screen
-          .getAllByRole('gridcell')
-          .find((cell) => cell.getAttribute('aria-labelledby')?.includes(header!.id))!
+      const getEventsFromDate = (date: number) =>
+        screen
+          .getByRole('gridcell', {
+            name: new RegExp(`^All-day and multi-day events .* ${date}, has `),
+          })
           .querySelectorAll(`.${eventCalendarClasses.dayGridEvent}`);
-      };
 
       // Main event should render in the start date cell
       expect(getEventsFromDate(5)).toHaveLength(1);
@@ -487,8 +483,13 @@ describe('<WeekView />', () => {
     const columns = Array.from(
       document.querySelectorAll<HTMLElement>(`.${eventCalendarClasses.dayTimeGridColumn}`),
     );
-    expect(columns[1]).toHaveAccessibleName('Monday, May 5 2 events');
-    expect(columns[2]).toHaveAccessibleName('Tuesday, May 6 No events');
+    expect(columns[1]).toHaveAccessibleName('Monday, May 5, has 2 events');
+    expect(columns[2]).toHaveAccessibleName('Tuesday, May 6, has no events');
+    expect(
+      screen.getByRole('gridcell', {
+        name: 'All-day and multi-day events Tuesday, May 6, has no events',
+      }),
+    ).not.to.equal(null);
     expect(
       screen.getAllByRole('gridcell').filter((cell) => cell.getAttribute('tabindex') === '0'),
     ).to.deep.equal([columns[0]]);

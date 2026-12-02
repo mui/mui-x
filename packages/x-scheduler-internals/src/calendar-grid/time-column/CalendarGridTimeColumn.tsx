@@ -37,6 +37,7 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
     dayStartMinute = 0,
     dayEndMinute = FULL_DAY_MINUTES,
     addPropertiesToDroppedEvent,
+    includeColumnHeaderInLabel = true,
     // Props forwarded to the DOM element
     ...elementProps
   } = componentProps;
@@ -119,9 +120,10 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
   // Associate this column with its column header.
   // Any additional aria-labelledby passed by the styled layer is appended.
   const { 'aria-labelledby': elementAriaLabelledBy, ...restElementProps } = elementProps;
-  const ariaLabelledBy = [getCalendarGridHeaderCellId(rootId, index), elementAriaLabelledBy]
-    .filter(Boolean)
-    .join(' ');
+  const columnHeaderId = includeColumnHeaderInLabel
+    ? getCalendarGridHeaderCellId(rootId, index)
+    : undefined;
+  const ariaLabelledBy = [columnHeaderId, elementAriaLabelledBy].filter(Boolean).join(' ');
 
   const element = useRenderElement('div', componentProps, {
     state,
@@ -150,6 +152,11 @@ export namespace CalendarGridTimeColumn {
   }
 
   export interface Props extends BaseUIComponentProps<'div', State> {
+    /**
+     * Whether to include the column header in the column's accessible name.
+     * @default true
+     */
+    includeColumnHeaderInLabel?: boolean;
     /**
      * The date of the column, in the display timezone.
      * Keep its identity stable: the column rebuilds its axis and its context when it changes.

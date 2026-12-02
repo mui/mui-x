@@ -4,7 +4,10 @@ import { styled } from '@mui/material/styles';
 import { useStore } from '@base-ui/utils/store';
 import { useId } from '@base-ui/utils/useId';
 import { CalendarGrid } from '@mui/x-scheduler-internals/calendar-grid';
-import { isWeekendPlainDate } from '@mui/x-scheduler-internals/internals';
+import {
+  formatWeekdayMonthAndDayOfMonth,
+  isWeekendPlainDate,
+} from '@mui/x-scheduler-internals/internals';
 import type { useEventOccurrencesWithDayGridPosition } from '@mui/x-scheduler-internals/use-event-occurrences-with-day-grid-position';
 import { useEventCalendarStoreContext } from '@mui/x-scheduler-internals/use-event-calendar-store-context';
 import { eventCalendarOccurrencePlaceholderSelectors } from '@mui/x-scheduler-internals/event-calendar-selectors';
@@ -79,6 +82,8 @@ export function DayGridCell(props: DayGridCellProps) {
   );
   const placeholder = CalendarGrid.usePlaceholderInDay(day, row);
   const isLoading = useStore(store, schedulerOtherSelectors.isLoading);
+  const locale = useStore(store, schedulerOtherSelectors.dateLocale);
+  const dateLabel = formatWeekdayMonthAndDayOfMonth(locale, day.plainDate);
   const weekend = useStore(store, schedulerPreferenceSelectors.weekend);
 
   const rowCount = Math.max(row.maxIndex, placeholder?.position.index ?? 0);
@@ -102,15 +107,18 @@ export function DayGridCell(props: DayGridCellProps) {
           '--row-count': rowCount,
         } as React.CSSProperties
       }
-      // The events are unknown while loading.
-      aria-labelledby={`${schedulerId}-DayTimeGridAllDayEventsHeaderCell${isLoading ? '' : ` ${labelId}`}`}
+      includeColumnHeaderInLabel={false}
+      aria-labelledby={`${schedulerId}-DayTimeGridAllDayEventsHeaderCell ${labelId}`}
       aria-colindex={colIndex}
       role="gridcell"
       data-weekend={isWeekendPlainDate(day.plainDate, weekend) || undefined}
     >
       <span
         id={labelId}
-        aria-label={localeText.eventCountAriaLabel(day.withPosition.length)}
+        // The events are unknown while loading.
+        aria-label={
+          isLoading ? dateLabel : localeText.gridCellAriaLabel(dateLabel, day.withPosition.length)
+        }
         hidden
       />
       <DayTimeGridAllDayEventsCellEvents className={classes.dayTimeGridAllDayEventsCellEvents}>

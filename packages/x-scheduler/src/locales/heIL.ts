@@ -213,11 +213,11 @@ const heILCalendar: SchedulerCalendarTranslations = {
   weekdaySaturday: 'יום שבת',
 
   // Grid cells
-  // eventCountAriaLabel: eventCount => {
+  // gridCellAriaLabel: (date, eventCount) => {
   //   if (eventCount === 0) {
-  //     return 'No events';
+  //     return `${date}, has no events`;
   //   }
-  //   return eventCount === 1 ? '1 event' : `${eventCount} events`;
+  //   return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
   // },
 
   // WeekView

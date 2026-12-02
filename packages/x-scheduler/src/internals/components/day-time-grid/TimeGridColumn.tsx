@@ -4,6 +4,7 @@ import { styled } from '@mui/material/styles';
 import { useStore } from '@base-ui/utils/store';
 import { useId } from '@base-ui/utils/useId';
 import {
+  formatWeekdayMonthAndDayOfMonth,
   getPlainDateTimelineAxis,
   isWeekendPlainDate,
   useCalendarGridTimeColumnContext,
@@ -91,6 +92,8 @@ export const TimeGridColumn = React.memo(function TimeGridColumn(props: TimeGrid
   const displayTimezone = useStore(store, schedulerOtherSelectors.displayTimezone);
   const weekend = useStore(store, schedulerPreferenceSelectors.weekend);
   const isLoading = useStore(store, schedulerOtherSelectors.isLoading);
+  const locale = useStore(store, schedulerOtherSelectors.dateLocale);
+  const dateLabel = formatWeekdayMonthAndDayOfMonth(locale, day.plainDate);
   const dayStartMinute = startTime * 60;
   const dayEndMinute = endTime * 60;
   // The bounds of the column, which builds them the same way.
@@ -125,12 +128,19 @@ export const TimeGridColumn = React.memo(function TimeGridColumn(props: TimeGrid
       dayEndMinute={dayEndMinute}
       addPropertiesToDroppedEvent={addPropertiesToDroppedEvent}
       aria-colindex={colIndex}
-      // The events are unknown while loading.
-      aria-labelledby={isLoading ? undefined : labelId}
+      includeColumnHeaderInLabel={false}
+      aria-labelledby={labelId}
       data-weekend={isWeekendPlainDate(day.plainDate, weekend) || undefined}
       style={{ '--columns-count': maxIndex } as React.CSSProperties}
     >
-      <span id={labelId} aria-label={localeText.eventCountAriaLabel(occurrences.length)} hidden />
+      <span
+        id={labelId}
+        // The events are unknown while loading.
+        aria-label={
+          isLoading ? dateLabel : localeText.gridCellAriaLabel(dateLabel, occurrences.length)
+        }
+        hidden
+      />
       <ColumnInteractiveLayer
         showCurrentTimeIndicator={showCurrentTimeIndicator}
         index={index}

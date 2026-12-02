@@ -8,7 +8,7 @@ import { useId } from '@base-ui/utils/useId';
 import {
   CALENDAR_GRID_ITEM_PROPS,
   formatDayOfMonth,
-  formatMonthAndDayOfMonth,
+  formatWeekdayMonthAndDayOfMonth,
   formatMonthShortAndDayOfMonth,
   getDayNumber,
   getOccurrenceFirstDayNumber,
@@ -217,6 +217,8 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
 
   const hiddenCount = day.withPosition.length - visibleOccurrences.length;
 
+  const dateLabel = formatWeekdayMonthAndDayOfMonth(locale, day.plainDate);
+
   const cellNumberContent = (
     <MonthViewCellNumber className={classes.monthViewCellNumber}>
       {isFirstDayOfMonth
@@ -242,7 +244,7 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
       ref={handleRef}
       value={day.plainDate}
       aria-colindex={colIndex}
-      // The column header gives the weekday.
+      includeColumnHeaderInLabel={false}
       aria-labelledby={[labelId, ariaLabelledBy].filter(Boolean).join(' ')}
       data-current={isToday || undefined}
       aria-current={isToday ? 'date' : undefined}
@@ -253,11 +255,9 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
     >
       <span
         id={labelId}
+        // The events are unknown while loading.
         aria-label={
-          // The events are unknown while loading.
-          isLoading
-            ? formatMonthAndDayOfMonth(locale, day.plainDate)
-            : `${formatMonthAndDayOfMonth(locale, day.plainDate)}, ${localeText.eventCountAriaLabel(day.withPosition.length)}`
+          isLoading ? dateLabel : localeText.gridCellAriaLabel(dateLabel, day.withPosition.length)
         }
         hidden
       />
