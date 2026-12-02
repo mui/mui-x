@@ -22,10 +22,16 @@ import experimentTitles from 'docs/data/experiments/titles.json';
 
 const sidebarWidth = 260;
 const storageKey = 'mui-x-experiments-sidebar';
-const experimentPages = JSON.parse(process.env.EXPERIMENT_PAGES || '[]');
-const groups = {};
+interface Experiment {
+  name: string;
+  href: string;
+}
 
-function formatName(name) {
+const experimentPages: string[] = JSON.parse(process.env.EXPERIMENT_PAGES || '[]');
+const titles: Record<string, string | undefined> = experimentTitles;
+const groups: Record<string, Experiment[]> = {};
+
+function formatName(name: string) {
   const label = name.replaceAll('-', ' ').replaceAll('/', ' / ');
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
@@ -37,13 +43,12 @@ experimentPages.forEach((experiment) => {
 
   groups[group] ??= [];
   groups[group].push({
-    name: experimentTitles[experiment] || (name === 'index' ? 'Overview' : formatName(name)),
+    name: titles[experiment] || (name === 'index' ? 'Overview' : formatName(name)),
     href: `/x/experiments/${experiment.replace(/\/index$/, '')}`,
   });
 });
 
-// eslint-disable-next-line react/prop-types
-export function ExperimentLayout({ children }) {
+export function ExperimentLayout({ children }: { children: React.ReactNode }) {
   const { paletteMode, direction } = React.useContext(ThemeOptionsContext);
   const router = useRouter();
   const activeExperiment = Object.values(groups)
@@ -61,7 +66,7 @@ export function ExperimentLayout({ children }) {
   );
   const sidebarQuery = theme.breakpoints.up('sm').replace(/^@media\s*/, '');
   const isWide = useMediaQuery(sidebarQuery);
-  const [sidebarVisible, setSidebarVisible] = React.useState(null);
+  const [sidebarVisible, setSidebarVisible] = React.useState<boolean | null>(null);
 
   useEnhancedEffect(() => {
     let visible = window.matchMedia(sidebarQuery).matches;
@@ -76,7 +81,7 @@ export function ExperimentLayout({ children }) {
     setSidebarVisible(visible);
   }, [sidebarQuery]);
 
-  const changeSidebarVisible = (visible) => {
+  const changeSidebarVisible = (visible: boolean) => {
     setSidebarVisible(visible);
     try {
       sessionStorage.setItem(storageKey, visible ? 'visible' : 'hidden');
