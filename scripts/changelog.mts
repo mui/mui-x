@@ -2,8 +2,8 @@ import {
   bulletList,
   creditAuthors,
   formatAuthor,
-  formatDate,
   formatReference,
+  formatSubHeader,
   joinBlocks,
   joinWords,
   labelValues,
@@ -353,11 +353,8 @@ export function renderChangelog(data: ChangelogData, nextVersion?: string) {
   const groups = groupChanges(listed, createRouter());
 
   return joinBlocks(
-    [
-      `## ${nextVersion || VERSION_PLACEHOLDER}`,
-      `<!-- generated comparing ${data.previous.ref}..${data.release.ref} -->`,
-      `_${formatDate(new Date().toISOString())}_`,
-    ].join('\n'),
+    `## ${nextVersion || VERSION_PLACEHOLDER}`,
+    formatSubHeader(data),
     renderContributors([...data.changes, ...data.reverted]),
     PRODUCTS.map((product) => renderProduct(product, groups, data, nextVersion)),
     [DOCS, CORE, MISCELLANEOUS].map((name) =>
