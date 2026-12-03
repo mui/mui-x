@@ -174,6 +174,44 @@ describe('<DataGrid /> - Layout & warnings', () => {
           );
           expect(getColumnHeaderCell(0)).to.have.class('foobar');
         });
+
+        it('should apply the filler rule names to the filler elements', () => {
+          render(
+            <div style={{ width: 300, height: 300 }}>
+              <DataGrid
+                {...baselineProps}
+                classes={{
+                  contentFiller: 'my_content_filler',
+                  filler: 'my_filler',
+                  scrollbarFiller: 'my_scrollbar_filler',
+                }}
+              />
+            </div>,
+          );
+
+          expect(document.querySelector(`.${gridClasses.contentFiller}`)).to.have.class(
+            'my_content_filler',
+          );
+          expect(document.querySelector(`.${gridClasses['filler--horizontal']}`)).to.have.class(
+            'my_filler',
+          );
+          expect(document.querySelector(`.${gridClasses.scrollbarFiller}`)).to.have.class(
+            'my_scrollbar_filler',
+          );
+        });
+
+        it.skipIf(isJSDOM)('should apply the filler rule names to the bottom filler', () => {
+          render(
+            <div style={{ width: 300, height: 300 }}>
+              <DataGrid {...baselineProps} classes={{ filler: 'my_filler' }} />
+            </div>,
+          );
+
+          const filler = document.querySelector(
+            `.${gridClasses.filler}:not(.${gridClasses['filler--horizontal']})`,
+          );
+          expect(filler).to.have.class('my_filler');
+        });
       });
 
       it('applies the className to the root component', () => {

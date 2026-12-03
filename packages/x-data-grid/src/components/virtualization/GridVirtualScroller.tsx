@@ -48,6 +48,7 @@ const useUtilityClasses = (ownerState: OwnerState) => {
   const slots = {
     root: ['main', hasPinnedRight && 'main--hasPinnedRight', hideContent && 'main--hiddenContent'],
     scroller: ['virtualScroller', hasScrollX && 'virtualScroller--hasScrollX'],
+    contentFiller: ['contentFiller'],
   };
 
   return composeClasses(slots, getDataGridUtilityClass, classes);
@@ -218,7 +219,7 @@ function GridVirtualScroller(props: GridVirtualScrollerProps) {
               {<rootProps.slots.detailPanels />}
             </RenderZone>
 
-            {hasContentFiller && <div className={gridClasses.contentFiller} {...contentProps} />}
+            {hasContentFiller && <div className={classes.contentFiller} {...contentProps} />}
             {hasContentFiller && infiniteLoadingTrigger}
 
             {hasBottomFiller && <SpaceFiller rowsLength={rows.length} />}
