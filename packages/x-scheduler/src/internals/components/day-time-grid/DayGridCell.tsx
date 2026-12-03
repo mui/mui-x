@@ -4,10 +4,7 @@ import { styled } from '@mui/material/styles';
 import { useStore } from '@base-ui/utils/store';
 import { useId } from '@base-ui/utils/useId';
 import { CalendarGrid } from '@mui/x-scheduler-internals/calendar-grid';
-import {
-  formatWeekdayMonthAndDayOfMonth,
-  isWeekendPlainDate,
-} from '@mui/x-scheduler-internals/internals';
+import { isWeekendPlainDate } from '@mui/x-scheduler-internals/internals';
 import type { useEventOccurrencesWithDayGridPosition } from '@mui/x-scheduler-internals/use-event-occurrences-with-day-grid-position';
 import { useEventCalendarStoreContext } from '@mui/x-scheduler-internals/use-event-calendar-store-context';
 import { eventCalendarOccurrencePlaceholderSelectors } from '@mui/x-scheduler-internals/event-calendar-selectors';
@@ -19,6 +16,7 @@ import { DayGridEvent } from '../event';
 import { useEventEditingContext } from '../event-editing';
 import { EventContextMenuTrigger } from '../event-context-menu';
 import { EventSkeleton } from '../event-skeleton';
+import { GridCellLabel } from '../GridCellLabel';
 import { useEventCalendarStyledContext } from '../../../event-calendar/EventCalendarStyledContext';
 import { getCellFocusBackground } from '../../utils/tokens';
 
@@ -68,7 +66,7 @@ export function DayGridCell(props: DayGridCellProps) {
   // Context hooks
   const store = useEventCalendarStoreContext();
   const { startEditing } = useEventEditingContext();
-  const { schedulerId, classes, localeText } = useEventCalendarStyledContext();
+  const { schedulerId, classes } = useEventCalendarStyledContext();
 
   // Ref hooks
   const cellRef = React.useRef<HTMLDivElement | null>(null);
@@ -82,8 +80,6 @@ export function DayGridCell(props: DayGridCellProps) {
   );
   const placeholder = CalendarGrid.usePlaceholderInDay(day, row);
   const isLoading = useStore(store, schedulerOtherSelectors.isLoading);
-  const locale = useStore(store, schedulerOtherSelectors.dateLocale);
-  const dateLabel = formatWeekdayMonthAndDayOfMonth(locale, day.plainDate);
   const weekend = useStore(store, schedulerPreferenceSelectors.weekend);
 
   const rowCount = Math.max(row.maxIndex, placeholder?.position.index ?? 0);
@@ -113,14 +109,7 @@ export function DayGridCell(props: DayGridCellProps) {
       role="gridcell"
       data-weekend={isWeekendPlainDate(day.plainDate, weekend) || undefined}
     >
-      <span
-        id={labelId}
-        // The events are unknown while loading.
-        aria-label={
-          isLoading ? dateLabel : localeText.gridCellAriaLabel(dateLabel, day.withPosition.length)
-        }
-        hidden
-      />
+      <GridCellLabel id={labelId} day={day.plainDate} eventCount={day.withPosition.length} />
       <DayTimeGridAllDayEventsCellEvents className={classes.dayTimeGridAllDayEventsCellEvents}>
         {isLoading && <EventSkeleton data-variant="day-grid" />}
         {day.withPosition.map((occurrence) => {

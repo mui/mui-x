@@ -8,7 +8,6 @@ import { useId } from '@base-ui/utils/useId';
 import {
   CALENDAR_GRID_ITEM_PROPS,
   formatDayOfMonth,
-  formatWeekdayMonthAndDayOfMonth,
   formatMonthShortAndDayOfMonth,
   getDayNumber,
   getOccurrenceFirstDayNumber,
@@ -35,6 +34,7 @@ import { EventContextMenuTrigger } from '../../internals/components/event-contex
 import { useEventCalendarStyledContext } from '../../event-calendar/EventCalendarStyledContext';
 import { eventCalendarClasses } from '../../event-calendar/eventCalendarClasses';
 import { EventSkeleton } from '../../internals/components/event-skeleton';
+import { GridCellLabel } from '../../internals/components/GridCellLabel';
 import { getCellFocusBackground } from '../../internals/utils/tokens';
 
 const MonthViewCellRoot = styled(CalendarGrid.DayCell, {
@@ -217,8 +217,6 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
 
   const hiddenCount = day.withPosition.length - visibleOccurrences.length;
 
-  const dateLabel = formatWeekdayMonthAndDayOfMonth(locale, day.plainDate);
-
   const cellNumberContent = (
     <MonthViewCellNumber className={classes.monthViewCellNumber}>
       {isFirstDayOfMonth
@@ -253,14 +251,7 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
       lockSurfaceType
       style={{ '--row-count': rowCount } as React.CSSProperties}
     >
-      <span
-        id={labelId}
-        // The events are unknown while loading.
-        aria-label={
-          isLoading ? dateLabel : localeText.gridCellAriaLabel(dateLabel, day.withPosition.length)
-        }
-        hidden
-      />
+      <GridCellLabel id={labelId} day={day.plainDate} eventCount={day.withPosition.length} />
       {hasDayView ? (
         <MonthViewCellNumberButton
           type="button"

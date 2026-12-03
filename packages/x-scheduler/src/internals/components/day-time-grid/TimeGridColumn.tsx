@@ -4,7 +4,6 @@ import { styled } from '@mui/material/styles';
 import { useStore } from '@base-ui/utils/store';
 import { useId } from '@base-ui/utils/useId';
 import {
-  formatWeekdayMonthAndDayOfMonth,
   getPlainDateTimelineAxis,
   isWeekendPlainDate,
   useCalendarGridTimeColumnContext,
@@ -19,6 +18,7 @@ import {
   schedulerPreferenceSelectors,
 } from '@mui/x-scheduler-internals/scheduler-selectors';
 import { EventSkeleton } from '../event-skeleton';
+import { GridCellLabel } from '../GridCellLabel';
 import { useEventEditingContext } from '../event-editing';
 import { EventContextMenuTrigger } from '../event-context-menu';
 import { useEventCalendarStyledContext } from '../../../event-calendar/EventCalendarStyledContext';
@@ -87,13 +87,10 @@ export const TimeGridColumn = React.memo(function TimeGridColumn(props: TimeGrid
   const { day, showCurrentTimeIndicator, index, colIndex, startTime, endTime } = props;
 
   const store = useEventCalendarStoreContext();
-  const { classes, localeText } = useEventCalendarStyledContext();
+  const { classes } = useEventCalendarStyledContext();
   const labelId = useId();
   const displayTimezone = useStore(store, schedulerOtherSelectors.displayTimezone);
   const weekend = useStore(store, schedulerPreferenceSelectors.weekend);
-  const isLoading = useStore(store, schedulerOtherSelectors.isLoading);
-  const locale = useStore(store, schedulerOtherSelectors.dateLocale);
-  const dateLabel = formatWeekdayMonthAndDayOfMonth(locale, day.plainDate);
   const dayStartMinute = startTime * 60;
   const dayEndMinute = endTime * 60;
   // The bounds of the column, which builds them the same way.
@@ -133,14 +130,7 @@ export const TimeGridColumn = React.memo(function TimeGridColumn(props: TimeGrid
       data-weekend={isWeekendPlainDate(day.plainDate, weekend) || undefined}
       style={{ '--columns-count': maxIndex } as React.CSSProperties}
     >
-      <span
-        id={labelId}
-        // The events are unknown while loading.
-        aria-label={
-          isLoading ? dateLabel : localeText.gridCellAriaLabel(dateLabel, occurrences.length)
-        }
-        hidden
-      />
+      <GridCellLabel id={labelId} day={day.plainDate} eventCount={occurrences.length} />
       <ColumnInteractiveLayer
         showCurrentTimeIndicator={showCurrentTimeIndicator}
         index={index}
