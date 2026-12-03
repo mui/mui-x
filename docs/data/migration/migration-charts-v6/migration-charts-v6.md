@@ -1,4 +1,5 @@
 ---
+title: Charts - Migration from v6 to v7
 productId: x-charts
 ---
 

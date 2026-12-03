@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Composer
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatComposerTextArea, ChatComposerSendButton, ChatComposerAttachButton, ChatComposerAttachmentList, ChatComposerHelperText, ChatComposerLabel, ChatComposerToolbar

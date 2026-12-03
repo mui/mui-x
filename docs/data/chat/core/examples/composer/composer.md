@@ -1,11 +1,10 @@
 ---
-title: Chat - Composer
 productId: x-chat
 packageName: '@mui/x-chat/headless'
 githubLabel: 'scope: chat'
 ---
 
-# Chat - Composer
+# Chat - Custom composer example
 
 <p class="description">Build a custom draft area with attachments, preview URLs, and IME-safe submit behavior.</p>
 

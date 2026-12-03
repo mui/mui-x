@@ -1,12 +1,11 @@
 ---
 productId: x-scheduler
-title: Accessibility
 githubLabel: 'scope: scheduler'
 waiAria: https://www.w3.org/WAI/ARIA/apg/patterns/grid/
 packageName: '@mui/x-scheduler'
 ---
 
-# Accessibility
+# Scheduler - Accessibility
 
 <p class="description">Learn how the Scheduler implements accessibility features and guidelines, including ARIA semantics, keyboard navigation, and localization of accessible labels.</p>
 

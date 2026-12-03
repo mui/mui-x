@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: History and pagination
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatMessageList

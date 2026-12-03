@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Step Tracking
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatMessageContent

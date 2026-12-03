@@ -1,6 +1,6 @@
 ---
 productId: x-scheduler
-title: React Scheduler component
+title: Scheduler - Recurring events
 packageName: '@mui/x-scheduler'
 githubLabel: 'scope: scheduler'
 ---

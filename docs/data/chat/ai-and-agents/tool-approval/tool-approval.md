@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Tool Approval
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatConfirmation
