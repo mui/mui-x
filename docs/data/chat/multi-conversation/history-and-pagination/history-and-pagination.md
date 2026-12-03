@@ -157,5 +157,5 @@ If `listMessages` throws, the runtime records a `ChatError` with `source: 'histo
 ## See also
 
 - [Adapter interface reference](/x/react-chat/backend/adapters/) for the full contract between your backend and the chat runtime.
-- [Conversation List](/x/react-chat/multi-conversation/conversation-list/) for the sidebar that triggers conversation switches.
+- [Conversation list](/x/react-chat/multi-conversation/conversation-list/) for the sidebar that triggers conversation switches.
 - [Real-time sync](/x/react-chat/multi-conversation/real-time-sync/) for pushing new messages through subscriptions.

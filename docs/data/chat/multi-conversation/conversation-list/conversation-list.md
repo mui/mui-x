@@ -5,7 +5,7 @@ githubLabel: 'scope: chat'
 components: ChatConversationList
 ---
 
-# Chat - Conversation List
+# Chat - Conversation list
 
 <p class="description">Render a sidebar that lists all conversations and lets users switch between them.</p>
 

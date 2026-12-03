@@ -61,7 +61,7 @@ const schedulerPages: MuiPage[] = [
           },
           {
             pathname: '/x/react-scheduler/event-calendar/import-export',
-            title: 'Import and Export',
+            title: 'Import and export',
             plan: 'premium',
             planned: true,
           },
@@ -89,7 +89,7 @@ const schedulerPages: MuiPage[] = [
           },
           {
             pathname: '/x/react-scheduler/event-timeline/import-export',
-            title: 'Import and Export',
+            title: 'Import and export',
             planned: true,
           },
           { pathname: '/x/react-scheduler/event-timeline/preferences' },
