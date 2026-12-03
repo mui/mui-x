@@ -186,7 +186,7 @@ Pass `CustomHeader` through `ChatBox`'s `slots.conversationHeader` prop:
 The `ownerState` prop received by slot components carries the full conversation context.
 Use it to render dynamic content derived from the active conversation. `ownerState` is injected by the component itself with the shape shown in [Conversation state fields](#conversation-state-fields); passing your own `ownerState` prop to these components has no effect.
 
-`conversation.metadata` is empty by default — augment `ChatConversationMetadata` with your app's fields (here, an illustrative `memberCount`). See [Type augmentation](/x/react-chat/core/examples/type-augmentation/).
+`conversation.metadata` is empty by default — augment `ChatConversationMetadata` with your app's fields (here, an illustrative `memberCount`). See [Type augmentation](/x/react-chat/display/message-parts/custom-parts/#type-registry-pattern).
 
 ```tsx
 import { ChatConversationTitle } from '@mui/x-chat';

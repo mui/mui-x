@@ -128,7 +128,7 @@ Both techniques applied to a live `ChatBox`—the theme override rounds every bu
 
 {{"demo": "ThemeAndSlotsDemo.js", "bg": "inline"}}
 
-To replace subcomponents entirely, see [Slot overrides](/x/react-chat/material/slot-overrides/).
+To replace subcomponents entirely, see [Swapping slots](/x/react-chat/customization/structure/#swapping-slots).
 
 ## CSS class names
 
