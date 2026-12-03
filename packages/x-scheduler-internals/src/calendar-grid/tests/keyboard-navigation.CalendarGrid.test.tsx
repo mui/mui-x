@@ -616,6 +616,66 @@ describe('CalendarGrid keyboard navigation', () => {
       expect(getTabbableCells()).to.deep.equal([screen.getByTestId('day-0')]);
     });
 
+    describe('when the last focused cell is removed', () => {
+      function Grid(props: { rowCount: number; columnCount: number }) {
+        const rowDays = days.slice(0, props.columnCount);
+        return (
+          <EventCalendarProvider events={[]}>
+            <CalendarGrid.Root rowTypes={['day-grid']} rowsPerType={{ 'day-grid': props.rowCount }}>
+              {Array.from({ length: props.rowCount }, (_, rowIndex) => (
+                <CalendarGrid.DayRow
+                  key={rowIndex}
+                  rowIndex={rowIndex}
+                  start={rowDays[0].getTime()}
+                  end={endOfDay(rowDays[rowDays.length - 1]).getTime()}
+                  days={toRowDays(rowDays)}
+                >
+                  {rowDays.map((day, columnIndex) => (
+                    <CalendarGrid.DayCell
+                      key={columnIndex}
+                      value={toPlainDate(day.getTime(), 'default')}
+                      data-testid={`cell-${rowIndex}-${columnIndex}`}
+                    />
+                  ))}
+                </CalendarGrid.DayRow>
+              ))}
+            </CalendarGrid.Root>
+          </EventCalendarProvider>
+        );
+      }
+
+      it('should move the tab stop to a remaining cell when its row is removed', async () => {
+        const { user, setProps } = render(<Grid rowCount={3} columnCount={3} />);
+
+        await user.click(screen.getByTestId('cell-2-1'));
+        expect(getTabbableCells()).to.deep.equal([screen.getByTestId('cell-2-1')]);
+
+        setProps({ rowCount: 2 });
+
+        expect(getTabbableCells()).to.deep.equal([screen.getByTestId('cell-0-0')]);
+      });
+
+      it('should move the tab stop to a remaining cell when its column is removed', async () => {
+        const { user, setProps } = render(<Grid rowCount={3} columnCount={3} />);
+
+        await user.click(screen.getByTestId('cell-1-2'));
+        expect(getTabbableCells()).to.deep.equal([screen.getByTestId('cell-1-2')]);
+
+        setProps({ columnCount: 2 });
+
+        expect(getTabbableCells()).to.deep.equal([screen.getByTestId('cell-0-0')]);
+      });
+
+      it('should keep the tab stop when another row is removed', async () => {
+        const { user, setProps } = render(<Grid rowCount={3} columnCount={3} />);
+
+        await user.click(screen.getByTestId('cell-1-1'));
+        setProps({ rowCount: 2 });
+
+        expect(getTabbableCells()).to.deep.equal([screen.getByTestId('cell-1-1')]);
+      });
+    });
+
     it('should keep moving to a cell whose element is replaced', async () => {
       function Grid(props: { cellRender: React.ReactElement }) {
         return (

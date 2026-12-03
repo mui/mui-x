@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useId } from '@base-ui/utils/useId';
+import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect';
 import { useStableCallback } from '@base-ui/utils/useStableCallback';
 import { useRenderElement } from '@base-ui/react/internals/useRenderElement';
 import type { BaseUIComponentProps } from '@base-ui/react/internals/types';
@@ -91,10 +92,24 @@ export const CalendarGridRoot = React.forwardRef(function CalendarGridRoot(
     }),
     [rowTypes],
   );
-  // The row of the last focused cell can stop being rendered.
-  const validActiveCell =
-    activeCell != null && rowTypes.includes(activeCell.rowType) ? activeCell : null;
-  const tabStop = validActiveCell ?? defaultFocusedCell ?? fallbackTabStop;
+  const tabStop = activeCell ?? defaultFocusedCell ?? fallbackTabStop;
+
+  // The last focused cell can stop being rendered, which would leave the grid without a tab stop.
+  const resetRemovedActiveCell = useStableCallback(() => {
+    if (activeCell == null) {
+      return;
+    }
+    for (const registration of cellsRef.current.values()) {
+      if (isSameCell(registration.coordinates, activeCell)) {
+        return;
+      }
+    }
+    setActiveCell(null);
+  });
+  // No dependencies: the cells are registered in their own layout effects, which run before this one.
+  useIsoLayoutEffect(() => {
+    resetRemovedActiveCell();
+  });
 
   const focusCell = React.useCallback((coordinates: GridCellCoordinates) => {
     for (const [cell, registration] of cellsRef.current) {
