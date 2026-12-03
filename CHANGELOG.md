@@ -2,11 +2,11 @@
 
 ## 9.19.0
 
-<!-- generated comparing v9.18.0..master -->
+<!-- generated comparing v9.18.0...master -->
 
-_Dec 2, 2026_
+_Dec 3, 2026_
 
-We'd like to extend a big thank you to the 23 contributors who made this release possible. Here are some highlights ✨:
+We'd like to extend a big thank you to the 25 contributors who made this release possible. Here are some highlights ✨:
 
 - ⌨️ Reorder a single row or column with the keyboard in the Data Grid Pro
 - 🧮 Pick formula references from the cells, and preview the computed column result in the Data Grid Premium
@@ -16,22 +16,24 @@ We'd like to extend a big thank you to the 23 contributors who made this release
 - 🐞 Bugfixes
 
 Special thanks go out to these community members for their valuable contributions:
-@Anexus5919, @bardrop, @costajohnt, @dhananjay6561, @insanrizky, @jeltehomminga, @Mostafa-YMS, @mustafajw07, @officialasishkumar, @regdos, @scolkg, @wonjangcloud9, @XakimovNosirbek
+@Anexus5919, @bardrop, @costajohnt, @dhananjay6561, @insanrizky, @jeltehomminga, @Mostafa-YMS, @mustafajw07, @officialasishkumar, @regdos, @scolkg, @sviat-barbutsa, @wonjangcloud9, @XakimovNosirbek
 
 The following team members contributed to this release:
-@arminmeh, @flaviendelangle, @hasdfa, @Janpot, @JCQuintas, @LukasTy, @MBilalShafi, @noraleonte, @rita-codes, @romgrk
+@arminmeh, @brijeshb42, @flaviendelangle, @hasdfa, @Janpot, @JCQuintas, @LukasTy, @MBilalShafi, @noraleonte, @rita-codes, @romgrk
 
 ### Data Grid
 
 #### `@mui/x-data-grid@9.19.0`
 
-- [data grid] Add keyboard reorder a11y hints (#24326) @noraleonte
-- [data grid] Fix `use-sync-external-store` type error with `skipLibCheck: false` (#24254) @JCQuintas
-- [data grid] Fix missing export of th-TH (#24281) @LukasTy
-- [data grid] Improve row reorder drop targets near the grid's bottom edge (#23599) @JCQuintas
-- [data grid] Support React node values in GridLongTextCell (#24152) @JCQuintas
-- [data grid] Warn when several columns use the same `field` (#24294) @dhananjay6561
-- [data grid][scheduler] Fix the `ResizeObserver` loop error on React 17 (#24302) @LukasTy
+- [DataGrid] Add keyboard reorder a11y hints (#24326) @noraleonte
+- [DataGrid] Fix `use-sync-external-store` type error with `skipLibCheck: false` (#24254) @JCQuintas
+- [DataGrid] Fix missing export of th-TH (#24281) @LukasTy
+- [DataGrid] Fix the `ResizeObserver` loop error on React 17 (#24302) @LukasTy
+- [DataGrid] Improve row reorder drop targets near the grid's bottom edge (#23599) @JCQuintas
+- [DataGrid] Support React node values in GridLongTextCell (#24152) @JCQuintas
+- [DataGrid] Update exceljs fork to 5.0.1 (#24251) @JCQuintas
+- [DataGrid] Wait for web fonts before the print export (#24221) @LukasTy
+- [DataGrid] Warn when several columns use the same `field` (#24294) @dhananjay6561
 - [l10n] Add Uzbek (uz-UZ) locale (#24223) @XakimovNosirbek
 - [l10n] Fix lookalike letters from another alphabet in beBY, kzKZ and bgBG (#24280) @bardrop
 - [l10n] Improve Korean (ko-KR) locale (#24295) @wonjangcloud9
@@ -79,19 +81,20 @@ Same changes as in `@mui/x-date-pickers@9.19.0`, plus:
 
 #### `@mui/x-charts@9.19.0`
 
+- [charts] Add Indonesian (id-ID) locale (#24195) @insanrizky
 - [charts] Fix clip paths when the series id contains spaces (#24360) @dhananjay6561
 - [charts] Fix consumer TypeScript declarations (#24192) @LukasTy
 - [charts] Fix gesture declarations for TypeScript 5.0 with skipLibCheck disabled (#24370) @JCQuintas
 - [charts] Fix ordinal position lookups on reversed axes (#24317) @JCQuintas
-- [charts][l10n] Add Indonesian (id-ID) locale (#24195) @insanrizky
+- [charts] Fix the tooltip index when the continuous axis data is in descending order (#24364) @dhananjay6561
+- [charts] Keep the focus outside the chart when the focused item description changes (#24367) @JCQuintas
 - [l10n][charts] Add Korean (ko-KR) locale (#24308) @wonjangcloud9
-- [test][charts] Port the benchmarks to the benchmark CLI (#24028) @Janpot
 
 #### `@mui/x-charts-pro@9.19.0` [![pro](https://mui.com/r/x-pro-svg)](https://mui.com/r/x-pro-svg-link 'Pro plan')
 
 Same changes as in `@mui/x-charts@9.19.0`, plus:
 
-- [charts-pro][data grid] Wait for web fonts before the print export (#24221) @LukasTy
+- [charts-pro] Wait for web fonts before the print export (#24221) @LukasTy
 
 #### `@mui/x-charts-premium@9.19.0` [![premium](https://mui.com/r/x-premium-svg)](https://mui.com/r/x-premium-svg-link 'Premium plan')
 
@@ -99,7 +102,11 @@ Same changes as in `@mui/x-charts-pro@9.19.0`, plus:
 
 - [charts-premium] Reuse `BarLabelItem` in `RangeBarLabelPlot` (#24198) @officialasishkumar
 - [charts-premium] Support `barLabel` and `barLabelPlacement` on range bar series (#24147) @officialasishkumar
-- [charts-premium][data grid] Update exceljs fork to 5.0.1 (#24251) @JCQuintas
+- [charts-premium] Update exceljs fork to 5.0.1 (#24251) @JCQuintas
+
+#### `@mui/x-charts-vendor@9.19.0`
+
+Internal changes.
 
 ### Tree View
 
@@ -169,14 +176,15 @@ Same changes as in `@mui/x-tree-view@9.19.0`.
 - [scheduler] Expose BaseTemporal and flatten the occurrences around plain date-times (#24160) @flaviendelangle
 - [scheduler] Fill the times of an all-day event made timed (#24233) @rita-codes
 - [scheduler] Fix focus being lost after editing an event (#24349) @rita-codes
+- [scheduler] Fix the `ResizeObserver` loop error on React 17 (#24302) @LukasTy
 - [scheduler] Map the occurrence placeholders to occurrences in one place (#24238) @flaviendelangle
 - [scheduler] Memoize the time grid columns, so the grid's own updates don't re-render every event (#24179) @Janpot
 - [scheduler] Model all-day events as plain dates (#24219) @rita-codes
 - [scheduler] Read the occurrence dates as BaseTemporal.ZonedDateTime (#24235) @flaviendelangle
 - [scheduler] Remove the last traces of the date adapter (#24161) @flaviendelangle
 - [scheduler] Render read-only events as links with an href (#24313) @rita-codes
+- [scheduler] Restore focus when opening a date in Day view (#24290) @sviat-barbutsa
 - [scheduler] Set `box-sizing` on each element instead of a descendant reset (#24287) @LukasTy
-- [test][scheduler] Add Scheduler scenarios to the smoke benchmarks (#24330) @rita-codes
 
 #### `@mui/x-scheduler-premium@9.0.0-beta.17` [![premium](https://mui.com/r/x-premium-svg)](https://mui.com/r/x-premium-svg-link 'Premium plan')
 
@@ -186,27 +194,9 @@ Same changes as in `@mui/x-scheduler@9.0.0-beta.17`, plus:
 - [scheduler-premium] Follow RFC 5545 for the dates and the until of recurring series (#24250) @rita-codes
 - [scheduler-premium] Read the dates of an all-day dependency in the timezone of the timed event (#24256) @rita-codes
 
-### Docs
+### Chat
 
-- [docs][charts] Fix item tooltip on hover in line keyboard navigation demo (#24318) @JCQuintas
-- [docs][data grid] Clarify how the cell value is resolved before rendering (#24293) @dhananjay6561
-- [docs] Document minimum TypeScript version for Charts (#24369) @JCQuintas
-
-### Core
-
-- [code-infra] Adjust the Renovate rules for the non-major group (#24270) @LukasTy
-- [code-infra] Call mui-public's renamed flake-fix workflow (#24257) @Janpot
-- [code-infra] Check the packed `@mui/x-charts-vendor` CommonJS entries in the build (#24230) @JCQuintas
-- [code-infra] Fix Ahrefs Site Audit issues with mui-public's gh-aw workflow (#24325) @Janpot
-- [code-infra] Pass the CircleCI token to flake-fix (#24255) @LukasTy
-- [code-infra] Repin flake-fix to mui-public's merged commit (#24301) @Janpot
-- [code-infra] Sync the Data Grid `uz-UZ` locale with `pnpm l10n` (#24350) @rita-codes
-- [code-infra] Sync the uz-UZ locale with `pnpm l10n` (#24339) @LukasTy
-- [docs-infra] Fix interface API pages for unions and generic type aliases (#24273) @JCQuintas
-- [docs-infra] Transpile @docsearch/react to fix SSR import error (#24320) @JCQuintas
-- [release] Fix missing changelog line (#24190) @noraleonte
-
-### Miscellaneous
+#### `@mui/x-chat@9.0.0-alpha.23`
 
 - [chat] Apply theme styleOverrides and sx to the ChatBox layout and pane slots (#24170) @hasdfa
 - [chat] Cap the composer text area height at `maxRows` lines (#24173) @hasdfa
@@ -217,6 +207,38 @@ Same changes as in `@mui/x-scheduler@9.0.0-beta.17`, plus:
 - [chat] Scroll the message list to the newest message on mount (#24178) @hasdfa
 - [chat] Stop the active stream when the conversation changes outside setActiveConversation (#24172) @hasdfa
 - [chat] Support localeText on ChatProvider (#23636) @Anexus5919
+
+#### `@mui/x-chat-headless@9.0.0-alpha.23`
+
+Internal changes.
+
+### Docs
+
+- [docs-infra] Fix interface API pages for unions and generic type aliases (#24273) @JCQuintas
+- [docs-infra] Transpile @docsearch/react to fix SSR import error (#24320) @JCQuintas
+- [docs] Clarify Pickers field and textField slot docs (#24373) @noraleonte
+- [docs] Document minimum TypeScript version for Charts (#24369) @JCQuintas
+- [docs] Fix `rangeBarOnClick` augmentation import path (#24382) @JCQuintas
+- [docs][charts] Fix item tooltip on hover in line keyboard navigation demo (#24318) @JCQuintas
+- [docs][DataGrid] Clarify how the cell value is resolved before rendering (#24293) @dhananjay6561
+
+### Core
+
+- [code-infra] Adjust the Renovate rules for the non-major group (#24270) @LukasTy
+- [code-infra] Bump @mui/internal-code-infra to 0.1.1-canary.43 (#24380) @brijeshb42
+- [code-infra] Call mui-public's renamed flake-fix workflow (#24257) @Janpot
+- [code-infra] Check the packed `@mui/x-charts-vendor` CommonJS entries in the build (#24230) @JCQuintas
+- [code-infra] Fix Ahrefs Site Audit issues with mui-public's gh-aw workflow (#24325) @Janpot
+- [code-infra] Generate changelog with code infra (#24343) @brijeshb42
+- [code-infra] Pass the CircleCI token to flake-fix (#24255) @LukasTy
+- [code-infra] Repin flake-fix to mui-public's merged commit (#24301) @Janpot
+- [code-infra] Sync the Data Grid `uz-UZ` locale with `pnpm l10n` (#24350) @rita-codes
+- [code-infra] Sync the uz-UZ locale with `pnpm l10n` (#24339) @LukasTy
+
+### Miscellaneous
+
+- [test] Add Scheduler scenarios to the smoke benchmarks (#24330) @rita-codes
+- [test] Port the benchmarks to the benchmark CLI (#24028) @Janpot
 - [virtualizer] Do not loop through the row entries for the fixed row heights (#24264) @arminmeh
 - [virtualizer] Improve scroll underlay performance on horizontal scroll (#24244) @arminmeh
 - [virtualizer] Only build row positions for variable row heights (#23847) @romgrk
