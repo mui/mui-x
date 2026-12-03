@@ -904,6 +904,9 @@ importers:
       gm:
         specifier: 1.25.1
         version: 1.25.1(supports-color@11.0.0)
+      node-html-parser:
+        specifier: 9.0.7
+        version: 9.0.7
       serve:
         specifier: 'catalog:'
         version: 14.2.8(supports-color@11.0.0)
