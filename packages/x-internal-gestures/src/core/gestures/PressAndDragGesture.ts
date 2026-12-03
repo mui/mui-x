@@ -245,7 +245,7 @@ export class PressAndDragGesture<GestureName extends string> extends PointerGest
     super.destroy();
   }
 
-  protected updateOptions(options: typeof this.mutableOptionsType): void {
+  protected updateOptions(options: this['mutableOptionsType']): void {
     super.updateOptions(options);
 
     this.pressDuration = options.pressDuration ?? this.pressDuration;

@@ -87,6 +87,7 @@ export function CompactEventDrawer(props: CompactEventDrawerProps) {
     <React.Fragment>
       <CompactEventDrawerRoot
         className={classes.compactEventDrawer}
+        data-scheduler-modal=""
         anchor="bottom"
         open={open}
         // Swipe-down, backdrop press, and escape all close the drawer; mirror that on the store.
