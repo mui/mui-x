@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
 import clsx from 'clsx';
+import composeClasses from '@mui/utils/composeClasses';
 import { styled } from '@mui/material/styles';
 import { computeOffsetLeft } from '@mui/x-virtualizer';
 import type { DataGridProcessedProps } from '../../../models/props/DataGridProps';
@@ -38,7 +39,7 @@ import { gridColumnGroupsUnwrappedModelSelector } from '../columnGrouping/gridCo
 import { GridScrollbarFillerCell as ScrollbarFiller } from '../../../components/GridScrollbarFillerCell';
 import { getPinnedCellOffset } from '../../../internals/utils/getPinnedCellOffset';
 import { GridColumnHeaderSeparatorSides } from '../../../components/columnHeaders/GridColumnHeaderSeparator';
-import { gridClasses } from '../../../constants/gridClasses';
+import { getDataGridUtilityClass, gridClasses } from '../../../constants/gridClasses';
 import { gridColumnReorderDragColDefensiveSelector } from './gridColumnReorderDragColSelector';
 import {
   shouldCellShowLeftBorder,
@@ -86,6 +87,17 @@ export const GridColumnHeaderRow = styled('div', {
   display: 'flex',
 });
 
+const useUtilityClasses = (ownerState: Pick<DataGridProcessedProps, 'classes'>) => {
+  const { classes } = ownerState;
+  const slots = {
+    filler: ['filler'],
+    'filler--horizontal': ['filler--horizontal'],
+    'filler--borderBottom': ['filler--borderBottom'],
+  };
+
+  return composeClasses(slots, getDataGridUtilityClass, classes);
+};
+
 export const useGridColumnHeaders = (props: UseGridColumnHeadersProps) => {
   const {
     visibleColumns,
@@ -106,6 +118,7 @@ export const useGridColumnHeaders = (props: UseGridColumnHeadersProps) => {
 
   const apiRef = useGridPrivateApiContext();
   const rootProps = useGridRootProps();
+  const classes = useUtilityClasses(rootProps);
   // Set by the HTML drag and drop and the pointer events paths of column reordering
   const dragCol = useGridSelector(apiRef, gridColumnReorderDragColDefensiveSelector) ?? '';
   const columnGroupsModel = useGridSelector(apiRef, gridColumnGroupsUnwrappedModelSelector);
@@ -195,9 +208,9 @@ export const useGridColumnHeaders = (props: UseGridColumnHeadersProps) => {
           <div
             role="none"
             className={clsx(
-              gridClasses.filler,
-              gridClasses['filler--horizontal'],
-              borderBottom && gridClasses['filler--borderBottom'],
+              classes.filler,
+              classes['filler--horizontal'],
+              borderBottom && classes['filler--borderBottom'],
             )}
           />
         )}
