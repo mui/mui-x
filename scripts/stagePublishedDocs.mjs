@@ -2,6 +2,8 @@
 // Stages the generated llms markdown docs of a product (see `pnpm docs:llms:build`) into the
 // `published-docs/` folder of the package being built, so that they get shipped in its `docs/` folder.
 // Usage (from a package's prebuild script): node ../../scripts/stagePublishedDocs.mjs <product>
+// Pro and premium packages pass `--pointer` to only stage a README that points to the docs
+// shipped in the community package (`@mui/x-<product>`), which they depend on.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { getWorkspaceRoot } from './utils.mjs';
@@ -24,6 +26,34 @@ await fs.rm(STAGE_DIR, { recursive: true, force: true });
 
 if (!process.env.MUI_PUBLISH_DOCS) {
   console.log('[stage-docs] MUI_PUBLISH_DOCS not set, skipping docs staging.');
+  process.exit(0);
+}
+
+if (process.argv.includes('--pointer')) {
+  const { name } = JSON.parse(await fs.readFile(path.join(PACKAGE_ROOT, 'package.json'), 'utf8'));
+  const communityPackage = `@mui/x-${product}`;
+  await fs.mkdir(STAGE_DIR, { recursive: true });
+  await fs.writeFile(
+    path.join(STAGE_DIR, 'README.md'),
+    `# ${name} documentation
+
+The documentation for this package, including its Pro and Premium features, ships with
+\`${communityPackage}\`, which this package depends on. Start from its index:
+
+- \`${communityPackage}/docs/react-${product}/index.md\`: all guides and API pages, by topic.
+- \`${communityPackage}/docs/api/${product}/\`: API reference for every component, including the Pro and Premium ones.
+
+\`${communityPackage}\` isn't always installed at the top level of \`node_modules\` (for example with pnpm).
+To find its location, run this from your project:
+
+\`\`\`bash
+node -p "path.dirname(require.resolve('${communityPackage}/package.json', { paths: [path.dirname(require.resolve('${name}/package.json'))] }))"
+\`\`\`
+
+The same docs are online at https://mui.com/x/react-${product}/llms.txt.
+`,
+  );
+  console.log(`[stage-docs] Staged a README pointing to the ${communityPackage} docs.`);
   process.exit(0);
 }
 
