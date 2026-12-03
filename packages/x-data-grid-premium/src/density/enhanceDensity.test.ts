@@ -103,7 +103,8 @@ describe('enhanceDensity (premium)', () => {
     expect(styleOverrides?.computedColumnsPanelValidation).toEqual({ paddingLeft: '16px' });
     expect(styleOverrides?.computedColumnsPanelFooter).toEqual({ gap: '8px', padding: '12px' });
     expect(styleOverrides?.columnHeaderFilterInput).toBeDefined();
-    expect(styleOverrides?.cell).toEqual({
+    const [, communityRoot] = styleOverrides?.root as Record<string, unknown>[];
+    expect(communityRoot['& .MuiDataGrid-cell']).toEqual({
       paddingInline: '8px',
       '&.MuiDataGrid-cellEmpty': { padding: 0 },
     });

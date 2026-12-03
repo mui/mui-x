@@ -72,6 +72,8 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     [`& .${gridClasses.cell}[aria-rowspan]:not([aria-rowspan="1"]) .${gridClasses.multiSelectCell}`]:
       { paddingTop: spacing('xSmall') },
     [`& .${gridClasses.editMultiSelectCell}`]: { paddingInline: spacing('xSmall') },
+    [`& .${gridClasses.treeDataGroupingCellToggle}, & .${gridClasses.groupingCriteriaCellToggle}`]:
+      { flexBasis: smallBox, marginRight: spacing('medium') },
   });
   addStyleOverride(components as SlotWithoutClassKeyComponents, 'MuiDataGrid', 'multiSelectChips', {
     gap: spacing('xxSmall'),
@@ -87,13 +89,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   // Row reorder: master zeroes the handle cell's inset after the shared cell
   // rule, restated here.
   addStyleOverride(components, 'MuiDataGrid', 'rowReorderCellContainer', { paddingInline: 0 });
-
-  const toggle = {
-    flexBasis: smallBox,
-    marginRight: spacing('medium'),
-  };
-  addStyleOverride(components, 'MuiDataGrid', 'treeDataGroupingCellToggle', toggle);
-  addStyleOverride(components, 'MuiDataGrid', 'groupingCriteriaCellToggle', toggle);
 
   addStyleOverride(components, 'MuiDataGrid', 'multiSelectCellPopperContent', {
     padding: spacing('xSmall'),

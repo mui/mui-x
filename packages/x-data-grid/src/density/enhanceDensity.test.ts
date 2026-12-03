@@ -20,22 +20,43 @@ describe('enhanceDensity', () => {
   });
 
   it('emits the cell inline inset as the xSmall step, var ref on a vars theme', () => {
-    const plain = enhanceDensity(enhancedTheme());
-    expect(plain.components.MuiDataGrid?.styleOverrides?.cell).toEqual({
+    const plain = enhanceDensity(enhancedTheme()).components.MuiDataGrid?.styleOverrides
+      ?.root as Record<string, unknown>;
+    expect(plain['& .MuiDataGrid-cell']).toEqual({
       paddingInline: '8px',
       '&.MuiDataGrid-cellEmpty': { padding: 0 },
     });
-    expect(plain.components.MuiDataGrid?.styleOverrides?.cellCheckbox).toEqual({
-      paddingInline: 0,
-    });
-    expect(plain.components.MuiDataGrid?.styleOverrides?.columnHeaderCheckbox).toEqual({
-      paddingInline: 0,
-    });
+    expect(plain['& .MuiDataGrid-cellCheckbox']).toEqual({ paddingInline: 0 });
+    expect(plain['& .MuiDataGrid-columnHeaderCheckbox']).toEqual({ paddingInline: 0 });
 
-    const vars = enhanceDensity(enhancedTheme({}, { cssVariables: true }));
-    expect(vars.components.MuiDataGrid?.styleOverrides?.cell).toEqual({
+    const vars = enhanceDensity(enhancedTheme({}, { cssVariables: true })).components.MuiDataGrid
+      ?.styleOverrides?.root as Record<string, unknown>;
+    expect(vars['& .MuiDataGrid-cell']).toEqual({
       paddingInline: 'var(--mui-spacing-xSmall, 8px)',
       '&.MuiDataGrid-cellEmpty': { padding: 0 },
+    });
+  });
+
+  it('nests the root-resolved slots under root, checkbox zeros after the shared insets', () => {
+    const { styleOverrides } = enhanceDensity(enhancedTheme()).components.MuiDataGrid!;
+    const keys = Object.keys(styleOverrides?.root as Record<string, unknown>);
+    expect(keys.indexOf('& .MuiDataGrid-cellCheckbox')).toBeGreaterThan(
+      keys.indexOf('& .MuiDataGrid-cell'),
+    );
+    expect(keys.indexOf('& .MuiDataGrid-columnHeaderCheckbox')).toBeGreaterThan(
+      keys.indexOf('& .MuiDataGrid-columnHeader'),
+    );
+    [
+      'cell',
+      'cellCheckbox',
+      'columnHeaderCheckbox',
+      'columnHeader',
+      'columnHeaderTitleContainer',
+      'menuIcon',
+      'columnHeader--alignRight',
+      'actionsCell',
+    ].forEach((slot) => {
+      expect(styleOverrides).not.toHaveProperty(slot);
     });
   });
 
@@ -95,18 +116,19 @@ describe('enhanceDensity', () => {
 
   it('emits the header insets, menu pull, badge anchor, and the cell inset rules', () => {
     const { styleOverrides } = enhanceDensity(enhancedTheme()).components.MuiDataGrid!;
+    const root = styleOverrides?.root as Record<string, unknown>;
     const smallButtonPull = 'calc((16px - 32px + 4px) / 2)';
-    expect(styleOverrides?.columnHeader).toEqual({ paddingInline: '8px' });
-    expect(styleOverrides?.columnHeaderTitleContainer).toEqual({
+    expect(root['& .MuiDataGrid-columnHeader']).toEqual({ paddingInline: '8px' });
+    expect(root['& .MuiDataGrid-columnHeaderTitleContainer']).toEqual({
       gap: '4px',
       '& .MuiBadge-badge': { top: 'calc((1lh - 4px + 1px) / 2)' },
     });
-    expect(styleOverrides?.menuIcon).toEqual({ marginRight: smallButtonPull });
-    expect(styleOverrides?.['columnHeader--alignRight']).toEqual({
+    expect(root['& .MuiDataGrid-menuIcon']).toEqual({ marginRight: smallButtonPull });
+    expect(root['& .MuiDataGrid-columnHeader--alignRight']).toEqual({
       '& .MuiDataGrid-menuIcon': { marginLeft: smallButtonPull, marginRight: 'auto' },
     });
     expect(styleOverrides?.booleanCell).toBe(undefined);
-    expect(styleOverrides?.actionsCell).toEqual({ gridGap: '8px' });
+    expect(root['& .MuiDataGrid-actionsCell']).toEqual({ gridGap: '8px' });
     expect(styleOverrides?.editInputCell).toEqual({ '& input': { paddingInline: '8px' } });
     const popupInset = {
       paddingInline: 'calc(8px - 1px)',
@@ -160,13 +182,18 @@ describe('enhanceDensity', () => {
   });
 
   it("lets the theme's own styleOverrides win", () => {
-    const theme = enhanceDensity(
+    const slotKey = enhanceDensity(
       enhancedTheme({ MuiDataGrid: { styleOverrides: { cell: { paddingInline: 4 } } } }),
     );
-    expect(theme.components.MuiDataGrid?.styleOverrides?.cell).toEqual([
-      { paddingInline: '8px', '&.MuiDataGrid-cellEmpty': { padding: 0 } },
-      { paddingInline: 4 },
-    ]);
+    expect(slotKey.components.MuiDataGrid?.styleOverrides?.cell).toEqual({ paddingInline: 4 });
+
+    const userRoot = { '& .MuiDataGrid-cell': { paddingInline: 32 } };
+    const nested = enhanceDensity(
+      enhancedTheme({ MuiDataGrid: { styleOverrides: { root: userRoot } } }),
+    );
+    const root = nested.components.MuiDataGrid?.styleOverrides?.root as unknown[];
+    expect(root).toHaveLength(2);
+    expect(root[1]).toEqual(userRoot);
   });
 
   it("lets the theme's own defaultProps win", () => {

@@ -47,14 +47,27 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   const { spacing } = theme;
   const { touchTarget } = getDensitySizing(theme);
   const wcagTargetSize = '24px';
-  addStyleOverride(components, 'MuiDataGrid', 'cell', {
-    paddingInline: spacing('xSmall'),
-    [`&.${gridClasses.cellEmpty}`]: { padding: 0 },
+  const { bar, smallButtonPull, searchField } = getGridDensityGeometry(theme);
+  addStyleOverride(components, 'MuiDataGrid', 'root', {
+    [`& .${gridClasses.cell}`]: {
+      paddingInline: spacing('xSmall'),
+      [`&.${gridClasses.cellEmpty}`]: { padding: 0 },
+    },
+    // Master zeroes the checkbox column's inset after the shared cell/header
+    // rule; the emissions above land later still, so the zero is restated.
+    [`& .${gridClasses.cellCheckbox}`]: { paddingInline: 0 },
+    [`& .${gridClasses.columnHeader}`]: { paddingInline: spacing('xSmall') },
+    [`& .${gridClasses.columnHeaderCheckbox}`]: { paddingInline: 0 },
+    [`& .${gridClasses.columnHeaderTitleContainer}`]: {
+      gap: spacing('xxSmall'),
+      [`& .${badgeClasses.badge}`]: { top: `calc((1lh - ${spacing('xxSmall')} + 1px) / 2)` },
+    },
+    [`& .${gridClasses.menuIcon}`]: { marginRight: smallButtonPull },
+    [`& .${gridClasses['columnHeader--alignRight']}`]: {
+      [`& .${gridClasses.menuIcon}`]: { marginLeft: smallButtonPull, marginRight: 'auto' },
+    },
+    [`& .${gridClasses.actionsCell}`]: { gridGap: spacing('xSmall') },
   });
-  // Master zeroes the checkbox column's inset after the shared cell/header
-  // rule; the emissions above land later still, so the zero is restated.
-  addStyleOverride(components, 'MuiDataGrid', 'cellCheckbox', { paddingInline: 0 });
-  addStyleOverride(components, 'MuiDataGrid', 'columnHeaderCheckbox', { paddingInline: 0 });
   addStyleOverride(components, 'MuiDataGrid', 'toolbar', {
     minHeight: `calc(${touchTarget} + 2 * ${spacing('xSmall')})`,
     padding: spacing('xSmall'),
@@ -82,7 +95,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     padding: `${spacing('xxSmall')} ${spacing('small')}`,
     ...labelGap,
   });
-  const { bar, smallButtonPull, searchField } = getGridDensityGeometry(theme);
   addStyleOverride(components, 'MuiDataGrid', 'toolbarQuickFilterControl', searchField);
   addStyleOverride(components, 'MuiDataGrid', 'columnsManagementHeader', {
     padding: `${spacing('small')} ${spacing('medium')}`,
@@ -96,17 +108,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     paddingBlock: spacing('xSmall'),
   });
 
-  addStyleOverride(components, 'MuiDataGrid', 'columnHeader', { paddingInline: spacing('xSmall') });
-  addStyleOverride(components, 'MuiDataGrid', 'columnHeaderTitleContainer', {
-    gap: spacing('xxSmall'),
-    [`& .${badgeClasses.badge}`]: { top: `calc((1lh - ${spacing('xxSmall')} + 1px) / 2)` },
-  });
-  addStyleOverride(components, 'MuiDataGrid', 'menuIcon', { marginRight: smallButtonPull });
-  addStyleOverride(components, 'MuiDataGrid', 'columnHeader--alignRight', {
-    [`& .${gridClasses.menuIcon}`]: { marginLeft: smallButtonPull, marginRight: 'auto' },
-  });
-
-  addStyleOverride(components, 'MuiDataGrid', 'actionsCell', { gridGap: spacing('xSmall') });
   addStyleOverride(components, 'MuiDataGrid', 'editInputCell', {
     '& input': { paddingInline: spacing('xSmall') },
   });

@@ -31,7 +31,8 @@ describe('enhanceDensity (pro)', () => {
 
   it('emits the Pro slots: header filter, reorder, grouping toggles, multi-select', () => {
     const { styleOverrides } = enhanceDensity(enhancedTheme()).components.MuiDataGrid!;
-    expect(styleOverrides?.root).toEqual({
+    const [proRoot] = styleOverrides?.root as unknown[];
+    expect(proRoot).toEqual({
       '--DataGrid-cellOffsetMultiplier': 2,
       '& .MuiDataGrid-columnHeader.MuiDataGrid-columnHeader--filter': {
         paddingBlock: '4px',
@@ -49,6 +50,10 @@ describe('enhanceDensity (pro)', () => {
         paddingTop: '8px',
       },
       '& .MuiDataGrid-editMultiSelectCell': { paddingInline: '8px' },
+      '& .MuiDataGrid-treeDataGroupingCellToggle, & .MuiDataGrid-groupingCriteriaCellToggle': {
+        flexBasis: 'calc(32px - 4px)',
+        marginRight: '16px',
+      },
     });
     expect((styleOverrides as Record<string, unknown>).multiSelectChips).toEqual({ gap: '4px' });
     expect(styleOverrides?.columnHeaderFilterInput).toEqual({
@@ -57,13 +62,6 @@ describe('enhanceDensity (pro)', () => {
     });
     expect(styleOverrides?.columnHeaderFilterOperatorLabel).toEqual({ marginRight: '4px' });
     expect(styleOverrides?.rowReorderCellContainer).toEqual({ paddingInline: 0 });
-    expect(styleOverrides?.treeDataGroupingCellToggle).toEqual({
-      flexBasis: 'calc(32px - 4px)',
-      marginRight: '16px',
-    });
-    expect(styleOverrides?.groupingCriteriaCellToggle).toEqual(
-      styleOverrides?.treeDataGroupingCellToggle,
-    );
     expect(styleOverrides?.multiSelectCellPopperContent).toEqual({
       padding: '8px',
       gap: '4px',
@@ -80,7 +78,8 @@ describe('enhanceDensity (pro)', () => {
 
   it('keeps the community slots underneath', () => {
     const { styleOverrides } = enhanceDensity(enhancedTheme()).components.MuiDataGrid!;
-    expect(styleOverrides?.cell).toEqual({
+    const [, communityRoot] = styleOverrides?.root as Record<string, unknown>[];
+    expect(communityRoot['& .MuiDataGrid-cell']).toEqual({
       paddingInline: '8px',
       '&.MuiDataGrid-cellEmpty': { padding: 0 },
     });
@@ -89,17 +88,17 @@ describe('enhanceDensity (pro)', () => {
   it('indents one grouping depth by the medium step on a px spacing unit', () => {
     const root = (spacing?: number) =>
       enhanceDensity(enhancedTheme({}, spacing ? { spacing } : {})).components.MuiDataGrid!
-        .styleOverrides!.root as Record<string, unknown>;
-    expect(root()['--DataGrid-cellOffsetMultiplier']).toBe(2);
-    expect(root(4)['--DataGrid-cellOffsetMultiplier']).toBe(4);
+        .styleOverrides!.root as Record<string, unknown>[];
+    expect(root()[0]['--DataGrid-cellOffsetMultiplier']).toBe(2);
+    expect(root(4)[0]['--DataGrid-cellOffsetMultiplier']).toBe(4);
     const vars = enhanceDensity(enhancedTheme({}, { cssVariables: true })).components.MuiDataGrid!
-      .styleOverrides!.root as Record<string, unknown>;
-    expect(vars['--DataGrid-cellOffsetMultiplier']).toBe(2);
+      .styleOverrides!.root as Record<string, unknown>[];
+    expect(vars[0]['--DataGrid-cellOffsetMultiplier']).toBe(2);
   });
 
   it("keeps master's grouping indent when the spacing unit isn't px", () => {
     const rem = enhanceDensity(enhancedTheme({}, { spacing: (f: number) => `${0.25 * f}rem` }))
-      .components.MuiDataGrid!.styleOverrides!.root as Record<string, unknown>;
-    expect(rem).not.toHaveProperty('--DataGrid-cellOffsetMultiplier');
+      .components.MuiDataGrid!.styleOverrides!.root as Record<string, unknown>[];
+    expect(rem[0]).not.toHaveProperty('--DataGrid-cellOffsetMultiplier');
   });
 });
