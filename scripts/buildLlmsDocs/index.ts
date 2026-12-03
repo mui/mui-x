@@ -85,7 +85,6 @@ import pages from 'docs/data/pages';
 
 /**
  * Failures are collected instead of aborting right away, so that a single run reports all of them.
- * The build fails at the end if any were recorded, so docs never silently go missing.
  */
 const failures: string[] = [];
 
@@ -1090,6 +1089,7 @@ async function buildLlmsDocs(argv: ArgumentsCamelCase<CommandOptions>): Promise<
     processedCount += 1;
   }
 
+  // Fail the build if anything failed above, so docs never silently go missing.
   if (failures.length > 0) {
     throw new Error(
       `MUI X: The llms docs build failed for ${failures.length} item(s):\n` +
