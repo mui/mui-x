@@ -39,7 +39,7 @@ import { gridColumnGroupsUnwrappedModelSelector } from '../columnGrouping/gridCo
 import { GridScrollbarFillerCell as ScrollbarFiller } from '../../../components/GridScrollbarFillerCell';
 import { getPinnedCellOffset } from '../../../internals/utils/getPinnedCellOffset';
 import { GridColumnHeaderSeparatorSides } from '../../../components/columnHeaders/GridColumnHeaderSeparator';
-import { getDataGridUtilityClass, gridClasses } from '../../../constants/gridClasses';
+import { getDataGridUtilityClass } from '../../../constants/gridClasses';
 import { gridColumnReorderDragColDefensiveSelector } from './gridColumnReorderDragColSelector';
 import {
   shouldCellShowLeftBorder,
@@ -93,6 +93,7 @@ const useUtilityClasses = (ownerState: Pick<DataGridProcessedProps, 'classes'>) 
     filler: ['filler'],
     'filler--horizontal': ['filler--horizontal'],
     'filler--borderBottom': ['filler--borderBottom'],
+    'row--borderBottom': ['row--borderBottom'],
   };
 
   return composeClasses(slots, getDataGridUtilityClass, classes);
@@ -308,7 +309,7 @@ export const useGridColumnHeaders = (props: UseGridColumnHeadersProps) => {
         role="row"
         aria-rowindex={headerGroupingMaxDepth + 1}
         ownerState={rootProps}
-        className={gridClasses['row--borderBottom']}
+        className={classes['row--borderBottom']}
         style={{ height: headerHeight, '--height': `${headerHeight}px` } as React.CSSProperties}
       >
         {leftRenderContext &&

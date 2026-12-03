@@ -175,6 +175,17 @@ describe('<DataGrid /> - Layout & warnings', () => {
           expect(getColumnHeaderCell(0)).to.have.class('foobar');
         });
 
+        it('should apply the row--borderBottom rule name to the column headers row', () => {
+          render(
+            <div style={{ width: 300, height: 300 }}>
+              <DataGrid {...baselineProps} classes={{ 'row--borderBottom': 'my_header_row' }} />
+            </div>,
+          );
+          expect(
+            document.querySelector(`.${gridClasses.columnHeaders} [role="row"]`),
+          ).to.have.class('my_header_row');
+        });
+
         it('should apply the filler rule names to the filler elements', () => {
           render(
             <div style={{ width: 300, height: 300 }}>
@@ -1436,6 +1447,13 @@ describe('<DataGrid /> - Layout & warnings', () => {
       window.getComputedStyle(document.querySelector(`.${gridClasses['filler--horizontal']}`)!)
         .borderTopColor,
     ).to.equal('rgb(0, 0, 255)');
+    expect(
+      window.getComputedStyle(
+        document.querySelector(
+          `.${gridClasses.filler}:not(.${gridClasses['filler--horizontal']})`,
+        )!,
+      ).borderTopColor,
+    ).to.equal('rgb(255, 0, 0)');
   });
 
   // Doesn't work with mocked window.getComputedStyle
