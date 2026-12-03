@@ -917,6 +917,20 @@ export const GridRootStyles = styled('div', {
         cursor: 'crosshair',
         zIndex: 50,
       },
+      // A long press on the handle must not select text or open the iOS callout.
+      // Only when touch is the main input, so the text stays selectable with a mouse.
+      '@media (pointer: coarse)': {
+        userSelect: 'none',
+        WebkitUserSelect: 'none',
+        WebkitTouchCallout: 'none',
+      },
+      // A finger hides more of the handle: it is bigger as soon as one input is touch
+      '@media (any-pointer: coarse)': {
+        '&::after': {
+          width: 11,
+          height: 11,
+        },
+      },
     },
     // The cells a click can reference while a formula is edited. Pinned rows are outside
     // the render zone, and the utility columns (`__check__`, …) cannot be referenced.

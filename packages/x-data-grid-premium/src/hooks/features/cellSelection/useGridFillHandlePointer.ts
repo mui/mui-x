@@ -1,0 +1,321 @@
+'use client';
+import * as React from 'react';
+import type { RefObject } from '@mui/x-internals/types';
+import useEventCallback from '@mui/utils/useEventCallback';
+import { gridClasses } from '@mui/x-data-grid-pro';
+import type { GridCellCoordinates } from '@mui/x-data-grid-pro';
+import {
+  autoScrollGridOnPointerDrag,
+  clamp,
+  getElementAtPoint,
+  getGridScrollableCellsBounds,
+  hasReachedAutoScrollDistance,
+  isElementInGrid,
+  isPointerDownOnHandleControl,
+  isPointerDragType,
+  useGridRootNativeEventListener,
+  usePointerDrag,
+} from '@mui/x-data-grid-pro/internals';
+import type { PointerDragFrame, PointerDragPosition } from '@mui/x-data-grid-pro/internals';
+import type { DataGridPremiumProcessedProps } from '../../../models/dataGridPremiumProps';
+import type { GridPrivateApiPremium } from '../../../models/gridApiPremium';
+import {
+  applyFill,
+  clearFillPreview,
+  createFillSource,
+  decorateFillPreview,
+  getFillTargetCell,
+  getFillTargets,
+  isPointerOnFillHandle,
+} from './fillHandleUtils';
+import type { FillProps, FillSourceState, FillTargets } from './fillHandleUtils';
+
+// Centered on the handle corner. WCAG 2.5.8 asks for 24px at least.
+const FILL_HANDLE_TOUCH_HIT_AREA = 32;
+
+// A cell scrolled out of view keeps its position: its hidden handle must not be grabbed
+function isFillHandleVisible(root: HTMLElement, cell: HTMLElement, isRtl: boolean) {
+  const rect = cell.getBoundingClientRect();
+  const elementAtCorner = getElementAtPoint(
+    root,
+    isRtl ? rect.left + 1 : rect.right - 1,
+    rect.bottom - 1,
+  );
+  return !!elementAtCorner && cell.contains(elementAtCorner);
+}
+
+interface FillHandlePress {
+  cell: HTMLElement;
+  // From the closest point inside of the handle cell to the press
+  offsetX: number;
+  offsetY: number;
+}
+
+interface FillDragSession {
+  source: FillSourceState;
+  targets: FillTargets;
+  decoratedElements: Set<Element>;
+  startX: number;
+  startY: number;
+  offsetX: number;
+  offsetY: number;
+  hasMoved: boolean;
+}
+
+/**
+ * Drag to fill with pointer events, for touch and pen input.
+ * Mouse input keeps the mouse events of `useGridCellSelection`.
+ * @param {RefObject<GridPrivateApiPremium>} apiRef The grid API.
+ * @param {object} props The props of the grid used by the fill.
+ * @returns {Function} A function that returns `true` while a touch or pen fill is in progress.
+ */
+export const useGridFillHandlePointer = (
+  apiRef: RefObject<GridPrivateApiPremium>,
+  props: Pick<DataGridPremiumProcessedProps, 'cellSelection' | 'cellSelectionFillHandle'> &
+    FillProps,
+): (() => boolean) => {
+  const sessionRef = React.useRef<FillDragSession | null>(null);
+  const isEnabled = !!props.cellSelection && !!props.cellSelectionFillHandle;
+
+  const canFillFromCell = (root: HTMLElement, cell: HTMLElement) =>
+    cell.classList.contains(gridClasses['cell--withFillHandle']) &&
+    !cell.classList.contains(gridClasses['cell--editing']) &&
+    // A nested grid, for example in a detail panel, can show its own handle
+    isElementInGrid(root, cell);
+
+  // A selection made of several blocks shows one handle per block
+  const getFillHandleCells = (root: HTMLElement): HTMLElement[] => {
+    const cells = root.querySelectorAll<HTMLElement>(`.${gridClasses['cell--withFillHandle']}`);
+    return Array.from(cells).filter((cell) => canFillFromCell(root, cell));
+  };
+
+  // The handle is hidden during the fill, and the cell classes only update with the grid store
+  const refreshFillHandle = () => {
+    apiRef.current.store.notifyAll();
+  };
+
+  const getTargetCellAtPoint = (
+    session: FillDragSession,
+    root: HTMLElement,
+    clientX: number,
+    clientY: number,
+  ): GridCellCoordinates | null => {
+    const cell = getElementAtPoint(root, clientX, clientY)?.closest(`.${gridClasses.cell}`);
+    if (!cell || !isElementInGrid(root, cell)) {
+      return null;
+    }
+    return getFillTargetCell([cell], session.source.rowIdMap);
+  };
+
+  const updateTargets = (session: FillDragSession, clientX: number, clientY: number) => {
+    const root = apiRef.current.rootElementRef?.current;
+    const scroller = apiRef.current.virtualScrollerRef?.current;
+    if (!root || !scroller) {
+      return;
+    }
+    // A held finger moves a little, at the edge of the handle cell: it must not fill the next cell
+    session.hasMoved ||= hasReachedAutoScrollDistance(
+      session.startX,
+      session.startY,
+      clientX,
+      clientY,
+    );
+    if (!session.hasMoved) {
+      return;
+    }
+    // A finger pressed next to the handle cell fills like one pressed inside of it
+    const x = clientX - session.offsetX;
+    const y = clientY - session.offsetY;
+    let targetCell = getTargetCellAtPoint(session, root, x, y);
+    if (!targetCell) {
+      // Past the cells, the grid can auto-scroll: the fill follows it with the cell at that edge
+      const bounds = getGridScrollableCellsBounds(apiRef, scroller.getBoundingClientRect());
+      targetCell = getTargetCellAtPoint(
+        session,
+        root,
+        clamp(x, bounds.left + 1, bounds.right - 1),
+        clamp(y, bounds.top + 1, bounds.bottom - 1),
+      );
+    }
+    // With no cell there either, the fill keeps its last target
+    if (targetCell) {
+      session.targets = getFillTargets(apiRef, session.source, targetCell);
+    }
+  };
+
+  const autoScroll = (
+    session: FillDragSession,
+    scroller: HTMLElement,
+    frame: PointerDragFrame<FillHandlePress>,
+  ) => {
+    const { direction } = session.targets;
+    // Inside of the source, the fill has no direction: the main direction of the drag is used
+    const isVertical = direction
+      ? direction === 'vertical'
+      : Math.abs(frame.clientY - session.startY) >= Math.abs(frame.clientX - session.startX);
+    const rect = scroller.getBoundingClientRect();
+    // A fill scrolls on its axis only. On the other one, the pointer can be out of the grid.
+    autoScrollGridOnPointerDrag(apiRef, scroller, {
+      clientX: isVertical ? clamp(frame.clientX, rect.left, rect.right) : frame.clientX,
+      clientY: isVertical ? frame.clientY : clamp(frame.clientY, rect.top, rect.bottom),
+      axis: isVertical ? 'y' : 'x',
+    });
+  };
+
+  const stopSession = (session: FillDragSession) => {
+    clearFillPreview(session.decoratedElements);
+    apiRef.current.rootElementRef?.current?.classList.remove(
+      gridClasses['root--disableUserSelection'],
+    );
+    if (sessionRef.current === session) {
+      sessionRef.current = null;
+      refreshFillHandle();
+    }
+  };
+
+  // Runs on every frame of the drag: the cells move under a still pointer while auto-scrolling,
+  // and cells that mount during the drag must get the preview classes.
+  const onDragFrame = (frame: PointerDragFrame<FillHandlePress>) => {
+    const session = sessionRef.current;
+    const root = apiRef.current.rootElementRef?.current;
+    const scroller = apiRef.current.virtualScrollerRef?.current;
+    // A re-render can null the refs for a frame. The next frames still run, so the drag resumes.
+    if (!session || !root || !scroller) {
+      return;
+    }
+    updateTargets(session, frame.clientX, frame.clientY);
+    if (frame.canAutoScroll) {
+      autoScroll(session, scroller, frame);
+    }
+    session.decoratedElements = decorateFillPreview(
+      root,
+      session.targets,
+      session.decoratedElements,
+    );
+  };
+
+  const startDrag = (position: PointerDragPosition<FillHandlePress>) => {
+    const root = apiRef.current.rootElementRef?.current;
+    // The feature can get disabled, or the cell can enter edit mode, during the long press
+    if (!root || !isEnabled || !canFillFromCell(root, position.data.cell)) {
+      return false;
+    }
+    const source = createFillSource(apiRef);
+    if (!source) {
+      return false;
+    }
+    root.classList.add(gridClasses['root--disableUserSelection']);
+    sessionRef.current = {
+      source,
+      targets: { direction: null, targetRowIds: [], targetFields: [] },
+      decoratedElements: new Set(),
+      startX: position.clientX,
+      startY: position.clientY,
+      offsetX: position.data.offsetX,
+      offsetY: position.data.offsetY,
+      // A pen press is inside of the handle cell, and its drag starts with a move
+      hasMoved: position.pointerType !== 'touch',
+    };
+    refreshFillHandle();
+    return true;
+  };
+
+  const endDrag = (position: PointerDragPosition<FillHandlePress>) => {
+    const session = sessionRef.current;
+    if (!session) {
+      return;
+    }
+    try {
+      updateTargets(session, position.clientX, position.clientY);
+      if (isEnabled) {
+        applyFill(apiRef, session.source, session.targets, props);
+      }
+    } finally {
+      // `processRowUpdate` and the listeners of `clipboardPasteStart` can throw: the preview must not stay
+      stopSession(session);
+    }
+  };
+
+  const cancelDrag = () => {
+    const session = sessionRef.current;
+    if (session) {
+      stopSession(session);
+    }
+  };
+
+  const pointerDrag = usePointerDrag<FillHandlePress>({
+    getCaptureElement: () => apiRef.current.rootElementRef?.current,
+    onDragStart: startDrag,
+    onDragEnd: endDrag,
+    onDragCancel: cancelDrag,
+    onDragFrame,
+  });
+
+  const isTouchPressOnHandle = (
+    event: PointerEvent,
+    root: HTMLElement,
+    cell: HTMLElement,
+    isRtl: boolean,
+  ) => {
+    // The hit area only covers cells, and their controls keep their long press
+    const pressedCell = (event.target as Element | null)?.closest?.(`.${gridClasses.cell}`);
+    if (
+      !pressedCell ||
+      !isElementInGrid(root, pressedCell) ||
+      pressedCell.classList.contains(gridClasses['cell--editing']) ||
+      isPointerDownOnHandleControl(event, pressedCell)
+    ) {
+      return false;
+    }
+    return (
+      isPointerOnFillHandle(cell, event, isRtl, FILL_HANDLE_TOUCH_HIT_AREA) &&
+      isFillHandleVisible(root, cell, isRtl)
+    );
+  };
+
+  const handlePointerDown = useEventCallback((event: PointerEvent) => {
+    const root = apiRef.current.rootElementRef?.current;
+    if (!isPointerDragType(event.pointerType) || !isEnabled || !root) {
+      return;
+    }
+    const isRtl = apiRef.current.state.isRtl;
+    // A pen is as precise as a mouse: it gets the mouse hit area, which is inside of the cell
+    const cell = getFillHandleCells(root).find((handleCell) =>
+      event.pointerType === 'touch'
+        ? isTouchPressOnHandle(event, root, handleCell, isRtl)
+        : handleCell.contains(event.target as Node) &&
+          isPointerOnFillHandle(handleCell, event, isRtl),
+    );
+    if (!cell) {
+      return;
+    }
+    const rect = cell.getBoundingClientRect();
+    pointerDrag.onPointerDown(event, {
+      cell,
+      offsetX: event.clientX - clamp(event.clientX, rect.left + 1, rect.right - 1),
+      offsetY: event.clientY - clamp(event.clientY, rect.top + 1, rect.bottom - 1),
+    });
+  });
+
+  useGridRootNativeEventListener(apiRef, 'pointerdown', handlePointerDown);
+
+  const { cancel: cancelPointerDrag } = pointerDrag;
+  React.useEffect(() => {
+    if (!isEnabled) {
+      cancelPointerDrag();
+    }
+  }, [isEnabled, cancelPointerDrag]);
+
+  React.useEffect(() => {
+    return () => {
+      // The grid is unmounting: only clean the DOM, without filling
+      const session = sessionRef.current;
+      if (session) {
+        clearFillPreview(session.decoratedElements);
+        sessionRef.current = null;
+      }
+    };
+  }, []);
+
+  return React.useCallback(() => sessionRef.current !== null, []);
+};
