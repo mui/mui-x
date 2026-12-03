@@ -35,22 +35,10 @@ if (process.argv.includes('--pointer')) {
   await fs.mkdir(STAGE_DIR, { recursive: true });
   await fs.writeFile(
     path.join(STAGE_DIR, 'README.md'),
-    `# ${name} documentation
+    `# ${name} docs
 
-The documentation for this package, including its Pro and Premium features, ships with
-\`${communityPackage}\`, which this package depends on. Start from its index:
-
-- \`${communityPackage}/docs/react-${product}/index.md\`: all guides and API pages, by topic.
-- \`${communityPackage}/docs/api/${product}/\`: API reference for every component, including the Pro and Premium ones.
-
-\`${communityPackage}\` isn't always installed at the top level of \`node_modules\` (for example with pnpm).
-To find its location, run this from your project:
-
-\`\`\`bash
-node -p "path.dirname(require.resolve('${communityPackage}/package.json', { paths: [path.dirname(require.resolve('${name}/package.json'))] }))"
-\`\`\`
-
-The same docs are online at https://mui.com/x/react-${product}/llms.txt.
+The docs for this package ship with its dependency \`${communityPackage}\`.
+Start at \`${communityPackage}/docs/react-${product}/index.md\`, or online at https://mui.com/x/react-${product}/llms.txt.
 `,
   );
   console.log(`[stage-docs] Staged a README pointing to the ${communityPackage} docs.`);
