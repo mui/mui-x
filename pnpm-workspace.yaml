@@ -84,8 +84,10 @@ catalog:
 engineStrict: true
 updateNotifier: false
 autoDedupe: true
-blockExoticSubdeps: true
-minimumReleaseAge: 4320
+# Draft only: the pkg.pr.new code-infra build has URL subdependencies.
+blockExoticSubdeps: false
+# Draft only: lets the pkg.pr.new code-infra build resolve fresh subdependencies.
+minimumReleaseAge: 0
 minimumReleaseAgeExclude:
   - '@mui/*'
   - '@base-ui/*'
