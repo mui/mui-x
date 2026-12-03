@@ -61,10 +61,25 @@ export function useCalendarGridPageNavigation(
         moveByMonth && coordinates.rowType === 'day-grid'
           ? rows[coordinates.rowIndex]?.[coordinates.columnIndex]
           : undefined;
-      pendingFocusRef.current = {
-        origin: event.currentTarget as HTMLElement,
+      const origin = event.currentTarget as HTMLElement;
+      const pendingFocus: PendingFocus = {
+        origin,
         target: day ? { dayOfMonth: day.day } : { coordinates },
       };
+      pendingFocusRef.current = pendingFocus;
+      // Dropped when focus leaves the cell while it is still rendered: the days may never change.
+      // Checked in a microtask, as the cell can still be in the document when it blurs on unmount.
+      origin.addEventListener(
+        'blur',
+        () => {
+          queueMicrotask(() => {
+            if (origin.isConnected && pendingFocusRef.current === pendingFocus) {
+              pendingFocusRef.current = null;
+            }
+          });
+        },
+        { once: true },
+      );
 
       if (direction === 1) {
         store.goToNextVisibleDate(event);

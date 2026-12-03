@@ -473,7 +473,10 @@ describe('CalendarGrid keyboard navigation', () => {
 
   describe('single tab stop', () => {
     function GridBetweenButtons(
-      props: Pick<CalendarGrid.Root.Props, 'defaultFocusedCell' | 'onPageNavigation'>,
+      props: Pick<
+        CalendarGrid.Root.Props,
+        'defaultFocusedCell' | 'tabStopResetKey' | 'onPageNavigation'
+      >,
     ) {
       return (
         <EventCalendarProvider events={[]}>
@@ -560,7 +563,24 @@ describe('CalendarGrid keyboard navigation', () => {
       ]);
     });
 
-    it('should reset the tab stop when a new default focused cell is passed', async () => {
+    it('should reset the tab stop when `tabStopResetKey` changes', async () => {
+      const { user, setProps } = render(
+        <GridBetweenButtons
+          defaultFocusedCell={{ rowType: 'day-grid', rowIndex: 0, columnIndex: 1 }}
+          tabStopResetKey="week-1"
+        />,
+      );
+
+      await user.click(screen.getByTestId('day-4'));
+      await user.click(screen.getByRole('button', { name: 'after' }));
+      expect(getTabbableCells()).to.deep.equal([screen.getByTestId('day-4')]);
+
+      setProps({ tabStopResetKey: 'week-2' });
+
+      expect(getTabbableCells()).to.deep.equal([screen.getByTestId('day-1')]);
+    });
+
+    it('should keep the tab stop when a new default focused cell is passed', async () => {
       const { user, setProps } = render(
         <GridBetweenButtons
           defaultFocusedCell={{ rowType: 'day-grid', rowIndex: 0, columnIndex: 1 }}
@@ -569,11 +589,10 @@ describe('CalendarGrid keyboard navigation', () => {
 
       await user.click(screen.getByTestId('day-4'));
       await user.click(screen.getByRole('button', { name: 'after' }));
+
+      setProps({ defaultFocusedCell: { rowType: 'day-grid', rowIndex: 0, columnIndex: 2 } });
+
       expect(getTabbableCells()).to.deep.equal([screen.getByTestId('day-4')]);
-
-      setProps({ defaultFocusedCell: { rowType: 'day-grid', rowIndex: 0, columnIndex: 1 } });
-
-      expect(getTabbableCells()).to.deep.equal([screen.getByTestId('day-1')]);
     });
 
     it('should move the tab stop to a remaining row when the row of the last focused cell is removed', async () => {

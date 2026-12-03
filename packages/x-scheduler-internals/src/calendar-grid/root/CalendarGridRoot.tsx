@@ -55,6 +55,7 @@ export const CalendarGridRoot = React.forwardRef(function CalendarGridRoot(
     rowTypes = DEFAULT_ROW_TYPES,
     rowsPerType: rowsPerTypeProp = DEFAULT_ROWS_PER_TYPE,
     defaultFocusedCell,
+    tabStopResetKey,
     actionsRef,
     onPageNavigation,
     // Props forwarded to the DOM element
@@ -77,10 +78,9 @@ export const CalendarGridRoot = React.forwardRef(function CalendarGridRoot(
   // The tab stop: the last focused cell, kept when focus leaves the grid so Tab comes back to it.
   const [activeCell, setActiveCell] = React.useState<GridCellCoordinates | null>(null);
 
-  // A new default (for example once the visible days change) resets the tab stop.
-  const [prevDefaultFocusedCell, setPrevDefaultFocusedCell] = React.useState(defaultFocusedCell);
-  if (prevDefaultFocusedCell !== defaultFocusedCell) {
-    setPrevDefaultFocusedCell(defaultFocusedCell);
+  const [prevTabStopResetKey, setPrevTabStopResetKey] = React.useState(tabStopResetKey);
+  if (prevTabStopResetKey !== tabStopResetKey) {
+    setPrevTabStopResetKey(tabStopResetKey);
     setActiveCell(null);
   }
 
@@ -347,10 +347,14 @@ export namespace CalendarGridRoot {
     rowsPerType?: Partial<Record<GridRowType, number>>;
     /**
      * The cell that is the tab stop of the grid until a cell is focused, usually the current day.
-     * Passing a new object resets the tab stop to it.
      * Defaults to the first cell of the first row that is not the header.
      */
     defaultFocusedCell?: GridCellCoordinates;
+    /**
+     * Resets the tab stop to `defaultFocusedCell` when it changes.
+     * Usually identifies the dates the grid displays.
+     */
+    tabStopResetKey?: string | number;
     /**
      * A ref to imperative actions.
      * - `focusCell`: moves focus to a cell and makes it the tab stop of the grid.

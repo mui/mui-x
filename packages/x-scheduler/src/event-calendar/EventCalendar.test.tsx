@@ -269,6 +269,48 @@ describe('EventCalendar', () => {
         expect(getAnnouncement()).to.have.text('Month view, May 2025');
       });
     });
+
+    it('should not announce the agenda when its events change', async () => {
+      const { setProps } = render(
+        <EventCalendar
+          events={[event1, event2]}
+          defaultView="agenda"
+          defaultPreferences={{ showEmptyDaysInAgenda: false }}
+        />,
+      );
+
+      setProps({ events: [event1] });
+      // The announcement is deferred.
+      await act(async () => {
+        await new Promise((resolve) => {
+          setTimeout(resolve);
+        });
+      });
+
+      expect(getAnnouncement()).to.have.text('');
+    });
+
+    it('should announce the agenda when it has no events', async () => {
+      const { user } = render(
+        <EventCalendar
+          events={[]}
+          defaultView="week"
+          defaultPreferences={{ showEmptyDaysInAgenda: false }}
+        />,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Week' }));
+      await user.click(screen.getByRole('menuitemradio', { name: 'Agenda' }));
+
+      // The empty state of the agenda is a status too.
+      await waitFor(() => {
+        expect(
+          screen
+            .getAllByRole('status')
+            .some((status) => status.textContent.startsWith('Agenda view, May 26')),
+        ).to.equal(true);
+      });
+    });
   });
 
   describe('opening a date in Day view', () => {

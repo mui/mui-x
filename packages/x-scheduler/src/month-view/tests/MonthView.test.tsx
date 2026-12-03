@@ -1820,6 +1820,35 @@ describe('<MonthView />', () => {
       expect(getTabStops()).to.deep.equal([getCell(/June 1,/)]);
     });
 
+    it('should keep the tab stop when the current day changes', () => {
+      let store!: AnyEventCalendarStore;
+      render(
+        <EventCalendarProvider {...standaloneDefaults}>
+          <EventDialogProvider>
+            <MonthView />
+          </EventDialogProvider>
+          <SchedulerStoreRunner<AnyEventCalendarStore>
+            context={SchedulerStoreContext as any}
+            onMount={(s) => {
+              store = s;
+            }}
+          />
+        </EventCalendarProvider>,
+      );
+
+      act(() => {
+        getCell(/May 20,/).focus();
+      });
+      act(() => {
+        (document.activeElement as HTMLElement).blur();
+      });
+      act(() => {
+        store.set('nowTimestamp', Date.parse('2025-05-02T00:00:00Z'));
+      });
+
+      expect(getTabStops()).to.deep.equal([getCell(/May 20,/)]);
+    });
+
     it('should name each cell with its date and its number of events', () => {
       renderMonthView({
         events: [EventBuilder.new().singleDay('2025-05-01T09:00:00Z').title('Meeting').build()],
@@ -2043,6 +2072,25 @@ describe('<MonthView />', () => {
       await user.keyboard('{PageDown}');
 
       expect(cell).toHaveFocus();
+    });
+
+    it('should not move the focus when the visible date changes after a canceled Page Down', async () => {
+      const { user, setProps } = renderMonthView({
+        visibleDate: new Date('2025-05-15T12:00:00Z'),
+      });
+
+      act(() => {
+        getCell(/May 15,/).focus();
+      });
+      await user.keyboard('{PageDown}');
+      // For example a click on an area that can't be focused.
+      await act(async () => {
+        (document.activeElement as HTMLElement).blur();
+      });
+      setProps({ visibleDate: new Date('2025-08-15T12:00:00Z') });
+
+      expect(getCell(/August 15,/)).not.to.equal(null);
+      expect(document.body).toHaveFocus();
     });
 
     it('should name each row of the grid', () => {

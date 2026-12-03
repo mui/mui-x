@@ -531,6 +531,52 @@ describe('<WeekView />', () => {
       ).to.deep.equal([getColumns()[3]]);
     });
 
+    function renderControlledWeekView() {
+      return renderMidWeek(
+        <EventCalendarProvider
+          events={[]}
+          resources={[]}
+          visibleDate={new Date('2025-05-07T12:00:00Z')}
+        >
+          <EventDialogProvider>
+            <WeekView />
+          </EventDialogProvider>
+        </EventCalendarProvider>,
+      );
+    }
+
+    function getTimeGridTabStops() {
+      return getColumns().filter((column) => column.getAttribute('tabindex') === '0');
+    }
+
+    it('should keep the tab stop when the visible date changes within the week', () => {
+      const { setProps } = renderControlledWeekView();
+
+      act(() => {
+        getColumns()[5].focus();
+      });
+      act(() => {
+        (document.activeElement as HTMLElement).blur();
+      });
+      setProps({ visibleDate: new Date('2025-05-06T12:00:00Z') });
+
+      expect(getTimeGridTabStops()).to.deep.equal([getColumns()[5]]);
+    });
+
+    it('should reset the tab stop when moving to another week', () => {
+      const { setProps } = renderControlledWeekView();
+
+      act(() => {
+        getColumns()[5].focus();
+      });
+      act(() => {
+        (document.activeElement as HTMLElement).blur();
+      });
+      setProps({ visibleDate: new Date('2025-05-14T12:00:00Z') });
+
+      expect(getTimeGridTabStops()).to.deep.equal([getColumns()[0]]);
+    });
+
     it('should move through the events of a time column with Enter, the arrow keys and Escape', async () => {
       const { user } = renderWeekView();
       const column = getColumns()[3];

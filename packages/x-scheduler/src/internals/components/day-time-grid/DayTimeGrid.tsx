@@ -426,7 +426,7 @@ export const DayTimeGrid = React.forwardRef(function DayTimeGrid(
 
   const isTodayInView = nowDayNumber >= firstDayNumber && nowDayNumber <= lastDayNumber;
 
-  // Today's column, else the first one. A new object for other days resets the tab stop.
+  // Today's column, else the first one.
   const defaultFocusedCell = React.useMemo(
     () => getDefaultFocusedCell([days], 'time-grid', [nowDayNumber]),
     [days, nowDayNumber],
@@ -498,6 +498,7 @@ export const DayTimeGrid = React.forwardRef(function DayTimeGrid(
       aria-rowcount={3}
       aria-colcount={days.length}
       defaultFocusedCell={defaultFocusedCell}
+      tabStopResetKey={`${firstDayNumber}-${lastDayNumber}`}
       actionsRef={pageNavigation.actionsRef}
       onPageNavigation={pageNavigation.onPageNavigation}
     >

@@ -5,13 +5,19 @@ import visuallyHidden from '@mui/utils/visuallyHidden';
 import { formatMonthAndYear } from '@mui/x-scheduler-internals/internals';
 import type { EventCalendarState } from '@mui/x-scheduler-internals/use-event-calendar';
 import { schedulerOtherSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
-import { eventCalendarViewSelectors } from '@mui/x-scheduler-internals/event-calendar-selectors';
+import {
+  eventCalendarAgendaSelectors,
+  eventCalendarViewSelectors,
+} from '@mui/x-scheduler-internals/event-calendar-selectors';
 import { useEventCalendarStoreContext } from '@mui/x-scheduler-internals/use-event-calendar-store-context';
 import { formatVisibleDays } from '../utils/date-utils';
 import { useEventCalendarStyledContext } from '../../event-calendar/EventCalendarStyledContext';
 
+// The agenda can hide its days without events, which would announce every change of the events.
 const visibleDaysSelector = (state: EventCalendarState) =>
-  state.viewDefinition?.visibleDaysSelector(state);
+  eventCalendarViewSelectors.view(state) === 'agenda'
+    ? eventCalendarAgendaSelectors.baseVisibleDays(state)
+    : state.viewDefinition?.visibleDaysSelector(state);
 
 /**
  * Announces the view and the dates it displays to screen readers when they change.

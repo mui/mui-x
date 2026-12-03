@@ -191,7 +191,6 @@ export const MonthView = React.memo(
     );
 
     // Today, else the first visible day of the visible month (the 1st can be a hidden weekday).
-    // A new object resets the tab stop, so it only depends on the days, not on the visible date.
     const startOfMonthDayNumber = getDayNumber(visiblePlainDate.with({ day: 1 }));
     const defaultFocusedCell = React.useMemo(() => {
       const firstDayOfMonth = weeks
@@ -202,6 +201,10 @@ export const MonthView = React.memo(
         ...(firstDayOfMonth ? [getDayNumber(firstDayOfMonth)] : []),
       ]);
     }, [weeks, nowDayNumber, startOfMonthDayNumber]);
+
+    // The tab stop is kept until other days are displayed.
+    const lastWeek = weeks[weeks.length - 1];
+    const tabStopResetKey = `${getDayNumber(weeks[0][0])}-${getDayNumber(lastWeek[lastWeek.length - 1])}`;
 
     const pageNavigation = useCalendarGridPageNavigation(weeks, true);
 
@@ -233,6 +236,7 @@ export const MonthView = React.memo(
             rowTypes={MONTH_VIEW_ROW_TYPES}
             rowsPerType={monthViewRowsPerType}
             defaultFocusedCell={defaultFocusedCell}
+            tabStopResetKey={tabStopResetKey}
             actionsRef={pageNavigation.actionsRef}
             onPageNavigation={pageNavigation.onPageNavigation}
             aria-rowcount={1 + weeks.length}
