@@ -43,10 +43,8 @@ To use the `apiRef` object, initialize it with the `useEventCalendarApiRef()` or
 
 ```tsx
 // Community package
-import {
-  EventCalendar,
-  useEventCalendarApiRef,
-} from '@mui/x-scheduler/event-calendar';
+import { EventCalendar } from '@mui/x-scheduler/event-calendar';
+import { useEventCalendarApiRef } from '@mui/x-scheduler/use-event-calendar-api-ref';
 
 const apiRef = useEventCalendarApiRef();
 
@@ -55,10 +53,8 @@ return <EventCalendar apiRef={apiRef} events={EVENTS} />;
 
 ```tsx
 // Premium package
-import {
-  EventCalendarPremium,
-  useEventCalendarPremiumApiRef,
-} from '@mui/x-scheduler-premium/event-calendar-premium';
+import { EventCalendarPremium } from '@mui/x-scheduler-premium/event-calendar-premium';
+import { useEventCalendarPremiumApiRef } from '@mui/x-scheduler-premium/use-event-calendar-premium-api-ref';
 
 const apiRef = useEventCalendarPremiumApiRef();
 

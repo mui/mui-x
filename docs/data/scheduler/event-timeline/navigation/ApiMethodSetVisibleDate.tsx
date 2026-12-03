@@ -2,10 +2,8 @@ import * as React from 'react';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import type { SchedulerEvent } from '@mui/x-scheduler/models';
-import {
-  EventTimelinePremium,
-  useEventTimelinePremiumApiRef,
-} from '@mui/x-scheduler-premium/event-timeline-premium';
+import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
+import { useEventTimelinePremiumApiRef } from '@mui/x-scheduler-premium/use-event-timeline-premium-api-ref';
 import {
   initialEvents,
   resources,
