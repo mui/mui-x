@@ -3,7 +3,6 @@ import type { RefObject } from '@mui/x-internals/types';
 import { styled } from '@mui/material/styles';
 import composeClasses from '@mui/utils/composeClasses';
 import { platform } from '@base-ui/utils/platform';
-import clsx from 'clsx';
 import { LayoutDataGrid, Virtualization } from '@mui/x-virtualizer';
 import {
   gridHasBottomFillerSelector,
@@ -38,15 +37,28 @@ import { useGridVirtualizer } from '../../hooks/core/useGridVirtualizer';
 type OwnerState = Pick<DataGridProcessedProps, 'classes'> & {
   hasScrollX: boolean;
   hasPinnedRight: boolean;
+  layoutControlled: boolean;
   loadingOverlayVariant: GridLoadingOverlayVariant | null;
   overlayType: GridOverlayType;
 };
 
 const useUtilityClasses = (ownerState: OwnerState) => {
-  const { classes, hasScrollX, hasPinnedRight, loadingOverlayVariant, overlayType } = ownerState;
+  const {
+    classes,
+    hasScrollX,
+    hasPinnedRight,
+    layoutControlled,
+    loadingOverlayVariant,
+    overlayType,
+  } = ownerState;
   const hideContent = loadingOverlayVariant === 'skeleton' || overlayType === 'noColumnsOverlay';
   const slots = {
-    root: ['main', hasPinnedRight && 'main--hasPinnedRight', hideContent && 'main--hiddenContent'],
+    root: [
+      'main',
+      hasPinnedRight && 'main--hasPinnedRight',
+      hideContent && 'main--hiddenContent',
+      layoutControlled && 'virtualizer--layoutControlled',
+    ],
     scroller: ['virtualScroller', hasScrollX && 'virtualScroller--hasScrollX'],
     contentFiller: ['contentFiller'],
   };
@@ -143,17 +155,17 @@ function GridVirtualScroller(props: GridVirtualScrollerProps) {
   const hasBottomFiller = useGridSelector(apiRef, gridHasBottomFillerSelector);
   const { overlayType, loadingOverlayVariant } = useGridOverlays(apiRef, rootProps);
   const Overlay = rootProps.slots?.[overlayType];
+  const virtualizer = useGridVirtualizer();
+  const layoutMode = virtualizer.store.use(Virtualization.selectors.layoutMode);
   const ownerState = {
     classes: rootProps.classes,
     hasScrollX,
     hasPinnedRight,
+    layoutControlled: layoutMode === 'controlled',
     overlayType,
     loadingOverlayVariant,
   };
   const classes = useUtilityClasses(ownerState);
-
-  const virtualizer = useGridVirtualizer();
-  const layoutMode = virtualizer.store.use(Virtualization.selectors.layoutMode);
 
   const hasContentFiller = layoutMode === 'uncontrolled' && loadingOverlayVariant !== 'skeleton';
 
@@ -185,14 +197,7 @@ function GridVirtualScroller(props: GridVirtualScrollerProps) {
       : null;
 
   return (
-    <Container
-      className={clsx(
-        classes.root,
-        layoutMode === 'controlled' && gridClasses['virtualizer--layoutControlled'],
-      )}
-      {...containerProps}
-      ownerState={ownerState}
-    >
+    <Container className={classes.root} {...containerProps} ownerState={ownerState}>
       <GridScrollArea scrollDirection="left" {...scrollAreaProps} />
       <GridScrollArea scrollDirection="right" {...scrollAreaProps} />
       <GridScrollArea scrollDirection="up" {...scrollAreaProps} />
