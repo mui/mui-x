@@ -51,7 +51,9 @@ import {
 const apiRef = useEventCalendarApiRef();
 
 return <EventCalendar apiRef={apiRef} events={EVENTS} />;
+```
 
+```tsx
 // Premium package
 import {
   EventCalendarPremium,
