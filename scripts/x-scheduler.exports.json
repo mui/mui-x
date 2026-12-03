@@ -48,6 +48,7 @@
   { "name": "StandaloneMonthViewProps", "kind": "Interface" },
   { "name": "StandaloneWeekView", "kind": "Variable" },
   { "name": "StandaloneWeekViewProps", "kind": "Interface" },
+  { "name": "useEventCalendarApiRef", "kind": "Function" },
   { "name": "useEventCalendarUtilityClasses", "kind": "Variable" },
   { "name": "useEventDialogFormField", "kind": "Function" },
   { "name": "UseEventDialogFormFieldParameters", "kind": "Interface" },

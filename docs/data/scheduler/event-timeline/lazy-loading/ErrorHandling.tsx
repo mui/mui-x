@@ -8,8 +8,10 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import Switch from '@mui/material/Switch';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
-import { useEventTimelinePremiumApiRef } from '@mui/x-scheduler-premium/use-event-timeline-premium-api-ref';
+import {
+  EventTimelinePremium,
+  useEventTimelinePremiumApiRef,
+} from '@mui/x-scheduler-premium/event-timeline-premium';
 import type { EventTimelinePremiumPreset } from '@mui/x-scheduler-internals-premium/models';
 import type { SchedulerEvent } from '@mui/x-scheduler-internals/models';
 import {

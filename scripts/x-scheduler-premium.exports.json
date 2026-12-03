@@ -34,5 +34,7 @@
   { "name": "TimelineEventContentProps", "kind": "Interface" },
   { "name": "TimelineEventContentPropsOverrides", "kind": "Interface" },
   { "name": "TimelineResourceTitleProps", "kind": "Interface" },
-  { "name": "TimelineResourceTitlePropsOverrides", "kind": "Interface" }
+  { "name": "TimelineResourceTitlePropsOverrides", "kind": "Interface" },
+  { "name": "useEventCalendarPremiumApiRef", "kind": "Function" },
+  { "name": "useEventTimelinePremiumApiRef", "kind": "Function" }
 ]
