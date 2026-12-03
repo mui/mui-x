@@ -63,6 +63,7 @@ export interface GridDataSourceBaseOptions {
     parents: GridRowId[],
     fetchParams: GridGetRowsParams[],
     showChildrenLoading?: boolean,
+    replace?: boolean,
   ) => void;
   clearDataSourceState?: () => void;
   handleEditRow?: (

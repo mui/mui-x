@@ -49,7 +49,10 @@ export function evaluateCellFormulaCondition(
   }
   // The condition belongs to the row, not to a cell: no field of its own.
   const id = gridRowIdSelector(apiRef, row);
-  const result = evaluateFormula(ast, createSameRowEvaluationContext(apiRef, cache, row, id, ''));
+  const result = evaluateFormula(
+    ast,
+    createSameRowEvaluationContext(apiRef, cache, row, id, '', false),
+  );
   return result.type === 'value' && toFormulaBoolean(result.value) === true;
 }
 

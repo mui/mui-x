@@ -26,6 +26,11 @@ import {
 import type { FormulaErrorValue, FormulaEvaluationContext, FormulaScalar } from './engine';
 import { EMPTY_POSITION_CONTEXT } from './gridFormulaPositionContext';
 import {
+  formatFormulaCellValue,
+  isFormattedReadStale,
+  recordFormattedRead,
+} from './gridFormulaUtils';
+import {
   applyComputedColDefOverrides,
   areComputedColDefOverridesEqual,
   createComputedBaseColDef,
@@ -150,6 +155,7 @@ export function createSameRowEvaluationContext(
   row: GridValidRowModel,
   id: GridRowId,
   field: string,
+  recordFormattedReads: boolean,
 ): FormulaEvaluationContext {
   const columnsLookup = gridColumnLookupSelector(apiRef);
   return {
@@ -171,6 +177,22 @@ export function createSameRowEvaluationContext(
         return toResolvedValue(formulaRecord.result);
       }
       return getRowValueUtil(row, colDef, apiRef) as FormulaScalar;
+    },
+    // Computed columns record their FORMATTED() reads, so label or formatter changes re-evaluate them.
+    formatCellValue: (ref, value) => {
+      const colDef = columnsLookup[ref.field];
+      if (!recordFormattedReads) {
+        return formatFormulaCellValue(apiRef, row, colDef, value);
+      }
+      const runtime = cache.computedColumns;
+      let rowReads = runtime.formattedReads.get(row);
+      if (rowReads === undefined) {
+        rowReads = new Map();
+        runtime.formattedReads.set(row, rowReads);
+      }
+      const read = { value, formatted: undefined };
+      rowReads.set(ref.field, read);
+      return recordFormattedRead(apiRef, read, row, colDef);
     },
     hasRow: () => true,
     hasField: (referencedField) => columnsLookup[referencedField] !== undefined,
@@ -220,7 +242,10 @@ export function evaluateComputedCell(
   try {
     const id = gridRowIdSelector(apiRef, row);
     result = coerceComputedResult(
-      evaluateFormula(record.ast!, createSameRowEvaluationContext(apiRef, cache, row, id, field)),
+      evaluateFormula(
+        record.ast!,
+        createSameRowEvaluationContext(apiRef, cache, row, id, field, true),
+      ),
       record.definition.type,
     );
   } finally {
@@ -498,6 +523,29 @@ export function haveComputedColDefOverridesChanged(
 
 export function resetComputedResults(cache: GridFormulaInternalCache) {
   cache.computedColumns.results = new WeakMap();
+  cache.computedColumns.formattedReads = new Map();
+}
+
+/**
+ * Tells whether a `FORMATTED(...)` read of the memoized results gives another output with the
+ * current columns (a new label or `valueFormatter`).
+ * @param {RefObject<GridPrivateApiPremium>} apiRef The private grid api.
+ * @param {GridFormulaInternalCache} cache The internal cache of the formula feature.
+ * @returns {boolean} `true` when the memoized results may be stale.
+ */
+export function haveComputedFormattedReadsChanged(
+  apiRef: RefObject<GridPrivateApiPremium>,
+  cache: GridFormulaInternalCache,
+): boolean {
+  const columnsLookup = gridColumnLookupSelector(apiRef);
+  for (const [row, reads] of cache.computedColumns.formattedReads) {
+    for (const [field, read] of reads) {
+      if (isFormattedReadStale(apiRef, row, columnsLookup[field], read)) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 /**
@@ -511,7 +559,26 @@ export function evictComputedResultsForRow(
   row: GridValidRowModel | undefined,
 ) {
   if (row !== undefined) {
+    // The `FORMATTED(...)` reads stay: a hidden column may not evaluate again before a column change.
     cache.computedColumns.results.delete(row);
+  }
+}
+
+/**
+ * Drops the `FORMATTED(...)` reads of the rows replaced or removed since they were made:
+ * their memoized results are gone with the old row objects.
+ * @param {RefObject<GridPrivateApiPremium>} apiRef The private grid api.
+ */
+export function pruneComputedFormattedReads(apiRef: RefObject<GridPrivateApiPremium>) {
+  const reads = apiRef.current.caches.formula?.computedColumns.formattedReads;
+  if (reads === undefined || reads.size === 0) {
+    return;
+  }
+  const rowsLookup = gridRowsLookupSelector(apiRef);
+  for (const row of reads.keys()) {
+    if (rowsLookup[gridRowIdSelector(apiRef, row)] !== row) {
+      reads.delete(row);
+    }
   }
 }
 
