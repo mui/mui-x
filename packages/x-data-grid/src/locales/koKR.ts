@@ -304,36 +304,25 @@ const koKRGrid: Partial<GridLocaleText> = {
 
   // Row reordering text
   rowReorderingHeaderName: '행 재배치',
-  // rowReorderingAnnouncementMoved: ({
-  //   position,
-  //   total
-  // }) => `Row moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
-  // rowReorderingAnnouncementEdge: ({
-  //   direction
-  // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
-  // rowReorderingAnnouncementSorted: () => "Rows can't be reordered while the grid is sorted.",
-  // rowReorderingAnnouncementInvalid: () => "The row can't be moved there.",
-  // rowReorderingAnnouncementDisabled: () => "This row can't be reordered.",
-  // rowReorderingKeyboardDescription: ({
-  //   modifierKey
-  // }) => `Press ${modifierKey}+Up Arrow or ${modifierKey}+Down Arrow to move the row.`,
+  rowReorderingAnnouncementMoved: ({ position, total }) =>
+    `행이 ${formatNumber(total)}개 중 ${formatNumber(position)}번째 위치로 이동했습니다.`,
+  rowReorderingAnnouncementEdge: ({ direction }) =>
+    `행을 더 ${direction === 'up' ? '위로' : '아래로'} 이동할 수 없습니다.`,
+  rowReorderingAnnouncementSorted: () => '그리드가 정렬된 동안에는 행을 재배치할 수 없습니다.',
+  rowReorderingAnnouncementInvalid: () => '행을 그 위치로 이동할 수 없습니다.',
+  rowReorderingAnnouncementDisabled: () => '이 행은 재배치할 수 없습니다.',
+  rowReorderingKeyboardDescription: ({ modifierKey }) =>
+    `${modifierKey}+위쪽 화살표 또는 ${modifierKey}+아래쪽 화살표를 눌러 행을 이동하세요.`,
 
   // Column reordering text
-  // columnReorderingAnnouncementMoved: ({
-  //   columnName,
-  //   position,
-  //   total
-  // }) => `Column ${columnName} moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
-  // columnReorderingAnnouncementEdge: ({
-  //   columnName,
-  //   direction
-  // }) => `Can't move column ${columnName} further ${direction === 'left' ? 'left' : 'right'}.`,
-  // columnReorderingAnnouncementDisabled: ({
-  //   columnName
-  // }) => `Column ${columnName} can't be reordered.`,
-  // columnReorderingKeyboardDescription: ({
-  //   modifierKey
-  // }) => `Press ${modifierKey}+Left Arrow or ${modifierKey}+Right Arrow to move the column.`,
+  columnReorderingAnnouncementMoved: ({ columnName, position, total }) =>
+    `${columnName} 열이 ${formatNumber(total)}개 중 ${formatNumber(position)}번째 위치로 이동했습니다.`,
+  columnReorderingAnnouncementEdge: ({ columnName, direction }) =>
+    `${columnName} 열을 더 ${direction === 'left' ? '왼쪽으로' : '오른쪽으로'} 이동할 수 없습니다.`,
+  columnReorderingAnnouncementDisabled: ({ columnName }) =>
+    `${columnName} 열은 재배치할 수 없습니다.`,
+  columnReorderingKeyboardDescription: ({ modifierKey }) =>
+    `${modifierKey}+왼쪽 화살표 또는 ${modifierKey}+오른쪽 화살표를 눌러 열을 이동하세요.`,
 
   // Aggregation
   aggregationMenuItemHeader: '집계',

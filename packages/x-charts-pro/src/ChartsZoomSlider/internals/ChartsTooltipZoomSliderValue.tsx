@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import NoSsr from '@mui/material/NoSsr';
 import Popper from '@mui/material/Popper';
 import type { PopperProps } from '@mui/material/Popper';

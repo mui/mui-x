@@ -118,7 +118,7 @@ export abstract class PointerGesture<GestureName extends string> extends Gesture
     this.unregisterHandler = this.pointerManager!.registerGestureHandler(this.handlePointerEvent);
   }
 
-  protected updateOptions(options: typeof this.mutableOptionsType): void {
+  protected updateOptions(options: this['mutableOptionsType']): void {
     super.updateOptions(options);
 
     this.minPointers = options.minPointers ?? this.minPointers;
