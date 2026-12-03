@@ -84,6 +84,24 @@ describe('GridContextMenu', () => {
     expect(screen.queryByRole('menuitem', { name: 'New event' })).to.equal(null);
   });
 
+  it('should keep the native link menu on right-click of a read-only event link', () => {
+    const linkEvent = EventBuilder.new()
+      .id('link-event')
+      .title('Linked Meeting')
+      .singleDay('2025-07-03T10:00:00Z', 60)
+      .readOnly(true)
+      .build();
+    // Grid creation stays enabled: only the target decides whether the grid menu opens.
+    render(<StandaloneDayView events={[{ ...linkEvent, href: '#details' }]} resources={[]} />);
+
+    const link = screen.getByRole('link', { name: /Linked Meeting/i });
+    const contextMenuEvent = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    fireEvent(link, contextMenuEvent);
+
+    expect(screen.queryByRole('menu')).to.equal(null);
+    expect(contextMenuEvent.defaultPrevented).to.equal(false);
+  });
+
   it('should open the menu in the week view', () => {
     render(<StandaloneWeekView events={[event]} resources={[]} />);
 

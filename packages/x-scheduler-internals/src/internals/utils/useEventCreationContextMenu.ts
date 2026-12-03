@@ -5,6 +5,7 @@ import { useSchedulerStoreContext } from '../../use-scheduler-store-context';
 import { schedulerEventSelectors, schedulerOtherSelectors } from '../../scheduler-selectors';
 import { isCoarsePointer } from './pointer-utils';
 import { useGridContextMenuContext } from './GridContextMenuContext';
+import { EVENT_CREATION_EXCLUDED_TARGET_SELECTOR } from './useEventCreation';
 import type { CreationPlaceholderFields, GetCreationPlaceholderParams } from './useEventCreation';
 
 /**
@@ -16,7 +17,8 @@ import type { CreationPlaceholderFields, GetCreationPlaceholderParams } from './
  * time and resource, even though it runs later, once the item is clicked.
  *
  * The menu does not open (and the native browser menu stays) when it would be empty, on a coarse
- * pointer (like the event context menu), or when the right-click targets an event or a button.
+ * pointer (like the event context menu), or when the right-click targets an event (including a
+ * read-only event link, whose native link menu is kept) or a button.
  */
 export function useEventCreationContextMenu(
   getCreationPlaceholder: (params: GetCreationPlaceholderParams) => CreationPlaceholderFields,
@@ -35,7 +37,7 @@ export function useEventCreationContextMenu(
       return;
     }
     const target = event.target as HTMLElement;
-    if (target !== event.currentTarget && target.closest('button, [role="button"]')) {
+    if (target !== event.currentTarget && target.closest(EVENT_CREATION_EXCLUDED_TARGET_SELECTOR)) {
       return;
     }
 

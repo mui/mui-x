@@ -187,8 +187,8 @@
     "languageTag": "ko-KR",
     "importName": "koKR",
     "localeName": "Korean",
-    "missingKeysCount": 0,
-    "totalKeysCount": 164,
+    "missingKeysCount": 2,
+    "totalKeysCount": 166,
     "githubLink": "https://github.com/mui/mui-x/blob/master/packages/x-scheduler/src/locales/koKR.ts"
   },
   {
