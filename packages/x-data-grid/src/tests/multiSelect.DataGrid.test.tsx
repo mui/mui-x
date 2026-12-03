@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { createRenderer } from '@mui/internal-test-utils';
 import { DataGrid } from '@mui/x-data-grid';
 import type { GridColDef } from '@mui/x-data-grid';

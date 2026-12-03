@@ -33,7 +33,7 @@ export class MockBadUpdateStateGesture extends Gesture<string> {
 
   // Override updateState to prevent updates
   // This simulates a broken implementation
-  protected updateState(_: typeof this.mutableOptionsType): void {
+  protected updateState(_: this['mutableStateType']): void {
     // Deliberately do nothing
   }
 }

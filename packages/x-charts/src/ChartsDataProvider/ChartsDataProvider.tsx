@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import PropTypes from 'prop-types';
 import { defaultSlotsMaterial } from '../internals/material';
 import type { ChartsSlotProps, ChartsSlots } from '../internals/material';

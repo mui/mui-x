@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Layout
 packageName: '@mui/x-chat/headless'
 githubLabel: 'scope: chat'
 components: ChatLayout
