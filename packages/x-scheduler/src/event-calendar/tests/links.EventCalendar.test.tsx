@@ -406,22 +406,26 @@ describe('EventCalendar - Event links', () => {
       ['day grid', 'week', allDayEvent],
       ['month view', 'month', timedEvent],
     ] as const)(
-      'should reach the link with Tab from its cell in the %s',
+      'should reach the link by moving into its cell in the %s',
       async (_, view, event) => {
         const { userEvent: browserUser } = await import('vitest/browser');
         render(<EventCalendar events={[event]} defaultView={view} />);
         const link = getLink();
         const cell = link.parentElement!.closest<HTMLElement>('[tabindex]')!;
+        expect(link).to.have.attribute('tabindex', '-1');
 
         await act(async () => {
           cell.focus();
         });
-        await waitFor(() => {
-          expect(link).to.have.attribute('tabindex', '0');
-        });
         await act(async () => {
-          await browserUser.keyboard('{Tab}');
+          await browserUser.keyboard('{Enter}');
         });
+        // In the month view, the day number button comes first.
+        if (document.activeElement !== link) {
+          await act(async () => {
+            await browserUser.keyboard('{ArrowDown}');
+          });
+        }
 
         expect(document.activeElement).to.equal(link);
       },

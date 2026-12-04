@@ -30,6 +30,7 @@ const itITDialog: SchedulerDialogTranslations = {
   endDateLabel: 'Data di fine',
   endTimeLabel: 'Ora di fine',
   eventTitleAriaLabel: 'Titolo evento',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'Generale',
   labelNoResource: 'Nessuna risorsa',
   labelInvalidResource: 'Risorsa non valida',
@@ -155,9 +156,23 @@ const itITCalendar: SchedulerCalendarTranslations = {
   // weekdayMonday: 'Monday',
   // weekdaySaturday: 'Saturday',
 
+  // Grid cells
+  // calendarGridAriaLabel: range => `${range}, events calendar`,
+  // gridCellAriaLabel: (date, eventCount) => {
+  //   if (eventCount === 0) {
+  //     return `${date}, has no events`;
+  //   }
+  //   return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
+  // },
+
   // WeekView
   allDay: 'Tutto il giorno',
   // dayGridLabel: 'All-day and multi-day events',
+  // timeGridLabel: 'Timed events',
+  // gridHeaderRowLabel: 'Days',
+
+  // MonthView
+  // goToDay: date => `Go to ${date}`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount} altri..`,
   nextTimeSpan: (timeSpan) => `${timeSpan} successivo`,
   previousTimeSpan: (timeSpan) => `${timeSpan} precedente`,
@@ -177,6 +192,7 @@ const itITCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   // calendarContentAriaLabel: 'Calendar content',
+  // visibleRangeAnnouncement: (view, range) => `${view} view, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Titolo risorsa',

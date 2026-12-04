@@ -66,6 +66,7 @@ const idIDDialog: SchedulerDialogTranslations = {
   endDateLabel: 'Tanggal selesai',
   endTimeLabel: 'Waktu selesai',
   eventTitleAriaLabel: 'Judul acara',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'Umum',
   labelNoResource: 'Tanpa sumber daya',
   labelInvalidResource: 'Sumber daya tidak valid',
@@ -195,9 +196,23 @@ const idIDCalendar: SchedulerCalendarTranslations = {
   weekdayMonday: 'Senin',
   weekdaySaturday: 'Sabtu',
 
+  // Grid cells
+  // calendarGridAriaLabel: range => `${range}, events calendar`,
+  // gridCellAriaLabel: (date, eventCount) => {
+  //   if (eventCount === 0) {
+  //     return `${date}, has no events`;
+  //   }
+  //   return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
+  // },
+
   // WeekView
   allDay: 'Sepanjang hari',
   dayGridLabel: 'Acara sepanjang hari dan beberapa hari',
+  // timeGridLabel: 'Timed events',
+  // gridHeaderRowLabel: 'Days',
+
+  // MonthView
+  // goToDay: date => `Go to ${date}`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount} lainnya..`,
   nextTimeSpan: (timeSpan) => `${timeSpanNames[timeSpan] ?? timeSpan} berikutnya`,
   previousTimeSpan: (timeSpan) => `${timeSpanNames[timeSpan] ?? timeSpan} sebelumnya`,
@@ -217,6 +232,7 @@ const idIDCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   calendarContentAriaLabel: 'Konten kalender',
+  // visibleRangeAnnouncement: (view, range) => `${view} view, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Nama sumber daya',

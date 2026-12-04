@@ -30,6 +30,7 @@ const esESDialog: SchedulerDialogTranslations = {
   endDateLabel: 'Fecha de fin',
   endTimeLabel: 'Hora de fin',
   eventTitleAriaLabel: 'Título del evento',
+  newEventDialogLabel: (date) => `Nuevo evento, ${date}`,
   generalTabLabel: 'General',
   labelNoResource: 'Sin recurso',
   labelInvalidResource: 'Recurso no válido',
@@ -155,9 +156,23 @@ const esESCalendar: SchedulerCalendarTranslations = {
   // weekdayMonday: 'Monday',
   // weekdaySaturday: 'Saturday',
 
+  // Grid cells
+  calendarGridAriaLabel: (range) => `${range}, calendario de eventos`,
+  // gridCellAriaLabel: (date, eventCount) => {
+  //   if (eventCount === 0) {
+  //     return `${date}, has no events`;
+  //   }
+  //   return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
+  // },
+
   // WeekView
   allDay: 'Todo el día',
   dayGridLabel: 'Todo el día y varios días',
+  timeGridLabel: 'Eventos con hora',
+  gridHeaderRowLabel: 'Días',
+
+  // MonthView
+  // goToDay: date => `Go to ${date}`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount} más..`,
   nextTimeSpan: (timeSpan) => `Siguiente ${timeSpan}`,
   previousTimeSpan: (timeSpan) => `${timeSpan} anterior`,
@@ -177,6 +192,7 @@ const esESCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   // calendarContentAriaLabel: 'Calendar content',
+  visibleRangeAnnouncement: (view, range) => `Vista ${view}, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Nombre del recurso',
