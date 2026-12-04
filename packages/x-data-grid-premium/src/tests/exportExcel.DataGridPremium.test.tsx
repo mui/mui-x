@@ -10,7 +10,7 @@ import type {
 import { createRenderer, screen, act } from '@mui/internal-test-utils';
 import Excel from '@mui/x-internal-exceljs-fork';
 import { spyApi } from 'test/utils/helperFn';
-import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { vi, describe, it, expect, beforeEach, onTestFinished } from 'vitest';
 import type { Mock } from 'vitest';
 
 const isJSDOM = /jsdom/.test(window.navigator.userAgent);
@@ -809,6 +809,338 @@ describe('<DataGridPremium /> - Export Excel', () => {
       expect(worksheet.getCell('B2').type).to.equal(Excel.ValueType.Formula);
       expect(copy).to.be.instanceOf(Date);
       expect(copy.getTime()).to.equal(start.getTime());
+    });
+  });
+
+  describe('formula export of cells the sheet holds differently', () => {
+    async function exportSheet(
+      props: Pick<DataGridPremiumProps, 'columns' | 'rows'> & Partial<DataGridPremiumProps>,
+      options: Parameters<GridApi['getDataAsExcel']>[0] = {},
+    ) {
+      function Test() {
+        apiRef = useGridApiRef();
+        return (
+          <div style={{ width: 300, height: 300 }}>
+            <DataGridPremium
+              apiRef={apiRef}
+              featureDependencies={{ formula: formulaFeature }}
+              autoHeight={isJSDOM}
+              {...props}
+            />
+          </div>
+        );
+      }
+      render(<Test />);
+      const workbook = await apiRef.current?.getDataAsExcel({ escapeFormulas: false, ...options });
+      const worksheet = workbook?.worksheets[0];
+      if (worksheet === undefined) {
+        throw new Error('The export produced no worksheet.');
+      }
+      return worksheet;
+    }
+
+    const isLive = (cell: Excel.Cell) => cell.type === Excel.ValueType.Formula;
+
+    const statusColumn: GridColDef = {
+      field: 'status',
+      type: 'singleSelect',
+      valueOptions: [
+        { value: 'd', label: 'Discontinued' },
+        { value: 'a', label: 'Active' },
+      ],
+    };
+    const amountColumn: GridColDef = {
+      field: 'amount',
+      valueFormatter: (value: number) => `${value} USD`,
+    };
+
+    it('exports the value of a comparison against a single select label', async () => {
+      const worksheet = await exportSheet({
+        columns: [statusColumn, { field: 'check', allowFormulas: true }],
+        rows: [{ id: 0, status: 'd', check: '=status = "d"' }],
+      });
+      expect(worksheet.getCell('A2').value).to.equal('Discontinued');
+      expect(isLive(worksheet.getCell('B2'))).to.equal(false);
+      expect(worksheet.getCell('B2').value).to.equal(true);
+    });
+
+    it('keeps a single select live when its labels are its values', async () => {
+      const worksheet = await exportSheet({
+        columns: [
+          { field: 'size', type: 'singleSelect', valueOptions: ['S', 'M', 'L'] },
+          { field: 'check', allowFormulas: true },
+        ],
+        rows: [{ id: 0, size: 'M', check: '=size = "M"' }],
+      });
+      expect((worksheet.getCell('B2').value as any).formula).to.equal('A2="M"');
+    });
+
+    it('exports the value of arithmetic over formatted text', async () => {
+      const worksheet = await exportSheet({
+        columns: [amountColumn, { field: 'double', type: 'number', allowFormulas: true }],
+        rows: [{ id: 0, amount: 10, double: '=amount * 2' }],
+      });
+      expect(worksheet.getCell('A2').value).to.equal('10 USD');
+      expect(isLive(worksheet.getCell('B2'))).to.equal(false);
+      expect(worksheet.getCell('B2').value).to.equal(20);
+    });
+
+    it('exports the value of COLUMN_VALUES() and RANGE_REF() over formatted text', async () => {
+      const worksheet = await exportSheet({
+        columns: [
+          amountColumn,
+          { field: 'total', type: 'number', allowFormulas: true },
+          { field: 'window', type: 'number', allowFormulas: true },
+        ],
+        rows: [
+          {
+            id: 0,
+            amount: 10,
+            total: '=SUM(COLUMN_VALUES("amount"))',
+            window: '=SUM(RANGE_REF(COLUMN_FROM(1), ROW_FROM(1), COLUMN_TO(1), ROW_TO(2)))',
+          },
+          { id: 1, amount: 5, total: null, window: null },
+        ],
+      });
+      expect(isLive(worksheet.getCell('B2'))).to.equal(false);
+      expect(worksheet.getCell('B2').value).to.equal(15);
+      expect(isLive(worksheet.getCell('C2'))).to.equal(false);
+      expect(worksheet.getCell('C2').value).to.equal(15);
+    });
+
+    it('keeps ranges live over a number column styled with numFmt', async () => {
+      const worksheet = await exportSheet(
+        {
+          columns: [
+            { field: 'amount', type: 'number' },
+            { field: 'double', type: 'number', allowFormulas: true },
+            { field: 'total', type: 'number', allowFormulas: true },
+          ],
+          rows: [
+            { id: 0, amount: 10, double: '=amount * 2', total: '=SUM(COLUMN_VALUES("amount"))' },
+            { id: 1, amount: 5, double: null, total: null },
+          ],
+        },
+        { columnsStyles: { amount: { numFmt: '0 "USD"' } } },
+      );
+      expect(worksheet.getCell('A2').numFmt).to.equal('0 "USD"');
+      expect((worksheet.getCell('B2').value as any).formula).to.equal('A2*2');
+      expect((worksheet.getCell('C2').value as any).formula).to.equal('SUM(A2:A3)');
+    });
+
+    it('keeps a plain string column live', async () => {
+      const worksheet = await exportSheet({
+        columns: [{ field: 'name' }, { field: 'greeting', allowFormulas: true }],
+        rows: [{ id: 0, name: 'Ada', greeting: '="Hi " & name' }],
+      });
+      expect((worksheet.getCell('B2').value as any).formula).to.equal('"Hi "&A2');
+    });
+
+    it('exports the value of a formula reading a formula cell exported as another value', async () => {
+      const worksheet = await exportSheet({
+        columns: [
+          statusColumn,
+          {
+            field: 'isOld',
+            allowFormulas: true,
+            valueFormatter: (value: boolean) => (value ? 'Yes' : 'No'),
+          },
+          { field: 'note', allowFormulas: true },
+          { field: 'raw', allowFormulas: true },
+          { field: 'echo', allowFormulas: true },
+        ],
+        rows: [
+          {
+            id: 0,
+            status: 'd',
+            isOld: '=status = "d"',
+            note: '=IF(isOld, "gone", "ok")',
+            raw: '=1 + 1',
+            echo: '=raw * 2',
+          },
+        ],
+      });
+      // `isOld` falls back to its formatted value "Yes", which `note` cannot read as TRUE.
+      expect(worksheet.getCell('B2').value).to.equal('Yes');
+      expect(isLive(worksheet.getCell('C2'))).to.equal(false);
+      expect(worksheet.getCell('C2').value).to.equal('gone');
+      // A live formula cell holds its raw result, so the chain stays live.
+      expect((worksheet.getCell('E2').value as any).formula).to.equal('D2*2');
+    });
+
+    it('exports a reference cycle as values', async () => {
+      const worksheet = await exportSheet({
+        columns: [
+          { field: 'a', allowFormulas: true },
+          { field: 'b', allowFormulas: true },
+        ],
+        rows: [{ id: 0, a: '=b + 1', b: '=a + 1' }],
+      });
+      expect(isLive(worksheet.getCell('A2'))).to.equal(false);
+      expect(isLive(worksheet.getCell('B2'))).to.equal(false);
+      expect(worksheet.getCell('A2').value).to.equal('#CYCLE!');
+    });
+
+    it('keeps a long reverse chain live', async () => {
+      const count = 3000;
+      const rows = Array.from({ length: count }, (_, index) => ({
+        id: index,
+        v: index === count - 1 ? 1 : `=REF(COLUMN("v"), ROW(${index + 1})) + 1`,
+      }));
+      const worksheet = await exportSheet({
+        columns: [{ field: 'v', type: 'number', allowFormulas: true }],
+        rows,
+        autoHeight: false,
+      });
+      const valueRows: number[] = [];
+      for (let rowNumber = 2; rowNumber <= count; rowNumber += 1) {
+        if (!isLive(worksheet.getCell(`A${rowNumber}`))) {
+          valueRows.push(rowNumber);
+        }
+      }
+      expect(valueRows).to.deep.equal([]);
+      expect((worksheet.getCell('A2').value as any).formula).to.equal('A3+1');
+    });
+
+    const scanColumns: GridColDef[] = [
+      { field: 'cost', type: 'number' },
+      { field: 'price', allowFormulas: true, valueFormatter: (value: number) => `${value} EUR` },
+      { field: 'maxp', type: 'number', allowFormulas: true },
+    ];
+    const scanRows = (maxInFirstRow: boolean) => [
+      {
+        id: 0,
+        cost: 10,
+        price: '=cost * 2',
+        maxp: maxInFirstRow ? '=MAX(COLUMN_VALUES("price"))' : null,
+      },
+      { id: 1, cost: 20, price: '=cost * 2', maxp: null },
+      {
+        id: 2,
+        cost: null,
+        price: '=SUM(RANGE_REF(COLUMN_FROM(2), ROW_FROM(1), COLUMN_TO(2), ROW_TO(2)))',
+        maxp: '=MAX(COLUMN_VALUES("price"))',
+      },
+    ];
+
+    it('keeps a whole-column read live whatever the row order', async () => {
+      for (const maxInFirstRow of [false, true]) {
+        // eslint-disable-next-line no-await-in-loop
+        const worksheet = await exportSheet({
+          columns: scanColumns,
+          rows: scanRows(maxInFirstRow),
+        });
+        for (const address of ['B2', 'B3', 'B4', 'C4']) {
+          expect(isLive(worksheet.getCell(address)), address).to.equal(true);
+        }
+        expect((worksheet.getCell('C4').value as any).formula).to.equal('MAX(B2:B4)');
+      }
+    });
+
+    it('exports the value of a formula catching a computed column error', async () => {
+      const worksheet = await exportSheet({
+        columns: [
+          { field: 'price', type: 'number' },
+          { field: 'quantity', type: 'number' },
+          { field: 'safe', type: 'number', allowFormulas: true },
+        ],
+        computedColumns: [
+          { field: 'ratio', headerName: 'Ratio', formula: '=price / quantity', type: 'number' },
+        ],
+        rows: [{ id: 0, price: 2, quantity: 0, safe: '=IFERROR(ratio, -1)' }],
+      });
+      expect(isLive(worksheet.getCell('C2'))).to.equal(false);
+      expect(worksheet.getCell('C2').value).to.equal(-1);
+    });
+
+    it('keeps IFERROR live only over a live error', async () => {
+      const worksheet = await exportSheet({
+        columns: [
+          { field: 'e1', type: 'number', allowFormulas: true },
+          { field: 'e2', type: 'number', allowFormulas: true },
+          { field: 'r1', type: 'number', allowFormulas: true },
+          { field: 'r2', type: 'number', allowFormulas: true },
+        ],
+        rows: [{ id: 0, e1: '=1/0', e2: '=NOPE()', r1: '=IFERROR(e1, 0)', r2: '=IFERROR(e2, 0)' }],
+      });
+      expect((worksheet.getCell('C2').value as any).formula).to.equal('IFERROR(A2,0)');
+      // `NOPE()` exports as the text `#NAME?`, which IFERROR does not catch.
+      expect(isLive(worksheet.getCell('D2'))).to.equal(false);
+      expect(worksheet.getCell('D2').value).to.equal(0);
+    });
+
+    it('exports the value of a range over rows left out of the export', async () => {
+      const worksheet = await exportSheet(
+        {
+          columns: [
+            { field: 'n', type: 'number' },
+            { field: 't', type: 'number', allowFormulas: true },
+          ],
+          rows: [
+            { id: 0, n: 1, t: '=SUM(COLUMN_VALUES("n"))' },
+            { id: 1, n: 10, t: null },
+            { id: 2, n: 100, t: null },
+          ],
+        },
+        { getRowsToExport: () => [0, 2] },
+      );
+      expect(isLive(worksheet.getCell('B2'))).to.equal(false);
+      expect(worksheet.getCell('B2').value).to.equal(111);
+    });
+
+    it('reads pinned rows through ranges like the other rows', async () => {
+      const pinnedTotal = '=SUM(RANGE_REF(COLUMN_FROM(1), ROW_FROM(1), COLUMN_TO(1), ROW_TO(2)))';
+      for (const formatted of [false, true]) {
+        // eslint-disable-next-line no-await-in-loop
+        const worksheet = await exportSheet({
+          columns: [
+            formatted
+              ? { field: 'n', valueFormatter: (value: number) => `${value} USD` }
+              : { field: 'n', type: 'number' },
+            { field: 't', type: 'number', allowFormulas: true },
+          ],
+          rows: [
+            { id: 0, n: 1, t: null },
+            { id: 1, n: 10, t: null },
+          ],
+          pinnedRows: { bottom: [{ id: 'total', n: null, t: pinnedTotal }] },
+        });
+        expect(isLive(worksheet.getCell('B4')), String(formatted)).to.equal(!formatted);
+        expect(worksheet.getCell('B4').value).to.deep.equal(
+          formatted ? 11 : { formula: 'SUM(A2:A3)', result: 11 },
+        );
+      }
+    });
+
+    it('keeps date reads live under a non-UTC timezone', async () => {
+      const timezone = process.env.TZ;
+      process.env.TZ = 'America/New_York';
+      onTestFinished(() => {
+        process.env.TZ = timezone;
+      });
+      if (new Date(2024, 0, 15).getTimezoneOffset() === 0) {
+        // The runtime does not apply a TZ change in-process: nothing to check.
+        return;
+      }
+      const worksheet = await exportSheet({
+        columns: [
+          { field: 'd', type: 'date' },
+          { field: 'dt', type: 'dateTime' },
+          { field: 'd1', type: 'date', allowFormulas: true },
+          { field: 'dt1', type: 'dateTime', allowFormulas: true },
+        ],
+        rows: [
+          {
+            id: 0,
+            d: new Date(2024, 0, 15),
+            dt: new Date(2024, 0, 15, 23, 30),
+            d1: '=d',
+            dt1: '=dt',
+          },
+        ],
+      });
+      expect((worksheet.getCell('C2').value as any).formula).to.equal('A2');
+      expect((worksheet.getCell('D2').value as any).formula).to.equal('B2');
     });
   });
 
