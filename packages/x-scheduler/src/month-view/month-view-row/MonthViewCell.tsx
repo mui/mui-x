@@ -4,11 +4,12 @@ import { styled } from '@mui/material/styles';
 import { useStore } from '@base-ui/utils/store';
 import Button from '@mui/material/Button';
 import { useMergedRefs } from '@base-ui/utils/useMergedRefs';
+import { useId } from '@base-ui/utils/useId';
 import {
+  CALENDAR_GRID_ITEM_PROPS,
   formatDayOfMonth,
   formatMonthAndDayOfMonth,
   formatMonthShortAndDayOfMonth,
-  formatWeekdayMonthAndDayOfMonth,
   getDayNumber,
   getOccurrenceFirstDayNumber,
   isWeekendPlainDate,
@@ -34,6 +35,7 @@ import { EventContextMenuTrigger } from '../../internals/components/event-contex
 import { useEventCalendarStyledContext } from '../../event-calendar/EventCalendarStyledContext';
 import { eventCalendarClasses } from '../../event-calendar/eventCalendarClasses';
 import { EventSkeleton } from '../../internals/components/event-skeleton';
+import { GridCellLabel } from '../../internals/components/GridCellLabel';
 import { getCellFocusBackground } from '../../internals/utils/tokens';
 
 const MonthViewCellRoot = styled(CalendarGrid.DayCell, {
@@ -179,7 +181,7 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
 
   // Context hooks
   const store = useEventCalendarStoreContext();
-  const { classes, localeText, schedulerId } = useEventCalendarStyledContext();
+  const { classes, localeText } = useEventCalendarStyledContext();
   const { startEditing } = useEventEditingContext();
 
   // Selector hooks
@@ -199,6 +201,7 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
   // Ref hooks
   const cellRef = React.useRef<HTMLDivElement | null>(null);
   const handleRef = useMergedRefs(ref, cellRef);
+  const labelId = useId();
 
   const isCurrentMonth =
     day.plainDate.year === visiblePlainDate.year && day.plainDate.month === visiblePlainDate.month;
@@ -215,9 +218,6 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
 
   const hiddenCount = day.withPosition.length - visibleOccurrences.length;
 
-  const dateLabelId = schedulerId
-    ? `${schedulerId}-MonthViewDate-${day.plainDate.toString()}`
-    : undefined;
   const dayNumberText = isFirstDayOfMonth
     ? formatMonthShortAndDayOfMonth(locale, day.plainDate)
     : formatDayOfMonth(locale, day.plainDate);
@@ -244,8 +244,8 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
       ref={handleRef}
       value={day.plainDate}
       aria-colindex={colIndex}
-      includeColumnHeaderInLabel={!dateLabelId}
-      aria-labelledby={[dateLabelId, ariaLabelledBy].filter(Boolean).join(' ') || undefined}
+      includeColumnHeaderInLabel={false}
+      aria-labelledby={[labelId, ariaLabelledBy].filter(Boolean).join(' ')}
       data-current={isToday || undefined}
       aria-current={isToday ? 'date' : undefined}
       data-other-month={!isCurrentMonth || undefined}
@@ -253,9 +253,7 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
       lockSurfaceType
       style={{ '--row-count': rowCount } as React.CSSProperties}
     >
-      <span id={dateLabelId} hidden>
-        {formatWeekdayMonthAndDayOfMonth(locale, day.plainDate)}
-      </span>
+      <GridCellLabel id={labelId} day={day.plainDate} eventCount={day.withPosition.length} />
       {hasDayView ? (
         <MonthViewCellNumberButton
           type="button"
@@ -264,7 +262,7 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
             isFirstDayOfMonth ? dayNumberText : formatMonthAndDayOfMonth(locale, day.plainDate),
           )}
           onClick={(event) => openDayAndFocus(store, day.plainDate, event)}
-          tabIndex={-1}
+          {...CALENDAR_GRID_ITEM_PROPS}
         >
           {cellNumberContent}
         </MonthViewCellNumberButton>
@@ -296,6 +294,7 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
         {hiddenCount > 0 && (
           <MoreEventsPopoverTrigger occurrences={day.withPosition} day={day}>
             <MonthViewMoreEvents
+              {...CALENDAR_GRID_ITEM_PROPS}
               size="small"
               aria-label={localeText.hiddenEvents(hiddenCount)}
               className={classes.monthViewMoreEvents}

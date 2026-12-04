@@ -1,10 +1,13 @@
+import * as React from 'react';
 import { config } from 'react-transition-group';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
 import type { AnyEventCalendarStore } from 'test/utils/scheduler';
 import {
+  absorbObserverFrames,
   addMonths,
   createDate,
+  createMatchMedia,
   createSchedulerRenderer,
   DEFAULT_TESTING_VISIBLE_DATE,
   endOfDay,
@@ -72,7 +75,7 @@ describe('<MonthView />', () => {
 
     expect(headerTexts).to.include.members(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
     expect(gridCells.length).to.be.at.least(31);
-    const september1 = screen.getByRole('gridcell', { name: 'Monday, September 1' });
+    const september1 = screen.getByRole('gridcell', { name: /^Monday, September 1,/ });
     const button = within(september1).getByRole('button');
     expect(button.textContent).to.equal('Sep 1');
     expect(button).toHaveAccessibleName('Go to Sep 1');
@@ -87,16 +90,16 @@ describe('<MonthView />', () => {
       </EventCalendarProvider>,
     );
 
-    const may1Cell = screen.getByRole('gridcell', { name: 'Thursday, May 1' });
-    const may15Cell = screen.getByRole('gridcell', { name: 'Thursday, May 15' });
+    const may1Cell = screen.getByRole('gridcell', { name: /^Thursday, May 1,/ });
+    const may15Cell = screen.getByRole('gridcell', { name: /^Thursday, May 15,/ });
 
     expect(within(may1Cell).getByText('Meeting')).not.to.equal(null);
     expect(within(may15Cell).getByText('Doctor Appointment')).not.to.equal(null);
   });
 
   it.each([
-    { dateLocale: 'en-US', buttonName: 'Go to May 15', cellName: 'Thursday, May 15' },
-    { dateLocale: 'ja-JP', buttonName: 'Go to 5月15日', cellName: '5月15日木曜日' },
+    { dateLocale: 'en-US', buttonName: 'Go to May 15', cellName: 'Thursday, May 15, has 2 events' },
+    { dateLocale: 'ja-JP', buttonName: 'Go to 5月15日', cellName: '5月15日木曜日, has 2 events' },
   ])(
     'should use the $dateLocale weekday and date order for the month cell',
     ({ dateLocale, buttonName, cellName }) => {
@@ -127,9 +130,9 @@ describe('<MonthView />', () => {
       </EventCalendarProvider>,
     );
 
-    const june30 = screen.getByRole('gridcell', { name: 'lundi 30 juin' });
-    const july1 = screen.getByRole('gridcell', { name: 'mardi 1 juillet' });
-    const july2 = screen.getByRole('gridcell', { name: 'mercredi 2 juillet' });
+    const june30 = screen.getByRole('gridcell', { name: /^lundi 30 juin,/ });
+    const july1 = screen.getByRole('gridcell', { name: /^mardi 1 juillet,/ });
+    const july2 = screen.getByRole('gridcell', { name: /^mercredi 2 juillet,/ });
     expect(within(june30).getByRole('button', { name: 'Aller au 30 juin' })).not.to.equal(null);
     const firstDayButton = within(july1).getByRole('button');
     expect(firstDayButton.textContent).to.equal('1 juil.');
@@ -172,7 +175,7 @@ describe('<MonthView />', () => {
         </EventDialogProvider>
       </EventCalendarProvider>,
     );
-    const cell = screen.getByRole('gridcell', { name: 'Thursday, May 15' });
+    const cell = screen.getByRole('gridcell', { name: /^Thursday, May 15,/ });
     expect(within(cell).getByText('15').closest('button')).to.equal(null);
   });
 
@@ -272,7 +275,7 @@ describe('<MonthView />', () => {
         await act(async () => {
           getPopoverEvent(other.popover, title).focus();
         });
-        await other.user.keyboard(' ');
+        await other.user.keyboard('{Shift>}{F10}{/Shift}');
         await screen.findByRole('menu');
       }
 
@@ -300,7 +303,7 @@ describe('<MonthView />', () => {
     }
 
     function getMay1Cell() {
-      return screen.getByRole('gridcell', { name: 'Thursday, May 1' });
+      return screen.getByRole('gridcell', { name: /^Thursday, May 1,/ });
     }
 
     function getPopoverEventTitles(popover: HTMLElement) {
@@ -321,28 +324,31 @@ describe('<MonthView />', () => {
       });
     });
 
-    it('should allow Enter key to activate events in the popover', async () => {
+    it.each([
+      { name: 'Enter', keys: '{Enter}' },
+      { name: 'Space', keys: ' ' },
+    ])('should allow $name to activate events in the popover', async ({ keys }) => {
       const { user, popover } = await renderAndOpenPopover();
 
       const firstEventButton = within(popover).getAllByRole('button')[0];
       firstEventButton.focus();
       expect(firstEventButton).to.equal(document.activeElement);
 
-      await user.keyboard('{Enter}');
+      await user.keyboard(keys);
 
       await waitFor(() => {
         expect(screen.queryByRole('dialog')).not.to.equal(null);
       });
     });
 
-    it('should open the event context menu on Space, and Edit from there activates the event', async () => {
+    it('should open the event context menu on Shift+F10, and Edit from there activates the event', async () => {
       const { user, popover } = await renderAndOpenPopover();
 
       const firstEventButton = within(popover).getAllByRole('button')[0];
       firstEventButton.focus();
       expect(firstEventButton).to.equal(document.activeElement);
 
-      await user.keyboard(' ');
+      await user.keyboard('{Shift>}{F10}{/Shift}');
 
       await waitFor(() => {
         expect(screen.queryByRole('menu')).not.to.equal(null);
@@ -353,6 +359,91 @@ describe('<MonthView />', () => {
 
       await waitFor(() => {
         expect(screen.queryByRole('dialog')).not.to.equal(null);
+      });
+    });
+
+    it('should move between the events with the arrow keys, wrapping around', async () => {
+      const { user, popover } = await renderAndOpenPopover();
+      const eventButtons = within(popover).getAllByRole('button');
+
+      await act(async () => {
+        eventButtons[0].focus();
+      });
+      await user.keyboard('{ArrowDown}');
+      expect(document.activeElement).to.equal(eventButtons[1]);
+
+      await user.keyboard('{ArrowUp}{ArrowUp}');
+      expect(document.activeElement).to.equal(eventButtons[eventButtons.length - 1]);
+
+      await user.keyboard('{ArrowRight}');
+      expect(document.activeElement).to.equal(eventButtons[0]);
+    });
+
+    it('should swap the inline arrow keys between the events in RTL', async () => {
+      const { user, popover } = await renderAndOpenPopover({
+        theme: createTheme({ direction: 'rtl' }),
+      });
+      const eventButtons = within(popover).getAllByRole('button');
+
+      await act(async () => {
+        eventButtons[0].focus();
+      });
+      await user.keyboard('{ArrowLeft}');
+      expect(document.activeElement).to.equal(eventButtons[1]);
+
+      await user.keyboard('{ArrowRight}');
+      expect(document.activeElement).to.equal(eventButtons[0]);
+    });
+
+    it.each([
+      { key: '{ArrowDown}', target: 'first' },
+      { key: '{ArrowUp}', target: 'last' },
+    ])(
+      'should move from the popover itself to the $target event on $key',
+      async ({ key, target }) => {
+        const { user, popover } = await renderAndOpenPopover();
+        const eventButtons = within(popover).getAllByRole('button');
+        const paper = popover.querySelector(
+          `.${eventCalendarClasses.moreEventsPopoverBody}`,
+        )!.parentElement!;
+
+        await act(async () => {
+          paper.focus();
+        });
+        await user.keyboard(key);
+
+        expect(document.activeElement).to.equal(
+          target === 'first' ? eventButtons[0] : eventButtons[eventButtons.length - 1],
+        );
+      },
+    );
+
+    it('should focus the first event when the popover is opened with the keyboard', async () => {
+      const { user } = render(
+        <EventCalendarProvider events={manyEvents} resources={[]}>
+          <EventDialogProvider>
+            <MonthView />
+          </EventDialogProvider>
+        </EventCalendarProvider>,
+      );
+      const [moreButton] = await screen.findAllByRole('button', { name: /more/i });
+
+      await act(async () => {
+        moreButton.focus();
+      });
+      await user.keyboard('{Enter}');
+      const popover = await screen.findByRole('presentation');
+
+      await waitFor(() => {
+        expect(document.activeElement).to.equal(within(popover).getAllByRole('button')[0]);
+      });
+    });
+
+    it('should focus the first event when the popover opens', async () => {
+      const { popover } = await renderAndOpenPopover();
+
+      await waitFor(() => {
+        expect(document.activeElement).to.equal(within(popover).getAllByRole('button')[0]);
       });
     });
 
@@ -429,6 +520,29 @@ describe('<MonthView />', () => {
         expect(onEventEditingStart.mock.lastCall?.[1].trigger).to.equal(editButton);
         expect(onEventEditingStart.mock.lastCall?.[1].anchor).to.equal(moreButton);
         expect(moreButton.isConnected).to.equal(true);
+      } finally {
+        window.matchMedia = originalMatchMedia;
+      }
+    });
+
+    it('should move focus between an armed event and its toolbar with Tab', async () => {
+      const originalMatchMedia = window.matchMedia;
+      window.matchMedia = createMatchMedia(true);
+      try {
+        const { user, popover } = await renderAndOpenPopover();
+        const firstEventButton = within(popover).getAllByRole('button')[0];
+
+        await act(async () => {
+          firstEventButton.focus();
+        });
+        await user.keyboard('{Enter}');
+        const editButton = screen.getByRole('button', { name: 'Edit event' });
+
+        await user.keyboard('{Tab}');
+        expect(document.activeElement).to.equal(editButton);
+
+        await user.keyboard('{Tab}');
+        expect(document.activeElement).to.equal(firstEventButton);
       } finally {
         window.matchMedia = originalMatchMedia;
       }
@@ -796,7 +910,7 @@ describe('<MonthView />', () => {
       ]);
     });
 
-    it('should not focus an event when the popover is reopened for another day', async () => {
+    it('should focus the first event of the new day when the popover is reopened for another day', async () => {
       const { user } = await renderAndOpenPopover({
         events: [...manyEvents, ...nextDayEvents],
       });
@@ -820,15 +934,12 @@ describe('<MonthView />', () => {
 
         const nextDayPopover = await screen.findByRole('presentation');
         await waitFor(() => {
-          expect(nextDayPopover.contains(document.activeElement)).to.equal(true);
+          expect(document.activeElement).to.equal(within(nextDayPopover).getAllByRole('button')[0]);
         });
-        // Not even briefly on an event or the "+N more" button.
+        // Not even briefly on an event of the previous day or the "+N more" button.
         expect(
           focusedElements.filter((element) => !nextDayPopover.contains(element)),
         ).to.deep.equal([]);
-        expect(within(nextDayPopover).getAllByRole('button')).not.to.include(
-          document.activeElement,
-        );
       } finally {
         document.removeEventListener('focusin', recordFocus);
       }
@@ -1143,7 +1254,7 @@ describe('<MonthView />', () => {
         </EventCalendarProvider>,
       );
 
-      const firstCell = screen.getByRole('gridcell', { name: 'Sunday, May 4' });
+      const firstCell = screen.getByRole('gridcell', { name: /^Sunday, May 4,/ });
 
       // Event should render in the first cell of the week since it started before
       expect(within(firstCell).getByText('Long Event')).not.to.equal(null);
@@ -1442,9 +1553,9 @@ describe('<MonthView />', () => {
       const weekNumberLabels = document.querySelectorAll<HTMLElement>(
         `.${eventCalendarClasses.monthViewWeekNumberCell}`,
       );
-      expect(within(grid).getByRole('gridcell', { name: 'Thursday, May 1 Week 18' })).not.to.equal(
-        null,
-      );
+      expect(
+        within(grid).getByRole('gridcell', { name: /^Thursday, May 1, .* Week 18$/ }),
+      ).not.to.equal(null);
       expect(weekNumberLabels.length).to.be.greaterThan(0);
       weekNumberLabels.forEach((label) => {
         expect(label.getAttribute('aria-hidden')).to.equal('true');
@@ -1680,6 +1791,399 @@ describe('<MonthView />', () => {
         .filter(Boolean);
 
       expect(weekLabels[0]).to.equal('18');
+    });
+  });
+  describe('keyboard navigation', () => {
+    function renderMonthView(
+      props: Partial<React.ComponentProps<typeof EventCalendarProvider>> = {},
+    ) {
+      return render(
+        <EventCalendarProvider {...standaloneDefaults} {...props}>
+          <EventDialogProvider>
+            <MonthView />
+          </EventDialogProvider>
+        </EventCalendarProvider>,
+      );
+    }
+
+    function getCell(name: RegExp) {
+      return screen.getByRole('gridcell', { name });
+    }
+
+    it("should make today's cell the single tab stop", () => {
+      renderMonthView();
+
+      const tabbableCells = screen
+        .getAllByRole('gridcell')
+        .filter((cell) => cell.getAttribute('tabindex') === '0');
+      expect(tabbableCells).to.deep.equal([getCell(/May 1,/)]);
+    });
+
+    function getTabStops() {
+      return screen
+        .getAllByRole('gridcell')
+        .filter((cell) => cell.getAttribute('tabindex') === '0');
+    }
+
+    it('should make the first day of the visible month the tab stop when today is not visible', () => {
+      renderMonthView({ visibleDate: new Date('2025-06-15T00:00:00Z') });
+
+      expect(getTabStops()).to.deep.equal([getCell(/June 1,/)]);
+    });
+
+    it('should make the first visible day of the month the tab stop when the 1st is hidden', () => {
+      // November 1st, 2025 is a Saturday.
+      renderMonthView({
+        visibleDate: new Date('2025-11-15T00:00:00Z'),
+        defaultPreferences: { showWeekends: false },
+      });
+
+      expect(getTabStops()).to.deep.equal([getCell(/November 3,/)]);
+    });
+
+    it('should keep the tab stop when the visible date changes within the month', () => {
+      const { setProps } = renderMonthView({ visibleDate: new Date('2025-05-01T00:00:00Z') });
+
+      act(() => {
+        getCell(/May 20,/).focus();
+      });
+      act(() => {
+        (document.activeElement as HTMLElement).blur();
+      });
+      setProps({ visibleDate: new Date('2025-05-15T00:00:00Z') });
+
+      expect(getTabStops()).to.deep.equal([getCell(/May 20,/)]);
+    });
+
+    it('should reset the tab stop when moving to another month', () => {
+      const { setProps } = renderMonthView({ visibleDate: new Date('2025-05-01T00:00:00Z') });
+
+      act(() => {
+        getCell(/May 20,/).focus();
+      });
+      // Moved from the toolbar, outside of the grid.
+      act(() => {
+        (document.activeElement as HTMLElement).blur();
+      });
+      setProps({ visibleDate: new Date('2025-06-15T00:00:00Z') });
+
+      expect(getTabStops()).to.deep.equal([getCell(/June 1,/)]);
+    });
+
+    it('should keep the tab stop when the current day changes', () => {
+      let store!: AnyEventCalendarStore;
+      render(
+        <EventCalendarProvider {...standaloneDefaults}>
+          <EventDialogProvider>
+            <MonthView />
+          </EventDialogProvider>
+          <SchedulerStoreRunner<AnyEventCalendarStore>
+            context={SchedulerStoreContext as any}
+            onMount={(s) => {
+              store = s;
+            }}
+          />
+        </EventCalendarProvider>,
+      );
+
+      act(() => {
+        getCell(/May 20,/).focus();
+      });
+      act(() => {
+        (document.activeElement as HTMLElement).blur();
+      });
+      act(() => {
+        store.set('nowTimestamp', Date.parse('2025-05-02T00:00:00Z'));
+      });
+
+      expect(getTabStops()).to.deep.equal([getCell(/May 20,/)]);
+    });
+
+    it('should name each cell with its date and its number of events', () => {
+      renderMonthView({
+        events: [EventBuilder.new().singleDay('2025-05-01T09:00:00Z').title('Meeting').build()],
+      });
+
+      expect(getCell(/^Thursday, May 1, has 1 event$/)).not.to.equal(null);
+      expect(getCell(/^Friday, May 2, has no events$/)).not.to.equal(null);
+    });
+
+    it('should leave the number of events out of the cell names while loading', () => {
+      let store: AnyEventCalendarStore | null = null;
+      render(
+        <EventCalendarProvider {...standaloneDefaults}>
+          <EventDialogProvider>
+            <MonthView />
+          </EventDialogProvider>
+          <SchedulerStoreRunner<AnyEventCalendarStore>
+            context={SchedulerStoreContext as any}
+            onMount={(s) => {
+              store = s;
+            }}
+          />
+        </EventCalendarProvider>,
+      );
+
+      act(() => {
+        store!.set('isLoading', true);
+      });
+
+      expect(getCell(/^Friday, May 2$/)).not.to.equal(null);
+    });
+
+    it('should move through the day number button, the events and the "+N more" button', async () => {
+      const { user } = renderMonthView({ events: manyEvents });
+      // How many events fit depends on the height of the cell.
+      await absorbObserverFrames();
+      const cell = getCell(/May 1,/);
+
+      act(() => {
+        cell.focus();
+      });
+      await user.keyboard('{Enter}');
+
+      const items = within(cell).getAllByRole('button');
+      expect(items[0]).toHaveAccessibleName('Go to May 1');
+      expect(items[items.length - 1].textContent).to.match(/more/i);
+      expect(document.activeElement).to.equal(items[0]);
+      for (const item of items.slice(1)) {
+        // eslint-disable-next-line no-await-in-loop
+        await user.keyboard('{ArrowDown}');
+        expect(document.activeElement).to.equal(item);
+      }
+
+      // Wraps to the first item.
+      await user.keyboard('{ArrowDown}');
+      expect(document.activeElement).to.equal(items[0]);
+
+      await user.keyboard('{Escape}');
+      expect(cell).toHaveFocus();
+    });
+
+    it('should reach a multi-day event from a later day it covers', async () => {
+      const onEventEditingStart = vi.fn((_occurrence: any, eventDetails: any) =>
+        eventDetails.cancel(),
+      );
+      const { user } = renderMonthView({
+        onEventEditingStart,
+        events: [
+          EventBuilder.new()
+            .span('2025-05-05T09:00:00Z', '2025-05-07T17:00:00Z')
+            .title('Conference')
+            .build(),
+        ],
+      });
+      const cell = getCell(/May 6, has 1 event$/);
+
+      act(() => {
+        cell.focus();
+      });
+      await user.keyboard('{Enter}{ArrowDown}');
+      expect(document.activeElement).to.equal(screen.getByRole('button', { name: /^Conference,/ }));
+
+      // The event is rendered in the cell of May 5, but C creates in the entered cell.
+      await user.keyboard('c');
+      expect(onEventEditingStart.mock.lastCall?.[1].reason).to.equal('creation');
+      expect(onEventEditingStart.mock.lastCall?.[0].start.milliseconds).to.equal(
+        new Date('2025-05-06T00:00:00Z').getTime(),
+      );
+
+      await user.keyboard('{Escape}');
+      expect(cell).toHaveFocus();
+    });
+
+    it('should move to the same day of the next and the previous month with Page Down and Page Up', async () => {
+      const { user } = renderMonthView();
+
+      act(() => {
+        getCell(/May 15,/).focus();
+      });
+      await user.keyboard('{PageDown}');
+
+      const june15 = getCell(/June 15,/);
+      expect(june15).toHaveFocus();
+      expect(june15).to.have.attribute('tabindex', '0');
+
+      await user.keyboard('{PageUp}{PageUp}');
+      expect(getCell(/April 15,/)).toHaveFocus();
+    });
+
+    it('should move to the last day of a shorter month with Page Down', async () => {
+      const { user } = renderMonthView({ defaultVisibleDate: new Date('2025-01-15T12:00:00Z') });
+
+      act(() => {
+        getCell(/January 31,/).focus();
+      });
+      await user.keyboard('{PageDown}');
+
+      expect(getCell(/February 28,/)).toHaveFocus();
+    });
+
+    it('should move to the same day of the displayed month with Page Down from a day of the next month', async () => {
+      const { user } = renderMonthView({ defaultVisibleDate: new Date('2025-03-15T12:00:00Z') });
+
+      act(() => {
+        getCell(/April 5,/).focus();
+      });
+      await user.keyboard('{PageDown}');
+
+      expect(screen.getByRole('grid')).to.have.attribute(
+        'aria-label',
+        'April 2025, events calendar',
+      );
+      expect(getCell(/April 5,/)).toHaveFocus();
+    });
+
+    it('should move to the same day of the displayed month with Page Down from a day of the previous month', async () => {
+      const { user } = renderMonthView();
+
+      act(() => {
+        getCell(/April 30,/).focus();
+      });
+      await user.keyboard('{PageDown}');
+
+      expect(getCell(/June 30,/)).toHaveFocus();
+    });
+
+    it('should move to the last visible day with Page Down when the end of the month is hidden', async () => {
+      const { user } = renderMonthView({
+        defaultVisibleDate: new Date('2026-01-15T12:00:00Z'),
+        defaultPreferences: { showWeekends: false },
+      });
+
+      act(() => {
+        getCell(/January 30,/).focus();
+      });
+      await user.keyboard('{PageDown}');
+
+      expect(getCell(/February 27,/)).toHaveFocus();
+    });
+
+    function ControlledMonthView() {
+      const [visibleDate, setVisibleDate] = React.useState(() => new Date('2025-03-15T12:00:00Z'));
+      return (
+        <React.Fragment>
+          <button type="button">Outside</button>
+          <EventCalendarProvider
+            {...standaloneDefaults}
+            visibleDate={visibleDate}
+            onVisibleDateChange={(date) => {
+              setTimeout(() => setVisibleDate(date), 50);
+            }}
+          >
+            <EventDialogProvider>
+              <MonthView />
+            </EventDialogProvider>
+          </EventCalendarProvider>
+        </React.Fragment>
+      );
+    }
+
+    it('should move the focus with Page Down when the controlled visible date is updated later', async () => {
+      const { user } = render(<ControlledMonthView />);
+
+      act(() => {
+        getCell(/March 15,/).focus();
+      });
+      await user.keyboard('{PageDown}');
+
+      await waitFor(() => {
+        expect(getCell(/April 15,/)).toHaveFocus();
+      });
+    });
+
+    it('should not take the focus back when it left the grid before the visible date is updated', async () => {
+      const { user } = render(<ControlledMonthView />);
+      const outside = screen.getByRole('button', { name: 'Outside' });
+
+      act(() => {
+        getCell(/March 15,/).focus();
+      });
+      await user.keyboard('{PageDown}');
+      act(() => {
+        outside.focus();
+      });
+
+      await waitFor(() => {
+        expect(getCell(/April 15,/)).not.to.equal(null);
+      });
+      expect(outside).toHaveFocus();
+    });
+
+    it('should keep the focus on the cell when the change of month is canceled', async () => {
+      const { user } = renderMonthView({
+        onVisibleDateChange: (_date, eventDetails) => eventDetails.cancel(),
+      });
+      const cell = getCell(/May 15,/);
+
+      act(() => {
+        cell.focus();
+      });
+      await user.keyboard('{PageDown}');
+
+      expect(cell).toHaveFocus();
+    });
+
+    it('should not move the focus when the visible date changes after a canceled Page Down', async () => {
+      const { user, setProps } = renderMonthView({
+        visibleDate: new Date('2025-05-15T12:00:00Z'),
+      });
+
+      act(() => {
+        getCell(/May 15,/).focus();
+      });
+      await user.keyboard('{PageDown}');
+      // For example a click on an area that can't be focused.
+      await act(async () => {
+        (document.activeElement as HTMLElement).blur();
+      });
+      setProps({ visibleDate: new Date('2025-08-15T12:00:00Z') });
+
+      expect(getCell(/August 15,/)).not.to.equal(null);
+      expect(document.body).toHaveFocus();
+    });
+
+    it('should name each row of the grid', () => {
+      renderMonthView();
+
+      expect(screen.getAllByRole('row').map((row) => row.getAttribute('aria-label'))).to.deep.equal(
+        ['Days', 'Week 18', 'Week 19', 'Week 20', 'Week 21', 'Week 22'],
+      );
+    });
+
+    it('should name the grid with the visible month', () => {
+      renderMonthView();
+
+      expect(screen.getByRole('grid')).toHaveAccessibleName('May 2025, events calendar');
+    });
+
+    it('should name the dialog of a new event with its day', async () => {
+      const { user } = renderMonthView();
+      const cell = getCell(/May 2,/);
+
+      act(() => {
+        cell.focus();
+      });
+      await user.keyboard('c');
+
+      expect(await screen.findByRole('dialog')).toHaveAccessibleName('New event, Friday, May 2');
+    });
+
+    it('should do nothing on Enter in an empty cell without items', async () => {
+      const { user } = renderMonthView({
+        events: [],
+        views: ['month'],
+        defaultView: 'month',
+        readOnly: true,
+      });
+      const cell = getCell(/May 2, has no events$/);
+
+      act(() => {
+        cell.focus();
+      });
+      await user.keyboard('{Enter}');
+
+      expect(cell).toHaveFocus();
     });
   });
 });

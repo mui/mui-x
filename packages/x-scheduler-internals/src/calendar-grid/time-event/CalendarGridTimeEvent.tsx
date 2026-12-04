@@ -5,6 +5,7 @@ import { useButton } from '@base-ui/react/internals/use-button';
 import { useRenderElement } from '@base-ui/react/internals/useRenderElement';
 import type { BaseUIComponentProps, NonNativeButtonProps } from '@base-ui/react/internals/types';
 import { CalendarGridTimeEventCssVars } from './CalendarGridTimeEventCssVars';
+import { getCalendarGridItemProps } from '../../internals/utils/calendar-grid-items';
 import { useCalendarGridTimeColumnContext } from '../time-column/CalendarGridTimeColumnContext';
 import { useDraggableEvent } from '../../internals/utils/useDraggableEvent';
 import { getEventLinkProps } from '../../internals/utils/event-link-props';
@@ -39,11 +40,7 @@ export const CalendarGridTimeEvent = React.forwardRef(function CalendarGridTimeE
   } = componentProps;
 
   // Context hooks
-  const {
-    axis: columnAxis,
-    hasFocus: columnHasFocus,
-    getCursorPositionInElementMs,
-  } = useCalendarGridTimeColumnContext();
+  const { axis: columnAxis, getCursorPositionInElementMs } = useCalendarGridTimeColumnContext();
   const columnStart = columnAxis.start;
 
   // Ref hooks
@@ -111,11 +108,11 @@ export const CalendarGridTimeEvent = React.forwardRef(function CalendarGridTimeE
 
   // An empty `href` would link to the current page.
   const isLink = interactive && !!href;
-  const tabIndex = columnHasFocus ? 0 : -1;
   const { getButtonProps, buttonRef } = useButton({
     disabled: false,
     native: nativeButton && !isLink,
-    tabIndex,
+    // The grid has a single tab stop, the events are reached by moving into their column.
+    tabIndex: -1,
   });
 
   const mergedState = { ...state, link: isLink };
@@ -136,8 +133,13 @@ export const CalendarGridTimeEvent = React.forwardRef(function CalendarGridTimeE
           [CalendarGridTimeEventCssVars.height]: `${duration * 100}%`,
         } as React.CSSProperties,
       },
-      // A link keeps the native link behavior, so it only needs the roving `tabIndex`.
-      ...(interactive ? [isLink ? getEventLinkProps(href, tabIndex) : getButtonProps] : []),
+      // A link keeps the native link behavior.
+      ...(interactive
+        ? [
+            isLink ? getEventLinkProps(href, -1) : getButtonProps,
+            getCalendarGridItemProps(occurrenceKey),
+          ]
+        : []),
     ],
   });
 
@@ -163,7 +165,8 @@ export namespace CalendarGridTimeEvent {
       NonNativeButtonProps,
       useDraggableEvent.PublicParameters {
     /**
-     * Whether the event behaves like a button, or like a link when `href` is set, with a roving `tabIndex`.
+     * Whether the event behaves like a button, or like a link when `href` is set.
+     * It is not in the Tab sequence: Enter or F2 on its column moves focus to it.
      * Set it to `false` for an inert preview (creation / resize placeholder) that
      * only hosts pointer interactions — it then renders a plain `div`, so it is never focusable.
      * @default true

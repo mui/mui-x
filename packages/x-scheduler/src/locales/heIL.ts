@@ -88,6 +88,7 @@ const heILDialog: SchedulerDialogTranslations = {
   endDateLabel: 'תאריך סיום',
   endTimeLabel: 'שעת סיום',
   eventTitleAriaLabel: 'כותרת האירוע',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'כללי',
   labelNoResource: 'ללא משאב',
   labelInvalidResource: 'משאב לא תקין',
@@ -211,9 +212,20 @@ const heILCalendar: SchedulerCalendarTranslations = {
   weekdayMonday: 'יום שני',
   weekdaySaturday: 'יום שבת',
 
+  // Grid cells
+  // calendarGridAriaLabel: range => `${range}, events calendar`,
+  // gridCellAriaLabel: (date, eventCount) => {
+  //   if (eventCount === 0) {
+  //     return `${date}, has no events`;
+  //   }
+  //   return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
+  // },
+
   // WeekView
   allDay: 'כל היום',
   // dayGridLabel: 'All-day and multi-day events',
+  // timeGridLabel: 'Timed events',
+  // gridHeaderRowLabel: 'Days',
 
   // MonthView
   // goToDay: date => `Go to ${date}`,
@@ -248,6 +260,7 @@ const heILCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   calendarContentAriaLabel: 'תוכן לוח השנה',
+  // visibleRangeAnnouncement: (view, range) => `${view} view, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'שם המשאב',

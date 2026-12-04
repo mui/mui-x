@@ -58,6 +58,7 @@ const ruRUDialog: SchedulerDialogTranslations = {
   endDateLabel: 'Дата окончания',
   endTimeLabel: 'Время окончания',
   eventTitleAriaLabel: 'Название события',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'Общие',
   labelNoResource: 'Нет ресурса',
   labelInvalidResource: 'Недопустимый ресурс',
@@ -192,9 +193,20 @@ const ruRUCalendar: SchedulerCalendarTranslations = {
   weekdayMonday: 'Понедельник',
   weekdaySaturday: 'Суббота',
 
+  // Grid cells
+  // calendarGridAriaLabel: range => `${range}, events calendar`,
+  // gridCellAriaLabel: (date, eventCount) => {
+  //   if (eventCount === 0) {
+  //     return `${date}, has no events`;
+  //   }
+  //   return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
+  // },
+
   // WeekView
   allDay: 'Весь день',
   // dayGridLabel: 'All-day and multi-day events',
+  // timeGridLabel: 'Timed events',
+  // gridHeaderRowLabel: 'Days',
 
   // MonthView
   // goToDay: date => `Go to ${date}`,
@@ -233,6 +245,7 @@ const ruRUCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   calendarContentAriaLabel: 'Содержимое календаря',
+  // visibleRangeAnnouncement: (view, range) => `${view} view, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Название ресурса',

@@ -30,6 +30,7 @@ const deDEDialog: SchedulerDialogTranslations = {
   endDateLabel: 'Enddatum',
   endTimeLabel: 'Endzeit',
   eventTitleAriaLabel: 'Ereignistitel',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'Allgemein',
   labelNoResource: 'Keine Ressource',
   labelInvalidResource: 'Ungültige Ressource',
@@ -155,9 +156,20 @@ const deDECalendar: SchedulerCalendarTranslations = {
   // weekdayMonday: 'Monday',
   // weekdaySaturday: 'Saturday',
 
+  // Grid cells
+  // calendarGridAriaLabel: range => `${range}, events calendar`,
+  // gridCellAriaLabel: (date, eventCount) => {
+  //   if (eventCount === 0) {
+  //     return `${date}, has no events`;
+  //   }
+  //   return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
+  // },
+
   // WeekView
   allDay: 'Ganztägig',
   // dayGridLabel: 'All-day and multi-day events',
+  // timeGridLabel: 'Timed events',
+  // gridHeaderRowLabel: 'Days',
 
   // MonthView
   // goToDay: date => `Go to ${date}`,
@@ -180,6 +192,7 @@ const deDECalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   // calendarContentAriaLabel: 'Calendar content',
+  // visibleRangeAnnouncement: (view, range) => `${view} view, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Ressourcentitel',

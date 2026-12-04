@@ -51,6 +51,7 @@ const arSDDialog: SchedulerDialogTranslations = {
   endDateLabel: 'تاريخ الانتهاء',
   endTimeLabel: 'وقت الانتهاء',
   eventTitleAriaLabel: 'عنوان الحدث',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'عام',
   labelNoResource: 'بدون مورد',
   labelInvalidResource: 'مورد غير صالح',
@@ -171,9 +172,20 @@ const arSDCalendar: SchedulerCalendarTranslations = {
   weekdayMonday: 'الاثنين',
   weekdaySaturday: 'السبت',
 
+  // Grid cells
+  // calendarGridAriaLabel: range => `${range}, events calendar`,
+  // gridCellAriaLabel: (date, eventCount) => {
+  //   if (eventCount === 0) {
+  //     return `${date}, has no events`;
+  //   }
+  //   return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
+  // },
+
   // WeekView
   allDay: 'طوال اليوم',
   dayGridLabel: 'الأحداث التي تستمر طوال اليوم والأحداث الممتدة على عدة أيام',
+  // timeGridLabel: 'Timed events',
+  // gridHeaderRowLabel: 'Days',
 
   // MonthView
   // goToDay: date => `Go to ${date}`,
@@ -219,6 +231,7 @@ const arSDCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   calendarContentAriaLabel: 'محتوى التقويم',
+  // visibleRangeAnnouncement: (view, range) => `${view} view, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'عنوان المورد',
