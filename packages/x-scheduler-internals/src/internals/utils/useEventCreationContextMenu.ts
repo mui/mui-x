@@ -4,15 +4,10 @@ import { useStore } from '@base-ui/utils/store';
 import { useSchedulerStoreContext } from '../../use-scheduler-store-context';
 import { schedulerEventSelectors, schedulerOtherSelectors } from '../../scheduler-selectors';
 import { isCoarsePointer } from './pointer-utils';
-import { getVisibleCenter } from './dom-utils';
+import { getVisibleCenter, isContextMenuKey } from './dom-utils';
 import { useGridContextMenuContext } from './GridContextMenuContext';
 import { EVENT_CREATION_EXCLUDED_TARGET_SELECTOR } from './useEventCreation';
 import type { CreationPlaceholderFields, GetCreationPlaceholderParams } from './useEventCreation';
-
-/** Shift+F10 or the Menu key, the keyboard shortcuts for a context menu. */
-export function isContextMenuKey(event: React.KeyboardEvent) {
-  return event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey);
-}
 
 /**
  * Returns the handlers that open the grid context menu when the grid is right-clicked outside
@@ -45,7 +40,7 @@ export function useEventCreationContextMenu(
 
   const onContextMenu = (event: React.MouseEvent<HTMLDivElement>) => {
     // The browser can still fire `contextmenu` for the key that just opened the menu.
-    if (menuContext.isMenuOpenForAnchor(event.currentTarget)) {
+    if (menuContext.isMenuOpen()) {
       event.preventDefault();
       return;
     }
@@ -77,7 +72,6 @@ export function useEventCreationContextMenu(
 
     event.preventDefault();
     menuContext.openMenu({
-      anchorEl: event.currentTarget,
       anchorPosition: { top: event.clientY - 4, left: event.clientX - 2 },
       createEvent,
     });
@@ -97,7 +91,6 @@ export function useEventCreationContextMenu(
 
     event.preventDefault();
     menuContext.openMenu({
-      anchorEl: event.currentTarget,
       // A time column or a timeline row is larger than the part of it in view.
       anchorPosition: getVisibleCenter(event.currentTarget),
       createEvent: createEventFromKeyboard,

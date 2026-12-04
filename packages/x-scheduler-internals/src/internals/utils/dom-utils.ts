@@ -16,6 +16,11 @@ export function isNode(target: EventTarget | null): target is Node {
   return typeof (target as Node | null)?.nodeType === 'number';
 }
 
+/** Shift+F10 or the Menu key, the keyboard shortcuts for a context menu. */
+export function isContextMenuKey(event: { key: string; shiftKey: boolean }): boolean {
+  return event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey);
+}
+
 /**
  * Returns the center of the part of the element that is in view, in viewport coordinates:
  * the element is clipped by the viewport and by its scrollable ancestors.

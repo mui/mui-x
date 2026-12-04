@@ -11,6 +11,7 @@ import { StandaloneDayView } from '@mui/x-scheduler/day-view';
 import { StandaloneWeekView } from '@mui/x-scheduler/week-view';
 import { StandaloneMonthView } from '@mui/x-scheduler/month-view';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { isJSDOM } from 'test/utils/skipIf';
 
 describe('GridContextMenu', () => {
   const { render } = createSchedulerRenderer({ clockConfig: new Date('2025-07-03Z') });
@@ -199,7 +200,8 @@ describe('GridContextMenu', () => {
         const column = getTimeColumn();
         act(() => column.focus());
 
-        fireEvent.keyDown(column, { key, shiftKey });
+        // The key doesn't reach the browser.
+        expect(fireEvent.keyDown(column, { key, shiftKey })).to.equal(false);
         expect(screen.getByRole('menu', { name: 'Grid actions' })).not.to.equal(null);
         fireEvent.click(getNewEventItem());
 
@@ -211,42 +213,144 @@ describe('GridContextMenu', () => {
       },
     );
 
+    it('should start an all-day creation on the focused day of the month view', () => {
+      const onEventEditingStart = vi.fn();
+      render(
+        <StandaloneMonthView
+          events={[]}
+          resources={[]}
+          displayTimezone="UTC"
+          onEventEditingStart={onEventEditingStart}
+        />,
+      );
+      const cell = getMonthViewCell(15);
+      act(() => cell.focus());
+
+      fireEvent.keyDown(cell, { key: 'F10', shiftKey: true });
+      fireEvent.click(getNewEventItem());
+
+      expect(onEventEditingStart.mock.calls.length).to.equal(1);
+      const [occurrence] = onEventEditingStart.mock.calls[0];
+      expect(occurrence.allDay).to.equal(true);
+      expect(occurrence.start.toString()).to.contain('2025-07-15');
+    });
+
     it('should keep the menu in place when the browser also fires contextmenu for the key', () => {
       render(<StandaloneDayView events={[]} resources={[]} />);
-      const column = screen.getAllByRole('gridcell')[0];
-      act(() => column.focus());
+      const cell = screen.getAllByRole('gridcell')[0];
+      act(() => cell.focus());
 
-      fireEvent.keyDown(column, { key: 'ContextMenu' });
+      fireEvent.keyDown(cell, { key: 'ContextMenu' });
       const paper = screen.getByRole('menu').parentElement!;
       const { top, left } = paper.style;
 
-      expect(fireEvent.contextMenu(column, { clientX: 500, clientY: 400 })).to.equal(false);
+      expect(fireEvent.contextMenu(cell, { clientX: 500, clientY: 400 })).to.equal(false);
       expect([paper.style.top, paper.style.left]).to.deep.equal([top, left]);
       expect(fireEvent.contextMenu(getNewEventItem())).to.equal(false);
     });
 
-    it('should return focus to the cell when the menu is closed with Escape', async () => {
-      render(<StandaloneDayView events={[]} resources={[]} />);
-      const column = screen.getAllByRole('gridcell')[0];
+    it('should start the creation at the pointer on a right-click after the keyboard opened the menu', async () => {
+      const onEventEditingStart = vi.fn();
+      render(
+        <StandaloneDayView
+          events={[event]}
+          resources={[]}
+          displayTimezone="UTC"
+          onEventEditingStart={onEventEditingStart}
+        />,
+      );
+      const column = getTimeColumn();
+      // 1px per minute of the day.
+      mockElementBounds(column, { top: 0, height: 24 * 60 });
       act(() => column.focus());
 
       fireEvent.keyDown(column, { key: 'F10', shiftKey: true });
+      fireEvent.keyDown(getNewEventItem(), { key: 'Escape' });
+      await waitFor(() => {
+        expect(screen.queryByRole('menu')).to.equal(null);
+      });
+
+      fireEvent.contextMenu(column, { clientY: 14 * 60 + 10 });
+      fireEvent.click(getNewEventItem());
+
+      const [occurrence] = onEventEditingStart.mock.calls[0];
+      expect(new Date(occurrence.start.epochMilliseconds).toISOString()).to.equal(
+        '2025-07-03T14:00:00.000Z',
+      );
+    });
+
+    it('should return focus to the cell when the menu is closed with Escape', async () => {
+      render(<StandaloneDayView events={[]} resources={[]} />);
+      const cell = screen.getAllByRole('gridcell')[0];
+      act(() => cell.focus());
+
+      fireEvent.keyDown(cell, { key: 'F10', shiftKey: true });
       fireEvent.keyDown(getNewEventItem(), { key: 'Escape' });
 
       await waitFor(() => {
         expect(screen.queryByRole('menu')).to.equal(null);
       });
-      expect(column).toHaveFocus();
+      expect(cell).toHaveFocus();
+    });
+
+    it('should open the event context menu, not the grid one, on Shift+F10 of a focused event', () => {
+      render(<StandaloneDayView events={[event]} resources={[]} />);
+      const eventElement = screen.getByRole('button', { name: /^Morning Meeting,/ });
+      act(() => eventElement.focus());
+
+      fireEvent.keyDown(eventElement, { key: 'F10', shiftKey: true });
+
+      expect(screen.getByRole('menu', { name: 'Event actions' })).not.to.equal(null);
+      expect(screen.queryByRole('menuitem', { name: 'New event' })).to.equal(null);
+    });
+
+    it('should not open the menu on F10 without Shift', () => {
+      render(<StandaloneDayView events={[]} resources={[]} />);
+      const cell = screen.getAllByRole('gridcell')[0];
+      act(() => cell.focus());
+
+      expect(fireEvent.keyDown(cell, { key: 'F10' })).to.equal(true);
+      expect(screen.queryByRole('menu')).to.equal(null);
     });
 
     it('should not open an empty menu when `eventCreation` is `false`', () => {
       render(<StandaloneDayView events={[]} resources={[]} eventCreation={false} />);
-      const column = screen.getAllByRole('gridcell')[0];
-      act(() => column.focus());
+      const cell = screen.getAllByRole('gridcell')[0];
+      act(() => cell.focus());
 
       // The key is left to the browser.
-      expect(fireEvent.keyDown(column, { key: 'F10', shiftKey: true })).to.equal(true);
+      expect(fireEvent.keyDown(cell, { key: 'F10', shiftKey: true })).to.equal(true);
       expect(screen.queryByRole('menu')).to.equal(null);
+    });
+
+    it('should not open the menu on a coarse pointer', () => {
+      window.matchMedia = createMatchMedia(true);
+      render(<StandaloneDayView events={[]} resources={[]} />);
+      const cell = screen.getAllByRole('gridcell')[0];
+      act(() => cell.focus());
+
+      expect(fireEvent.keyDown(cell, { key: 'F10', shiftKey: true })).to.equal(true);
+      expect(screen.queryByRole('menu')).to.equal(null);
+    });
+
+    // jsdom has no layout.
+    it.skipIf(isJSDOM)('should open the menu over the visible part of the column', async () => {
+      render(<StandaloneDayView events={[event]} resources={[]} />);
+      const column = getTimeColumn();
+      act(() => column.focus());
+
+      fireEvent.keyDown(column, { key: 'F10', shiftKey: true });
+
+      const paper = screen.getByRole('menu').parentElement!;
+      const columnRect = column.getBoundingClientRect();
+      await waitFor(() => {
+        const paperRect = paper.getBoundingClientRect();
+        expect(paperRect.top).to.be.within(
+          Math.max(columnRect.top, 0),
+          Math.min(columnRect.bottom, window.innerHeight),
+        );
+        expect(paperRect.left).to.be.within(columnRect.left, columnRect.right);
+      });
     });
   });
 });

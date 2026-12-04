@@ -8,10 +8,6 @@ export interface GridContextMenuAnchorPosition {
 
 export interface OpenGridContextMenuParameters {
   /**
-   * The cell, column or row the menu is opened from.
-   */
-  anchorEl: HTMLElement;
-  /**
    * The point the menu is anchored to.
    */
   anchorPosition: GridContextMenuAnchorPosition;
@@ -29,9 +25,9 @@ export interface GridContextMenuContextValue {
    */
   openMenu: (parameters: OpenGridContextMenuParameters) => void;
   /**
-   * Whether the menu is open for the given cell, column or row.
+   * Whether the menu is open.
    */
-  isMenuOpenForAnchor: (anchorEl: HTMLElement) => boolean;
+  isMenuOpen: () => boolean;
 }
 
 /**

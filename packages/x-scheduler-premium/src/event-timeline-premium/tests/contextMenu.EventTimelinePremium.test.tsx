@@ -196,7 +196,13 @@ describe('EventTimelinePremium - Context menu', () => {
       fireEvent.click(screen.getByRole('menuitem', { name: 'New event' }));
 
       expect(onEventEditingStart.mock.calls.length).to.equal(1);
-      expect(onEventEditingStart.mock.calls[0][0].resource).to.equal(design.id);
+      const [occurrence, eventDetails] = onEventEditingStart.mock.calls[0];
+      expect(eventDetails.reason).to.equal('creation');
+      expect(occurrence.resource).to.equal(design.id);
+      // The first visible hour, like Enter on the row.
+      expect(new Date(occurrence.start.epochMilliseconds).toISOString()).to.equal(
+        '2025-07-03T00:00:00.000Z',
+      );
     });
 
     it('should open the event context menu, not the grid one, on right-click of an event', async () => {
