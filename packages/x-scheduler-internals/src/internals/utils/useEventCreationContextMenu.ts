@@ -4,6 +4,7 @@ import { useStore } from '@base-ui/utils/store';
 import { useSchedulerStoreContext } from '../../use-scheduler-store-context';
 import { schedulerEventSelectors, schedulerOtherSelectors } from '../../scheduler-selectors';
 import { isCoarsePointer } from './pointer-utils';
+import { getVisibleCenter } from './dom-utils';
 import { useGridContextMenuContext } from './GridContextMenuContext';
 import { EVENT_CREATION_EXCLUDED_TARGET_SELECTOR } from './useEventCreation';
 import type { CreationPlaceholderFields, GetCreationPlaceholderParams } from './useEventCreation';
@@ -95,17 +96,10 @@ export function useEventCreationContextMenu(
     }
 
     event.preventDefault();
-    // A time column is taller than the viewport: anchor the menu to the part of the cell in view.
-    const rect = event.currentTarget.getBoundingClientRect();
-    const viewportHeight = event.currentTarget.ownerDocument.documentElement.clientHeight;
-    const visibleTop = Math.max(rect.top, 0);
-    const visibleBottom = Math.max(Math.min(rect.bottom, viewportHeight), visibleTop);
     menuContext.openMenu({
       anchorEl: event.currentTarget,
-      anchorPosition: {
-        top: (visibleTop + visibleBottom) / 2,
-        left: rect.left + rect.width / 2,
-      },
+      // A time column or a timeline row is larger than the part of it in view.
+      anchorPosition: getVisibleCenter(event.currentTarget),
       createEvent: createEventFromKeyboard,
     });
   };

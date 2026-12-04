@@ -15,3 +15,39 @@ export function isElement(target: EventTarget | null): target is Element {
 export function isNode(target: EventTarget | null): target is Node {
   return typeof (target as Node | null)?.nodeType === 'number';
 }
+
+/**
+ * Returns the center of the part of the element that is in view, in viewport coordinates:
+ * the element is clipped by the viewport and by its scrollable ancestors.
+ */
+export function getVisibleCenter(element: Element): { top: number; left: number } {
+  const doc = element.ownerDocument;
+  const win = doc.defaultView;
+  const rect = element.getBoundingClientRect();
+  let { top, bottom, left, right } = rect;
+  const clip = (box: { top: number; bottom: number; left: number; right: number }) => {
+    top = Math.max(top, box.top);
+    bottom = Math.min(bottom, box.bottom);
+    left = Math.max(left, box.left);
+    right = Math.min(right, box.right);
+  };
+
+  for (let parent = element.parentElement; parent && win; parent = parent.parentElement) {
+    const { overflowX, overflowY } = win.getComputedStyle(parent);
+    if (overflowX !== 'visible' || overflowY !== 'visible') {
+      clip(parent.getBoundingClientRect());
+    }
+  }
+  clip({
+    top: 0,
+    bottom: doc.documentElement.clientHeight,
+    left: 0,
+    right: doc.documentElement.clientWidth,
+  });
+
+  // Fully out of view: fall back to the closest edge.
+  return {
+    top: (top + Math.max(bottom, top)) / 2,
+    left: (left + Math.max(right, left)) / 2,
+  };
+}
