@@ -13,7 +13,13 @@ import type {
 import {
   selectorChartsInteractionPointerX,
   selectorChartsInteractionPointerY,
+  selectorChartsLastInteraction,
 } from '../useChartInteraction/useChartInteraction.selectors';
+import {
+  selectorChartsKeyboardRadiusAxisIndex,
+  selectorChartsKeyboardRotationAxisIndex,
+} from '../useChartKeyboardNavigation/useChartKeyboardNavigation.selectors';
+import { getKeyboardAxisTooltip } from '../shared/getKeyboardAxisTooltip';
 import type { ComputeResult } from './computeAxisValue';
 import { generateSvg2rotation } from './coordinateTransformation';
 import { getRotationAxisIndex, getRadiusAxisIndex } from './getAxisIndex';
@@ -156,18 +162,28 @@ export const selectorChartsInteractionTooltipRotationAxes = createSelectorMemoiz
     // uses string/number as arguments.
     resultEqualityCheck: isDeepEqual,
   },
-})(selectorChartsInteractionRotationAxisIndexes, selectorChartRotationAxis, (indexes, axes) => {
-  if (indexes === null) {
-    return [];
-  }
+})(
+  selectorChartsInteractionRotationAxisIndexes,
+  selectorChartRotationAxis,
+  selectorChartsLastInteraction,
+  selectorChartsKeyboardRotationAxisIndex,
+  (indexes, axes, lastInteraction, keyboardIndex) => {
+    if (lastInteraction === 'keyboard') {
+      return getKeyboardAxisTooltip(keyboardIndex, axes);
+    }
 
-  return axes.axisIds
-    .map((axisId, axisIndex): AxisItemIdentifier => ({
-      axisId,
-      dataIndex: indexes[axisIndex],
-    }))
-    .filter(({ axisId, dataIndex }) => axes.axis[axisId].triggerTooltip && dataIndex >= 0);
-});
+    if (indexes === null) {
+      return [];
+    }
+
+    return axes.axisIds
+      .map((axisId, axisIndex): AxisItemIdentifier => ({
+        axisId,
+        dataIndex: indexes[axisIndex],
+      }))
+      .filter(({ axisId, dataIndex }) => axes.axis[axisId].triggerTooltip && dataIndex >= 0);
+  },
+);
 
 // ============================= Radius axis =============================
 
@@ -248,18 +264,28 @@ export const selectorChartsInteractionTooltipRadiusAxes = createSelectorMemoized
     // uses string/number as arguments.
     resultEqualityCheck: isDeepEqual,
   },
-})(selectorChartsInteractionRadiusAxisIndexes, selectorChartRadiusAxis, (indexes, axes) => {
-  if (indexes === null) {
-    return [];
-  }
+})(
+  selectorChartsInteractionRadiusAxisIndexes,
+  selectorChartRadiusAxis,
+  selectorChartsLastInteraction,
+  selectorChartsKeyboardRadiusAxisIndex,
+  (indexes, axes, lastInteraction, keyboardIndex) => {
+    if (lastInteraction === 'keyboard') {
+      return getKeyboardAxisTooltip(keyboardIndex, axes);
+    }
 
-  return axes.axisIds
-    .map((axisId, axisIndex): AxisItemIdentifier => ({
-      axisId,
-      dataIndex: indexes[axisIndex],
-    }))
-    .filter(({ axisId, dataIndex }) => axes.axis[axisId].triggerTooltip && dataIndex >= 0);
-});
+    if (indexes === null) {
+      return [];
+    }
+
+    return axes.axisIds
+      .map((axisId, axisIndex): AxisItemIdentifier => ({
+        axisId,
+        dataIndex: indexes[axisIndex],
+      }))
+      .filter(({ axisId, dataIndex }) => axes.axis[axisId].triggerTooltip && dataIndex >= 0);
+  },
+);
 
 // ============================= Cross axes selectors =============================
 

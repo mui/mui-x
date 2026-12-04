@@ -178,6 +178,55 @@ describe('<RadarChart />', () => {
     },
   );
 
+  // svg.createSVGPoint not supported by JSDom https://github.com/jsdom/jsdom/issues/300
+  it.skipIf(isJSDOM)('should show the axis tooltip on keyboard navigation', async () => {
+    const cellSelector = `.${chartsTooltipClasses.cell}, .${chartsTooltipClasses.root} caption`;
+
+    const { user } = render(
+      <div style={{ padding: 200 }}>
+        <RadarChart
+          {...radarConfig}
+          radar={{ metrics: ['A', 'B', 'C'] }}
+          series={[
+            { data: [10, 15, 20], label: 'Series 1' },
+            { data: [11, 16, 21], label: 'Series 2' },
+          ]}
+        />
+      </div>,
+    );
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+
+    await waitFor(() => {
+      const content = [...document.querySelectorAll<HTMLElement>(cellSelector)].map(
+        (cell) => cell.textContent,
+      );
+      expect(content).to.deep.equal(['A', 'Series 1', '10', 'Series 2', '11']);
+    });
+
+    const focusedMark = document
+      .querySelector<SVGElement>(`.${radarClasses.seriesMark}`)!
+      .getBoundingClientRect();
+    await waitFor(() => {
+      const tooltip = document
+        .querySelector<HTMLElement>(`.${chartsTooltipClasses.root}`)!
+        .getBoundingClientRect();
+      expect(tooltip.left).to.be.lessThan(focusedMark.right);
+      expect(tooltip.right).to.be.greaterThan(focusedMark.left);
+      expect(focusedMark.top - tooltip.bottom).to.be.within(0, 20);
+    });
+
+    await user.keyboard('[ArrowRight]');
+
+    await waitFor(() => {
+      const content = [...document.querySelectorAll<HTMLElement>(cellSelector)].map(
+        (cell) => cell.textContent,
+      );
+      expect(content).to.deep.equal(['B', 'Series 1', '15', 'Series 2', '16']);
+    });
+  });
+
   // https://github.com/mui/mui-x/issues/23697
   it('should not warn when the theme typography has responsive styles', () => {
     const baseTheme = createTheme();
