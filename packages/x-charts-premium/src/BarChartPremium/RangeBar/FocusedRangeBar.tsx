@@ -1,4 +1,5 @@
 'use client';
+import { FocusRing, getFocusRingStyle } from '@mui/x-charts/internals';
 import * as React from 'react';
 import { useTheme } from '@mui/material/styles';
 import { useFocusedItem, useXAxes, useYAxes } from '@mui/x-charts/hooks';
@@ -53,6 +54,16 @@ export function FocusedRangeBar(props: React.SVGAttributes<SVGRectElement>) {
   }
 
   const { x, y, height, width } = barDimensions;
+  const focusRing = getFocusRingStyle(theme);
+  if (focusRing) {
+    return (
+      <FocusRing
+        ring={focusRing}
+        shape={<path d={`M${x},${y}h${width}v${height}h${-width}Z`} />}
+        ringProps={props}
+      />
+    );
+  }
   return (
     <rect
       fill="none"

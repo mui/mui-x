@@ -1,12 +1,14 @@
 'use client';
 import * as React from 'react';
 import { useTheme } from '@mui/material/styles';
+import { FocusRing, getFocusRingStyle } from '../internals/components/FocusRing';
 import { useFocusedItem } from '../hooks/useFocusedItem';
 import { useBarSeriesContext, useXAxes, useYAxes } from '../hooks';
 import { createGetBarDimensions } from '../internals/createGetBarDimensions';
 
 export function FocusedBar(props: React.SVGAttributes<SVGRectElement>) {
   const theme = useTheme();
+  const focusRing = getFocusRingStyle(theme);
   const focusedItem = useFocusedItem();
 
   const barSeries = useBarSeriesContext();
@@ -53,6 +55,15 @@ export function FocusedBar(props: React.SVGAttributes<SVGRectElement>) {
   }
 
   const { x, y, height, width } = barDimensions;
+  if (focusRing) {
+    return (
+      <FocusRing
+        ring={focusRing}
+        shape={<path d={`M${x},${y}h${width}v${height}h${-width}Z`} />}
+        ringProps={props}
+      />
+    );
+  }
   return (
     <rect
       fill="none"

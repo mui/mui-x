@@ -1,4 +1,5 @@
 'use client';
+import { FocusRingClip } from '@mui/x-charts/internals';
 import * as React from 'react';
 import PropTypes from 'prop-types';
 import { useThemeProps } from '@mui/material/styles';
@@ -160,9 +161,11 @@ const BarChartPremium = React.forwardRef(function BarChartPremium(
               {renderer !== 'webgl' && <RangeBarPlot {...rangeBarPlotProps} />}
               <ChartsOverlay {...overlayProps} />
               <ChartsAxisHighlight {...axisHighlightProps} />
+            </g>
+            <FocusRingClip clipPathId={clipPathProps.id}>
               <FocusedBar />
               <FocusedRangeBar />
-            </g>
+            </FocusRingClip>
             <ChartsAxis {...chartsAxisProps} />
             <ChartsZoomSlider />
             <ChartsBrushOverlay />
