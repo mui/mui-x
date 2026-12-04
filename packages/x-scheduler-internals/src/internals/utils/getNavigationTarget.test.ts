@@ -237,4 +237,40 @@ describe('getNavigationTarget', () => {
       expect(result).to.equal(null);
     });
   });
+
+  describe('Home and End', () => {
+    it('should move to the first cell of the row on Home', () => {
+      const result = getNavigationTarget('Home', 'day-grid', 2, 4, monthViewOptions);
+      expect(result).to.deep.equal({ rowType: 'day-grid', rowIndex: 2, columnIndex: 0 });
+    });
+
+    it('should move to the last cell of the row on End', () => {
+      const result = getNavigationTarget('End', 'day-grid', 2, 4, monthViewOptions);
+      expect(result).to.deep.equal({ rowType: 'day-grid', rowIndex: 2, columnIndex: 6 });
+    });
+
+    it('should move to the first cell of the grid on Ctrl+Home', () => {
+      const result = getNavigationTarget('Home', 'day-grid', 2, 4, {
+        ...monthViewOptions,
+        ctrlKey: true,
+      });
+      expect(result).to.deep.equal({ rowType: 'header', rowIndex: 0, columnIndex: 0 });
+    });
+
+    it('should move to the last cell of the last row on Ctrl+End', () => {
+      const result = getNavigationTarget('End', 'header', 0, 1, {
+        ...monthViewOptions,
+        ctrlKey: true,
+      });
+      expect(result).to.deep.equal({ rowType: 'day-grid', rowIndex: 4, columnIndex: 6 });
+    });
+
+    it('should keep the same sides in RTL', () => {
+      const result = getNavigationTarget('Home', 'header', 0, 3, {
+        ...weekViewOptions,
+        isRtl: true,
+      });
+      expect(result).to.deep.equal({ rowType: 'header', rowIndex: 0, columnIndex: 0 });
+    });
+  });
 });

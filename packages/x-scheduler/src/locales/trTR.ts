@@ -60,6 +60,7 @@ const trTRDialog: SchedulerDialogTranslations = {
   endDateLabel: 'Bitiş tarihi',
   endTimeLabel: 'Bitiş saati',
   eventTitleAriaLabel: 'Etkinlik başlığı',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'Genel',
   labelNoResource: 'Kaynak yok',
   labelInvalidResource: 'Geçersiz kaynak',
@@ -179,9 +180,23 @@ const trTRCalendar: SchedulerCalendarTranslations = {
   weekdayMonday: 'Pazartesi',
   weekdaySaturday: 'Cumartesi',
 
+  // Grid cells
+  // calendarGridAriaLabel: range => `${range}, events calendar`,
+  // gridCellAriaLabel: (date, eventCount) => {
+  //   if (eventCount === 0) {
+  //     return `${date}, has no events`;
+  //   }
+  //   return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
+  // },
+
   // WeekView
   allDay: 'Tüm gün',
   // dayGridLabel: 'All-day and multi-day events',
+  // timeGridLabel: 'Timed events',
+  // gridHeaderRowLabel: 'Days',
+
+  // MonthView
+  // goToDay: date => `Go to ${date}`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount} tane daha`,
   nextTimeSpan: (timeSpan) => `Sonraki ${timeSpanNames[timeSpan] ?? timeSpan}`,
   previousTimeSpan: (timeSpan) => `Önceki ${timeSpanNames[timeSpan] ?? timeSpan}`,
@@ -201,6 +216,7 @@ const trTRCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   calendarContentAriaLabel: 'Takvim içeriği',
+  // visibleRangeAnnouncement: (view, range) => `${view} view, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Kaynak adı',

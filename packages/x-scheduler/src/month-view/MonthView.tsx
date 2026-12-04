@@ -6,6 +6,7 @@ import { useResizeObserver } from '@mui/x-internals/useResizeObserver';
 import type { EventCalendarViewDefinition, GridRowType } from '@mui/x-scheduler-internals/models';
 import { getDayListFromPlainDates } from '@mui/x-scheduler-internals/get-day-list';
 import {
+  formatMonthAndYear,
   formatWeekdayShort,
   getDayNumber,
   getPlainDateWeekStart,
@@ -19,13 +20,17 @@ import type { EventCalendarState as State } from '@mui/x-scheduler-internals/use
 import { eventCalendarPreferenceSelectors } from '@mui/x-scheduler-internals/event-calendar-selectors';
 import { CalendarGrid } from '@mui/x-scheduler-internals/calendar-grid';
 import { useEventOccurrencesGroupedByDay } from '@mui/x-scheduler-internals/use-event-occurrences-grouped-by-day';
-import { schedulerOtherSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
+import {
+  schedulerNowSelectors,
+  schedulerOtherSelectors,
+} from '@mui/x-scheduler-internals/scheduler-selectors';
 import clsx from 'clsx';
 import type { MonthViewProps } from './MonthView.types';
 import MonthViewWeekRow from './month-view-row/MonthViewWeekRow';
 import { MoreEventsPopoverProvider } from '../internals/components/more-events-popover';
 import { useEventCalendarStyledContext } from '../event-calendar/EventCalendarStyledContext';
-import { getSiblingMonthStart } from '../internals/utils/date-utils';
+import { getDefaultFocusedCell, getSiblingMonthStart } from '../internals/utils/date-utils';
+import { useCalendarGridPageNavigation } from '../internals/hooks/useCalendarGridPageNavigation';
 
 const FIXED_CELL_WIDTH = 28;
 
@@ -162,6 +167,8 @@ export const MonthView = React.memo(
     const showWeekNumber = useStore(store, eventCalendarPreferenceSelectors.showWeekNumber);
     const hiddenWeekdays = useStore(store, eventCalendarPreferenceSelectors.hiddenWeekdays);
     const locale = useStore(store, schedulerOtherSelectors.dateLocale);
+    const nowDayNumber = useStore(store, schedulerNowSelectors.nowDayNumber);
+    const visiblePlainDate = useStore(store, schedulerOtherSelectors.visiblePlainDate);
 
     // State hooks
     const [maxEvents, setMaxEvents] = React.useState<number>(2);
@@ -182,6 +189,24 @@ export const MonthView = React.memo(
       () => ({ 'day-grid': weeks.length }) as const,
       [weeks.length],
     );
+
+    // Today, else the first visible day of the visible month (the 1st can be a hidden weekday).
+    const startOfMonthDayNumber = getDayNumber(visiblePlainDate.with({ day: 1 }));
+    const defaultFocusedCell = React.useMemo(() => {
+      const firstDayOfMonth = weeks
+        .flat()
+        .find((day) => getDayNumber(day) >= startOfMonthDayNumber);
+      return getDefaultFocusedCell(weeks, 'day-grid', [
+        nowDayNumber,
+        ...(firstDayOfMonth ? [getDayNumber(firstDayOfMonth)] : []),
+      ]);
+    }, [weeks, nowDayNumber, startOfMonthDayNumber]);
+
+    // The tab stop is kept until other days are displayed.
+    const lastWeek = weeks[weeks.length - 1];
+    const tabStopResetKey = `${getDayNumber(weeks[0][0])}-${getDayNumber(lastWeek[lastWeek.length - 1])}`;
+
+    const pageNavigation = useCalendarGridPageNavigation(weeks, true);
 
     const occurrencesMap = useEventOccurrencesGroupedByDay({ days });
 
@@ -205,13 +230,21 @@ export const MonthView = React.memo(
         <MoreEventsPopoverProvider>
           <MonthViewGrid
             className={classes.monthViewGrid}
+            aria-label={localeText.calendarGridAriaLabel(
+              formatMonthAndYear(locale, visiblePlainDate),
+            )}
             rowTypes={MONTH_VIEW_ROW_TYPES}
             rowsPerType={monthViewRowsPerType}
+            defaultFocusedCell={defaultFocusedCell}
+            tabStopResetKey={tabStopResetKey}
+            actionsRef={pageNavigation.actionsRef}
+            onPageNavigation={pageNavigation.onPageNavigation}
             aria-rowcount={1 + weeks.length}
             aria-colcount={weeks[0].length}
           >
             <MonthViewHeader
               className={classes.monthViewHeader}
+              aria-label={localeText.gridHeaderRowLabel}
               ownerState={{ showWeekNumber }}
               aria-rowindex={1}
             >
