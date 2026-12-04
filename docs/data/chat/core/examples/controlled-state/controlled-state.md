@@ -1,11 +1,10 @@
 ---
-title: Chat - Controlled state
 productId: x-chat
 packageName: '@mui/x-chat/headless'
 githubLabel: 'scope: chat'
 ---
 
-# Chat - Controlled state
+# Chat - Controlled state example
 
 <p class="description">Manage messages, conversations, and composer state externally using the controlled and uncontrolled patterns.</p>
 

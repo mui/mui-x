@@ -1,11 +1,11 @@
 ---
 productId: x-scheduler
-title: React Scheduler component
+title: Scheduler - Recurring events
 packageName: '@mui/x-scheduler'
 githubLabel: 'scope: scheduler'
 ---
 
-# Scheduler - Recurring Events [<span class="plan-premium"></span>](/x/introduction/licensing/#premium-plan 'Premium plan')
+# Scheduler - Recurring events [<span class="plan-premium"></span>](/x/introduction/licensing/#premium-plan 'Premium plan')
 
 <p class="description">Use RRULE strings to create repeating events with daily, weekly, monthly, or yearly patterns.</p>
 

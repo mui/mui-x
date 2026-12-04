@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Scrolling
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatMessageList, ChatScrollToBottomAffordance

@@ -1,11 +1,10 @@
 ---
-title: Chat - Type augmentation
 productId: x-chat
 packageName: '@mui/x-chat/headless'
 githubLabel: 'scope: chat'
 ---
 
-# Chat - Type augmentation
+# Chat - Type augmentation example
 
 <p class="description">Extend the chat runtime with app-specific metadata, typed tools, typed `data-*` parts, and custom message parts through TypeScript module augmentation.</p>
 
