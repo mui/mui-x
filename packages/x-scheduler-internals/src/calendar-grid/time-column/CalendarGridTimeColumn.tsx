@@ -16,7 +16,9 @@ import { FULL_DAY_MINUTES, getPlainDateTimelineAxis } from '../../internals/util
 import type { BaseTemporal } from '../../internals/utils/base-temporal';
 import { getDayNumber } from '../../internals/utils/plain-date-utils/plainDate';
 import { useEventCreation } from '../../internals/utils/useEventCreation';
+import type { GetCreationPlaceholderParams } from '../../internals/utils/useEventCreation';
 import { useKeyboardEventCreation } from '../../internals/utils/useKeyboardEventCreation';
+import { useEventCreationContextMenu } from '../../internals/utils/useEventCreationContextMenu';
 import { useCalendarGridCellKeyboard } from '../../internals/utils/useCalendarGridCellKeyboard';
 import { getCalendarGridHeaderCellId } from '../../internals/utils/accessibility-utils';
 import { useCalendarGridRootContext } from '../root/CalendarGridRootContext';
@@ -62,7 +64,11 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
     ref: dropTargetRef,
   } = useTimeDropTarget({ axis, addPropertiesToDroppedEvent });
 
-  const eventCreationProps = useEventCreation(({ event, creationConfig, timezone }) => {
+  const getPointerPlaceholderFields = ({
+    event,
+    creationConfig,
+    timezone,
+  }: GetCreationPlaceholderParams) => {
     const offsetMs = getCursorPositionInElementMs({
       input: { clientY: event.clientY },
       elementRef: dropTargetRef,
@@ -78,7 +84,10 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
       end: startTimestamp + creationConfig.duration * 60_000,
       resourceId: null,
     };
-  });
+  };
+
+  const eventCreationProps = useEventCreation(getPointerPlaceholderFields);
+  const contextMenuProps = useEventCreationContextMenu(getPointerPlaceholderFields);
 
   const triggerKeyboardCreation = useKeyboardEventCreation(({ creationConfig, timezone }) => {
     const noon = toEpochMs(value.toPlainDateTime({ hour: 12 }), timezone);
@@ -132,6 +141,7 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
       { role: 'gridcell', 'aria-labelledby': ariaLabelledBy, 'aria-colindex': index + 1 },
       keyboardProps,
       eventCreationProps,
+      contextMenuProps,
       restElementProps,
     ],
   });

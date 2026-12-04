@@ -89,6 +89,8 @@ const koKRDialog: SchedulerDialogTranslations = {
   editEvent: '일정 편집',
   showEventDetails: '세부 정보 보기',
   eventContextMenuAriaLabel: '일정 작업',
+  // gridContextMenuAriaLabel: 'Grid actions',
+  // newEvent: 'New event',
   descriptionLabel: '설명',
   endDateLabel: '종료 날짜',
   endTimeLabel: '종료 시간',

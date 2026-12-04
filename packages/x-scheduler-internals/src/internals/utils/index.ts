@@ -26,6 +26,8 @@ export * from './extractStandaloneEvent';
 export * from './useInitializeApiRef';
 export * from './useEventCreation';
 export * from './useKeyboardEventCreation';
+export * from './useEventCreationContextMenu';
+export * from './GridContextMenuContext';
 export * from './getNavigationTarget';
 export * from './calendar-grid-items';
 export * from './getDisplayedHourRange';
