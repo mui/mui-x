@@ -170,6 +170,9 @@ const frFRCalendar: SchedulerCalendarTranslations = {
   // dayGridLabel: 'All-day and multi-day events',
   // timeGridLabel: 'Timed events',
   // gridHeaderRowLabel: 'Days',
+
+  // MonthView
+  // goToDay: date => `Go to ${date}`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount} de plus..`,
   nextTimeSpan: (timeSpan) => `${timeSpan} suivant(e)`,
   previousTimeSpan: (timeSpan) => `${timeSpan} précédent(e)`,

@@ -210,6 +210,9 @@ const idIDCalendar: SchedulerCalendarTranslations = {
   dayGridLabel: 'Acara sepanjang hari dan beberapa hari',
   // timeGridLabel: 'Timed events',
   // gridHeaderRowLabel: 'Days',
+
+  // MonthView
+  // goToDay: date => `Go to ${date}`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount} lainnya..`,
   nextTimeSpan: (timeSpan) => `${timeSpanNames[timeSpan] ?? timeSpan} berikutnya`,
   previousTimeSpan: (timeSpan) => `${timeSpanNames[timeSpan] ?? timeSpan} sebelumnya`,

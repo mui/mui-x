@@ -170,6 +170,9 @@ const deDECalendar: SchedulerCalendarTranslations = {
   // dayGridLabel: 'All-day and multi-day events',
   // timeGridLabel: 'Timed events',
   // gridHeaderRowLabel: 'Days',
+
+  // MonthView
+  // goToDay: date => `Go to ${date}`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount} weitere..`,
   nextTimeSpan: (timeSpan) => `Nächste(r) ${timeSpan}`,
   previousTimeSpan: (timeSpan) => `Vorherige(r) ${timeSpan}`,

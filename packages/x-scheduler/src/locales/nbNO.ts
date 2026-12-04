@@ -169,6 +169,9 @@ const nbNOCalendar: SchedulerCalendarTranslations = {
   // dayGridLabel: 'All-day and multi-day events',
   // timeGridLabel: 'Timed events',
   // gridHeaderRowLabel: 'Days',
+
+  // MonthView
+  // goToDay: date => `Go to ${date}`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount} til..`,
   nextTimeSpan: (timeSpan) => `Neste ${timeSpan}`,
   previousTimeSpan: (timeSpan) => `Forrige ${timeSpan}`,

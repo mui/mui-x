@@ -168,6 +168,9 @@ const ptPTCalendar: SchedulerCalendarTranslations = {
   // dayGridLabel: 'All-day and multi-day events',
   // timeGridLabel: 'Timed events',
   // gridHeaderRowLabel: 'Days',
+
+  // MonthView
+  // goToDay: date => `Go to ${date}`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount} mais…`,
   nextTimeSpan: (timeSpan) => `${timeSpan} seguinte`,
   previousTimeSpan: (timeSpan) => `${timeSpan} anterior`,

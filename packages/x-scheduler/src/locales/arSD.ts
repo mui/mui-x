@@ -186,6 +186,9 @@ const arSDCalendar: SchedulerCalendarTranslations = {
   dayGridLabel: 'الأحداث التي تستمر طوال اليوم والأحداث الممتدة على عدة أيام',
   // timeGridLabel: 'Timed events',
   // gridHeaderRowLabel: 'Days',
+
+  // MonthView
+  // goToDay: date => `Go to ${date}`,
   hiddenEvents: (hiddenEventsCount) => {
     if (hiddenEventsCount === 1) {
       return 'حدث آخر..';

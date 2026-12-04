@@ -34,9 +34,6 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
   const { rowIndex } = useCalendarGridDayRowContext();
   const { ref: listItemRef, index } = useCompositeListItem();
   const dropTargetRef = useDayCellDropTarget({ value, addPropertiesToDroppedEvent });
-  const columnHeaderId = includeColumnHeaderInLabel
-    ? getCalendarGridHeaderCellId(rootId, index)
-    : undefined;
 
   const cellRef = React.useRef<HTMLDivElement>(null);
 
@@ -62,9 +59,10 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
     createEvent: triggerKeyboardCreation,
   });
 
-  // Associate this cell with its column header.
-  // Any additional aria-labelledby passed by the styled layer (e.g., an "All day" row header) is appended.
   const { 'aria-labelledby': elementAriaLabelledBy, ...restElementProps } = elementProps;
+  const columnHeaderId = includeColumnHeaderInLabel
+    ? getCalendarGridHeaderCellId(rootId, index)
+    : undefined;
   const ariaLabelledBy = [columnHeaderId, elementAriaLabelledBy].filter(Boolean).join(' ');
 
   return useRenderElement('div', componentProps, {

@@ -207,6 +207,9 @@ const ruRUCalendar: SchedulerCalendarTranslations = {
   // dayGridLabel: 'All-day and multi-day events',
   // timeGridLabel: 'Timed events',
   // gridHeaderRowLabel: 'Days',
+
+  // MonthView
+  // goToDay: date => `Go to ${date}`,
   hiddenEvents: (hiddenEventsCount) => `Ещё ${hiddenEventsCount}…`,
   nextTimeSpan: (timeSpan) => {
     const labels = {

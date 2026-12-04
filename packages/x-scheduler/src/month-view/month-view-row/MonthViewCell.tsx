@@ -8,6 +8,7 @@ import { useId } from '@base-ui/utils/useId';
 import {
   CALENDAR_GRID_ITEM_PROPS,
   formatDayOfMonth,
+  formatMonthAndDayOfMonth,
   formatMonthShortAndDayOfMonth,
   getDayNumber,
   getOccurrenceFirstDayNumber,
@@ -217,11 +218,12 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
 
   const hiddenCount = day.withPosition.length - visibleOccurrences.length;
 
+  const dayNumberText = isFirstDayOfMonth
+    ? formatMonthShortAndDayOfMonth(locale, day.plainDate)
+    : formatDayOfMonth(locale, day.plainDate);
   const cellNumberContent = (
     <MonthViewCellNumber className={classes.monthViewCellNumber}>
-      {isFirstDayOfMonth
-        ? formatMonthShortAndDayOfMonth(locale, day.plainDate)
-        : formatDayOfMonth(locale, day.plainDate)}
+      {dayNumberText}
     </MonthViewCellNumber>
   );
 
@@ -256,6 +258,9 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
         <MonthViewCellNumberButton
           type="button"
           className={classes.monthViewCellNumberButton}
+          aria-label={localeText.goToDay(
+            isFirstDayOfMonth ? dayNumberText : formatMonthAndDayOfMonth(locale, day.plainDate),
+          )}
           onClick={(event) => openDayAndFocus(store, day.plainDate, event)}
           {...CALENDAR_GRID_ITEM_PROPS}
         >

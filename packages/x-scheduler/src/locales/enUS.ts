@@ -176,6 +176,8 @@ const enUSCalendar: Omit<
   timeGridLabel: 'Timed events',
   gridHeaderRowLabel: 'Days',
 
+  // MonthView
+  goToDay: (date) => `Go to ${date}`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount} more..`,
   nextTimeSpan: (timeSpan) => `Next ${timeSpan}`,
   previousTimeSpan: (timeSpan) => `Previous ${timeSpan}`,

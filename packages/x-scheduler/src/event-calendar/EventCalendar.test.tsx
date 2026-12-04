@@ -236,7 +236,7 @@ describe('EventCalendar', () => {
     it('should announce the view and the date when opening a day', async () => {
       const { user } = render(<EventCalendar events={[]} defaultView="month" />);
 
-      await user.click(screen.getByRole('button', { name: '26' }));
+      await user.click(screen.getByRole('button', { name: 'Go to May 26' }));
 
       await waitFor(() => {
         expect(getAnnouncement()).to.have.text('Day view, Monday, May 26, 2025');
@@ -323,7 +323,7 @@ describe('EventCalendar', () => {
     async function openDate(user: MuiRenderResult['user'], view: 'month' | 'week', day: number) {
       const content = within(getContent());
       if (view === 'month') {
-        await user.click(content.getByRole('button', { name: String(day) }));
+        await user.click(content.getByRole('button', { name: `Go to May ${day}` }));
       } else {
         const header = content.getByRole('columnheader', { name: new RegExp(`May ${day}$`) });
         act(() => header.focus());
@@ -444,7 +444,7 @@ describe('EventCalendar', () => {
           </div>,
         );
         const content = getContent();
-        const dateButton = within(content).getByRole('button', { name: '26' });
+        const dateButton = within(content).getByRole('button', { name: 'Go to May 26' });
         dateButton.scrollIntoView({ block: 'center' });
         const scrollAtActivation = outer.current!.scrollTop;
         expect(scrollAtActivation).to.be.greaterThan(0);
@@ -489,7 +489,7 @@ describe('EventCalendar', () => {
       );
 
       const content = getContent();
-      await activateWithoutFocus(within(content).getByRole('button', { name: '26' }));
+      await activateWithoutFocus(within(content).getByRole('button', { name: 'Go to May 26' }));
 
       expect(onViewChange.mock.calls[0][0]).to.equal('day');
       expect(content).to.have.attribute('data-view', 'month');
@@ -513,7 +513,7 @@ describe('EventCalendar', () => {
       );
 
       const content = getContent();
-      await activateWithoutFocus(within(content).getByRole('button', { name: '20' }));
+      await activateWithoutFocus(within(content).getByRole('button', { name: 'Go to May 20' }));
 
       expect(onVisibleDateChange).toHaveBeenCalledOnce();
       expect(content).to.have.attribute('data-view', 'day');
@@ -542,7 +542,7 @@ describe('EventCalendar', () => {
   describe('current day', () => {
     // Browsers cannot change their timezone through process.env.TZ.
     it.skipIf(!isJSDOM).each([
-      { view: 'month', viewLabel: '30', currentColumnCount: 0 },
+      { view: 'month', viewLabel: 'Friday, December 30, has no events', currentColumnCount: 0 },
       { view: 'week', viewLabel: 'Friday, December 30', currentColumnCount: 1 },
       { view: 'agenda', viewLabel: 'Friday, December 30', currentColumnCount: 0 },
     ] as const)(
@@ -564,10 +564,10 @@ describe('EventCalendar', () => {
         );
 
         // The mini calendar of the side panel marks the current day too.
-        const currentLabels = Array.from(document.querySelectorAll('[aria-current="date"]')).map(
-          (element) => element.getAttribute('aria-label') ?? element.textContent,
-        );
-        expect(currentLabels).to.deep.equal(['Friday, December 30, 2011', viewLabel]);
+        const currentDates = document.querySelectorAll('[aria-current="date"]');
+        expect(currentDates).to.have.length(2);
+        expect(currentDates[0]).toHaveAccessibleName('Friday, December 30, 2011');
+        expect(currentDates[1]).toHaveAccessibleName(viewLabel);
         expect(
           document.querySelectorAll(`.${eventCalendarClasses.dayTimeGridColumn}[data-current]`),
         ).to.have.length(currentColumnCount);
