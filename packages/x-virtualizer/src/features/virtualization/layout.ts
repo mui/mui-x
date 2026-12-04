@@ -884,6 +884,12 @@ function useScrollbarRefCallback(
   const programmaticScrollerPosition = React.useRef<number | null>(null);
   const programmaticScrollbarPosition = React.useRef<number | null>(null);
 
+  const resizeObserver = React.useRef<ResizeObserver | undefined>(undefined);
+  const stopObserving = () => {
+    resizeObserver.current?.disconnect();
+    resizeObserver.current = undefined;
+  };
+
   const handleScrollerScroll = useEventCallback((scrollbar: HTMLElement) => {
     const scroller = scrollerRef.current;
     if (!scroller) {
@@ -897,9 +903,40 @@ function useScrollbarRefCallback(
     programmaticScrollerPosition.current = null;
 
     if (scrollbar[scrollProperty] !== scrollerPosition) {
-      programmaticScrollbarPosition.current = scrollerPosition;
       scrollbar[scrollProperty] = scrollerPosition;
+      const scrollbarPosition = scrollbar[scrollProperty];
+      programmaticScrollbarPosition.current = scrollbarPosition;
+      if (scrollbarPosition !== scrollerPosition) {
+        const viewportSize =
+          scrollProperty === 'scrollTop' ? scrollbar.clientHeight : scrollbar.clientWidth;
+        if (viewportSize === 0 && scrollbarPosition !== 0) {
+          // If the headers fill the viewport, the track collapses but the spacer
+          // still defines the end of the rows. Its position may already be there.
+          programmaticScrollerPosition.current = scrollbarPosition;
+          scroller[scrollProperty] = scrollbarPosition;
+          stopObserving();
+          return;
+        }
+        // A scrollbar sized from estimated rows may clamp this write. Ignore the
+        // resulting scroll event and catch up once its content or viewport resizes.
+        if (
+          !resizeObserver.current &&
+          scrollbar.firstElementChild &&
+          typeof ResizeObserver !== 'undefined'
+        ) {
+          const observer = new ResizeObserver(() => {
+            if (scrollbar[scrollProperty] === programmaticScrollbarPosition.current) {
+              handleScrollerScroll(scrollbar);
+            }
+          });
+          observer.observe(scrollbar);
+          observer.observe(scrollbar.firstElementChild);
+          resizeObserver.current = observer;
+        }
+        return;
+      }
     }
+    stopObserving();
   });
 
   const handleScrollbarScroll = useEventCallback((scrollbar: HTMLElement) => {
@@ -913,6 +950,7 @@ function useScrollbarRefCallback(
       return;
     }
     programmaticScrollbarPosition.current = null;
+    stopObserving();
 
     if (scroller[scrollProperty] !== scrollbarPosition) {
       programmaticScrollerPosition.current = scrollbarPosition;
@@ -943,6 +981,7 @@ function useScrollbarRefCallback(
     return () => {
       scroller.removeEventListener('scroll', onScrollerScroll);
       scrollbar.removeEventListener('scroll', onScrollbarScroll);
+      stopObserving();
       refSetter(null);
     };
   });
