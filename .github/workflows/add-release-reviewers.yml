@@ -1,9 +1,6 @@
 name: Add reviewers to release PRs
 
 on:
-  # pull_request_target:
-  #   branches: ['master', 'next']
-  #   types: ['labeled']
   workflow_dispatch:
 
 permissions: {}
