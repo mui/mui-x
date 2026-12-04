@@ -84,6 +84,7 @@ Customize the placeholder directly on `ChatComposerTextArea`:
 The composer handles IME (Input Method Editor) composition for CJK languages.
 While the user is composing characters (for example, selecting Kanji), pressing Enter confirms the character selection instead of submitting the message.
 Submission is blocked until composition ends.
+To build a custom input with `useChatComposer()`, see [IME-safe submission](/x/react-chat/core/hooks/#ime-safe-submission).
 
 ## Send button
 
