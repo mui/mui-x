@@ -60,7 +60,6 @@ export function useEventCreationContextMenu(
 
     event.preventDefault();
     menuContext.openMenu({
-      anchorEl: event.currentTarget,
       anchorPosition: { top: event.clientY - 4, left: event.clientX - 2 },
       createEvent,
     });

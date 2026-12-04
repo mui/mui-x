@@ -8,10 +8,6 @@ export interface GridContextMenuAnchorPosition {
 
 export interface OpenGridContextMenuParameters {
   /**
-   * The grid cell, column or row that was right-clicked.
-   */
-  anchorEl: HTMLElement;
-  /**
    * The point the menu is anchored to.
    */
   anchorPosition: GridContextMenuAnchorPosition;

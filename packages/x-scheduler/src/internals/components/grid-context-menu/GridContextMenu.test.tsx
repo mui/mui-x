@@ -4,6 +4,7 @@ import {
   createMatchMedia,
   createSchedulerRenderer,
   EventBuilder,
+  getMonthViewCell,
   mockElementBounds,
 } from 'test/utils/scheduler';
 import { StandaloneDayView } from '@mui/x-scheduler/day-view';
@@ -48,7 +49,7 @@ describe('GridContextMenu', () => {
     expect(getNewEventItem()).not.to.equal(null);
   });
 
-  it('should start the creation at the right-clicked time when New event is clicked', () => {
+  it('should start the creation at the right-clicked time when New event is clicked', async () => {
     const onEventEditingStart = vi.fn();
     render(
       <StandaloneDayView
@@ -65,7 +66,6 @@ describe('GridContextMenu', () => {
     fireEvent.contextMenu(column, { clientY: 14 * 60 + 10 });
     fireEvent.click(getNewEventItem());
 
-    expect(screen.queryByRole('menu')).to.equal(null);
     expect(onEventEditingStart.mock.calls.length).to.equal(1);
     const [occurrence, eventDetails] = onEventEditingStart.mock.calls[0];
     expect(eventDetails.reason).to.equal('creation');
@@ -73,6 +73,11 @@ describe('GridContextMenu', () => {
       '2025-07-03T14:00:00.000Z',
     );
     expect(screen.getByRole('textbox', { name: /Event title/i })).not.to.equal(null);
+    // The event dialog hides the rest of the page from the accessibility tree, so the menu is
+    // looked up with `hidden` to check it actually unmounts, not just that it's hidden.
+    await waitFor(() => {
+      expect(screen.queryByRole('menu', { hidden: true })).to.equal(null);
+    });
   });
 
   it('should open the event context menu, not the grid one, on right-click of an event', () => {
@@ -121,10 +126,7 @@ describe('GridContextMenu', () => {
       />,
     );
 
-    const cell = screen
-      .getAllByRole('gridcell')
-      .find((gridCell) => gridCell.textContent?.trim().startsWith('15'))!;
-    fireEvent.contextMenu(cell);
+    fireEvent.contextMenu(getMonthViewCell(15));
     fireEvent.click(getNewEventItem());
 
     expect(onEventEditingStart.mock.calls.length).to.equal(1);

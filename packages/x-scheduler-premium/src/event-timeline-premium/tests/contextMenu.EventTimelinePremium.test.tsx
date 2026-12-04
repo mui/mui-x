@@ -144,22 +144,24 @@ describe('EventTimelinePremium - Context menu', () => {
   });
 
   describe('grid context menu', () => {
-    it('should start the creation in the right-clicked row when New event is clicked', async () => {
+    it('should start the creation at the right-clicked time and row when New event is clicked', async () => {
       const onEventEditingStart = vi.fn();
       await renderSettled(
         <EventTimelinePremium
           resources={[engineering, design]}
           events={[]}
+          displayTimezone="UTC"
           visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
-          preset="dayAndMonth"
-          presets={['dayAndMonth']}
+          preset="dayAndHour"
+          presets={['dayAndHour']}
           onEventEditingStart={onEventEditingStart}
         />,
       );
+      // 4 days of 1440 minutes: 1px per axis minute.
+      mockAllEventRowBounds(4 * 1440);
 
-      // jsdom has no layout: give the rows a width so the pointer resolves to a time.
-      mockAllEventRowBounds();
-      fireEvent.contextMenu(getEventRow(String(design.id)));
+      // 14:10 on the second day of the axis.
+      fireEvent.contextMenu(getEventRow(String(design.id)), { clientX: 1440 + 14 * 60 + 10 });
       expect(screen.getByRole('menu', { name: 'Grid actions' })).not.to.equal(null);
       fireEvent.click(screen.getByRole('menuitem', { name: 'New event' }));
 
@@ -167,6 +169,10 @@ describe('EventTimelinePremium - Context menu', () => {
       const [occurrence, eventDetails] = onEventEditingStart.mock.calls[0];
       expect(eventDetails.reason).to.equal('creation');
       expect(occurrence.resource).to.equal(design.id);
+      // Floored to the creation precision, like a click.
+      expect(new Date(occurrence.start.epochMilliseconds).toISOString()).to.equal(
+        '2025-07-04T14:00:00.000Z',
+      );
     });
 
     it('should open the event context menu, not the grid one, on right-click of an event', async () => {
