@@ -10,6 +10,7 @@ import {
 import { StandaloneDayView } from '@mui/x-scheduler/day-view';
 import { StandaloneWeekView } from '@mui/x-scheduler/week-view';
 import { StandaloneMonthView } from '@mui/x-scheduler/month-view';
+import { eventCalendarClasses } from '@mui/x-scheduler/event-calendar';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { isJSDOM } from 'test/utils/skipIf';
 
@@ -29,6 +30,16 @@ describe('GridContextMenu', () => {
     .title('Morning Meeting')
     .singleDay('2025-07-03T10:00:00Z', 60)
     .build();
+
+  const linkEvent = {
+    ...EventBuilder.new()
+      .id('link-event')
+      .title('Linked Meeting')
+      .singleDay('2025-07-03T10:00:00Z', 60)
+      .readOnly(true)
+      .build(),
+    href: '#details',
+  };
 
   function getTimeColumn(): HTMLElement {
     // The time grid column is the only grid cell rendering the events of the time grid.
@@ -91,14 +102,8 @@ describe('GridContextMenu', () => {
   });
 
   it('should keep the native link menu on right-click of a read-only event link', () => {
-    const linkEvent = EventBuilder.new()
-      .id('link-event')
-      .title('Linked Meeting')
-      .singleDay('2025-07-03T10:00:00Z', 60)
-      .readOnly(true)
-      .build();
     // Grid creation stays enabled: only the target decides whether the grid menu opens.
-    render(<StandaloneDayView events={[{ ...linkEvent, href: '#details' }]} resources={[]} />);
+    render(<StandaloneDayView events={[linkEvent]} resources={[]} />);
 
     const link = screen.getByRole('link', { name: /Linked Meeting/i });
     const contextMenuEvent = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
@@ -334,13 +339,7 @@ describe('GridContextMenu', () => {
     });
 
     it('should leave Shift+F10 on a read-only event link to the browser', () => {
-      const linkEvent = EventBuilder.new()
-        .id('link-event')
-        .title('Linked Meeting')
-        .singleDay('2025-07-03T10:00:00Z', 60)
-        .readOnly(true)
-        .build();
-      render(<StandaloneDayView events={[{ ...linkEvent, href: '#details' }]} resources={[]} />);
+      render(<StandaloneDayView events={[linkEvent]} resources={[]} />);
       const link = screen.getByRole('link', { name: /Linked Meeting/i });
       act(() => link.focus());
 
@@ -360,10 +359,7 @@ describe('GridContextMenu', () => {
         const column = getTimeColumn();
         const columnRect = column.getBoundingClientRect();
         // The grid scrolls to the initial time on mount.
-        let scroller = column.parentElement!;
-        while (scroller.scrollTop === 0) {
-          scroller = scroller.parentElement!;
-        }
+        const scroller = document.querySelector(`.${eventCalendarClasses.dayTimeGrid}`)!;
         const scrollerRect = scroller.getBoundingClientRect();
         expect(columnRect.top).to.be.lessThan(scrollerRect.top);
         act(() => column.focus({ preventScroll: true }));

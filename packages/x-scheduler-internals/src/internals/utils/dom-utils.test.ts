@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { mockElementBounds } from 'test/utils/scheduler';
 import { getVisibleCenter } from './dom-utils';
 
@@ -32,8 +32,9 @@ describe('getVisibleCenter', () => {
     container?.remove();
     container = null;
     document.body.removeAttribute('style');
-    delete (document.documentElement as any).clientWidth;
-    delete (document.documentElement as any).clientHeight;
+    Reflect.deleteProperty(document.documentElement, 'clientWidth');
+    Reflect.deleteProperty(document.documentElement, 'clientHeight');
+    vi.restoreAllMocks();
   });
 
   it('should return the center of an element that is fully in view', () => {
@@ -72,11 +73,24 @@ describe('getVisibleCenter', () => {
   it('should not clip the element by the box of the body', () => {
     const { element } = setup({ scrollers: 0, bodyStyle: 'overflow: hidden' });
     // A body shorter than its content, with the page scrolled.
-    mockElementBounds(document.body, { top: -900, left: 0, width: 1000, height: 800 });
+    vi.spyOn(document.body, 'getBoundingClientRect').mockReturnValue({
+      top: -900,
+      bottom: -100,
+      left: 0,
+      right: 1000,
+    } as DOMRect);
     mockElementBounds(element, { top: 100, left: 200, width: 100, height: 50 });
 
     expect(getVisibleCenter(element)).to.deep.equal({ top: 125, left: 250 });
-    delete (document.body as any).getBoundingClientRect;
+  });
+
+  it('should not clip the element by an ancestor that does not clip its overflow', () => {
+    const { scrollers, element } = setup();
+    scrollers[0].style.overflow = 'visible';
+    mockElementBounds(scrollers[0], { top: 100, left: 200, width: 50, height: 20 });
+    mockElementBounds(element, { top: 100, left: 200, width: 400, height: 300 });
+
+    expect(getVisibleCenter(element)).to.deep.equal({ top: 250, left: 400 });
   });
 
   it.each([

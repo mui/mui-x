@@ -242,7 +242,7 @@ It's available in the day, week, and month views of the Event Calendar, and in t
 - When event creation is disabled (`eventCreation={false}` or `readOnly`), the menu has no action, so it doesn't open and the browser's native context menu is shown instead.
 - Right-clicking an event still opens the [event context menu](#event-context-menu).
 - Like the event context menu, the menu is suppressed on a coarse pointer (touch).
-- From the keyboard, **New event** creates the same event as <kbd class="key">C</kbd> on the focused cell. In the Event Timeline, the event starts at the beginning of the displayed range, in the focused row.
+- From the keyboard, **New event** creates the same event as <kbd class="key">C</kbd> on the focused cell. In the Event Timeline, the event starts at the start of the visible range, in the focused row.
 
 ## Localization of ARIA labels
 
