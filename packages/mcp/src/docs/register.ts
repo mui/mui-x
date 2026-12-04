@@ -4,7 +4,6 @@ import { buildDocsHandler } from './handler';
 import { waitFor } from './wait-for';
 
 type FetchDocsTool = DocsTools['fetchDocsTool'];
-type UseMuiDocsTool = NonNullable<Awaited<DocsTools['useMuiDocsReady']>>;
 
 /** Register `fetchDocs` (no catalog needed), so it's in the initial tools list before `connect`. */
 export function registerFetchDocsTool(
@@ -25,32 +24,15 @@ const LIST_WAIT_MS = 3000;
 // How long a call waits for the list, so it answers before MCP's 60s client timeout.
 const CALL_WAIT_MS = 20000;
 
-const NEXT_STEPS = `
-      2. Analyze the URLs listed in the llms.txt file. They are returned as absolute URLs, ready to pass to the next tool call.
-      3. Then fetch specific documentation pages relevant to the user's question with the subsequent tool call.
-    `;
-
-// Listed when the package list is late. Bare package names still resolve once it loads.
-const LOADING_DESCRIPTION = `
-      You must use this tool to answer any questions related to MUI components or documentation.
-
-      The list of available packages is still loading. It replaces this note once loaded: list the tools again to see it.
-
-      1. Pass the package names that match the question as the "sources" argument, for example "@mui/material" or "@mui/x-data-grid". Each name resolves to that package's llms.txt. If it's just one, let it be an array with one entry.${NEXT_STEPS}`;
-
 const UNAVAILABLE_TEXT =
-  'useMuiDocs is unavailable: the MUI docs catalog could not be loaded. ' +
+  'MUI X MCP: useMuiDocs is unavailable: the MUI docs catalog could not be loaded. ' +
   'Call fetchDocs with an llms.txt URL instead, for example https://mui.com/material-ui/llms.txt.';
 
 const LOADING_TEXT =
-  'useMuiDocs is not ready yet: the MUI docs catalog is still loading. ' +
+  'MUI X MCP: useMuiDocs is not ready yet: the MUI docs catalog is still loading. ' +
   'Retry in a moment, or call fetchDocs with an llms.txt URL, for example https://mui.com/material-ui/llms.txt.';
 
 interface RegisterUseMuiDocsOptions {
-  useMuiDocsReady: DocsTools['useMuiDocsReady'];
-  /** Passed in, not imported, so the lib still loads only through `stdio.ts`'s dynamic import. */
-  inputSchema: UseMuiDocsTool['inputSchema'];
-  logger: Logger;
   listWaitMs?: number;
   callWaitMs?: number;
 }
@@ -61,15 +43,12 @@ interface RegisterUseMuiDocsOptions {
  */
 export async function registerUseMuiDocsTool(
   server: McpServer,
-  options: RegisterUseMuiDocsOptions,
+  docsTools: Pick<DocsTools, 'useMuiDocsReady' | 'useMuiDocsLoading'>,
+  logger: Logger,
+  options: RegisterUseMuiDocsOptions = {},
 ): Promise<void> {
-  const {
-    useMuiDocsReady,
-    inputSchema,
-    logger,
-    listWaitMs = LIST_WAIT_MS,
-    callWaitMs = CALL_WAIT_MS,
-  } = options;
+  const { useMuiDocsReady, useMuiDocsLoading } = docsTools;
+  const { listWaitMs = LIST_WAIT_MS, callWaitMs = CALL_WAIT_MS } = options;
 
   const loaded = await waitFor(useMuiDocsReady, listWaitMs);
   if (loaded) {
@@ -84,7 +63,7 @@ export async function registerUseMuiDocsTool(
   // The list is late (`undefined`) or failed (`null`): list the tool anyway, so clients that list
   // tools once still see it. A call waits for the list, capped.
   const lateTool = {
-    name: 'useMuiDocs',
+    name: useMuiDocsLoading.name,
     execute: async (input: unknown, context?: { signal?: AbortSignal }) => {
       const tool = await waitFor(useMuiDocsReady, callWaitMs, context?.signal);
       if (tool === undefined) {
@@ -99,8 +78,8 @@ export async function registerUseMuiDocsTool(
   const registered = server.registerTool(
     lateTool.name,
     {
-      description: loaded === null ? UNAVAILABLE_TEXT : LOADING_DESCRIPTION,
-      inputSchema: inputSchema.shape,
+      description: loaded === null ? UNAVAILABLE_TEXT : useMuiDocsLoading.description,
+      inputSchema: useMuiDocsLoading.inputSchema.shape,
     },
     buildDocsHandler(lateTool, logger),
   );

@@ -16,13 +16,8 @@ const DEFAULT_LOG_PATH = join(homedir(), '.mui-mcp.log');
 const main = async () => {
   // Loaded here, not at top level, so a failure loading the lib hits main().catch below
   // (friendly startup error) instead of an uncaught crash at module load.
-  const {
-    resolveAgentToolsConfig,
-    createMuiAgentToolset,
-    buildCombinedLogger,
-    formatCodegenText,
-    useMuiDocsInputSchema,
-  } = await import('@mui/x-agent-tools');
+  const { resolveAgentToolsConfig, createMuiAgentToolset, buildCombinedLogger, formatCodegenText } =
+    await import('@mui/x-agent-tools');
 
   const logger = buildCombinedLogger(DEFAULT_LOG_PATH);
 
@@ -47,12 +42,7 @@ const main = async () => {
     logger,
   });
   registerFetchDocsTool(server, toolset.fetchDocsTool, logger);
-  // Waits up to 3s for the package list; if it's late, lists useMuiDocs without it until it loads.
-  await registerUseMuiDocsTool(server, {
-    useMuiDocsReady: toolset.useMuiDocsReady,
-    inputSchema: useMuiDocsInputSchema,
-    logger,
-  });
+  await registerUseMuiDocsTool(server, toolset, logger);
 
   const transport = new StdioServerTransport();
   await server.connect(transport);

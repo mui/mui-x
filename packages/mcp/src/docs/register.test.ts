@@ -4,7 +4,8 @@ import { registerFetchDocsTool, registerUseMuiDocsTool } from './register';
 
 type Server = Parameters<typeof registerFetchDocsTool>[0];
 type FetchTool = Parameters<typeof registerFetchDocsTool>[1];
-type UseOptions = Parameters<typeof registerUseMuiDocsTool>[1];
+type DocsTools = Parameters<typeof registerUseMuiDocsTool>[1];
+type UseOptions = NonNullable<Parameters<typeof registerUseMuiDocsTool>[3]>;
 
 const fakeTool = (name: string) => ({
   name,
@@ -30,21 +31,22 @@ const callHandler = (server: ReturnType<typeof makeServer>, input: unknown, extr
 const register = (
   server: ReturnType<typeof makeServer>,
   useMuiDocsReady: Promise<unknown>,
-  options: Partial<UseOptions> = {},
+  options: UseOptions = {},
 ) =>
   registerUseMuiDocsTool(
     server as unknown as Server,
     {
       useMuiDocsReady,
-      inputSchema: z.object({ sources: z.array(z.string()) }),
-      logger: vi.fn(),
-      listWaitMs: 0,
-      callWaitMs: 1000,
-      ...options,
-    } as unknown as UseOptions,
+      useMuiDocsLoading: {
+        name: 'useMuiDocs',
+        description: 'still loading, list the tools again',
+        inputSchema: z.object({ sources: z.array(z.string()) }),
+      },
+    } as unknown as DocsTools,
+    vi.fn(),
+    { listWaitMs: 0, callWaitMs: 1000, ...options },
   );
 
-// A promise plus its resolver, to load the package list at a chosen moment.
 const deferred = <T>() => {
   let resolve: (value: T) => void = () => {};
   const promise = new Promise<T>((res) => {
