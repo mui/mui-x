@@ -11,6 +11,23 @@ function filesIn(root, pattern) {
   return fs.globSync(pattern, { cwd: root }).map((file) => file.split(path.sep).join('/'));
 }
 
+// List the files in docs/data that `file` imports.
+function importedDataFiles(root, file) {
+  const { importedFiles } = ts.preProcessFile(fs.readFileSync(path.join(root, file), 'utf8'));
+  return importedFiles.flatMap(({ fileName }) => {
+    const [specifier] = fileName.split('?');
+    const source = specifier.startsWith('.')
+      ? path.posix.join(path.posix.dirname(file), specifier)
+      : specifier;
+    if (!source.startsWith('docs/data/')) {
+      return [];
+    }
+    return [source, ...scriptExtensions.map((ext) => source + ext)].filter((candidate) =>
+      fs.statSync(path.join(root, candidate), { throwIfNoEntry: false })?.isFile(),
+    );
+  });
+}
+
 function getDemoTargets(root, markdown, html) {
   const targets = new Map();
   const contents = fs.readFileSync(path.join(root, markdown), 'utf8');
@@ -54,13 +71,14 @@ function getDemoTargets(root, markdown, html) {
       continue;
     }
 
-    // Both demo renderers emit anchors in the static HTML. Use an actual ID, including
-    // its original case and extension. Entry points and helpers link to the same demo.
-    const candidates = sources
-      .map((file) => path.posix.basename(file))
-      .filter((file) => /\.(tsx|jsx|js)$/.test(file));
-    candidates.sort((a, b) => Number(b.endsWith('.tsx')) - Number(a.endsWith('.tsx')));
-    const names = anchorId === undefined ? candidates : [anchorId];
+    // Both demo renderers give each demo an anchor with its file name and no extension.
+    // Source anchors (`#Name.tsx`) need the toolbar, and they open the code panel.
+    const names =
+      anchorId === undefined
+        ? sources
+            .filter((file) => /\.(tsx|jsx|js)$/.test(file))
+            .map((file) => path.posix.basename(file).replace(/\.[jt]sx?$/, ''))
+        : [anchorId];
     const id = names.find((name) => idCounts.get(name) === 1);
     for (const file of files) {
       targets.set(file, id ? `#${encodeURIComponent(id)}` : '');
@@ -87,17 +105,12 @@ export function buildPreviewRoutes(root, exportDir) {
       continue;
     }
     routes.set(file, route);
-    const { importedFiles } = ts.preProcessFile(fs.readFileSync(path.join(root, file), 'utf8'));
-    for (const { fileName } of importedFiles) {
-      const [specifier] = fileName.split('?');
-      const source = specifier.startsWith('.')
-        ? path.posix.join(path.posix.dirname(file), specifier)
-        : specifier;
-      if (!source.startsWith('docs/data/') || routes.has(source)) {
+    for (const source of importedDataFiles(root, file)) {
+      if (routes.has(source)) {
         continue;
       }
+      routes.set(source, route);
       if (/\.mdx?$/.test(source)) {
-        routes.set(source, route);
         const html = fs.readFileSync(htmlFile, 'utf8');
         for (const [demo, hash] of getDemoTargets(root, source, html)) {
           // Prefer the page containing the demo to another page reusing it.
@@ -106,19 +119,37 @@ export function buildPreviewRoutes(root, exportDir) {
             owners.set(demo, route + hash);
           }
         }
-      } else {
-        const candidates = path.posix.extname(source)
-          ? [source]
-          : scriptExtensions.map((ext) => source + ext);
-        for (const candidate of candidates) {
-          if (fs.existsSync(path.join(root, candidate)) && !routes.has(candidate)) {
-            routes.set(candidate, route);
-          }
-        }
       }
     }
   }
-  return Object.fromEntries([...sharedDemos, ...routes]);
+  for (const [demo, target] of sharedDemos) {
+    if (!routes.has(demo)) {
+      routes.set(demo, target);
+    }
+  }
+  // Helpers and data files link to the first demo that imports them.
+  // The loop also visits the entries that it adds, so nested imports resolve too.
+  for (const [file, target] of routes) {
+    if (!file.startsWith('docs/data/') || !/\.[jt]sx?$/.test(file)) {
+      continue;
+    }
+    for (const source of importedDataFiles(root, file)) {
+      if (!routes.has(source)) {
+        routes.set(source, target);
+      }
+    }
+  }
+  // Other files link to the page of the only Markdown file in their folder.
+  const folders = Map.groupBy(filesIn(root, 'docs/data/**/*.md'), (file) =>
+    path.posix.dirname(file),
+  );
+  for (const file of filesIn(root, 'docs/data/**/*.*')) {
+    const markdown = folders.get(path.posix.dirname(file)) ?? [];
+    if (!routes.has(file) && markdown.length === 1 && routes.has(markdown[0])) {
+      routes.set(file, routes.get(markdown[0]));
+    }
+  }
+  return Object.fromEntries(routes);
 }
 
 if (
