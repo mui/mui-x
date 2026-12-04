@@ -6,7 +6,8 @@ import { useGridContextMenuItems } from './GridContextMenuItems';
 import type { GridContextMenuProps } from './GridContextMenu.types';
 
 /**
- * The menu shown on right-click of the grid outside any event. Wraps `@mui/material/Menu`;
+ * The menu shown on right-click of the grid outside any event, or on Shift+F10 or the Menu key
+ * while a cell is focused. Wraps `@mui/material/Menu`;
  * the opening logic lives in the headless `useEventCreationContextMenu`.
  */
 export function GridContextMenu(props: GridContextMenuProps) {
@@ -23,6 +24,8 @@ export function GridContextMenu(props: GridContextMenuProps) {
       onClose={onClose}
       anchorReference="anchorPosition"
       anchorPosition={anchorPosition}
+      // The Menu key can fire `contextmenu` once focus is already in the menu (on key up on Windows).
+      onContextMenu={(event) => event.preventDefault()}
       slotProps={{ list: { 'aria-label': localeText.gridContextMenuAriaLabel } }}
     >
       {items}

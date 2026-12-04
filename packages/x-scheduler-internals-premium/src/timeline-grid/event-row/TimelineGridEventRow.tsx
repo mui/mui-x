@@ -123,7 +123,6 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
   };
 
   const eventCreationProps = useEventCreation(getPointerPlaceholderFields);
-  const contextMenuProps = useEventCreationContextMenu(getPointerPlaceholderFields);
 
   const triggerKeyboardCreation = useKeyboardEventCreation(({ creationConfig }) => {
     // Start at the first visible hour: with a trimmed window an event created at
@@ -138,6 +137,11 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
       lockSurfaceType: true,
     };
   });
+
+  const contextMenuProps = useEventCreationContextMenu(
+    getPointerPlaceholderFields,
+    triggerKeyboardCreation,
+  );
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (handleKeyDown(event)) {
