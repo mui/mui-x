@@ -65,6 +65,7 @@
  * - **API Documentation**: `x/api/{project}/{api-item}.md` (e.g., `x/api/charts/bar-chart.md`)
  * - **Non-Component Docs**: `x/react-{project}/{category}/{topic}.md` (e.g., `x/react-charts/getting-started/installation.md`)
  * - **Project Index**: `x/react-{project}/llms.txt` (e.g., `x/react-charts/llms.txt`)
+ * - **Package Index**: `x/react-{project}/index.md`, same as llms.txt but with relative links, shipped in the package
  * - **Root Index**: `x/llms.txt` (concatenates all project indexes)
  */
 
@@ -81,6 +82,21 @@ import { getHeaders } from '@mui/internal-markdown';
 import { pageToTitleI18n } from '@mui/internal-core-docs/helpers';
 import type { MuiPage } from '@mui/internal-core-docs/MuiPage';
 import pages from 'docs/data/pages';
+
+/**
+ * Failures are collected instead of aborting right away, so that a single run reports all of them.
+ */
+const failures: string[] = [];
+
+function recordFailure(message: string, error?: unknown): void {
+  if (error === undefined) {
+    console.error(`✗ ${message}`);
+    failures.push(message);
+    return;
+  }
+  console.error(`✗ ${message}`, error);
+  failures.push(`${message}: ${String(error)}`);
+}
 
 function processApiFile(filePath: string): string {
   const content = fs.readFileSync(filePath, 'utf-8');
@@ -182,8 +198,7 @@ async function findComponentsToProcess(
           apiJsonPath: fs.existsSync(apiJsonPath) ? apiJsonPath : undefined,
         });
       } catch (error) {
-        // Skip components that can't be processed
-        continue;
+        recordFailure(`Error reading component ${component.filename}`, error);
       }
     }
   }
@@ -233,34 +248,33 @@ function findNonComponentMarkdownFiles(
   folders: string[],
   grep: RegExp | null,
 ): Array<{ markdownPath: string; outputPath: string }> {
-  // Get all markdown files using the existing findPagesMarkdown utility
-  const allMarkdownFiles = findPagesMarkdown(path.resolve(process.cwd(), 'docs/data')).map(
-    (page) => ({
-      ...page,
-      pathname: page.pathname.replace(/^-grid\//, '/data-grid/'),
-    }),
-  );
+  const dataDir = path.resolve(process.cwd(), 'docs/data');
+  // Get all markdown files using the existing findPagesMarkdown utility.
+  // Its pathname strips everything up to the last `/data` in the path, which breaks for paths
+  // like `data-grid/...` or `charts/data-grid-integration/...`, so derive it from the file path instead.
+  const allMarkdownFiles = findPagesMarkdown(dataDir).map((page) => ({
+    ...page,
+    pathname: `/${path.relative(dataDir, path.dirname(page.filename)).split(path.sep).join('/')}`,
+  }));
 
   const files: Array<{ markdownPath: string; outputPath: string }> = [];
+  const matchedFolders = new Set<string>();
+
+  const pageMatchesFolder = (page: (typeof allMarkdownFiles)[number], folder: string) =>
+    folder.endsWith('.md')
+      ? // Handle specific file paths with extensions
+        page.filename.endsWith(folder)
+      : // Handle folder paths
+        page.pathname.startsWith(`/${folder}`);
 
   for (const page of allMarkdownFiles) {
-    let extensionMatched = false;
     // Check if the page belongs to one of the specified folders or matches specific file paths
-    const belongsToFolder = folders.some((folder) => {
-      if (folder.endsWith('.md')) {
-        // Handle specific file paths with extensions
-        const matches = page.filename.endsWith(folder);
-        if (matches) {
-          extensionMatched = true;
-        }
-        return matches;
-      }
-      // Handle folder paths
-      return page.pathname.startsWith(`/${folder}`);
-    });
-    if (!belongsToFolder) {
+    const matchingFolders = folders.filter((folder) => pageMatchesFolder(page, folder));
+    if (matchingFolders.length === 0) {
       continue;
     }
+    // Record matches before the grep filter, so unmatched folders can be reported
+    matchingFolders.forEach((folder) => matchedFolders.add(folder));
 
     // Apply grep filter if specified
     if (grep) {
@@ -272,8 +286,11 @@ function findNonComponentMarkdownFiles(
 
     let fixedPathname = '';
 
-    if (extensionMatched) {
-      fixedPathname = page.filename.replace(/^.*\/data\//, '/');
+    if (matchingFolders[0].endsWith('.md')) {
+      fixedPathname = `/${path.relative(dataDir, page.filename).split(path.sep).join('/')}`.replace(
+        /\.md$/,
+        '',
+      );
     } else {
       const fragments = page.filename.split('/');
       const lastFragment = fragments[fragments.length - 1].replace(/\.md$/, '');
@@ -284,21 +301,32 @@ function findNonComponentMarkdownFiles(
       }
     }
 
-    // Apply fixPathname first, then replaceUrl to get the proper output structure (like components)
+    // Map the top-level docs/data folder to the output structure (like components):
+    // `/migration/...` -> `x/migration/...`, `/<product>/...` -> `x/react-<product>/...`
     fixedPathname = fixedPathname
-      .replace(/\/data-grid\//, '/x/react-data-grid/')
-      .replace(/\/date-pickers\//, '/x/react-date-pickers/')
-      .replace(/\/charts\//, '/x/react-charts/')
-      .replace(/\/tree-view\//, '/x/react-tree-view/')
-      .replace(/\/scheduler\//, '/x/react-scheduler/')
-      .replace(/\/migration\//, '/x/migration/')
-      .replace(/^\//, '');
-    const outputPath = `${fixedPathname.replace(/^\//, '').replace(/\/$/, '')}.md`;
+      .replace(/^\/migration\//, 'x/migration/')
+      .replace(/^\/([^/]+)\//, 'x/react-$1/');
+    const outputPath = `${fixedPathname.replace(/\/$/, '')}.md`;
 
     files.push({
       markdownPath: page.filename,
       outputPath,
     });
+  }
+
+  // An existing folder that matched no page holds no markdown (for example demo data only), which is fine.
+  // Entries that don't exist on disk are stale.
+  const unmatchedFolders = folders.filter(
+    (folder) =>
+      !matchedFolders.has(folder) &&
+      !fs.statSync(path.join(dataDir, folder), { throwIfNoEntry: false })?.isDirectory(),
+  );
+  if (unmatchedFolders.length > 0) {
+    throw new Error(
+      `MUI X: No markdown files found for the nonComponentFolders entries: ${unmatchedFolders.join(', ')}.\n` +
+        'These docs would be silently left out of the llms docs and the published packages.\n' +
+        'Make sure each entry matches a folder (or .md file) in docs/data/, and remove entries for docs that no longer exist.',
+    );
   }
 
   return files;
@@ -310,7 +338,7 @@ function findNonComponentMarkdownFiles(
 async function processComponent(component: ComponentDocInfo): Promise<string | null> {
   // Skip if no markdown file found
   if (!component.markdownPath) {
-    console.error(`Warning: No markdown file found for component: ${component.name}`);
+    recordFailure(`No markdown file found for component: ${component.name}`);
     return null;
   }
 
@@ -510,7 +538,7 @@ async function processApiSection(
 
       generatedFiles.push(fileInfo);
     } catch (error) {
-      console.error(`Error processing API item ${apiItem.pathname}:`, error);
+      recordFailure(`Error processing API item ${apiItem.pathname}`, error);
     }
   }
 
@@ -564,12 +592,28 @@ function findProjectPagesSection(projectKey: string): MuiPage | null {
 }
 
 /**
+ * Get the link to a generated file.
+ *
+ * When `relativeTo` is set, links are emitted as paths relative to that directory (for example
+ * `./bar-chart.md` or `../api/charts/bar-chart.md`) instead of absolute paths, so the index
+ * can be shipped inside the package and browsed offline.
+ */
+function getFileLink(file: GeneratedFile, relativeTo?: string): string {
+  if (!relativeTo) {
+    return `/${file.outputPath}`;
+  }
+  const relativePath = path.posix.relative(relativeTo, file.outputPath);
+  return relativePath.startsWith('../') ? relativePath : `./${relativePath}`;
+}
+
+/**
  * Generate structured content based on pages hierarchy
  */
 function generateStructuredContent(
   page: MuiPage,
   fileMap: Map<string, GeneratedFile>,
   depth: number = 0,
+  relativeTo?: string,
 ): string {
   let content = '';
 
@@ -595,7 +639,7 @@ function generateStructuredContent(
         const newFeatureIndicator = apiItem.newFeature ? ' 🆕' : '';
         const plannedIndicator = apiItem.planned ? ' (planned)' : '';
 
-        content += `- [${title}](/${matchedApiFile.outputPath})`;
+        content += `- [${title}](${getFileLink(matchedApiFile, relativeTo)})`;
         if (matchedApiFile.description) {
           content += `: ${matchedApiFile.description}`;
         }
@@ -623,7 +667,7 @@ function generateStructuredContent(
 
     // Process children
     for (const child of page.children) {
-      content += generateStructuredContent(child, fileMap, depth + 1);
+      content += generateStructuredContent(child, fileMap, depth + 1, relativeTo);
     }
     content += '\n\n';
   } else if (matchedFile) {
@@ -635,7 +679,7 @@ function generateStructuredContent(
     const plannedIndicator = page.planned ? ' (planned)' : '';
 
     // Don't add indentation for markdown list items - they should start at column 0
-    content += `- [${title}](/${matchedFile.outputPath})`;
+    content += `- [${title}](${getFileLink(matchedFile, relativeTo)})`;
     if (matchedFile.description) {
       content += `: ${matchedFile.description}`;
     }
@@ -718,12 +762,16 @@ function inferProjectName(outputPath: string, projectSettings: ProjectSettings):
 }
 
 /**
- * Generate llms.txt content for a project using pages.ts structure for organization
+ * Generate llms.txt content for a project using pages.ts structure for organization.
+ *
+ * When `relativeTo` is set, links are relative to that directory instead of absolute.
+ * This is used to generate the `index.md` that is shipped inside the package.
  */
 function generateProjectLlmsTxt(
   generatedFiles: GeneratedFile[],
   projectName: string,
   baseDir: string,
+  relativeTo?: string,
 ): string {
   // Extract project key from baseDir (e.g., "x/react-data-grid" -> "data-grid")
   const pathParts = baseDir.split('/');
@@ -751,7 +799,7 @@ function generateProjectLlmsTxt(
 
   // Process the pages structure to generate organized content
   for (const child of pagesSection.children) {
-    content += generateStructuredContent(child, fileMap, 1);
+    content += generateStructuredContent(child, fileMap, 1, relativeTo);
   }
 
   return content.trim();
@@ -871,7 +919,7 @@ async function buildLlmsDocs(argv: ArgumentsCamelCase<CommandOptions>): Promise<
           }
         }
       } catch (error) {
-        console.error(`✗ Error processing ${component.name}:`, error);
+        recordFailure(`Error processing ${component.name}`, error);
       }
     }
 
@@ -924,7 +972,7 @@ async function buildLlmsDocs(argv: ArgumentsCamelCase<CommandOptions>): Promise<
         generatedFiles.push(fileInfo);
         currentProjectFiles.push(fileInfo);
       } catch (error) {
-        console.error(`✗ Error processing ${file.markdownPath}:`, error);
+        recordFailure(`Error processing ${file.markdownPath}`, error);
       }
     }
 
@@ -969,7 +1017,7 @@ async function buildLlmsDocs(argv: ArgumentsCamelCase<CommandOptions>): Promise<
             generatedFiles.push(...apiFiles);
             processedCount += apiFiles.length;
           } catch (error) {
-            console.error(`✗ Error processing API section for ${projectKey}:`, error);
+            recordFailure(`Error processing API section for ${projectKey}`, error);
           }
         }
       }
@@ -1001,6 +1049,20 @@ async function buildLlmsDocs(argv: ArgumentsCamelCase<CommandOptions>): Promise<
       console.log(`✓ Generated: ${baseDir}/llms.txt`);
       processedCount += 1;
 
+      // Generate an `index.md` with relative links so the generated docs can be shipped
+      // inside the package and browsed offline (llms.txt uses absolute website paths).
+      const indexContent = generateProjectLlmsTxt(
+        currentProjectFiles,
+        projectDisplayName,
+        baseDir,
+        baseDir,
+      );
+      const indexPath = path.join(outputDir, baseDir, 'index.md');
+      fs.writeFileSync(indexPath, await formatMarkdown(indexContent, indexPath), 'utf-8');
+      // eslint-disable-next-line no-console
+      console.log(`✓ Generated: ${baseDir}/index.md`);
+      processedCount += 1;
+
       // Store formatted content with increased header levels for root llms.txt
       const contentWithIncreasedHeaders = increaseHeaderLevels(formattedLlmsContent);
       projectLlmsContents.push(contentWithIncreasedHeaders);
@@ -1025,6 +1087,16 @@ async function buildLlmsDocs(argv: ArgumentsCamelCase<CommandOptions>): Promise<
 
     fs.writeFileSync(rootLlmsPath, formattedRootLlmsContent, 'utf-8');
     processedCount += 1;
+  }
+
+  // Fail the build if anything failed above, so docs never silently go missing.
+  if (failures.length > 0) {
+    throw new Error(
+      `MUI X: The llms docs build failed for ${failures.length} item(s):\n` +
+        `${failures.map((failure) => `  - ${failure}`).join('\n')}\n` +
+        'These docs would be missing from llms.txt, the website markdown and the published packages.\n' +
+        'Fix the errors logged above, then run "pnpm docs:llms:build" again.',
+    );
   }
 
   // eslint-disable-next-line no-console
