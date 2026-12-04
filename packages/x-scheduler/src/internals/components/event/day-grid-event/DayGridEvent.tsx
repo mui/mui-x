@@ -13,12 +13,12 @@ import type { EventCalendarState } from '@mui/x-scheduler-internals/use-event-ca
 import { schedulerEventSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
 import { useEventCalendarStoreContext } from '@mui/x-scheduler-internals/use-event-calendar-store-context';
 import { eventCalendarViewSelectors } from '@mui/x-scheduler-internals/event-calendar-selectors';
-import { getOccurrenceDataTimezone } from '@mui/x-scheduler-internals/internals';
 import type { DayGridEventProps } from './DayGridEvent.types';
 import { isOccurrenceAllDayOrMultipleDay } from '../../../utils/event-utils';
 import { EventDragPreview } from '../../../components/event-drag-preview';
 import { useFormatTime } from '../../../hooks/useFormatTime';
 import { useEventAccessibleName } from '../../../hooks/useEventAccessibleName';
+import { useEventHref } from '../../../hooks/useEventHref';
 import type { PaletteName } from '../../../utils/tokens';
 import { getPaletteVariants } from '../../../utils/tokens';
 import { useEventCalendarStyledContext } from '../../../../event-calendar/EventCalendarStyledContext';
@@ -26,6 +26,7 @@ import { eventCalendarClasses } from '../../../../event-calendar/eventCalendarCl
 import { getArrowEdgeStyles, getArrowFocusVisibleStyles } from '../arrowClips';
 
 const DayGridEventBaseStyles = (theme: any) => ({
+  boxSizing: 'border-box',
   containerType: 'inline-size',
   borderRadius: theme.shape.borderRadius * 0.75,
   minWidth: 18,
@@ -52,6 +53,8 @@ const DayGridEventRoot = styled(CalendarGrid.DayEvent, {
 })<{ 'data-variant'?: 'filled' | 'invisible' | 'compact' | 'placeholder'; palette?: PaletteName }>(
   ({ theme }) => ({
     ...(DayGridEventBaseStyles(theme) as any),
+    color: 'inherit',
+    textDecoration: 'none',
     '&:focus-visible': {
       outline: '2px solid var(--event-surface-accent)',
       outlineOffset: 1,
@@ -297,6 +300,7 @@ export const DayGridEvent = React.forwardRef(function DayGridEvent(
     isRecurring,
     localeText,
   });
+  const href = useEventHref(occurrence);
 
   const content = React.useMemo(() => {
     switch (variant) {
@@ -336,8 +340,8 @@ export const DayGridEvent = React.forwardRef(function DayGridEvent(
                 style={{ '--number-of-lines': 1 } as React.CSSProperties}
               >
                 <DayGridEventTime className={classes.dayGridEventTime}>
-                  <span>{formatTime(occurrence.displayTimezone.start)}</span>
-                  <span> - {formatTime(occurrence.displayTimezone.end)}</span>
+                  <span>{formatTime(occurrence.start)}</span>
+                  <span> - {formatTime(occurrence.end)}</span>
                 </DayGridEventTime>
                 <DayGridEventTitle className={classes.dayGridEventTitle} as="span">
                   {occurrence.title}
@@ -364,16 +368,16 @@ export const DayGridEvent = React.forwardRef(function DayGridEvent(
   }, [
     variant,
     occurrence.title,
-    occurrence.displayTimezone.start,
-    occurrence.displayTimezone.end,
+    occurrence.start,
+    occurrence.end,
     isRecurring,
     formatTime,
     classes,
   ]);
 
   const sharedProps = {
-    start: occurrence.displayTimezone.start,
-    end: occurrence.displayTimezone.end,
+    start: occurrence.start,
+    end: occurrence.end,
     ref: forwardedRef,
     'data-variant': variant,
     'data-palette': color,
@@ -402,11 +406,11 @@ export const DayGridEvent = React.forwardRef(function DayGridEvent(
     <DayGridEventRoot
       eventId={occurrence.id}
       occurrenceKey={occurrence.key}
-      dataTimezone={getOccurrenceDataTimezone(occurrence)}
       isDraggable={isDraggable}
       renderDragPreview={(parameters) => <EventDragPreview {...parameters} />}
       aria-hidden={variant === 'invisible'}
       aria-label={accessibleName}
+      href={variant === 'invisible' ? undefined : href}
       {...sharedProps}
       className={clsx(classes.dayGridEvent, sharedProps.className)}
     >

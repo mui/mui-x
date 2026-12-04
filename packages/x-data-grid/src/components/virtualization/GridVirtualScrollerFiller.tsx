@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { styled } from '@mui/material/styles';
 import { fastMemo } from '@mui/x-internals/fastMemo';
 import { vars } from '../../constants/cssVariables';

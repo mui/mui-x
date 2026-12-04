@@ -1,25 +1,22 @@
 import { screen } from '@mui/internal-test-utils';
 import { CalendarGrid } from '@mui/x-scheduler-internals/calendar-grid';
-import { adapter, createSchedulerRenderer, describeConformance } from 'test/utils/scheduler';
+import { createSchedulerRenderer, describeConformance } from 'test/utils/scheduler';
 import { EventCalendarProvider } from '@mui/x-scheduler-internals/event-calendar-provider';
-import { processDate } from '@mui/x-scheduler-internals/process-date';
+import { toZonedDateTime } from '@mui/x-scheduler-internals/internals';
 import { describe, it, expect } from 'vitest';
-import { buildTemporalPlainDate } from '@mui/x-scheduler-internals/internals';
 
 describe('<CalendarGrid.TimeEvent />', () => {
   const { render } = createSchedulerRenderer();
 
-  const eventStart = processDate(adapter.now('default'), adapter);
-  const eventEnd = processDate(adapter.addHours(eventStart.value, 1), adapter);
+  const eventStart = toZonedDateTime(Date.now(), 'default');
+  const eventEnd = toZonedDateTime(eventStart.epochMilliseconds + 3_600_000, 'default');
 
   // Mounts the event in the column context it needs.
   function renderEvent(node: React.ReactElement) {
     return render(
       <EventCalendarProvider events={[]}>
         <CalendarGrid.Root>
-          <CalendarGrid.TimeColumn value={buildTemporalPlainDate(adapter, eventStart.value)}>
-            {node}
-          </CalendarGrid.TimeColumn>
+          <CalendarGrid.TimeColumn value={eventStart.toPlainDate()}>{node}</CalendarGrid.TimeColumn>
         </CalendarGrid.Root>
       </EventCalendarProvider>,
     );
@@ -29,7 +26,6 @@ describe('<CalendarGrid.TimeEvent />', () => {
     <CalendarGrid.TimeEvent
       eventId="fake-id"
       occurrenceKey="fake-key"
-      dataTimezone={undefined}
       start={eventStart}
       end={eventEnd}
       renderDragPreview={() => null}
@@ -47,7 +43,6 @@ describe('<CalendarGrid.TimeEvent />', () => {
       <CalendarGrid.TimeEvent
         eventId="fake-id"
         occurrenceKey="fake-key"
-        dataTimezone={undefined}
         start={eventStart}
         end={eventEnd}
         elementPosition={{
@@ -76,7 +71,6 @@ describe('<CalendarGrid.TimeEvent />', () => {
       <CalendarGrid.TimeEvent
         eventId="fake-id"
         occurrenceKey="fake-key"
-        dataTimezone={undefined}
         start={eventStart}
         end={eventEnd}
         renderDragPreview={() => null}
@@ -87,5 +81,27 @@ describe('<CalendarGrid.TimeEvent />', () => {
     const event = screen.getByTestId('event');
     expect(event).not.to.have.attribute('aria-label');
     expect(event).not.to.have.attribute('aria-labelledby');
+  });
+
+  it('should render a link instead of a button when an href is provided', () => {
+    renderEvent(
+      <CalendarGrid.TimeEvent
+        eventId="fake-id"
+        occurrenceKey="fake-key"
+        start={eventStart}
+        end={eventEnd}
+        renderDragPreview={() => null}
+        href="/orders/1"
+        data-testid="event"
+      />,
+    );
+
+    const event = screen.getByTestId('event');
+    expect(event.tagName).to.equal('A');
+    expect(event).to.have.attribute('href', '/orders/1');
+    expect(event).to.have.attribute('data-link');
+    expect(event).not.to.have.attribute('role');
+    // An `<a href>` is focusable by default, so the roving `tabIndex` must be set explicitly.
+    expect(event).to.have.attribute('tabindex', '-1');
   });
 });

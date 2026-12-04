@@ -1,6 +1,7 @@
 import * as path from 'path';
 import * as childProcess from 'child_process';
-import { type Browser, chromium, type ConsoleMessage, type Page } from '@playwright/test';
+import { chromium } from '@playwright/test';
+import type { Browser, ConsoleMessage, Page } from '@playwright/test';
 import fs from 'node:fs/promises';
 import { describe, expect, it, test as base, afterAll, beforeEach, afterEach } from 'vitest';
 import { minimatch } from 'minimatch';
@@ -74,6 +75,11 @@ const TEST_RULES: RouteRule[] = [
   {
     test: '/test-regressions-charts/LineChartPointerInteraction',
     // Dedicated tests handle mouse positioning.
+    enabled: false,
+  },
+  {
+    test: '/test-regressions-charts/ReversedBandAxis',
+    // A dedicated test hovers a bar and screenshots the tooltips rendered outside the testcase.
     enabled: false,
   },
   {
@@ -444,6 +450,41 @@ async function main() {
       await testcase.screenshot({ path: screenshotPath, type: 'png' });
     });
 
+    test('should resolve the clicked bar on a reversed band axis', async ({
+      pooled,
+      onTestFinished,
+    }) => {
+      const { page } = pooled;
+      const route = '/test-regressions-charts/ReversedBandAxis';
+      const screenshotPath = path.resolve(screenshotDir, `.${route}BarClick.png`);
+
+      const testcase = await navigateToTest(page, route);
+      // Pooled pages can keep the scroll position of a previous test.
+      await page.evaluate(() => window.scrollTo(0, 0));
+
+      await enablePointerDot(page, onTestFinished);
+
+      // Bar D is the fourth bar of the first chart, drawn on the left of the reversed axis.
+      // Clicking it keeps it highlighted, unlike a hover that later pointer events can clear.
+      const testcaseLocator = page.locator(`[data-testpath="${route}"]`);
+      await testcaseLocator.locator('rect.MuiBarChart-element').nth(3).click();
+      await testcaseLocator.getByText('Clicked: D').waitFor();
+
+      const tooltips = page.getByRole('tooltip');
+      await tooltips.filter({ hasText: 'G2' }).waitFor();
+      await tooltips.filter({ hasText: 'G7' }).waitFor();
+      // Let the poppers settle on their final position.
+      await sleep(300);
+
+      // Clip a viewport screenshot instead of an element one, which would scroll.
+      // It still captures the zoom slider tooltips rendered outside the testcase.
+      const clip = await testcase.boundingBox();
+      if (!clip) {
+        throw new Error('The reversed band axis testcase is not visible.');
+      }
+      await page.screenshot({ path: screenshotPath, type: 'png', clip });
+    });
+
     test('should export a chart as PNG', async ({ pooled }) => {
       const { page } = pooled;
       const route = '/docs-charts-export/ExportChartAsImage';
@@ -762,6 +803,14 @@ async function getDrawingArea(page: Page) {
 
 type NewPageOptions = Parameters<Browser['newPage']>[0];
 
+/**
+ * A 20×15 grey PNG, the size of the `w20` flags from flagcdn.com.
+ */
+const FLAG_PLACEHOLDER_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAABQAAAAPCAIAAABr+ngCAAAAFklEQVR42mM4QwFgGNU8qnlUM5U1AwD/6s1PCbpwUAAAAABJRU5ErkJggg==',
+  'base64',
+);
+
 async function newTestPage(browser: Browser, newPageOptions: NewPageOptions = {}): Promise<Page> {
   // reuse viewport from `vrtest`
   // https://github.com/nathanmarks/vrtest/blob/1185b852a6c1813cedf5d81f6d6843d9a241c1ce/src/server/runner.js#L44
@@ -770,13 +819,18 @@ async function newTestPage(browser: Browser, newPageOptions: NewPageOptions = {}
   // Block images since they slow down tests (need download).
   // They're also most likely decorative for documentation demos
   const allowedImages = [
-    'https://flagcdn.com',
     // Map raster base maps are reprojected on a canvas, so they must actually load.
     '/static/x/charts/mars-viking-mdim21.jpg',
   ];
   await page.route(/./, async (route, request) => {
     const type = request.resourceType();
-    if (type === 'image' && !allowedImages.some((allowed) => request.url().includes(allowed))) {
+    if (type === 'image' && request.url().startsWith('https://flagcdn.com/')) {
+      // Serve flags from a local placeholder instead of the CDN.
+      route.fulfill({ contentType: 'image/png', body: FLAG_PLACEHOLDER_PNG });
+    } else if (
+      type === 'image' &&
+      !allowedImages.some((allowed) => request.url().includes(allowed))
+    ) {
       route.abort();
     } else {
       route.continue();

@@ -19,7 +19,7 @@ permissions: {}
 jobs:
   create_pr:
     name: Create cherry-pick PR
-    uses: mui/mui-public/.github/workflows/prs_create-cherry-pick-pr.yml@80d3ec0d49901ddda4af788aeb3b1b51e21c07cc # master
+    uses: mui/mui-public/.github/workflows/prs_create-cherry-pick-pr.yml@fb5f874762cb567411c24e498aceb7609e6d4706 # master
     permissions:
       contents: write
       pull-requests: write

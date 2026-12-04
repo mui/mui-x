@@ -1,37 +1,32 @@
-import type { TemporalAdapter, TemporalTimezone } from '@base-ui/react/internals/temporal';
-import type { SchedulerProcessedDay } from '../models';
-import type { PlainDate } from '../internals/utils/base-temporal/PlainDate';
-import { createProcessedDate } from '../internals/utils/plain-date-utils/adapter';
-import { getSkippedDays, toEpochMs } from '../internals/utils/plain-date-utils/timeZone';
-import { isWeekendPlainDate } from '../internals/utils/plain-date-utils/plainDate';
+import type { BaseTemporal } from '../internals/utils/base-temporal';
+import { getSkippedDays } from '../internals/utils/plain-date-utils/timeZone';
+import {
+  getDayNumber,
+  plainDateFromDayNumber,
+} from '../internals/utils/plain-date-utils/plainDate';
 
 /**
  * Returns the days from `firstPlainDate` to `lastPlainDate`, both included, in `timezone`.
  */
 export function getDayListFromPlainDates(parameters: {
-  adapter: TemporalAdapter;
-  firstPlainDate: PlainDate;
-  lastPlainDate: PlainDate;
-  timezone: TemporalTimezone;
-  excludeWeekends?: boolean;
-}): SchedulerProcessedDay[] {
-  const { adapter, firstPlainDate, lastPlainDate, timezone, excludeWeekends } = parameters;
+  firstPlainDate: BaseTemporal.PlainDate;
+  lastPlainDate: BaseTemporal.PlainDate;
+  timezone: string;
+  /**
+   * The ISO weekdays to leave out, like the weekend of the locale.
+   */
+  excludedWeekdays?: readonly number[];
+}): BaseTemporal.PlainDate[] {
+  const { firstPlainDate, lastPlainDate, timezone, excludedWeekdays } = parameters;
   // A day the timezone skips, like December 30th, 2011 in Pacific/Apia, has no instant.
   const skippedDays = getSkippedDays(firstPlainDate, lastPlainDate.add({ days: 1 }), timezone);
-  const days: SchedulerProcessedDay[] = [];
-  for (
-    let plainDate = firstPlainDate;
-    plainDate.dayNumber <= lastPlainDate.dayNumber;
-    plainDate = plainDate.add({ days: 1 })
-  ) {
-    if (
-      !skippedDays.has(plainDate.dayNumber) &&
-      !(excludeWeekends && isWeekendPlainDate(plainDate))
-    ) {
-      days.push({
-        ...createProcessedDate(adapter, toEpochMs(plainDate, 0, timezone), timezone),
-        plainDate,
-      });
+  const lastDayNumber = getDayNumber(lastPlainDate);
+  const days: BaseTemporal.PlainDate[] = [];
+  // Walks the day numbers, so each day reuses its cached plain date instead of building one with `add()`.
+  for (let dayNumber = getDayNumber(firstPlainDate); dayNumber <= lastDayNumber; dayNumber += 1) {
+    const plainDate = plainDateFromDayNumber(dayNumber);
+    if (!skippedDays.has(dayNumber) && !excludedWeekdays?.includes(plainDate.dayOfWeek)) {
+      days.push(plainDate);
     }
   }
 

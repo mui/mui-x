@@ -43,6 +43,7 @@ const DependencyDialogEventChip = styled('span', {
   name: 'MuiEventTimeline',
   slot: 'DependencyDialogEventChip',
 })(({ theme }) => ({
+  boxSizing: 'border-box',
   position: 'relative',
   display: 'inline-block',
   maxWidth: '100%',
@@ -83,6 +84,7 @@ function DependencyDialogEvent(props: {
 }) {
   const { eventId, resourceId } = props;
   const store = useEventTimelinePremiumStoreContext();
+  const { classes } = useEventTimelinePremiumStyledContext();
   const title = useStore(
     store,
     (state) => schedulerEventSelectors.processedEvent(state, eventId)?.title ?? '',
@@ -91,7 +93,11 @@ function DependencyDialogEvent(props: {
 
   return (
     <Typography component="dd">
-      <DependencyDialogEventChip data-palette={color} title={title}>
+      <DependencyDialogEventChip
+        className={classes.dependencyDialogEventChip}
+        data-palette={color}
+        title={title}
+      >
         {title}
       </DependencyDialogEventChip>
     </Typography>

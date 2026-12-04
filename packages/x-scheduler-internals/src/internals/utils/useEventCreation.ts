@@ -1,7 +1,6 @@
 'use client';
 import type * as React from 'react';
 import { useStore } from '@base-ui/utils/store';
-import type { TemporalTimezone } from '@base-ui/react/internals/temporal';
 import type {
   SchedulerEventCreationConfig,
   SchedulerOccurrencePlaceholderCreation,
@@ -15,7 +14,7 @@ interface GetCreationPlaceholderParams {
   /**
    * The display timezone, in which the dates of the placeholder are read.
    */
-  timezone: TemporalTimezone;
+  timezone: string;
 }
 
 export type CreationPlaceholderFields = Omit<SchedulerOccurrencePlaceholderCreation, 'type'>;
@@ -33,7 +32,7 @@ export function useEventCreation(
   const handler = (event: React.MouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
     // Don't create events when clicking on existing events
-    if (target !== event.currentTarget && target.closest('button, [role="button"]')) {
+    if (target !== event.currentTarget && target.closest('button, [role="button"], a[href]')) {
       return;
     }
     store.setOccurrencePlaceholder(

@@ -7,7 +7,12 @@ import type { SxProps, Theme } from '@mui/system';
 import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import { MessageActions, useChatActions } from '@mui/x-chat-headless';
-import type { ChatMessage, ChatRuntimeActions, MessageActionsProps } from '@mui/x-chat-headless';
+import type {
+  ChatMessage,
+  ChatRuntimeActions,
+  MessageActionsProps,
+  MessageActionsSlots,
+} from '@mui/x-chat-headless';
 import { styled, createUseThemeProps } from '../internals/zero-styled';
 import { useChatMessageUtilityClasses } from './chatMessageClasses';
 import { mergeSlotProps } from '../internals/mergeSlotProps';
@@ -34,8 +39,13 @@ export interface ChatMessageExtraAction {
   ) => void;
 }
 
+export interface ChatMessageActionsSlots extends MessageActionsSlots {}
+
 export interface ChatMessageActionsProps extends MessageActionsProps {
   className?: string;
+  /**
+   * The system prop that allows defining system overrides as well as additional CSS styles.
+   */
   sx?: SxProps<Theme>;
   /**
    * Declarative action buttons appended after `children`. Lets consumers add
@@ -62,15 +72,16 @@ const ChatMessageActionsStyled = styled('div', {
   justifySelf: 'start',
   alignItems: 'center',
   gap: theme.spacing(0.25),
-  // `visibility: hidden` (not just opacity) removes the action buttons from
-  // the tab order and from hit-testing while hidden, so tabbing through the
-  // chat never stops on an invisible control. Actions are revealed on hover
-  // (mouse), when the user drills into the focused message with Enter
-  // (`data-actionable` set by the roving message list), or while focus is
-  // inside the actions themselves. Visibility flips at the end of the
-  // opacity fade when hiding, and immediately when revealing.
+  // Without roving focus the transparent buttons stay tabbable so focus can reveal the bar.
   opacity: 0,
-  visibility: 'hidden',
+  // Roving rows always carry a tabindex. Setting only a variable there lets an action-level
+  // `sx`/styleOverrides `visibility` win (the cast: csstype has no `var()` type).
+  visibility:
+    'var(--MuiChatMessage-actionsVisibility, visible)' as React.CSSProperties['visibility'],
+  pointerEvents: 'none',
+  '.MuiChatMessage-root[tabindex] &': {
+    '--MuiChatMessage-actionsVisibility': 'hidden',
+  },
   transition: theme.transitions.create(['opacity', 'visibility'], {
     duration: theme.transitions.duration.short,
   }),
@@ -80,6 +91,7 @@ const ChatMessageActionsStyled = styled('div', {
   '.MuiChatMessage-root:hover &, .MuiChatMessage-root[data-actionable="true"] &, &:focus-within': {
     opacity: 1,
     visibility: 'visible',
+    pointerEvents: 'auto',
   },
   ...(ownerState?.isOwnMessage && {
     justifySelf: 'end',
@@ -335,8 +347,19 @@ ChatMessageActions.propTypes /* remove-proptypes */ = {
     ]),
     updatedAt: PropTypes.string,
   }),
+  /**
+   * The props used for each component slot.
+   * @default {}
+   */
   slotProps: PropTypes.object,
+  /**
+   * Overridable component slots.
+   * @default {}
+   */
   slots: PropTypes.object,
+  /**
+   * The system prop that allows defining system overrides as well as additional CSS styles.
+   */
   sx: PropTypes.oneOfType([
     PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.func, PropTypes.object, PropTypes.bool])),
     PropTypes.func,

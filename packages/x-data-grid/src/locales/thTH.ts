@@ -215,6 +215,15 @@ const thTHGrid: Partial<GridLocaleText> = {
   columnHeaderFiltersTooltipActive: (count) => `ตัวกรองที่ใช้งาน ${count} รายการ`,
   columnHeaderFiltersLabel: 'แสดงตัวกรอง',
   columnHeaderSortIconLabel: 'เรียงลำดับ',
+  columnHeaderSortIconAriaLabel: (columnName, direction) => {
+    if (direction === 'asc') {
+      return `เรียง${columnName}จากน้อยไปมาก`;
+    }
+    if (direction === 'desc') {
+      return `เรียง${columnName}จากมากไปน้อย`;
+    }
+    return `ยกเลิกการเรียง${columnName}`;
+  },
 
   // Rows selected footer text
   footerRowSelected: (count) => `เลือกแล้ว ${count.toLocaleString()} แถว`,
@@ -236,6 +245,9 @@ const thTHGrid: Partial<GridLocaleText> = {
   // Boolean cell text
   booleanCellTrueLabel: 'ใช่',
   booleanCellFalseLabel: 'ไม่ใช่',
+
+  // Cell editor text
+  // emptyCellLabel: 'Empty',
 
   // Long text cell
   longTextCellExpandLabel: 'ขยาย',
@@ -291,6 +303,36 @@ const thTHGrid: Partial<GridLocaleText> = {
 
   // Row reordering text
   rowReorderingHeaderName: 'จัดเรียงแถวใหม่',
+  // rowReorderingAnnouncementMoved: ({
+  //   position,
+  //   total
+  // }) => `Row moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // rowReorderingAnnouncementEdge: ({
+  //   direction
+  // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
+  // rowReorderingAnnouncementSorted: () => "Rows can't be reordered while the grid is sorted.",
+  // rowReorderingAnnouncementInvalid: () => "The row can't be moved there.",
+  // rowReorderingAnnouncementDisabled: () => "This row can't be reordered.",
+  // rowReorderingKeyboardDescription: ({
+  //   modifierKey
+  // }) => `Press ${modifierKey}+Up Arrow or ${modifierKey}+Down Arrow to move the row.`,
+
+  // Column reordering text
+  // columnReorderingAnnouncementMoved: ({
+  //   columnName,
+  //   position,
+  //   total
+  // }) => `Column ${columnName} moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // columnReorderingAnnouncementEdge: ({
+  //   columnName,
+  //   direction
+  // }) => `Can't move column ${columnName} further ${direction === 'left' ? 'left' : 'right'}.`,
+  // columnReorderingAnnouncementDisabled: ({
+  //   columnName
+  // }) => `Column ${columnName} can't be reordered.`,
+  // columnReorderingKeyboardDescription: ({
+  //   modifierKey
+  // }) => `Press ${modifierKey}+Left Arrow or ${modifierKey}+Right Arrow to move the column.`,
 
   // Aggregation
   aggregationMenuItemHeader: 'การรวมค่า',
@@ -353,8 +395,7 @@ const thTHGrid: Partial<GridLocaleText> = {
   chartsMenuMoveToBottom: 'ย้ายไปล่างสุด',
   chartsMenuOptions: 'ตัวเลือกฟิลด์',
   chartsMenuRemove: 'ลบ',
-  chartsDragToDimensions: (dimensionLabel: string) =>
-    `ลากมาที่นี่เพื่อใช้คอลัมน์เป็น${dimensionLabel}`,
+  chartsDragToDimensions: (dimensionLabel: string) => `ลากมาที่นี่เพื่อใช้คอลัมน์เป็น${dimensionLabel}`,
   chartsDragToValues: (valuesLabel: string) => `ลากมาที่นี่เพื่อใช้คอลัมน์เป็น${valuesLabel}`,
 
   // AI Assistant panel

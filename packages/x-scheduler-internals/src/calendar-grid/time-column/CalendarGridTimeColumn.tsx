@@ -1,5 +1,6 @@
 'use client';
 import * as React from 'react';
+import { activeElement, contains } from '@base-ui/utils/shadowDom';
 import { useStore } from '@base-ui/utils/store';
 import { useRenderElement } from '@base-ui/react/internals/useRenderElement';
 import type { BaseUIComponentProps } from '@base-ui/react/internals/types';
@@ -14,7 +15,8 @@ import {
   toEpochMs,
 } from '../../internals/utils/plain-date-utils/timeZone';
 import { FULL_DAY_MINUTES, getPlainDateTimelineAxis } from '../../internals/utils/timeline-axis';
-import type { PlainDate } from '../../internals/utils/base-temporal/PlainDate';
+import type { BaseTemporal } from '../../internals/utils/base-temporal';
+import { getDayNumber } from '../../internals/utils/plain-date-utils/plainDate';
 import { useEventCreation } from '../../internals/utils/useEventCreation';
 import { useKeyboardEventCreation } from '../../internals/utils/useKeyboardEventCreation';
 import { getNavigationTarget } from '../../internals/utils/getNavigationTarget';
@@ -44,7 +46,7 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
   const store = useEventCalendarStoreContext();
   const { focusedCell, setFocusedCell, rowTypes, rowsPerType } = useCalendarGridRootContext();
   const isRtl = useDirection() === 'rtl';
-  const isCurrentDay = useStore(store, schedulerNowSelectors.nowDayNumber) === value.dayNumber;
+  const isCurrentDay = useStore(store, schedulerNowSelectors.nowDayNumber) === getDayNumber(value);
   const displayTimezone = useStore(store, schedulerOtherSelectors.displayTimezone);
   const { ref: listItemRef, index } = useCompositeListItem();
   const cellsRefs = useCalendarGridCellsRefsContext();
@@ -86,7 +88,7 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
   });
 
   const triggerKeyboardCreation = useKeyboardEventCreation(({ creationConfig, timezone }) => {
-    const noon = toEpochMs(value, 12 * 60 * 60_000, timezone);
+    const noon = toEpochMs(value.toPlainDateTime({ hour: 12 }), timezone);
     // Keep the default creation anchor inside the visible window when the view limits its hour range.
     const anchor = noon < start || noon >= end ? start : noon;
     return {
@@ -99,8 +101,9 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
 
   // Apply DOM focus when this cell becomes the focused cell
   React.useEffect(() => {
-    if (hasFocus && cellRef.current && !cellRef.current.contains(document.activeElement)) {
-      cellRef.current.focus({ preventScroll: true });
+    const column = cellRef.current;
+    if (hasFocus && column && !contains(column, activeElement(column.ownerDocument))) {
+      column.focus({ preventScroll: true });
     }
   }, [hasFocus]);
 
@@ -124,7 +127,7 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
   };
 
   const handleFocus = (event: React.FocusEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget) {
+    if (event.currentTarget.contains(event.target)) {
       setFocusedCell({ rowType: 'time-grid', rowIndex: 0, columnIndex: index });
     }
   };
@@ -184,7 +187,7 @@ export namespace CalendarGridTimeColumn {
      * The date of the column, in the display timezone.
      * Keep its identity stable: the column rebuilds its axis and its context when it changes.
      */
-    value: PlainDate;
+    value: BaseTemporal.PlainDate;
     /**
      * First displayed minute of the day, as an offset from midnight.
      * Derived from the view's whole-hour window so it stays aligned with the

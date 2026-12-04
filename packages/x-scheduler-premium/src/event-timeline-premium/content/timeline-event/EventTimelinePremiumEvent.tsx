@@ -11,7 +11,6 @@ import {
   schedulerEventSelectors,
   schedulerResourceSelectors,
 } from '@mui/x-scheduler-internals/scheduler-selectors';
-import { getOccurrenceDataTimezone } from '@mui/x-scheduler-internals/internals';
 import type { SchedulerEventId } from '@mui/x-scheduler-internals/models';
 import { useEventTimelinePremiumStoreContext } from '@mui/x-scheduler-internals-premium/use-event-timeline-premium-store-context';
 import {
@@ -19,6 +18,7 @@ import {
   getArrowEdgeStyles,
   getPaletteVariants,
   useEventAccessibleName,
+  useEventHref,
   useSchedulerSlots,
 } from '@mui/x-scheduler/internals';
 import type {
@@ -39,9 +39,11 @@ const EventTimelinePremiumEventRoot = styled('div', {
   name: 'MuiEventTimeline',
   slot: 'Event',
 })(({ theme }) => ({
+  boxSizing: 'border-box',
   borderRadius: theme.shape.borderRadius,
   backgroundColor: 'var(--event-surface-subtle)',
   color: 'var(--event-on-surface-subtle-primary)',
+  textDecoration: 'none',
   padding: theme.spacing(0.5, 1),
   position: 'relative',
   // Keeps the resize handlers' z-index inside the event.
@@ -192,6 +194,7 @@ export const EventTimelinePremiumEvent = React.forwardRef(function EventTimeline
     resourceName: rowResource?.title ?? null,
     localeText,
   });
+  const href = useEventHref(occurrence);
   const accessibleName = getEventAriaLabel
     ? getEventAriaLabel({
         occurrence,
@@ -214,8 +217,8 @@ export const EventTimelinePremiumEvent = React.forwardRef(function EventTimeline
 
   const sharedProps = {
     id,
-    start: occurrence.displayTimezone.start,
-    end: occurrence.displayTimezone.end,
+    start: occurrence.start,
+    end: occurrence.end,
     ref: forwardedRef,
     className: clsx(className, occurrence.className),
     style: {
@@ -251,11 +254,11 @@ export const EventTimelinePremiumEvent = React.forwardRef(function EventTimeline
 
   return (
     <TimelineGrid.Event
-      render={<EventTimelinePremiumEventRoot />}
+      render={<EventTimelinePremiumEventRoot as={href != null ? 'a' : undefined} />}
+      href={href}
       isDraggable={isDraggable}
       eventId={occurrence.id}
       occurrenceKey={occurrence.key}
-      dataTimezone={getOccurrenceDataTimezone(occurrence)}
       elementPosition={elementPosition}
       renderDragPreview={(parameters) => <EventDragPreview {...parameters} />}
       aria-label={accessibleName}

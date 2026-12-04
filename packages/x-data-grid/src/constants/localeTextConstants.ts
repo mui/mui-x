@@ -219,6 +219,15 @@ export const GRID_DEFAULT_LOCALE_TEXT: GridLocaleText = {
     count !== 1 ? `${count} active filters` : `${count} active filter`,
   columnHeaderFiltersLabel: 'Show filters',
   columnHeaderSortIconLabel: 'Sort',
+  columnHeaderSortIconAriaLabel: (columnName, direction) => {
+    if (direction === 'asc') {
+      return `Sort ${columnName} in ascending order`;
+    }
+    if (direction === 'desc') {
+      return `Sort ${columnName} in descending order`;
+    }
+    return `Remove sorting from ${columnName}`;
+  },
 
   // Rows selected footer text
   footerRowSelected: (count) =>
@@ -243,6 +252,9 @@ export const GRID_DEFAULT_LOCALE_TEXT: GridLocaleText = {
   // Boolean cell text
   booleanCellTrueLabel: 'yes',
   booleanCellFalseLabel: 'no',
+
+  // Cell editor text
+  emptyCellLabel: 'Empty',
 
   // Long text cell
   longTextCellExpandLabel: 'Expand',
@@ -300,6 +312,25 @@ export const GRID_DEFAULT_LOCALE_TEXT: GridLocaleText = {
 
   // Row reordering text
   rowReorderingHeaderName: 'Row reordering',
+  rowReorderingAnnouncementMoved: ({ position, total }) =>
+    `Row moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  rowReorderingAnnouncementEdge: ({ direction }) =>
+    `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
+  rowReorderingAnnouncementSorted: () => "Rows can't be reordered while the grid is sorted.",
+  rowReorderingAnnouncementInvalid: () => "The row can't be moved there.",
+  rowReorderingAnnouncementDisabled: () => "This row can't be reordered.",
+  rowReorderingKeyboardDescription: ({ modifierKey }) =>
+    `Press ${modifierKey}+Up Arrow or ${modifierKey}+Down Arrow to move the row.`,
+
+  // Column reordering text
+  columnReorderingAnnouncementMoved: ({ columnName, position, total }) =>
+    `Column ${columnName} moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  columnReorderingAnnouncementEdge: ({ columnName, direction }) =>
+    `Can't move column ${columnName} further ${direction === 'left' ? 'left' : 'right'}.`,
+  columnReorderingAnnouncementDisabled: ({ columnName }) =>
+    `Column ${columnName} can't be reordered.`,
+  columnReorderingKeyboardDescription: ({ modifierKey }) =>
+    `Press ${modifierKey}+Left Arrow or ${modifierKey}+Right Arrow to move the column.`,
 
   // Aggregation
   aggregationMenuItemHeader: 'Aggregation',

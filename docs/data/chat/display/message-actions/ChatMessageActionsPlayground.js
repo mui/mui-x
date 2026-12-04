@@ -11,7 +11,6 @@ import {
   ChatMessageContent,
   ChatMessageGroup,
 } from '@mui/x-chat';
-
 import { PlaygroundCard } from 'docs/src/modules/components/chat-playground/PlaygroundCard';
 import {
   ChatChrome,
@@ -127,6 +126,7 @@ export default function ChatMessageActionsPlayground() {
                   '& .MuiChatMessage-actions': {
                     opacity: 1,
                     visibility: 'visible',
+                    pointerEvents: 'auto',
                   },
                 }),
                 ...wrapperSx,

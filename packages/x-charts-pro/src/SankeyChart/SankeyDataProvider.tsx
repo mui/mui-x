@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import PropTypes from 'prop-types';
 import type { ChartsContainerProProps } from '../ChartsContainerPro';
 import type { SankeySeriesType } from './sankey.types';

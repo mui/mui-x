@@ -1,5 +1,4 @@
 import { createSelectorMemoized } from '@base-ui/utils/store';
-import type { EventCalendarState as State } from '../use-event-calendar';
 import {
   schedulerEventSelectors,
   schedulerOtherSelectors,
@@ -8,10 +7,11 @@ import {
 import { eventCalendarPreferenceSelectors } from './eventCalendarPreferenceSelectors';
 import { eventCalendarViewSelectors } from './eventCalendarViewSelectors';
 import { innerGetEventOccurrencesGroupedByDay } from '../use-event-occurrences-grouped-by-day';
-import type { EventCalendarFetchRange, SchedulerProcessedDate } from '../models';
+import type { EventCalendarFetchRange } from '../models';
 import { AGENDA_MAX_HORIZON_DAYS, AGENDA_VIEW_DAYS_AMOUNT } from '../constants';
 import { getDayListFromPlainDates } from '../get-day-list';
-import type { PlainDate } from '../internals/utils/base-temporal/PlainDate';
+import { BaseTemporal } from '../internals/utils/base-temporal';
+import { getPlainDateKey } from '../internals/utils/plain-date-utils/plainDate';
 
 /**
  * The span of days the agenda displays: `dayCount` days from the visible date,
@@ -20,7 +20,7 @@ import type { PlainDate } from '../internals/utils/base-temporal/PlainDate';
 const baseRange = createSelectorMemoized(
   schedulerOtherSelectors.visiblePlainDate,
   eventCalendarViewSelectors.agendaDayCount,
-  (visiblePlainDate, dayCount): { start: PlainDate; end: PlainDate } =>
+  (visiblePlainDate, dayCount): { start: BaseTemporal.PlainDate; end: BaseTemporal.PlainDate } =>
     dayCount === 'month'
       ? {
           start: visiblePlainDate.with({ day: 1 }),
@@ -30,17 +30,15 @@ const baseRange = createSelectorMemoized(
 );
 
 const baseVisibleDays = createSelectorMemoized(
-  (state: State) => state.adapter,
   baseRange,
   schedulerOtherSelectors.displayTimezone,
-  eventCalendarPreferenceSelectors.showWeekends,
-  (adapter, range, displayTimezone, showWeekends) =>
+  eventCalendarPreferenceSelectors.hiddenWeekdays,
+  (range, displayTimezone, hiddenWeekdays) =>
     getDayListFromPlainDates({
-      adapter,
       firstPlainDate: range.start,
       lastPlainDate: range.end,
       timezone: displayTimezone,
-      excludeWeekends: !showWeekends,
+      excludedWeekdays: hiddenWeekdays,
     }),
 );
 
@@ -57,30 +55,30 @@ const horizonEndPlainDate = createSelectorMemoized(
     }
     // A day count beyond the default horizon still scans at least the displayed days
     const horizonPlainDate = range.start.add({ days: AGENDA_MAX_HORIZON_DAYS - 1 });
-    return horizonPlainDate.dayNumber > range.end.dayNumber ? horizonPlainDate : range.end;
+    return BaseTemporal.PlainDate.compare(horizonPlainDate, range.end) > 0
+      ? horizonPlainDate
+      : range.end;
   },
 );
 
 const visibleDays = createSelectorMemoized(
-  (state: State) => state.adapter,
   eventCalendarViewSelectors.agendaDayCount,
   baseRange,
   baseVisibleDays,
   horizonEndPlainDate,
   schedulerOtherSelectors.displayTimezone,
-  eventCalendarPreferenceSelectors.showWeekends,
+  eventCalendarPreferenceSelectors.hiddenWeekdays,
   eventCalendarPreferenceSelectors.showEmptyDaysInAgenda,
   schedulerEventSelectors.processedEventRangeIndex,
   schedulerResourceSelectors.visibleMap,
   schedulerOtherSelectors.recurringEventsPlugin,
   (
-    adapter,
     dayCount,
     range,
     baseDays,
     horizonPlainDate,
     displayTimezone,
-    showWeekends,
+    hiddenWeekdays,
     showEmptyDaysInAgenda,
     eventRangeIndex,
     visibleResources,
@@ -99,7 +97,6 @@ const visibleDays = createSelectorMemoized(
 
     // Compute occurrences for the current accumulated range
     let occurrenceMap = innerGetEventOccurrencesGroupedByDay({
-      adapter,
       days: accumulatedDays,
       eventRangeIndex,
       visibleResources,
@@ -107,8 +104,8 @@ const visibleDays = createSelectorMemoized(
       recurringEventsPlugin,
     });
 
-    const hasEvents = (day: SchedulerProcessedDate) =>
-      (occurrenceMap.get(day.key)?.length ?? 0) > 0;
+    const hasEvents = (day: BaseTemporal.PlainDate) =>
+      (occurrenceMap.get(getPlainDateKey(day))?.length ?? 0) > 0;
 
     let daysWithEvents = accumulatedDays.filter(hasEvents).slice(0, amount);
 
@@ -117,7 +114,7 @@ const visibleDays = createSelectorMemoized(
     let scannedUntilPlainDate = range.end;
     while (
       daysWithEvents.length < amount &&
-      scannedUntilPlainDate.dayNumber < horizonPlainDate.dayNumber
+      BaseTemporal.PlainDate.compare(scannedUntilPlainDate, horizonPlainDate) < 0
     ) {
       // Extend forward by one more chunk, without passing the horizon
       const nextStartPlainDate = scannedUntilPlainDate.add({ days: 1 });
@@ -125,22 +122,20 @@ const visibleDays = createSelectorMemoized(
         days: Math.max(amount, AGENDA_VIEW_DAYS_AMOUNT) - 1,
       });
       scannedUntilPlainDate =
-        chunkEndPlainDate.dayNumber < horizonPlainDate.dayNumber
+        BaseTemporal.PlainDate.compare(chunkEndPlainDate, horizonPlainDate) < 0
           ? chunkEndPlainDate
           : horizonPlainDate;
 
       const more = getDayListFromPlainDates({
-        adapter,
         firstPlainDate: nextStartPlainDate,
         lastPlainDate: scannedUntilPlainDate,
         timezone: displayTimezone,
-        excludeWeekends: !showWeekends,
+        excludedWeekdays: hiddenWeekdays,
       });
 
       accumulatedDays = accumulatedDays.concat(more);
 
       occurrenceMap = innerGetEventOccurrencesGroupedByDay({
-        adapter,
         days: accumulatedDays,
         eventRangeIndex,
         visibleResources,
@@ -172,12 +167,11 @@ export const eventCalendarAgendaSelectors = {
     (range, baseDays, horizonPlainDate, showEmptyDaysInAgenda): EventCalendarFetchRange => {
       // The day list is empty when a short `dayCount` only covers hidden weekend days,
       // so fall back to the bounds of the range.
-      const firstPlainDate = baseDays.length > 0 ? baseDays[0].plainDate : range.start;
+      const firstPlainDate = baseDays.length > 0 ? baseDays[0] : range.start;
       if (!showEmptyDaysInAgenda) {
         return { start: firstPlainDate, end: horizonPlainDate };
       }
-      const lastPlainDate =
-        baseDays.length > 0 ? baseDays[baseDays.length - 1].plainDate : range.end;
+      const lastPlainDate = baseDays.length > 0 ? baseDays[baseDays.length - 1] : range.end;
       return { start: firstPlainDate, end: lastPlainDate };
     },
   ),

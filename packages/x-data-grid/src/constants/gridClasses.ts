@@ -110,6 +110,9 @@ export interface GridClasses {
    * Styles applied to the root element while it is being autosized.
    */
   autosizing: string;
+  /**
+   * Styles applied to the root element if a side panel is open.
+   */
   withSidePanel: string;
   /**
    * Styles applied to the icon of the boolean cell.
@@ -265,6 +268,10 @@ export interface GridClasses {
    */
   'columnHeader--moving': string;
   /**
+   * Styles applied to the column header if a keyboard reorder press would move its column.
+   */
+  'columnHeader--reorderTarget': string;
+  /**
    * Styles applied to the column header if the type of the column is `number`.
    */
   'columnHeader--numeric': string;
@@ -288,7 +295,13 @@ export interface GridClasses {
    * Styles applied to the column header if the column has a filter applied to it.
    */
   'columnHeader--filtered': string;
+  /**
+   * Styles applied to the column header if it is pinned to the left.
+   */
   'columnHeader--pinnedLeft': string;
+  /**
+   * Styles applied to the column header if it is pinned to the right.
+   */
   'columnHeader--pinnedRight': string;
   /**
    * Styles applied to the last column header element.
@@ -617,6 +630,9 @@ export interface GridClasses {
    * Styles applied to the column header filter row.
    */
   headerFilterRow: string;
+  /**
+   * Styles applied to the element that wraps the main content of the grid.
+   */
   mainContent: string; // TODO: come up with a better name
   /**
    * Styles applied to the main container element.
@@ -717,6 +733,10 @@ export interface GridClasses {
    */
   'root--disableUserSelection': string;
   /**
+   * Styles applied to the root element while a click on a cell writes a reference into the formula being edited (Premium formulas).
+   */
+  'root--formulaReferencePicking': string;
+  /**
    * Used to fix header outline border radius.
    * @ignore - do not document.
    */
@@ -742,6 +762,10 @@ export interface GridClasses {
    * Styles applied to the row element when it is being dragged (entire row).
    */
   'row--beingDragged': string;
+  /**
+   * Styles applied to the row element if a keyboard reorder press would move the row.
+   */
+  'row--reorderTarget': string;
   /**
    * Styles applied to the first visible row element on every page of the grid.
    */
@@ -924,6 +948,9 @@ export interface GridClasses {
    * Styles applied the column header if `showColumnVerticalBorder={true}`.
    */
   'columnHeader--withRightBorder': string;
+  /**
+   * Styles applied to the column header if it has a left border.
+   */
   'columnHeader--withLeftBorder': string;
   /**
    * Styles applied to the root of the grouping column of the tree data.
@@ -999,6 +1026,10 @@ export interface GridClasses {
    * Styles applied to the pivot panel field when sorted.
    */
   'pivotPanelField--sorted': string;
+  /**
+   * Styles applied to the drag preview of a pivot panel field when it's dragged with touch or pen.
+   */
+  'pivotPanelField--dragging': string;
   /**
    * Styles applied to the pivot panel header.
    */
@@ -1155,6 +1186,7 @@ export const gridClassesOverrides = {
     'root--densityComfortable',
     'root--densityCompact',
     'root--disableUserSelection',
+    'root--formulaReferencePicking',
     'root--noToolbar',
     'withVerticalBorder',
   ],
@@ -1205,6 +1237,7 @@ export const gridClassesOverrides = {
     'columnHeader--numeric',
     'columnHeader--pinnedLeft',
     'columnHeader--pinnedRight',
+    'columnHeader--reorderTarget',
     'columnHeader--siblingFocused',
     'columnHeader--sortable',
     'columnHeader--sorted',
@@ -1251,6 +1284,7 @@ export const gridClassesOverrides = {
     'row--editing',
     'row--firstVisible',
     'row--lastVisible',
+    'row--reorderTarget',
     'rowReorderCell',
     'rowReorderCell--draggable',
     'rowReorderCellContainer',
@@ -1394,9 +1428,11 @@ export const gridClasses = generateUtilityClasses<GridClassKey>('MuiDataGrid', [
   'virtualScrollerContent',
   'virtualScrollerContent--overflowed',
   'virtualScrollerRenderZone',
+  'pivotPanelBody',
   'pivotPanelAvailableFields',
   'pivotPanelField',
   'pivotPanelField--sorted',
+  'pivotPanelField--dragging',
   'pivotPanelFieldActionContainer',
   'pivotPanelFieldCheckbox',
   'pivotPanelFieldDragIcon',

@@ -3,17 +3,16 @@ import * as React from 'react';
 import { styled } from '@mui/material/styles';
 import { createSelectorMemoized, useStore } from '@base-ui/utils/store';
 import { useResizeObserver } from '@mui/x-internals/useResizeObserver';
-import type {
-  EventCalendarViewDefinition,
-  GridRowType,
-  SchedulerProcessedDay,
-} from '@mui/x-scheduler-internals/models';
+import type { EventCalendarViewDefinition, GridRowType } from '@mui/x-scheduler-internals/models';
 import { getDayListFromPlainDates } from '@mui/x-scheduler-internals/get-day-list';
 import {
   formatWeekdayShort,
+  getDayNumber,
   getPlainDateWeekStart,
+  getStartOfMonthDayNumber,
   plainDateFromDayNumber,
 } from '@mui/x-scheduler-internals/internals';
+import type { BaseTemporal } from '@mui/x-scheduler-internals/internals';
 import { useEventCalendarView } from '@mui/x-scheduler-internals/use-event-calendar-view';
 import { useEventCalendarStoreContext } from '@mui/x-scheduler-internals/use-event-calendar-store-context';
 import type { EventCalendarState as State } from '@mui/x-scheduler-internals/use-event-calendar';
@@ -34,6 +33,7 @@ const MonthViewRoot = styled('div', {
   name: 'MuiEventCalendar',
   slot: 'MonthView',
 })(({ theme }) => ({
+  boxSizing: 'border-box',
   width: '100%',
   height: '100%',
   borderRadius: theme.shape.borderRadius,
@@ -122,24 +122,22 @@ const EVENT_GAP = 4; // theme.spacing(0.5) = 4px
 const MONTH_VIEW_DEFINITION: EventCalendarViewDefinition = {
   siblingVisibleDateGetter: ({ state, delta }) => getSiblingMonthStart(state, delta),
   visibleDaysSelector: createSelectorMemoized(
-    (state: State) => state.adapter,
     // The day number of the first day of the month, so a move inside the month keeps the days.
     (state: State) => {
       const visiblePlainDate = schedulerOtherSelectors.visiblePlainDate(state);
-      return visiblePlainDate.dayNumber - visiblePlainDate.day + 1;
+      return getStartOfMonthDayNumber(getDayNumber(visiblePlainDate));
     },
     schedulerOtherSelectors.displayTimezone,
-    eventCalendarPreferenceSelectors.showWeekends,
+    eventCalendarPreferenceSelectors.hiddenWeekdays,
     eventCalendarPreferenceSelectors.weekStartsOn,
-    (adapter, firstDayNumber, timezone, showWeekends, weekStartsOn) => {
+    (firstDayNumber, timezone, hiddenWeekdays, weekStartsOn) => {
       const firstOfMonth = plainDateFromDayNumber(firstDayNumber);
       const lastOfMonth = firstOfMonth.with({ day: firstOfMonth.daysInMonth });
       return getDayListFromPlainDates({
-        adapter,
         firstPlainDate: getPlainDateWeekStart(firstOfMonth, weekStartsOn),
         lastPlainDate: getPlainDateWeekStart(lastOfMonth, weekStartsOn).add({ days: 6 }),
         timezone,
-        excludeWeekends: !showWeekends,
+        excludedWeekdays: hiddenWeekdays,
       });
     },
   ),
@@ -162,7 +160,7 @@ export const MonthView = React.memo(
 
     // Selector hooks
     const showWeekNumber = useStore(store, eventCalendarPreferenceSelectors.showWeekNumber);
-    const showWeekends = useStore(store, eventCalendarPreferenceSelectors.showWeekends);
+    const hiddenWeekdays = useStore(store, eventCalendarPreferenceSelectors.hiddenWeekdays);
     const locale = useStore(store, schedulerOtherSelectors.dateLocale);
 
     // State hooks
@@ -172,13 +170,13 @@ export const MonthView = React.memo(
     const { days } = useEventCalendarView(MONTH_VIEW_DEFINITION);
 
     const weeks = React.useMemo(() => {
-      const chunkSize = showWeekends ? 7 : 5;
-      const result: SchedulerProcessedDay[][] = [];
+      const chunkSize = 7 - hiddenWeekdays.length;
+      const result: BaseTemporal.PlainDate[][] = [];
       for (let i = 0; i < days.length; i += chunkSize) {
         result.push(days.slice(i, i + chunkSize));
       }
       return result;
-    }, [days, showWeekends]);
+    }, [days, hiddenWeekdays]);
 
     const monthViewRowsPerType = React.useMemo(
       () => ({ 'day-grid': weeks.length }) as const,
@@ -228,12 +226,12 @@ export const MonthView = React.memo(
               {weeks[0].map((weekDay, dayIdx) => (
                 <MonthViewHeaderCell
                   className={classes.monthViewHeaderCell}
-                  key={weekDay.key}
+                  key={weekDay.toString()}
                   date={weekDay}
                   aria-colindex={dayIdx + 1}
                   skipDataCurrent
                 >
-                  {formatWeekdayShort(locale, weekDay.plainDate)}
+                  {formatWeekdayShort(locale, weekDay)}
                 </MonthViewHeaderCell>
               ))}
             </MonthViewHeader>

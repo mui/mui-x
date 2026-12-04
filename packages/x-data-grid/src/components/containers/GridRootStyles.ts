@@ -63,6 +63,7 @@ export const GridRootStyles = styled('div', {
     shouldShowBorderTopRightRadiusSelector,
   );
 
+  const fillPreviewTint = `color-mix(in srgb, ${vars.colors.interactive.focus} 8%, transparent)`;
   const baseBackground = vars.colors.background.base;
   const headerBackground = vars.header.background.base;
   const pinnedBackground = vars.cell.background.pinned;
@@ -73,6 +74,9 @@ export const GridRootStyles = styled('div', {
   const selectedOpacity = vars.colors.interactive.selectedOpacity;
   const selectedHoverColor = selectedColor;
   const selectedHoverOpacity = `calc(${selectedOpacity} + ${hoverOpacity})`;
+  // Lighter than the hover state, and a layer on top of the hover and selection backgrounds
+  const reorderTargetRowTint = `rgba(from ${vars.colors.foreground.base} r g b / calc(${hoverOpacity} * 0.4))`;
+  const reorderTargetHeaderTint = `rgba(from ${selectedColor} r g b / calc(${selectedOpacity} * 1.5))`;
 
   const fallbackColors = {
     hover: vars.colors.interactive.hover,
@@ -272,6 +276,25 @@ export const GridRootStyles = styled('div', {
       outline: `solid ${vars.colors.interactive.focus} ${focusOutlineWidth}px`,
       outlineOffset: focusOutlineWidth * -1,
     },
+    // Separate rule, because a browser without `:has()` support drops the whole rule.
+    // `:where()` keeps the specificity of `.cell:focus-within`, so overrides of it still apply.
+    [`& .${c.cell}:has(> :where([data-cell-editor="preMounted"]):focus-within)`]: {
+      outline: `solid ${vars.colors.interactive.focus} ${focusOutlineWidth}px`,
+      outlineOffset: focusOutlineWidth * -1,
+    },
+    // Pre-mounted editor (`imeFastEdit`). It must stay focusable, so do not use `display: none`
+    // or `visibility: hidden`. Without offsets, it needs no positioned ancestor.
+    [`& .${c.cell} > [data-cell-editor="preMounted"]`]: {
+      position: 'absolute',
+      width: 0,
+      height: 0,
+      overflow: 'hidden',
+      opacity: 0,
+      pointerEvents: 'none',
+    },
+    [`& .${c.cell} > [data-cell-editor="editing"]`]: {
+      display: 'contents',
+    },
     // Hide the column separator when:
     // - the column is focused and has an outline
     // - the next column is focused and has an outline
@@ -387,6 +410,14 @@ export const GridRootStyles = styled('div', {
     [`& .${c['columnHeader--moving']}`]: {
       backgroundColor: hoverBackground,
     },
+    [`& .${c['columnHeader--reorderTarget']}`]: {
+      backgroundImage: `linear-gradient(${reorderTargetHeaderTint}, ${reorderTargetHeaderTint})`,
+    },
+    // Pinned cells paint their own background
+    [`& .${c['row--reorderTarget']}, & .${c['row--reorderTarget']} .${c['cell--pinnedLeft']}, & .${c['row--reorderTarget']} .${c['cell--pinnedRight']}`]:
+      {
+        backgroundImage: `linear-gradient(${reorderTargetRowTint}, ${reorderTargetRowTint})`,
+      },
     [`& .${c['columnHeader--pinnedLeft']}, & .${c['columnHeader--pinnedRight']}`]: {
       position: 'sticky',
       zIndex: 40, // Should be above the column separator
@@ -871,6 +902,10 @@ export const GridRootStyles = styled('div', {
     /* Fill handle styles */
     [`& .${c['cell--withFillHandle']}`]: {
       position: 'relative',
+      // Pinned cells must stay sticky, otherwise their `left`/`right` offset displaces them
+      [`&.${c['cell--pinnedLeft']}, &.${c['cell--pinnedRight']}`]: {
+        position: 'sticky',
+      },
       '&::after': {
         content: '""',
         position: 'absolute',
@@ -883,8 +918,16 @@ export const GridRootStyles = styled('div', {
         zIndex: 50,
       },
     },
+    // The cells a click can reference while a formula is edited. Pinned rows are outside
+    // the render zone, and the utility columns (`__check__`, …) cannot be referenced.
+    [`&.${c['root--formulaReferencePicking']} .${c.virtualScrollerRenderZone} .${c.cell}:not(.${c['cell--editing']}, [data-field^="__"])`]:
+      {
+        cursor: 'cell',
+      },
     [`& .${c['cell--fillPreview']}`]: {
-      backgroundColor: `color-mix(in srgb, ${vars.colors.interactive.focus} 8%, transparent)`,
+      // Paint the tint as an image layer on top of the cell's own background color,
+      // so opaque backgrounds (pinned cells) stay opaque.
+      backgroundImage: `linear-gradient(${fillPreviewTint}, ${fillPreviewTint})`,
     },
     [`& .${c['cell--fillPreviewTop']}`]: {
       borderTop: `1px dashed ${vars.colors.interactive.focus}`,

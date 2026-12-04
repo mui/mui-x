@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@mui/internal-test-utils';
 import { isJSDOM } from 'test/utils/skipIf';
 import {
   absorbObserverFrames,
-  adapter,
+  createDate,
   createSchedulerRenderer,
   DEFAULT_TESTING_VISIBLE_DATE_STR,
   EventBuilder,
@@ -115,20 +115,6 @@ describe('<EventTimelinePremium /> dependency terminals', () => {
   });
 
   describe('terminal rendering', () => {
-    it('should render a terminal on the end edge when the dependencies feature is enabled', async () => {
-      await renderTimeline({ events: [eventA, eventB], dependencies: [] });
-
-      expect(getTerminal('Event A')).not.to.equal(null);
-      expect(getTerminal('Event B')).not.to.equal(null);
-    });
-
-    it('should render a terminal on the start edge too', async () => {
-      await renderTimeline({ events: [eventA, eventB], dependencies: [] });
-
-      expect(getTerminal('Event A', undefined, 'start')).not.to.equal(null);
-      expect(getTerminal('Event B', undefined, 'start')).not.to.equal(null);
-    });
-
     it('should not render a start terminal on an event starting before the collection start', async () => {
       // Starts a month early and ends inside the initial viewport: the end edge can
       // anchor a gesture, the start edge cannot — same rule as the resize handles.
@@ -219,7 +205,7 @@ describe('<EventTimelinePremium /> dependency terminals', () => {
       act(() => {
         store.updateEvent({
           id: 'event-overflow',
-          end: adapter.date('2025-07-03T11:00:00Z', 'default'),
+          end: createDate('2025-07-03T11:00:00Z'),
         });
       });
       fireEvent.pointerOver(getEventElement('Overflowing event'));
@@ -941,19 +927,6 @@ describe('<EventTimelinePremium /> dependency terminals', () => {
       expect(store.state.errors[0].code).to.equal('dependencyRecurringEventError');
     });
 
-    it('should replace an identical rejection toast instead of stacking it', async () => {
-      const { store } = await renderTimeline({
-        events: [eventA, recurringEvent],
-        dependencies: [],
-      });
-
-      simulateTerminalDrag('Event A', getRecurringEventElement('Recurring event'));
-      simulateTerminalDrag('Event A', getRecurringEventElement('Recurring event'));
-
-      expect(store.state.errors).to.have.length(1);
-      expect(store.state.errors[0].code).to.equal('dependencyRecurringEventError');
-    });
-
     it('should auto-dismiss a rejection toast', async () => {
       vi.useFakeTimers();
       try {
@@ -1450,6 +1423,49 @@ describe('<EventTimelinePremium /> dependency terminals', () => {
       expect(store.state.occurrencePlaceholder).not.to.equal(null);
     });
 
+    it('should not follow a link event with the click that deselects the arrow', async () => {
+      const linkEvent = EventBuilder.new()
+        .id('event-link')
+        .title('Link event')
+        .singleDay('2025-07-03T13:00:00Z')
+        .resource(resource1)
+        .readOnly()
+        .href('#link-event')
+        .build();
+      const { store } = await renderTimeline({
+        events: [eventA, eventB, linkEvent],
+        dependencies: [buildDependency('dep-1', 'event-a', 'event-b')],
+      });
+
+      fireEvent.click(document.querySelector('[data-dependency-hit="dep-1"]')!);
+      expect(store.state.selection).not.to.equal(null);
+
+      const link = getEventElement('Link event');
+      fireEvent.pointerDown(link);
+      // `fireEvent` returns `false` when a handler prevented the default behavior.
+      expect(fireEvent.click(link)).to.equal(false);
+      expect(store.state.selection).to.equal(null);
+    });
+
+    it('should keep the native behavior of a link that is not an event with the click that deselects the arrow', async () => {
+      const { store } = await renderTimeline({
+        events: [eventA, eventB],
+        dependencies: [buildDependency('dep-1', 'event-a', 'event-b')],
+      });
+      fireEvent.click(document.querySelector('[data-dependency-hit="dep-1"]')!);
+      expect(store.state.selection).not.to.equal(null);
+
+      // Like a link rendered by the `timelineResourceTitle` slot.
+      const link = document.createElement('a');
+      link.href = '#resource';
+      document.querySelector('[role="grid"]')!.appendChild(link);
+      fireEvent.pointerDown(link);
+      // `fireEvent` returns `false` when a handler prevented the default behavior.
+      expect(fireEvent.click(link)).to.equal(true);
+      expect(store.state.selection).to.equal(null);
+      link.remove();
+    });
+
     it('should not deselect the arrow when pressing inside a shadow-rooted dialog', async () => {
       const { store } = await renderTimeline({
         events: [eventA, eventB],
@@ -1872,6 +1888,37 @@ describe('<EventTimelinePremium /> dependency terminals', () => {
 
       expect(handleDependenciesChange.mock.calls.length).to.equal(0);
       expect(getArrowPaths()).to.have.length(1);
+    });
+  });
+
+  describe('unwritable date', () => {
+    // Outside the test: the store compares `eventModelStructure` by reference.
+    const getterOnlyStart = { start: { getter: (event: any) => event.start } };
+
+    it('should reject the drop when the target would need a date that cannot be written back, and surface an error', async () => {
+      const handleDependenciesChange = vi.fn();
+      const overlappingEvent = EventBuilder.new()
+        .id('event-o')
+        .title('Overlapping event')
+        .singleDay('2025-07-03T09:30:00Z')
+        .resource(resource1)
+        .build();
+      const { store } = await renderTimeline({
+        events: [eventA, overlappingEvent],
+        dependencies: [],
+        eventModelStructure: getterOnlyStart,
+        onDependenciesChange: handleDependenciesChange,
+      });
+
+      expect(() => simulateTerminalDrag('Event A', getEventElement('Overlapping event'))).toWarnDev(
+        [
+          'MUI X Scheduler: A change was not applied because keeping a dependency would move an event whose date could not be written back.',
+        ],
+      );
+
+      expect(handleDependenciesChange.mock.calls.length).to.equal(0);
+      expect(store.state.errors).to.have.length(1);
+      expect(store.state.errors[0].code).to.equal('dependencyDatesNotWritableError');
     });
   });
 

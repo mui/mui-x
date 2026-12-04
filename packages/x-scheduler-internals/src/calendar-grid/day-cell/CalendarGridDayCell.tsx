@@ -1,11 +1,11 @@
 'use client';
 import * as React from 'react';
+import { activeElement, contains } from '@base-ui/utils/shadowDom';
 import { useRenderElement } from '@base-ui/react/internals/useRenderElement';
 import type { BaseUIComponentProps } from '@base-ui/react/internals/types';
 import { useCompositeListItem } from '@base-ui/react/internals/composite';
 import { useDirection } from '@base-ui/react/direction-provider';
-import type { TemporalTimezone } from '../../models';
-import { getEndOfDayMs, toEpochMs } from '../../internals/utils/plain-date-utils/timeZone';
+import { toEpochMs } from '../../internals/utils/plain-date-utils/timeZone';
 import { useEventCreation } from '../../internals/utils/useEventCreation';
 import { getCalendarGridHeaderCellId } from '../../internals/utils/accessibility-utils';
 import { useKeyboardEventCreation } from '../../internals/utils/useKeyboardEventCreation';
@@ -53,12 +53,12 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
     focusedCell?.rowIndex === rowIndex &&
     focusedCell?.columnIndex === index;
 
-  const getPlaceholderFields = ({ timezone }: { timezone: TemporalTimezone }) => {
-    const start = toEpochMs(value, 0, timezone);
+  const getPlaceholderFields = ({ timezone }: { timezone: string }) => {
+    // One all-day day, ending at the start of the next one.
     return {
       surfaceType: 'day-grid' as const,
-      start,
-      end: getEndOfDayMs(start, timezone),
+      start: toEpochMs(value, timezone),
+      end: toEpochMs(value.add({ days: 1 }), timezone),
       lockSurfaceType,
       resourceId: null,
     };
@@ -69,8 +69,9 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
 
   // Apply DOM focus when this cell becomes the focused cell
   React.useEffect(() => {
-    if (hasFocus && cellRef.current && !cellRef.current.contains(document.activeElement)) {
-      cellRef.current.focus({ preventScroll: true });
+    const cell = cellRef.current;
+    if (hasFocus && cell && !contains(cell, activeElement(cell.ownerDocument))) {
+      cell.focus({ preventScroll: true });
     }
   }, [hasFocus]);
 
@@ -94,7 +95,7 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
   };
 
   const handleFocus = (event: React.FocusEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget) {
+    if (event.currentTarget.contains(event.target)) {
       setFocusedCell({ rowType: 'day-grid', rowIndex, columnIndex: index });
     }
   };

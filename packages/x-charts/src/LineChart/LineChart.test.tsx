@@ -419,6 +419,42 @@ describe('<LineChart />', () => {
     });
 
     it.skipIf(isJSDOM)(
+      'should highlight area series when the x-axis data is descending',
+      async () => {
+        const onHighlightChange = vi.fn();
+        const { container, user } = render(
+          <div style={{ width: 400, height: 400 }}>
+            <LineChart
+              {...areaConfig}
+              series={[
+                {
+                  id: 's1',
+                  data: [80, 80, 80, 80],
+                  area: true,
+                },
+              ]}
+              xAxis={[{ scaleType: 'linear', data: [3, 2, 1, 0], position: 'none' }]}
+              yAxis={[{ min: 0, max: 100, position: 'none' }]}
+              onHighlightChange={onHighlightChange}
+            />
+          </div>,
+        );
+
+        const svgLayer = container.querySelector(`.${chartsSvgLayerClasses.root}`)!;
+        const layerContainer = svgLayer.parentElement!;
+
+        await user.pointer({
+          target: layerContainer,
+          coords: { clientX: 200, clientY: 300 },
+        });
+
+        expect(onHighlightChange).toHaveBeenCalledWith(
+          expect.objectContaining({ type: 'line', seriesId: 's1' }),
+        );
+      },
+    );
+
+    it.skipIf(isJSDOM)(
       'should fall back to closest-distance when pointer is outside all areas',
       async () => {
         const onHighlightChange = vi.fn();

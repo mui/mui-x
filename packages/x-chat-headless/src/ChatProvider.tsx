@@ -5,6 +5,8 @@ import { useChatController } from './internals/useChatController';
 import { useChatInstance } from './internals/useChatInstance';
 import { ChatRuntimeContext } from './internals/useChatRuntimeContext';
 import type { ChatRuntimeContextValue } from './internals/useChatRuntimeContext';
+import { ChatLocaleProvider } from './chat/internals/ChatLocaleContext';
+import type { ChatLocaleText } from './chat/internals/chatLocaleText';
 import type { ChatPartRendererMap } from './renderers';
 import { defaultPartRenderers } from './renderers/defaultPartRenderers';
 import type { ChatStoreConstructor, ChatStoreParameters } from './store';
@@ -45,17 +47,42 @@ export interface ChatProviderProps<Cursor = string> extends Omit<
   ChatStoreParameters<Cursor>,
   'activeConversationIdControlled' | 'hasHistoryLoader'
 > {
+  /**
+   * The content of the component.
+   */
   children?: React.ReactNode;
+  /**
+   * The adapter that connects the chat to your backend.
+   */
   adapter: ChatAdapter<Cursor>;
+  /**
+   * Callback fired when the assistant calls a tool.
+   * @param {ChatOnToolCallPayload} payload The tool call.
+   */
   onToolCall?: ChatOnToolCall;
+  /**
+   * Callback fired when the assistant finishes a response, including when it is aborted, disconnected, or fails.
+   * @param {ChatOnFinishPayload} payload The final message and how the response ended.
+   */
   onFinish?: ChatOnFinish;
+  /**
+   * Callback fired when a data part is received.
+   * @param {ChatDataMessagePart} part The data part.
+   */
   onData?: ChatOnData;
+  /**
+   * Callback fired when an error occurs.
+   * @param {ChatError} error The error.
+   */
   onError?: ChatOnError;
   /**
    * Flush interval in milliseconds for batching rapid streaming deltas before applying them to the store.
    * @default 16
    */
   streamFlushInterval?: number;
+  /**
+   * Custom renderers for message parts, by part type.
+   */
   partRenderers?: ChatPartRendererMap;
   /**
    * The store class to use for this provider.
@@ -66,6 +93,11 @@ export interface ChatProviderProps<Cursor = string> extends Omit<
    * Runtime feature flags for the chat controller (e.g. outbound typing signals).
    */
   features?: ChatFeatures;
+  /**
+   * Overrides for the user-facing strings of every chat component rendered below the provider.
+   * Omitted keys fall back to the locale of the closest parent provider, then to the built-in English defaults.
+   */
+  localeText?: Partial<ChatLocaleText>;
 }
 
 export function ChatProvider<Cursor = string>(props: ChatProviderProps<Cursor>) {
@@ -84,6 +116,7 @@ export function ChatProvider<Cursor = string>(props: ChatProviderProps<Cursor>) 
     partRenderers,
     storeClass,
     features,
+    localeText,
     members,
     currentUser,
     roleDisplayNames,
@@ -152,7 +185,7 @@ export function ChatProvider<Cursor = string>(props: ChatProviderProps<Cursor>) 
     ],
   );
   const store = useChatInstance(parameters, storeClass);
-  const actions = useChatController({
+  const { actions, sendMessageIfIdle } = useChatController({
     store,
     adapter,
     onToolCall,
@@ -179,14 +212,24 @@ export function ChatProvider<Cursor = string>(props: ChatProviderProps<Cursor>) 
       onError,
       partRenderers: mergedPartRenderers,
       actions,
+      sendMessageIfIdle,
     }),
-    [actions, adapter, mergedPartRenderers, onToolCall, onFinish, onData, onError],
+    [
+      actions,
+      sendMessageIfIdle,
+      adapter,
+      mergedPartRenderers,
+      onToolCall,
+      onFinish,
+      onData,
+      onError,
+    ],
   );
 
   return (
     <ChatStoreContext.Provider value={store}>
       <ChatRuntimeContext.Provider value={runtimeContextValue}>
-        {children}
+        <ChatLocaleProvider localeText={localeText}>{children}</ChatLocaleProvider>
       </ChatRuntimeContext.Provider>
     </ChatStoreContext.Provider>
   );

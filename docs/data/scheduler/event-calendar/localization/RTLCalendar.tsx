@@ -4,7 +4,7 @@ import rtlPlugin from '@mui/stylis-plugin-rtl';
 import createCache from '@emotion/cache';
 import { CacheProvider } from '@emotion/react';
 import { createTheme, ThemeProvider, useTheme } from '@mui/material/styles';
-import { SchedulerEvent, SchedulerResource } from '@mui/x-scheduler/models';
+import type { SchedulerEvent, SchedulerResource } from '@mui/x-scheduler/models';
 import { EventCalendar } from '@mui/x-scheduler/event-calendar';
 import { heIL, createDateLocaleTheme } from '@mui/x-scheduler/locales';
 
@@ -82,8 +82,8 @@ const initialEvents: SchedulerEvent[] = [
   },
   {
     id: 'eilat',
-    start: '2025-07-04T00:00:00',
-    end: '2025-07-06T00:00:00',
+    start: '2025-07-04',
+    end: '2025-07-07',
     title: 'חופשה באילת',
     resource: 'family',
     allDay: true,

@@ -1,16 +1,14 @@
 import { platform } from 'node:os';
-import {
-  chromium,
-  webkit,
-  firefox,
-  devices,
-  type Page,
-  type Browser,
-  type BrowserContext,
-  type BrowserContextOptions,
-  type BrowserType,
-  type WebError,
-  type Locator,
+import * as React from 'react';
+import { chromium, webkit, firefox, devices } from '@playwright/test';
+import type {
+  Page,
+  Browser,
+  BrowserContext,
+  BrowserContextOptions,
+  BrowserType,
+  WebError,
+  Locator,
 } from '@playwright/test';
 import { pickersSectionListClasses } from '@mui/x-date-pickers/PickersSectionList';
 import { pickersOutlinedInputClasses } from '@mui/x-date-pickers/PickersTextField';
@@ -49,32 +47,6 @@ function waitFor(callback: () => Promise<void>): Promise<void> {
     timeoutId = setTimeout(handleTimeout, 1000);
     intervalId = setTimeout(checkCallback, 50);
   });
-}
-
-/**
- * Attempts page.goto with retries
- *
- * @remarks The server and runner can be started up simultaneously
- * @param page
- * @param url
- */
-async function attemptGoto(page: Page, url: string): Promise<boolean> {
-  const maxAttempts = 10;
-  const retryTimeoutMS = 250;
-
-  let didNavigate = false;
-  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-    try {
-      // eslint-disable-next-line no-await-in-loop
-      await page.goto(url);
-      didNavigate = true;
-    } catch (error) {
-      // eslint-disable-next-line no-await-in-loop
-      await sleep(retryTimeoutMS);
-    }
-  }
-
-  return didNavigate;
 }
 
 // Pick the new/fake "now" for you test pages.
@@ -130,12 +102,7 @@ async function initializeEnvironment(
     const __DateNow = Date.now;
     Date.now = () => __DateNow() + __DateNowOffset;
   }`);
-  const isServerRunning = await attemptGoto(page, `${baseUrl}#no-dev`);
-  if (!isServerRunning) {
-    throw new Error(
-      `Unable to navigate to ${baseUrl} after multiple attempts. Did you forget to run \`pnpm test:e2e:server\` and \`pnpm test:e2e:build\`?`,
-    );
-  }
+  await page.goto(`${baseUrl}#no-dev`);
   return { browser, context, page };
 }
 
@@ -151,6 +118,52 @@ async function initializeEnvironment(
     });
 
     describe('<DataGrid />', () => {
+      it.runIf(React.version.startsWith('17.'))(
+        'should toggle the scrollbar when detail panel content resizes without a ResizeObserver loop on React 17',
+        async () => {
+          await renderFixture('DataGridPro/AutoHeightDetailPanel');
+          const summary = page.getByText('Panel content', { exact: true });
+          await summary.waitFor();
+
+          const errors = await page.evaluateHandle(() => {
+            const resizeErrors: string[] = [];
+            window.addEventListener('error', (event) => {
+              if (event.message.includes('ResizeObserver')) {
+                resizeErrors.push(event.message);
+              }
+            });
+            return resizeErrors;
+          });
+
+          const scrollbar = page.locator('.MuiDataGrid-scrollbar--vertical');
+          expect(await scrollbar.isVisible()).to.equal(false);
+          await summary.click();
+          await scrollbar.waitFor({ state: 'visible' });
+          await summary.click();
+          await scrollbar.waitFor({ state: 'hidden' });
+          expect(await errors.jsonValue()).to.deep.equal([]);
+        },
+      );
+
+      it.skipIf(React.version.startsWith('17.'))(
+        'should account for the scrollbar in the same frame when detail panel content expands',
+        async () => {
+          await renderFixture('DataGridPro/AutoHeightDetailPanel');
+          const details = page.locator('details').filter({ hasText: 'Panel content' });
+          const narrowedInSameFrame = await details.evaluate((element: HTMLDetailsElement) => {
+            return new Promise<boolean>((resolve) => {
+              requestAnimationFrame(() => {
+                const width = element.clientWidth;
+                element.open = true;
+                // Sample before a frame requested from the ensuing resize delivery can run.
+                requestAnimationFrame(() => resolve(element.clientWidth < width));
+              });
+            });
+          });
+          expect(narrowedInSameFrame).to.equal(true);
+        },
+      );
+
       it('should select the first column header when pressing tab key', async () => {
         await renderFixture('DataGrid/KeyboardNavigationFocus');
 
@@ -568,6 +581,7 @@ async function initializeEnvironment(
           'div[role="columnheader"][data-field="birthday"] button[aria-label="birthday column menu"]',
         );
         await page.click('"Filter"');
+        await page.getByLabel('Value').focus();
         await page.keyboard.type('08/04/2024', { delay: 10 });
 
         let thrownError: Error | null = null;
@@ -585,6 +599,7 @@ async function initializeEnvironment(
       // https://github.com/mui/mui-x/issues/12290
       it('should properly set the width of a group header if the resize happened in a group with fluid columns', async () => {
         await renderFixture('DataGrid/ResizeWithFlex');
+        await page.locator('.MuiDataGrid-columnSeparator--resizable').first().waitFor();
 
         const headers = await page.locator('.MuiDataGrid-columnHeaders > div').all();
         const columnHeader = headers.pop()!;

@@ -1,21 +1,17 @@
 import * as React from 'react';
 import { screen } from '@mui/internal-test-utils';
 import { CalendarGrid } from '@mui/x-scheduler-internals/calendar-grid';
-import {
-  adapter,
-  createSchedulerRenderer,
-  describeConformance,
-  processDay,
-} from 'test/utils/scheduler';
+import { createSchedulerRenderer, describeConformance } from 'test/utils/scheduler';
 import { EventCalendarProvider } from '@mui/x-scheduler-internals/event-calendar-provider';
 import { vi, describe, it, expect } from 'vitest';
+import { toPlainDate } from '../../internals/utils/plain-date-utils/timeZone';
 
 describe('<CalendarGrid.HeaderCell />', () => {
   const { render } = createSchedulerRenderer();
 
-  const day = adapter.now('default');
+  const day = toPlainDate(Date.now(), 'default');
 
-  describeConformance(<CalendarGrid.HeaderCell date={processDay(day, adapter)} />, () => ({
+  describeConformance(<CalendarGrid.HeaderCell date={day} />, () => ({
     refInstanceof: window.HTMLDivElement,
     render(node) {
       return render(
@@ -35,7 +31,7 @@ describe('<CalendarGrid.HeaderCell />', () => {
         <EventCalendarProvider events={[]}>
           <CalendarGrid.Root>
             <CalendarGrid.HeaderRow>
-              <CalendarGrid.HeaderCell date={processDay(day, adapter)}>
+              <CalendarGrid.HeaderCell date={day}>
                 <button type="button" onClick={onClick}>
                   Click me
                 </button>
@@ -57,9 +53,7 @@ describe('<CalendarGrid.HeaderCell />', () => {
         <EventCalendarProvider events={[]}>
           <CalendarGrid.Root>
             <CalendarGrid.HeaderRow>
-              <CalendarGrid.HeaderCell date={processDay(day, adapter)}>
-                Monday
-              </CalendarGrid.HeaderCell>
+              <CalendarGrid.HeaderCell date={day}>Monday</CalendarGrid.HeaderCell>
             </CalendarGrid.HeaderRow>
           </CalendarGrid.Root>
         </EventCalendarProvider>,

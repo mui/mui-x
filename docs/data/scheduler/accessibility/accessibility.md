@@ -71,12 +71,16 @@ Weekday column headers carry a `role="columnheader"` with an `aria-label` contai
 
 Each event element has `role="button"` and an `aria-label` that announces its title, when it happens, its day, its resource, and whether it recurs, for example `"Running, 7:30 AM to 8:30 AM, Monday, May 26, 2025, Resource: Sport, Recurring"`.
 The parts come from [locale text](#localization-of-aria-labels) keys, composed by `eventAriaLabel`.
+A read-only event with an `href` is a native link instead, with the same `aria-label` (see [Events—Link](/x/react-scheduler/event-calendar/events/#link)).
 On the Event Timeline, the announced resource is the one of the row the event is rendered in, and `getEventAriaLabel` can replace the name, for example to include details rendered through the `timelineEventContent` slot.
 
 The previews rendered while creating, dragging or resizing an event, and the placeholders of multi-day events, are hidden from assistive technologies.
 The resource color indicator inside an event is decorative (`aria-hidden="true"`).
 
 Recurring event icons are `aria-hidden="true"` as they are decorative.
+
+On the Event Timeline, dependency arrows are hidden from assistive technologies.
+Instead, each successor describes the dependencies it waits on, for example "Cannot start until Design finishes.", through `aria-describedby`.
 
 ### Agenda view
 
@@ -261,6 +265,10 @@ See the [Event Calendar localization page](/x/react-scheduler/event-calendar/loc
 ### No arrow key navigation in the mini calendar
 
 The mini calendar in the side panel exposes `role="grid"` and a roving `tabIndex` on the active date, but arrow key navigation between day cells is not implemented. Clicking a date or using the previous/next month buttons are the only supported interaction methods.
+
+### No keyboard interactions for Event Timeline dependencies
+
+Dependencies can't be created, selected, or edited with the keyboard.
 
 ## API
 

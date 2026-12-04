@@ -3,22 +3,21 @@ import * as React from 'react';
 import { useStore } from '@base-ui/utils/store';
 import { useRenderElement } from '@base-ui/react/internals/useRenderElement';
 import type { BaseUIComponentProps } from '@base-ui/react/internals/types';
-import { useAdapterContext } from '../../use-adapter-context';
 import { useCalendarGridTimeColumnContext } from '../time-column/CalendarGridTimeColumnContext';
 import { useElementPositionInCollection } from '../../internals/utils/useElementPositionInCollection';
 import { CalendarGridCurrentTimeIndicatorCssVars } from './CalendarGridCurrentTimeIndicatorCssVars';
 import { useEventCalendarStoreContext } from '../../use-event-calendar-store-context';
 import { schedulerNowSelectors, schedulerOtherSelectors } from '../../scheduler-selectors';
-import { createProcessedDate } from '../../internals/utils/plain-date-utils/adapter';
-import { moveTimestampToPlainDate } from '../../internals/utils/plain-date-utils/timeZone';
+import {
+  moveTimestampToPlainDate,
+  toZonedDateTime,
+} from '../../internals/utils/plain-date-utils/timeZone';
 
 export const CalendarGridCurrentTimeIndicator = React.forwardRef(
   function CalendarGridCurrentTimeIndicator(
     componentProps: CalendarGridCurrentTimeIndicator.Props,
     forwardedRef: React.ForwardedRef<HTMLDivElement>,
   ) {
-    const adapter = useAdapterContext();
-
     const {
       // Rendering props
       className,
@@ -37,12 +36,11 @@ export const CalendarGridCurrentTimeIndicator = React.forwardRef(
     // The time of day of now, on the wall clock of the day of the column.
     const nowForColumn = React.useMemo(
       () =>
-        createProcessedDate(
-          adapter,
+        toZonedDateTime(
           moveTimestampToPlainDate(nowTimestamp, columnPlainDate, displayTimezone),
           displayTimezone,
         ),
-      [adapter, columnPlainDate, displayTimezone, nowTimestamp],
+      [columnPlainDate, displayTimezone, nowTimestamp],
     );
 
     const { position } = useElementPositionInCollection({
@@ -52,7 +50,8 @@ export const CalendarGridCurrentTimeIndicator = React.forwardRef(
       collection: columnAxis,
     });
 
-    const isOutOfRange = nowForColumn.timestamp < columnStart || nowForColumn.timestamp > columnEnd;
+    const isOutOfRange =
+      nowForColumn.epochMilliseconds < columnStart || nowForColumn.epochMilliseconds > columnEnd;
 
     return useRenderElement('div', componentProps, {
       ref: [forwardedRef],
