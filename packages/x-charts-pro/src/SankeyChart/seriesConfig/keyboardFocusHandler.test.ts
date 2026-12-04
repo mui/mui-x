@@ -77,7 +77,7 @@ const linkBE = {
 } as const;
 
 function move(
-  direction: 'ArrowRight' | 'ArrowLeft' | 'ArrowUp' | 'ArrowDown' | 'A',
+  direction: 'ArrowRight' | 'ArrowLeft' | 'ArrowUp' | 'ArrowDown',
   initialFocus: FocusedItemIdentifier<'sankey'> | null,
   align: 'left' | 'justify' = 'left',
 ) {
@@ -177,9 +177,8 @@ describe('<Sankey /> - keyboard navigation', () => {
     });
   });
 
-  it('should no move is the key is not an arrow key', async () => {
-    expect(move('A', null)).to.deep.equal(null);
-    expect(move('A', nodeC)).to.deep.equal(nodeC);
-    expect(move('A', linkAD)).to.deep.equal(linkAD);
+  it('should not handle keys other than the arrow keys', () => {
+    expect(keyboardFocusHandler({ key: 'A' } as KeyboardEvent)).to.equal(null);
+    expect(keyboardFocusHandler({ key: 'Tab' } as KeyboardEvent)).to.equal(null);
   });
 });
