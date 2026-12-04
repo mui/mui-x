@@ -34,6 +34,15 @@ function createDocsToolRuntime(options: DocsToolOptions) {
   };
 }
 
+/** The `useMuiDocs` input, exported so a host can list the tool before the catalog loads. */
+export const useMuiDocsInputSchema = z.object({
+  sources: z
+    .array(z.string())
+    .describe(
+      'The documentation sources to fetch: each entry is a package name (e.g. "@mui/x-data-grid"), which resolves to that package\'s llms.txt, or an llms.txt URL from this tool\'s description.',
+    ),
+});
+
 export async function createUseMuiDocsTool(
   options: DocsToolOptions & { getPackagesList: () => Promise<PackageData[]> },
 ) {
@@ -80,13 +89,7 @@ export async function createUseMuiDocsTool(
       3. Then fetch specific documentation pages relevant to the user's question with the subsequent tool call.
     `,
     ...options.overrides,
-    inputSchema: z.object({
-      sources: z
-        .array(z.string())
-        .describe(
-          'The documentation sources to fetch: each entry is either an llms.txt URL from the list above or a package name (e.g. "@mui/x-data-grid"), which resolves to that package\'s llms.txt.',
-        ),
-    }),
+    inputSchema: useMuiDocsInputSchema,
     outputSchema: z.string().describe('A string containing the fetched documentation content'),
     execute: async (input, context) => {
       // Turn each source into a URL to fetch, or a friendly "unknown package" note. Real URLs pass

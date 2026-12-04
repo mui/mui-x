@@ -16,8 +16,13 @@ const DEFAULT_LOG_PATH = join(homedir(), '.mui-mcp.log');
 const main = async () => {
   // Loaded here, not at top level, so a failure loading the lib hits main().catch below
   // (friendly startup error) instead of an uncaught crash at module load.
-  const { resolveAgentToolsConfig, createMuiAgentToolset, buildCombinedLogger, formatCodegenText } =
-    await import('@mui/x-agent-tools');
+  const {
+    resolveAgentToolsConfig,
+    createMuiAgentToolset,
+    buildCombinedLogger,
+    formatCodegenText,
+    useMuiDocsInputSchema,
+  } = await import('@mui/x-agent-tools');
 
   const logger = buildCombinedLogger(DEFAULT_LOG_PATH);
 
@@ -35,13 +40,19 @@ const main = async () => {
 
   const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION });
 
-  // Codegen and fetchDocs need no catalog, so register both and connect right away.
+  // Register all tools before connecting, so the first tools/list is complete.
   registerCodegenTool(server, {
     tool: toolset.codegenTool,
     formatText: formatCodegenText,
     logger,
   });
   registerFetchDocsTool(server, toolset.fetchDocsTool, logger);
+  // Waits up to 3s for the package list; if it's late, lists useMuiDocs without it until it loads.
+  await registerUseMuiDocsTool(server, {
+    useMuiDocsReady: toolset.useMuiDocsReady,
+    inputSchema: useMuiDocsInputSchema,
+    logger,
+  });
 
   const transport = new StdioServerTransport();
   await server.connect(transport);
@@ -54,10 +65,6 @@ const main = async () => {
     toolset.dispose();
     sdkOnClose?.();
   };
-
-  // useMuiDocs needs the catalog; register it when that settles (or log if unreachable), announced
-  // via tools/listChanged so a slow or hung backend never blocks startup, codegen, or fetchDocs.
-  registerUseMuiDocsTool(server, await toolset.useMuiDocsReady, logger);
 };
 
 main().catch((error: unknown) => {

@@ -22,7 +22,7 @@ export {
   type GenerateReactCodeResult,
   type GenerateReactCodeTool,
 } from './codegen/tools';
-export { createUseMuiDocsTool, createFetchDocTool } from './docs/tools';
+export { createUseMuiDocsTool, createFetchDocTool, useMuiDocsInputSchema } from './docs/tools';
 
 // Per-domain config-driven builders, for a host that wants only codegen or only docs.
 export { createCodegenTool, type CreateCodegenToolOptions } from './codegen/build';
