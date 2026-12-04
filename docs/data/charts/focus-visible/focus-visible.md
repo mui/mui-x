@@ -1,0 +1,69 @@
+---
+title: Charts - Focus visible
+---
+
+# Charts - Focus visible
+
+<p class="description">Customize the focus ring that shows when users navigate the charts with a keyboard.</p>
+
+## Prerequisite
+
+This feature requires Material UI 9.6 or later, and MUI X 9.19 or later.
+
+Turn it on in the Material UI theme.
+The charts use it automatically, so you don't need to set any prop on the chart:
+
+```tsx
+const theme = createTheme({ focusVisible: true });
+```
+
+See Material UI's [Focus visible](/material-ui/customization/focus-visible/) page for more details.
+
+## Usage
+
+When `focusVisible` is enabled, the chart shows the focus ring around its edge when it gets focus.
+The first arrow key moves the focus ring to an item: a bar, a line or scatter mark, a pie slice, or a radar mark.
+
+The radial bar and radial line charts show the focus ring around the chart, but not on their items.
+
+:::info
+The focus ring only shows when you use the keyboard.
+Clicking a chart doesn't show it.
+:::
+
+Press <kbd class="key">Tab</kbd> to move into a chart in the demo below, then use the arrow keys to move between items.
+
+{{"demo": "FocusVisibleCharts.js"}}
+
+### Pro and Premium charts
+
+The heatmap, funnel, and sankey charts, and the range bars and map shapes of the Premium charts, show the focus ring the same way.
+The Pro and Premium versions of the bar, line, scatter, pie, and radar charts use the same focus ring as the community charts.
+
+{{"demo": "FocusVisibleProCharts.js"}}
+
+## Style changes
+
+When `focusVisible` is enabled, the charts change how the focused item shows focus:
+
+- The focus ring replaces the outline in the primary text color that marks the focused item.
+- The focus ring follows the shape of the item and sits outside it, at the distance set by `outlineOffset`.
+- Pie slices and stacked bars touch each other, so the focus ring covers the edge of the items next to the focused one.
+
+See [Accessibility](/x/react-charts/accessibility/#keyboard-support) for the keys that move the focus.
+
+## Custom focus ring
+
+The charts use the focus ring that you set in `theme.focusVisible`.
+The color, width, and offset of the outline apply to the chart and to its items.
+A `boxShadow` with one layer, such as `0 0 0 1px` and a color, fills the gap between the item and the focus ring.
+
+The demo below uses a two-color focus ring: an outline, with a band in the paper color between the outline and the item.
+
+{{"demo": "FocusVisibleRingCharts.js"}}
+
+:::warning
+The charts draw the focus ring of an item as an SVG shape, so only part of `theme.focusVisible` applies to it.
+`outlineWidth` and `outlineOffset` must be numbers or `px` values, and only a `boxShadow` in the form `0 0 0 <length>px <color>` is drawn.
+`outlineStyle` and `insetOverrides` don't apply, because the focus ring of an item is always a solid line outside it.
+:::

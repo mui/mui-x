@@ -806,6 +806,7 @@ const pages: MuiPage[] = [
                 pathname: '/x/react-charts/export',
                 plan: 'pro',
               },
+              { pathname: '/x/react-charts/focus-visible', newFeature: true },
               { pathname: '/x/react-charts/highlighting' },
               { pathname: '/x/react-charts/label' },
               { pathname: '/x/react-charts/legend' },
