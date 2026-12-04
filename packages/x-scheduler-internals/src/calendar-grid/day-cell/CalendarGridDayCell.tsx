@@ -7,6 +7,7 @@ import { toEpochMs } from '../../internals/utils/plain-date-utils/timeZone';
 import { useEventCreation } from '../../internals/utils/useEventCreation';
 import { getCalendarGridHeaderCellId } from '../../internals/utils/accessibility-utils';
 import { useKeyboardEventCreation } from '../../internals/utils/useKeyboardEventCreation';
+import { useEventCreationContextMenu } from '../../internals/utils/useEventCreationContextMenu';
 import { useCalendarGridCellKeyboard } from '../../internals/utils/useCalendarGridCellKeyboard';
 import { useCalendarGridRootContext } from '../root/CalendarGridRootContext';
 import { useCalendarGridDayRowContext } from '../day-row/CalendarGridDayRowContext';
@@ -50,6 +51,7 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
 
   const eventCreationProps = useEventCreation(getPlaceholderFields);
   const triggerKeyboardCreation = useKeyboardEventCreation(getPlaceholderFields);
+  const contextMenuProps = useEventCreationContextMenu(getPlaceholderFields);
 
   const keyboardProps = useCalendarGridCellKeyboard({
     rowType: 'day-grid',
@@ -75,6 +77,7 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
       },
       keyboardProps,
       eventCreationProps,
+      contextMenuProps,
       restElementProps,
     ],
   });
