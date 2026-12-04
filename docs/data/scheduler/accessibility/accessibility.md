@@ -234,7 +234,7 @@ The menu is suppressed on a coarse pointer (touch): activating an event there ar
 
 ## Grid context menu
 
-Right-clicking the grid outside any event, or pressing <kbd class="key">Shift</kbd>+<kbd class="key">F10</kbd> or the <kbd class="key">Menu</kbd> key on a focused cell (or a focused row in the Event Timeline), opens a context menu with a **New event** action.
+Right-clicking the grid outside any event, or pressing <kbd class="key">Shift</kbd>+<kbd class="key">F10</kbd> or the <kbd class="key">Menu</kbd> key on a focused cell (or a focused row of events in the Event Timeline), opens a context menu with a **New event** action.
 It's available in the day, week, and month views of the Event Calendar, and in the Event Timeline.
 
 - The menu exposes `role="menu"` (via MUI's `Menu`) with a localized `aria-label` (default: `"Grid actions"`).
@@ -242,7 +242,7 @@ It's available in the day, week, and month views of the Event Calendar, and in t
 - When event creation is disabled (`eventCreation={false}` or `readOnly`), the menu has no action, so it doesn't open and the browser's native context menu is shown instead.
 - Right-clicking an event still opens the [event context menu](#event-context-menu).
 - Like the event context menu, the menu is suppressed on a coarse pointer (touch).
-- From the keyboard, **New event** creates the same event as <kbd class="key">C</kbd> on the focused cell, or as <kbd class="key">Enter</kbd> on the focused row in the Event Timeline.
+- From the keyboard, **New event** creates the same event as <kbd class="key">C</kbd> on the focused cell. In the Event Timeline, the event starts at the beginning of the displayed range, in the focused row.
 
 ## Localization of ARIA labels
 

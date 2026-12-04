@@ -333,24 +333,53 @@ describe('GridContextMenu', () => {
       expect(screen.queryByRole('menu')).to.equal(null);
     });
 
-    // jsdom has no layout.
-    it.skipIf(isJSDOM)('should open the menu over the visible part of the column', async () => {
-      render(<StandaloneDayView events={[event]} resources={[]} />);
-      const column = getTimeColumn();
-      act(() => column.focus());
+    it('should leave Shift+F10 on a read-only event link to the browser', () => {
+      const linkEvent = EventBuilder.new()
+        .id('link-event')
+        .title('Linked Meeting')
+        .singleDay('2025-07-03T10:00:00Z', 60)
+        .readOnly(true)
+        .build();
+      render(<StandaloneDayView events={[{ ...linkEvent, href: '#details' }]} resources={[]} />);
+      const link = screen.getByRole('link', { name: /Linked Meeting/i });
+      act(() => link.focus());
 
-      fireEvent.keyDown(column, { key: 'F10', shiftKey: true });
-
-      const paper = screen.getByRole('menu').parentElement!;
-      const columnRect = column.getBoundingClientRect();
-      await waitFor(() => {
-        const paperRect = paper.getBoundingClientRect();
-        expect(paperRect.top).to.be.within(
-          Math.max(columnRect.top, 0),
-          Math.min(columnRect.bottom, window.innerHeight),
-        );
-        expect(paperRect.left).to.be.within(columnRect.left, columnRect.right);
-      });
+      expect(fireEvent.keyDown(link, { key: 'F10', shiftKey: true })).to.equal(true);
+      expect(screen.queryByRole('menu')).to.equal(null);
     });
+
+    // jsdom has no layout.
+    it.skipIf(isJSDOM)(
+      'should open the menu at the center of the part of the column in view',
+      async () => {
+        render(
+          <div style={{ height: 400 }}>
+            <StandaloneDayView events={[event]} resources={[]} />
+          </div>,
+        );
+        const column = getTimeColumn();
+        const columnRect = column.getBoundingClientRect();
+        // The grid scrolls to the initial time on mount.
+        let scroller = column.parentElement!;
+        while (scroller.scrollTop === 0) {
+          scroller = scroller.parentElement!;
+        }
+        const scrollerRect = scroller.getBoundingClientRect();
+        expect(columnRect.top).to.be.lessThan(scrollerRect.top);
+        act(() => column.focus({ preventScroll: true }));
+
+        fireEvent.keyDown(column, { key: 'F10', shiftKey: true });
+
+        const paper = screen.getByRole('menu').parentElement!;
+        await waitFor(() => {
+          const paperRect = paper.getBoundingClientRect();
+          expect(paperRect.top).to.be.closeTo(
+            (scrollerRect.top + Math.min(columnRect.bottom, scrollerRect.bottom)) / 2,
+            2,
+          );
+          expect(paperRect.left).to.be.closeTo((columnRect.left + columnRect.right) / 2, 2);
+        });
+      },
+    );
   });
 });

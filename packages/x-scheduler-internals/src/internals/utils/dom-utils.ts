@@ -24,35 +24,38 @@ export function isContextMenuKey(event: { key: string; shiftKey: boolean }): boo
 /**
  * Returns the center of the part of the element that is in view, in viewport coordinates:
  * the element is clipped by the viewport and by its scrollable ancestors.
+ * When no part of it is in view, returns the closest point that is.
  */
 export function getVisibleCenter(element: Element): { top: number; left: number } {
   const doc = element.ownerDocument;
   const win = doc.defaultView;
-  const rect = element.getBoundingClientRect();
-  let { top, bottom, left, right } = rect;
-  const clip = (box: { top: number; bottom: number; left: number; right: number }) => {
-    top = Math.max(top, box.top);
-    bottom = Math.min(bottom, box.bottom);
-    left = Math.max(left, box.left);
-    right = Math.min(right, box.right);
-  };
+  const root = doc.documentElement;
+  const view = { top: 0, bottom: root.clientHeight, left: 0, right: root.clientWidth };
 
-  for (let parent = element.parentElement; parent && win; parent = parent.parentElement) {
+  // The overflow of the body and the root applies to the viewport, not to their own box.
+  for (
+    let parent = element.parentElement;
+    win && parent && parent !== doc.body && parent !== root;
+    parent = parent.parentElement
+  ) {
     const { overflowX, overflowY } = win.getComputedStyle(parent);
     if (overflowX !== 'visible' || overflowY !== 'visible') {
-      clip(parent.getBoundingClientRect());
+      const box = parent.getBoundingClientRect();
+      view.top = Math.max(view.top, box.top);
+      view.bottom = Math.min(view.bottom, box.bottom);
+      view.left = Math.max(view.left, box.left);
+      view.right = Math.min(view.right, box.right);
     }
   }
-  clip({
-    top: 0,
-    bottom: doc.documentElement.clientHeight,
-    left: 0,
-    right: doc.documentElement.clientWidth,
-  });
 
-  // Fully out of view: fall back to the closest edge.
+  const rect = element.getBoundingClientRect();
+  const getCenter = (start: number, end: number, viewStart: number, viewEnd: number) => {
+    const center = (Math.max(start, viewStart) + Math.min(end, viewEnd)) / 2;
+    return Math.max(viewStart, Math.min(center, viewEnd));
+  };
+
   return {
-    top: (top + Math.max(bottom, top)) / 2,
-    left: (left + Math.max(right, left)) / 2,
+    top: getCenter(rect.top, rect.bottom, view.top, view.bottom),
+    left: getCenter(rect.left, rect.right, view.left, view.right),
   };
 }
