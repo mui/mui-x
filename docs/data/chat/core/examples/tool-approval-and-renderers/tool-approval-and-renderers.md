@@ -77,7 +77,7 @@ function MessagePart({ part, message, index }) {
 }
 ```
 
-See [Type augmentation](/x/react-chat/display/message-parts/custom-parts/#type-registry-pattern) for details on TypeScript module augmentation.
+See [Type augmentation](/x/react-chat/core/types/) for details on TypeScript module augmentation.
 
 The demo below combines the approval flow and a custom part renderer:
 

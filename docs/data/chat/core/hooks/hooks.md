@@ -139,6 +139,36 @@ You do not need to manage URL lifecycle manually.
 The `submit` method blocks when the user is in an active IME composition session (common for East Asian input methods).
 It also blocks when a stream is already active, preventing accidental double sends.
 
+The built-in `ChatComposerTextArea` reports the composition state to the store.
+A custom input must report it with `useChatStore()`.
+Otherwise, the Enter key that confirms a character can send the draft:
+
+```tsx
+function DraftInput() {
+  const composer = useChatComposer();
+  const store = useChatStore();
+
+  return (
+    <textarea
+      value={composer.value}
+      onChange={(event) => composer.setValue(event.target.value)}
+      onCompositionStart={() => store.setComposerIsComposing(true)}
+      onCompositionEnd={() => store.setComposerIsComposing(false)}
+      onKeyDown={(event) => {
+        if (
+          event.key === 'Enter' &&
+          !event.shiftKey &&
+          !event.nativeEvent.isComposing
+        ) {
+          event.preventDefault();
+          composer.submit();
+        }
+      }}
+    />
+  );
+}
+```
+
 ### Usage
 
 ```tsx

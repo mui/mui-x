@@ -27,7 +27,7 @@ For background, see the dedicated documentation pages:
 Begin with these three demos to learn the minimum surface area:
 
 - [Minimal core chat](/x/react-chat/core/examples/minimal-chat/) for the smallest working `ChatProvider` + `useChat()` setup
-- [Controlled state](/x/react-chat/backend/controlled-state/) for the array-first controlled model pattern
+- [Controlled state](/x/react-chat/core/state/) for the array-first controlled model pattern
 - [Selector-driven thread](/x/react-chat/core/examples/selector-driven-thread/) for row-level subscriptions with selector hooks
 
 ## Runtime demos
@@ -35,7 +35,7 @@ Begin with these three demos to learn the minimum surface area:
 These demos exercise the runtime hooks and adapter contract for typical chat features:
 
 - [Conversation history](/x/react-chat/core/examples/conversation-history/) covers `listConversations()`, `listMessages()`, `setActiveConversation()`, and `loadMoreHistory()`
-- [Composer](/x/react-chat/basics/composer/) covers `useChatComposer()`, attachments, preview URLs, and IME-safe submit
+- [Composer](/x/react-chat/core/hooks/#usechatcomposer) covers `useChatComposer()`, attachments, preview URLs, and IME-safe submit
 - [Message parts](/x/react-chat/core/examples/message-parts/) shows how to render reasoning, sources, files, and `data-*` parts with plain React
 - [Streaming lifecycle](/x/react-chat/core/examples/streaming-lifecycle/) covers `stopStreaming()`, `retry()`, and the runtime callbacks
 - [Real-time](/x/react-chat/core/examples/realtime/) covers provider-owned subscriptions, typing, presence, and read-state updates

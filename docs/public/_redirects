@@ -84,7 +84,7 @@
 /x/react-chat/material/slot-overrides/ /x/react-chat/customization/structure/ 301
 /x/react-chat/core/examples/composer/ /x/react-chat/basics/composer/ 301
 /x/react-chat/core/examples/controlled-state/ /x/react-chat/backend/controlled-state/ 301
-/x/react-chat/core/examples/type-augmentation/ /x/react-chat/display/message-parts/custom-parts/ 301
+/x/react-chat/core/examples/type-augmentation/ /x/react-chat/core/types/ 301
 /x/api/x-chat/* /x/api/chat/:splat 301
 /x/api/charts/chart-container/ /x/api/charts/charts-container/ 301
 /x/api/charts/chart-container-pro/ /x/api/charts/charts-container-pro/ 301
