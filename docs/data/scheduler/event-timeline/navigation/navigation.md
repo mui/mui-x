@@ -45,6 +45,9 @@ return (
 To use the `apiRef` object, initialize it with the `useEventTimelinePremiumApiRef()` hook:
 
 ```tsx
+import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
+import { useEventTimelinePremiumApiRef } from '@mui/x-scheduler-premium/use-event-timeline-premium-api-ref';
+
 const apiRef = useEventTimelinePremiumApiRef();
 
 return <EventTimelinePremium apiRef={apiRef} events={EVENTS} />;
