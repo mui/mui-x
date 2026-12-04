@@ -12,12 +12,14 @@ import type { GridContextMenuProviderProps } from './GridContextMenu.types';
 
 interface GridContextMenuState {
   open: boolean;
+  anchorEl: HTMLElement | null;
   anchorPosition: GridContextMenuAnchorPosition | null;
   createEvent?: (event?: Event) => void;
 }
 
 const INITIAL_STATE: GridContextMenuState = {
   open: false,
+  anchorEl: null,
   anchorPosition: null,
 };
 
@@ -32,6 +34,7 @@ export function GridContextMenuProvider(props: GridContextMenuProviderProps) {
   const openMenu = useStableCallback((parameters: OpenGridContextMenuParameters) => {
     setState({
       open: true,
+      anchorEl: parameters.anchorEl,
       anchorPosition: parameters.anchorPosition,
       createEvent: parameters.createEvent,
     });
@@ -42,7 +45,14 @@ export function GridContextMenuProvider(props: GridContextMenuProviderProps) {
     setState((prev) => (prev.open ? { ...prev, open: false } : prev));
   });
 
-  const contextValue = React.useMemo<GridContextMenuContextValue>(() => ({ openMenu }), [openMenu]);
+  const isMenuOpenForAnchor = useStableCallback(
+    (anchorEl: HTMLElement) => state.open && state.anchorEl === anchorEl,
+  );
+
+  const contextValue = React.useMemo<GridContextMenuContextValue>(
+    () => ({ openMenu, isMenuOpenForAnchor }),
+    [openMenu, isMenuOpenForAnchor],
+  );
 
   return (
     <GridContextMenuContext.Provider value={contextValue}>

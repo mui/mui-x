@@ -175,6 +175,30 @@ describe('EventTimelinePremium - Context menu', () => {
       );
     });
 
+    it('should open the menu on Shift+F10 of a focused row and create the event in that row', async () => {
+      const onEventEditingStart = vi.fn();
+      await renderSettled(
+        <EventTimelinePremium
+          resources={[engineering, design]}
+          events={[]}
+          displayTimezone="UTC"
+          visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+          preset="dayAndHour"
+          presets={['dayAndHour']}
+          onEventEditingStart={onEventEditingStart}
+        />,
+      );
+      const row = getEventRow(String(design.id));
+      act(() => row.focus());
+
+      fireEvent.keyDown(row, { key: 'F10', shiftKey: true });
+      expect(screen.getByRole('menu', { name: 'Grid actions' })).not.to.equal(null);
+      fireEvent.click(screen.getByRole('menuitem', { name: 'New event' }));
+
+      expect(onEventEditingStart.mock.calls.length).to.equal(1);
+      expect(onEventEditingStart.mock.calls[0][0].resource).to.equal(design.id);
+    });
+
     it('should open the event context menu, not the grid one, on right-click of an event', async () => {
       const event = EventBuilder.new()
         .title('Team Standup')

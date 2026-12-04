@@ -8,11 +8,15 @@ export interface GridContextMenuAnchorPosition {
 
 export interface OpenGridContextMenuParameters {
   /**
+   * The cell, column or row the menu is opened from.
+   */
+  anchorEl: HTMLElement;
+  /**
    * The point the menu is anchored to.
    */
   anchorPosition: GridContextMenuAnchorPosition;
   /**
-   * Starts the event creation flow at the right-clicked date (and resource).
+   * Starts the event creation flow at the date (and resource) the menu is opened for.
    * Not provided when event creation is disabled.
    */
   createEvent?: (event?: Event) => void;
@@ -20,9 +24,14 @@ export interface OpenGridContextMenuParameters {
 
 export interface GridContextMenuContextValue {
   /**
-   * Opens the menu shown on right-click of the grid outside any event.
+   * Opens the menu shown on right-click of the grid outside any event, or on Shift+F10 or the
+   * Menu key while a cell is focused.
    */
   openMenu: (parameters: OpenGridContextMenuParameters) => void;
+  /**
+   * Whether the menu is open for the given cell, column or row.
+   */
+  isMenuOpenForAnchor: (anchorEl: HTMLElement) => boolean;
 }
 
 /**

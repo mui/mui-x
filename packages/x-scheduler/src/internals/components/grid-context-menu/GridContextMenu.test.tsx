@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { screen, fireEvent, waitFor } from '@mui/internal-test-utils';
+import { act, screen, fireEvent, waitFor } from '@mui/internal-test-utils';
 import {
   createMatchMedia,
   createSchedulerRenderer,
@@ -178,5 +178,75 @@ describe('GridContextMenu', () => {
     fireEvent.contextMenu(screen.getAllByRole('gridcell')[0]);
 
     expect(screen.queryByRole('menu')).to.equal(null);
+  });
+
+  describe('keyboard', () => {
+    it.each([
+      { name: 'Shift+F10', key: 'F10', shiftKey: true },
+      { name: 'the Menu key', key: 'ContextMenu', shiftKey: false },
+    ])(
+      'should open the menu on $name and start the keyboard creation from New event',
+      ({ key, shiftKey }) => {
+        const onEventEditingStart = vi.fn();
+        render(
+          <StandaloneDayView
+            events={[event]}
+            resources={[]}
+            displayTimezone="UTC"
+            onEventEditingStart={onEventEditingStart}
+          />,
+        );
+        const column = getTimeColumn();
+        act(() => column.focus());
+
+        fireEvent.keyDown(column, { key, shiftKey });
+        expect(screen.getByRole('menu', { name: 'Grid actions' })).not.to.equal(null);
+        fireEvent.click(getNewEventItem());
+
+        expect(onEventEditingStart.mock.calls.length).to.equal(1);
+        const [occurrence] = onEventEditingStart.mock.calls[0];
+        expect(new Date(occurrence.start.epochMilliseconds).toISOString()).to.equal(
+          '2025-07-03T12:00:00.000Z',
+        );
+      },
+    );
+
+    it('should keep the menu in place when the browser also fires contextmenu for the key', () => {
+      render(<StandaloneDayView events={[]} resources={[]} />);
+      const column = screen.getAllByRole('gridcell')[0];
+      act(() => column.focus());
+
+      fireEvent.keyDown(column, { key: 'ContextMenu' });
+      const paper = screen.getByRole('menu').parentElement!;
+      const { top, left } = paper.style;
+
+      expect(fireEvent.contextMenu(column, { clientX: 500, clientY: 400 })).to.equal(false);
+      expect([paper.style.top, paper.style.left]).to.deep.equal([top, left]);
+      expect(fireEvent.contextMenu(getNewEventItem())).to.equal(false);
+    });
+
+    it('should return focus to the cell when the menu is closed with Escape', async () => {
+      render(<StandaloneDayView events={[]} resources={[]} />);
+      const column = screen.getAllByRole('gridcell')[0];
+      act(() => column.focus());
+
+      fireEvent.keyDown(column, { key: 'F10', shiftKey: true });
+      fireEvent.keyDown(getNewEventItem(), { key: 'Escape' });
+
+      await waitFor(() => {
+        expect(screen.queryByRole('menu')).to.equal(null);
+      });
+      expect(column).toHaveFocus();
+    });
+
+    it('should not open an empty menu when `eventCreation` is `false`', () => {
+      render(<StandaloneDayView events={[]} resources={[]} eventCreation={false} />);
+      const column = screen.getAllByRole('gridcell')[0];
+      act(() => column.focus());
+
+      // The key is left to the browser.
+      expect(fireEvent.keyDown(column, { key: 'F10', shiftKey: true })).to.equal(true);
+      expect(screen.queryByRole('menu')).to.equal(null);
+    });
   });
 });
