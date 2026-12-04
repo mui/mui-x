@@ -224,6 +224,9 @@ const koKRCalendar: SchedulerCalendarTranslations = {
   // WeekView
   allDay: '종일',
   dayGridLabel: '종일 및 여러 날 일정',
+
+  // MonthView
+  // goToDay: date => `Go to ${date}`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount}개 더보기`,
   nextTimeSpan: (view) => nextTimeSpanNames[view] ?? `다음 ${view}`,
   previousTimeSpan: (view) => previousTimeSpanNames[view] ?? `이전 ${view}`,
