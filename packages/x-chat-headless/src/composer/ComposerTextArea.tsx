@@ -103,6 +103,8 @@ export const ComposerTextArea = React.forwardRef(function ComposerTextArea(
           event.key === 'Enter' &&
           !event.shiftKey &&
           !event.nativeEvent.isComposing &&
+          // Safari fires the IME-confirming keydown after `compositionend`, with keyCode 229.
+          event.keyCode !== 229 &&
           !composer.disabled
         ) {
           event.preventDefault();
