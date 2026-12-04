@@ -1047,6 +1047,25 @@ describe('useChat', () => {
       },
     );
 
+    it('keeps the stream when the parent opens the conversation reported on an enveloped `start`', async () => {
+      const view = renderStreamingChat();
+      await view.send();
+      await act(async () => {
+        await view.stream.enqueue({
+          sequence: 1,
+          chunk: { type: 'start', messageId: 'assistant-new', conversationId: 'c-new' },
+        });
+        await view.stream.enqueue({ type: 'text-start', id: 'text-1' });
+        await view.stream.enqueue({ type: 'text-delta', id: 'text-1', delta: 'Hi' });
+      });
+
+      await view.switchTo({ activeConversationId: 'c-new' });
+
+      expect(view.signals[0].aborted).toBe(false);
+      await view.finish();
+      expectReplyIn(view.getMessages(), 'c-new');
+    });
+
     it.each([
       ['uncontrolled', false],
       ['controlled', true],
@@ -1094,14 +1113,22 @@ describe('useChat', () => {
       expectReplyIn(view.getMessages(), 'c-new');
     });
 
-    it('stops the stream when the opened conversation was loaded by `listConversations` during the reply', async () => {
+    it('stops the stream and loads the history when the opened conversation was loaded by `listConversations` during the reply', async () => {
       let resolveConversations: (value: { conversations: ChatConversation[] }) => void = () => {};
+      const historyMessage: ChatMessage = {
+        id: 'history',
+        role: 'assistant',
+        conversationId: 'c-existing',
+        parts: [{ type: 'text', text: 'Existing conversation' }],
+      };
+      const listMessages = vi.fn(async () => ({ messages: [historyMessage] }));
       const view = renderStreamingChat({
         adapter: {
           listConversations: () =>
             new Promise((resolve) => {
               resolveConversations = resolve;
             }),
+          listMessages,
         },
       });
       await view.send();
@@ -1112,7 +1139,66 @@ describe('useChat', () => {
       await view.switchTo({ activeConversationId: 'c-existing' });
 
       expect(view.signals[0].aborted).toBe(true);
+      expect(listMessages).toHaveBeenCalledExactlyOnceWith({
+        conversationId: 'c-existing',
+        direction: 'backward',
+      });
+      await waitFor(() => expect(view.getMessages()).toEqual([historyMessage]));
     });
+
+    it.each([false, true])(
+      'keeps an adapter-backed regeneration only with adoption evidence (added conversation: %s)',
+      async (addedConversation) => {
+        const stream = createControlledStream();
+        const onFinish = vi.fn();
+        const signals: AbortSignal[] = [];
+        const view = renderStreamingChat({
+          conversations: [],
+          initialMessages: [
+            { id: 'user-new', role: 'user', parts: [{ type: 'text', text: 'New chat' }] },
+            {
+              id: 'assistant-old',
+              role: 'assistant',
+              parts: [{ type: 'text', text: 'Old reply' }],
+            },
+          ],
+          onFinish,
+          adapter: {
+            regenerate: vi.fn(async ({ signal }) => {
+              signals.push(signal);
+              return stream.stream;
+            }),
+          },
+        });
+        act(() => {
+          void view.result.current.chat.regenerate('assistant-old');
+        });
+        expect(view.adapter.regenerate).toHaveBeenCalledTimes(1);
+        expect(view.result.current.chat.isStreaming).toBe(true);
+
+        await view.switchTo({
+          activeConversationId: 'c-new',
+          conversations: addedConversation ? [{ id: 'c-new' }] : [],
+        });
+
+        expect(signals[0].aborted).toBe(!addedConversation);
+        expect(view.result.current.store.state.streamingConversationId).toBe(
+          addedConversation ? 'c-new' : undefined,
+        );
+        if (addedConversation) {
+          await startReply(stream, 'c-new');
+          await act(async () => {
+            await stream.enqueue({ type: 'finish', messageId: 'assistant-new' });
+          });
+        }
+        const reply = view.getMessages().find((message) => message.id === 'assistant-new');
+        expect(reply?.conversationId).toBe(addedConversation ? 'c-new' : undefined);
+        expect(view.result.current.chat.isStreaming).toBe(false);
+        expect(onFinish).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({ isAbort: !addedConversation }),
+        );
+      },
+    );
 
     it('keeps the stream when `setActiveConversation` opens the conversation reported on `start`', async () => {
       const listMessages = vi.fn(async () => ({ messages: [] }));
@@ -1364,11 +1450,12 @@ describe('useChat', () => {
 
     it('keeps a kept stream in its conversation across a reconnect', async () => {
       const reconnectSignals: AbortSignal[] = [];
+      const reconnectStream = createControlledStream();
       const view = renderStreamingChat({
         adapter: {
           reconnectToStream: vi.fn(async ({ signal }) => {
             reconnectSignals.push(signal);
-            return createPendingStream();
+            return reconnectStream.stream;
           }),
         },
       });
@@ -1387,6 +1474,20 @@ describe('useChat', () => {
         expect.objectContaining({ conversationId: 'c-new', messageId: 'assistant-new' }),
       );
       expect(view.result.current.store.state.streamingConversationId).toBe('c-new');
+
+      await act(async () => {
+        await reconnectStream.enqueue({ type: 'start', messageId: 'assistant-new' });
+        await reconnectStream.enqueue({ type: 'text-delta', id: 'resumed', delta: ' there' });
+      });
+      await waitFor(() => {
+        expect(view.getMessages()).toContainEqual(
+          expect.objectContaining({
+            id: 'assistant-new',
+            conversationId: 'c-new',
+            parts: expect.arrayContaining([expect.objectContaining({ text: ' there' })]),
+          }),
+        );
+      });
 
       await view.switchTo({ activeConversationId: 'c-other' });
 
@@ -1667,6 +1768,11 @@ describe('useChat', () => {
       });
 
       await act(async () => {
+        // A realtime copy of the removed reply, without a conversation, must still be moved to `c-new`.
+        onEvent({
+          type: 'message-added',
+          message: { id: 'a1', role: 'assistant', parts: [{ type: 'text', text: 'Hi' }] },
+        });
         rejectRegenerate(new Error('Unavailable'));
       });
 
@@ -1680,6 +1786,120 @@ describe('useChat', () => {
         ['a1', 'c-new'],
       ]);
       expect(onError.mock.calls[0][0].details).toMatchObject({ conversationId: 'c-new' });
+    });
+
+    it('cancels an adopted stream before writing its assistant message when `start` reports a different conversation', async () => {
+      const calls: string[] = [];
+      const onFinish = vi.fn(() => {
+        calls.push('onFinish');
+      });
+      const view = renderStreamingChat({
+        conversations: [],
+        onFinish,
+        adapter: {
+          stop: vi.fn(() => {
+            calls.push('stop');
+          }),
+        },
+      });
+      const store = view.result.current.store;
+      const onMessageIdsChange = vi.fn();
+      const unsubscribe = store.registerStoreEffect(
+        (state) => state.messageIds,
+        onMessageIdsChange,
+      );
+      await view.send();
+      await view.switchTo({
+        activeConversationId: 'c-new',
+        conversations: [{ id: 'c-new' }],
+      });
+      expect(store.state.streamingConversationId).toBe('c-new');
+      expect(view.signals[0].aborted).toBe(false);
+      onMessageIdsChange.mockClear();
+
+      await expect(() =>
+        act(async () =>
+          view.stream.enqueue({
+            type: 'start',
+            messageId: 'assistant-new',
+            conversationId: 'c-other',
+          }),
+        ),
+      ).toWarnDev(
+        'MUI X Chat: The stream reported conversation "c-other" after the chat switched to the added conversation "c-new".',
+      );
+
+      expect(view.stream.cancel).toHaveBeenCalledTimes(1);
+      expect(view.signals[0].aborted).toBe(true);
+      expect(view.adapter.stop).toHaveBeenCalledTimes(1);
+      // The request ends (signal, then `stop`) before `onFinish`, as with a user stop.
+      expect(calls).toEqual(['stop', 'onFinish']);
+      expect(view.result.current.chat.isStreaming).toBe(false);
+      expect(view.getMessages()).toEqual([
+        expect.objectContaining({ role: 'user', conversationId: 'c-new', status: 'cancelled' }),
+      ]);
+      expect(onMessageIdsChange).not.toHaveBeenCalled();
+      expect(onFinish).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          isAbort: true,
+          isError: false,
+          message: expect.objectContaining({ conversationId: 'c-new', status: 'cancelled' }),
+        }),
+      );
+      unsubscribe();
+    });
+
+    it('cancels an adopted stream without a disconnect error when its reconnect reports a different conversation', async () => {
+      const reconnectSignals: AbortSignal[] = [];
+      const reconnectStream = createControlledStream();
+      const view = renderStreamingChat({
+        conversations: [],
+        adapter: {
+          reconnectToStream: vi.fn(async ({ signal }) => {
+            reconnectSignals.push(signal);
+            return reconnectStream.stream;
+          }),
+        },
+      });
+      await view.send();
+      await act(async () => {
+        await view.stream.enqueue({ type: 'start', messageId: 'assistant-new' });
+        await view.stream.enqueue({ type: 'text-delta', id: 'text-1', delta: 'Hi' });
+      });
+      await view.switchTo({ activeConversationId: 'c-new', conversations: [{ id: 'c-new' }] });
+      await act(async () => {
+        await view.stream.close();
+      });
+      await waitFor(() => {
+        expect(view.adapter.reconnectToStream).toHaveBeenCalledTimes(1);
+      });
+      expect(view.result.current.chat.error?.code).toBe('STREAM_ERROR');
+
+      await expect(() =>
+        act(async () =>
+          reconnectStream.enqueue({
+            type: 'start',
+            messageId: 'assistant-new',
+            conversationId: 'c-other',
+          }),
+        ),
+      ).toWarnDev('MUI X Chat: The stream reported conversation "c-other"');
+
+      await waitFor(() => {
+        expect(view.result.current.chat.isStreaming).toBe(false);
+      });
+      expect(reconnectStream.cancel).toHaveBeenCalledTimes(1);
+      expect(reconnectSignals[0].aborted).toBe(true);
+      expect(view.adapter.stop).toHaveBeenCalledTimes(1);
+      expect(view.result.current.chat.error).toBe(null);
+      expect(view.result.current.store.state.messageErrorsById['assistant-new']).toBe(undefined);
+      expect(view.getMessages()).toContainEqual(
+        expect.objectContaining({
+          id: 'assistant-new',
+          conversationId: 'c-new',
+          status: 'cancelled',
+        }),
+      );
     });
   });
 
