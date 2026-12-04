@@ -141,7 +141,8 @@ It also blocks when a stream is already active, preventing accidental double sen
 
 The built-in `ChatComposerTextArea` reports the composition state to the store.
 A custom input must report it with `useChatStore()`.
-Otherwise, the Enter key that confirms a character can send the draft:
+Otherwise, the Enter key that confirms a character can send the draft.
+Safari fires `compositionend` before the confirming `keydown`, so also check for `keyCode` 229:
 
 ```tsx
 function DraftInput() {
@@ -158,7 +159,8 @@ function DraftInput() {
         if (
           event.key === 'Enter' &&
           !event.shiftKey &&
-          !event.nativeEvent.isComposing
+          !event.nativeEvent.isComposing &&
+          event.keyCode !== 229
         ) {
           event.preventDefault();
           composer.submit();
