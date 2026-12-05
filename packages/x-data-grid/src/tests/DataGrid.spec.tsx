@@ -76,12 +76,14 @@ function CellParamsRowTypeTest() {
     rows={[]}
     columns={[]}
     isCellEditable={(params) => {
+      const firstName: string = params.row.firstName;
       // @ts-expect-error The row model declares firstName, but no lastName property.
-      return params.row.lastName === '';
+      return params.row.lastName === firstName;
     }}
     getCellClassName={(params) => {
+      const firstName: string = params.row.firstName;
       // @ts-expect-error The row model declares firstName, but no lastName property.
-      return params.row.lastName;
+      return `${firstName} ${params.row.lastName}`;
     }}
   />;
 }
