@@ -56,7 +56,7 @@ const ruRUPickers: Partial<PickersLocaleText> = {
   dateTimePickerToolbarTitle: 'Выбрать дату и время',
   timePickerToolbarTitle: 'Выбрать время',
   dateRangePickerToolbarTitle: 'Выбрать период',
-  // timeRangePickerToolbarTitle: 'Select time range',
+  timeRangePickerToolbarTitle: 'Выберите время',
 
   // Clock labels
   clockLabelText: (view, formattedTime) =>
@@ -82,7 +82,8 @@ const ruRUPickers: Partial<PickersLocaleText> = {
     formattedDate ? `Выберите дату, выбрана дата ${formattedDate}` : 'Выберите дату',
   openTimePickerDialogue: (formattedTime) =>
     formattedTime ? `Выберите время, выбрано время ${formattedTime}` : 'Выберите время',
-  // openRangePickerDialogue: formattedRange => formattedRange ? `Choose range, selected range is ${formattedRange}` : 'Choose range',
+  openRangePickerDialogue: (formattedRange) =>
+    formattedRange ? `Выбранный диапазон: ${formattedRange}` : 'Выберите диапазон',
   fieldClearLabel: 'Очистить значение',
 
   // Table labels
