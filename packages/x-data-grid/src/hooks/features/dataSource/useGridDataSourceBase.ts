@@ -453,7 +453,11 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
     },
   };
 
-  const debouncedFetchRows = React.useMemo(() => debounce(fetchRows, 0), [fetchRows]);
+  // A pivot change can restore other models on the next render. Share one pending root fetch.
+  const debouncedFetchRows = React.useMemo(
+    () => debounce(() => apiRef.current.dataSource.fetchRows(), 0),
+    [apiRef],
+  );
   const handleFetchRowsOnParamsChange = React.useCallback(() => {
     // `dataSourceKeepPreviousData` only applies to the flat `Default` strategy. For
     // `GroupedData` (tree data / row grouping), skipping the synchronous `setRows([])`
@@ -571,11 +575,20 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
         apiRef.current.setRows([]);
       }
       apiRef.current.dataSource.cache.clear();
+      // This request also covers any model change queued before the strategy switched.
+      debouncedFetchRows.clear();
       apiRef.current.dataSource.fetchRows();
     }
 
     return ignoreInFlightRequest;
-  }, [apiRef, props.dataSource, props.dataSourceKeepPreviousData, currentStrategy, stopPolling]);
+  }, [
+    apiRef,
+    props.dataSource,
+    props.dataSourceKeepPreviousData,
+    currentStrategy,
+    stopPolling,
+    debouncedFetchRows,
+  ]);
 
   React.useEffect(() => {
     // `dataSourceKeepPreviousData` is a no-op for tree data and row grouping: those

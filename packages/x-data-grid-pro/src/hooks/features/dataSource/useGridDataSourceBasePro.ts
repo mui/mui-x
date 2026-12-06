@@ -388,6 +388,7 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
   >(
     (params) => {
       if ('error' in params) {
+        apiRef.current.retainRowSelection(GRID_ROOT_GROUP_ID);
         apiRef.current.setRows([]);
         return;
       }

@@ -529,6 +529,22 @@ describe('<DataGridPremium /> - Data source row grouping selection', () => {
     expect(apiRef.current!.isRowSelected('L1')).to.equal(true);
   });
 
+  it('should restore partial selection after retrying a failed root request', async () => {
+    const onDataSourceError = vi.fn();
+    const { user, apiRef, checkbox, getRows } = await renderGroupedGrid({ onDataSourceError });
+    await user.click(checkbox('L1'));
+
+    getRows.mockRejectedValueOnce(new Error('Failed to load root rows'));
+    await act(() => apiRef.current!.dataSource.fetchRows());
+    expect(onDataSourceError).toHaveBeenCalledTimes(1);
+    expect(apiRef.current!.getRow('G')).to.equal(null);
+
+    await act(() => apiRef.current!.dataSource.fetchRows());
+    expect(apiRef.current!.getRow('L1')).to.equal(null);
+    expect(checkbox('G')).to.have.attribute('data-indeterminate', 'true');
+    expect(apiRef.current!.state.rowSelection.ids).to.deep.equal(new Set(['L1']));
+  });
+
   it('should preserve partial selection on a root refetch and a failed children request', async () => {
     const onDataSourceError = vi.fn();
     const { user, apiRef, checkbox, toggle, getRows } = await renderGroupedGrid({
