@@ -31,6 +31,7 @@ import type { PickerValidDate, TimezoneProps } from '../models';
 import type { DateCalendarClasses } from './dateCalendarClasses';
 import type { FormProps } from '../internals/models/formProps';
 import { usePickerDayOwnerState } from '../internals/hooks/usePickerDayOwnerState';
+import { getLocalizedDigits } from '../internals/hooks/useField/useField.utils';
 
 export interface DayCalendarSlots {
   /**
@@ -385,6 +386,11 @@ export function DayCalendar(inProps: DayCalendarProps) {
 
   const translations = usePickerTranslations();
 
+  // Use the same digits as the day numbers (for example Arabic-Indic) in the week numbers.
+  const localizedDigits = React.useMemo(() => getLocalizedDigits(adapter), [adapter]);
+  const localizeDigits = (text: string) =>
+    text.replace(/\d/g, (digit) => localizedDigits[Number(digit)]);
+
   const handleDaySelect = useEventCallback((day: PickerValidDate) => {
     if (readOnly) {
       return;
@@ -586,16 +592,15 @@ export function DayCalendar(inProps: DayCalendarProps) {
                 aria-rowindex={index + 2}
               >
                 {displayWeekNumber && (
-                  // `formatNumber` applies the adapter digits (for example Arabic-Indic), like the clock numbers.
                   <PickerCalendarWeekNumber
                     className={classes.weekNumber}
                     role="rowheader"
                     aria-colindex={1}
-                    aria-label={adapter.formatNumber(
+                    aria-label={localizeDigits(
                       translations.calendarWeekNumberAriaLabelText(adapter.getWeekNumber(week[0])),
                     )}
                   >
-                    {adapter.formatNumber(
+                    {localizeDigits(
                       translations.calendarWeekNumberText(adapter.getWeekNumber(week[0])),
                     )}
                   </PickerCalendarWeekNumber>
