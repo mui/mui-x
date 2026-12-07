@@ -1,5 +1,6 @@
 import type { MuiPickersAdapter, PickerValidDate } from '../models';
 import type { MultiSectionDigitalClockOption } from './MultiSectionDigitalClock.types';
+import { removeLocalizedDigits } from '../internals/hooks/useField/useField.utils';
 
 interface GetHoursSectionOptionsParameters {
   now: PickerValidDate;
@@ -10,6 +11,7 @@ interface GetHoursSectionOptionsParameters {
   timeStep: number;
   resolveAriaLabel: (value: string) => string;
   valueOrReferenceDate: PickerValidDate;
+  localizedDigits: string[];
 }
 
 export const getHourSectionOptions = ({
@@ -21,6 +23,7 @@ export const getHourSectionOptions = ({
   resolveAriaLabel,
   timeStep,
   valueOrReferenceDate,
+  localizedDigits,
 }: GetHoursSectionOptionsParameters): MultiSectionDigitalClockOption<number>[] => {
   const currentHours = value ? adapter.getHours(value) : null;
 
@@ -56,11 +59,16 @@ export const getHourSectionOptions = ({
 
   const endHour = ampm ? 11 : 23;
   for (let hour = 0; hour <= endHour; hour += timeStep) {
-    const label = adapter.formatNumber(
-      adapter.format(adapter.setHours(labelReferenceDate, hour), ampm ? 'hours12h' : 'hours24h'),
+    let label = adapter.format(
+      adapter.setHours(labelReferenceDate, hour),
+      ampm ? 'hours12h' : 'hours24h',
     );
-    // Use the numeric hour: the formatted label can use non-Latin digits (for example, Arabic-Indic).
-    const ariaLabel = resolveAriaLabel(String(ampm ? hour || 12 : hour));
+    // The formatted hour can use non-Latin digits (for example, Arabic-Indic).
+    const ariaLabel = resolveAriaLabel(
+      parseInt(removeLocalizedDigits(label, localizedDigits), 10).toString(),
+    );
+
+    label = adapter.formatNumber(label);
 
     result.push({
       value: hour,
