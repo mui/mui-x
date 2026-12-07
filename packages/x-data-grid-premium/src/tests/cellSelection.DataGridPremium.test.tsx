@@ -1494,6 +1494,8 @@ describe('<DataGridPremium /> - Cell selection', () => {
         // The keyboard navigation handles these keys, the selection still ignores them
         fireEvent.keyDown(element, { key: ' ' });
         expect(apiRef.current!.getCellSelectionModel()).to.deep.equal(cellSelectionModel);
+        // Space moved the focus one page down, which is a different row outside JSDOM
+        await act(() => element.focus());
         fireEvent.keyDown(element, { key: 'ArrowLeft' });
         expect(apiRef.current!.getCellSelectionModel()).to.deep.equal(cellSelectionModel);
       });
