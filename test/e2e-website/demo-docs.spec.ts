@@ -35,10 +35,14 @@ async function readyDemo(page: Page, name = DEMO_NAME) {
 
 async function editor(demo: Locator) {
   const textarea = demo.locator('textarea:visible');
+
   if ((await textarea.count()) === 0) {
     await demo.getByRole('group', { name: 'Editable code' }).first().click();
+    await expect(textarea).toBeFocused();
   }
+
   await textarea.waitFor();
+
   return textarea;
 }
 
