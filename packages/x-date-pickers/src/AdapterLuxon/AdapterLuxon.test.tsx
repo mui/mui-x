@@ -50,6 +50,20 @@ describe('<AdapterLuxon />', () => {
       });
     });
 
+    describe('Arabic', () => {
+      it('formatNumber: should use the digits of the formatted dates', () => {
+        // CLDR uses Arabic-Indic digits for `ar-SA` and Latin digits for `ar`.
+        const adapterSA = new AdapterLuxon({ locale: 'ar-SA' });
+        const adapterAr = new AdapterLuxon({ locale: 'ar' });
+        const date = adapterSA.date('2020-02-12T23:44:00.000Z') as DateTime;
+
+        expect(adapterSA.format(date, 'dayOfMonth')).to.equal('١٢');
+        expect(adapterSA.formatNumber('12')).to.equal('١٢');
+        expect(adapterAr.format(date, 'dayOfMonth')).to.equal('12');
+        expect(adapterAr.formatNumber('12')).to.equal('12');
+      });
+    });
+
     it('Formatting', () => {
       const adapter = new AdapterLuxon({ locale: 'en-US' });
       const adapterRu = new AdapterLuxon({ locale: 'ru' });

@@ -250,8 +250,8 @@ export interface MuiPickersAdapter<TLocale = any> {
    */
   formatByString(value: PickerValidDate, formatString: string): string;
   /**
-   * Format a number to be rendered in the clock.
-   * Is being used in hijri and jalali adapters.
+   * Format a number with the digits that the date library uses for the current locale.
+   * For example, the clocks and the week numbers use it to match the digits of the formatted dates.
    * @param {string} numberToFormat The number to format.
    * @returns {string} The formatted number.
    */

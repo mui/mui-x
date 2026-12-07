@@ -263,8 +263,19 @@ export class AdapterLuxon implements MuiPickersAdapter<string> {
     return value.setLocale(this.locale).toFormat(format);
   };
 
+  private localizedDigits: string[] | null = null;
+
   public formatNumber = (numberToFormat: string) => {
-    return numberToFormat;
+    // Use the digits Luxon formats for the locale (for example, Arabic-Indic digits for `ar-SA`).
+    if (this.localizedDigits === null) {
+      const date = DateTime.fromObject({}, { locale: this.locale });
+      this.localizedDigits = Array.from({ length: 10 }, (_, digit) =>
+        date.set({ second: digit }).toFormat('s'),
+      );
+    }
+
+    const localizedDigits = this.localizedDigits;
+    return numberToFormat.replace(/\d/g, (digit) => localizedDigits[Number(digit)]);
   };
 
   public isEqual = (value: DateTime | null, comparing: DateTime | null) => {
