@@ -56,13 +56,11 @@ export const getHourSectionOptions = ({
 
   const endHour = ampm ? 11 : 23;
   for (let hour = 0; hour <= endHour; hour += timeStep) {
-    let label = adapter.format(
-      adapter.setHours(labelReferenceDate, hour),
-      ampm ? 'hours12h' : 'hours24h',
+    const label = adapter.formatNumber(
+      adapter.format(adapter.setHours(labelReferenceDate, hour), ampm ? 'hours12h' : 'hours24h'),
     );
-    const ariaLabel = resolveAriaLabel(parseInt(label, 10).toString());
-
-    label = adapter.formatNumber(label);
+    // Use the numeric hour: the formatted label can use non-Latin digits (for example, Arabic-Indic).
+    const ariaLabel = resolveAriaLabel(String(ampm ? hour || 12 : hour));
 
     result.push({
       value: hour,
