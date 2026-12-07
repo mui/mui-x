@@ -163,7 +163,8 @@ export function createFillSource(apiRef: RefObject<GridPrivateApiPremium>): Fill
 }
 
 /**
- * Returns the cell under the pointer: the first element that is in a cell of a row, with the id of a visible row.
+ * Returns the cell under the pointer: the first element that is in a cell of a row.
+ * `null` when that row is not one of the visible rows, for example a pinned row.
  * @param {Iterable<Element>} elements The elements under the pointer, topmost first.
  * @param {Map<string, GridRowId>} rowIdMap The row ids of the visible rows, by their `data-id`.
  * @returns {GridCellCoordinates | null} The cell under the pointer, or `null`.

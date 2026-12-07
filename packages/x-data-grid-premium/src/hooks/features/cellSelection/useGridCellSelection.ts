@@ -14,7 +14,6 @@ import {
   isNavigationKey,
   isPointerDragType,
   isSelectAllShortcut,
-  serializeCellValue,
   useGridRegisterPipeProcessor,
   useGridRootNativeEventListener,
 } from '@mui/x-data-grid-pro/internals';
@@ -157,11 +156,6 @@ export const useGridCellSelection = (
   const isLastPressOnFillHandle = React.useRef(false);
   const isPointerFillActive = useGridFillHandlePointer(apiRef, props);
 
-  const ignoreValueFormatterProp = props.ignoreValueFormatterDuringExport;
-  const ignoreValueFormatter =
-    (typeof ignoreValueFormatterProp === 'object'
-      ? ignoreValueFormatterProp?.clipboardExport
-      : ignoreValueFormatterProp) || false;
   const clipboardCopyCellDelimiter = props.clipboardCopyCellDelimiter;
 
   apiRef.current.registerControlState({
@@ -1449,27 +1443,13 @@ export const useGridCellSelection = (
       const rowStrings = sortedSelectedRowIds.map((rowId) => {
         const fieldsMap = cellSelectionModel[rowId];
         const rowValues = Object.keys(fieldsMap).map((field) => {
-          let cellData: string;
-          if (fieldsMap[field]) {
-            const cellParams = apiRef.current.getCellParams(rowId, field);
-            cellData = serializeCellValue(cellParams, {
-              csvOptions: {
-                delimiter: clipboardCopyCellDelimiter,
-                shouldAppendQuotes: false,
-                escapeFormulas: false,
-              },
-              ignoreValueFormatter,
-            });
-          } else {
-            cellData = '';
-          }
-          return cellData;
+          return fieldsMap[field] ? serializeCellForClipboard(rowId, field) : '';
         });
         return rowValues.join(clipboardCopyCellDelimiter);
       });
       return rowStrings.join('\r\n');
     },
-    [apiRef, ignoreValueFormatter, clipboardCopyCellDelimiter],
+    [apiRef, serializeCellForClipboard, clipboardCopyCellDelimiter],
   );
 
   useGridRegisterPipeProcessor(apiRef, 'isCellSelected', checkIfCellIsSelected);

@@ -2,7 +2,7 @@
 import * as React from 'react';
 import type { RefObject } from '@mui/x-internals/types';
 import useEventCallback from '@mui/utils/useEventCallback';
-import { gridClasses } from '@mui/x-data-grid-pro';
+import { gridClasses, gridDimensionsSelector } from '@mui/x-data-grid-pro';
 import type { GridCellCoordinates } from '@mui/x-data-grid-pro';
 import {
   autoScrollGridOnPointerDrag,
@@ -46,9 +46,6 @@ function isFillHandleVisible(root: HTMLElement, cell: HTMLElement, isRtl: boolea
 
 interface FillHandlePress {
   cell: HTMLElement;
-  // From the closest point inside of the handle cell to the press
-  offsetX: number;
-  offsetY: number;
 }
 
 interface FillDragSession {
@@ -57,6 +54,7 @@ interface FillDragSession {
   decoratedElements: Set<Element>;
   startX: number;
   startY: number;
+  // From the point the fill is hit-tested from, to the pointer
   offsetX: number;
   offsetY: number;
   hasMoved: boolean;
@@ -123,17 +121,25 @@ export const useGridFillHandlePointer = (
     if (!session.hasMoved) {
       return;
     }
-    // A finger pressed next to the handle cell fills like one pressed inside of it
     const x = clientX - session.offsetX;
     const y = clientY - session.offsetY;
     let targetCell = getTargetCellAtPoint(session, root, x, y);
     if (!targetCell) {
-      // Past the cells, the grid can auto-scroll: the fill follows it with the cell at that edge
-      const bounds = getGridScrollableCellsBounds(apiRef, scroller.getBoundingClientRect());
+      // Past the cells, the grid can auto-scroll: the fill follows it with the cell at that edge.
+      // Pinned rows are never targets, but pinned columns are.
+      const scrollerRect = scroller.getBoundingClientRect();
+      const bounds = getGridScrollableCellsBounds(apiRef, scrollerRect);
+      const { hasScrollY, scrollbarSize } = gridDimensionsSelector(apiRef);
+      const scrollbarWidth = hasScrollY ? scrollbarSize : 0;
+      const isRtl = apiRef.current.state.isRtl;
       targetCell = getTargetCellAtPoint(
         session,
         root,
-        clamp(x, bounds.left + 1, bounds.right - 1),
+        clamp(
+          x,
+          scrollerRect.left + (isRtl ? scrollbarWidth : 0) + 1,
+          scrollerRect.right - (isRtl ? 0 : scrollbarWidth) - 1,
+        ),
         clamp(y, bounds.top + 1, bounds.bottom - 1),
       );
     }
@@ -196,7 +202,7 @@ export const useGridFillHandlePointer = (
 
   const startDrag = (position: PointerDragPosition<FillHandlePress>) => {
     const root = apiRef.current.rootElementRef?.current;
-    // The feature can get disabled, or the cell can enter edit mode, during the long press
+    // The feature can get disabled, or the cell can enter edit mode, before the drag starts
     if (!root || !isEnabled || !canFillFromCell(root, position.data.cell)) {
       return false;
     }
@@ -205,16 +211,27 @@ export const useGridFillHandlePointer = (
       return false;
     }
     root.classList.add(gridClasses['root--disableUserSelection']);
+    // A pen press is inside of the handle cell, and its drag starts with a move.
+    // A touch drag starts where the finger is after the long press.
+    const isTouch = position.pointerType === 'touch';
+    const rect = position.data.cell.getBoundingClientRect();
+    const insetY = Math.min(FILL_HANDLE_TOUCH_HIT_AREA / 2, rect.height / 2);
     sessionRef.current = {
       source,
       targets: { direction: null, targetRowIds: [], targetFields: [] },
       decoratedElements: new Set(),
       startX: position.clientX,
       startY: position.clientY,
-      offsetX: position.data.offsetX,
-      offsetY: position.data.offsetY,
-      // A pen press is inside of the handle cell, and its drag starts with a move
-      hasMoved: position.pointerType !== 'touch',
+      // A finger next to the handle cell fills like one inside of it.
+      // A finger that drags along a row drifts across the bottom edge of the cell, and the fill
+      // would turn vertical: it is hit-tested from higher up, so it only reaches the next row
+      // once the finger moved half of the hit area down. Fills are vertical first, so a drift
+      // across the side edge during a vertical fill changes nothing.
+      offsetX: isTouch
+        ? position.clientX - clamp(position.clientX, rect.left + 1, rect.right - 1)
+        : 0,
+      offsetY: isTouch ? position.clientY - (rect.bottom - insetY) : 0,
+      hasMoved: !isTouch,
     };
     refreshFillHandle();
     return true;
@@ -286,15 +303,9 @@ export const useGridFillHandlePointer = (
         : handleCell.contains(event.target as Node) &&
           isPointerOnFillHandle(handleCell, event, isRtl),
     );
-    if (!cell) {
-      return;
+    if (cell) {
+      pointerDrag.onPointerDown(event, { cell });
     }
-    const rect = cell.getBoundingClientRect();
-    pointerDrag.onPointerDown(event, {
-      cell,
-      offsetX: event.clientX - clamp(event.clientX, rect.left + 1, rect.right - 1),
-      offsetY: event.clientY - clamp(event.clientY, rect.top + 1, rect.bottom - 1),
-    });
   });
 
   useGridRootNativeEventListener(apiRef, 'pointerdown', handlePointerDown);

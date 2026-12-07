@@ -919,10 +919,13 @@ export const GridRootStyles = styled('div', {
       },
       // A long press on the handle must not select text or open the iOS callout.
       // Only when touch is the main input, so the text stays selectable with a mouse.
+      // A cell in edit mode keeps its handle class, and its input must stay selectable.
       '@media (pointer: coarse)': {
-        userSelect: 'none',
-        WebkitUserSelect: 'none',
-        WebkitTouchCallout: 'none',
+        [`&:not(.${c['cell--editing']})`]: {
+          userSelect: 'none',
+          WebkitUserSelect: 'none',
+          WebkitTouchCallout: 'none',
+        },
       },
       // A finger hides more of the handle: it is bigger as soon as one input is touch
       '@media (any-pointer: coarse)': {
