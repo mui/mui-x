@@ -13,6 +13,7 @@ import {
 } from '../internals/createGetBarDimensions';
 import type { ChartDrawingArea } from '../hooks/useDrawingArea';
 import { useChartId } from '../hooks/useChartId';
+import { cleanId } from '../internals/cleanId';
 import { useStore } from '../internals/store/useStore';
 import {
   selectorChartSamplingPyramids,
@@ -213,7 +214,7 @@ export function processBarDataForPlot(
         ...barDimensions,
         color: colorGetter(dataIndex),
         value: series[seriesId].data[dataIndex],
-        maskId: `${chartId}_${stackId || seriesId}_${groupIndex}_${dataIndex}`,
+        maskId: cleanId(`${chartId}_${stackId || seriesId}_${groupIndex}_${dataIndex}`),
       });
 
       const pyramid = samplingPyramids[seriesId];

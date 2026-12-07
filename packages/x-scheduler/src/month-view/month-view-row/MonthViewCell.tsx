@@ -4,9 +4,11 @@ import { styled } from '@mui/material/styles';
 import { useStore } from '@base-ui/utils/store';
 import Button from '@mui/material/Button';
 import { useMergedRefs } from '@base-ui/utils/useMergedRefs';
+import { useId } from '@base-ui/utils/useId';
 import {
-  createStartOfPlainDate,
+  CALENDAR_GRID_ITEM_PROPS,
   formatDayOfMonth,
+  formatMonthAndDayOfMonth,
   formatMonthShortAndDayOfMonth,
   getDayNumber,
   getOccurrenceFirstDayNumber,
@@ -27,11 +29,13 @@ import type { useEventOccurrencesWithDayGridPosition } from '@mui/x-scheduler-in
 import { DayGridEvent } from '../../internals/components/event/day-grid-event/DayGridEvent';
 import { MoreEventsPopoverTrigger } from '../../internals/components/more-events-popover/MoreEventsPopover';
 import { isOccurrenceAllDayOrMultipleDay } from '../../internals/utils/event-utils';
+import { openDayAndFocus } from '../../internals/utils/focus-utils';
 import { useEventEditingContext } from '../../internals/components/event-editing';
 import { EventContextMenuTrigger } from '../../internals/components/event-context-menu';
 import { useEventCalendarStyledContext } from '../../event-calendar/EventCalendarStyledContext';
 import { eventCalendarClasses } from '../../event-calendar/eventCalendarClasses';
 import { EventSkeleton } from '../../internals/components/event-skeleton';
+import { GridCellLabel } from '../../internals/components/GridCellLabel';
 import { getCellFocusBackground } from '../../internals/utils/tokens';
 
 const MonthViewCellRoot = styled(CalendarGrid.DayCell, {
@@ -197,6 +201,7 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
   // Ref hooks
   const cellRef = React.useRef<HTMLDivElement | null>(null);
   const handleRef = useMergedRefs(ref, cellRef);
+  const labelId = useId();
 
   const isCurrentMonth =
     day.plainDate.year === visiblePlainDate.year && day.plainDate.month === visiblePlainDate.month;
@@ -213,11 +218,12 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
 
   const hiddenCount = day.withPosition.length - visibleOccurrences.length;
 
+  const dayNumberText = isFirstDayOfMonth
+    ? formatMonthShortAndDayOfMonth(locale, day.plainDate)
+    : formatDayOfMonth(locale, day.plainDate);
   const cellNumberContent = (
     <MonthViewCellNumber className={classes.monthViewCellNumber}>
-      {isFirstDayOfMonth
-        ? formatMonthShortAndDayOfMonth(locale, day.plainDate)
-        : formatDayOfMonth(locale, day.plainDate)}
+      {dayNumberText}
     </MonthViewCellNumber>
   );
 
@@ -238,7 +244,8 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
       ref={handleRef}
       value={day.plainDate}
       aria-colindex={colIndex}
-      aria-labelledby={ariaLabelledBy}
+      includeColumnHeaderInLabel={false}
+      aria-labelledby={[labelId, ariaLabelledBy].filter(Boolean).join(' ')}
       data-current={isToday || undefined}
       aria-current={isToday ? 'date' : undefined}
       data-other-month={!isCurrentMonth || undefined}
@@ -246,20 +253,16 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
       lockSurfaceType
       style={{ '--row-count': rowCount } as React.CSSProperties}
     >
+      <GridCellLabel id={labelId} day={day.plainDate} eventCount={day.withPosition.length} />
       {hasDayView ? (
         <MonthViewCellNumberButton
           type="button"
           className={classes.monthViewCellNumberButton}
-          onClick={(event) =>
-            store.switchToDay(
-              createStartOfPlainDate(
-                day.plainDate,
-                schedulerOtherSelectors.displayTimezone(store.state),
-              ),
-              event,
-            )
-          }
-          tabIndex={-1}
+          aria-label={localeText.goToDay(
+            isFirstDayOfMonth ? dayNumberText : formatMonthAndDayOfMonth(locale, day.plainDate),
+          )}
+          onClick={(event) => openDayAndFocus(store, day.plainDate, event)}
+          {...CALENDAR_GRID_ITEM_PROPS}
         >
           {cellNumberContent}
         </MonthViewCellNumberButton>
@@ -291,6 +294,7 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
         {hiddenCount > 0 && (
           <MoreEventsPopoverTrigger occurrences={day.withPosition} day={day}>
             <MonthViewMoreEvents
+              {...CALENDAR_GRID_ITEM_PROPS}
               size="small"
               aria-label={localeText.hiddenEvents(hiddenCount)}
               className={classes.monthViewMoreEvents}

@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Look and feel
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatBox

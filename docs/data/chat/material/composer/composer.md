@@ -1,12 +1,11 @@
 ---
 productId: x-chat
-title: Chat - Composer
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatComposerTextArea, ChatComposerSendButton, ChatComposerAttachButton, ChatComposerToolbar, ChatComposerHelperText
 ---
 
-# Chat - Composer
+# Chat - Material UI composer
 
 <p class="description">Compose and send chat messages with attachments, toolbar actions, and helper text.</p>
 

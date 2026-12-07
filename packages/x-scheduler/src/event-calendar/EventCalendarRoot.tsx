@@ -32,6 +32,7 @@ import { ResourcesTree } from './resources-tree';
 import { MiniCalendar } from './mini-calendar';
 import { SidePanelDrawer } from './side-panel-drawer';
 import { useEventCalendarStyledContext } from './EventCalendarStyledContext';
+import { VisibleRangeAnnouncer } from '../internals/components/VisibleRangeAnnouncer';
 
 export interface EventCalendarRootProps extends React.HTMLAttributes<HTMLDivElement> {
   /**
@@ -46,9 +47,6 @@ const EventCalendarRootStyled = styled('div', {
 })(({ theme }) => ({
   // Layout
   boxSizing: 'border-box',
-  '*, *::before, *::after': {
-    boxSizing: 'inherit',
-  },
   position: 'relative',
   width: '100%',
   display: 'flex',
@@ -83,6 +81,7 @@ const EventCalendarSidePanel = styled('div', {
   name: 'MuiEventCalendar',
   slot: 'SidePanel',
 })(({ theme }) => ({
+  boxSizing: 'border-box',
   minWidth: 250,
   width: 'fit-content',
   display: 'flex',
@@ -208,6 +207,7 @@ export const EventCalendarRoot = React.forwardRef<HTMLDivElement, EventCalendarR
         ref={handleRootRef}
       >
         <HeaderToolbar onCompactMenuClick={() => setIsCompactDrawerOpen(true)} />
+        <VisibleRangeAnnouncer />
 
         <EventCalendarMainPanel className={classes.mainPanel} data-view={view}>
           <EventCalendarSidePanelCollapse

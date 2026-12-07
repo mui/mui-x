@@ -9,10 +9,11 @@ import {
   EventBuilder,
   ResourceBuilder,
 } from 'test/utils/scheduler';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { getEventElement } from './dependencyTestUtils';
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { getEventElement, getEventRow, mockAllEventRowBounds } from './dependencyTestUtils';
 
 const engineering = ResourceBuilder.new().build();
+const design = ResourceBuilder.new().build();
 
 describe('EventTimelinePremium - Context menu', () => {
   const { renderSettled } = createSchedulerRenderer({
@@ -139,6 +140,78 @@ describe('EventTimelinePremium - Context menu', () => {
       await waitFor(() => {
         expect(document.activeElement).to.equal(row);
       });
+    });
+  });
+
+  describe('grid context menu', () => {
+    it('should start the creation at the right-clicked time and row when New event is clicked', async () => {
+      const onEventEditingStart = vi.fn();
+      await renderSettled(
+        <EventTimelinePremium
+          resources={[engineering, design]}
+          events={[]}
+          displayTimezone="UTC"
+          visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+          preset="dayAndHour"
+          presets={['dayAndHour']}
+          onEventEditingStart={onEventEditingStart}
+        />,
+      );
+      // 4 days of 1440 minutes: 1px per axis minute.
+      mockAllEventRowBounds(4 * 1440);
+
+      // 14:10 on the second day of the axis.
+      fireEvent.contextMenu(getEventRow(String(design.id)), { clientX: 1440 + 14 * 60 + 10 });
+      expect(screen.getByRole('menu', { name: 'Grid actions' })).not.to.equal(null);
+      fireEvent.click(screen.getByRole('menuitem', { name: 'New event' }));
+
+      expect(onEventEditingStart.mock.calls.length).to.equal(1);
+      const [occurrence, eventDetails] = onEventEditingStart.mock.calls[0];
+      expect(eventDetails.reason).to.equal('creation');
+      expect(occurrence.resource).to.equal(design.id);
+      // Floored to the creation precision, like a click.
+      expect(new Date(occurrence.start.epochMilliseconds).toISOString()).to.equal(
+        '2025-07-04T14:00:00.000Z',
+      );
+    });
+
+    it('should open the event context menu, not the grid one, on right-click of an event', async () => {
+      const event = EventBuilder.new()
+        .title('Team Standup')
+        .singleDay('2025-07-03T09:00:00Z', 60)
+        .resource(engineering)
+        .build();
+      await renderSettled(
+        <EventTimelinePremium
+          resources={[engineering]}
+          events={[event]}
+          visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+          preset="dayAndMonth"
+          presets={['dayAndMonth']}
+        />,
+      );
+
+      fireEvent.contextMenu(getEventElement('Team Standup'));
+
+      expect(screen.getByRole('menu', { name: 'Event actions' })).not.to.equal(null);
+      expect(screen.queryByRole('menuitem', { name: 'New event' })).to.equal(null);
+    });
+
+    it('should not open an empty menu when `eventCreation` is `false`', async () => {
+      await renderSettled(
+        <EventTimelinePremium
+          resources={[engineering]}
+          events={[]}
+          visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+          preset="dayAndMonth"
+          presets={['dayAndMonth']}
+          eventCreation={false}
+        />,
+      );
+
+      fireEvent.contextMenu(getEventRow(String(engineering.id)));
+
+      expect(screen.queryByRole('menu')).to.equal(null);
     });
   });
 });

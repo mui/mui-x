@@ -131,6 +131,7 @@ export type {
 } from '../hooks/features/rows/gridRowsInterfaces';
 export { getTreeNodeDescendants, buildRootGroup } from '../hooks/features/rows/gridRowsUtils';
 export { useGridRowsMeta, rowsMetaStateInitializer } from '../hooks/features/rows/useGridRowsMeta';
+export { RowsMeta } from '@mui/x-virtualizer';
 export { useGridParamsApi } from '../hooks/features/rows/useGridParamsApi';
 export {
   getRowIdFromRowModel,
@@ -193,6 +194,7 @@ export {
   getRowIndexRelativeToAllRows,
 } from '../hooks/utils/useGridVisibleRows';
 export { useGridInitializeState } from '../hooks/utils/useGridInitializeState';
+export { objectShallowCompare } from '../hooks/utils/useGridSelector';
 export type { GridStateInitializer } from '../hooks/utils/useGridInitializeState';
 export { usePinnedScrollOffset } from '../hooks/utils/usePinnedScrollOffset';
 export { usePointerDrag, getElementAtPoint } from '../hooks/utils/usePointerDrag';
@@ -247,6 +249,7 @@ export {
   isEventForCellContent,
   isEventTargetInPortal,
   isEventTargetTextEntryElement,
+  onFocusLeave,
 } from '../utils/domUtils';
 export {
   isNavigationKey,
@@ -282,6 +285,7 @@ export { GridSkeletonLoadingOverlayInner } from '../components/GridSkeletonLoadi
 
 export type { GridConfiguration } from '../models/configuration/gridConfiguration';
 export type { CellEditableConditionFn } from '../models/configuration/gridCellEditableConfiguration';
+export type { GridKeyboardReorderCellDescription } from '../models/configuration/gridKeyboardReorderConfiguration';
 
 export * from '../hooks/features/pivoting';
 

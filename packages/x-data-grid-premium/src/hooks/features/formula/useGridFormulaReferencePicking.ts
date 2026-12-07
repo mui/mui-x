@@ -7,7 +7,11 @@ import type { GridEventListener, GridEvents } from '@mui/x-data-grid-pro';
 import type { DataGridPremiumProcessedProps } from '../../../models/dataGridPremiumProps';
 import type { GridPrivateApiPremium } from '../../../models/gridApiPremium';
 import { isPointerOnFillHandle } from '../cellSelection/fillHandleUtils';
-import { FORMULA_ARGUMENT_SEPARATOR, isFormulaPendingPickValid } from './engine';
+import {
+  FORMULA_ARGUMENT_SEPARATOR,
+  isFormulaPendingPickValid,
+  isFormulaSingleCellPickAt,
+} from './engine';
 import type { FormulaPickMode } from './engine';
 import type { GridFormulaPickEditable } from './gridFormulaInterfaces';
 import { gridFormulaA1PositionContextSelector } from './gridFormulaPositionContext';
@@ -235,10 +239,15 @@ export const useGridFormulaReferencePicking = (
         return;
       }
       const { ownerCell, a1Notation } = editable;
+      const cell: FormulaPickCell = { field: params.field, rowId: params.id };
+      // Inside `FORMATTED(`, the reference follows the pointer as a single cell.
+      const anchor = isFormulaSingleCellPickAt(pending.pick.text, pending.pick.start, a1Notation)
+        ? cell
+        : pending.anchor;
       const target = createFormulaPickTarget(
         gridFormulaA1PositionContextSelector(apiRef),
-        pending.anchor,
-        { field: params.field, rowId: params.id },
+        anchor,
+        cell,
       );
       if (
         target === null ||
@@ -253,16 +262,7 @@ export const useGridFormulaReferencePicking = (
       if (reference === null) {
         return;
       }
-      writePick(
-        editable,
-        pending.pick.text,
-        pending.pick,
-        '',
-        reference,
-        target,
-        pending.anchor,
-        event,
-      );
+      writePick(editable, pending.pick.text, pending.pick, '', reference, target, anchor, event);
     },
     [apiRef, writePick],
   );
