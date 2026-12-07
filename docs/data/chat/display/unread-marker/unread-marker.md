@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Unread marker
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatUnreadMarker

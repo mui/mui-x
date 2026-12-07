@@ -1,12 +1,11 @@
 ---
 productId: x-chat
-title: Chat - Conversation list
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatConversationList
 ---
 
-# Chat - Conversation list
+# Chat - Material UI conversation list
 
 <p class="description">Customize the conversation sidebar with themed slots, slot overrides, and fully custom item renderers.</p>
 

@@ -576,6 +576,23 @@ describe('getFormulaPickAction', () => {
         });
 
         it.each([
+          ['=FORMATTED(price|', replace(11, 16)],
+          ['=FORMATTED(price|)', replace(11, 16)],
+          ['=formatted(|price)', replace(11, 16)],
+          ['=FORMATTED(price) & qty|', extend(20, 23)],
+          ['=SUM(FORMATTED(price), qty|', extend(23, 26)],
+        ])('keeps the argument of FORMATTED() a single cell: `%s`', (marked, expected) => {
+          expect(pickWith('extend', marked, a1Notation)).toEqual(expected);
+        });
+
+        it('replaces the pending reference inside FORMATTED()', () => {
+          const pending = pendingOf('=FORMATTED([price]');
+          expect(pickWith('extend', '=FORMATTED(price|', a1Notation, pending)).toEqual(
+            replace(11, 16),
+          );
+        });
+
+        it.each([
           ['=|', insertAt(1)],
           ['=price+|', insertAt(7)],
           ['=SUM(|', insertAt(5)],
@@ -606,6 +623,11 @@ describe('getFormulaPickAction', () => {
 
       it('replaces a cell reference outside a call', () => {
         expect(pickWith('append', '=B2|', true)).toEqual(replace(1, 3));
+      });
+
+      it('replaces a cell reference inside FORMATTED() instead of extending it', () => {
+        expect(pickWith('extend', '=FORMATTED(B2|)', true)).toEqual(replace(11, 13));
+        expect(pickWith('extend', '=FORMATTED($B$2|', true)).toEqual(replace(11, 15));
       });
 
       it('extends a cell reference and a range', () => {
