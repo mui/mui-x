@@ -1457,6 +1457,36 @@ describe('<DataGrid /> - Layout & warnings', () => {
   });
 
   // Doesn't work with mocked window.getComputedStyle
+  it.skipIf(isJSDOM)('should allow customizing the controlled layout mode using the theme', () => {
+    const theme = createTheme({
+      components: {
+        MuiDataGrid: {
+          styleOverrides: {
+            'virtualizer--layoutControlled': { backgroundColor: 'rgb(255, 0, 0)' },
+          },
+        },
+      },
+    });
+
+    render(
+      <ThemeProvider theme={theme}>
+        <div style={{ width: 300, height: 300 }}>
+          <DataGrid
+            {...baselineProps}
+            experimentalFeatures={{ virtualizerLayoutMode: 'controlled' }}
+          />
+        </div>
+      </ThemeProvider>,
+    );
+
+    expect(
+      window.getComputedStyle(
+        document.querySelector(`.${gridClasses['virtualizer--layoutControlled']}`)!,
+      ).backgroundColor,
+    ).to.equal('rgb(255, 0, 0)');
+  });
+
+  // Doesn't work with mocked window.getComputedStyle
   it.skipIf(isJSDOM)('should support the sx prop', () => {
     const theme = createTheme({
       palette: {
