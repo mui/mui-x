@@ -586,15 +586,18 @@ export function DayCalendar(inProps: DayCalendarProps) {
                 aria-rowindex={index + 2}
               >
                 {displayWeekNumber && (
+                  // `formatNumber` applies the adapter digits (for example Arabic-Indic), like the clock numbers.
                   <PickerCalendarWeekNumber
                     className={classes.weekNumber}
                     role="rowheader"
                     aria-colindex={1}
-                    aria-label={translations.calendarWeekNumberAriaLabelText(
-                      adapter.getWeekNumber(week[0]),
+                    aria-label={adapter.formatNumber(
+                      translations.calendarWeekNumberAriaLabelText(adapter.getWeekNumber(week[0])),
                     )}
                   >
-                    {translations.calendarWeekNumberText(adapter.getWeekNumber(week[0]))}
+                    {adapter.formatNumber(
+                      translations.calendarWeekNumberText(adapter.getWeekNumber(week[0])),
+                    )}
                   </PickerCalendarWeekNumber>
                 )}
                 {week.map((day, dayIndex) => (

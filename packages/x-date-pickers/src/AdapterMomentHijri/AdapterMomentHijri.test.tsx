@@ -1,5 +1,8 @@
+import * as React from 'react';
 import type { Moment } from 'moment-hijri';
 import moment from 'moment-hijri';
+import { screen } from '@mui/internal-test-utils';
+import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
 import { DateTimeField } from '@mui/x-date-pickers/DateTimeField';
 import { AdapterMomentHijri } from '@mui/x-date-pickers/AdapterMomentHijri';
 import type { AdapterFormats } from '@mui/x-date-pickers/models';
@@ -117,6 +120,16 @@ describe('<AdapterMomentHijri />', () => {
           const daySection = view.getSection(2);
           expect(daySection.getAttribute('aria-valuenow')).to.equal('29');
           expect(daySection.getAttribute('aria-valuetext')).to.equal('٢٩');
+        });
+
+        // The week numbers must use the same digits as the day numbers.
+        it('should render the week numbers with localized digits', () => {
+          render(<DateCalendar displayWeekNumber referenceDate={adapter.date(testDate)} />);
+
+          expect(screen.getByRole('gridcell', { name: '١' })).not.to.equal(null);
+          const firstWeekNumber = screen.getAllByRole('rowheader')[0];
+          expect(firstWeekNumber).to.have.text('٣١');
+          expect(firstWeekNumber).to.have.attribute('aria-label', 'Week ٣١');
         });
       });
     });
