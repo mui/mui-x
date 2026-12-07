@@ -106,6 +106,24 @@ function findSelectableIndex(
   return null;
 }
 
+// Page Up/Down: the selectable index closest to one page away from `currentIndex`, moving by `step`.
+// `null` if there is none between them, so the range never moves in the opposite direction.
+function findSelectableIndexOnePageAway(
+  currentIndex: number,
+  step: 1 | -1,
+  pageSize: number,
+  length: number,
+  isSelectable: (index: number) => boolean,
+): number | null {
+  const pageIndex = Math.min(Math.max(currentIndex + step * pageSize, 0), length - 1);
+  for (let index = pageIndex; index !== currentIndex; index -= step) {
+    if (isSelectable(index)) {
+      return index;
+    }
+  }
+  return null;
+}
+
 const AUTO_SCROLL_SENSITIVITY = 50; // The distance from the edge to start scrolling
 const AUTO_SCROLL_SPEED = 20; // The speed to scroll once the mouse enters the sensitivity area
 const FILL_HANDLE_HIT_AREA = 16; // px — size of the interactive hit area for the fill handle
@@ -492,6 +510,20 @@ export const useGridCellSelection = (
   );
 
   /**
+   * `false` when the selection was replaced by something else, for example, by `setCellSelectionModel()`.
+   */
+  const isRangeStillSelected = useEventCallback(
+    (saved: { anchor: CellRangeEnd; end: CellRangeEnd }) => {
+      const isEndSelected = (cell: CellRangeEnd) =>
+        // A range can start or end on a cell that is never selected, for example, in a group footer row
+        !isSelectableField(cell.field) ||
+        !isSelectableRow(cell.id) ||
+        apiRef.current.isCellSelected(cell.id, cell.field);
+      return isEndSelected(saved.anchor) && isEndSelected(saved.end);
+    },
+  );
+
+  /**
    * `true` when the range between the focused cell and the cell with the virtual focus is still
    * the one that was last extended, so the next shortcut can keep extending it.
    */
@@ -512,12 +544,7 @@ export const useGridCellSelection = (
       if (hasMoved(saved.anchor) || hasMoved(saved.end)) {
         return false;
       }
-      // A range can end on a cell that is never selected, for example, in a group footer row
-      if (!isSelectableField(end.field) || !isSelectableRow(end.id)) {
-        return true;
-      }
-      // The selection was replaced by something else, for example, by `setCellSelectionModel()`
-      return apiRef.current.isCellSelected(end.id, end.field);
+      return isRangeStillSelected(saved);
     },
   );
 
@@ -601,12 +628,12 @@ export const useGridCellSelection = (
       // Shift + navigation keys keep extending the range from the cell where the drag ends
       lastDrag.current = { start: lastMouseDownCell.current, end: { id, field } };
       cellWithVirtualFocus.current = { id, field };
+      saveRangeEnds(lastMouseDownCell.current, { id, field });
       apiRef.current.selectCellRange(
         lastMouseDownCell.current,
         { id, field },
         event.ctrlKey || event.metaKey,
       );
-      saveRangeEnds(lastMouseDownCell.current, { id, field });
 
       const virtualScrollerRect =
         apiRef.current.virtualScrollerRef?.current?.getBoundingClientRect();
@@ -662,10 +689,10 @@ export const useGridCellSelection = (
 
     const focusedCell = gridFocusCellSelector(apiRef);
     if (event.shiftKey && focusedCell) {
-      // Before the state update, the cell classes read it
+      // Before the state update, the cell classes read them
       cellWithVirtualFocus.current = { id, field };
-      apiRef.current.selectCellRange(focusedCell, { id, field });
       saveRangeEnds(focusedCell, { id, field });
+      apiRef.current.selectCellRange(focusedCell, { id, field });
       return;
     }
 
@@ -821,17 +848,19 @@ export const useGridCellSelection = (
           );
           break;
         case 'PageDown':
-          endRowIndex = findSelectableIndex(
-            Math.min(currentRowIndex + pageSize, lastRowIndex),
-            -1,
+          endRowIndex = findSelectableIndexOnePageAway(
+            currentRowIndex,
+            1,
+            pageSize,
             rowCount,
             isRowIndexSelectable,
           );
           break;
         case 'PageUp':
-          endRowIndex = findSelectableIndex(
-            Math.max(currentRowIndex - pageSize, 0),
-            1,
+          endRowIndex = findSelectableIndexOnePageAway(
+            currentRowIndex,
+            -1,
+            pageSize,
             rowCount,
             isRowIndexSelectable,
           );
@@ -860,11 +889,11 @@ export const useGridCellSelection = (
         colIndex: apiRef.current.getColumnIndex(endField),
       });
 
+      saveRangeEnds(params, cellWithVirtualFocus.current);
       apiRef.current.selectCellRange(
         { id: params.id, field: visibleColumns[0].field },
         { id: endRowId, field: visibleColumns[visibleColumns.length - 1].field },
       );
-      saveRangeEnds(params, cellWithVirtualFocus.current);
     },
   );
 
@@ -1029,17 +1058,19 @@ export const useGridCellSelection = (
         );
         break;
       case 'PageDown':
-        endRowIndex = findSelectableIndex(
-          Math.min(currentRowIndex + pageSize, rowCount - 1),
-          -1,
+        endRowIndex = findSelectableIndexOnePageAway(
+          currentRowIndex,
+          1,
+          pageSize,
           rowCount,
           isRowIndexSelectable,
         );
         break;
       case 'PageUp':
-        endRowIndex = findSelectableIndex(
-          Math.max(currentRowIndex - pageSize, 0),
-          1,
+        endRowIndex = findSelectableIndexOnePageAway(
+          currentRowIndex,
+          -1,
+          pageSize,
           rowCount,
           isRowIndexSelectable,
         );
@@ -1065,8 +1096,8 @@ export const useGridCellSelection = (
     });
 
     const { id, field } = params;
-    apiRef.current.selectCellRange({ id, field }, cellWithVirtualFocus.current);
     saveRangeEnds({ id, field }, cellWithVirtualFocus.current);
+    apiRef.current.selectCellRange({ id, field }, cellWithVirtualFocus.current);
   });
 
   const serializeCellForClipboard = useEventCallback((id: GridRowId, field: string) => {
@@ -2141,7 +2172,10 @@ export const useGridCellSelection = (
         extendedCell?.id === id &&
         rangeEndField === field &&
         focusedCell &&
-        (focusedCell.id !== id || focusedCell.field !== field)
+        (focusedCell.id !== id || focusedCell.field !== field) &&
+        rangeEnds.current &&
+        isSameCell(rangeEnds.current.end, extendedCell) &&
+        isRangeStillSelected(rangeEnds.current)
       ) {
         newClasses.push(gridClasses['cell--rangeEnd']);
       }
@@ -2164,7 +2198,7 @@ export const useGridCellSelection = (
 
       return newClasses;
     },
-    [apiRef, isSelectableField, props.cellSelectionFillHandle],
+    [apiRef, isRangeStillSelected, isSelectableField, props.cellSelectionFillHandle],
   );
 
   const canUpdateFocus = React.useCallback<GridPipeProcessor<'canUpdateFocus'>>(

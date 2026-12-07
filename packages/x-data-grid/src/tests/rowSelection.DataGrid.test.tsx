@@ -1022,6 +1022,22 @@ describe('<DataGrid /> - Row selection', () => {
         expect(getSelectedRowIds()).to.deep.equal([]);
       });
 
+      it('should not throw when the event published is not a React event and no row is selected', async () => {
+        const apiRef: RefObject<GridApi | null> = { current: null };
+        render(<TestDataGridSelection apiRef={apiRef} />);
+        const cell = getCell(1, 0);
+
+        expect(() =>
+          act(() =>
+            apiRef.current!.publishEvent('cellKeyDown', apiRef.current!.getCellParams(1, 'id'), {
+              key: 'Escape',
+              target: cell,
+              currentTarget: cell,
+            } as any),
+          ),
+        ).not.to.throw();
+      });
+
       it('should keep the selected rows that are filtered out', async () => {
         const handleKeyDown = vi.fn();
         const apiRef: RefObject<GridApi | null> = { current: null };
@@ -1205,6 +1221,17 @@ describe('<DataGrid /> - Row selection', () => {
         await user.keyboard('{Shift>}[PageUp]{/Shift}');
         expect(getActiveCell()).to.equal('0-1');
         expect(getActiveColumnHeader()).to.equal(null);
+      });
+
+      it('should move the focus to the header with Shift+ArrowUp and Shift+PageUp when the row selection is disabled', async () => {
+        const { user } = render(<TestDataGridSelection {...rangeData} rowSelection={false} />);
+        await user.click(getCell(0, 1));
+        await user.keyboard('{Shift>}[ArrowUp]{/Shift}');
+        expect(getActiveColumnHeader()).to.equal('1');
+
+        await user.click(getCell(0, 1));
+        await user.keyboard('{Shift>}[PageUp]{/Shift}');
+        expect(getActiveColumnHeader()).to.equal('1');
       });
 
       it('should skip the rows that are not selectable', async () => {

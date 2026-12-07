@@ -100,6 +100,13 @@ export function isEventTargetTextEntryElement(event: React.SyntheticEvent | Even
 }
 
 /**
+ * Checks if the event is a React event. `publishEvent()` can be called with any object.
+ */
+export function isSyntheticEvent(event: any): event is React.SyntheticEvent {
+  return event.isPropagationStopped !== undefined;
+}
+
+/**
  * Checks if the event target is content of a cell or a header that keeps its keys:
  * a text field, a native select, or an element rendered in a portal, like a menu.
  */

@@ -57,7 +57,13 @@ export const useGridKeyboardNavigation = (
   apiRef: RefObject<GridPrivateApiCommunity>,
   props: Pick<
     DataGridProcessedProps,
-    'pagination' | 'paginationMode' | 'getRowId' | 'signature' | 'headerFilters' | 'tabNavigation'
+    | 'pagination'
+    | 'paginationMode'
+    | 'getRowId'
+    | 'signature'
+    | 'headerFilters'
+    | 'tabNavigation'
+    | 'rowSelection'
   >,
 ): void => {
   const logger = useGridLogger(apiRef, 'useGridKeyboardNavigation');
@@ -691,6 +697,9 @@ export const useGridKeyboardNavigation = (
       const firstColIndex = 0;
       const lastColIndex = Math.max(0, gridVisibleColumnDefinitionsSelector(apiRef).length - 1);
       let shouldPreventDefault = true;
+      // Shift extends the selected rows, which should not move the focus to the header.
+      // The cell selection does not let the focus move with Shift (see its `canUpdateFocus`).
+      const isSelectionShortcut = event.shiftKey && props.rowSelection;
 
       // If we are tabbing inside the content area while only header `tabNavigation` is enabled, go to the last header filter or column header
       if (event.key === 'Tab' && props.tabNavigation === 'header' && event.shiftKey) {
@@ -716,8 +725,7 @@ export const useGridKeyboardNavigation = (
         case 'ArrowUp': {
           if (rowIndexBefore > firstRowIndexInPage) {
             goToCell(colIndexBefore, getRowIdFromIndex(rowIndexBefore - 1));
-          } else if (!event.shiftKey) {
-            // Shift is used to extend the selection, which should not move the focus to the header
+          } else if (!isSelectionShortcut) {
             previousAreaNavigationFn(colIndexBefore, event);
           }
           break;
@@ -818,7 +826,7 @@ export const useGridKeyboardNavigation = (
           const nextRowIndex = Math.max(rowIndexBefore - viewportPageSize, firstRowIndexInPage);
           if (nextRowIndex !== rowIndexBefore && nextRowIndex >= firstRowIndexInPage) {
             goToCell(colIndexBefore, getRowIdFromIndex(nextRowIndex));
-          } else if (!event.shiftKey) {
+          } else if (!isSelectionShortcut) {
             goToHeader(colIndexBefore, event);
           }
           break;
@@ -854,6 +862,7 @@ export const useGridKeyboardNavigation = (
     [
       apiRef,
       props.tabNavigation,
+      props.rowSelection,
       getCurrentPageRows,
       isRtl,
       goToCell,

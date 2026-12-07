@@ -49,7 +49,11 @@ import { getVisibleRows } from '../../utils/useGridVisibleRows';
 import type { GridStateInitializer } from '../../utils/useGridInitializeState';
 import { GRID_DETAIL_PANEL_TOGGLE_FIELD } from '../../../internals/constants';
 import { gridClasses } from '../../../constants/gridClasses';
-import { isEventForCellContent, isEventTargetCellContent } from '../../../utils/domUtils';
+import {
+  isEventForCellContent,
+  isEventTargetCellContent,
+  isSyntheticEvent,
+} from '../../../utils/domUtils';
 import {
   areRowSelectionModelsEqual,
   isMultipleRowSelectionEnabled,
@@ -1159,7 +1163,8 @@ You need to upgrade to DataGridPro or DataGridPremium component to unlock multip
       // The listeners that run before prevent the default of the keys they handle, which then says nothing
       // about the content: the keyboard navigation for the navigation keys, and the cell selection for Escape.
       // The cell selection also stops the propagation, which the content cannot do, the event would not reach the cell.
-      const isHandledByGrid = isNavigationKey(event.key) || event.isPropagationStopped();
+      const isHandledByGrid =
+        isNavigationKey(event.key) || (isSyntheticEvent(event) && event.isPropagationStopped());
       if (isHandledByGrid ? isEventTargetCellContent(event) : isEventForCellContent(event)) {
         return;
       }

@@ -995,6 +995,35 @@ describe('<DataGridPremium /> - Cell selection', () => {
         expect(getSelectedRowIds()).to.deep.equal([1]);
       });
 
+      it('should not extend the cells up with Shift + PageDown from the last group footer row', async () => {
+        const { user } = render(
+          <TestDataGridSelection
+            columns={[{ field: 'id' }, { field: 'category' }, { field: 'value', type: 'number' }]}
+            rows={[
+              { id: 0, category: 'Cat A', value: 5 },
+              { id: 1, category: 'Cat A', value: 10 },
+            ]}
+            initialState={{
+              rowGrouping: { model: ['category'] },
+              aggregation: { model: { value: 'sum' } },
+            }}
+            getAggregationPosition={(group) => (group.depth === -1 ? null : 'footer')}
+            defaultGroupingExpansionDepth={-1}
+          />,
+        );
+        await microtasks();
+        // The rows are the group, the two leaves and the group footer
+        await user.click(getCell(3, 3));
+        const modelBefore = apiRef.current!.getCellSelectionModel();
+
+        // There is no row below, the leaf row above is not selected
+        await user.keyboard('{Shift>}[PageDown]{/Shift}');
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal(modelBefore);
+
+        await user.keyboard('{Control>}{Shift>}[PageDown]{/Shift}{/Control}');
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal(modelBefore);
+      });
+
       // The viewport page size is 0 in JSDOM
       it.skipIf(isJSDOM)('should extend the cells by one page', async () => {
         const { user } = render(<TestDataGridSelection rowLength={30} />);
@@ -1319,6 +1348,28 @@ describe('<DataGridPremium /> - Cell selection', () => {
         });
       });
 
+      it('should restart the range when the selection is replaced by one that keeps the end of the range', async () => {
+        const { user } = render(<TestDataGridSelection rowLength={6} />);
+        await user.click(getCell(1, 1));
+        await user.keyboard('{Shift>}[ArrowDown]{/Shift}');
+        expect(getCell(2, 1)).to.have.class(gridClasses['cell--rangeEnd']);
+
+        // The end of the range is still selected, the focused cell is not
+        await act(async () =>
+          apiRef.current!.setCellSelectionModel({
+            2: { currencyPair: true },
+            3: { price1M: true },
+          }),
+        );
+        expect(document.querySelectorAll(`.${gridClasses['cell--rangeEnd']}`)).to.have.length(0);
+
+        await user.keyboard('{Shift>}[ArrowDown]{/Shift}');
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({
+          1: { currencyPair: true },
+          2: { currencyPair: true },
+        });
+      });
+
       it('should start the range from the cell that gets the focus when the focused row is removed', async () => {
         const { user } = render(<TestDataGridSelection rowLength={6} />);
         await user.click(getCell(2, 1));
@@ -1373,6 +1424,32 @@ describe('<DataGridPremium /> - Cell selection', () => {
         await user.keyboard('[Escape]{Shift>}[ArrowRight]{/Shift}');
         expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({
           0: { id: true, category: true },
+        });
+      });
+
+      it('should keep extending a range that starts on a group footer row', async () => {
+        const { user } = render(
+          <TestDataGridSelection
+            columns={[{ field: 'id' }, { field: 'category' }, { field: 'value', type: 'number' }]}
+            rows={[
+              { id: 0, category: 'Cat A', value: 5 },
+              { id: 1, category: 'Cat A', value: 10 },
+            ]}
+            initialState={{
+              rowGrouping: { model: ['category'] },
+              aggregation: { model: { value: 'sum' } },
+            }}
+            getAggregationPosition={(group) => (group.depth === -1 ? null : 'footer')}
+            defaultGroupingExpansionDepth={-1}
+          />,
+        );
+        await microtasks();
+        // The rows are the group, the two leaves and the group footer
+        await user.click(getCell(3, 3));
+        await user.keyboard('{Shift>}[ArrowUp][ArrowUp]{/Shift}');
+        expect(apiRef.current!.getCellSelectionModel()).to.deep.equal({
+          0: { value: true },
+          1: { value: true },
         });
       });
     });
