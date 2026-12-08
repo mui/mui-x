@@ -96,17 +96,12 @@ function plugin(existingTranslations: Translations): babel.PluginObject {
           // Mark this node as the one to replace later
           (node as any).found = true;
 
-          // The translations can also be the object that an arrow function returns, for example `(formatNumber) => ({ ... })`
-          const translationsObject = babelTypes.isArrowFunctionExpression(node.init)
-            ? node.init.body
-            : node.init;
-
-          if (!babelTypes.isObjectExpression(translationsObject)) {
+          if (!babelTypes.isObjectExpression(node.init)) {
             visitorPath.skip();
             return;
           }
 
-          translationsObject.properties.forEach((property) => {
+          node.init.properties.forEach((property) => {
             if (
               !babelTypes.isObjectProperty(property) ||
               !(babelTypes.isIdentifier(property.key) || babelTypes.isStringLiteral(property.key))
@@ -128,15 +123,7 @@ function plugin(existingTranslations: Translations): babel.PluginObject {
             return;
           }
 
-          const init = visitorPath.get('init');
-          if (init.isArrowFunctionExpression()) {
-            // The parentheses keep the injected object from being read as the function body
-            init
-              .get('body')
-              .replaceWith(babelTypes.parenthesizedExpression(babelTypes.identifier('_REPLACE_')));
-          } else {
-            init.replaceWith(babelTypes.identifier('_REPLACE_'));
-          }
+          visitorPath.get('init').replaceWith(babelTypes.identifier('_REPLACE_'));
         },
       },
     },
