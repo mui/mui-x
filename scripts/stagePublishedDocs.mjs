@@ -56,41 +56,26 @@ const patterns = [
   `migration/migration-${migrationPrefix}-*.md`,
 ];
 
-let count = 0;
-const migrationGuides = [];
-for await (const entry of fs.glob(patterns, { cwd: DOCS_DIR })) {
-  const src = path.join(DOCS_DIR, entry);
-  const dst = path.join(STAGE_DIR, entry);
-  await fs.mkdir(path.dirname(dst), { recursive: true });
-  await fs.copyFile(src, dst);
-  count += 1;
-  if (entry.startsWith('migration/')) {
-    const title = (await fs.readFile(src, 'utf8')).match(/^# (.+)$/m)?.[1] ?? path.basename(entry);
-    migrationGuides.push({ entry: entry.split(path.sep).join('/'), title });
-  }
-}
-
-if (count === 0) {
+// The package index (`x/react-<product>.md`, links relative to `x/`) is the entry point of the shipped docs.
+const indexSrc = path.join(DOCS_DIR, `react-${product}.md`);
+try {
+  await fs.access(indexSrc);
+} catch {
   throw new Error(
-    `MUI X: No markdown files found for "${product}" in docs/public/x/.\n` +
+    `MUI X: No docs found for "${product}" in docs/public/x/ (missing react-${product}.md).\n` +
       'The package would be published without its docs.\n' +
       'Run "pnpm docs:llms:build" first.',
   );
 }
+await fs.mkdir(STAGE_DIR, { recursive: true });
+await fs.copyFile(indexSrc, path.join(STAGE_DIR, 'index.md'));
 
-// Entry point at the root of the shipped docs folder. The product index only covers the
-// product's own pages, so the migration guides are linked from here.
-const { name } = JSON.parse(await fs.readFile(path.join(PACKAGE_ROOT, 'package.json'), 'utf8'));
-let index = `# ${name} docs
-
-- [Guides and API reference](./react-${product}/index.md): all pages, by topic.
-`;
-if (migrationGuides.length > 0) {
-  migrationGuides.sort((a, b) => a.entry.localeCompare(b.entry, undefined, { numeric: true }));
-  index += `\n## Migration guides\n\n${migrationGuides
-    .map(({ entry, title }) => `- [${title}](./${entry})`)
-    .join('\n')}\n`;
+let count = 1;
+for await (const entry of fs.glob(patterns, { cwd: DOCS_DIR })) {
+  const dst = path.join(STAGE_DIR, entry);
+  await fs.mkdir(path.dirname(dst), { recursive: true });
+  await fs.copyFile(path.join(DOCS_DIR, entry), dst);
+  count += 1;
 }
-await fs.writeFile(path.join(STAGE_DIR, 'index.md'), index);
 
 console.log(`[stage-docs] Staged ${count} markdown files into published-docs/.`);

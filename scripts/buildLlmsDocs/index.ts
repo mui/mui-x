@@ -65,7 +65,7 @@
  * - **API Documentation**: `x/api/{project}/{api-item}.md` (e.g., `x/api/charts/bar-chart.md`)
  * - **Non-Component Docs**: `x/react-{project}/{category}/{topic}.md` (e.g., `x/react-charts/getting-started/installation.md`)
  * - **Project Index**: `x/react-{project}/llms.txt` (e.g., `x/react-charts/llms.txt`)
- * - **Package Index**: `x/react-{project}/index.md`, same as llms.txt but with relative links, shipped in the package
+ * - **Package Index**: `x/react-{project}.md`, same as llms.txt but with links relative to `x/`, shipped as the package's `docs/index.md`
  * - **Root Index**: `x/llms.txt` (concatenates all project indexes)
  */
 
@@ -595,15 +595,14 @@ function findProjectPagesSection(projectKey: string): MuiPage | null {
  * Get the link to a generated file.
  *
  * When `relativeTo` is set, links are emitted as paths relative to that directory (for example
- * `./bar-chart.md` or `../api/charts/bar-chart.md`) instead of absolute paths, so the index
+ * `./react-charts/bars.md` or `./api/charts/bar-chart.md`) instead of absolute paths, so the index
  * can be shipped inside the package and browsed offline.
  */
 function getFileLink(file: GeneratedFile, relativeTo?: string): string {
   if (!relativeTo) {
     return `/${file.outputPath}`;
   }
-  const relativePath = path.posix.relative(relativeTo, file.outputPath);
-  return relativePath.startsWith('../') ? relativePath : `./${relativePath}`;
+  return `./${path.posix.relative(relativeTo, file.outputPath)}`;
 }
 
 /**
@@ -765,7 +764,7 @@ function inferProjectName(outputPath: string, projectSettings: ProjectSettings):
  * Generate llms.txt content for a project using pages.ts structure for organization.
  *
  * When `relativeTo` is set, links are relative to that directory instead of absolute.
- * This is used to generate the `index.md` that is shipped inside the package.
+ * This is used to generate the package index (`x/react-{project}.md`) that is shipped inside the package.
  */
 function generateProjectLlmsTxt(
   generatedFiles: GeneratedFile[],
@@ -800,6 +799,21 @@ function generateProjectLlmsTxt(
   // Process the pages structure to generate organized content
   for (const child of pagesSection.children) {
     content += generateStructuredContent(child, fileMap, 1, relativeTo);
+  }
+
+  // The migration guides live in their own section of pages.ts, grouped by version
+  // instead of by product, so list the ones generated for this project here.
+  const migrationVersion = (file: GeneratedFile) =>
+    Number(file.outputPath.match(/-v(\d+)\.md$/)?.[1] ?? -1);
+  const migrationFiles = generatedFiles
+    .filter((file) => file.outputPath.startsWith('x/migration/'))
+    .sort((a, b) => migrationVersion(b) - migrationVersion(a));
+  if (migrationFiles.length > 0) {
+    content += '## Migration\n\n';
+    for (const file of migrationFiles) {
+      content += `- [${file.title}](${getFileLink(file, relativeTo)})`;
+      content += file.description ? `: ${file.description}\n` : '\n';
+    }
   }
 
   return content.trim();
@@ -1049,18 +1063,20 @@ async function buildLlmsDocs(argv: ArgumentsCamelCase<CommandOptions>): Promise<
       console.log(`✓ Generated: ${baseDir}/llms.txt`);
       processedCount += 1;
 
-      // Generate an `index.md` with relative links so the generated docs can be shipped
-      // inside the package and browsed offline (llms.txt uses absolute website paths).
+      // Generate a package index next to the project folder (e.g. `x/react-charts.md`), with links
+      // relative to `x/` (llms.txt uses absolute website paths). It's shipped as the `docs/index.md`
+      // of the package, so all of its links point down into the shipped docs folder.
+      const packageIndexDir = path.posix.dirname(baseDir);
       const indexContent = generateProjectLlmsTxt(
         currentProjectFiles,
         projectDisplayName,
         baseDir,
-        baseDir,
+        packageIndexDir,
       );
-      const indexPath = path.join(outputDir, baseDir, 'index.md');
+      const indexPath = path.join(outputDir, `${baseDir}.md`);
       fs.writeFileSync(indexPath, await formatMarkdown(indexContent, indexPath), 'utf-8');
       // eslint-disable-next-line no-console
-      console.log(`✓ Generated: ${baseDir}/index.md`);
+      console.log(`✓ Generated: ${baseDir}.md`);
       processedCount += 1;
 
       // Store formatted content with increased header levels for root llms.txt
