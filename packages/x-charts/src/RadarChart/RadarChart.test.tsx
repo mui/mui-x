@@ -180,6 +180,14 @@ describe('<RadarChart />', () => {
   );
 
   it.skipIf(isJSDOM)('should show the axis tooltip on keyboard navigation', async () => {
+    const expectTooltipNextToFocusIndicator = () => {
+      const focusIndicator = getCenter(document.querySelector('[fill="none"][stroke-width="2"]')!);
+      const tooltip = document
+        .querySelector<HTMLElement>(`.${chartsTooltipClasses.root}`)!
+        .getBoundingClientRect();
+      expect(tooltip.left + tooltip.width / 2).to.be.closeTo(focusIndicator.clientX, 1);
+      expect(focusIndicator.clientY - tooltip.bottom).to.be.within(8, 16);
+    };
     const cellSelector = `.${chartsTooltipClasses.cell}, .${chartsTooltipClasses.root} caption`;
 
     const { user } = render(
@@ -207,14 +215,7 @@ describe('<RadarChart />', () => {
       expect(content).to.deep.equal(['A', 'Series 1', '10', 'Series 2', '2']);
     });
 
-    const focusIndicator = getCenter(document.querySelector('[fill="none"][stroke-width="2"]')!);
-    await waitFor(() => {
-      const tooltip = document
-        .querySelector<HTMLElement>(`.${chartsTooltipClasses.root}`)!
-        .getBoundingClientRect();
-      expect(tooltip.left + tooltip.width / 2).to.be.closeTo(focusIndicator.clientX, 1);
-      expect(focusIndicator.clientY - tooltip.bottom).to.be.within(8, 16);
-    });
+    await waitFor(expectTooltipNextToFocusIndicator);
 
     await user.keyboard('[ArrowRight]');
 
@@ -224,6 +225,7 @@ describe('<RadarChart />', () => {
       );
       expect(content).to.deep.equal(['B', 'Series 1', '15', 'Series 2', '3']);
     });
+    await waitFor(expectTooltipNextToFocusIndicator);
   });
 
   it.skipIf(isJSDOM)('should move the axis highlight to the keyboard focus', async () => {
