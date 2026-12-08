@@ -585,62 +585,41 @@ function findProjectPagesSection(projectKey: string): MuiPage | null {
 }
 
 /**
- * Generate structured content based on pages hierarchy
+ * Generate structured content based on pages hierarchy.
+ *
+ * Top-level groups, and groups with a subheader that aren't inside a list (like in the docs
+ * sidebar), are sections: a heading, with their pages starting a new list. Other groups are list
+ * items with their pages nested below them, because a heading can't be closed: pages listed after
+ * a nested group would otherwise end up under that group's heading.
  */
 function generateStructuredContent(
   page: MuiPage,
   fileMap: Map<string, GeneratedFile>,
-  depth: number = 0,
-  listLevel: number = 0,
+  isTopLevel = false,
+  listLevel = 0,
 ): string {
-  // Like the docs sidebar, top-level groups and groups with a subheader are sections (headings),
-  // and their pages start a new list. Other groups are list items with their pages nested below
-  // them, because a heading can't be closed: pages listed after a nested group would otherwise end
-  // up under that group's heading.
   const indent = '  '.repeat(listLevel);
-  const isSection = depth === 1 || Boolean(page.subheader);
+  const title = pageToTitleI18n(page, () => undefined);
 
-  const renderLink = (item: MuiPage, file: GeneratedFile, title: string) => {
-    const planIndicator = item.plan ? ` (${item.plan})` : '';
-    const newFeatureIndicator = item.newFeature ? ' 🆕' : '';
-    const plannedIndicator = item.planned ? ' (planned)' : '';
-    const description = file.description ? `: ${file.description}` : '';
-    return `- [${title}](/${file.outputPath})${description}${planIndicator}${newFeatureIndicator}${plannedIndicator}\n`;
-  };
-
-  // If this page has children, it's a section or a group
   if (page.children && page.children.length > 0) {
-    const renderedTitle = (depth > 0 && pageToTitleI18n(page, () => undefined)) || page.subheader;
-    let content = '';
-    if (renderedTitle) {
-      content += isSection ? `\n## ${renderedTitle}\n\n` : `${indent}- ${renderedTitle}\n`;
+    const isSection = listLevel === 0 && (isTopLevel || Boolean(page.subheader));
+    let content = isSection ? `## ${title}\n` : `${indent}- ${title}\n`;
+    for (const child of page.children) {
+      content += generateStructuredContent(child, fileMap, false, isSection ? 0 : listLevel + 1);
     }
-
-    const childListLevel = isSection ? 0 : listLevel + 1;
-    if (page.pathname.includes('/api/')) {
-      // For API sections, flatten and list all API items
-      const childIndent = '  '.repeat(childListLevel);
-      for (const apiItem of flattenApiItems(page)) {
-        const matchedApiFile = fileMap.get(apiItem.pathname);
-        if (matchedApiFile) {
-          content += `${childIndent}${renderLink(apiItem, matchedApiFile, apiItem.title || matchedApiFile.title)}`;
-        }
-      }
-    } else {
-      for (const child of page.children) {
-        content += generateStructuredContent(child, fileMap, depth + 1, childListLevel);
-      }
-    }
-    return isSection ? `${content}\n` : content;
+    return content;
   }
 
   // This is a leaf page, listed if it has a matching generated file
-  const matchedFile = fileMap.get(page.pathname);
-  if (!matchedFile) {
+  const file = fileMap.get(page.pathname);
+  if (!file) {
     return '';
   }
-  const title = pageToTitleI18n(page, () => undefined) || matchedFile.title;
-  return `${indent}${renderLink(page, matchedFile, title)}`;
+  const description = file.description ? `: ${file.description}` : '';
+  const planIndicator = page.plan ? ` (${page.plan})` : '';
+  const newFeatureIndicator = page.newFeature ? ' 🆕' : '';
+  const plannedIndicator = page.planned ? ' (planned)' : '';
+  return `${indent}- [${title || file.title}](/${file.outputPath})${description}${planIndicator}${newFeatureIndicator}${plannedIndicator}\n`;
 }
 
 /**
@@ -749,7 +728,7 @@ function generateProjectLlmsTxt(
 
   // Process the pages structure to generate organized content
   for (const child of pagesSection.children) {
-    content += generateStructuredContent(child, fileMap, 1);
+    content += generateStructuredContent(child, fileMap, true);
   }
 
   // The migration guides live in their own section of pages.ts, grouped by version
