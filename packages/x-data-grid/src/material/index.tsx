@@ -253,6 +253,7 @@ const BasePagination = forwardRef<any, P['basePagination']>(function BasePaginat
         apiRef.current.getLocaleText('paginationDisplayedRows')({
           ...params,
           estimated: estimatedRowCount,
+          formatNumber: apiRef.current.getLocaleText('formatNumber'),
         })
       }
       getItemAriaLabel={apiRef.current.getLocaleText('paginationItemAriaLabel')}

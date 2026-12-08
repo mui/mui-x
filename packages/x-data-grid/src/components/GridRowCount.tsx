@@ -54,10 +54,15 @@ const GridRowCount = forwardRef<HTMLDivElement, GridRowCountProps>(
       return null;
     }
 
+    const formatNumber = apiRef.current.getLocaleText('formatNumber');
     const text =
       visibleRowCount < rowCount
-        ? apiRef.current.getLocaleText('footerTotalVisibleRows')(visibleRowCount, rowCount)
-        : rowCount.toLocaleString();
+        ? apiRef.current.getLocaleText('footerTotalVisibleRows')(
+            visibleRowCount,
+            rowCount,
+            formatNumber,
+          )
+        : formatNumber(rowCount);
 
     return (
       <GridRowCountRoot
