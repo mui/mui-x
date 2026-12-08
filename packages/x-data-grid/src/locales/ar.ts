@@ -2,9 +2,8 @@ import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
 import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocalization';
 import type { Localization } from '../utils/getGridLocalization';
 
-const formatNumber = buildLocaleFormat('ar-SD');
-
-const arSDGrid: Partial<GridLocaleText> = {
+// A function of the number format, so that the deprecated `arSD` keeps its Arabic-Indic digits
+const arGrid = (formatNumber: (value: number | string) => string): Partial<GridLocaleText> => ({
   // Root
   noRowsLabel: 'لا توجد صفوف',
   noResultsOverlayLabel: 'لم يتم العثور على نتائج.',
@@ -450,6 +449,9 @@ const arSDGrid: Partial<GridLocaleText> = {
   // promptChangePivotValuesLabel: (count: number) => `Values (${count})`,
   // promptChangePivotValuesDescription: (column: string, aggregation: string) => `${column} (${aggregation})`,
   // promptChangeChartsLabel: (dimensionsCount: number, valuesCount: number) => `Dimensions (${dimensionsCount}), Values (${valuesCount})`,
-};
+});
 
-export const arSD: Localization = getGridLocalization(arSDGrid);
+export const ar: Localization = getGridLocalization(arGrid(buildLocaleFormat('ar')));
+
+/** @deprecated Use `ar` instead. */
+export const arSD: Localization = getGridLocalization(arGrid(buildLocaleFormat('ar-SD')));
