@@ -57,12 +57,17 @@ const patterns = [
 ];
 
 let count = 0;
+const migrationGuides = [];
 for await (const entry of fs.glob(patterns, { cwd: DOCS_DIR })) {
   const src = path.join(DOCS_DIR, entry);
   const dst = path.join(STAGE_DIR, entry);
   await fs.mkdir(path.dirname(dst), { recursive: true });
   await fs.copyFile(src, dst);
   count += 1;
+  if (entry.startsWith('migration/')) {
+    const title = (await fs.readFile(src, 'utf8')).match(/^# (.+)$/m)?.[1] ?? path.basename(entry);
+    migrationGuides.push({ entry: entry.split(path.sep).join('/'), title });
+  }
 }
 
 if (count === 0) {
@@ -72,5 +77,20 @@ if (count === 0) {
       'Run "pnpm docs:llms:build" first.',
   );
 }
+
+// Entry point at the root of the shipped docs folder. The product index only covers the
+// product's own pages, so the migration guides are linked from here.
+const { name } = JSON.parse(await fs.readFile(path.join(PACKAGE_ROOT, 'package.json'), 'utf8'));
+let index = `# ${name} docs
+
+- [Guides and API reference](./react-${product}/index.md): all pages, by topic.
+`;
+if (migrationGuides.length > 0) {
+  migrationGuides.sort((a, b) => a.entry.localeCompare(b.entry, undefined, { numeric: true }));
+  index += `\n## Migration guides\n\n${migrationGuides
+    .map(({ entry, title }) => `- [${title}](./${entry})`)
+    .join('\n')}\n`;
+}
+await fs.writeFile(path.join(STAGE_DIR, 'index.md'), index);
 
 console.log(`[stage-docs] Staged ${count} markdown files into published-docs/.`);
