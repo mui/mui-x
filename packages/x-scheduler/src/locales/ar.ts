@@ -302,5 +302,6 @@ export const ar: SchedulerLocalization = getSchedulerLocalization({
   timeline: arTimeline,
 });
 
+// TODO v10: Remove
 /** @deprecated Use `ar` instead. */
 export const arSD: SchedulerLocalization = ar;

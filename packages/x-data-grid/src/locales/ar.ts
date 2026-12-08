@@ -461,6 +461,7 @@ const arGrid: Partial<GridLocaleText> = {
 
 export const ar: Localization = getGridLocalization(arGrid);
 
+// TODO v10: Remove, and inline `getPaginationDisplayedRows` into `arGrid`.
 /** @deprecated Use `ar` instead. */
 export const arSD: Localization = getGridLocalization({
   ...arGrid,
