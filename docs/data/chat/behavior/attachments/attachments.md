@@ -32,7 +32,7 @@ To hide the attach button entirely, set the `attachments` feature flag to `false
 <ChatBox adapter={adapter} features={{ attachments: false }} />
 ```
 
-{{"demo": "../../material/composer/ComposerHiddenAttachButton.js", "defaultCodeOpen": false, "bg": "inline"}}
+{{"demo": "ComposerHiddenAttachButton.js", "defaultCodeOpen": false, "bg": "inline"}}
 
 ## Validating attachments
 
