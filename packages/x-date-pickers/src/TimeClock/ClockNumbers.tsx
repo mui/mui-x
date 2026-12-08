@@ -58,7 +58,6 @@ export const getHourNumbers = ({
     }
 
     const inner = !ampm && (hour === 0 || hour > 12);
-    label = adapter.formatNumber(label);
 
     const selected = isSelected(hour);
 
@@ -70,8 +69,9 @@ export const getHourNumbers = ({
         inner={inner}
         selected={selected}
         disabled={isDisabled(hour)}
-        label={label}
-        aria-label={getClockNumberText(label)}
+        label={adapter.formatNumber(label)}
+        // The translation gets Latin digits to select the plural form.
+        aria-label={adapter.formatNumber(getClockNumberText(label))}
       />,
     );
   }
@@ -86,35 +86,33 @@ export const getMinutesNumbers = ({
   getClockNumberText,
   selectedId,
 }: Omit<GetHourNumbersOptions, 'ampm' | 'value'> & { value: number }) => {
-  const f = adapter.formatNumber;
-
   return (
     [
-      [5, f('05')],
-      [10, f('10')],
-      [15, f('15')],
-      [20, f('20')],
-      [25, f('25')],
-      [30, f('30')],
-      [35, f('35')],
-      [40, f('40')],
-      [45, f('45')],
-      [50, f('50')],
-      [55, f('55')],
-      [0, f('00')],
+      [5, '05'],
+      [10, '10'],
+      [15, '15'],
+      [20, '20'],
+      [25, '25'],
+      [30, '30'],
+      [35, '35'],
+      [40, '40'],
+      [45, '45'],
+      [50, '50'],
+      [55, '55'],
+      [0, '00'],
     ] as const
   ).map(([numberValue, label], index) => {
     const selected = numberValue === value;
     return (
       <ClockNumber
         key={numberValue}
-        label={label}
+        label={adapter.formatNumber(label)}
         id={selected ? selectedId : undefined}
         index={index + 1}
         inner={false}
         disabled={isDisabled(numberValue)}
         selected={selected}
-        aria-label={getClockNumberText(label)}
+        aria-label={adapter.formatNumber(getClockNumberText(label))}
       />
     );
   });

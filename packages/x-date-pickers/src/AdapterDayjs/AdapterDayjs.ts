@@ -543,7 +543,11 @@ export class AdapterDayjs implements MuiPickersAdapter<string> {
   };
 
   public formatNumber = (numberToFormat: string) => {
-    return numberToFormat;
+    // Plugins like `preParsePostFormat` can localize the digits. Plugins are global, so do not cache the digits.
+    const value = dayjs();
+    return numberToFormat.replace(/\d/g, (digit) =>
+      this.formatByString(this.setSeconds(value, Number(digit)), 's'),
+    );
   };
 
   public isEqual = (value: Dayjs | null, comparing: Dayjs | null) => {
