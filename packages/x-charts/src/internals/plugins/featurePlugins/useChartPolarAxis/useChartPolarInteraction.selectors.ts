@@ -185,6 +185,36 @@ export const selectorChartsInteractionTooltipRotationAxes = createSelectorMemoiz
   },
 );
 
+export const selectorChartsHighlightRotationAxisIndex = createSelector(
+  selectorChartsInteractionRotationAxisIndex,
+  selectorChartsKeyboardRotationAxisIndex,
+  selectorChartsLastInteraction,
+  selectorChartRotationAxis,
+  (pointerIndex, keyboardItem, lastInteraction, rotationAxis) => {
+    const pointerHighlight = pointerIndex === null || pointerIndex === -1 ? null : pointerIndex;
+    const keyboardHighlight =
+      keyboardItem !== undefined &&
+      rotationAxis.axis[keyboardItem.axisId]?.data?.[keyboardItem.dataIndex] !== undefined
+        ? keyboardItem.dataIndex
+        : null;
+
+    if (lastInteraction === 'keyboard') {
+      return keyboardHighlight ?? pointerHighlight;
+    }
+    if (lastInteraction === 'pointer') {
+      return pointerHighlight ?? keyboardHighlight;
+    }
+    return null;
+  },
+);
+
+export const selectorChartsHighlightRotationAxisValue = createSelector(
+  selectorChartRotationAxis,
+  selectorChartsHighlightRotationAxisIndex,
+  (rotationAxis, index) =>
+    index === null ? null : (rotationAxis.axis[rotationAxis.axisIds[0]]?.data?.[index] ?? null),
+);
+
 // ============================= Radius axis =============================
 
 /**

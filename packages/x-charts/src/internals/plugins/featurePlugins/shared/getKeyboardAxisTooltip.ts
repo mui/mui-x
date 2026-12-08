@@ -11,7 +11,7 @@ export function getKeyboardAxisTooltip(
     return EMPTY_ARRAY;
   }
   const axis = axes.axis[keyboardIndex.axisId];
-  if (!axis?.triggerTooltip) {
+  if (!axis?.triggerTooltip || axis.data?.[keyboardIndex.dataIndex] === undefined) {
     return EMPTY_ARRAY;
   }
   return [keyboardIndex];

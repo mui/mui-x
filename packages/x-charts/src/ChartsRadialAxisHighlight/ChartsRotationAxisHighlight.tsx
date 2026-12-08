@@ -9,8 +9,8 @@ import {
 } from '../internals/plugins/featurePlugins/useChartPolarAxis';
 import type { UseChartPolarAxisSignature } from '../internals/plugins/featurePlugins/useChartPolarAxis';
 import {
-  selectorChartsInteractionRotationAxisIndex,
-  selectorChartsInteractionRotationAxisValue,
+  selectorChartsHighlightRotationAxisIndex,
+  selectorChartsHighlightRotationAxisValue,
 } from '../internals/plugins/featurePlugins/useChartPolarAxis/useChartPolarInteraction.selectors';
 import type { ChartsRadialAxisHighlightRotationType } from './ChartsRadialAxisHighlight.types';
 import type { ChartsRadialAxisHighlightClasses } from './chartsRadialAxisHighlightClasses';
@@ -36,8 +36,8 @@ export default function ChartsRotationAxisHighlight(props: {
   const { cx, cy } = store.use(selectorChartPolarCenter);
   const { axis: rotationAxes, axisIds: rotationAxisIds } = store.use(selectorChartRotationAxis);
   const { axis: radiusAxes, axisIds: radiusAxisIds } = store.use(selectorChartRadiusAxis);
-  const rotationIndex = store.use(selectorChartsInteractionRotationAxisIndex);
-  const rotationValue = store.use(selectorChartsInteractionRotationAxisValue);
+  const rotationIndex = store.use(selectorChartsHighlightRotationAxisIndex);
+  const rotationValue = store.use(selectorChartsHighlightRotationAxisValue);
 
   if (rotationIndex === null || rotationIndex === -1) {
     return null;

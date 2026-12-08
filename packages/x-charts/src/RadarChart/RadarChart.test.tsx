@@ -5,6 +5,7 @@ import type { RadarChartProps } from '@mui/x-charts/RadarChart';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { vi, describe, it, expect } from 'vitest';
 import { isJSDOM } from 'test/utils/skipIf';
+import { getCenter } from 'test/utils/charts/getCenter';
 import { chartsTooltipClasses } from '../ChartsTooltip';
 import { chartsSvgLayerClasses } from '../ChartsSvgLayer';
 import { radarClasses } from './radarClasses';
@@ -178,7 +179,6 @@ describe('<RadarChart />', () => {
     },
   );
 
-  // svg.createSVGPoint not supported by JSDom https://github.com/jsdom/jsdom/issues/300
   it.skipIf(isJSDOM)('should show the axis tooltip on keyboard navigation', async () => {
     const cellSelector = `.${chartsTooltipClasses.cell}, .${chartsTooltipClasses.root} caption`;
 
@@ -186,10 +186,12 @@ describe('<RadarChart />', () => {
       <div style={{ padding: 200 }}>
         <RadarChart
           {...radarConfig}
+          width={300}
+          height={300}
           radar={{ metrics: ['A', 'B', 'C'] }}
           series={[
             { data: [10, 15, 20], label: 'Series 1' },
-            { data: [11, 16, 21], label: 'Series 2' },
+            { data: [2, 3, 4], label: 'Series 2' },
           ]}
         />
       </div>,
@@ -202,19 +204,16 @@ describe('<RadarChart />', () => {
       const content = [...document.querySelectorAll<HTMLElement>(cellSelector)].map(
         (cell) => cell.textContent,
       );
-      expect(content).to.deep.equal(['A', 'Series 1', '10', 'Series 2', '11']);
+      expect(content).to.deep.equal(['A', 'Series 1', '10', 'Series 2', '2']);
     });
 
-    const focusedMark = document
-      .querySelector<SVGElement>(`.${radarClasses.seriesMark}`)!
-      .getBoundingClientRect();
+    const focusIndicator = getCenter(document.querySelector('[fill="none"][stroke-width="2"]')!);
     await waitFor(() => {
       const tooltip = document
         .querySelector<HTMLElement>(`.${chartsTooltipClasses.root}`)!
         .getBoundingClientRect();
-      expect(tooltip.left).to.be.lessThan(focusedMark.right);
-      expect(tooltip.right).to.be.greaterThan(focusedMark.left);
-      expect(focusedMark.top - tooltip.bottom).to.be.within(0, 20);
+      expect(tooltip.left + tooltip.width / 2).to.be.closeTo(focusIndicator.clientX, 1);
+      expect(focusIndicator.clientY - tooltip.bottom).to.be.within(8, 16);
     });
 
     await user.keyboard('[ArrowRight]');
@@ -223,7 +222,43 @@ describe('<RadarChart />', () => {
       const content = [...document.querySelectorAll<HTMLElement>(cellSelector)].map(
         (cell) => cell.textContent,
       );
-      expect(content).to.deep.equal(['B', 'Series 1', '15', 'Series 2', '16']);
+      expect(content).to.deep.equal(['B', 'Series 1', '15', 'Series 2', '3']);
+    });
+  });
+
+  it.skipIf(isJSDOM)('should move the axis highlight to the keyboard focus', async () => {
+    const { user, container } = render(
+      <RadarChart
+        {...radarConfig}
+        width={300}
+        height={300}
+        radar={{ metrics: ['A', 'B', 'C'] }}
+        series={[{ data: [10, 15, 20], label: 'Series 1' }]}
+      />,
+    );
+
+    const layerContainer = container.querySelector<HTMLElement>(
+      `.${chartsSvgLayerClasses.root}`,
+    )!.parentElement!;
+    const chartBox = layerContainer.getBoundingClientRect();
+    await user.pointer([
+      {
+        target: layerContainer,
+        coords: {
+          clientX: chartBox.left + chartBox.width * 0.25,
+          clientY: chartBox.top + chartBox.height * 0.7,
+        },
+      },
+    ]);
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+
+    await waitFor(() => {
+      const focusIndicator = getCenter(document.querySelector('[fill="none"][stroke-width="2"]')!);
+      const highlightDot = getCenter(document.querySelector(`.${radarClasses.axisHighlightDot}`)!);
+      expect(highlightDot.clientX).to.be.closeTo(focusIndicator.clientX, 1);
+      expect(highlightDot.clientY).to.be.closeTo(focusIndicator.clientY, 1);
     });
   });
 
