@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Conversation header
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatConversation, ChatConversationHeader, ChatConversationTitle, ChatConversationSubtitle, ChatConversationHeaderActions, ChatConversationHeaderInfo

@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Suggestions
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatSuggestions

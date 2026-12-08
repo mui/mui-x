@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Attachments
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatComposerAttachButton
