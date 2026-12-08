@@ -2,7 +2,7 @@
 // Stages the generated llms markdown docs of a product (see `pnpm docs:llms:build`) into the
 // `published-docs/` folder of the package being built, so that they get shipped in its `docs/` folder.
 // Usage (from a package's prebuild script): node ../../scripts/stagePublishedDocs.mjs <product>
-// Pro and premium packages pass `--pointer` to only stage a README that points to the docs
+// Pro and premium packages pass `--pointer` to only stage an index.md that points to the docs
 // shipped in the community package (`@mui/x-<product>`), which they depend on.
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -34,14 +34,14 @@ if (process.argv.includes('--pointer')) {
   const communityPackage = `@mui/x-${product}`;
   await fs.mkdir(STAGE_DIR, { recursive: true });
   await fs.writeFile(
-    path.join(STAGE_DIR, 'README.md'),
+    path.join(STAGE_DIR, 'index.md'),
     `# ${name} docs
 
 The docs for this package ship with its dependency \`${communityPackage}\`.
-Start at \`${communityPackage}/docs/react-${product}/index.md\`, or online at https://mui.com/x/react-${product}/llms.txt.
+Start at \`${communityPackage}/docs/index.md\`, or online at https://mui.com/x/react-${product}/llms.txt.
 `,
   );
-  console.log(`[stage-docs] Staged a README pointing to the ${communityPackage} docs.`);
+  console.log(`[stage-docs] Staged an index.md pointing to the ${communityPackage} docs.`);
   process.exit(0);
 }
 
