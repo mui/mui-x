@@ -67,5 +67,5 @@ The demo below lets you toggle whether the header and composer are rendered, and
 
 :::info
 The conversation surface is the chat's main scroll region: the message list manages roving focus and `Page Up`/`Page Down` scrolling, and the composer is reachable with `Tab`.
-See [Message list — Accessibility](/x/react-chat/material/message-list/#accessibility) for the complete keyboard and screen reader model.
+See [Accessibility](/x/react-chat/accessibility/) for the complete keyboard and screen reader model.
 :::

@@ -213,9 +213,9 @@ Use this when you need to override internal normalization, add computed state, o
 ## See also
 
 - [Hooks](/x/react-chat/core/hooks/) for the full hook API reference.
-- [Selectors](/x/react-chat/core/selectors/) for store selectors and advanced subscriptions.
+- [Selectors](/x/react-chat/resources/selectors/) for store selectors and advanced subscriptions.
 - [Controlled state](/x/react-chat/backend/controlled-state/) for the controlled model pattern in action.
-- [Streaming lifecycle](/x/react-chat/core/examples/streaming-lifecycle/) for send, stream, stop, and retry callbacks.
+- [Events and callbacks](/x/react-chat/resources/events-and-callbacks/) for send, stream, stop, and retry callbacks.
 
 ## API
 
