@@ -28,7 +28,7 @@ const getNodeToNode =
   (step: -1 | 1): FocusedItemUpdater<'sankey', 'sankey'> =>
   (currentItem, state) => {
     if (currentItem && currentItem.subType === 'node') {
-      const data = state.series.defaultizedSeries.sankey?.series[currentItem.seriesId].data;
+      const data = state.series.defaultizedSeries.sankey?.series[currentItem.seriesId]?.data;
       const currentNodeIndex = data?.nodes.findIndex((node) => node.id === currentItem.nodeId);
 
       if (currentNodeIndex === undefined || currentNodeIndex < 0 || !data) {
@@ -56,7 +56,7 @@ const getNodeToLink =
   (step: 'source' | 'target'): FocusedItemUpdater<'sankey', 'sankey'> =>
   (currentItem, state) => {
     if (currentItem && currentItem.subType === 'node') {
-      const data = state.series.defaultizedSeries.sankey?.series[currentItem.seriesId].data;
+      const data = state.series.defaultizedSeries.sankey?.series[currentItem.seriesId]?.data;
       const currentNodeIndex = data?.nodes.findIndex((node) => node.id === currentItem.nodeId);
 
       if (currentNodeIndex === undefined || currentNodeIndex < 0 || !data) {
@@ -96,7 +96,7 @@ const getLinkToLink =
   (step: -1 | 1): FocusedItemUpdater<'sankey', 'sankey'> =>
   (currentItem, state) => {
     if (currentItem && currentItem.subType === 'link') {
-      const data = state.series.defaultizedSeries.sankey?.series[currentItem.seriesId].data;
+      const data = state.series.defaultizedSeries.sankey?.series[currentItem.seriesId]?.data;
       const currentLinkIndex = data?.links.findIndex(
         (link) =>
           link.source.id === currentItem.sourceId && link.target.id === currentItem.targetId,

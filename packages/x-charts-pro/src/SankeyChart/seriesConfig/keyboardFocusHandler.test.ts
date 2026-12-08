@@ -181,4 +181,16 @@ describe('<Sankey /> - keyboard navigation', () => {
     expect(keyboardFocusHandler({ key: 'A' } as KeyboardEvent)).to.equal(null);
     expect(keyboardFocusHandler({ key: 'Tab' } as KeyboardEvent)).to.equal(null);
   });
+
+  it('should move to the first node if the focused series no longer exists', () => {
+    const staleNode = { ...nodeC, seriesId: 'removed' };
+    const staleLink = { ...linkAD, seriesId: 'removed' };
+
+    expect(move('ArrowDown', staleNode)).to.deep.equal(nodeA);
+    expect(move('ArrowUp', staleNode)).to.deep.equal(nodeA);
+    expect(move('ArrowRight', staleNode)).to.deep.equal(nodeA);
+    expect(move('ArrowLeft', staleNode)).to.deep.equal(nodeA);
+    expect(move('ArrowDown', staleLink)).to.deep.equal(nodeA);
+    expect(move('ArrowUp', staleLink)).to.deep.equal(nodeA);
+  });
 });
