@@ -33,14 +33,20 @@ The message surface is built from:
 It derives the previous and next message, then decides whether the current message starts or ends a visual group:
 
 ```tsx
-<MessageGroup groupingWindowMs={300_000} index={index} messageId={id} />
+<MessageGroup
+  groupKey={createTimeWindowGroupKey(300_000)}
+  index={index}
+  messageId={id}
+/>
 ```
 
-Grouping is based on:
+Consecutive messages with the same `groupKey` value form one group.
+The default key uses:
 
 - Author identity.
 - Author role fallback when no explicit author id exists.
-- An adjustable grouping window in milliseconds.
+
+`createTimeWindowGroupKey(windowMs)` adds a time bucket of `windowMs` milliseconds to the author key, so a long pause starts a new group.
 
 `MessageGroup` exposes `isFirst` and `isLast` grouping state without manual row bookkeeping.
 
@@ -86,20 +92,10 @@ This pattern keeps grouping logic and row layout close together while still allo
 
 ## Default message-part renderers
 
-The headless package also exports helpers for common message parts:
+The headless package also exports `getDefaultMessagePartRenderer()`.
+It returns the default renderer for a message part, based on the part type.
 
-- `getDefaultMessagePartRenderer()`
-- `renderDefaultTextPart()`
-- `renderDefaultReasoningPart()`
-- `renderDefaultToolPart()`
-- `renderDefaultDynamicToolPart()`
-- `renderDefaultFilePart()`
-- `renderDefaultSourceUrlPart()`
-- `renderDefaultSourceDocumentPart()`
-- `renderDefaultStepStartPart()`
-- `renderDefaultDataPart()`
-
-Use these helpers to keep the default rendering for most part types and selectively replace only one or two:
+Use this helper to keep the default rendering for most part types and selectively replace only one or two:
 
 ```tsx
 function renderPart(part: ChatMessagePart, message: ChatMessage, index: number) {
@@ -113,7 +109,7 @@ function renderPart(part: ChatMessagePart, message: ChatMessage, index: number) 
 }
 ```
 
-The helpers cover text, reasoning, tool parts, files, sources, step boundaries, and `data-*` parts.
+The default renderers cover text, reasoning, tool parts, files, sources, step boundaries, and `data-*` parts.
 This makes them a good fit for progressive customization instead of full renderer rewrites.
 
 ## When to replace message rendering
