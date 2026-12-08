@@ -17,6 +17,11 @@ interface GetHourNumbersOptions {
   adapter: MuiPickersAdapter;
 }
 
+// The clock number translations get Latin digits to select the plural form.
+// Then only the numbers in the result get the locale digits.
+const localizeNumbers = (adapter: MuiPickersAdapter, text: string) =>
+  text.replace(/\d+/g, (number) => adapter.formatNumber(number));
+
 /**
  * @ignore - internal component.
  */
@@ -70,8 +75,7 @@ export const getHourNumbers = ({
         selected={selected}
         disabled={isDisabled(hour)}
         label={adapter.formatNumber(label)}
-        // The translation gets Latin digits to select the plural form.
-        aria-label={adapter.formatNumber(getClockNumberText(label))}
+        aria-label={localizeNumbers(adapter, getClockNumberText(label))}
       />,
     );
   }
@@ -112,7 +116,7 @@ export const getMinutesNumbers = ({
         inner={false}
         disabled={isDisabled(numberValue)}
         selected={selected}
-        aria-label={adapter.formatNumber(getClockNumberText(label))}
+        aria-label={localizeNumbers(adapter, getClockNumberText(label))}
       />
     );
   });
