@@ -284,22 +284,15 @@ function findNonComponentMarkdownFiles(
       }
     }
 
-    let fixedPathname = '';
-
-    if (matchingFolders[0].endsWith('.md')) {
-      fixedPathname = `/${path.relative(dataDir, page.filename).split(path.sep).join('/')}`.replace(
-        /\.md$/,
-        '',
-      );
-    } else {
-      const fragments = page.filename.split('/');
-      const lastFragment = fragments[fragments.length - 1].replace(/\.md$/, '');
-      if (lastFragment !== 'index' && lastFragment !== fragments[fragments.length - 2]) {
-        fixedPathname = `${page.pathname}/${lastFragment}`;
-      } else {
-        fixedPathname = page.pathname;
-      }
-    }
+    // A page named `index` or after its folder (e.g. `bars/bars.md`) is served at the folder's path,
+    // unless it was listed explicitly as a file
+    const lastFragment = path.basename(page.filename, '.md');
+    const isFolderPage =
+      lastFragment === 'index' || lastFragment === path.basename(path.dirname(page.filename));
+    let fixedPathname =
+      isFolderPage && !matchingFolders[0].endsWith('.md')
+        ? page.pathname
+        : `${page.pathname}/${lastFragment}`;
 
     // Map the top-level docs/data folder to the output structure (like components):
     // `/migration/...` -> `x/migration/...`, `/<product>/...` -> `x/react-<product>/...`
@@ -592,27 +585,12 @@ function findProjectPagesSection(projectKey: string): MuiPage | null {
 }
 
 /**
- * Get the link to a generated file.
- *
- * When `relativeTo` is set, links are emitted as paths relative to that directory (for example
- * `./react-charts/bars.md` or `./api/charts/bar-chart.md`) instead of absolute paths, so the index
- * can be shipped inside the package and browsed offline.
- */
-function getFileLink(file: GeneratedFile, relativeTo?: string): string {
-  if (!relativeTo) {
-    return `/${file.outputPath}`;
-  }
-  return `./${path.posix.relative(relativeTo, file.outputPath)}`;
-}
-
-/**
  * Generate structured content based on pages hierarchy
  */
 function generateStructuredContent(
   page: MuiPage,
   fileMap: Map<string, GeneratedFile>,
   depth: number = 0,
-  relativeTo?: string,
 ): string {
   let content = '';
 
@@ -638,7 +616,7 @@ function generateStructuredContent(
         const newFeatureIndicator = apiItem.newFeature ? ' 🆕' : '';
         const plannedIndicator = apiItem.planned ? ' (planned)' : '';
 
-        content += `- [${title}](${getFileLink(matchedApiFile, relativeTo)})`;
+        content += `- [${title}](/${matchedApiFile.outputPath})`;
         if (matchedApiFile.description) {
           content += `: ${matchedApiFile.description}`;
         }
@@ -666,7 +644,7 @@ function generateStructuredContent(
 
     // Process children
     for (const child of page.children) {
-      content += generateStructuredContent(child, fileMap, depth + 1, relativeTo);
+      content += generateStructuredContent(child, fileMap, depth + 1);
     }
     content += '\n\n';
   } else if (matchedFile) {
@@ -678,7 +656,7 @@ function generateStructuredContent(
     const plannedIndicator = page.planned ? ' (planned)' : '';
 
     // Don't add indentation for markdown list items - they should start at column 0
-    content += `- [${title}](${getFileLink(matchedFile, relativeTo)})`;
+    content += `- [${title}](/${matchedFile.outputPath})`;
     if (matchedFile.description) {
       content += `: ${matchedFile.description}`;
     }
@@ -761,16 +739,12 @@ function inferProjectName(outputPath: string, projectSettings: ProjectSettings):
 }
 
 /**
- * Generate llms.txt content for a project using pages.ts structure for organization.
- *
- * When `relativeTo` is set, links are relative to that directory instead of absolute.
- * This is used to generate the package index (`x/react-{project}.md`) that is shipped inside the package.
+ * Generate llms.txt content for a project using pages.ts structure for organization
  */
 function generateProjectLlmsTxt(
   generatedFiles: GeneratedFile[],
   projectName: string,
   baseDir: string,
-  relativeTo?: string,
 ): string {
   // Extract project key from baseDir (e.g., "x/react-data-grid" -> "data-grid")
   const pathParts = baseDir.split('/');
@@ -798,7 +772,7 @@ function generateProjectLlmsTxt(
 
   // Process the pages structure to generate organized content
   for (const child of pagesSection.children) {
-    content += generateStructuredContent(child, fileMap, 1, relativeTo);
+    content += generateStructuredContent(child, fileMap, 1);
   }
 
   // The migration guides live in their own section of pages.ts, grouped by version
@@ -811,7 +785,7 @@ function generateProjectLlmsTxt(
   if (migrationFiles.length > 0) {
     content += '## Migration\n\n';
     for (const file of migrationFiles) {
-      content += `- [${file.title}](${getFileLink(file, relativeTo)})`;
+      content += `- [${file.title}](/${file.outputPath})`;
       content += file.description ? `: ${file.description}\n` : '\n';
     }
   }
@@ -1063,18 +1037,11 @@ async function buildLlmsDocs(argv: ArgumentsCamelCase<CommandOptions>): Promise<
       console.log(`✓ Generated: ${baseDir}/llms.txt`);
       processedCount += 1;
 
-      // Generate a package index next to the project folder (e.g. `x/react-charts.md`), with links
-      // relative to `x/` (llms.txt uses absolute website paths). It's shipped as the `docs/index.md`
+      // Generate a package index next to the project folder (e.g. `x/react-charts.md`): llms.txt with
+      // links relative to `x/` instead of absolute website paths. It's shipped as the `docs/index.md`
       // of the package, so all of its links point down into the shipped docs folder.
-      const packageIndexDir = path.posix.dirname(baseDir);
-      const indexContent = generateProjectLlmsTxt(
-        currentProjectFiles,
-        projectDisplayName,
-        baseDir,
-        packageIndexDir,
-      );
       const indexPath = path.join(outputDir, `${baseDir}.md`);
-      fs.writeFileSync(indexPath, await formatMarkdown(indexContent, indexPath), 'utf-8');
+      fs.writeFileSync(indexPath, formattedLlmsContent.replaceAll('](/x/', '](./'), 'utf-8');
       // eslint-disable-next-line no-console
       console.log(`✓ Generated: ${baseDir}.md`);
       processedCount += 1;

@@ -4,6 +4,7 @@
 // Usage (from a package's prebuild script): node ../../scripts/stagePublishedDocs.mjs <product>
 // Pro and premium packages pass `--pointer` to only stage an index.md that points to the docs
 // shipped in the community package (`@mui/x-<product>`), which they depend on.
+import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { getWorkspaceRoot } from './utils.mjs';
@@ -29,10 +30,11 @@ if (!process.env.MUI_PUBLISH_DOCS) {
   process.exit(0);
 }
 
+await fs.mkdir(STAGE_DIR, { recursive: true });
+
 if (process.argv.includes('--pointer')) {
   const { name } = JSON.parse(await fs.readFile(path.join(PACKAGE_ROOT, 'package.json'), 'utf8'));
   const communityPackage = `@mui/x-${product}`;
-  await fs.mkdir(STAGE_DIR, { recursive: true });
   await fs.writeFile(
     path.join(STAGE_DIR, 'index.md'),
     `# ${name} docs
@@ -45,33 +47,29 @@ Start at \`${communityPackage}/docs/index.md\`, or online at https://mui.com/x/r
   process.exit(0);
 }
 
-// Migration guides don't always use the product name, e.g. `migration-pickers-v8`.
-const MIGRATION_PREFIXES = { 'date-pickers': 'pickers' };
-const migrationPrefix = MIGRATION_PREFIXES[product] ?? product;
-
-const patterns = [
-  `react-${product}/**/*.md`,
-  `api/${product}/**/*.md`,
-  `api/${product}.md`,
-  `migration/migration-${migrationPrefix}-*.md`,
-];
-
 // The package index (`x/react-<product>.md`, links relative to `x/`) is the entry point of the shipped docs.
 const indexSrc = path.join(DOCS_DIR, `react-${product}.md`);
-try {
-  await fs.access(indexSrc);
-} catch {
+if (!existsSync(indexSrc)) {
   throw new Error(
     `MUI X: No docs found for "${product}" in docs/public/x/ (missing react-${product}.md).\n` +
       'The package would be published without its docs.\n' +
       'Run "pnpm docs:llms:build" first.',
   );
 }
-await fs.mkdir(STAGE_DIR, { recursive: true });
-await fs.copyFile(indexSrc, path.join(STAGE_DIR, 'index.md'));
+const index = await fs.readFile(indexSrc, 'utf8');
+await fs.writeFile(path.join(STAGE_DIR, 'index.md'), index);
+
+// The migration guides that belong to the product are the ones its index links to.
+const migrationGuides = Array.from(
+  index.matchAll(/\]\(\.\/(migration\/[^)]+\.md)\)/g),
+  (m) => m[1],
+);
 
 let count = 1;
-for await (const entry of fs.glob(patterns, { cwd: DOCS_DIR })) {
+for await (const entry of fs.glob(
+  [`react-${product}/**/*.md`, `api/${product}/**/*.md`, `api/${product}.md`, ...migrationGuides],
+  { cwd: DOCS_DIR },
+)) {
   const dst = path.join(STAGE_DIR, entry);
   await fs.mkdir(path.dirname(dst), { recursive: true });
   await fs.copyFile(path.join(DOCS_DIR, entry), dst);
