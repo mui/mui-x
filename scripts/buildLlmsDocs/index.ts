@@ -591,79 +591,56 @@ function generateStructuredContent(
   page: MuiPage,
   fileMap: Map<string, GeneratedFile>,
   depth: number = 0,
+  listLevel: number = 0,
 ): string {
-  let content = '';
+  // Like the docs sidebar, top-level groups and groups with a subheader are sections (headings),
+  // and their pages start a new list. Other groups are list items with their pages nested below
+  // them, because a heading can't be closed: pages listed after a nested group would otherwise end
+  // up under that group's heading.
+  const indent = '  '.repeat(listLevel);
+  const isSection = depth === 1 || Boolean(page.subheader);
 
-  // Special handling for API sections
-  if (page.pathname.includes('/api/') && page.children && page.children.length > 0) {
-    const renderedTitle = pageToTitleI18n(page, () => undefined);
-    // Add section header
-    if (renderedTitle && depth > 0) {
-      const headerLevel = depth === 1 ? '##' : '###';
-      content += `${headerLevel} ${renderedTitle}\n\n`;
-    } else if (page.subheader) {
-      const headerLevel = depth === 1 ? '##' : '###';
-      content += `${headerLevel} ${page.subheader}\n\n`;
+  const renderLink = (item: MuiPage, file: GeneratedFile, title: string) => {
+    const planIndicator = item.plan ? ` (${item.plan})` : '';
+    const newFeatureIndicator = item.newFeature ? ' 🆕' : '';
+    const plannedIndicator = item.planned ? ' (planned)' : '';
+    const description = file.description ? `: ${file.description}` : '';
+    return `- [${title}](/${file.outputPath})${description}${planIndicator}${newFeatureIndicator}${plannedIndicator}\n`;
+  };
+
+  // If this page has children, it's a section or a group
+  if (page.children && page.children.length > 0) {
+    const renderedTitle = (depth > 0 && pageToTitleI18n(page, () => undefined)) || page.subheader;
+    let content = '';
+    if (renderedTitle) {
+      content += isSection ? `\n## ${renderedTitle}\n\n` : `${indent}- ${renderedTitle}\n`;
     }
 
-    // For API sections, flatten and list all API items
-    const apiItems = flattenApiItems(page);
-    for (const apiItem of apiItems) {
-      const matchedApiFile = fileMap.get(apiItem.pathname);
-      if (matchedApiFile) {
-        const title = apiItem.title || matchedApiFile.title;
-        const planIndicator = apiItem.plan ? ` (${apiItem.plan})` : '';
-        const newFeatureIndicator = apiItem.newFeature ? ' 🆕' : '';
-        const plannedIndicator = apiItem.planned ? ' (planned)' : '';
-
-        content += `- [${title}](/${matchedApiFile.outputPath})`;
-        if (matchedApiFile.description) {
-          content += `: ${matchedApiFile.description}`;
+    const childListLevel = isSection ? 0 : listLevel + 1;
+    if (page.pathname.includes('/api/')) {
+      // For API sections, flatten and list all API items
+      const childIndent = '  '.repeat(childListLevel);
+      for (const apiItem of flattenApiItems(page)) {
+        const matchedApiFile = fileMap.get(apiItem.pathname);
+        if (matchedApiFile) {
+          content += `${childIndent}${renderLink(apiItem, matchedApiFile, apiItem.title || matchedApiFile.title)}`;
         }
-        content += `${planIndicator}${newFeatureIndicator}${plannedIndicator}\n`;
+      }
+    } else {
+      for (const child of page.children) {
+        content += generateStructuredContent(child, fileMap, depth + 1, childListLevel);
       }
     }
-    content += '\n';
-    return content;
+    return isSection ? `${content}\n` : content;
   }
 
-  // Check if this page has a matching generated file
+  // This is a leaf page, listed if it has a matching generated file
   const matchedFile = fileMap.get(page.pathname);
-
-  // If this page has children, it's a section
-  if (page.children && page.children.length > 0) {
-    const renderedTitle = pageToTitleI18n(page, () => undefined);
-    // Add section header if it has a title or subheader
-    if (renderedTitle && depth > 0) {
-      const headerLevel = depth === 1 ? '##' : '###';
-      content += `${headerLevel} ${renderedTitle}\n\n`;
-    } else if (page.subheader) {
-      const headerLevel = depth === 1 ? '##' : '###';
-      content += `${headerLevel} ${page.subheader}\n\n`;
-    }
-
-    // Process children
-    for (const child of page.children) {
-      content += generateStructuredContent(child, fileMap, depth + 1);
-    }
-    content += '\n\n';
-  } else if (matchedFile) {
-    // This is a leaf page with a matching file
-    const renderedTitle = pageToTitleI18n(page, () => undefined);
-    const title = renderedTitle || matchedFile.title;
-    const planIndicator = page.plan ? ` (${page.plan})` : '';
-    const newFeatureIndicator = page.newFeature ? ' 🆕' : '';
-    const plannedIndicator = page.planned ? ' (planned)' : '';
-
-    // Don't add indentation for markdown list items - they should start at column 0
-    content += `- [${title}](/${matchedFile.outputPath})`;
-    if (matchedFile.description) {
-      content += `: ${matchedFile.description}`;
-    }
-    content += `${planIndicator}${newFeatureIndicator}${plannedIndicator}\n`;
+  if (!matchedFile) {
+    return '';
   }
-
-  return content;
+  const title = pageToTitleI18n(page, () => undefined) || matchedFile.title;
+  return `${indent}${renderLink(page, matchedFile, title)}`;
 }
 
 /**
