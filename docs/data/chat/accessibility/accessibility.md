@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Accessibility
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 ---

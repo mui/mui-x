@@ -7,7 +7,7 @@ describe('MiniCalendar', () => {
   const { render } = createSchedulerRenderer({ clockConfig: new Date('2025-05-26T10:00:00Z') });
 
   // Helper to get the mini calendar element
-  const getMiniCalendar = () => screen.getByRole('grid', { name: /calendar/i });
+  const getMiniCalendar = () => screen.getByRole('grid', { name: 'Calendar' });
 
   describe('Rendering', () => {
     it('should highlight today with data-today attribute', () => {

@@ -71,7 +71,7 @@ const { messages, sendMessage, isStreaming } = useChat();
 
 - [Hooks](/x/react-chat/core/hooks/) for details on the full hook API.
 - [Adapters](/x/react-chat/core/adapters/) for details on writing real adapters.
-- [Controlled state](/x/react-chat/core/examples/controlled-state/) for details on owning state externally.
+- [Controlled state](/x/react-chat/backend/controlled-state/) for details on owning state externally.
 - [Selector-driven thread](/x/react-chat/core/examples/selector-driven-thread/) for details on efficient large threads.
 
 ## API

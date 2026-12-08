@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Loading and empty states
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatMessageSkeleton
