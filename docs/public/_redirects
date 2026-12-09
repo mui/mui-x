@@ -90,7 +90,7 @@
 /x/react-chat/core/streaming/ /x/react-chat/behavior/streaming/ 301
 /x/react-chat/core/examples/advanced-store-access/ /x/react-chat/resources/selectors/ 301
 /x/react-chat/core/examples/conversation-history/ /x/react-chat/multi-conversation/history-and-pagination/ 301
-/x/react-chat/core/examples/minimal-chat/ /x/react-chat/resources/hooks/ 301
+/x/react-chat/core/examples/minimal-chat/ /x/react-chat/core/ 301
 /x/react-chat/core/examples/realtime/ /x/react-chat/backend/real-time-adapters/ 301
 /x/react-chat/core/examples/selector-driven-thread/ /x/react-chat/resources/selectors/ 301
 /x/react-chat/core/examples/streaming-lifecycle/ /x/react-chat/resources/events-and-callbacks/ 301
