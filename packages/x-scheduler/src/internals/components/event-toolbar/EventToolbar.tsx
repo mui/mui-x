@@ -55,7 +55,7 @@ export function EventToolbar(props: EventToolbarProps) {
   const { occurrence } = props;
 
   const store = useSchedulerStoreContext();
-  const deletionConfig = useStore(store, schedulerEventSelectors.deletionConfig);
+  const isDeletable = useStore(store, schedulerEventSelectors.isDeletable, occurrence.id);
   const { stopEditing, anchor, stableAnchorRef } = useEventEditingContext();
   const { classes, localeText } = useEventEditingStyledContext();
 
@@ -85,7 +85,7 @@ export function EventToolbar(props: EventToolbarProps) {
 
   // A single tab stop, the arrow keys move between the buttons (APG toolbar pattern).
   const isRtl = useRtl();
-  const buttonCount = deletionConfig !== false ? 2 : 1;
+  const buttonCount = isDeletable ? 2 : 1;
   const [activeIndex, setActiveIndex] = React.useState(0);
   const tabStopIndex = Math.min(activeIndex, buttonCount - 1);
 
@@ -168,7 +168,7 @@ export function EventToolbar(props: EventToolbarProps) {
       >
         <EditRounded fontSize="small" />
       </EventToolbarButton>
-      {deletionConfig !== false && (
+      {isDeletable && (
         <EventToolbarButton
           className={classes.eventToolbarDeleteButton}
           aria-label={localeText.deleteEventButtonAriaLabel}

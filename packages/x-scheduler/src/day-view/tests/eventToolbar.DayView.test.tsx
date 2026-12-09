@@ -24,7 +24,7 @@ describe('DayView - event toolbar', () => {
       .singleDay('2025-07-03T10:00:00Z', 60)
       .build();
 
-    render(
+    const { setProps } = render(
       <StandaloneDayView
         events={[event]}
         resources={[]}
@@ -33,7 +33,7 @@ describe('DayView - event toolbar', () => {
       />,
     );
 
-    return { onEventsChange };
+    return { onEventsChange, setProps };
   }
 
   // `renderEvent`'s fixed array never actually removes the event from the DOM on delete (the
@@ -278,6 +278,20 @@ describe('DayView - event toolbar', () => {
     fireEvent.click(getEvent());
 
     expect(screen.getByRole('button', { name: 'Delete event' })).not.to.equal(null);
+  });
+
+  it('should remove the toolbar Delete button when the scheduler becomes read-only while armed', () => {
+    window.matchMedia = createMatchMedia(true);
+    const { setProps } = renderEvent();
+
+    fireEvent.click(getEvent());
+    expect(screen.getByRole('button', { name: 'Delete event' })).not.to.equal(null);
+
+    setProps({ readOnly: true });
+
+    // Still armed: Delete is gone because the event is now read-only, not because the toolbar closed.
+    expect(screen.getByRole('button', { name: 'Edit event' })).not.to.equal(null);
+    expect(screen.queryByRole('button', { name: 'Delete event' })).to.equal(null);
   });
 
   it('should close the confirmation dialog on Escape without deleting or disarming the toolbar', async () => {
