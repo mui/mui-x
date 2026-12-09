@@ -185,6 +185,8 @@
     }
   ],
   "classes": [],
+  "spread": true,
+  "themeDefaultProps": null,
   "muiName": "MuiRadialLineChart",
   "filename": "/packages/x-charts-premium/src/RadialLineChart/RadialLineChart.tsx",
   "inheritance": null,
