@@ -6,7 +6,7 @@ githubLabel: 'scope: scheduler'
 
 # Event Timeline - Virtualization
 
-<p class="description">Virtualize the Event Timeline for better performance with large datasets.</p>
+<p class="description">Give the Event Timeline a container with a bounded size so it can render large numbers of resources and events.</p>
 
 {{"component": "@mui/internal-core-docs/ComponentLinkHeader", "design": false}}
 

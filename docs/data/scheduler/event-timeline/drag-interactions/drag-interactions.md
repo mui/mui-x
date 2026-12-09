@@ -7,7 +7,7 @@ components: EventTimelinePremium
 
 # Event Timeline - Drag interactions
 
-<p class="description">Reschedule or resize your events using drag-and-drop interactions.</p>
+<p class="description">Let users move events to another time or resource and resize them by dragging, and drag events into and out of the Event Timeline.</p>
 
 {{"component": "@mui/internal-core-docs/ComponentLinkHeader", "design": false}}
 

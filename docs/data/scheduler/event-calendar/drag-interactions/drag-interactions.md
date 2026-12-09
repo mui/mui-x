@@ -7,7 +7,7 @@ components: EventCalendar, EventCalendarPremium, StandaloneEvent
 
 # Event Calendar - Drag interactions
 
-<p class="description">Reschedule or resize your events using drag-and-drop interactions.</p>
+<p class="description">Let users move and resize events by dragging them, and drag events into and out of the Event Calendar.</p>
 
 {{"component": "@mui/internal-core-docs/ComponentLinkHeader", "design": false}}
 

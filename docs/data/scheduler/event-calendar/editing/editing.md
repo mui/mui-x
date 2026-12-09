@@ -7,7 +7,7 @@ components: EventCalendar, EventCalendarPremium
 
 # Event Calendar - Editing
 
-<p class="description">Configure event creation, editing interactions, and read-only behavior.</p>
+<p class="description">Let users create, edit, and delete events in the Event Calendar, replace the event dialog with your own UI, and make events read-only.</p>
 
 {{"component": "@mui/internal-core-docs/ComponentLinkHeader", "design": false}}
 

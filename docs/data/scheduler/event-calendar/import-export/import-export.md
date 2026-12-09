@@ -6,7 +6,7 @@ githubLabel: 'scope: scheduler'
 
 # Event Calendar - Import and export
 
-<p class="description">Import and export calendar events in ICS, Excel, CSV, PDF, and print formats.</p>
+<p class="description">Import and export the events of the Event Calendar as ICS, Excel, CSV, or PDF files, or print them.</p>
 
 {{"component": "@mui/internal-core-docs/ComponentLinkHeader", "design": false}}
 
