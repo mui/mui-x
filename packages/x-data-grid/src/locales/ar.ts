@@ -2,9 +2,25 @@ import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
 import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocalization';
 import type { Localization } from '../utils/getGridLocalization';
 
-const formatNumber = buildLocaleFormat('ar-SD');
+const formatNumber = buildLocaleFormat('ar');
 
-const arSDGrid: Partial<GridLocaleText> = {
+// Takes the number format, so that the deprecated `arSD` keeps its Arabic-Indic digits
+function getPaginationDisplayedRows(
+  formatNumber: (value: number | string) => string,
+): GridLocaleText['paginationDisplayedRows'] {
+  return ({ from, to, count, estimated }) => {
+    if (!estimated) {
+      return `\u200E${formatNumber(to)}-${formatNumber(from)}\u200E من ${count !== -1 ? formatNumber(count) : `أكثر من ${formatNumber(to)}`}`;
+    }
+    const estimatedLabel =
+      estimated && estimated > to
+        ? `حوالي ${formatNumber(estimated)}`
+        : `أكثر من ${formatNumber(to)}`;
+    return `\u200E${formatNumber(to)}-${formatNumber(from)}\u200E من ${count !== -1 ? formatNumber(count) : estimatedLabel}`;
+  };
+}
+
+const arGrid: Partial<GridLocaleText> = {
   // Root
   noRowsLabel: 'لا توجد صفوف',
   noResultsOverlayLabel: 'لم يتم العثور على نتائج.',
@@ -281,16 +297,7 @@ const arSDGrid: Partial<GridLocaleText> = {
 
   // Pagination
   paginationRowsPerPage: 'عدد الصفوف في الصفحة:',
-  paginationDisplayedRows: ({ from, to, count, estimated }) => {
-    if (!estimated) {
-      return `\u200E${formatNumber(to)}-${formatNumber(from)}\u200E من ${count !== -1 ? formatNumber(count) : `أكثر من ${formatNumber(to)}`}`;
-    }
-    const estimatedLabel =
-      estimated && estimated > to
-        ? `حوالي ${formatNumber(estimated)}`
-        : `أكثر من ${formatNumber(to)}`;
-    return `\u200E${formatNumber(to)}-${formatNumber(from)}\u200E من ${count !== -1 ? formatNumber(count) : estimatedLabel}`;
-  },
+  paginationDisplayedRows: getPaginationDisplayedRows(formatNumber),
   paginationItemAriaLabel: (type) => {
     if (type === 'first') {
       return 'انتقل إلى الصفحة الأولى';
@@ -452,4 +459,11 @@ const arSDGrid: Partial<GridLocaleText> = {
   // promptChangeChartsLabel: (dimensionsCount: number, valuesCount: number) => `Dimensions (${dimensionsCount}), Values (${valuesCount})`,
 };
 
-export const arSD: Localization = getGridLocalization(arSDGrid);
+export const ar: Localization = getGridLocalization(arGrid);
+
+// TODO v10: Remove, and inline `getPaginationDisplayedRows` into `arGrid`.
+/** @deprecated Use `ar` instead. */
+export const arSD: Localization = getGridLocalization({
+  ...arGrid,
+  paginationDisplayedRows: getPaginationDisplayedRows(buildLocaleFormat('ar-SD')),
+});

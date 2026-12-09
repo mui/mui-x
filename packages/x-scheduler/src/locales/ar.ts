@@ -28,7 +28,7 @@ const viewNames: Record<string, string> = {
   agenda: 'جدول الأعمال',
 };
 
-const arSDDialog: SchedulerDialogTranslations = {
+const arDialog: SchedulerDialogTranslations = {
   // EventDialog
   colorPickerLabel: 'لون الحدث',
   colorSectionLabel: 'اللون',
@@ -124,7 +124,7 @@ const arSDDialog: SchedulerDialogTranslations = {
   // dependencyUnknownEventError: 'This dependency cannot be created because one of its events no longer exists.',
 };
 
-const arSDEvent: SchedulerEventTranslations = {
+const arEvent: SchedulerEventTranslations = {
   // Event accessible name
   eventAriaLabelTimeRange: (start, end) => `من ${start} إلى ${end}`,
   eventAriaLabelDateRange: (start, end) => `من ${start} إلى ${end}`,
@@ -135,7 +135,7 @@ const arSDEvent: SchedulerEventTranslations = {
     [title, when, date, resource, recurring].filter(Boolean).join('، '),
 };
 
-const arSDCalendar: SchedulerCalendarTranslations = {
+const arCalendar: SchedulerCalendarTranslations = {
   // ResourcesTree
   resourcesLabel: 'الموارد',
 
@@ -239,7 +239,7 @@ const arSDCalendar: SchedulerCalendarTranslations = {
   timelineResourceTitleHeader: 'عنوان المورد',
 };
 
-const arSDTimeline: SchedulerTimelineTranslations = {
+const arTimeline: SchedulerTimelineTranslations = {
   // Timeline title sub grid
   timelineResourceTitleHeader: 'عنوان المورد',
   // timelineResourceExpand: 'Expand resource',
@@ -295,9 +295,13 @@ const arSDTimeline: SchedulerTimelineTranslations = {
   // }) => `Cannot finish until ${lag === null ? '' : `${lag} after `}${title} starts.`,
 };
 
-export const arSD: SchedulerLocalization = getSchedulerLocalization({
-  dialog: arSDDialog,
-  event: arSDEvent,
-  calendar: arSDCalendar,
-  timeline: arSDTimeline,
+export const ar: SchedulerLocalization = getSchedulerLocalization({
+  dialog: arDialog,
+  event: arEvent,
+  calendar: arCalendar,
+  timeline: arTimeline,
 });
+
+// TODO v10: Remove
+/** @deprecated Use `ar` instead. */
+export const arSD: SchedulerLocalization = ar;
