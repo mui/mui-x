@@ -374,6 +374,12 @@ describe('recurring-events/rRuleString', () => {
           /single byMonthDay value/,
         ],
         [
+          'BYMONTH in a daily rule',
+          'FREQ=DAILY;BYMONTH=6',
+          { freq: 'DAILY', byMonth: [6] },
+          /do not support the byMonth property/,
+        ],
+        [
           'BYMONTH in a yearly rule',
           'FREQ=YEARLY;BYMONTH=6',
           { freq: 'YEARLY', byMonth: [6] },
