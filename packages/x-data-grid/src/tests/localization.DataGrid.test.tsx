@@ -1,6 +1,6 @@
 import { createRenderer } from '@mui/internal-test-utils';
 import { DataGrid, gridClasses } from '@mui/x-data-grid';
-import type { DataGridProps } from '@mui/x-data-grid';
+import type { DataGridProps, GridLocaleText } from '@mui/x-data-grid';
 import * as locales from '@mui/x-data-grid/locales';
 import { describe, it, expect } from 'vitest';
 
@@ -54,6 +54,62 @@ describe('<DataGrid /> - Localization', () => {
 
       expect(getPaginationLabel()).to.equal('١–٢٥ of ٣٠');
       expect(getSelectedRowCount()).to.equal('٢ rows selected');
+    });
+
+    it('should format the numeric page size options with `localeText.formatNumber`', () => {
+      render(
+        <TestCase
+          localeText={{ formatNumber: new Intl.NumberFormat('ar-EG').format }}
+          pageSizeOptions={[25, { value: 50, label: 'Fifty' }]}
+        />,
+      );
+
+      expect(document.querySelector('.MuiTablePagination-select')!.textContent).to.equal('٢٥');
+    });
+
+    it('should use the formatter that the footer texts receive in all the locales', () => {
+      const defaultLocaleText = locales.enUS.components.MuiDataGrid.defaultProps.localeText;
+      const localeEntries = Object.entries(locales).filter(([name]) =>
+        /^[a-z]{2}[A-Z]{2}$/.test(name),
+      );
+      expect(localeEntries.length).to.be.greaterThan(40);
+      const formatNumber = (value: number) => `<${value}>`;
+      localeEntries.forEach(([name, locale]) => {
+        const localeText = {
+          ...defaultLocaleText,
+          ...(locale as typeof locales.enUS).components.MuiDataGrid.defaultProps.localeText,
+        } as GridLocaleText;
+        const paginationParams = { from: 1, to: 25, formatNumber };
+        const texts = [
+          localeText.footerRowSelected(2, formatNumber),
+          localeText.footerRowSelected(5, formatNumber),
+          localeText.footerTotalVisibleRows(10, 20, formatNumber),
+          localeText.paginationDisplayedRows({
+            ...paginationParams,
+            count: 30,
+            estimated: undefined,
+          }),
+          localeText.paginationDisplayedRows({ ...paginationParams, count: -1, estimated: 100 }),
+          localeText.paginationDisplayedRows({
+            ...paginationParams,
+            count: -1,
+            estimated: undefined,
+          }),
+        ].map(String);
+        const expected = [
+          ['<2>'],
+          ['<5>'],
+          ['<10>', '<20>'],
+          ['<1>', '<25>', '<30>'],
+          ['<100>'],
+          ['<25>'],
+        ];
+        expected.forEach((markers, index) => {
+          markers.forEach((marker) => {
+            expect(texts[index], name).to.include(marker);
+          });
+        });
+      });
     });
 
     it('should use Latin digits in all the locales except arSD', () => {

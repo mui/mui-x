@@ -221,7 +221,7 @@ const StyledPagination = styled(MUIPagination, {
 })) as typeof MUIPagination;
 
 const BasePagination = forwardRef<any, P['basePagination']>(function BasePagination(props, ref) {
-  const { onRowsPerPageChange, material, disabled, ...other } = props;
+  const { onRowsPerPageChange, material, disabled, rowsPerPageOptions, ...other } = props;
   const computedProps = React.useMemo(() => {
     if (!disabled) {
       return undefined;
@@ -239,6 +239,7 @@ const BasePagination = forwardRef<any, P['basePagination']>(function BasePaginat
   const apiRef = useGridApiContext();
   const rootProps = useGridRootProps();
   const { estimatedRowCount } = rootProps;
+  const formatNumber = apiRef.current.getLocaleText('formatNumber');
 
   return (
     <StyledPagination
@@ -253,9 +254,12 @@ const BasePagination = forwardRef<any, P['basePagination']>(function BasePaginat
         apiRef.current.getLocaleText('paginationDisplayedRows')({
           ...params,
           estimated: estimatedRowCount,
-          formatNumber: apiRef.current.getLocaleText('formatNumber'),
+          formatNumber,
         })
       }
+      rowsPerPageOptions={rowsPerPageOptions?.map((option) =>
+        typeof option === 'number' ? { value: option, label: formatNumber(option) } : option,
+      )}
       getItemAriaLabel={apiRef.current.getLocaleText('paginationItemAriaLabel')}
       {...computedProps}
       {...other}

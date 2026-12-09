@@ -100,7 +100,7 @@ The example below demonstrates how to use an RTL language (Arabic) with the Data
 
 ## Number formatting
 
-The footer and the pagination format their numbers with the `formatNumber` locale text: the selected row count, the total row count, and the displayed rows.
+The footer and the pagination format their numbers with the `formatNumber` locale text: the selected row count, the total row count, the displayed rows, and the numeric page size options.
 Each locale uses its own separators and Latin digits. The `arSD` locale uses Arabic-Indic digits.
 
 To change the format, pass your own `formatNumber` function.
@@ -119,11 +119,23 @@ const localeText = {
 };
 ```
 
+:::warning
+Arabic-Indic digits, for example from `ar-EG`, change the visual order of a number range in a left-to-right grid: the first page shows as `٢٥–١`.
+Use these digits with a [right-to-left](#rtl-support) grid, or isolate each number:
+
+```jsx
+const format = new Intl.NumberFormat('ar-EG').format;
+const formatNumber = (value) => `\u2068${format(value)}\u2069`;
+```
+
+:::
+
 The numeric cells use the locale of the browser.
 To format the footer numbers in the same way, use `formatNumber: (value) => value.toLocaleString()`.
 
 The `footerRowSelected`, `footerTotalVisibleRows`, and `paginationDisplayedRows` locale texts receive the `formatNumber` function as an argument.
 Use it when you write your own version of these texts.
+When you take one of these texts from a different locale, also take the `formatNumber` of that locale.
 
 ## API
 

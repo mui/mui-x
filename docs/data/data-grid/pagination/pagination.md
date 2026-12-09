@@ -238,16 +238,19 @@ If an external data fetching library sets the values to undefined during loading
 The Data Grid uses the [Table Pagination](/material-ui/api/table-pagination/) component from the Material UI library which doesn't support `estimated` row count. Until this is supported natively by the Table Pagination component, a workaround to make the localization work is to provide the `paginationDisplayedRows` function to the `localeText` object as per the locale you are interested in.
 
 The Grid injects an additional variable `estimated` to the `paginationDisplayedRows` function which you can use to accommodate the estimated row count.
+It also injects the [`formatNumber`](/x/react-data-grid/localization/#number-formatting) function, which formats the numbers in the same way as the rest of the footer.
 The following example demonstrates how to show the estimated row count in the pagination footer in the Croatian (hr-HR) language.
 
 ```jsx
-const paginationDisplayedRows = ({ from, to, count, estimated }) => {
+const paginationDisplayedRows = ({ from, to, count, estimated, formatNumber }) => {
+  const range = `${formatNumber(from)}–${formatNumber(to)}`;
+  const moreThanTo = `više nego ${formatNumber(to)}`;
   if (!estimated) {
-    return `${from}–${to} od ${count !== -1 ? count : `više nego ${to}`}`;
+    return `${range} od ${count !== -1 ? formatNumber(count) : moreThanTo}`;
   }
   const estimateLabel =
-    estimated && estimated > to ? `oko ${estimated}` : `više nego ${to}`;
-  return `${from}–${to} od ${count !== -1 ? count : estimateLabel}`;
+    estimated > to ? `oko ${formatNumber(estimated)}` : moreThanTo;
+  return `${range} od ${count !== -1 ? formatNumber(count) : estimateLabel}`;
 };
 
 <DataGrid {...data} localeText={{ paginationDisplayedRows }} />;
