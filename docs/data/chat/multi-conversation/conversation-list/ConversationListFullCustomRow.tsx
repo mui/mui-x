@@ -8,8 +8,8 @@ import type {
   ConversationListItemOwnerState,
   ConversationListItemProps,
 } from '@mui/x-chat/headless';
-import { ScopedChat } from 'docs/src/modules/components/chat-playground/sharedProviders';
-import { directoryConversations } from 'docs/src/modules/components/chat-playground/sharedFixtures';
+import { ScopedChat } from '../../shared/ScopedChat';
+import { directoryConversations } from '../../shared/directoryConversations';
 
 function formatRelativeTime(iso?: string) {
   if (!iso) {

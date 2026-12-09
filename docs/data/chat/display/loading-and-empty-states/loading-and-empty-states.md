@@ -20,7 +20,7 @@ Use it during initial data fetching or when loading older messages via [history 
 
 Use the demo below to adjust the number of shimmer lines:
 
-{{"demo": "ChatMessageSkeletonPlayground.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "ChatMessageSkeletonPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
 
 ### Importing the component
 

@@ -52,7 +52,7 @@ Avatar resolution follows the same rules as the built-in message primitives:
 
 The avatar is omitted entirely (the component returns `null`, no placeholder) in two cases: for every message after the first in a group, and for the first message when no `avatarUrl` resolves and no custom `messageAvatar` slot is provided.
 
-{{"demo": "../../basics/messages/ChatMessageAvatarPlayground.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "../../basics/messages/ChatMessageAvatarPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
 
 ## Timestamps and metadata
 
@@ -63,11 +63,11 @@ Both derive the timestamp from `createdAt` and the edited label from `editedAt`.
 
 The default variant renders inline meta inside the bubble:
 
-{{"demo": "../../basics/messages/ChatMessageInlineMetaPlayground.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "../../basics/messages/ChatMessageInlineMetaPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
 
 The compact variant renders external meta beside the message:
 
-{{"demo": "../../basics/messages/ChatMessageMetaPlayground.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "../../basics/messages/ChatMessageMetaPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
 
 ## Component anatomy
 

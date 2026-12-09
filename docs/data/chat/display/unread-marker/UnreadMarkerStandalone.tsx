@@ -2,9 +2,9 @@ import * as React from 'react';
 import Box from '@mui/material/Box';
 import { ChatUnreadMarker } from '@mui/x-chat';
 import type { ChatConversation, ChatMessage } from '@mui/x-chat/headless';
-import { ScopedChat } from 'docs/src/modules/components/chat-playground/sharedProviders';
-import { MessageBubble } from 'docs/src/modules/components/chat-playground/MessageBubble';
-import { users } from 'docs/src/modules/components/chat-playground/data';
+import { ScopedChat } from '../../shared/ScopedChat';
+import { MessageBubble } from '../../shared/MessageBubble';
+import { users } from '../../shared/chatUsers';
 
 const CONVERSATION_ID = 'standalone-thread';
 

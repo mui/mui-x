@@ -17,7 +17,7 @@ components: ChatCodeBlock
 
 The demo below lets you swap languages and content live:
 
-{{"demo": "ChatCodeBlockPlayground.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "ChatCodeBlockPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
 
 ## Import
 

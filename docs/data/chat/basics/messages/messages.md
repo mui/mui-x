@@ -15,19 +15,19 @@ components: ChatMessageList, ChatMessageGroup, ChatMessageAvatar, ChatMessageAut
 
 Toggle role, status, density, and grouping on a single `ChatMessage` bubble:
 
-{{"demo": "ChatMessagePlayground.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "ChatMessagePlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
 
 ### Group playground
 
 `ChatMessageGroup` collapses consecutive messages from the same author into a single visual cluster:
 
-{{"demo": "ChatMessageGroupPlayground.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "ChatMessageGroupPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
 
 ### List playground
 
 `ChatMessageList` virtualizes rendering, manages auto-scroll, and can insert opt-in dividers between days:
 
-{{"demo": "ChatMessageListPlayground.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "ChatMessageListPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
 
 ## The `ChatMessage` data model
 
@@ -179,28 +179,28 @@ Each slot inside the `ChatMessage` row has its own playground—iterate on a sin
 
 The author avatar slot—falls back to initials when no `avatarUrl` is set.
 
-{{"demo": "ChatMessageAvatarPlayground.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "ChatMessageAvatarPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
 
 #### Author label
 
 Displays the author name above grouped messages.
 
-{{"demo": "ChatMessageAuthorLabelPlayground.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "ChatMessageAuthorLabelPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
 
 #### Content
 
 The bubble interior—renders markdown, code fences, and tool or source parts.
 
-{{"demo": "ChatMessageContentPlayground.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "ChatMessageContentPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
 
 #### Meta
 
 External timestamp and delivery status, used by compact bubbles.
 
-{{"demo": "ChatMessageMetaPlayground.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "ChatMessageMetaPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
 
 #### Inline meta
 
 Telegram-style timestamp and status flowing inside the bubble.
 
-{{"demo": "ChatMessageInlineMetaPlayground.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "ChatMessageInlineMetaPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}

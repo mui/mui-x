@@ -189,7 +189,7 @@ Source parts render inline where they appear in the message. To present a consol
 
 `ChatMessageSources` renders an ordered list (`ol`/`li`), so assistive technology announces the citation count and position.
 
-{{"demo": "ChatMessageSourcesPlayground.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "ChatMessageSourcesPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
 
 ## See also
 

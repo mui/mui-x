@@ -66,4 +66,4 @@ For the full keyboard navigation and screen-reader model of the message list, se
 
 The demo below shows the unread marker rendering above the first unread message:
 
-{{"demo": "ChatUnreadMarkerPlayground.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "ChatUnreadMarkerPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}

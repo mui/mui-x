@@ -2,8 +2,8 @@ import * as React from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { ChatConversationList } from '@mui/x-chat';
-import { ScopedChat } from 'docs/src/modules/components/chat-playground/sharedProviders';
-import { directoryConversations } from 'docs/src/modules/components/chat-playground/sharedFixtures';
+import { ScopedChat } from '../../shared/ScopedChat';
+import { directoryConversations } from '../../shared/directoryConversations';
 
 const activeId = directoryConversations[0].id;
 
