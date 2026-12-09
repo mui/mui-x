@@ -1340,12 +1340,12 @@ export class SchedulerStore<
   /**
    * Pastes the copied or cut event with the provided changes.
    * An all-day event pasted as timed lasts the default event duration.
-   * Returns `null` when nothing was copied, the destination resource is read-only, a cut would
-   * move a read-only event's own dates, a date `eventModelStructure` can't write back is
-   * involved, or the scheduling plugin vetoes the paste — the clipboard is kept in every case but
-   * the first. Otherwise returns the pasted event's id, even for a cut that ends up applying no
-   * real change (`updateEvents` still reports it, just not as a change to emit) — the clipboard
-   * clears either way.
+   * Returns `null` when nothing was copied, the destination resource is read-only (a cut event's
+   * own `readOnly: false` overrides it), a cut would move a read-only event's own dates, a date
+   * `eventModelStructure` can't write back is involved, or the scheduling plugin vetoes the
+   * paste — the clipboard is kept in every case but the first. Otherwise returns the pasted
+   * event's id, even for a cut that ends up applying no real change (`updateEvents` still reports
+   * it, just not as a change to emit) — the clipboard clears either way.
    */
   public pasteEvent = (changes: SchedulerEventPasteProperties): SchedulerEventId | null => {
     const { copiedEvent } = this.state;
@@ -1409,10 +1409,16 @@ export class SchedulerStore<
     const destinationResourceId = getPrimaryResourceId(
       'resource' in cleanChanges ? cleanChanges.resource : original.modelInBuiltInFormat.resource,
     );
-    // Checked for both cut and copy, and regardless of whether this paste moves a date: a cut
-    // that only changes properties like `allDay` or the resource is still a paste onto the
-    // destination, so it must respect the destination's `readOnly` too — not only a move.
-    if (schedulerResourceSelectors.isResourceReadOnly(this.state, destinationResourceId)) {
+    // The destination gates every paste, even one that moves no date: a cut that only changes
+    // properties like `allDay` or the resource still lands on it. A cut event's own
+    // `readOnly: false` wins over the destination, like it lets the event be dragged anywhere. A
+    // copy creates a new event, so the destination always decides.
+    const overridesReadOnlyDestination =
+      copiedEvent.action === 'cut' && original.modelInBuiltInFormat.readOnly === false;
+    if (
+      !overridesReadOnlyDestination &&
+      schedulerResourceSelectors.isResourceReadOnly(this.state, destinationResourceId)
+    ) {
       return refuse(
         'The destination is read-only. Remove `areEventsReadOnly` from its resource, or `readOnly` from the scheduler, to allow it.',
       );
