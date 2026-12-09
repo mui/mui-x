@@ -88,9 +88,9 @@ Use `part.state` to show a typing indicator or pulsing cursor while content is a
 
 ## See also
 
-- See [Streaming](/x/react-chat/core/streaming/) for details on how chunks produce each part type.
+- See [Streaming](/x/react-chat/behavior/streaming/) for details on how chunks produce each part type.
 - See [Type augmentation](/x/react-chat/core/types/) for details on registering custom part types.
-- See [Tool approval and renderers](/x/react-chat/core/examples/tool-approval-and-renderers/) for details on custom renderer registration.
+- See [Custom parts](/x/react-chat/display/message-parts/custom-parts/) for details on custom renderer registration.
 
 ## API
 

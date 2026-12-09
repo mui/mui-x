@@ -30,7 +30,7 @@ All hooks must be called inside a `<ChatProvider>`.
 
 The demo below shows hooks in action inside a minimal custom chat:
 
-{{"demo": "../examples/minimal-chat/MinimalHeadlessChat.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
+{{"demo": "../MinimalHeadlessChat.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
 
 ## `useChat()`
 
@@ -345,10 +345,8 @@ function CustomPart({ part, message, index }) {
 
 ## See also
 
-- [Selectors](/x/react-chat/core/selectors/) for the full selector API and advanced store subscriptions.
+- [Selectors](/x/react-chat/resources/selectors/) for the full selector API and advanced store subscriptions.
 - [State and store](/x/react-chat/core/state/) for `ChatProvider` props and the controlled/uncontrolled model.
-- [Minimal core chat](/x/react-chat/core/examples/minimal-chat/) for the smallest working demo.
-- [Selector-driven thread](/x/react-chat/core/examples/selector-driven-thread/) for the `useMessageIds()` + `useMessage(id)` pattern in action.
 - [Composer](/x/react-chat/basics/composer/#accessing-composer-state-with-a-hook) for `useChatComposer()` with attachments.
 
 ## API
