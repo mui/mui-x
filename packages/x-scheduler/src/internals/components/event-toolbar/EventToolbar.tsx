@@ -1,7 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useStore } from '@base-ui/utils/store';
-import { getTarget } from '@base-ui/utils/shadowDom';
+import { activeElement, contains, getTarget } from '@base-ui/utils/shadowDom';
 import { styled } from '@mui/material/styles';
 import { useRtl } from '@mui/system/RtlProvider';
 import Paper from '@mui/material/Paper';
@@ -13,7 +13,7 @@ import { schedulerEventSelectors } from '@mui/x-scheduler-internals/scheduler-se
 import { useSchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
 import { useEventEditingContext, useEventEditingStyledContext } from '../event-editing';
 import { useDisarmOnEscape } from '../armed-occurrence';
-import { deleteOccurrenceAndRestoreFocus } from '../../utils/focus-utils';
+import { deleteOccurrenceAndRestoreFocus, isFocusOnDocument } from '../../utils/focus-utils';
 
 // `Paper` (elevation 3) supplies the `background.paper` fill and `shadows[3]` box shadow.
 const EventToolbarRoot = styled(Paper, {
@@ -146,6 +146,29 @@ export function EventToolbar(props: EventToolbarProps) {
     };
   }, [anchor]);
 
+  // Delete unmounts while the toolbar stays armed once its event becomes read-only, so focus on it
+  // moves to Edit instead of being lost to the document. React detaches the ref before removing the
+  // element, so whether it is focused can still be read then.
+  const editButtonRef = React.useRef<HTMLButtonElement>(null);
+  const deleteButtonNodeRef = React.useRef<HTMLButtonElement | null>(null);
+  const deleteButtonRef = React.useCallback((node: HTMLButtonElement | null) => {
+    const previousNode = deleteButtonNodeRef.current;
+    deleteButtonNodeRef.current = node;
+    if (node !== null || previousNode === null) {
+      return;
+    }
+    const ownerDocument = previousNode.ownerDocument;
+    if (!contains(previousNode, activeElement(ownerDocument))) {
+      return;
+    }
+    queueMicrotask(() => {
+      const editButton = editButtonRef.current;
+      if (editButton?.isConnected && isFocusOnDocument(ownerDocument)) {
+        editButton.focus();
+      }
+    });
+  }, []);
+
   const getButtonProps = (index: number) => ({
     tabIndex: index === tabStopIndex ? 0 : -1,
     onFocus: () => setActiveIndex(index),
@@ -162,6 +185,7 @@ export function EventToolbar(props: EventToolbarProps) {
     >
       <EventToolbarButton
         className={classes.eventToolbarEditButton}
+        ref={editButtonRef}
         aria-label={localeText.editEventButtonAriaLabel}
         onClick={handleEdit}
         {...getButtonProps(0)}
@@ -171,6 +195,7 @@ export function EventToolbar(props: EventToolbarProps) {
       {isDeletable && (
         <EventToolbarButton
           className={classes.eventToolbarDeleteButton}
+          ref={deleteButtonRef}
           aria-label={localeText.deleteEventButtonAriaLabel}
           onClick={handleDelete}
           {...getButtonProps(1)}

@@ -271,6 +271,22 @@ describe('DayView - event toolbar', () => {
     expect(screen.queryByRole('button', { name: 'Delete event' })).to.equal(null);
   });
 
+  it('should move focus to the Edit button when the focused Delete button is removed', async () => {
+    window.matchMedia = createMatchMedia(true);
+    const { setProps, event } = renderEvent();
+
+    fireEvent.click(getEvent());
+    await act(async () => {
+      screen.getByRole('button', { name: 'Delete event' }).focus();
+    });
+
+    setProps({ events: [{ ...event, readOnly: true }] });
+
+    await waitFor(() => {
+      expect(document.activeElement).to.equal(screen.getByRole('button', { name: 'Edit event' }));
+    });
+  });
+
   it('should render the toolbar Delete button when `eventDeletion` is `true`', () => {
     window.matchMedia = createMatchMedia(true);
     renderEvent(vi.fn(), { eventDeletion: true });
