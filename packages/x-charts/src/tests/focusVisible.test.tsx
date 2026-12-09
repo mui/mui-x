@@ -234,6 +234,26 @@ describe.skipIf(isJSDOM)('Charts - theme.focusVisible', () => {
     expect(await readPixel(svg, x, rect.top - 5)).to.equal(RING);
   });
 
+  it('draws the ring outside the item when the theme sets a negative outlineOffset', async () => {
+    const { container, user } = renderWithTheme(
+      createTheme({ focusVisible: { outlineColor: RING, outlineWidth: 2, outlineOffset: -2 } }),
+      <BarChart
+        {...size}
+        {...withoutOverlays}
+        series={[{ data: [4, 7, 3] }]}
+        xAxis={[{ data: ['A', 'B', 'C'] }]}
+      />,
+    );
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+
+    const bar = container.querySelector(`.${barClasses.element}`)!;
+    const svg = bar.closest('svg')!;
+    const { x, rect } = centerOf(bar);
+    expect(await readPixel(svg, x, rect.top - 1)).to.equal(RING);
+  });
+
   it('draws the ring past the plot edge around a bar that reaches it', async () => {
     const { container, user } = renderWithTheme(
       wideRingTheme,
