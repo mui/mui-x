@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import { useTheme } from '@mui/material/styles';
 import { FocusRing, getFocusRingStyle, useStore } from '@mui/x-charts/internals';
 import { line as d3Line } from '@mui/x-charts-vendor/d3-shape';

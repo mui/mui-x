@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Date divider
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatDateDivider

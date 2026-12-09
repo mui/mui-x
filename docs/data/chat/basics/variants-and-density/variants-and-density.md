@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Variants and density
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatBox

@@ -14,7 +14,7 @@ Your app-specific types flow through the entire stack—messages, stream chunks,
 
 The demo below shows type augmentation in practice:
 
-{{"demo": "../examples/type-augmentation/TypeAugmentationHeadlessChat.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
+{{"demo": "TypeAugmentationHeadlessChat.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
 
 ## Registry interface reference
 
@@ -207,7 +207,6 @@ Make sure each file is included in your `tsconfig`.
 - [Hooks](/x/react-chat/core/hooks/) for `useChatPartRenderer()` and typed hook return values.
 - [State and store](/x/react-chat/core/state/) for `partRenderers` registration on `ChatProvider`.
 - [Streaming](/x/react-chat/core/streaming/) for how typed chunks flow through the stream.
-- [Type augmentation example](/x/react-chat/core/examples/type-augmentation/) for a runnable demo combining all registry interfaces.
 - [Tool approval and renderers](/x/react-chat/core/examples/tool-approval-and-renderers/) for custom part rendering with the registry.
 
 ## API

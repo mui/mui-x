@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Selectors reference
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 ---

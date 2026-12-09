@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { ClockNumber } from './ClockNumber';
 import type { MuiPickersAdapter, PickerValidDate } from '../models';
 import type { PickerSelectionState } from '../internals/hooks/usePicker';
