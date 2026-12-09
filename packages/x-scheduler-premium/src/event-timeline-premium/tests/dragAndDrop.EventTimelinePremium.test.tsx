@@ -96,6 +96,63 @@ describe('EventTimelinePremium - Drag and Drop', () => {
     expect(updatedEvents[0].resource).to.equal(design.id);
   });
 
+  describe('resource declared without a setter', () => {
+    const event = {
+      ...EventBuilder.new()
+        .title('Team Standup')
+        .singleDay('2025-07-03T09:00:00Z', 60)
+        .draggable(true)
+        .build(),
+      team: engineering.id,
+    };
+
+    async function dragEventToRow(rowResourceId: string) {
+      const handleEventsChange = vi.fn();
+      await renderSettled(
+        <EventTimelinePremium
+          resources={resources}
+          events={[event]}
+          eventModelStructure={{ resource: { getter: (item) => item.team } }}
+          visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+          preset="dayAndMonth"
+          presets={['dayAndMonth']}
+          onEventsChange={handleEventsChange}
+        />,
+      );
+
+      mockAllEventRowBounds();
+      const eventElement = screen.getByText('Team Standup');
+      mockElementBounds(eventElement, { left: 100, width: 120, height: 30 });
+
+      await act(async () => {
+        simulateDragAndDrop({
+          source: eventElement,
+          target: getEventRow(rowResourceId),
+          sourceClientX: 160,
+          targetClientX: 400,
+        });
+      });
+
+      return handleEventsChange;
+    }
+
+    it('should not drop the event on another row', async () => {
+      const handleEventsChange = await dragEventToRow(design.id);
+
+      expect(handleEventsChange.mock.calls.length).to.equal(0);
+    });
+
+    it('should move the event in its own row without writing the resource', async () => {
+      const handleEventsChange = await dragEventToRow(engineering.id);
+
+      expect(handleEventsChange.mock.calls.length).to.equal(1);
+      const [updatedEvent] = handleEventsChange.mock.calls[0][0];
+      expect(updatedEvent.start).not.to.equal(event.start);
+      expect(updatedEvent.team).to.equal(engineering.id);
+      expect(updatedEvent).not.to.have.property('resource');
+    });
+  });
+
   it('should replace only the source resource when moving a multi-resource event to a different row', async () => {
     const handleEventsChange = vi.fn();
     const event = EventBuilder.new()

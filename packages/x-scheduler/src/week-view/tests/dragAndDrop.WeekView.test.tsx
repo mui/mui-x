@@ -724,6 +724,82 @@ describe('WeekView - Drag and Drop', () => {
     expect(updatedEvents[0].end).to.equal('2025-07-05');
   });
 
+  describe('allDay declared without a setter', () => {
+    const timedEvent = {
+      ...EventBuilder.new()
+        .title('Morning Meeting')
+        .singleDay('2025-07-03T10:00:00Z', 60)
+        .draggable(true)
+        .build(),
+      isAllDay: false,
+    };
+    const allDayEvent = {
+      ...EventBuilder.new()
+        .title('All Day Event')
+        .span('2025-07-03', '2025-07-04')
+        .draggable(true)
+        .build(),
+      isAllDay: true,
+    };
+
+    async function dragEvent(
+      event: typeof timedEvent,
+      getTarget: () => HTMLElement,
+      targetClientY?: number,
+    ) {
+      const handleEventsChange = vi.fn();
+      render(
+        <StandaloneWeekView
+          events={[event]}
+          eventModelStructure={{ allDay: { getter: (item) => item.isAllDay } }}
+          resources={[]}
+          onEventsChange={handleEventsChange}
+        />,
+      );
+
+      mockAllTimeGridColumnBounds();
+      const eventElement = screen.getByRole('button', { name: new RegExp(event.title) });
+      mockElementBounds(eventElement, { left: 0, width: 100 });
+
+      await act(async () => {
+        simulateDragAndDrop({
+          source: eventElement,
+          target: getTarget(),
+          sourceClientX: 50,
+          targetClientY,
+        });
+      });
+
+      return handleEventsChange;
+    }
+
+    it('should not drop a timed event on the day grid', async () => {
+      const handleEventsChange = await dragEvent(timedEvent, () => getDayGridCell(3));
+
+      expect(handleEventsChange.mock.calls.length).to.equal(0);
+    });
+
+    it('should not drop an all-day event on the time grid', async () => {
+      const handleEventsChange = await dragEvent(
+        allDayEvent,
+        () => getTimeGridColumns()[JULY_3_COLUMN_INDEX],
+        clientYForTime(0, 24, 14),
+      );
+
+      expect(handleEventsChange.mock.calls.length).to.equal(0);
+    });
+
+    it('should move an all-day event in the day grid without writing allDay', async () => {
+      const handleEventsChange = await dragEvent(allDayEvent, () => getDayGridCell(4));
+
+      expect(handleEventsChange.mock.calls.length).to.equal(1);
+      const [updatedEvent] = handleEventsChange.mock.calls[0][0];
+      expect(updatedEvent.start).to.equal('2025-07-04');
+      expect(updatedEvent.isAllDay).to.equal(true);
+      expect(updatedEvent).not.to.have.property('allDay');
+    });
+  });
+
   it('should move an all-day event to the time grid on the same day', async () => {
     const handleEventsChange = vi.fn();
     const event = EventBuilder.new()
