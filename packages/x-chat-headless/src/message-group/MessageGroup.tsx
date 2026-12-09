@@ -30,14 +30,14 @@ export type GroupKeyFn = (message: ChatMessage) => string | number;
 const DEFAULT_GROUP_KEY: GroupKeyFn = (message) => message.author?.id ?? message.role ?? '';
 
 /**
- * Creates a `groupKey` function that groups messages by author within a sliding
- * time window. Messages from the same author sent more than `windowMs` milliseconds
- * apart will start a new group.
+ * Creates a `groupKey` function that groups messages by author and fixed time buckets.
+ * The buckets are `windowMs` long and start at the Unix epoch, so two close messages
+ * can fall into different groups when a bucket boundary is between them.
  *
- * @param windowMs - The grouping window in milliseconds. Defaults to 300 000 (5 minutes).
+ * @param windowMs - The bucket length in milliseconds. Defaults to 300 000 (5 minutes).
  *
  * @example
- * // Group messages from the same author within a 1-minute window
+ * // Group messages from the same author in 1-minute buckets
  * <MessageGroup groupKey={createTimeWindowGroupKey(60_000)} messageId={id} />
  */
 export function createTimeWindowGroupKey(windowMs: number = 300_000): GroupKeyFn {
