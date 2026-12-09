@@ -102,6 +102,7 @@ export function useMessageListBehavior(parameters: {
   const isStreamingRef = React.useRef(isStreaming);
   isStreamingRef.current = isStreaming;
   const wasStreamingRef = React.useRef(isStreaming);
+  const lastScrollHeightRef = React.useRef(0);
   const [isAtBottom, setIsAtBottom] = React.useState(true);
   const [unseenMessageCount, setUnseenMessageCount] = React.useState(0);
   const isAtBottomRef = React.useRef(true);
@@ -127,6 +128,7 @@ export function useMessageListBehavior(parameters: {
   const updateIsAtBottom = React.useCallback(
     (options?: { silent?: boolean }) => {
       const nextIsAtBottom = isScrollableToBottom(rootRef.current, autoScrollBuffer);
+      lastScrollHeightRef.current = rootRef.current?.scrollHeight ?? 0;
       const previousIsAtBottom = isAtBottomRef.current;
 
       isAtBottomRef.current = nextIsAtBottom;
@@ -347,11 +349,13 @@ export function useMessageListBehavior(parameters: {
   }, [captureAnchor, updateIsAtBottom]);
 
   React.useLayoutEffect(() => {
+    const root = rootRef.current;
     const previousItemIds = previousItemIdsRef.current;
     const changeKind = classifyItemChange(previousItemIds, itemIds);
     // The commit that ends a stream can also carry its last chunk.
     const wasStreaming = wasStreamingRef.current;
     wasStreamingRef.current = isStreaming;
+    const previousScrollHeight = lastScrollHeightRef.current;
 
     if (changeKind === 'prepend' || changeKind === 'other') {
       restoreAnchor(anchorRef.current);
@@ -366,9 +370,15 @@ export function useMessageListBehavior(parameters: {
       } else if (appendedIds.length > 0) {
         updateUnseenMessageCount(unseenMessageCountRef.current + appendedIds.length);
       }
-    } else if (autoScrollEnabled && isAtBottomRef.current && (isStreaming || wasStreaming)) {
+    } else if (
+      root &&
+      autoScrollEnabled &&
+      (isStreaming || wasStreaming) &&
+      root.scrollHeight > previousScrollHeight &&
+      previousScrollHeight - root.clientHeight - root.scrollTop <= autoScrollBuffer
+    ) {
       // Follow streamed content before measuring, or a chunk taller than the buffer reads as scrolled away.
-      scrollToBottom();
+      scrollToBottom({ behavior: 'instant' });
     }
 
     const nextIsAtBottom = updateIsAtBottom({ silent: changeKind === 'other' });
@@ -381,6 +391,7 @@ export function useMessageListBehavior(parameters: {
     topReachedRef.current = false;
     previousItemIdsRef.current = itemIds;
   }, [
+    autoScrollBuffer,
     autoScrollEnabled,
     captureAnchor,
     isStreaming,
