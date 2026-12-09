@@ -21,7 +21,7 @@ Toggle the list variant, conversation count, and unread badges:
 
 The example below shows a complete two-pane inbox using controlled state:
 
-{{"demo": "../../material/examples/multi-conversation/MultiConversation.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "../../material/examples/multi-conversation/MultiConversation.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
 
 ## Component anatomy
 

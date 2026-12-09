@@ -158,7 +158,7 @@ The message list is a single Tab stop: a roving tabindex over the `role="article
 - The scroller is a `role="log"` polite live region, and a visually hidden `role="status"` region announces streaming transitions ("Assistant is responding" / "Response complete") exactly once each.
 - The thread, composer, and conversation list are exposed as labeled landmarks.
 
-{{"demo": "../../accessibility/KeyboardNavigation.js", "defaultCodeOpen": false, "bg": "inline"}}
+{{"demo": "../../accessibility/KeyboardNavigation.js", "defaultCodeOpen": false, "bg": "inline", "hideToolbar": true}}
 
 Set `enableRovingFocus={false}` on the message list to opt out, and use the `useMessageContentTabIndex()` hook from `@mui/x-chat/headless` to let custom interactive content participate.
 
