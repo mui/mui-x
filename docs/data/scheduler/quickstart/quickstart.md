@@ -111,7 +111,7 @@ import type {
 
 Each event in the Event Timeline is an object with properties that define when it occurs and what it displays.
 
-The code snippet below defines two events with `id`, `title`, `start`, `end`, and `resource` properties:
+The code snippet below defines three events with `id`, `title`, `start`, `end`, and `resource` properties:
 
 ```ts
 const events: SchedulerEvent[] = [
@@ -129,10 +129,18 @@ const events: SchedulerEvent[] = [
     end: '2024-01-19T17:00:00',
     resource: 'team-b',
   },
+  {
+    id: 3,
+    title: 'Testing',
+    start: '2024-01-17T09:00:00',
+    end: '2024-01-18T17:00:00',
+    resource: 'team-a',
+  },
 ];
 ```
 
-Each event passed to the Event Timeline component needs a resource that represents the entities (people, rooms, equipment) it's assigned to:
+The Event Timeline displays each event in the row of its resource: the person, room, or equipment it's assigned to.
+The `resource` property of an event is the `id` of one of the resources below:
 
 ```ts
 const resources: SchedulerResource[] = [
@@ -168,7 +176,7 @@ These types use module augmentation to extend the default theme structure.
 
 :::info
 MUI X is **open core**—Community components are MIT-licensed, while more advanced features require a Pro or Premium commercial license.
-The Scheduler's advanced features are only available with a Premium license.
+The Scheduler's advanced features require a Premium license.
 See [Licensing](/x/introduction/licensing/) for details.
 :::
 

@@ -20,7 +20,7 @@ const defaultPreferences = {
   ampm: false,
   showWeekends: false,
   isSidePanelOpen: false,
-}
+};
 
 <EventCalendar defaultPreferences={defaultPreferences} />;
 ```
@@ -32,12 +32,11 @@ Available properties:
 - `showWeekNumber`: Whether the calendar shows the week number.
 - `weekStartsOn`: The first day of the week, as an ISO weekday, from `1` (Monday) to `7` (Sunday). Defaults to the first day of the week of the [date locale](/x/react-scheduler/event-calendar/localization/#date-locale).
 - `isSidePanelOpen`: Whether the side panel is open.
-- `showEmptyDaysInAgenda`: Whether the agenda view shows days with no events. When set to `false`, the agenda view looks for events in the next 180 days (or in the visible month when `viewConfig.agenda.dayCount` is `'month'`) and shows a message when none is found, customizable through `localeText.agendaViewEmptyStateLabel`.
+- `showEmptyDaysInAgenda`: Whether the agenda view shows days with no events. When `false`, the agenda lists the next days that have events, up to 180 days ahead or to the end of the month in the [`'month'` mode](/x/react-scheduler/event-calendar/views/#agenda-view), and shows `localeText.agendaViewEmptyStateLabel` when there are none.
 
 {{"demo": "DefaultPreferences.js", "bg": "inline", "defaultCodeOpen": false}}
 
-:::success
-You can also control the preferences using `preferences` and `onPreferencesChange` props:
+Use the `preferences` and `onPreferencesChange` props to control the preferences:
 
 ```tsx
 const [preferences, setPreferences] = React.useState<
@@ -49,32 +48,26 @@ return (
 );
 ```
 
-:::
-
 ## Preferences menu
 
-The preferences menu lets users customize the component to their needs.
+The settings button of the header toolbar opens the preferences menu, where users can change some of these preferences.
+Use the `preferencesMenuConfig` prop to choose which items the menu shows:
 
-You can customize which preferences are available in the preferences menu using the `preferencesMenuConfig` prop:
+- `toggleAmpm`: the item that switches between the 12-hour and 24-hour time formats.
+- `toggleWeekStartsOn`: the item that changes the first day of the week. It's hidden by default: set it to `true` to show it.
+- `toggleWeekendVisibility`: the item that shows or hides the weekends.
+- `toggleWeekNumberVisibility`: the item that shows or hides the week number.
+- `toggleEmptyDaysInAgenda`: the item that shows or hides the days with no events. It appears in the agenda view.
 
-Available properties:
-
-- `toggleAmpm`: Show/hide the menu item that toggles 12/24‑hour time format.
-- `toggleWeekStartsOn`: Show/hide the menu item that changes the first day of the week. Hidden by default; set it to `true` to show it.
-- `toggleWeekendVisibility`: Show/hide the menu item that toggles weekend visibility.
-- `toggleWeekNumberVisibility`: Show/hide the menu item that toggles week number visibility.
-- `toggleEmptyDaysInAgenda`: Show/hide the menu item that toggles the visibility of days with no event in the agenda view.
-
-```ts
-// hides the menu
-preferencesMenuConfig={false}
-
-// hides the menu item responsible for toggling the weekend visibility
-// the other preferences remain visible
-preferencesMenuConfig={{ toggleWeekendVisibility: false }}
-
-// hides the menu items for toggling weekend and week number visibility
-preferencesMenuConfig={{ toggleWeekendVisibility: false, toggleWeekNumberVisibility: false }}
+```tsx
+<EventCalendar
+  preferencesMenuConfig={{
+    toggleWeekendVisibility: false,
+    toggleWeekStartsOn: true,
+  }}
+/>
 ```
 
 {{"demo": "PreferencesMenu.js", "bg": "inline", "defaultCodeOpen": false}}
+
+Pass `preferencesMenuConfig={false}` to hide the preferences menu.

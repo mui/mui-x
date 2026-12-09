@@ -27,7 +27,7 @@ const resources: CustomResource[] = [
 
 const resourceModelStructure: SchedulerResourceModelStructure<CustomResource> = {
   title: {
-    getter: (event) => event.name,
+    getter: (resource) => resource.name,
   },
 };
 

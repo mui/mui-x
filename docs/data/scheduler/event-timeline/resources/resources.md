@@ -29,7 +29,7 @@ const resources = [
 <EventTimelinePremium events={events} resources={resources} />;
 ```
 
-On the Event Timeline, events without resource are not rendered at all.
+Assign a resource to every event: the Event Timeline renders each event in the row of its resource, and doesn't render events without one.
 
 ## Nested resources
 
@@ -58,15 +58,15 @@ const resources = [
 
 ### Default collapsed resources
 
-Parent resources can be collapsed to hide their descendants.
 Use the `defaultCollapsedResources` prop to initialize the collapsed resources.
+A collapsed resource hides the rows of its descendants.
 A resource is expanded unless it is present in the object with a `true` value.
 
 {{"demo": "DefaultCollapsedResources.js", "bg": "inline", "defaultCodeOpen": false}}
 
 ### Controlled collapsed resources
 
-You can also control the collapsed resources using `collapsedResources` and `onCollapsedResourcesChange` props:
+Use the `collapsedResources` and `onCollapsedResourcesChange` props to control the collapsed resources:
 
 ```tsx
 const [collapsedResources, setCollapsedResources] = React.useState<
@@ -92,7 +92,7 @@ A resource is visible if it's absent from the object or set to `true`.
 
 ### Controlled visible resources
 
-You can also control the visible resources using `visibleResources` and `onVisibleResourcesChange` props:
+Use the `visibleResources` and `onVisibleResourcesChange` props to control the visible resources:
 
 ```tsx
 const [visibleResources, setVisibleResources] = React.useState<
@@ -109,11 +109,9 @@ return (
 
 ## Require a resource
 
-Use the `shouldEventRequireResource` prop to control whether events must have a resource assigned.
-When `true`, the form cannot be submitted with an empty selection — deselecting every entry in the resource picker no longer saves.
-
-On the Event Timeline, `shouldEventRequireResource` defaults to `true` so that an event cannot be edited into a state where it would no longer be rendered.
-Set it to `false` to allow saving with an empty selection:
+The Event Timeline requires a resource on every event by default.
+Users can't save an event from the event dialog until they select a resource.
+Pass `shouldEventRequireResource={false}` to allow events without a resource, which the Event Timeline doesn't render:
 
 ```tsx
 <EventTimelinePremium shouldEventRequireResource={false} />
@@ -121,70 +119,43 @@ Set it to `false` to allow saving with an empty selection:
 
 ## Multiple resources per event
 
-An event can be associated with more than one resource by passing an array to `resource`:
+Pass an array to the `resource` property to assign an event to several resources:
 
-```tsx
+```ts
 const event = {
-  // ...
+  // ...other properties
   resource: ['team-a', 'team-b'],
 };
 ```
 
 {{"demo": "MultipleResourcesPerEvent.js", "bg": "inline", "defaultCodeOpen": false}}
 
-A multi-resource event renders once per row, each instance taking that row's `eventColor` unless the event has its own `color` — in the demo above, "Cross-team sync" renders blue in the Team A row and pink in the Team B row.
+The Event Timeline renders the event in the row of each of its resources.
 
-The resource picker in the edit dialog switches between a single-select and a multi-select depending on the event:
+The event dialog edits a `resource` string with a single-select picker, and a `resource` array with a multi-select picker.
+Saving the event keeps that shape: a cleared string becomes `undefined`, and a cleared array becomes `[]`.
 
-- An event whose `resource` is a string is edited as single-resource — the picker shows one entry at a time.
-- An event whose `resource` is an array (including `[]`, meaning multi-resource with nothing selected yet) is edited as multi-resource.
-
-Saving an existing event never changes that shape: one that arrives as a string is always saved back as a string (or `undefined` once cleared), and one that arrives as an array is always saved back as an array (`[]` once cleared).
-
-For a new event, or an existing one whose `resource` is `null` or not set, there's no shape to preserve — `canHaveMultipleResources` on `eventCreation` decides the picker instead. When creating, the resource of the row you clicked in only pre-selects an entry: in multiple mode, a new event created in the "Team A" row starts as `['team-a']`, not `'team-a'`.
+Use the `canHaveMultipleResources` option of the `eventCreation` prop to choose the picker for new events and for events without a resource:
 
 ```tsx
 <EventTimelinePremium eventCreation={{ canHaveMultipleResources: true }} />
 ```
 
-When `canHaveMultipleResources` isn't set, it's inferred from the `events` prop: the first event with a `resource` value determines the mode for new events (a string means single, an array means multiple), and data with no resource at all defaults to multiple.
+Without it, the picker matches the shape of the first `resource` in the `events` prop, and is a multi-select when no event has a `resource`.
 
 ## Resource properties
 
 ### Color
 
-Use the `eventColor` property to define a resource's color.
-The available color palettes are shown below:
+Use the `eventColor` property to define a resource's color:
 
 {{"demo": "ColorPalettes.js", "bg": "inline", "defaultCodeOpen": false}}
 
-:::info
-Event colors can also be defined on the event or at the component level.
-The effective color resolves in the following order:
+An event takes its color from, in order of priority:
 
-1. The `color` property assigned to the event. This always wins, in every row of a multi-resource event.
-
-```tsx
-<EventTimelinePremium events={[{ id: '1', title: 'Event 1', color: 'pink' }]} />
-```
-
-2. The `eventColor` property assigned to the resource of the row the event is rendered in. For a multi-resource event, this can differ from row to row.
-
-```tsx
-<EventTimelinePremium
-  resources={[{ id: '1', title: 'Resource 1', eventColor: 'pink' }]}
-/>
-```
-
-3. The `eventColor` prop assigned to the Event Timeline
-
-```tsx
-<EventTimelinePremium eventColor="pink" />
-```
-
-4. The default color palette, `"teal"`
-
-:::
+1. The `color` property of the event.
+2. The `eventColor` property of the resource of the row it's rendered in, or of the closest parent resource that has one. An event with several resources can have a different color in each row.
+3. The `eventColor` prop of the Event Timeline, `'teal'` by default.
 
 ### Drag interactions
 
@@ -236,20 +207,17 @@ Use the `resourceColumnLabel` prop to customize the header of the resource colum
 
 {{"demo": "ResourceColumnLabel.js", "bg": "inline", "defaultCodeOpen": false}}
 
-When both are provided, `resourceColumnLabel` takes priority over `localeText.timelineResourceTitleHeader`.
-
 ## Custom resource title
 
 Use the `timelineResourceTitle` slot to replace the text rendered inside a resource title cell.
-The slot receives the `resource` and is placed next to the legend color and the collapse toggle.
+The slot receives the `resource` and renders next to the legend color and the collapse toggle.
 
 {{"demo": "ResourceTitleSlot.js", "bg": "inline", "defaultCodeOpen": false}}
 
-The events of the row announce the resource through their own accessible name, so the content of the slot doesn't change it.
-The cell is its own focus target and toggles the collapse, so keep some text in it, and describe rather than label it when adding a tooltip, as the demo does with `describeChild`.
-
-On a collapsible resource, the cell toggles the collapse on click, <kbd class="key">Enter</kbd> and <kbd class="key">Space</kbd>.
-Links, buttons, and inputs rendered by the slot keep their own clicks and keys: activating them doesn't toggle the collapse, and the arrow keys don't move the focus to another cell.
+Keep some text in the slot: screen readers announce it when the title cell has focus.
+When you add a tooltip, pass `describeChild` to it, as the demo does, so the tooltip doesn't replace that text.
+Links, buttons, and inputs in the slot keep their own behavior: activating them doesn't toggle the collapse.
+See [Keyboard interactions](/x/react-scheduler/accessibility/#event-timeline) for the keyboard shortcuts.
 
 ### Typing custom slot props
 

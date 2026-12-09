@@ -4,7 +4,7 @@ import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-pr
 const defaultVisibleDate = new Date('2025-07-01T00:00:00');
 
 const resources = [
-  { id: 'company', title: 'Company informations' },
+  { id: 'company', title: 'Company' },
   { id: 'meetings', title: 'Meetings' },
 ];
 
@@ -43,7 +43,6 @@ export default function AllDay() {
         resources={resources}
         defaultVisibleDate={defaultVisibleDate}
         onEventsChange={setEvents}
-        defaultPreset="dayAndHour"
       />
     </div>
   );

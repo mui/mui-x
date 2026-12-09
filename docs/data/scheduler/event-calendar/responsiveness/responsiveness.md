@@ -14,16 +14,16 @@ components: StandaloneWeekView
 
 ## Responsive typography
 
-The views read their font sizes and a few key dimensions from CSS custom properties. A wrapper around the view sets `container-type: inline-size` and a container name. Container queries inside the calendar retarget the variables at narrower widths, so the typography scales down without any JavaScript or viewport detection.
+The views reduce their font sizes and the width of the time axis when the view area gets narrow.
+They follow the width of the view area, not the viewport, so opening the side panel can also reduce them.
+
+Select a width in the demo to see the views adapt:
+
+{{"demo": "ResponsiveTypographyDemo.js", "bg": "inline", "defaultCodeOpen": false}}
 
 ### Tokens
 
-Each token is declared in two layers:
-
-- **Tier vars** (`-sm`, `-md`, `-lg`) hold the per-tier value.
-- **Effective vars** (no suffix) are what styled components read. They default to `lg` and switch to `md` or `sm` at narrower widths.
-
-Current tokens:
+The views read their sizes from these CSS variables:
 
 | Token                                      | Used by                                                 |
 | :----------------------------------------- | :------------------------------------------------------ |
@@ -31,17 +31,19 @@ Current tokens:
 | `--EventCalendar-fontSize-dayNumber`       | Day-number circle in the week/day views                 |
 | `--EventCalendar-fontSize-agendaDayNumber` | Day-number cell in the agenda view                      |
 | `--EventCalendar-fontSize-timeText`        | Time axis, time on event cards                          |
+| `--EventCalendar-fontSize-recurringIcon`   | Recurring event icon in the week/day views              |
 | `--EventCalendar-size-fixedCellWidth`      | Width of the fixed left column hosting time-axis labels |
 
-Current breakpoints:
+Each `fontSize` token has one variable per width tier, suffixed `-sm`, `-md`, and `-lg`.
+The tiers apply at these widths of the view area:
 
 - `width < 550px` → `sm`
 - `550px <= width < 800px` → `md`
 - `width >= 800px` → `lg` (default)
 
-### Customizing as a consumer
+### Customize the typography
 
-Override a single tier through the theme. No need to copy the `@container` blocks:
+Override the tier variables through the theme:
 
 ```tsx
 const theme = createTheme({
@@ -58,10 +60,5 @@ const theme = createTheme({
 });
 ```
 
-To use the same value at every width, set all three tiers (`-sm`, `-md`, and `-lg`) of the token. Overriding the effective var on this slot only applies to the `lg` tier, since the narrower tiers set it again on the descendants.
-
-### Demo
-
-The demo below renders `StandaloneWeekView` with `width: 100%` and a `max-width` toggle. Switching `sm` / `md` / `lg` crosses the container-query breakpoints. Typography and the fixed-column width adapt.
-
-{{"demo": "ResponsiveTypographyDemo.js", "bg": "inline", "defaultCodeOpen": false}}
+To use the same value at every width, set all three tier variables of the token.
+Overriding the variable without a suffix on `responsiveTypographyContainer` changes the `lg` tier only.

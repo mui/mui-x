@@ -11,45 +11,41 @@ components: EventTimelinePremium
 
 {{"component": "@mui/internal-core-docs/ComponentLinkHeader", "design": false}}
 
-You can move events to a different time slot by dragging them, and resize them by dragging their start or end edge.
+Users can drag an event to move it to another time slot or resource, and drag its start or end edge to resize it.
 Both are enabled by default:
 
 {{"demo": "BasicDragAndDrop.js", "bg": "inline", "defaultCodeOpen": false}}
 
+An all-day event dropped on the timeline stays all-day, on whole days.
+
 ## Disable event dragging
 
-Use the `areEventsDraggable` property to prevent dragging events to a different time slot:
+Pass `areEventsDraggable={false}` to disable event dragging:
 
 ```tsx
 <EventTimelinePremium areEventsDraggable={false} />
 ```
 
-{{"demo": "DisableDragging.js", "bg": "inline"}}
+{{"demo": "DisableDragging.js", "bg": "inline", "defaultCodeOpen": false}}
 
 ## Disable event resizing
 
-Use the `areEventsResizable` property to prevent resizing events by dragging their start or end edge:
+Pass `areEventsResizable={false}` to disable event resizing:
 
 ```tsx
 <EventTimelinePremium areEventsResizable={false} />
 ```
 
-{{"demo": "DisableResizing.js", "bg": "inline"}}
+{{"demo": "DisableResizing.js", "bg": "inline", "defaultCodeOpen": false}}
 
-:::success
-Set the `areEventsResizable` property to `"start"` or `"end"` to enable resizing only for one side:
+Set the `areEventsResizable` prop to `"start"` or `"end"` to enable resizing only for one side:
 
 ```tsx
 <EventTimelinePremium areEventsResizable="end" />
 ```
 
-:::
-
-:::info
-Disabling resizing doesn't prevent changing the dates from the event dialog.
-To prevent it there too, leave `EventDialogDateTimeSection` out of the [`eventDialogGeneralTab` slot](/x/react-scheduler/components/event-dialog/#reordering-and-omitting-sections).
+To prevent date changes from the event dialog as well, leave `EventDialogDateTimeSection` out of the [`eventDialogGeneralTab` slot](/x/react-scheduler/components/event-dialog/#reordering-and-omitting-sections).
 This removes the date, time, and all-day fields for every event, including new ones.
-:::
 
 ## Only disable on some events
 
@@ -98,39 +94,14 @@ const resource = {
 The priority order for drag and resize behavior is:
 
 1. The `draggable` and `resizable` properties assigned to the event
-
-```tsx
-<EventTimelinePremium
-  events={[{ id: '1', title: 'Event 1', draggable: false, resizable: false }]}
-/>
-```
-
 2. The `areEventsDraggable` and `areEventsResizable` properties assigned to the event's resource
-
-```tsx
-<EventTimelinePremium
-  resources={[
-    {
-      id: '1',
-      title: 'Resource 1',
-      areEventsDraggable: false,
-      areEventsResizable: false,
-    },
-  ]}
-/>
-```
+3. The `areEventsDraggable` and `areEventsResizable` props assigned to the Event Timeline
 
 :::success
 If a property isn't defined on the resource, the closest ancestor resource with that property defined takes precedence.
 :::
 
-3. The `areEventsDraggable` and `areEventsResizable` props assigned to the Event Timeline
-
-```tsx
-<EventTimelinePremium areEventsDraggable={false} areEventsResizable={false} />
-```
-
-For example, with the following code, all "work" events are not draggable except `"event-3"`:
+For example, with the following code, the `"work"` resource disables dragging for its events, and `"event-3"` enables it again:
 
 ```tsx
 function App() {
@@ -151,8 +122,9 @@ function App() {
 
 ## External drag and drop
 
-Use the `canDragEventsFromTheOutside` and `canDropEventsToTheOutside` props to drag events between the Event Timeline and external containers.
-When `canDragEventsFromTheOutside` is `true`, you can drop events created with `StandaloneEvent` into the Event Timeline.
-When `canDropEventsToTheOutside` is `true`, you can drag events out of the Event Timeline.
+Use the `canDragEventsFromTheOutside` and `canDropEventsToTheOutside` props to let users drag events between the Event Timeline and the rest of your app:
+
+- With `canDragEventsFromTheOutside`, users can drop a `StandaloneEvent` into the Event Timeline. The drop creates an event from the `data` prop of the `StandaloneEvent`.
+- With `canDropEventsToTheOutside`, users can drag events out of the Event Timeline. Remove the event from `events` when your app receives the drop, as in the demo below.
 
 {{"demo": "ExternalDragAndDrop.js", "bg": "inline", "defaultCodeOpen": false}}

@@ -16,6 +16,8 @@ import {
 
 const resources = allResources.slice(0, 5);
 
+const dataSource = { getEvents, persistEvents };
+
 const presetOptions = [
   { value: 'dayAndMonth', label: 'Days' },
   { value: 'dayAndWeek', label: 'Weeks' },
@@ -36,14 +38,23 @@ export default function BasicDataSource() {
     <Stack spacing={2} sx={{ width: '100%' }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <IconButton
+          aria-label="Previous range"
           onClick={(event) => apiRef.current?.goToPreviousVisibleDate(event)}
         >
           <ChevronLeftIcon />
         </IconButton>
-        <IconButton onClick={(event) => apiRef.current?.goToNextVisibleDate(event)}>
+        <IconButton
+          aria-label="Next range"
+          onClick={(event) => apiRef.current?.goToNextVisibleDate(event)}
+        >
           <ChevronRightIcon />
         </IconButton>
-        <Select value={preset} onChange={handlePresetChange} size="small">
+        <Select
+          value={preset}
+          onChange={handlePresetChange}
+          size="small"
+          inputProps={{ 'aria-label': 'Preset' }}
+        >
           {presetOptions.map(({ value, label }) => (
             <MenuItem key={value} value={value}>
               {label}
@@ -54,7 +65,7 @@ export default function BasicDataSource() {
       <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
         <EventTimelinePremium
           apiRef={apiRef}
-          dataSource={{ getEvents, persistEvents }}
+          dataSource={dataSource}
           resources={resources}
           resourceColumnLabel="Theater"
           presets={presets}

@@ -4,5 +4,4 @@
   defaultVisibleDate={defaultVisibleDate}
   onEventsChange={setEvents}
   defaultPreset="dayAndWeek"
-  presets={['dayAndWeek']}
 />

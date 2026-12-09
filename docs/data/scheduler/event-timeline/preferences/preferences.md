@@ -18,7 +18,8 @@ Use the `defaultPreferences` prop to initialize the preferences:
 ```tsx
 const defaultPreferences = {
   ampm: false,
-}
+  weekStartsOn: 1,
+};
 
 <EventTimelinePremium defaultPreferences={defaultPreferences} />;
 ```
@@ -30,9 +31,7 @@ Available properties:
 
 {{"demo": "DefaultPreferences.js", "bg": "inline", "defaultCodeOpen": false}}
 
-:::success
-You can also control the preferences using the `preferences` prop.
-The Event Timeline has no built-in preferences UI, so changes are driven entirely from your own UI:
+Use the `preferences` prop to control the preferences from your own UI, as the Event Timeline has no preferences menu:
 
 ```tsx
 const [preferences, setPreferences] = React.useState<
@@ -50,5 +49,3 @@ return (
   </React.Fragment>
 );
 ```
-
-:::

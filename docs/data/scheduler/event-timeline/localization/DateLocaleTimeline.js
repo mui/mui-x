@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { createTheme, ThemeProvider, useTheme } from '@mui/material/styles';
 import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
-import { frFR, createDateLocaleTheme } from '@mui/x-scheduler/locales';
+import { frFR, createDateLocaleTheme } from '@mui/x-scheduler-premium/locales';
 import {
   initialEvents,
   defaultVisibleDate,

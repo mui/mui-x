@@ -17,7 +17,6 @@ export default function DayAndHourPreset() {
         defaultVisibleDate={defaultVisibleDate}
         onEventsChange={setEvents}
         defaultPreset="dayAndHour"
-        presets={['dayAndHour']}
       />
     </div>
   );
