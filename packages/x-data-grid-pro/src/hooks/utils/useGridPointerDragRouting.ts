@@ -2,7 +2,7 @@
 import * as React from 'react';
 import type { RefObject } from '@mui/x-internals/types';
 import useEventCallback from '@mui/utils/useEventCallback';
-import { gridClasses, useGridEventPriority } from '@mui/x-data-grid';
+import { gridClasses } from '@mui/x-data-grid';
 import type { GridPrivateApiPro } from '../../models/gridApiPro';
 
 /**
@@ -49,7 +49,6 @@ export function useGridRootNativeEventListener<K extends keyof HTMLElementEventM
   capture = false,
 ) {
   const boundRootRef = React.useRef<HTMLElement | null>(null);
-  const isMountedRef = React.useRef(false);
 
   const bind = useEventCallback((root: HTMLElement | null | undefined) => {
     if (!root || boundRootRef.current === root) {
@@ -60,18 +59,12 @@ export function useGridRootNativeEventListener<K extends keyof HTMLElementEventM
     boundRootRef.current = root;
   });
 
-  // The `rootMount` subscription is made during render, so a render that is thrown away, by React 18 StrictMode for example, keeps it until it is garbage collected. Only a mounted hook binds from it, or the listener would be bound twice.
-  useGridEventPriority(apiRef, 'rootMount', (root) => {
-    if (isMountedRef.current) {
-      bind(root);
-    }
-  });
-
+  // Subscribed in the effect, not during render like `useGridEvent`: a render that is thrown away, by React 18 StrictMode for example, would keep its subscription until it is garbage collected, and a panel that mounts again and again would pile them up.
   React.useEffect(() => {
-    isMountedRef.current = true;
     bind(apiRef.current.rootElementRef?.current);
+    const unsubscribeRootMount = apiRef.current.subscribeEvent('rootMount', bind);
     return () => {
-      isMountedRef.current = false;
+      unsubscribeRootMount();
       boundRootRef.current?.removeEventListener(eventName, handler, capture);
       boundRootRef.current = null;
     };
