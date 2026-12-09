@@ -65,6 +65,7 @@
  * - **API Documentation**: `x/api/{project}/{api-item}.md` (e.g., `x/api/charts/bar-chart.md`)
  * - **Non-Component Docs**: `x/react-{project}/{category}/{topic}.md` (e.g., `x/react-charts/getting-started/installation.md`)
  * - **Project Index**: `x/react-{project}/llms.txt` (e.g., `x/react-charts/llms.txt`)
+ * - **Package Index**: `x/react-{project}.md`, same as llms.txt but with links relative to `x/`, shipped as the package's `docs/index.md`
  * - **Root Index**: `x/llms.txt` (concatenates all project indexes)
  */
 
@@ -81,6 +82,21 @@ import { getHeaders } from '@mui/internal-markdown';
 import { pageToTitleI18n } from '@mui/internal-core-docs/helpers';
 import type { MuiPage } from '@mui/internal-core-docs/MuiPage';
 import pages from 'docs/data/pages';
+
+/**
+ * Failures are collected instead of aborting right away, so that a single run reports all of them.
+ */
+const failures: string[] = [];
+
+function recordFailure(message: string, error?: unknown): void {
+  if (error === undefined) {
+    console.error(`✗ ${message}`);
+    failures.push(message);
+    return;
+  }
+  console.error(`✗ ${message}`, error);
+  failures.push(`${message}: ${String(error)}`);
+}
 
 function processApiFile(filePath: string): string {
   const content = fs.readFileSync(filePath, 'utf-8');
@@ -182,8 +198,7 @@ async function findComponentsToProcess(
           apiJsonPath: fs.existsSync(apiJsonPath) ? apiJsonPath : undefined,
         });
       } catch (error) {
-        // Skip components that can't be processed
-        continue;
+        recordFailure(`Error reading component ${component.filename}`, error);
       }
     }
   }
@@ -233,34 +248,33 @@ function findNonComponentMarkdownFiles(
   folders: string[],
   grep: RegExp | null,
 ): Array<{ markdownPath: string; outputPath: string }> {
-  // Get all markdown files using the existing findPagesMarkdown utility
-  const allMarkdownFiles = findPagesMarkdown(path.resolve(process.cwd(), 'docs/data')).map(
-    (page) => ({
-      ...page,
-      pathname: page.pathname.replace(/^-grid\//, '/data-grid/'),
-    }),
-  );
+  const dataDir = path.resolve(process.cwd(), 'docs/data');
+  // Get all markdown files using the existing findPagesMarkdown utility.
+  // Its pathname strips everything up to the last `/data` in the path, which breaks for paths
+  // like `data-grid/...` or `charts/data-grid-integration/...`, so derive it from the file path instead.
+  const allMarkdownFiles = findPagesMarkdown(dataDir).map((page) => ({
+    ...page,
+    pathname: `/${path.relative(dataDir, path.dirname(page.filename)).split(path.sep).join('/')}`,
+  }));
 
   const files: Array<{ markdownPath: string; outputPath: string }> = [];
+  const matchedFolders = new Set<string>();
+
+  const pageMatchesFolder = (page: (typeof allMarkdownFiles)[number], folder: string) =>
+    folder.endsWith('.md')
+      ? // Handle specific file paths with extensions
+        page.filename.endsWith(folder)
+      : // Handle folder paths
+        page.pathname.startsWith(`/${folder}`);
 
   for (const page of allMarkdownFiles) {
-    let extensionMatched = false;
     // Check if the page belongs to one of the specified folders or matches specific file paths
-    const belongsToFolder = folders.some((folder) => {
-      if (folder.endsWith('.md')) {
-        // Handle specific file paths with extensions
-        const matches = page.filename.endsWith(folder);
-        if (matches) {
-          extensionMatched = true;
-        }
-        return matches;
-      }
-      // Handle folder paths
-      return page.pathname.startsWith(`/${folder}`);
-    });
-    if (!belongsToFolder) {
+    const matchingFolders = folders.filter((folder) => pageMatchesFolder(page, folder));
+    if (matchingFolders.length === 0) {
       continue;
     }
+    // Record matches before the grep filter, so unmatched folders can be reported
+    matchingFolders.forEach((folder) => matchedFolders.add(folder));
 
     // Apply grep filter if specified
     if (grep) {
@@ -270,35 +284,42 @@ function findNonComponentMarkdownFiles(
       }
     }
 
-    let fixedPathname = '';
+    // A page named `index` or after its folder (e.g. `bars/bars.md`) is served at the folder's path,
+    // unless it was listed explicitly as a file
+    const lastFragment = path.basename(page.filename, '.md');
+    const isFolderPage =
+      lastFragment === 'index' || lastFragment === path.basename(path.dirname(page.filename));
+    let fixedPathname =
+      isFolderPage && !matchingFolders[0].endsWith('.md')
+        ? page.pathname
+        : `${page.pathname}/${lastFragment}`;
 
-    if (extensionMatched) {
-      fixedPathname = page.filename.replace(/^.*\/data\//, '/');
-    } else {
-      const fragments = page.filename.split('/');
-      const lastFragment = fragments[fragments.length - 1].replace(/\.md$/, '');
-      if (lastFragment !== 'index' && lastFragment !== fragments[fragments.length - 2]) {
-        fixedPathname = `${page.pathname}/${lastFragment}`;
-      } else {
-        fixedPathname = page.pathname;
-      }
-    }
-
-    // Apply fixPathname first, then replaceUrl to get the proper output structure (like components)
+    // Map the top-level docs/data folder to the output structure (like components):
+    // `/migration/...` -> `x/migration/...`, `/<product>/...` -> `x/react-<product>/...`
     fixedPathname = fixedPathname
-      .replace(/\/data-grid\//, '/x/react-data-grid/')
-      .replace(/\/date-pickers\//, '/x/react-date-pickers/')
-      .replace(/\/charts\//, '/x/react-charts/')
-      .replace(/\/tree-view\//, '/x/react-tree-view/')
-      .replace(/\/scheduler\//, '/x/react-scheduler/')
-      .replace(/\/migration\//, '/x/migration/')
-      .replace(/^\//, '');
-    const outputPath = `${fixedPathname.replace(/^\//, '').replace(/\/$/, '')}.md`;
+      .replace(/^\/migration\//, 'x/migration/')
+      .replace(/^\/([^/]+)\//, 'x/react-$1/');
+    const outputPath = `${fixedPathname.replace(/\/$/, '')}.md`;
 
     files.push({
       markdownPath: page.filename,
       outputPath,
     });
+  }
+
+  // An existing folder that matched no page holds no markdown (for example demo data only), which is fine.
+  // Entries that don't exist on disk are stale.
+  const unmatchedFolders = folders.filter(
+    (folder) =>
+      !matchedFolders.has(folder) &&
+      !fs.statSync(path.join(dataDir, folder), { throwIfNoEntry: false })?.isDirectory(),
+  );
+  if (unmatchedFolders.length > 0) {
+    throw new Error(
+      `MUI X: No markdown files found for the nonComponentFolders entries: ${unmatchedFolders.join(', ')}.\n` +
+        'These docs would be silently left out of the llms docs and the published packages.\n' +
+        'Make sure each entry matches a folder (or .md file) in docs/data/, and remove entries for docs that no longer exist.',
+    );
   }
 
   return files;
@@ -310,7 +331,7 @@ function findNonComponentMarkdownFiles(
 async function processComponent(component: ComponentDocInfo): Promise<string | null> {
   // Skip if no markdown file found
   if (!component.markdownPath) {
-    console.error(`Warning: No markdown file found for component: ${component.name}`);
+    recordFailure(`No markdown file found for component: ${component.name}`);
     return null;
   }
 
@@ -510,7 +531,7 @@ async function processApiSection(
 
       generatedFiles.push(fileInfo);
     } catch (error) {
-      console.error(`Error processing API item ${apiItem.pathname}:`, error);
+      recordFailure(`Error processing API item ${apiItem.pathname}`, error);
     }
   }
 
@@ -564,85 +585,41 @@ function findProjectPagesSection(projectKey: string): MuiPage | null {
 }
 
 /**
- * Generate structured content based on pages hierarchy
+ * Generate structured content based on pages hierarchy.
+ *
+ * Top-level groups, and groups with a subheader that aren't inside a list (like in the docs
+ * sidebar), are sections: a heading, with their pages starting a new list. Other groups are list
+ * items with their pages nested below them, because a heading can't be closed: pages listed after
+ * a nested group would otherwise end up under that group's heading.
  */
 function generateStructuredContent(
   page: MuiPage,
   fileMap: Map<string, GeneratedFile>,
-  depth: number = 0,
+  isTopLevel = false,
+  listLevel = 0,
 ): string {
-  let content = '';
+  const indent = '  '.repeat(listLevel);
+  const title = pageToTitleI18n(page, () => undefined);
 
-  // Special handling for API sections
-  if (page.pathname.includes('/api/') && page.children && page.children.length > 0) {
-    const renderedTitle = pageToTitleI18n(page, () => undefined);
-    // Add section header
-    if (renderedTitle && depth > 0) {
-      const headerLevel = depth === 1 ? '##' : '###';
-      content += `${headerLevel} ${renderedTitle}\n\n`;
-    } else if (page.subheader) {
-      const headerLevel = depth === 1 ? '##' : '###';
-      content += `${headerLevel} ${page.subheader}\n\n`;
+  if (page.children && page.children.length > 0) {
+    const isSection = listLevel === 0 && (isTopLevel || Boolean(page.subheader));
+    let content = isSection ? `## ${title}\n` : `${indent}- ${title}\n`;
+    for (const child of page.children) {
+      content += generateStructuredContent(child, fileMap, false, isSection ? 0 : listLevel + 1);
     }
-
-    // For API sections, flatten and list all API items
-    const apiItems = flattenApiItems(page);
-    for (const apiItem of apiItems) {
-      const matchedApiFile = fileMap.get(apiItem.pathname);
-      if (matchedApiFile) {
-        const title = apiItem.title || matchedApiFile.title;
-        const planIndicator = apiItem.plan ? ` (${apiItem.plan})` : '';
-        const newFeatureIndicator = apiItem.newFeature ? ' 🆕' : '';
-        const plannedIndicator = apiItem.planned ? ' (planned)' : '';
-
-        content += `- [${title}](/${matchedApiFile.outputPath})`;
-        if (matchedApiFile.description) {
-          content += `: ${matchedApiFile.description}`;
-        }
-        content += `${planIndicator}${newFeatureIndicator}${plannedIndicator}\n`;
-      }
-    }
-    content += '\n';
     return content;
   }
 
-  // Check if this page has a matching generated file
-  const matchedFile = fileMap.get(page.pathname);
-
-  // If this page has children, it's a section
-  if (page.children && page.children.length > 0) {
-    const renderedTitle = pageToTitleI18n(page, () => undefined);
-    // Add section header if it has a title or subheader
-    if (renderedTitle && depth > 0) {
-      const headerLevel = depth === 1 ? '##' : '###';
-      content += `${headerLevel} ${renderedTitle}\n\n`;
-    } else if (page.subheader) {
-      const headerLevel = depth === 1 ? '##' : '###';
-      content += `${headerLevel} ${page.subheader}\n\n`;
-    }
-
-    // Process children
-    for (const child of page.children) {
-      content += generateStructuredContent(child, fileMap, depth + 1);
-    }
-    content += '\n\n';
-  } else if (matchedFile) {
-    // This is a leaf page with a matching file
-    const renderedTitle = pageToTitleI18n(page, () => undefined);
-    const title = renderedTitle || matchedFile.title;
-    const planIndicator = page.plan ? ` (${page.plan})` : '';
-    const newFeatureIndicator = page.newFeature ? ' 🆕' : '';
-    const plannedIndicator = page.planned ? ' (planned)' : '';
-
-    // Don't add indentation for markdown list items - they should start at column 0
-    content += `- [${title}](/${matchedFile.outputPath})`;
-    if (matchedFile.description) {
-      content += `: ${matchedFile.description}`;
-    }
-    content += `${planIndicator}${newFeatureIndicator}${plannedIndicator}\n`;
+  // This is a leaf page, listed if it has a matching generated file
+  const file = fileMap.get(page.pathname);
+  if (!file) {
+    return '';
   }
-
-  return content;
+  const description = file.description ? `: ${file.description}` : '';
+  const planIndicator = page.plan ? ` (${page.plan})` : '';
+  const newFeatureIndicator = page.newFeature ? ' 🆕' : '';
+  const plannedIndicator = page.planned ? ' (planned)' : '';
+  return `${indent}- [${title || file.title}](/${file.outputPath})${description}${planIndicator}${newFeatureIndicator}${plannedIndicator}\n`;
 }
 
 /**
@@ -751,7 +728,22 @@ function generateProjectLlmsTxt(
 
   // Process the pages structure to generate organized content
   for (const child of pagesSection.children) {
-    content += generateStructuredContent(child, fileMap, 1);
+    content += generateStructuredContent(child, fileMap, true);
+  }
+
+  // The migration guides live in their own section of pages.ts, grouped by version
+  // instead of by product, so list the ones generated for this project here.
+  const migrationVersion = (file: GeneratedFile) =>
+    Number(file.outputPath.match(/-v(\d+)\.md$/)?.[1] ?? -1);
+  const migrationFiles = generatedFiles
+    .filter((file) => file.outputPath.startsWith('x/migration/'))
+    .sort((a, b) => migrationVersion(b) - migrationVersion(a));
+  if (migrationFiles.length > 0) {
+    content += '## Migration\n\n';
+    for (const file of migrationFiles) {
+      content += `- [${file.title}](/${file.outputPath})`;
+      content += file.description ? `: ${file.description}\n` : '\n';
+    }
   }
 
   return content.trim();
@@ -871,7 +863,7 @@ async function buildLlmsDocs(argv: ArgumentsCamelCase<CommandOptions>): Promise<
           }
         }
       } catch (error) {
-        console.error(`✗ Error processing ${component.name}:`, error);
+        recordFailure(`Error processing ${component.name}`, error);
       }
     }
 
@@ -924,7 +916,7 @@ async function buildLlmsDocs(argv: ArgumentsCamelCase<CommandOptions>): Promise<
         generatedFiles.push(fileInfo);
         currentProjectFiles.push(fileInfo);
       } catch (error) {
-        console.error(`✗ Error processing ${file.markdownPath}:`, error);
+        recordFailure(`Error processing ${file.markdownPath}`, error);
       }
     }
 
@@ -969,7 +961,7 @@ async function buildLlmsDocs(argv: ArgumentsCamelCase<CommandOptions>): Promise<
             generatedFiles.push(...apiFiles);
             processedCount += apiFiles.length;
           } catch (error) {
-            console.error(`✗ Error processing API section for ${projectKey}:`, error);
+            recordFailure(`Error processing API section for ${projectKey}`, error);
           }
         }
       }
@@ -1001,6 +993,15 @@ async function buildLlmsDocs(argv: ArgumentsCamelCase<CommandOptions>): Promise<
       console.log(`✓ Generated: ${baseDir}/llms.txt`);
       processedCount += 1;
 
+      // Generate a package index next to the project folder (e.g. `x/react-charts.md`): llms.txt with
+      // links relative to `x/` instead of absolute website paths. It's shipped as the `docs/index.md`
+      // of the package, so all of its links point down into the shipped docs folder.
+      const indexPath = path.join(outputDir, `${baseDir}.md`);
+      fs.writeFileSync(indexPath, formattedLlmsContent.replaceAll('](/x/', '](./'), 'utf-8');
+      // eslint-disable-next-line no-console
+      console.log(`✓ Generated: ${baseDir}.md`);
+      processedCount += 1;
+
       // Store formatted content with increased header levels for root llms.txt
       const contentWithIncreasedHeaders = increaseHeaderLevels(formattedLlmsContent);
       projectLlmsContents.push(contentWithIncreasedHeaders);
@@ -1025,6 +1026,16 @@ async function buildLlmsDocs(argv: ArgumentsCamelCase<CommandOptions>): Promise<
 
     fs.writeFileSync(rootLlmsPath, formattedRootLlmsContent, 'utf-8');
     processedCount += 1;
+  }
+
+  // Fail the build if anything failed above, so docs never silently go missing.
+  if (failures.length > 0) {
+    throw new Error(
+      `MUI X: The llms docs build failed for ${failures.length} item(s):\n` +
+        `${failures.map((failure) => `  - ${failure}`).join('\n')}\n` +
+        'These docs would be missing from llms.txt, the website markdown and the published packages.\n' +
+        'Fix the errors logged above, then run "pnpm docs:llms:build" again.',
+    );
   }
 
   // eslint-disable-next-line no-console
