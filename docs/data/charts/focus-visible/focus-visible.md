@@ -48,7 +48,7 @@ When `focusVisible` is enabled, the charts change how the focused item shows foc
 
 - The focus ring replaces the outline in the primary text color that marks the focused item.
 - The focus ring follows the shape of the item and sits outside it, at the distance set by `outlineOffset`.
-- Pie slices and stacked bars touch each other, so the focus ring covers the edge of the items next to the focused one.
+- Pie slices, stacked bars, heatmap cells, funnel sections, and Sankey links touch each other, so the focus ring covers the edge of the items next to the focused one.
 
 See [Accessibility](/x/react-charts/accessibility/#keyboard-support) for the keys that move the focus.
 
