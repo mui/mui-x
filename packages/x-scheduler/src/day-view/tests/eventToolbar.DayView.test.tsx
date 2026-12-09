@@ -33,7 +33,7 @@ describe('DayView - event toolbar', () => {
       />,
     );
 
-    return { onEventsChange, setProps };
+    return { onEventsChange, setProps, event };
   }
 
   // `renderEvent`'s fixed array never actually removes the event from the DOM on delete (the
@@ -280,14 +280,14 @@ describe('DayView - event toolbar', () => {
     expect(screen.getByRole('button', { name: 'Delete event' })).not.to.equal(null);
   });
 
-  it('should remove the toolbar Delete button when the scheduler becomes read-only while armed', () => {
+  it('should remove the toolbar Delete button when the event becomes read-only while armed', () => {
     window.matchMedia = createMatchMedia(true);
-    const { setProps } = renderEvent();
+    const { setProps, event } = renderEvent();
 
     fireEvent.click(getEvent());
     expect(screen.getByRole('button', { name: 'Delete event' })).not.to.equal(null);
 
-    setProps({ readOnly: true });
+    setProps({ events: [{ ...event, readOnly: true }] });
 
     // Still armed: Delete is gone because the event is now read-only, not because the toolbar closed.
     expect(screen.getByRole('button', { name: 'Edit event' })).not.to.equal(null);
