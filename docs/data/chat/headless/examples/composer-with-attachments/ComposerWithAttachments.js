@@ -8,21 +8,15 @@ import {
   MessageList,
   useChatComposer,
 } from '@mui/x-chat/headless';
-import {
-  createTextResponseChunks,
-  createChunkStream,
-} from 'docs/data/chat/headless/examples/shared/demoUtils';
-import {
-  createTextMessage,
-  demoUsers,
-} from 'docs/data/chat/headless/examples/shared/demoData';
+import { createTextResponseChunks, createChunkStream } from '../shared/demoUtils';
+import { createTextMessage, demoUsers } from '../shared/demoData';
 import {
   demoLocaleText,
   demoSlotProps,
   palette,
   AttachmentPreviewList,
   DemoToolbarButton,
-} from 'docs/data/chat/headless/examples/shared/DemoPrimitives';
+} from '../shared/DemoPrimitives';
 
 const agent = demoUsers.agent;
 

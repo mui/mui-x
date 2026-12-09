@@ -20,11 +20,8 @@ import {
   demoConversations,
   demoThreads,
   demoUsers,
-} from 'docs/data/chat/core/examples/shared/demoData';
-import {
-  createChunkStream,
-  createTextResponseChunks,
-} from 'docs/data/chat/core/examples/shared/demoUtils';
+} from '../shared/demoData';
+import { createChunkStream, createTextResponseChunks } from '../shared/demoUtils';
 
 const adapter: ChatAdapter = {
   async sendMessage({ conversationId }) {

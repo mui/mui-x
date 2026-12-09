@@ -7,8 +7,8 @@ import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import { ChatBox } from '@mui/x-chat';
-import { demoUsers } from 'docs/data/chat/core/examples/shared/demoData';
-import { createChunkStream } from 'docs/data/chat/core/examples/shared/demoUtils';
+import { demoUsers } from '../../core/examples/shared/demoData';
+import { createChunkStream } from '../../core/examples/shared/demoUtils';
 
 // Register the `data-progress` payload so `part.data` is typed everywhere below.
 

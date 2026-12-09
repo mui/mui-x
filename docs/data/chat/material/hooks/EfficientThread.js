@@ -11,11 +11,11 @@ import {
   useMessage,
   useChatComposer,
 } from '@mui/x-chat/headless';
-import { createEchoAdapter } from 'docs/data/chat/core/examples/shared/demoUtils';
+import { createEchoAdapter } from '../../core/examples/shared/demoUtils';
 import {
   minimalConversation,
   minimalMessages,
-} from 'docs/data/chat/core/examples/shared/demoData';
+} from '../../core/examples/shared/demoData';
 
 function MessageRow({ id }) {
   const message = useMessage(id);

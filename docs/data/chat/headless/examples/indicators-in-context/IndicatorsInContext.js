@@ -8,21 +8,15 @@ import {
   MessageGroup,
   MessageList,
 } from '@mui/x-chat/headless';
-import {
-  createEchoAdapter,
-  cloneMessages,
-} from 'docs/data/chat/headless/examples/shared/demoUtils';
-import {
-  createLongThreadMessages,
-  demoUsers,
-} from 'docs/data/chat/headless/examples/shared/demoData';
+import { createEchoAdapter, cloneMessages } from '../shared/demoUtils';
+import { createLongThreadMessages, demoUsers } from '../shared/demoData';
 import {
   demoLocaleText,
   demoMessageListSlotProps,
   demoSlotProps,
   DemoScrollToBottomOverlay,
   DemoToolbarButton,
-} from 'docs/data/chat/headless/examples/shared/DemoPrimitives';
+} from '../shared/DemoPrimitives';
 
 function createRealtimeController() {
   let emit = null;

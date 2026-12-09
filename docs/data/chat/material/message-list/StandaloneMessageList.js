@@ -4,11 +4,11 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import { ChatMessageList, ChatConversation } from '@mui/x-chat';
 import { ChatProvider } from '@mui/x-chat/headless';
-import { createEchoAdapter } from 'docs/data/chat/core/examples/shared/demoUtils';
+import { createEchoAdapter } from '../../core/examples/shared/demoUtils';
 import {
   minimalConversation,
   minimalMessages,
-} from 'docs/data/chat/core/examples/shared/demoData';
+} from '../../core/examples/shared/demoData';
 
 const adapter = createEchoAdapter();
 

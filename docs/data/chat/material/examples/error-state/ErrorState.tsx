@@ -2,12 +2,12 @@
 import * as React from 'react';
 import Alert from '@mui/material/Alert';
 import { ChatBox } from '@mui/x-chat';
+import type { ChatAdapter } from '@mui/x-chat/headless';
 import {
   minimalConversation,
   minimalMessages,
   demoUsers,
-} from 'docs/data/chat/core/examples/shared/demoData';
-import type { ChatAdapter } from '@mui/x-chat/headless';
+} from '../../../core/examples/shared/demoData';
 
 const demoMembers = [demoUsers.you, demoUsers.agent];
 

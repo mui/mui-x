@@ -1,16 +1,16 @@
 'use client';
 import * as React from 'react';
 import { ChatBox } from '@mui/x-chat';
+import type { ChatAdapter } from '@mui/x-chat/headless';
 import {
   createTextResponseChunks,
   createChunkStream,
-} from 'docs/data/chat/core/examples/shared/demoUtils';
+} from '../../../core/examples/shared/demoUtils';
 import {
   minimalConversation,
   minimalMessages,
   demoUsers,
-} from 'docs/data/chat/core/examples/shared/demoData';
-import type { ChatAdapter } from '@mui/x-chat/headless';
+} from '../../../core/examples/shared/demoData';
 
 const slowAdapter: ChatAdapter = {
   async sendMessage({ message }) {

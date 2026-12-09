@@ -18,7 +18,7 @@ import {
   demoConversations,
   demoThreads,
   demoUsers,
-} from 'docs/data/chat/core/examples/shared/demoData';
+} from '../shared/demoData';
 
 function createRealtimeSyncAdapter() {
   let onEventRef: ((event: ChatRealtimeEvent) => void) | null = null;

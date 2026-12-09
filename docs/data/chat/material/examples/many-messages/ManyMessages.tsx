@@ -1,12 +1,12 @@
 'use client';
 import * as React from 'react';
 import { ChatBox } from '@mui/x-chat';
-import { createEchoAdapter } from 'docs/data/chat/core/examples/shared/demoUtils';
+import type { ChatConversation, ChatMessage } from '@mui/x-chat/headless';
+import { createEchoAdapter } from '../../../core/examples/shared/demoUtils';
 import {
   createTextMessage,
   demoUsers,
-} from 'docs/data/chat/core/examples/shared/demoData';
-import type { ChatConversation, ChatMessage } from '@mui/x-chat/headless';
+} from '../../../core/examples/shared/demoData';
 
 const adapter = createEchoAdapter();
 

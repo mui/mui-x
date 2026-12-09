@@ -8,10 +8,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { ChatBox } from '@mui/x-chat';
-import {
-  createChunkStream,
-  randomId,
-} from 'docs/data/chat/core/examples/shared/demoUtils';
+import { createChunkStream, randomId } from '../../core/examples/shared/demoUtils';
 
 // --- ToolCard: the complete implementation referenced from the docs ----------
 

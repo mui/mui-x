@@ -4,12 +4,12 @@ import { ChatBox } from '@mui/x-chat';
 import {
   createTextResponseChunks,
   createChunkStream,
-} from 'docs/data/chat/core/examples/shared/demoUtils';
+} from '../../../core/examples/shared/demoUtils';
 import {
   minimalConversation,
   minimalMessages,
   demoUsers,
-} from 'docs/data/chat/core/examples/shared/demoData';
+} from '../../../core/examples/shared/demoData';
 
 const slowAdapter = {
   async sendMessage({ message }) {
