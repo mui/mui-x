@@ -8,7 +8,6 @@ import { useRichTreeViewApiRef } from '@mui/x-tree-view/hooks';
 import { MUI_X_PRODUCTS } from '../../../../datasets/products';
 
 export default function ApiMethodIsItemExpanded() {
-  // @focus-start @padding 1
   const apiRef = useRichTreeViewApiRef();
   const [isGridExpanded, setIsGridExpanded] = React.useState<boolean>(false);
   const [isSnackbarOpen, setIsSnackbarOpen] = React.useState(false);
@@ -20,6 +19,7 @@ export default function ApiMethodIsItemExpanded() {
 
   return (
     <Stack spacing={2} sx={{ position: 'relative' }}>
+      {/* @focus-start */}
       <Stack spacing={2} direction="row">
         <Button onClick={checkExpansion}>
           Check if the the Data Grid is expanded
@@ -36,7 +36,7 @@ export default function ApiMethodIsItemExpanded() {
       <Box sx={{ minHeight: 352, minWidth: 250 }}>
         <RichTreeView items={MUI_X_PRODUCTS} apiRef={apiRef} />
       </Box>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

@@ -22,8 +22,8 @@ function CustomToolbar(props: DatePickerToolbarProps) {
 
 export default function ToolbarComponent() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <StaticDatePicker
         defaultValue={dayjs('2022-04-17')}
         slots={{
@@ -39,7 +39,7 @@ export default function ToolbarComponent() {
           },
         }}
       />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

@@ -10,11 +10,11 @@ const data = [
 ];
 
 export default function CSSAnimationCustomization() {
-  // @focus-start @padding 1
   const [key, rerender] = React.useReducer((x) => x + 1, 0);
 
   return (
     <Stack>
+      {/* @focus-start */}
       <PieChart
         key={key}
         series={[{ data, arcLabel: (item) => `${item.value}` }]}
@@ -28,7 +28,7 @@ export default function CSSAnimationCustomization() {
         }}
       />
       <Button onClick={() => rerender()}>Restart Animation</Button>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

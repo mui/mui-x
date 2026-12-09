@@ -8,7 +8,6 @@ import {
 import { useMockServer } from '@mui/x-data-grid-generator';
 
 export default function ServerSideRowGroupingNestedLazyLoading() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
 
   const { fetchRows, columns } = useMockServer({
@@ -56,6 +55,7 @@ export default function ServerSideRowGroupingNestedLazyLoading() {
 
   return (
     <div style={{ width: '100%', height: 400 }}>
+      {/* @focus-start */}
       <DataGridPremium
         columns={columns}
         dataSource={dataSource}
@@ -65,7 +65,7 @@ export default function ServerSideRowGroupingNestedLazyLoading() {
         lazyLoading
         pageSizeOptions={[5, 10, 50]}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

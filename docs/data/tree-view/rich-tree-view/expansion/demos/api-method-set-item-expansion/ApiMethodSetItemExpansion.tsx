@@ -7,7 +7,6 @@ import { useRichTreeViewApiRef } from '@mui/x-tree-view/hooks';
 import { MUI_X_PRODUCTS } from '../../../../datasets/products';
 
 export default function ApiMethodSetItemExpansion() {
-  // @focus-start @padding 1
   const apiRef = useRichTreeViewApiRef();
 
   const handleExpandClick = (event: React.MouseEvent) => {
@@ -28,6 +27,7 @@ export default function ApiMethodSetItemExpansion() {
 
   return (
     <Stack spacing={2}>
+      {/* @focus-start */}
       <Stack spacing={2} direction="row">
         <Button onClick={handleExpandClick}>Expand Data Grid</Button>
         <Button onClick={handleCollapseClick}>Collapse Data Grid</Button>
@@ -35,7 +35,7 @@ export default function ApiMethodSetItemExpansion() {
       <Box sx={{ minHeight: 352, minWidth: 250 }}>
         <RichTreeView items={MUI_X_PRODUCTS} apiRef={apiRef} />
       </Box>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

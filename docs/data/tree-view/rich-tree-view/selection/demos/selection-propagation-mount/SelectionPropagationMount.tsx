@@ -7,7 +7,6 @@ import { EMPLOYEES_DATASET } from '../../../../datasets/employees';
 const selectionPropagation = { parents: true, descendants: true };
 
 export default function SelectionPropagationMount() {
-  // @focus-start @padding 1
   const initialSelectedItems = useApplyPropagationToSelectedItemsOnMount({
     items: EMPLOYEES_DATASET,
     selectionPropagation,
@@ -25,6 +24,7 @@ export default function SelectionPropagationMount() {
 
   return (
     <Box sx={{ minHeight: 352, minWidth: 250 }}>
+      {/* @focus-start */}
       <RichTreeView
         items={EMPLOYEES_DATASET}
         checkboxSelection
@@ -34,7 +34,7 @@ export default function SelectionPropagationMount() {
         onSelectedItemsChange={handleSelectedItemsChange}
         defaultExpandedItems={['1', '8', '9', '12']}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

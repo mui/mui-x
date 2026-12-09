@@ -65,7 +65,6 @@ function CustomLoadingOverlay() {
 }
 
 export default function LoadingOverlayCustom() {
-  // @focus-start @padding 1
   const { data } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 100,
@@ -74,6 +73,7 @@ export default function LoadingOverlayCustom() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         slots={{
           loadingOverlay: CustomLoadingOverlay,
@@ -81,7 +81,7 @@ export default function LoadingOverlayCustom() {
         loading
         {...data}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

@@ -24,7 +24,6 @@ const VISIBLE_COLUMNS = [
 ];
 
 export default function ServerSideDataGridAggregationRowGrouping() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
   const { columns, initialState, fetchRows, editRow } =
     useMockServer<GridGetRowsResponse>({
@@ -79,6 +78,7 @@ export default function ServerSideDataGridAggregationRowGrouping() {
 
   return (
     <div style={{ width: '100%', height: 400 }}>
+      {/* @focus-start */}
       <DataGridPremium
         apiRef={apiRef}
         columns={columns}
@@ -87,7 +87,7 @@ export default function ServerSideDataGridAggregationRowGrouping() {
         aggregationFunctions={aggregationFunctions}
         disablePivoting
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

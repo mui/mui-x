@@ -2,7 +2,6 @@ import { DataGridPremium } from '@mui/x-data-grid-premium';
 import { useDemoData } from '@mui/x-data-grid-generator';
 
 export default function ClipboardPasteDelimiter() {
-  // @focus-start @padding 1
   const { data } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 20,
@@ -22,6 +21,7 @@ export default function ClipboardPasteDelimiter() {
 
   return (
     <div style={{ height: 500, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         initialState={initialState}
@@ -33,7 +33,7 @@ export default function ClipboardPasteDelimiter() {
           text.split('\n').map((row) => row.split(','))
         }
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

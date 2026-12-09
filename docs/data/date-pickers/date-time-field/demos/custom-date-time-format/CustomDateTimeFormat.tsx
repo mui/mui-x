@@ -6,11 +6,11 @@ import { DateTimeField } from '@mui/x-date-pickers/DateTimeField';
 
 export default function CustomDateTimeFormat() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer
         components={['DateTimeField', 'DateTimeField', 'DateTimeField']}
       >
+        {/* @focus-start */}
         <DateTimeField
           label="Format with meridiem"
           defaultValue={dayjs('2022-04-17T15:30')}
@@ -26,8 +26,8 @@ export default function CustomDateTimeFormat() {
           defaultValue={dayjs('2022-04-17T15:30')}
           format="LLL"
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

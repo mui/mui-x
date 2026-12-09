@@ -7,7 +7,6 @@ import { useRichTreeViewApiRef } from '@mui/x-tree-view/hooks';
 import { MUI_X_PRODUCTS } from '../../../../datasets/products';
 
 export default function ApiMethodSetItemSelection() {
-  // @focus-start @padding 1
   const apiRef = useRichTreeViewApiRef();
   const handleSelectGridPro = (event: React.SyntheticEvent) => {
     apiRef.current?.setItemSelection({ event, itemId: 'grid-pro' });
@@ -15,6 +14,7 @@ export default function ApiMethodSetItemSelection() {
 
   return (
     <Stack spacing={2}>
+      {/* @focus-start */}
       <div>
         <Button onClick={handleSelectGridPro}>Select grid pro item</Button>
       </div>
@@ -25,7 +25,7 @@ export default function ApiMethodSetItemSelection() {
           defaultExpandedItems={['grid']}
         />
       </Box>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

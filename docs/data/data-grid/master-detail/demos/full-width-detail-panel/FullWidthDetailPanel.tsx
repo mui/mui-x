@@ -180,7 +180,6 @@ const rows = [
 type Customer = (typeof rows)[number];
 
 export default function FullWidthDetailPanel() {
-  // @focus-start @padding 1
   const getDetailPanelContent = React.useCallback(
     ({ row }: GridRowParams) => <DetailPanelContent row={row} />,
     [],
@@ -190,6 +189,7 @@ export default function FullWidthDetailPanel() {
 
   return (
     <Box sx={{ width: '100%', height: 400 }}>
+      {/* @focus-start */}
       <DataGridPro
         columns={columns}
         rows={rows}
@@ -206,7 +206,7 @@ export default function FullWidthDetailPanel() {
           },
         }}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

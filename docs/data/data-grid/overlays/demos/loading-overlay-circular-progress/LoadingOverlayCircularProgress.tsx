@@ -3,7 +3,6 @@ import { DataGrid } from '@mui/x-data-grid';
 import { useDemoData } from '@mui/x-data-grid-generator';
 
 export default function LoadingOverlayCircularProgress() {
-  // @focus-start @padding 1
   const { data } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 6,
@@ -12,6 +11,7 @@ export default function LoadingOverlayCircularProgress() {
 
   return (
     <Box sx={{ width: '100%', height: 400 }}>
+      {/* @focus-start */}
       <DataGrid
         {...data}
         loading
@@ -22,7 +22,7 @@ export default function LoadingOverlayCircularProgress() {
           },
         }}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

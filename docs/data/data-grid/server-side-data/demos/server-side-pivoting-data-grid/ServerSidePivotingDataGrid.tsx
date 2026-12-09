@@ -29,7 +29,6 @@ const pivotingColDef: DataGridPremiumProps['pivotingColDef'] = (
 });
 
 export default function ServerSidePivotingDataGrid() {
-  // @focus-start @padding 1
   const {
     columns,
     initialState: initialStateMock,
@@ -87,6 +86,7 @@ export default function ServerSidePivotingDataGrid() {
 
   return (
     <div style={{ height: 600, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         columns={columns}
         dataSource={dataSource}
@@ -97,7 +97,7 @@ export default function ServerSidePivotingDataGrid() {
         aggregationFunctions={aggregationFunctions}
         pivotingColDef={pivotingColDef}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

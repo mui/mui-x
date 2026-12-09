@@ -134,7 +134,6 @@ function CustomToolbar(props: ToolbarProps) {
 }
 
 export default function GridToolbarSettingsMenu() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 10,
@@ -149,6 +148,7 @@ export default function GridToolbarSettingsMenu() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         {...data}
         loading={loading}
@@ -164,7 +164,7 @@ export default function GridToolbarSettingsMenu() {
         }}
         showToolbar
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

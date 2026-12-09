@@ -40,7 +40,6 @@ const useFakeMutation = () => {
 };
 
 export default function ServerSidePersistence() {
-  // @focus-start @padding 1
   const mutateRow = useFakeMutation();
 
   const [snackbar, setSnackbar] = React.useState<Pick<
@@ -66,6 +65,7 @@ export default function ServerSidePersistence() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         rows={rows}
         columns={columns}
@@ -82,9 +82,9 @@ export default function ServerSidePersistence() {
           <Alert {...snackbar} onClose={handleCloseSnackbar} />
         </Snackbar>
       )}
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }
 
 const columns: GridColDef[] = [

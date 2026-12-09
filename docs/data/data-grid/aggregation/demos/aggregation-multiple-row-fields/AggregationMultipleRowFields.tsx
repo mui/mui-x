@@ -91,7 +91,6 @@ const profit: GridAggregationFunction<{ gross: number; budget: number }, number>
 };
 
 export default function AggregationMultipleRowFields() {
-  // @focus-start @padding 1
   const data = useMovieData();
   const apiRef = useGridApiRef();
 
@@ -113,6 +112,7 @@ export default function AggregationMultipleRowFields() {
 
   return (
     <div style={{ height: 370, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         apiRef={apiRef}
@@ -124,7 +124,7 @@ export default function AggregationMultipleRowFields() {
           profit,
         }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

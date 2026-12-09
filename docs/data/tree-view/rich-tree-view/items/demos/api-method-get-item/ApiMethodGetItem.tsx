@@ -8,7 +8,6 @@ import { useRichTreeViewApiRef } from '@mui/x-tree-view/hooks';
 import { MUI_X_PRODUCTS } from '../../../../datasets/products';
 
 export default function ApiMethodGetItem() {
-  // @focus-start @padding 1
   const apiRef = useRichTreeViewApiRef();
   const [selectedItem, setSelectedItem] =
     React.useState<TreeViewDefaultItemModelProperties | null>(null);
@@ -26,6 +25,7 @@ export default function ApiMethodGetItem() {
 
   return (
     <Stack spacing={2}>
+      {/* @focus-start */}
       <Typography sx={{ minWidth: 300 }}>
         Selected item: {selectedItem == null ? 'none' : selectedItem.label}
       </Typography>
@@ -37,7 +37,7 @@ export default function ApiMethodGetItem() {
           onSelectedItemsChange={handleSelectedItemsChange}
         />
       </Box>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

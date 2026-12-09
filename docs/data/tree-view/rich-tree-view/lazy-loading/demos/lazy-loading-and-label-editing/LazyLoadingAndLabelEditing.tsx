@@ -28,7 +28,6 @@ const fetchData = async (): Promise<ItemType[]> => {
 const customCache = new DataSourceCacheDefault({}); // 10 seconds
 
 export default function LazyLoadingAndLabelEditing() {
-  // @focus-start @padding 1
   const apiRef = useRichTreeViewProApiRef();
 
   const handleItemLabelChange = (itemId: TreeViewItemId, newLabel: string) => {
@@ -50,6 +49,7 @@ export default function LazyLoadingAndLabelEditing() {
 
   return (
     <div style={{ width: 300, height: 240 }}>
+      {/* @focus-start */}
       <RichTreeViewPro
         items={[]}
         apiRef={apiRef}
@@ -61,7 +61,7 @@ export default function LazyLoadingAndLabelEditing() {
         }}
         dataSourceCache={customCache}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

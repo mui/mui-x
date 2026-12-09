@@ -32,7 +32,6 @@ const setTreeDataPath = (path: string[], row: GridValidRowModel) => {
 };
 
 export default function RowReorderingValidation() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Employee',
     rowLength: 100,
@@ -41,6 +40,7 @@ export default function RowReorderingValidation() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPro
         {...data}
         setTreeDataPath={setTreeDataPath}
@@ -49,7 +49,7 @@ export default function RowReorderingValidation() {
         rowReordering
         isValidRowReorder={isValidRowReorder}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

@@ -11,7 +11,6 @@ const dataSetOptions = {
 };
 
 export default function ServerSideLazyLoadingTreeDataGroupExpansion() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
 
   const { fetchRows, columns, initialState } = useMockServer(dataSetOptions);
@@ -55,6 +54,7 @@ export default function ServerSideLazyLoadingTreeDataGroupExpansion() {
 
   return (
     <div style={{ width: '100%', height: 400 }}>
+      {/* @focus-start */}
       <DataGridPro
         columns={columns}
         dataSource={dataSource}
@@ -65,7 +65,7 @@ export default function ServerSideLazyLoadingTreeDataGroupExpansion() {
         lazyLoading
         defaultGroupingExpansionDepth={1}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

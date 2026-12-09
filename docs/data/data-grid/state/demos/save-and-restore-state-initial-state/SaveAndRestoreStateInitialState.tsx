@@ -6,7 +6,6 @@ import type { GridInitialState } from '@mui/x-data-grid-premium';
 import { DataGridPremium, useGridApiRef } from '@mui/x-data-grid-premium';
 
 export default function SaveAndRestoreStateInitialState() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
@@ -43,6 +42,7 @@ export default function SaveAndRestoreStateInitialState() {
 
   return (
     <Box sx={{ height: 300, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         apiRef={apiRef}
@@ -52,7 +52,7 @@ export default function SaveAndRestoreStateInitialState() {
           ...initialState,
         }}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

@@ -68,7 +68,6 @@ function AdminFilter(props: GridRenderHeaderFilterProps) {
 }
 
 export default function CustomHeaderFilterSingleDataGridPro() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Employee',
     rowLength: 100,
@@ -98,6 +97,7 @@ export default function CustomHeaderFilterSingleDataGridPro() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPro
         {...data}
         loading={loading}
@@ -105,7 +105,7 @@ export default function CustomHeaderFilterSingleDataGridPro() {
         disableColumnFilter
         headerFilters
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

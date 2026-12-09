@@ -80,7 +80,6 @@ function createFilterHistoryHandler(
 }
 
 export default function AddFilterHandler() {
-  // @focus-start @padding 1
   const { data } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 200,
@@ -106,6 +105,7 @@ export default function AddFilterHandler() {
 
   return (
     <Box sx={{ height: 500, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         apiRef={apiRef}
@@ -117,7 +117,7 @@ export default function AddFilterHandler() {
         disableRowGrouping
         disableColumnPinning
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

@@ -7,7 +7,6 @@ import { DataGrid, gridRowSelectionIdsSelector } from '@mui/x-data-grid';
 import { useDemoData } from '@mui/x-data-grid-generator';
 
 export default function SelectorInEventHandler() {
-  // @focus-start @padding 1
   const { data } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 10,
@@ -36,6 +35,7 @@ export default function SelectorInEventHandler() {
 
   return (
     <Stack spacing={2} sx={{ width: '100%' }}>
+      {/* @focus-start */}
       <Box sx={{ height: 400, width: '100%' }}>
         <DataGrid
           {...data}
@@ -45,7 +45,7 @@ export default function SelectorInEventHandler() {
         />
       </Box>
       {message && <Alert severity="info">{message}</Alert>}
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

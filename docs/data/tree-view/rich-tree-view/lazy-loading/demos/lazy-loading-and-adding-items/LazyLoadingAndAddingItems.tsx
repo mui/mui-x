@@ -37,7 +37,6 @@ const dataSource = {
 };
 
 export default function LazyLoadingAndAddingItems() {
-  // @focus-start @padding 1
   const apiRef = useRichTreeViewProApiRef<ItemType>();
   const [selectedItem, setSelectedItem] = React.useState<TreeViewItemId | null>(
     null,
@@ -75,6 +74,7 @@ export default function LazyLoadingAndAddingItems() {
 
   return (
     <Stack spacing={2}>
+      {/* @focus-start */}
       <Button onClick={() => addItem(selectedItem!)} disabled={!canAddItem}>
         Add child to selected item
       </Button>
@@ -89,7 +89,7 @@ export default function LazyLoadingAndAddingItems() {
           dataSourceCache={customCache}
         />
       </Box>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

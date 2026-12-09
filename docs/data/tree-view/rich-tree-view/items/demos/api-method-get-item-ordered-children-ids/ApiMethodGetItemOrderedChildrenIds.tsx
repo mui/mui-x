@@ -7,7 +7,6 @@ import { useRichTreeViewApiRef } from '@mui/x-tree-view/hooks';
 import { MUI_X_PRODUCTS } from '../../../../datasets/products';
 
 export default function ApiMethodGetItemOrderedChildrenIds() {
-  // @focus-start @padding 1
   const apiRef = useRichTreeViewApiRef();
   const [isSelectedItemLeaf, setIsSelectedItemLeaf] = React.useState<boolean | null>(
     null,
@@ -27,6 +26,7 @@ export default function ApiMethodGetItemOrderedChildrenIds() {
 
   return (
     <Stack spacing={2}>
+      {/* @focus-start */}
       <Typography>
         {isSelectedItemLeaf == null && 'No item selected'}
         {isSelectedItemLeaf === true && 'The selected item is a leaf'}
@@ -39,7 +39,7 @@ export default function ApiMethodGetItemOrderedChildrenIds() {
           onSelectedItemsChange={handleSelectedItemsChange}
         />
       </Box>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

@@ -78,11 +78,11 @@ function ExportParamsSelector({
 }
 
 export default function ExportChartAsImage() {
-  // @focus-start @padding 1
   const apiRef = useChartProApiRef<'line'>();
 
   return (
     <Stack sx={{ width: '100%', gap: 2 }}>
+      {/* @focus-start */}
       <LineChartPro
         apiRef={apiRef}
         xAxis={[{ data: [1, 2, 3, 5, 8, 10] }]}
@@ -98,7 +98,7 @@ export default function ExportChartAsImage() {
         grid={{ vertical: true, horizontal: true }}
       />
       <ExportParamsSelector apiRef={apiRef} />
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

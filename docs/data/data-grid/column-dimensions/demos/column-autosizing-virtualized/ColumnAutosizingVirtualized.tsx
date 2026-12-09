@@ -47,12 +47,12 @@ function useData(rowLength: number, columnLength: number) {
 }
 
 export default function ColumnAutosizingVirtualized() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
   const data = useData(100, 1000);
 
   return (
     <div style={{ width: '100%' }}>
+      {/* @focus-start */}
       <Button
         onClick={() =>
           apiRef.current?.autosizeColumns({
@@ -66,7 +66,7 @@ export default function ColumnAutosizingVirtualized() {
       <div style={{ height: 400, width: '100%' }}>
         <DataGrid apiRef={apiRef} {...data} columnBufferPx={100} />
       </div>
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

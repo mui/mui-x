@@ -5,7 +5,6 @@ import { useDemoData } from '@mui/x-data-grid-generator';
 import { grey } from '@mui/material/colors';
 
 export default function RowMarginGrid() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 200,
@@ -21,6 +20,7 @@ export default function RowMarginGrid() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         {...data}
         loading={loading}
@@ -32,7 +32,7 @@ export default function RowMarginGrid() {
           },
         })}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

@@ -2,7 +2,6 @@ import { DataGridPremium } from '@mui/x-data-grid-premium';
 import { useDemoData } from '@mui/x-data-grid-generator';
 
 export default function ClipboardPaste() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 100,
@@ -23,6 +22,7 @@ export default function ClipboardPaste() {
 
   return (
     <div style={{ height: 500, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         loading={loading}
@@ -32,7 +32,7 @@ export default function ClipboardPaste() {
         ignoreValueFormatterDuringExport
         cellSelection
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

@@ -6,11 +6,11 @@ import { RichTreeView } from '@mui/x-tree-view/RichTreeView';
 import { MUI_X_PRODUCTS } from '../../../../datasets/products';
 
 export default function OnItemClick() {
-  // @focus-start @padding 1
   const [lastClickedItem, setLastClickedItem] = React.useState<string | null>(null);
 
   return (
     <Stack spacing={2}>
+      {/* @focus-start */}
       <Typography>
         {lastClickedItem == null
           ? 'No item click recorded'
@@ -22,7 +22,7 @@ export default function OnItemClick() {
           onItemClick={(event, itemId) => setLastClickedItem(itemId)}
         />
       </Box>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

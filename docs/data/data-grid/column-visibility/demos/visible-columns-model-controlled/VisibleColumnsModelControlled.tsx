@@ -4,7 +4,6 @@ import type { GridColumnVisibilityModel } from '@mui/x-data-grid';
 import { DataGrid } from '@mui/x-data-grid';
 
 export default function VisibleColumnsModelControlled() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 20,
@@ -20,6 +19,7 @@ export default function VisibleColumnsModelControlled() {
 
   return (
     <div style={{ height: 300, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         {...data}
         loading={loading}
@@ -28,7 +28,7 @@ export default function VisibleColumnsModelControlled() {
           setColumnVisibilityModel(newModel)
         }
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

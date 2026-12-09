@@ -124,7 +124,6 @@ const rows = [
 type Email = (typeof rows)[number];
 
 export default function MasterDetailEmailExample() {
-  // @focus-start @padding 1
   const getDetailPanelContent = React.useCallback(
     ({ row }: GridRowParams) => <DetailPanelContent row={row} />,
     [],
@@ -134,6 +133,7 @@ export default function MasterDetailEmailExample() {
 
   return (
     <Box sx={{ width: '100%', height: 400 }}>
+      {/* @focus-start */}
       <DataGridPro
         columns={columns}
         rows={rows}
@@ -150,7 +150,7 @@ export default function MasterDetailEmailExample() {
           },
         }}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

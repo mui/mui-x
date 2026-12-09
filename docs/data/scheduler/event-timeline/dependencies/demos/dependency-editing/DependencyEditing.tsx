@@ -11,12 +11,12 @@ import {
 const features = { dependencies: dependenciesFeature };
 
 export default function DependencyEditing() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState(initialEvents);
   const [dependencies, setDependencies] = React.useState(initialDependencies);
 
   return (
     <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
+      {/* @focus-start */}
       <EventTimelinePremium
         events={events}
         onEventsChange={setEvents}
@@ -27,7 +27,7 @@ export default function DependencyEditing() {
         defaultVisibleDate={defaultVisibleDate}
         defaultPreset="dayAndWeek"
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

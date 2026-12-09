@@ -37,7 +37,6 @@ function CustomToolbar() {
 }
 
 export default function CustomToolbarGrid() {
-  // @focus-start @padding 1
   const { data } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 10,
@@ -46,6 +45,7 @@ export default function CustomToolbarGrid() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         {...data}
         slots={{
@@ -53,7 +53,7 @@ export default function CustomToolbarGrid() {
         }}
         showToolbar
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

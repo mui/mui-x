@@ -2,7 +2,6 @@ import { DataGridPremium } from '@mui/x-data-grid-premium';
 import { useDemoData } from '@mui/x-data-grid-generator';
 
 export default function ColumnSelectorGridToggleAllMode() {
-  // @focus-start @padding 1
   const { data } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 10,
@@ -11,6 +10,7 @@ export default function ColumnSelectorGridToggleAllMode() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         showToolbar
@@ -20,7 +20,7 @@ export default function ColumnSelectorGridToggleAllMode() {
           },
         }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

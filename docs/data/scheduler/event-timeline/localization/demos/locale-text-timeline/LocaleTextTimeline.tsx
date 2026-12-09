@@ -10,7 +10,6 @@ import {
 } from '../../../../datasets/company-roadmap';
 
 export default function LocaleTextTimeline() {
-  // @focus-start @padding 1
   const existingTheme = useTheme();
   const theme = React.useMemo(
     () => createTheme(existingTheme, frFR),
@@ -20,6 +19,7 @@ export default function LocaleTextTimeline() {
 
   return (
     <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
+      {/* @focus-start */}
       <ThemeProvider theme={theme}>
         <EventTimelinePremium
           events={events}
@@ -29,7 +29,7 @@ export default function LocaleTextTimeline() {
           defaultPreset="monthAndYear"
         />
       </ThemeProvider>
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

@@ -28,7 +28,6 @@ function CustomFooterRowCount(props: GridRowCountProps) {
 }
 
 export default function RowGroupingChildRowCount() {
-  // @focus-start @padding 1
   const data = useMovieData();
   const apiRef = useGridApiRef();
 
@@ -43,6 +42,7 @@ export default function RowGroupingChildRowCount() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         apiRef={apiRef}
@@ -51,7 +51,7 @@ export default function RowGroupingChildRowCount() {
           footerRowCount: CustomFooterRowCount,
         }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

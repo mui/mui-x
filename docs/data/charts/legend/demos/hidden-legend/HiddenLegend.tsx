@@ -15,7 +15,6 @@ const series = [
 ];
 
 export default function HiddenLegend() {
-  // @focus-start @padding 1
   const [isHidden, setIsHidden] = React.useState(false);
 
   const Toggle = (
@@ -30,9 +29,10 @@ export default function HiddenLegend() {
 
   return (
     <Stack>
+      {/* @focus-start */}
       {Toggle}
       <PieChart series={series} hideLegend={isHidden} width={200} height={200} />
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

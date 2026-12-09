@@ -1,7 +1,6 @@
 import { SankeyChart } from '@mui/x-charts-pro/SankeyChart';
 
 export default function ComplexSankeyChart() {
-  // @focus-start @padding 1
   const data = {
     nodes: [
       { id: 'Energy', color: '#e57373' },
@@ -34,12 +33,13 @@ export default function ComplexSankeyChart() {
   } as const;
 
   return (
+    // @focus-start
     <SankeyChart
       height={500}
       series={{
         data,
       }}
     />
+    // @focus-end
   );
-  // @focus-end
 }

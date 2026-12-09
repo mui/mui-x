@@ -7,7 +7,6 @@ import {
 import { useMovieData } from '@mui/x-data-grid-generator';
 
 export default function RowGroupingPinning() {
-  // @focus-start @padding 1
   const data = useMovieData();
   const apiRef = useGridApiRef();
 
@@ -23,8 +22,9 @@ export default function RowGroupingPinning() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium {...data} apiRef={apiRef} initialState={initialState} />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

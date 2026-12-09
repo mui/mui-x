@@ -131,7 +131,6 @@ function createWeatherChunks(messageId: string): ChatMessageChunk[] {
 // --- Component ---------------------------------------------------------------
 
 export default function ToolCallingLifecycle() {
-  // @focus-start @padding 1
   const adapter = React.useMemo<ChatAdapter>(
     () => ({
       async sendMessage() {
@@ -142,6 +141,7 @@ export default function ToolCallingLifecycle() {
   );
 
   return (
+    // @focus-start
     <ChatBox
       adapter={adapter}
       partRenderers={partRenderers}
@@ -153,6 +153,6 @@ export default function ToolCallingLifecycle() {
         borderRadius: 1,
       }}
     />
+    // @focus-end
   );
-  // @focus-end
 }

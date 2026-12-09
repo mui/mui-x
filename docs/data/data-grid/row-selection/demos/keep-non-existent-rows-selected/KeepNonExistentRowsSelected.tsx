@@ -2,7 +2,6 @@ import { DataGrid } from '@mui/x-data-grid';
 import { useDemoData } from '@mui/x-data-grid-generator';
 
 export default function KeepNonExistentRowsSelected() {
-  // @focus-start @padding 1
   const { data } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 10,
@@ -11,6 +10,7 @@ export default function KeepNonExistentRowsSelected() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         {...data}
         checkboxSelection
@@ -18,7 +18,7 @@ export default function KeepNonExistentRowsSelected() {
         keepNonExistentRowsSelected
         showToolbar
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

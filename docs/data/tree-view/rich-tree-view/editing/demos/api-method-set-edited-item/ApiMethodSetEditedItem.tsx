@@ -6,7 +6,6 @@ import { RichTreeView } from '@mui/x-tree-view/RichTreeView';
 import { useRichTreeViewApiRef } from '@mui/x-tree-view/hooks';
 
 export default function ApiMethodSetEditedItem() {
-  // @focus-start @padding 1
   const [items, setItems] = React.useState([
     { id: '1', label: 'Jane Doe', editable: true },
   ]);
@@ -33,6 +32,7 @@ export default function ApiMethodSetEditedItem() {
 
   return (
     <Stack spacing={2}>
+      {/* @focus-start */}
       <Stack spacing={2} direction="row">
         <Button onClick={handleAddFolder}>+ Add Folder</Button>
       </Stack>
@@ -44,7 +44,7 @@ export default function ApiMethodSetEditedItem() {
           onItemLabelChange={handleItemLabelChange}
         />
       </Box>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

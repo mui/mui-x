@@ -5,7 +5,6 @@ import { MultiSectionDigitalClock } from '@mui/x-date-pickers/MultiSectionDigita
 
 export default function DigitalClockViews() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer
         components={[
@@ -14,6 +13,7 @@ export default function DigitalClockViews() {
           'MultiSectionDigitalClock',
         ]}
       >
+        {/* @focus-start */}
         <DemoItem label={'"hours", "minutes" and "seconds"'}>
           <MultiSectionDigitalClock views={['hours', 'minutes', 'seconds']} />
         </DemoItem>
@@ -23,8 +23,8 @@ export default function DigitalClockViews() {
         <DemoItem label={'"minutes" and "seconds"'}>
           <MultiSectionDigitalClock views={['minutes', 'seconds']} />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

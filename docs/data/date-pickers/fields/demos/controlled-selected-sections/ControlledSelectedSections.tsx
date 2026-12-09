@@ -12,7 +12,6 @@ import type { PickerValue } from '@mui/x-date-pickers/internals';
 import { DateField } from '@mui/x-date-pickers/DateField';
 
 export default function ControlledSelectedSections() {
-  // @focus-start @padding 1
   const [selectedSections, setSelectedSections] =
     React.useState<FieldSelectedSections>(null);
   const fieldRef = React.useRef<FieldRef<PickerValue>>(null);
@@ -25,6 +24,7 @@ export default function ControlledSelectedSections() {
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <Stack spacing={2}>
+        {/* @focus-start */}
         <Stack direction="row" spacing={2}>
           <Button variant="outlined" onClick={() => setSelectedSectionType('month')}>
             Month
@@ -41,8 +41,8 @@ export default function ControlledSelectedSections() {
           selectedSections={selectedSections}
           onSelectedSectionsChange={setSelectedSections}
         />
+        {/* @focus-end */}
       </Stack>
     </LocalizationProvider>
   );
-  // @focus-end
 }

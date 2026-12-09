@@ -10,7 +10,6 @@ import {
 import { useDemoData } from '@mui/x-data-grid-generator';
 
 export default function ScrollRestoration() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
 
   const [coordinates, setCoordinates] = React.useState({
@@ -43,6 +42,7 @@ export default function ScrollRestoration() {
 
   return (
     <Box sx={{ width: '100%' }}>
+      {/* @focus-start */}
       <Box sx={{ height: 400 }}>
         <DataGridPro
           apiRef={apiRef}
@@ -56,7 +56,7 @@ export default function ScrollRestoration() {
           }}
         />
       </Box>
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

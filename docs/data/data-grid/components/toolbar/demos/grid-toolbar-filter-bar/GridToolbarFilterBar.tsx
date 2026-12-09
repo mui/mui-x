@@ -72,7 +72,6 @@ function CustomToolbar({ onRemoveFilter }: ToolbarProps) {
 const VISIBLE_FIELDS = ['name', 'rating', 'country', 'dateCreated', 'position'];
 
 export default function GridToolbarFilterBar() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Employee',
     visibleFields: VISIBLE_FIELDS,
@@ -104,6 +103,7 @@ export default function GridToolbarFilterBar() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPro
         {...data}
         loading={loading}
@@ -118,7 +118,7 @@ export default function GridToolbarFilterBar() {
         }}
         showToolbar
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

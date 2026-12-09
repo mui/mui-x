@@ -7,7 +7,6 @@ import { useRichTreeViewApiRef } from '@mui/x-tree-view/hooks';
 import { MUI_X_PRODUCTS } from '../../../../datasets/products';
 
 export default function ApiMethodGetItemDOMElement() {
-  // @focus-start @padding 1
   const apiRef = useRichTreeViewApiRef();
   const handleScrollToChartsCommunity = (event: React.SyntheticEvent) => {
     apiRef.current!.focusItem(event, 'charts-community');
@@ -18,6 +17,7 @@ export default function ApiMethodGetItemDOMElement() {
 
   return (
     <Stack spacing={2}>
+      {/* @focus-start */}
       <div>
         <Button onClick={handleScrollToChartsCommunity}>
           Focus and scroll to charts community item
@@ -30,7 +30,7 @@ export default function ApiMethodGetItemDOMElement() {
           defaultExpandedItems={['grid', 'pickers', 'charts', 'tree-view']}
         />
       </Box>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

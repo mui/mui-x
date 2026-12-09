@@ -7,7 +7,6 @@ import type { ItemType } from '../../items';
 import { initialItems } from '../../items';
 
 export default function ErrorManagement() {
-  // @focus-start @padding 1
   const [failRequests, setFailRequests] = React.useState(false);
   const fetchData = async (): Promise<ItemType[]> => {
     const rows = Array.from({ length: 10 }, () => ({
@@ -30,6 +29,7 @@ export default function ErrorManagement() {
 
   return (
     <Stack spacing={2} sx={{ width: 300 }}>
+      {/* @focus-start */}
       <Button
         onClick={() => setFailRequests((prev) => !prev)}
         variant="outlined"
@@ -46,7 +46,7 @@ export default function ErrorManagement() {
           }}
         />
       </div>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

@@ -5,9 +5,9 @@ import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
 
 export default function MonthButtonComponentProps() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateCalendar']}>
+        {/* @focus-start */}
         <DateCalendar
           slotProps={{
             monthButton: {
@@ -23,8 +23,8 @@ export default function MonthButtonComponentProps() {
           views={['month', 'day']}
           openTo="month"
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

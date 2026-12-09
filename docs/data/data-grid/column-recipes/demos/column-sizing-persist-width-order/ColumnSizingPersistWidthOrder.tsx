@@ -20,7 +20,6 @@ const rows = [
 ];
 
 export default function ColumnSizingPersistWidthOrder() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
   const [index, setIndex] = React.useState(0);
   const inputColumns = React.useMemo(
@@ -36,6 +35,7 @@ export default function ColumnSizingPersistWidthOrder() {
 
   return (
     <div style={{ width: '100%' }}>
+      {/* @focus-start */}
       <Button onClick={() => setIndex((prev) => prev + 1)}>
         Update columns reference
       </Button>
@@ -48,9 +48,9 @@ export default function ColumnSizingPersistWidthOrder() {
           rows={rows}
         />
       </div>
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }
 
 const useColumnsState = (

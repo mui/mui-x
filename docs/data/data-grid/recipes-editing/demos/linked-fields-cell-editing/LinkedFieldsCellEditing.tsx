@@ -58,7 +58,6 @@ function CustomTypeEditComponent(props: CustomTypeEditComponentProps) {
 }
 
 export default function LinkedFieldsCellEditing() {
-  // @focus-start @padding 1
   const editingRow = React.useRef<GridRowModel | null>(null);
   const [rows, setRows] = React.useState(initialRows);
 
@@ -139,6 +138,7 @@ export default function LinkedFieldsCellEditing() {
 
   return (
     <Box sx={{ width: '100%', height: 300 }}>
+      {/* @focus-start */}
       <DataGrid
         rows={rows}
         columns={columns}
@@ -146,7 +146,7 @@ export default function LinkedFieldsCellEditing() {
         onCellEditStop={handleCellEditStop}
         processRowUpdate={processRowUpdate}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

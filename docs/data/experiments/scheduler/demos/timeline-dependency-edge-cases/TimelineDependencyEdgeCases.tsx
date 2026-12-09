@@ -163,12 +163,12 @@ const initialDependencies: SchedulerDependency[] = [
 const features = { dependencies: dependenciesFeature };
 
 export default function TimelineDependencyEdgeCases() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState(initialEvents);
   const [dependencies, setDependencies] = React.useState(initialDependencies);
 
   return (
     <div style={{ height: 520, width: '100%' }}>
+      {/* @focus-start */}
       <EventTimelinePremium
         events={events}
         onEventsChange={setEvents}
@@ -181,7 +181,7 @@ export default function TimelineDependencyEdgeCases() {
         // Working hours only, so every arrow fits the initial viewport.
         presetConfig={{ dayAndHour: { startTime: 8, endTime: 18 } }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

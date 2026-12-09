@@ -21,9 +21,9 @@ const shouldDisableTime = (date: Dayjs, view: TimeView) => {
 
 export default function DigitalClockSkipDisabled() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DigitalClock', 'MultiSectionDigitalClock']}>
+        {/* @focus-start */}
         <DemoItem label="Digital clock">
           <DigitalClock
             skipDisabled
@@ -38,8 +38,8 @@ export default function DigitalClockSkipDisabled() {
             ampm={false}
           />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

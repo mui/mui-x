@@ -128,7 +128,6 @@ const rows = [
 type Customer = (typeof rows)[number];
 
 export default function FormDetailPanel() {
-  // @focus-start @padding 1
   const getDetailPanelContent = React.useCallback(
     ({ row }: GridRowParams) => <DetailPanelContent row={row} />,
     [],
@@ -138,13 +137,14 @@ export default function FormDetailPanel() {
 
   return (
     <Box sx={{ width: '100%', height: 400 }}>
+      {/* @focus-start */}
       <DataGridPro
         columns={columns}
         rows={rows}
         getDetailPanelHeight={getDetailPanelHeight}
         getDetailPanelContent={getDetailPanelContent}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

@@ -18,7 +18,6 @@ const rows = [
 ];
 
 export default function ThrottledRowsGrid() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
 
   React.useEffect(() => {
@@ -44,13 +43,14 @@ export default function ThrottledRowsGrid() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPro
         rows={rows}
         columns={columns}
         apiRef={apiRef}
         throttleRowsMs={2000}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

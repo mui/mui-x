@@ -15,7 +15,6 @@ const { columnsWithDefaultColDef, useQuery, ...data } =
 
 export default function LazyLoadingGrid() {
   // dataServerSide simulates your database.
-  // @focus-start @padding 1
   const { rows: rowsServerSide } = useQuery({});
 
   const apiRef = useGridApiRef();
@@ -98,6 +97,7 @@ export default function LazyLoadingGrid() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPro
         rows={initialRows}
         {...data}
@@ -111,7 +111,7 @@ export default function LazyLoadingGrid() {
         onSortModelChange={handleModelChange}
         onFilterModelChange={handleModelChange}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

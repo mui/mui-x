@@ -14,7 +14,6 @@ import type { RangePosition } from '@mui/x-date-pickers-pro/models';
 import { MultiInputDateRangeField } from '@mui/x-date-pickers-pro/MultiInputDateRangeField';
 
 export default function ControlledSelectedSectionsMultiInputRangeField() {
-  // @focus-start @padding 1
   const [selectedSections, setSelectedSections] =
     React.useState<FieldSelectedSections>(null);
   const startFieldRef = React.useRef<FieldRef<PickerValue>>(null);
@@ -52,6 +51,7 @@ export default function ControlledSelectedSectionsMultiInputRangeField() {
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <Stack spacing={2}>
+        {/* @focus-start */}
         <Stack spacing={2} sx={{ justifyContent: 'space-between' }}>
           {renderDateHeader('start')}
           {renderDateHeader('end')}
@@ -63,8 +63,8 @@ export default function ControlledSelectedSectionsMultiInputRangeField() {
           selectedSections={selectedSections}
           onSelectedSectionsChange={setSelectedSections}
         />
+        {/* @focus-end */}
       </Stack>
     </LocalizationProvider>
   );
-  // @focus-end
 }

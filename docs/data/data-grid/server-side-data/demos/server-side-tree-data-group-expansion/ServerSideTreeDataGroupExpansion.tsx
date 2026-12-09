@@ -14,7 +14,6 @@ const dataSetOptions = {
 };
 
 export default function ServerSideTreeDataGroupExpansion() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
 
   const { fetchRows, columns, initialState } = useMockServer(dataSetOptions);
@@ -57,6 +56,7 @@ export default function ServerSideTreeDataGroupExpansion() {
 
   return (
     <div style={{ width: '100%' }}>
+      {/* @focus-start */}
       <Button onClick={() => apiRef.current?.dataSource.cache.clear()}>
         Reset cache
       </Button>
@@ -73,7 +73,7 @@ export default function ServerSideTreeDataGroupExpansion() {
           defaultGroupingExpansionDepth={-1}
         />
       </div>
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

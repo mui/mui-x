@@ -116,7 +116,6 @@ const columns: GridColDef<(typeof data)[number]>[] = [
 ];
 
 export default function RowPinningWithActions() {
-  // @focus-start @padding 1
   const [pinnedRowsIds, setPinnedRowsIds] = React.useState<PinnedRowsIds>({
     top: [],
     bottom: [],
@@ -178,10 +177,11 @@ export default function RowPinningWithActions() {
 
   return (
     <div style={{ height: 500, width: '100%' }}>
+      {/* @focus-start */}
       <PinningContext.Provider value={pinningContextValue}>
         <DataGridPro columns={columns} pinnedRows={pinnedRows} rows={rows} />
       </PinningContext.Provider>
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

@@ -14,7 +14,6 @@ const groupingColDef: GridGroupingColDefOverride<GridValidRowModel> = {
 };
 
 export default function RowGroupingLeafWithValue() {
-  // @focus-start @padding 1
   const data = useMovieData();
   const apiRef = useGridApiRef();
 
@@ -35,13 +34,14 @@ export default function RowGroupingLeafWithValue() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         apiRef={apiRef}
         groupingColDef={groupingColDef}
         initialState={initialState}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

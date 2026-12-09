@@ -134,7 +134,6 @@ function CustomPagination() {
 const PAGE_SIZE = 5;
 
 export default function AntDesignGrid() {
-  // @focus-start @padding 1
   const { data } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 10,
@@ -148,6 +147,7 @@ export default function AntDesignGrid() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <StyledDataGrid
         checkboxSelection
         paginationModel={paginationModel}
@@ -158,7 +158,7 @@ export default function AntDesignGrid() {
         }}
         {...data}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

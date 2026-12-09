@@ -171,7 +171,6 @@ const rows = [
 type Customer = (typeof rows)[number];
 
 export default function DetailPanelExpandOnRowClick() {
-  // @focus-start @padding 1
   const getDetailPanelContent = React.useCallback<
     NonNullable<DataGridProProps['getDetailPanelContent']>
   >(({ row }) => <DetailPanelContent row={row} />, []);
@@ -189,6 +188,7 @@ export default function DetailPanelExpandOnRowClick() {
 
   return (
     <Box sx={{ width: '100%', height: 400 }}>
+      {/* @focus-start */}
       <DataGridPro
         apiRef={apiRef}
         columns={columns}
@@ -197,7 +197,7 @@ export default function DetailPanelExpandOnRowClick() {
         getDetailPanelHeight={getDetailPanelHeight}
         getDetailPanelContent={getDetailPanelContent}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

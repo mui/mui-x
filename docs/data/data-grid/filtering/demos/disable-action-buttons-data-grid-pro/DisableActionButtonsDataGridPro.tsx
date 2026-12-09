@@ -4,7 +4,6 @@ import { useDemoData } from '@mui/x-data-grid-generator';
 const VISIBLE_FIELDS = ['name', 'rating', 'country', 'dateCreated', 'isAdmin'];
 
 export default function DisableActionButtonsDataGridPro() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Employee',
     visibleFields: VISIBLE_FIELDS,
@@ -13,6 +12,7 @@ export default function DisableActionButtonsDataGridPro() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPro
         {...data}
         loading={loading}
@@ -24,7 +24,7 @@ export default function DisableActionButtonsDataGridPro() {
           },
         }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

@@ -11,7 +11,6 @@ const dataSetOptions = {
 };
 
 export default function ServerSideTreeDataNestedLazyLoading() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
 
   const { fetchRows, columns, initialState } = useMockServer(dataSetOptions);
@@ -55,6 +54,7 @@ export default function ServerSideTreeDataNestedLazyLoading() {
 
   return (
     <div style={{ width: '100%', height: 400 }}>
+      {/* @focus-start */}
       <DataGridPro
         columns={columns}
         dataSource={dataSource}
@@ -64,7 +64,7 @@ export default function ServerSideTreeDataNestedLazyLoading() {
         initialState={initialStateWithPagination}
         lazyLoading
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

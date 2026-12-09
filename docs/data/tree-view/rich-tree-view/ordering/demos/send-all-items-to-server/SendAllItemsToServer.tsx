@@ -23,7 +23,6 @@ const getAllItemsWithChildrenItemIds = (
 };
 
 export default function SendAllItemsToServer() {
-  // @focus-start @padding 1
   const apiRefTreeViewA = useRichTreeViewProApiRef();
   const [itemsTreeViewB, setItemsTreeViewB] = React.useState(MUI_X_PRODUCTS);
 
@@ -37,6 +36,7 @@ export default function SendAllItemsToServer() {
 
   return (
     <Stack spacing={2}>
+      {/* @focus-start */}
       <Box sx={{ minHeight: 352, minWidth: 300 }}>
         <RichTreeViewPro
           apiRef={apiRefTreeViewA}
@@ -53,7 +53,7 @@ export default function SendAllItemsToServer() {
           isItemDisabled={() => true}
         />
       </Box>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

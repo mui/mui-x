@@ -13,7 +13,6 @@ dayjs.extend(utc);
 dayjs.extend(timezone);
 
 export default function BasicValueProp() {
-  // @focus-start @padding 1
   const [value, setValue] = React.useState<Dayjs | null>(
     dayjs.tz('2022-04-17T15:30', 'America/New_York'),
   );
@@ -21,6 +20,7 @@ export default function BasicValueProp() {
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <Stack spacing={2}>
+        {/* @focus-start */}
         <TimePicker
           label={'Value timezone: "America/New_York"'}
           value={value}
@@ -29,8 +29,8 @@ export default function BasicValueProp() {
         <Typography>
           Stored value: {value == null ? 'null' : value.format()}
         </Typography>
+        {/* @focus-end */}
       </Stack>
     </LocalizationProvider>
   );
-  // @focus-end
 }

@@ -4,7 +4,6 @@ import { useDemoData } from '@mui/x-data-grid-generator';
 const VISIBLE_FIELDS = ['name', 'rating', 'country', 'dateCreated', 'isAdmin'];
 
 export default function CellFocusNoOutline() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Employee',
     visibleFields: VISIBLE_FIELDS,
@@ -13,6 +12,7 @@ export default function CellFocusNoOutline() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPro
         loading={loading}
         sx={{
@@ -26,7 +26,7 @@ export default function CellFocusNoOutline() {
         }}
         {...data}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

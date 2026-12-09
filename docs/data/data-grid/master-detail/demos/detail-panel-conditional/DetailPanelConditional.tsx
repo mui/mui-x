@@ -20,7 +20,6 @@ const rows = [
 export default function DetailPanelConditional() {
   // Rows without notes return `null`, which is enough to disable the toggle
   // for that row, so no custom toggle column is needed to hide it manually.
-  // @focus-start @padding 1
   const getDetailPanelContent = React.useCallback<
     NonNullable<DataGridProProps['getDetailPanelContent']>
   >(({ row }) => (row.notes ? <Box sx={{ p: 2 }}>{row.notes}</Box> : null), []);
@@ -29,6 +28,7 @@ export default function DetailPanelConditional() {
 
   return (
     <Box sx={{ width: '100%' }}>
+      {/* @focus-start */}
       <Typography sx={{ mb: 1 }} variant="body2">
         Only rows with notes have an enabled toggle.
       </Typography>
@@ -40,7 +40,7 @@ export default function DetailPanelConditional() {
           getDetailPanelContent={getDetailPanelContent}
         />
       </Box>
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

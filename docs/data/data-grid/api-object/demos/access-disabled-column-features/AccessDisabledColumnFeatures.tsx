@@ -36,11 +36,11 @@ const rows = [
 ];
 
 export default function AccessDisabledColumnFeatures() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
 
   return (
     <div style={{ width: '100%' }}>
+      {/* @focus-start */}
       <Button onClick={() => apiRef.current?.sortColumn('firstName', 'asc')}>
         Sort by ASC
       </Button>
@@ -53,7 +53,7 @@ export default function AccessDisabledColumnFeatures() {
       <Box sx={{ height: 400 }}>
         <DataGrid columns={columns} rows={rows} apiRef={apiRef} />
       </Box>
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

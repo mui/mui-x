@@ -22,7 +22,6 @@ const getApplyQuickFilterFnSameYear: GetApplyQuickFilterFn<any, unknown> = (
 };
 
 export default function QuickFilteringCustomLogic() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Employee',
     visibleFields: VISIBLE_FIELDS,
@@ -54,8 +53,9 @@ export default function QuickFilteringCustomLogic() {
 
   return (
     <Box sx={{ height: 400, width: 1 }}>
+      {/* @focus-start */}
       <DataGrid {...data} loading={loading} columns={columns} showToolbar />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

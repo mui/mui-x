@@ -112,7 +112,6 @@ const quantityOnlyOperators: GridFilterOperator<any, number>[] = [
 ];
 
 export default function CustomMultiValueOperator() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({ dataSet: 'Commodity', rowLength: 100 });
 
   const [filterModel, setFilterModel] = React.useState<GridFilterModel>({
@@ -144,6 +143,7 @@ export default function CustomMultiValueOperator() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         {...data}
         loading={loading}
@@ -151,7 +151,7 @@ export default function CustomMultiValueOperator() {
         filterModel={filterModel}
         onFilterModelChange={(model) => setFilterModel(model)}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

@@ -10,7 +10,6 @@ const SERVER_OPTIONS = {
 const { useQuery, ...data } = createFakeServer({}, SERVER_OPTIONS);
 
 export default function ServerPaginationFilterSortGrid() {
-  // @focus-start @padding 1
   const [paginationModel, setPaginationModel] = React.useState({
     page: 0,
     pageSize: 5,
@@ -38,6 +37,7 @@ export default function ServerPaginationFilterSortGrid() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         rows={rows}
         {...data}
@@ -54,7 +54,7 @@ export default function ServerPaginationFilterSortGrid() {
         onSortModelChange={setSortModel}
         onFilterModelChange={setFilterModel}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

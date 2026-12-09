@@ -8,7 +8,6 @@ import { DesktopTimeRangePicker } from '@mui/x-date-pickers-pro/DesktopTimeRange
 
 export default function ResponsiveTimeRangePickers() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer
         components={[
@@ -17,6 +16,7 @@ export default function ResponsiveTimeRangePickers() {
           'DesktopTimeRangePicker',
         ]}
       >
+        {/* @focus-start */}
         <DemoItem label="Desktop variant" component="DesktopTimeRangePicker">
           <DesktopTimeRangePicker
             defaultValue={[dayjs('2022-04-17T15:30'), dayjs('2022-04-17T18:30')]}
@@ -32,8 +32,8 @@ export default function ResponsiveTimeRangePickers() {
             defaultValue={[dayjs('2022-04-17T15:30'), dayjs('2022-04-17T18:30')]}
           />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

@@ -82,7 +82,6 @@ const shortcutsItems: PickersShortcutsItem<Dayjs | null>[] = [
 ];
 
 export default function OnChangeShortcutLabel() {
-  // @focus-start @padding 1
   const [value, setValue] = React.useState<Dayjs | null>(null);
   const [lastShortcutSelected, setLastShortcutSelected] = React.useState<
     PickersShortcutsItemContext | undefined
@@ -99,6 +98,7 @@ export default function OnChangeShortcutLabel() {
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <Stack spacing={2}>
+        {/* @focus-start */}
         <StaticDatePicker
           value={value}
           onChange={handleChange}
@@ -112,8 +112,8 @@ export default function OnChangeShortcutLabel() {
           Selected shortcut on last onChange call:{' '}
           {lastShortcutSelected === undefined ? 'none' : lastShortcutSelected.label}
         </Typography>
+        {/* @focus-end */}
       </Stack>
     </LocalizationProvider>
   );
-  // @focus-end
 }

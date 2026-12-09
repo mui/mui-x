@@ -49,7 +49,6 @@ const dataSetOptions = {
 };
 
 export default function ServerSideTreeDataCustomCache() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
 
   const { fetchRows, ...props } = useMockServer(dataSetOptions);
@@ -92,6 +91,7 @@ export default function ServerSideTreeDataCustomCache() {
 
   return (
     <div style={{ width: '100%' }}>
+      {/* @focus-start */}
       <Button onClick={() => queryClient.clear()}>Reset cache</Button>
       <div style={{ height: 400 }}>
         <DataGridPro
@@ -106,7 +106,7 @@ export default function ServerSideTreeDataCustomCache() {
           showToolbar
         />
       </div>
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

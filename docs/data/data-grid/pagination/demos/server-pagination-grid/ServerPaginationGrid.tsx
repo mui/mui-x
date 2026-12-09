@@ -9,7 +9,6 @@ const SERVER_OPTIONS = {
 const { useQuery, ...data } = createFakeServer({}, SERVER_OPTIONS);
 
 export default function ServerPaginationGrid() {
-  // @focus-start @padding 1
   const [paginationModel, setPaginationModel] = React.useState({
     page: 0,
     pageSize: 5,
@@ -30,6 +29,7 @@ export default function ServerPaginationGrid() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         rows={rows}
         {...data}
@@ -40,7 +40,7 @@ export default function ServerPaginationGrid() {
         paginationMode="server"
         onPaginationModelChange={setPaginationModel}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

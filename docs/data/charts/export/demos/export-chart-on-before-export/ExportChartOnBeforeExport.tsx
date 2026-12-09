@@ -99,7 +99,6 @@ function createOnBeforeExport(
 }
 
 export default function ExportChartOnBeforeExport() {
-  // @focus-start @padding 1
   const titleRef = React.useRef<HTMLSpanElement>(null);
   const captionRef = React.useRef<HTMLSpanElement>(null);
   const onBeforeExport = React.useMemo(
@@ -109,6 +108,7 @@ export default function ExportChartOnBeforeExport() {
 
   return (
     <Stack sx={{ width: '100%' }}>
+      {/* @focus-start */}
       <Typography ref={titleRef} sx={{ alignSelf: 'center', my: 1 }}>
         Inflation rate in France, Germany and the UK, 1960-2024
       </Typography>
@@ -125,7 +125,7 @@ export default function ExportChartOnBeforeExport() {
       <Typography ref={captionRef} variant="caption">
         Source: World Bank
       </Typography>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

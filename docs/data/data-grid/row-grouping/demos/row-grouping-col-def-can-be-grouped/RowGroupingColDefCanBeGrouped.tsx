@@ -8,7 +8,6 @@ import {
 import { useMovieData } from '@mui/x-data-grid-generator';
 
 export default function RowGroupingColDefCanBeGrouped() {
-  // @focus-start @padding 1
   const data = useMovieData();
   const apiRef = useGridApiRef();
 
@@ -31,6 +30,7 @@ export default function RowGroupingColDefCanBeGrouped() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         apiRef={apiRef}
@@ -38,7 +38,7 @@ export default function RowGroupingColDefCanBeGrouped() {
         disableRowSelectionOnClick
         initialState={initialState}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

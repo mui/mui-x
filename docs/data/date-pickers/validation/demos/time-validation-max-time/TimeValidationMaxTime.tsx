@@ -12,7 +12,6 @@ const nineAM = dayjs().set('hour', 9).startOf('hour');
 
 export default function TimeValidationMaxTime() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer
         components={[
@@ -22,6 +21,7 @@ export default function TimeValidationMaxTime() {
           'DateTimeRangePicker',
         ]}
       >
+        {/* @focus-start */}
         <DemoItem label="TimePicker">
           <TimePicker defaultValue={nineAM} maxTime={fiveAM} />
         </DemoItem>
@@ -34,8 +34,8 @@ export default function TimeValidationMaxTime() {
         <DemoItem label="DateTimeRangePicker" component="DateTimeRangePicker">
           <DateTimeRangePicker defaultValue={[fiveAM, nineAM]} maxTime={fiveAM} />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

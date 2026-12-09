@@ -70,7 +70,6 @@ const rows: GridRowsProp = [
 ];
 
 export default function SingleClickEditing() {
-  // @focus-start @padding 1
   const [cellModesModel, setCellModesModel] = React.useState<GridCellModesModel>({});
 
   const handleCellClick = React.useCallback(
@@ -126,6 +125,7 @@ export default function SingleClickEditing() {
 
   return (
     <div style={{ height: 300, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         rows={rows}
         columns={columns}
@@ -133,7 +133,7 @@ export default function SingleClickEditing() {
         onCellModesModelChange={handleCellModesModelChange}
         onCellClick={handleCellClick}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

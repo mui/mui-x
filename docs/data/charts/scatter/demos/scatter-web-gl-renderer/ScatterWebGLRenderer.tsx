@@ -40,7 +40,6 @@ const DATA_1 = generateSeries(0, 1, 42);
 const DATA_2 = generateSeries(4, 1.5, 7);
 
 export default function ScatterWebGLRenderer() {
-  // @focus-start @padding 1
   const series = React.useMemo(
     () => [
       { label: 'Cluster A', data: DATA_1, markerSize: 1 },
@@ -50,6 +49,7 @@ export default function ScatterWebGLRenderer() {
   );
 
   return (
+    // @focus-start
     <ScatterChartPremium
       series={series}
       xAxis={[{ min: -6, max: 12, zoom: true }]}
@@ -62,6 +62,6 @@ export default function ScatterWebGLRenderer() {
         },
       }}
     />
+    // @focus-end
   );
-  // @focus-end
 }

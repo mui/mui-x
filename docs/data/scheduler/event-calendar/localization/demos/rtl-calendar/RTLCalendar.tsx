@@ -99,7 +99,6 @@ const initialEvents: SchedulerEvent[] = [
 
 export default function RTLCalendar() {
   // Inherit the theme from the docs site (dark/light mode)
-  // @focus-start @padding 1
   const existingTheme = useTheme();
   const theme = React.useMemo(
     () =>
@@ -111,6 +110,7 @@ export default function RTLCalendar() {
   const [events, setEvents] = React.useState<SchedulerEvent[]>(initialEvents);
 
   return (
+    // @focus-start
     <CacheProvider value={cacheRtl}>
       <ThemeProvider theme={theme}>
         <div dir="rtl" style={{ height: '600px', width: '100%' }}>
@@ -123,6 +123,6 @@ export default function RTLCalendar() {
         </div>
       </ThemeProvider>
     </CacheProvider>
+    // @focus-end
   );
-  // @focus-end
 }

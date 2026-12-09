@@ -30,11 +30,11 @@ const COLUMNS: GridColDef[] = [
 ];
 
 export default function AggregationRemoveFunctionAllColumns() {
-  // @focus-start @padding 1
   const data = useMovieData();
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         rows={data.rows}
         columns={COLUMNS}
@@ -51,7 +51,7 @@ export default function AggregationRemoveFunctionAllColumns() {
           },
         }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

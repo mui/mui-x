@@ -24,12 +24,12 @@ const eventsWithReview: SchedulerEvent[] = [
 ];
 
 export default function DependencyRejections() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState(eventsWithReview);
   const [dependencies, setDependencies] = React.useState(initialDependencies);
 
   return (
     <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
+      {/* @focus-start */}
       <EventTimelinePremium
         events={events}
         onEventsChange={setEvents}
@@ -40,7 +40,7 @@ export default function DependencyRejections() {
         defaultVisibleDate={defaultVisibleDate}
         defaultPreset="dayAndWeek"
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

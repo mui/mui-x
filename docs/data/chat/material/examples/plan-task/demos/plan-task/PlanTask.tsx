@@ -320,7 +320,6 @@ function createResponseChunks(
 // --- Component ---------------------------------------------------------------
 
 export default function PlanTask() {
-  // @focus-start @padding 1
   const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   const setMessagesRef = React.useRef(setMessages);
   setMessagesRef.current = setMessages;
@@ -392,6 +391,7 @@ export default function PlanTask() {
   );
 
   return (
+    // @focus-start
     <ChatBox
       adapter={adapter}
       partRenderers={partRenderers}
@@ -405,6 +405,6 @@ export default function PlanTask() {
         borderRadius: 1,
       }}
     />
+    // @focus-end
   );
-  // @focus-end
 }

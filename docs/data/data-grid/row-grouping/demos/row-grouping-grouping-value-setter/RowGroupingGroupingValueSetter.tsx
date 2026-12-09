@@ -9,7 +9,6 @@ import type { Movie } from '@mui/x-data-grid-generator';
 import { useMovieData } from '@mui/x-data-grid-generator';
 
 export default function RowGroupingGroupingValueSetter() {
-  // @focus-start @padding 1
   const data = useMovieData();
   const apiRef = useGridApiRef();
 
@@ -58,6 +57,7 @@ export default function RowGroupingGroupingValueSetter() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         columns={columnsWithComposer}
@@ -65,7 +65,7 @@ export default function RowGroupingGroupingValueSetter() {
         initialState={initialState}
         rowReordering
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

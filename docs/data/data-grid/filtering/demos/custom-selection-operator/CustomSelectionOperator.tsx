@@ -14,7 +14,6 @@ const VISIBLE_FIELDS = ['name', 'rating', 'country', 'dateCreated', 'isAdmin'];
 const defaultColumnTypes = getGridDefaultColumnTypes();
 
 export default function CustomSelectionOperator() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Employee',
     visibleFields: VISIBLE_FIELDS,
@@ -70,8 +69,9 @@ export default function CustomSelectionOperator() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid {...data} loading={loading} columns={columns} />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

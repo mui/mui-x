@@ -60,7 +60,6 @@ const usePersistedFilterModel = () => {
 };
 
 export default function FilteringLocalStorage() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Employee',
     visibleFields: VISIBLE_FIELDS,
@@ -80,6 +79,7 @@ export default function FilteringLocalStorage() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         {...data}
         loading={loading}
@@ -87,7 +87,7 @@ export default function FilteringLocalStorage() {
         filterModel={filterModel}
         onFilterModelChange={onFilterModelChange}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

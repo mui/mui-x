@@ -8,7 +8,6 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { SingleInputDateTimeRangeField } from '@mui/x-date-pickers-pro/SingleInputDateTimeRangeField';
 
 export default function DateTimeRangeFieldValue() {
-  // @focus-start @padding 1
   const [value, setValue] = React.useState<DateRange<Dayjs>>(() => [
     dayjs('2022-04-17T15:30'),
     dayjs('2022-04-21T18:30'),
@@ -22,6 +21,7 @@ export default function DateTimeRangeFieldValue() {
           'SingleInputDateTimeRangeField',
         ]}
       >
+        {/* @focus-start */}
         <SingleInputDateTimeRangeField
           label="Uncontrolled field"
           defaultValue={[dayjs('2022-04-17T15:30'), dayjs('2022-04-21T18:30')]}
@@ -31,8 +31,8 @@ export default function DateTimeRangeFieldValue() {
           value={value}
           onChange={(newValue) => setValue(newValue)}
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
   );
-  // @focus-end
 }

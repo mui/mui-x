@@ -50,7 +50,6 @@ function CustomToolbar() {
 }
 
 export default function FilterPanelTriggerDescription() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 10,
@@ -59,6 +58,7 @@ export default function FilterPanelTriggerDescription() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPro
         {...data}
         loading={loading}
@@ -73,7 +73,7 @@ export default function FilterPanelTriggerDescription() {
           },
         }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

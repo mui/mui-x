@@ -24,7 +24,6 @@ const getAllItemsWithChildrenItemIds = () => {
 };
 
 export default function ControlledExpansion() {
-  // @focus-start @padding 1
   const [expandedItems, setExpandedItems] = React.useState<string[]>([]);
 
   const handleExpandedItemsChange = (
@@ -42,6 +41,7 @@ export default function ControlledExpansion() {
 
   return (
     <Stack spacing={2}>
+      {/* @focus-start */}
       <div>
         <Button onClick={handleExpandClick}>
           {expandedItems.length === 0 ? 'Expand all' : 'Collapse all'}
@@ -54,7 +54,7 @@ export default function ControlledExpansion() {
           onExpandedItemsChange={handleExpandedItemsChange}
         />
       </Box>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

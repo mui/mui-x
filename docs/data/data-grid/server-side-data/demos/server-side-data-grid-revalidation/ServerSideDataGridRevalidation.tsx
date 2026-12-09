@@ -158,7 +158,6 @@ function fakeStockServer(params: GridGetRowsParams) {
 }
 
 export default function ServerSideDataGridRevalidation() {
-  // @focus-start @padding 1
   const dataSource: GridDataSource = React.useMemo(
     () => ({
       getRows: async (params: GridGetRowsParams) => {
@@ -175,6 +174,7 @@ export default function ServerSideDataGridRevalidation() {
 
   return (
     <div style={{ width: '100%', height: 360 }}>
+      {/* @focus-start */}
       <DataGrid
         columns={columns}
         dataSource={dataSource}
@@ -188,7 +188,7 @@ export default function ServerSideDataGridRevalidation() {
         disableColumnSorting
         disableColumnFilter
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

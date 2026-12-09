@@ -12,7 +12,6 @@ const aggregationFunctions = {
 };
 
 export default function ServerSideDataGridAggregation() {
-  // @focus-start @padding 1
   const { columns, initialState, fetchRows, editRow } =
     useMockServer<GridGetRowsResponse>(
       { editable: true },
@@ -62,6 +61,7 @@ export default function ServerSideDataGridAggregation() {
 
   return (
     <div style={{ width: '100%', height: 400 }}>
+      {/* @focus-start */}
       <DataGridPremium
         columns={columns}
         dataSource={dataSource}
@@ -72,7 +72,7 @@ export default function ServerSideDataGridAggregation() {
         disablePivoting
         disableRowGrouping
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

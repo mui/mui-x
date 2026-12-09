@@ -23,7 +23,6 @@ function updateRowPosition(
 }
 
 export default function RowOrderingGrid() {
-  // @focus-start @padding 1
   const { data, loading: initialLoadingState } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 20,
@@ -55,6 +54,7 @@ export default function RowOrderingGrid() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPro
         {...data}
         loading={loading}
@@ -62,7 +62,7 @@ export default function RowOrderingGrid() {
         rowReordering
         onRowOrderChange={handleRowOrderChange}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

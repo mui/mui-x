@@ -13,7 +13,6 @@ const dataSetOptions = {
 };
 
 export default function ServerSideTreeData() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
 
   const { fetchRows, editRow, columns, initialState } =
@@ -61,6 +60,7 @@ export default function ServerSideTreeData() {
 
   return (
     <div style={{ width: '100%' }}>
+      {/* @focus-start */}
       <Button onClick={() => apiRef.current?.dataSource.cache.clear()}>
         Reset cache
       </Button>
@@ -76,7 +76,7 @@ export default function ServerSideTreeData() {
           showToolbar
         />
       </div>
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

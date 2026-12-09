@@ -21,7 +21,6 @@ const initialRows: GridValidRowModel[] = [
 ];
 
 export default function ClipboardPasteCreateRows() {
-  // @focus-start @padding 1
   const nextId = React.useRef(initialRows.length + 1);
 
   const clipboardPasteOptions = React.useMemo<GridClipboardPasteOptions>(
@@ -38,6 +37,7 @@ export default function ClipboardPasteCreateRows() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         rows={initialRows}
         columns={columns}
@@ -46,7 +46,7 @@ export default function ClipboardPasteCreateRows() {
         disableRowSelectionOnClick
         ignoreValueFormatterDuringExport
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

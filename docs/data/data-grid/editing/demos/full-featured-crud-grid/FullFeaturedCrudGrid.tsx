@@ -224,7 +224,6 @@ const columns: GridColDef[] = [
 ];
 
 export default function FullFeaturedCrudGrid() {
-  // @focus-start @padding 1
   const [rows, setRows] = React.useState(initialRows);
   const [rowModesModel, setRowModesModel] = React.useState<GridRowModesModel>({});
 
@@ -292,6 +291,7 @@ export default function FullFeaturedCrudGrid() {
         },
       }}
     >
+      {/* @focus-start */}
       <ActionHandlersContext.Provider value={actionHandlers}>
         <DataGrid
           rows={rows}
@@ -308,7 +308,7 @@ export default function FullFeaturedCrudGrid() {
           }}
         />
       </ActionHandlersContext.Provider>
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

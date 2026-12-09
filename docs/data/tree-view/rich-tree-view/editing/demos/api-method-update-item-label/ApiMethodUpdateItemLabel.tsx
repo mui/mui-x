@@ -7,7 +7,6 @@ import { useRichTreeViewApiRef } from '@mui/x-tree-view/hooks';
 import { MUI_X_PRODUCTS } from '../../../../datasets/products';
 
 export default function ApiMethodUpdateItemLabel() {
-  // @focus-start @padding 1
   const [isLabelUpdated, setIsLabelUpdated] = React.useState(false);
   const apiRef = useRichTreeViewApiRef();
 
@@ -23,6 +22,7 @@ export default function ApiMethodUpdateItemLabel() {
 
   return (
     <Stack spacing={2}>
+      {/* @focus-start */}
       <Stack spacing={2} direction="row">
         <Button onClick={handleUpdateLabel}>
           {isLabelUpdated ? 'Reset Data Grid label' : 'Change Data Grid label'}
@@ -31,7 +31,7 @@ export default function ApiMethodUpdateItemLabel() {
       <Box sx={{ minHeight: 352, minWidth: 260 }}>
         <RichTreeView items={MUI_X_PRODUCTS} apiRef={apiRef} />
       </Box>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

@@ -10,7 +10,6 @@ import {
 } from '../../../../datasets/personal-agenda';
 
 export default function DateLocaleCalendar() {
-  // @focus-start @padding 1
   const existingTheme = useTheme();
   const theme = React.useMemo(
     () => createTheme(existingTheme, frFR, createDateLocaleTheme('fr-FR')),
@@ -20,6 +19,7 @@ export default function DateLocaleCalendar() {
 
   return (
     <div style={{ height: '600px', width: '100%' }}>
+      {/* @focus-start */}
       <ThemeProvider theme={theme}>
         <EventCalendar
           events={events}
@@ -29,7 +29,7 @@ export default function DateLocaleCalendar() {
           defaultPreferences={{ isSidePanelOpen: false }}
         />
       </ThemeProvider>
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

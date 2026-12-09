@@ -50,7 +50,6 @@ const rows: GridRowsProp = [
 ];
 
 export default function ConditionalValidationGrid() {
-  // @focus-start @padding 1
   const columns: GridColDef[] = [
     {
       field: 'expense',
@@ -96,9 +95,10 @@ export default function ConditionalValidationGrid() {
   ];
 
   return (
+    // @focus-start
     <StyledBox>
       <DataGrid rows={rows} columns={columns} editMode="row" />
     </StyledBox>
+    // @focus-end
   );
-  // @focus-end
 }

@@ -5,11 +5,11 @@ import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 
 export default function DateTimePickerViews() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer
         components={['DateTimePicker', 'DateTimePicker', 'DateTimePicker']}
       >
+        {/* @focus-start */}
         <DemoItem
           label={'"year"", "month", "day", "hours", "minutes" and "seconds"'}
         >
@@ -23,8 +23,8 @@ export default function DateTimePickerViews() {
         <DemoItem label={'"year", "day", "hours", "minutes", "seconds"'}>
           <DateTimePicker views={['year', 'day', 'hours', 'minutes', 'seconds']} />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

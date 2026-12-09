@@ -10,7 +10,6 @@ const isGroupExpandedByDefault = (node: GridGroupNode) =>
   node.groupingField === 'company' && node.groupingKey === '20th Century Fox';
 
 export default function RowGroupingIsGroupExpandedByDefault() {
-  // @focus-start @padding 1
   const data = useMovieData();
   const apiRef = useGridApiRef();
 
@@ -25,6 +24,7 @@ export default function RowGroupingIsGroupExpandedByDefault() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         apiRef={apiRef}
@@ -32,7 +32,7 @@ export default function RowGroupingIsGroupExpandedByDefault() {
         disableRowSelectionOnClick
         initialState={initialState}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

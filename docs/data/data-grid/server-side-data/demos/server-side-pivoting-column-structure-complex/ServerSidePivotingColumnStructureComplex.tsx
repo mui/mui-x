@@ -111,7 +111,6 @@ const rows = [
 ];
 
 export default function ServerSidePivotingColumnStructureComplex() {
-  // @focus-start @padding 1
   const dataSource: GridDataSource = React.useMemo(
     () => ({
       getRows: async () => {
@@ -137,6 +136,7 @@ export default function ServerSidePivotingColumnStructureComplex() {
 
   return (
     <div style={{ height: 442, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         columns={columns}
         dataSource={dataSource}
@@ -151,7 +151,7 @@ export default function ServerSidePivotingColumnStructureComplex() {
         disableColumnFilter
         disableColumnPinning
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

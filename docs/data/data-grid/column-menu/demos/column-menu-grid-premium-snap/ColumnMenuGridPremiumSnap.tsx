@@ -16,7 +16,6 @@ const groupingColDef: GridGroupingColDefOverride<GridValidRowModel> = {
 
 // This demo is used in visual regression tests to spot regressions in the column menu
 export default function ColumnMenuGridPremiumSnap() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
   const data = useMovieData();
 
@@ -50,13 +49,14 @@ export default function ColumnMenuGridPremiumSnap() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         apiRef={apiRef}
         groupingColDef={groupingColDef}
         initialState={initialState}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

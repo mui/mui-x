@@ -87,7 +87,6 @@ const chartSetting = {
 };
 
 export default function TickPlacementBars() {
-  // @focus-start @padding 1
   const [tickPlacement, setTickPlacement] = React.useState<
     'start' | 'end' | 'middle' | 'extremities'
   >('middle');
@@ -97,6 +96,7 @@ export default function TickPlacementBars() {
 
   return (
     <div style={{ width: '100%' }}>
+      {/* @focus-start */}
       <TickParamsSelector
         tickPlacement={tickPlacement}
         tickLabelPlacement={tickLabelPlacement}
@@ -108,7 +108,7 @@ export default function TickPlacementBars() {
         xAxis={[{ dataKey: 'month', tickPlacement, tickLabelPlacement }]}
         {...chartSetting}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

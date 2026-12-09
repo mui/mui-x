@@ -115,7 +115,6 @@ const initialMessages: ChatMessage[] = [
 ];
 
 export default function CustomDataPartChat() {
-  // @focus-start @padding 1
   const cycleRef = React.useRef(0);
 
   const adapter = React.useMemo<ChatAdapter>(
@@ -155,6 +154,7 @@ export default function CustomDataPartChat() {
   );
 
   return (
+    // @focus-start
     <ChatBox
       adapter={adapter}
       partRenderers={partRenderers}
@@ -166,6 +166,6 @@ export default function CustomDataPartChat() {
         borderRadius: 1,
       }}
     />
+    // @focus-end
   );
-  // @focus-end
 }

@@ -53,12 +53,12 @@ const initialDependencies: SchedulerDependency[] = [
 ];
 
 export default function DependencyLag() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState(initialEvents);
   const [dependencies, setDependencies] = React.useState(initialDependencies);
 
   return (
     <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
+      {/* @focus-start */}
       <EventTimelinePremium
         events={events}
         onEventsChange={setEvents}
@@ -69,7 +69,7 @@ export default function DependencyLag() {
         defaultVisibleDate={new Date('2025-07-07T00:00:00')}
         defaultPreset="dayAndWeek"
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

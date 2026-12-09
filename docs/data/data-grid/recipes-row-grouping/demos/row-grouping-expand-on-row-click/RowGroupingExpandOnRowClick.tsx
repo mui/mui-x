@@ -9,7 +9,6 @@ import {
 import { useMovieData } from '@mui/x-data-grid-generator';
 
 export default function RowGroupingExpandOnRowClick() {
-  // @focus-start @padding 1
   const data = useMovieData();
   const apiRef = useGridApiRef();
 
@@ -39,13 +38,14 @@ export default function RowGroupingExpandOnRowClick() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         apiRef={apiRef}
         initialState={initialState}
         onRowClick={onRowClick}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

@@ -16,7 +16,6 @@ const getTogglableColumns = (columns: GridColDef[]) => {
 };
 
 export default function ColumnSelectorGridCustomizeColumns() {
-  // @focus-start @padding 1
   const { data } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 10,
@@ -37,6 +36,7 @@ export default function ColumnSelectorGridCustomizeColumns() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         apiRef={apiRef}
         {...data}
@@ -48,7 +48,7 @@ export default function ColumnSelectorGridCustomizeColumns() {
           },
         }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

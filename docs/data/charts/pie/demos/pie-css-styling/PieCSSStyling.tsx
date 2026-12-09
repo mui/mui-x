@@ -4,7 +4,6 @@ import { rainbowSurgePalette } from '@mui/x-charts/colorPalettes';
 import { useTheme } from '@mui/material/styles';
 
 export default function PieCSSStyling() {
-  // @focus-start @padding 1
   const theme = useTheme();
   const palette = rainbowSurgePalette(theme.palette.mode);
   const data1 = [
@@ -48,6 +47,7 @@ export default function PieCSSStyling() {
   } satisfies PieChartProps;
 
   return (
+    // @focus-start
     <PieChart
       {...settings}
       sx={{
@@ -56,6 +56,6 @@ export default function PieCSSStyling() {
         },
       }}
     />
+    // @focus-end
   );
-  // @focus-end
 }

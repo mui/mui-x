@@ -6,7 +6,6 @@ import { useMovieData } from '@mui/x-data-grid-generator';
 const VISIBLE_FIELDS = ['title', 'company', 'director', 'year', 'cinematicUniverse'];
 
 export default function QuickFilteringGrid() {
-  // @focus-start @padding 1
   const data = useMovieData();
 
   // Otherwise filter will be applied on fields such as the hidden column id
@@ -17,6 +16,7 @@ export default function QuickFilteringGrid() {
 
   return (
     <Box sx={{ height: 400, width: 1 }}>
+      {/* @focus-start */}
       <DataGrid
         {...data}
         disableColumnFilter
@@ -25,7 +25,7 @@ export default function QuickFilteringGrid() {
         columns={columns}
         showToolbar
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

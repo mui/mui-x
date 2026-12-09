@@ -7,7 +7,6 @@ import { useRichTreeViewApiRef } from '@mui/x-tree-view/hooks';
 import { MUI_X_PRODUCTS } from '../../../../datasets/disabledAndEditableProducts';
 
 export default function GetParentIdPublicAPI() {
-  // @focus-start @padding 1
   const apiRef = useRichTreeViewApiRef();
   const [selectedItemParent, setSelectedItemParent] = React.useState<
     string | null
@@ -29,6 +28,7 @@ export default function GetParentIdPublicAPI() {
 
   return (
     <Stack spacing={2}>
+      {/* @focus-start */}
       {selectedItemParent ? (
         <Alert severity="info">
           Selected child of <em>{selectedItemParent}</em>
@@ -45,7 +45,7 @@ export default function GetParentIdPublicAPI() {
           onSelectedItemsChange={handleSelectedItemsChange}
         />
       </Box>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

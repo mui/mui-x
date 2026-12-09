@@ -330,7 +330,6 @@ function CustomToolbar() {
 }
 
 export default function RestoreStateApiRef() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
@@ -339,6 +338,7 @@ export default function RestoreStateApiRef() {
 
   return (
     <Box sx={{ width: '100%', height: 400 }}>
+      {/* @focus-start */}
       <DataGridPro
         slots={{ toolbar: CustomToolbar }}
         showToolbar
@@ -347,7 +347,7 @@ export default function RestoreStateApiRef() {
         pagination
         {...data}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

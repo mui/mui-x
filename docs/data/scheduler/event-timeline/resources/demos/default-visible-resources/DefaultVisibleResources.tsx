@@ -7,11 +7,11 @@ import {
 } from '../../../../datasets/company-roadmap';
 
 export default function DefaultVisibleResources() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState(initialEvents);
 
   return (
     <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
+      {/* @focus-start */}
       <EventTimelinePremium
         events={events}
         onEventsChange={setEvents}
@@ -23,7 +23,7 @@ export default function DefaultVisibleResources() {
           design: false,
         }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

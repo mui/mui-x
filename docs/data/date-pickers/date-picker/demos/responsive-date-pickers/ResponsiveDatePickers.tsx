@@ -9,7 +9,6 @@ import { StaticDatePicker } from '@mui/x-date-pickers/StaticDatePicker';
 
 export default function ResponsiveDatePickers() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer
         components={[
@@ -19,6 +18,7 @@ export default function ResponsiveDatePickers() {
           'StaticDatePicker',
         ]}
       >
+        {/* @focus-start */}
         <DemoItem label="Desktop variant">
           <DesktopDatePicker defaultValue={dayjs('2022-04-17')} />
         </DemoItem>
@@ -31,8 +31,8 @@ export default function ResponsiveDatePickers() {
         <DemoItem label="Static variant">
           <StaticDatePicker defaultValue={dayjs('2022-04-17')} />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

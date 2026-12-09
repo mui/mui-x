@@ -12,7 +12,6 @@ const rowLength = 98;
 const { useQuery, ...data } = createFakeServer({ rowLength }, SERVER_OPTIONS);
 
 export default function ServerPaginationGridNoRowCount() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
   const [paginationModel, setPaginationModel] = React.useState({
     page: 0,
@@ -40,6 +39,7 @@ export default function ServerPaginationGridNoRowCount() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         apiRef={apiRef}
         rows={rows}
@@ -52,7 +52,7 @@ export default function ServerPaginationGridNoRowCount() {
         paginationMode="server"
         onPaginationModelChange={setPaginationModel}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

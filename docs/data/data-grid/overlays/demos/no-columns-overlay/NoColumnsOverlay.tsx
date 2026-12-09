@@ -4,7 +4,6 @@ import { DataGrid } from '@mui/x-data-grid';
 import { useDemoData } from '@mui/x-data-grid-generator';
 
 export default function NoColumnsOverlay() {
-  // @focus-start @padding 1
   const { data } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 50,
@@ -25,6 +24,7 @@ export default function NoColumnsOverlay() {
 
   return (
     <Box sx={{ width: '100%', height: 340 }}>
+      {/* @focus-start */}
       <DataGrid
         {...data}
         initialState={{
@@ -33,7 +33,7 @@ export default function NoColumnsOverlay() {
           },
         }}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

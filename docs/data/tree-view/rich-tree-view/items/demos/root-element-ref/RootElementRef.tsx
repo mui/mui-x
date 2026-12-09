@@ -19,7 +19,6 @@ const MUI_X_PRODUCTS: TreeViewDefaultItemModelProperties[] = [
 
 export default function RootElementRef() {
   // `RichTreeView` forwards its `ref` to the root `<ul>` element
-  // @focus-start @padding 1
   const rootRef = React.useRef<HTMLUListElement>(null);
   const highlightTimeout = React.useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -42,6 +41,7 @@ export default function RootElementRef() {
 
   return (
     <Stack spacing={2}>
+      {/* @focus-start */}
       <div>
         <Button onClick={handleHighlight}>Highlight the root element</Button>
       </div>
@@ -52,7 +52,7 @@ export default function RootElementRef() {
           defaultExpandedItems={['grid']}
         />
       </Box>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

@@ -6,7 +6,6 @@ import { useMockServer } from '@mui/x-data-grid-generator';
 const lowTTLCache = new GridDataSourceCacheDefault({ ttl: 1000 * 10 }); // 10 seconds
 
 export default function ServerSideDataGridTTL() {
-  // @focus-start @padding 1
   const { columns, initialState, fetchRows } = useMockServer(
     {},
     { useCursorPagination: false },
@@ -45,6 +44,7 @@ export default function ServerSideDataGridTTL() {
 
   return (
     <div style={{ width: '100%', height: 400 }}>
+      {/* @focus-start */}
       <DataGrid
         columns={columns}
         dataSource={dataSource}
@@ -53,7 +53,7 @@ export default function ServerSideDataGridTTL() {
         initialState={initialStateWithPagination}
         pageSizeOptions={[10, 20, 50]}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

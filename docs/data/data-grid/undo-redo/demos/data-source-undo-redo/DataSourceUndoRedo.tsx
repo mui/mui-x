@@ -5,7 +5,6 @@ import { DataGridPremium } from '@mui/x-data-grid-premium';
 import { useMockServer } from '@mui/x-data-grid-generator';
 
 export default function DataSourceUndoRedo() {
-  // @focus-start @padding 1
   const {
     columns,
     initialState: initState,
@@ -47,6 +46,7 @@ export default function DataSourceUndoRedo() {
 
   return (
     <Box sx={{ height: 450, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         columns={columns}
         dataSource={dataSource}
@@ -60,7 +60,7 @@ export default function DataSourceUndoRedo() {
         disableRowGrouping
         disableColumnPinning
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

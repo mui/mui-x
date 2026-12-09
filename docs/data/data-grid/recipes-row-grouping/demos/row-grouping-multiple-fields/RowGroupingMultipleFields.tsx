@@ -120,7 +120,6 @@ const rows: Task[] = [
 ];
 
 export default function RowGroupingMultipleFields() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
   const initialState = useKeepGroupedColumnsHidden({
     apiRef,
@@ -133,13 +132,14 @@ export default function RowGroupingMultipleFields() {
 
   return (
     <Box sx={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         rows={rows}
         columns={columns}
         initialState={initialState}
         defaultGroupingExpansionDepth={1}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

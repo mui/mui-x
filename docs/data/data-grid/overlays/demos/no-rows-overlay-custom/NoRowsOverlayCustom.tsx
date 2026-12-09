@@ -56,7 +56,6 @@ function CustomNoRowsOverlay() {
 }
 
 export default function NoRowsOverlayCustom() {
-  // @focus-start @padding 1
   const { data } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 100,
@@ -65,6 +64,7 @@ export default function NoRowsOverlayCustom() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         slots={{
           noRowsOverlay: CustomNoRowsOverlay,
@@ -72,7 +72,7 @@ export default function NoRowsOverlayCustom() {
         {...data}
         rows={[]}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

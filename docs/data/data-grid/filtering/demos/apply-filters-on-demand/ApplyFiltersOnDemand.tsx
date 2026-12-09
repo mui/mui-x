@@ -151,11 +151,11 @@ function DeferredFilterPanel(props: GridFilterPanelProps) {
 }
 
 export default function ApplyFiltersOnDemand() {
-  // @focus-start @padding 1
   const [appliedCount, setAppliedCount] = React.useState(0);
 
   return (
     <Box sx={{ width: '100%' }}>
+      {/* @focus-start */}
       <Typography variant="body2" sx={{ mb: 1 }}>
         The filter model has been applied {appliedCount} time(s). Editing the panel
         only updates the draft — nothing is applied until you click{' '}
@@ -172,7 +172,7 @@ export default function ApplyFiltersOnDemand() {
           onFilterModelChange={() => setAppliedCount((count) => count + 1)}
         />
       </Box>
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

@@ -14,7 +14,6 @@ import {
 } from '@mui/x-data-grid-generator';
 
 export default function ColumnPinningDynamicRowHeight() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
   const [showEditDelete, setShowEditDelete] = React.useState(true);
 
@@ -79,6 +78,7 @@ export default function ColumnPinningDynamicRowHeight() {
 
   return (
     <div style={{ width: '100%' }}>
+      {/* @focus-start */}
       <Button sx={{ mb: 1 }} onClick={handleToggleClick}>
         Toggle edit & delete
       </Button>
@@ -91,9 +91,9 @@ export default function ColumnPinningDynamicRowHeight() {
           initialState={{ pinnedColumns: { left: ['name'], right: ['actions'] } }}
         />
       </div>
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }
 
 const rows: GridRowsProp = [

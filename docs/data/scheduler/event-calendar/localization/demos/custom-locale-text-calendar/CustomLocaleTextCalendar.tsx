@@ -8,11 +8,11 @@ import {
 } from '../../../../datasets/personal-agenda';
 
 export default function CustomLocaleTextCalendar() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState<SchedulerEvent[]>(initialEvents);
 
   return (
     <div style={{ height: '600px', width: '100%' }}>
+      {/* @focus-start */}
       <EventCalendar
         events={events}
         resources={resources}
@@ -27,7 +27,7 @@ export default function CustomLocaleTextCalendar() {
         }}
         defaultPreferences={{ isSidePanelOpen: false }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

@@ -6,7 +6,6 @@ import { RichTreeView } from '@mui/x-tree-view/RichTreeView';
 import { MUI_X_PRODUCTS } from '../../../../datasets/products';
 
 export default function TrackItemSelectionToggle() {
-  // @focus-start @padding 1
   const [lastSelectedItem, setLastSelectedItem] = React.useState<string | null>(
     null,
   );
@@ -23,6 +22,7 @@ export default function TrackItemSelectionToggle() {
 
   return (
     <Stack spacing={2}>
+      {/* @focus-start */}
       <Typography>
         {lastSelectedItem == null
           ? 'No item selection recorded'
@@ -34,7 +34,7 @@ export default function TrackItemSelectionToggle() {
           onItemSelectionToggle={handleItemSelectionToggle}
         />
       </Box>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

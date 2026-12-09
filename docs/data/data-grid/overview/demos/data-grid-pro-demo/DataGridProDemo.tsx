@@ -3,7 +3,6 @@ import { DataGridPro } from '@mui/x-data-grid-pro';
 import { useDemoData } from '@mui/x-data-grid-generator';
 
 export default function DataGridProDemo() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 100000,
@@ -13,6 +12,7 @@ export default function DataGridProDemo() {
 
   return (
     <Box sx={{ height: 520, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPro
         {...data}
         loading={loading}
@@ -20,7 +20,7 @@ export default function DataGridProDemo() {
         checkboxSelection
         disableRowSelectionOnClick
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

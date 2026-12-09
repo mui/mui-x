@@ -6,7 +6,6 @@ import { DataGrid } from '@mui/x-data-grid';
 import { useDemoData } from '@mui/x-data-grid-generator';
 
 export default function AutoHeightGrid() {
-  // @focus-start @padding 1
   const [nbRows, setNbRows] = React.useState(3);
   const removeRow = () => setNbRows((x) => Math.max(0, x - 1));
   const addRow = () => setNbRows((x) => Math.min(100, x + 1));
@@ -19,6 +18,7 @@ export default function AutoHeightGrid() {
 
   return (
     <Box sx={{ width: '100%' }}>
+      {/* @focus-start */}
       <Stack direction="row" spacing={1} sx={{ mb: 1 }}>
         <Button size="small" onClick={removeRow}>
           Remove a row
@@ -33,7 +33,7 @@ export default function AutoHeightGrid() {
         loading={loading}
         rows={data.rows.slice(0, nbRows)}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

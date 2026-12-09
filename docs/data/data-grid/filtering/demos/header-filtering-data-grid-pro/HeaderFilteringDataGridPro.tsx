@@ -2,7 +2,6 @@ import { DataGridPro } from '@mui/x-data-grid-pro';
 import { useDemoData } from '@mui/x-data-grid-generator';
 
 export default function HeaderFilteringDataGridPro() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Employee',
     rowLength: 100,
@@ -10,6 +9,7 @@ export default function HeaderFilteringDataGridPro() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPro
         {...data}
         loading={loading}
@@ -24,7 +24,7 @@ export default function HeaderFilteringDataGridPro() {
         }}
         headerFilters
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

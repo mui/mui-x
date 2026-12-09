@@ -15,7 +15,6 @@ const groupingColDef: GridGroupingColDefOverride<GridValidRowModel> = {
 };
 
 export default function ColumnAutosizingGroupedRows() {
-  // @focus-start @padding 1
   const data = useMovieData();
   const apiRef = useGridApiRef();
 
@@ -38,6 +37,7 @@ export default function ColumnAutosizingGroupedRows() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         columns={columns}
@@ -45,7 +45,7 @@ export default function ColumnAutosizingGroupedRows() {
         initialState={initialState}
         groupingColDef={groupingColDef}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

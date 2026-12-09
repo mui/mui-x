@@ -95,7 +95,6 @@ const CustomTreeItem = React.forwardRef(function CustomTreeItem(
 });
 
 export default function ApiMethodUpdateItemChildren() {
-  // @focus-start @padding 1
   const fetchData = async (): Promise<ItemType[]> => {
     const length: number = randomInt(5, 10);
     const rows = Array.from({ length }, () => ({
@@ -113,6 +112,7 @@ export default function ApiMethodUpdateItemChildren() {
 
   return (
     <div style={{ width: 300, height: 240 }}>
+      {/* @focus-start */}
       <RichTreeViewPro
         items={[]}
         dataSource={{
@@ -121,7 +121,7 @@ export default function ApiMethodUpdateItemChildren() {
         }}
         slots={{ item: CustomTreeItem }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

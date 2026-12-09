@@ -7,7 +7,6 @@ import Stack from '@mui/material/Stack';
 import Box from '@mui/material/Box';
 
 export default function SubscribeToEventsApiRef() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
   const [message, setMessage] = React.useState('');
   const data = useMovieData();
@@ -23,11 +22,12 @@ export default function SubscribeToEventsApiRef() {
 
   return (
     <Stack spacing={2} sx={{ width: '100%' }}>
+      {/* @focus-start */}
       <Box sx={{ height: 300, width: '100%' }}>
         <DataGridPro apiRef={apiRef} {...data} />
       </Box>
       {message && <Alert severity="info">{message}</Alert>}
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

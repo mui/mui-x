@@ -4,7 +4,6 @@ import { DataGrid } from '@mui/x-data-grid';
 import { useMockServer } from '@mui/x-data-grid-generator';
 
 export default function ServerSideDataGrid() {
-  // @focus-start @padding 1
   const { columns, initialState, fetchRows } = useMockServer(
     {},
     { useCursorPagination: false },
@@ -32,6 +31,7 @@ export default function ServerSideDataGrid() {
 
   return (
     <div style={{ width: '100%', height: 400 }}>
+      {/* @focus-start */}
       <DataGrid
         columns={columns}
         dataSource={dataSource}
@@ -42,7 +42,7 @@ export default function ServerSideDataGrid() {
         }}
         pageSizeOptions={[10, 20, 50]}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

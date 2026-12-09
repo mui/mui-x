@@ -48,7 +48,6 @@ const listViewColDef: GridListViewColDef = {
 const VISIBLE_FIELDS = ['avatar', 'name', 'position'];
 
 export default function ListViewMediaQuery() {
-  // @focus-start @padding 1
   const theme = useTheme();
   const isListView = useMediaQuery(theme.breakpoints.down('md'));
 
@@ -69,6 +68,7 @@ export default function ListViewMediaQuery() {
         height: 400,
       }}
     >
+      {/* @focus-start */}
       <DataGridPro
         {...data}
         loading={loading}
@@ -76,7 +76,7 @@ export default function ListViewMediaQuery() {
         listView={isListView}
         listViewColumn={listViewColDef}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

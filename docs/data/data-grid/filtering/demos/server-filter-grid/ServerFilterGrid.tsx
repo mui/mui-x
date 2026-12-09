@@ -6,7 +6,6 @@ import { createFakeServer } from '@mui/x-data-grid-generator';
 const { useQuery, ...data } = createFakeServer();
 
 export default function ServerFilterGrid() {
-  // @focus-start @padding 1
   const [queryOptions, setQueryOptions] = React.useState({});
 
   const onFilterChange = React.useCallback((filterModel: GridFilterModel) => {
@@ -18,6 +17,7 @@ export default function ServerFilterGrid() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         {...data}
         rows={rows}
@@ -25,7 +25,7 @@ export default function ServerFilterGrid() {
         onFilterModelChange={onFilterChange}
         loading={isLoading}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

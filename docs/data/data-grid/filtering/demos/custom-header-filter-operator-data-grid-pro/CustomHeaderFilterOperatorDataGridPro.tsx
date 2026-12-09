@@ -43,7 +43,6 @@ function RatingInputValue(
 }
 
 export default function CustomHeaderFilterOperatorDataGridPro() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Employee',
     rowLength: 100,
@@ -74,8 +73,9 @@ export default function CustomHeaderFilterOperatorDataGridPro() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPro {...data} loading={loading} columns={columns} headerFilters />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

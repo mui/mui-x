@@ -33,7 +33,6 @@ function AutocompleteColumnInput(props: GridFilterFormColumnInputProps) {
 }
 
 export default function CustomFilterColumnInput() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 100,
@@ -41,6 +40,7 @@ export default function CustomFilterColumnInput() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         {...data}
         loading={loading}
@@ -55,7 +55,7 @@ export default function CustomFilterColumnInput() {
           },
         }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

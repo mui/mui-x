@@ -11,13 +11,13 @@ const series = [
 ];
 
 export default function VisibilityOnChange() {
-  // @focus-start @padding 1
   const [hiddenItems, setHiddenItems] = React.useState<VisibilityIdentifier[]>([]);
 
   const visibleCount = series.length - hiddenItems.length;
 
   return (
     <Stack direction="column" spacing={2} sx={{ width: '100%' }}>
+      {/* @focus-start */}
       <LineChart
         series={series}
         height={300}
@@ -32,7 +32,7 @@ export default function VisibilityOnChange() {
       <Typography variant="body2" sx={{ textAlign: 'center' }}>
         Visible series: {visibleCount} / {series.length}
       </Typography>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

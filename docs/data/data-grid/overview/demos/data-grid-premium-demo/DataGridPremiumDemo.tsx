@@ -22,7 +22,6 @@ const visibleFields = [
 ];
 
 export default function DataGridPremiumDemo() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 100,
@@ -53,6 +52,7 @@ export default function DataGridPremiumDemo() {
 
   return (
     <Box sx={{ height: 520, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         label="Data Grid Premium"
@@ -62,7 +62,7 @@ export default function DataGridPremiumDemo() {
         initialState={initialState}
         showToolbar
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

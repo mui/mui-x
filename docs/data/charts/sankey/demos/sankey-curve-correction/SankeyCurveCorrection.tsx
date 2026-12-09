@@ -16,11 +16,11 @@ const data = {
 };
 
 export default function SankeyCurveCorrection() {
-  // @focus-start @padding 1
   const [curveCorrection, setCurveCorrection] = React.useState(10);
 
   return (
     <Box sx={{ width: '100%' }}>
+      {/* @focus-start */}
       <SliderHandle
         curveCorrection={curveCorrection}
         setCurveCorrection={setCurveCorrection}
@@ -34,9 +34,9 @@ export default function SankeyCurveCorrection() {
           },
         }}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }
 
 function SliderHandle(props: {

@@ -8,7 +8,6 @@ import { DataGrid } from '@mui/x-data-grid';
 import { useMockServer } from '@mui/x-data-grid-generator';
 
 export default function ServerSideCursorBlocking() {
-  // @focus-start @padding 1
   const { columns, initialState, fetchRows } = useMockServer(
     {},
     { useCursorPagination: true, minDelay: 1000, maxDelay: 2000 },
@@ -60,6 +59,7 @@ export default function ServerSideCursorBlocking() {
 
   return (
     <div style={{ width: '100%', height: 400 }}>
+      {/* @focus-start */}
       <DataGrid
         columns={columns}
         dataSource={dataSource}
@@ -72,7 +72,7 @@ export default function ServerSideCursorBlocking() {
         onPaginationModelChange={handlePaginationModelChange}
         pageSizeOptions={[10, 20, 50]}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

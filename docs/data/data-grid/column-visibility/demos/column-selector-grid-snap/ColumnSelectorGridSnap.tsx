@@ -8,7 +8,6 @@ import { useDemoData } from '@mui/x-data-grid-generator';
 
 // This demo is used in visual regression tests to spot regressions in the columns panel
 export default function ColumnSelectorGridSnap() {
-  // @focus-start @padding 1
   const { data } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 10,
@@ -23,12 +22,13 @@ export default function ColumnSelectorGridSnap() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         apiRef={apiRef}
         {...data}
         slotProps={{ columnsManagement: { autoFocusSearchField: false } }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

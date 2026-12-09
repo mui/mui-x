@@ -80,7 +80,6 @@ function CustomToolbar() {
 }
 
 export default function ExportServerSideData() {
-  // @focus-start @padding 1
   const [paginationModel, setPaginationModel] = React.useState({
     page: 0,
     pageSize: 5,
@@ -97,6 +96,7 @@ export default function ExportServerSideData() {
 
   return (
     <div style={{ height: 450, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPro
         {...data}
         loading={isLoading}
@@ -112,7 +112,7 @@ export default function ExportServerSideData() {
           toolbar: CustomToolbar,
         }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

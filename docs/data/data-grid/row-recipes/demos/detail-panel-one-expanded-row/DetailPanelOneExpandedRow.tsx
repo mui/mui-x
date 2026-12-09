@@ -20,7 +20,6 @@ const getDetailPanelContent: DataGridProProps['getDetailPanelContent'] = ({
 const getDetailPanelHeight: DataGridProProps['getDetailPanelHeight'] = () => 50;
 
 export default function DetailPanelOneExpandedRow() {
-  // @focus-start @padding 1
   const [detailPanelExpandedRowIds, setDetailPanelExpandedRowIds] = React.useState(
     () => new Set<GridRowId>(),
   );
@@ -40,6 +39,7 @@ export default function DetailPanelOneExpandedRow() {
 
   return (
     <Box sx={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPro
         rows={rows}
         columns={columns}
@@ -48,9 +48,9 @@ export default function DetailPanelOneExpandedRow() {
         detailPanelExpandedRowIds={detailPanelExpandedRowIds}
         onDetailPanelExpandedRowIdsChange={handleDetailPanelExpandedRowIdsChange}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }
 
 const columns: GridColDef[] = [

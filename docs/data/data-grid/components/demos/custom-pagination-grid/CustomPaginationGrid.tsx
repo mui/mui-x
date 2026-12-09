@@ -31,7 +31,6 @@ function Pagination({
 }
 
 export default function CustomPaginationGrid() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 100,
@@ -40,6 +39,7 @@ export default function CustomPaginationGrid() {
 
   return (
     <Box sx={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         loading={loading}
         pagination
@@ -56,7 +56,7 @@ export default function CustomPaginationGrid() {
           pagination: { paginationModel: { pageSize: 25 } },
         }}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

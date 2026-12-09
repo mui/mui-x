@@ -6,7 +6,6 @@ import {
 import { useMovieData } from '@mui/x-data-grid-generator';
 
 export default function RowGroupingCustomCellIndent() {
-  // @focus-start @padding 1
   const data = useMovieData();
   const apiRef = useGridApiRef();
 
@@ -21,6 +20,7 @@ export default function RowGroupingCustomCellIndent() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         sx={{
@@ -29,7 +29,7 @@ export default function RowGroupingCustomCellIndent() {
         apiRef={apiRef}
         initialState={initialState}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

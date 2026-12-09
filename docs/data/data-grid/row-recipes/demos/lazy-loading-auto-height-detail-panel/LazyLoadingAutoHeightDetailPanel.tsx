@@ -142,7 +142,6 @@ for (let i = 0; i < 30; i += 1) {
 type Customer = (typeof rows)[number];
 
 export default function LazyLoadingAutoHeightDetailPanel() {
-  // @focus-start @padding 1
   const {
     detailPanelDataCache,
     detailPanelHeights,
@@ -173,6 +172,7 @@ export default function LazyLoadingAutoHeightDetailPanel() {
 
   return (
     <Box sx={{ width: '100%', height: 400 }}>
+      {/* @focus-start */}
       <DetailPanelDataCache.Provider value={detailPanelDataCache}>
         <DataGridPro
           columns={columns}
@@ -182,7 +182,7 @@ export default function LazyLoadingAutoHeightDetailPanel() {
           onDetailPanelExpandedRowIdsChange={handleDetailPanelExpansionChange}
         />
       </DetailPanelDataCache.Provider>
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

@@ -55,7 +55,6 @@ function CustomToolbar() {
 }
 
 export default function CsvGetRowsToExportRowGrouping() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 100,
@@ -64,6 +63,7 @@ export default function CsvGetRowsToExportRowGrouping() {
 
   return (
     <div style={{ height: 300, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         loading={loading}
@@ -77,7 +77,7 @@ export default function CsvGetRowsToExportRowGrouping() {
           },
         }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

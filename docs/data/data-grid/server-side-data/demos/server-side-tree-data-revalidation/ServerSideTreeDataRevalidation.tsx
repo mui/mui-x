@@ -433,7 +433,6 @@ const columns: GridColDef<TreeStockRow>[] = [
 ];
 
 export default function ServerSideTreeDataRevalidation() {
-  // @focus-start @padding 1
   const dataSource: GridDataSource = React.useMemo(
     () => ({
       getRows: async (params) => {
@@ -452,6 +451,7 @@ export default function ServerSideTreeDataRevalidation() {
 
   return (
     <div style={{ width: '100%', height: 400 }}>
+      {/* @focus-start */}
       <DataGridPro
         treeData
         columns={columns}
@@ -466,7 +466,7 @@ export default function ServerSideTreeDataRevalidation() {
         disableColumnSorting
         disableColumnFilter
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

@@ -77,7 +77,6 @@ const initialRows = [
 ];
 
 export default function CellSelectionFillHandle() {
-  // @focus-start @padding 1
   const [rows, setRows] = React.useState(initialRows);
 
   const processRowUpdate = React.useCallback((newRow: (typeof initialRows)[0]) => {
@@ -87,6 +86,7 @@ export default function CellSelectionFillHandle() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         rows={rows}
         columns={columns}
@@ -95,7 +95,7 @@ export default function CellSelectionFillHandle() {
         cellSelectionFillHandle
         processRowUpdate={processRowUpdate}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

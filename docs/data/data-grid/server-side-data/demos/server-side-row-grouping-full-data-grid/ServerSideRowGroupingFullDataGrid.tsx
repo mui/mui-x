@@ -17,7 +17,6 @@ const groupingColDef: GridGroupingColDefOverride<GridValidRowModel> = {
 };
 
 export default function ServerSideRowGroupingFullDataGrid() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
 
   const { fetchRows, editRow, columns, loadNewData } = useMockServer({
@@ -71,6 +70,7 @@ export default function ServerSideRowGroupingFullDataGrid() {
 
   return (
     <div style={{ width: '100%' }}>
+      {/* @focus-start */}
       <Button onClick={loadNewData}>Regenerate Data</Button>
 
       <div style={{ height: 450, position: 'relative' }}>
@@ -84,7 +84,7 @@ export default function ServerSideRowGroupingFullDataGrid() {
           disablePivoting
         />
       </div>
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

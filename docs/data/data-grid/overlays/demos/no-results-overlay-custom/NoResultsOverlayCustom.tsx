@@ -56,7 +56,6 @@ function CustomNoResultsOverlay() {
 }
 
 export default function NoResultsOverlayCustom() {
-  // @focus-start @padding 1
   const { data } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 6,
@@ -64,6 +63,7 @@ export default function NoResultsOverlayCustom() {
   });
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         {...data}
         showToolbar
@@ -80,7 +80,7 @@ export default function NoResultsOverlayCustom() {
           },
         }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

@@ -147,7 +147,6 @@ const seededMessages: ChatMessage[] = [
 // --- Component ---------------------------------------------------------------
 
 export default function StepTrackingDemo() {
-  // @focus-start @padding 1
   const adapter = React.useMemo<ChatAdapter>(
     () => ({
       async sendMessage() {
@@ -158,6 +157,7 @@ export default function StepTrackingDemo() {
   );
 
   return (
+    // @focus-start
     <ChatBox
       adapter={adapter}
       partRenderers={partRenderers}
@@ -170,6 +170,6 @@ export default function StepTrackingDemo() {
         borderRadius: 1,
       }}
     />
+    // @focus-end
   );
-  // @focus-end
 }

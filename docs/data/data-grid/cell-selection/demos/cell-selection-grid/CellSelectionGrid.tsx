@@ -4,7 +4,6 @@ import { DataGridPremium } from '@mui/x-data-grid-premium';
 import { useDemoData } from '@mui/x-data-grid-generator';
 
 export default function CellSelectionGrid() {
-  // @focus-start @padding 1
   const [rowSelection, setRowSelection] = React.useState(false);
 
   const { data } = useDemoData({
@@ -15,6 +14,7 @@ export default function CellSelectionGrid() {
 
   return (
     <div style={{ width: '100%' }}>
+      {/* @focus-start */}
       <Button sx={{ mb: 1 }} onClick={() => setRowSelection(!rowSelection)}>
         Toggle row selection
       </Button>
@@ -26,7 +26,7 @@ export default function CellSelectionGrid() {
           {...data}
         />
       </div>
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

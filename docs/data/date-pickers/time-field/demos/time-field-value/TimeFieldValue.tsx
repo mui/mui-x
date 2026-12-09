@@ -7,12 +7,12 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { TimeField } from '@mui/x-date-pickers/TimeField';
 
 export default function TimeFieldValue() {
-  // @focus-start @padding 1
   const [value, setValue] = React.useState<Dayjs | null>(dayjs('2022-04-17T15:30'));
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['TimeField', 'TimeField']}>
+        {/* @focus-start */}
         <TimeField
           label="Uncontrolled field"
           defaultValue={dayjs('2022-04-17T15:30')}
@@ -22,8 +22,8 @@ export default function TimeFieldValue() {
           value={value}
           onChange={(newValue) => setValue(newValue)}
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
   );
-  // @focus-end
 }

@@ -32,7 +32,6 @@ const COLUMNS: GridColDef[] = [
 ];
 
 export default function AggregationRenderCell() {
-  // @focus-start @padding 1
   const data = useMovieData();
 
   // We take movies with the highest and lowest rating to have a visual difference
@@ -42,6 +41,7 @@ export default function AggregationRenderCell() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         rows={rows}
         columns={COLUMNS}
@@ -53,7 +53,7 @@ export default function AggregationRenderCell() {
           },
         }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

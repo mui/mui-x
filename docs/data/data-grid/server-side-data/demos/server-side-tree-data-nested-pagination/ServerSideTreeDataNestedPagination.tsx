@@ -18,7 +18,6 @@ const initialPaginationModel = {
 };
 
 export default function ServerSideTreeDataNestedPagination() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
 
   const { groupKeys, ...props } = useNestedPagination(initialPaginationModel);
@@ -54,6 +53,7 @@ export default function ServerSideTreeDataNestedPagination() {
 
   return (
     <div style={{ width: '100%', height: 500 }}>
+      {/* @focus-start */}
       <DataGridPro
         {...props}
         columns={columns}
@@ -66,7 +66,7 @@ export default function ServerSideTreeDataNestedPagination() {
         initialState={initialState}
         showToolbar
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

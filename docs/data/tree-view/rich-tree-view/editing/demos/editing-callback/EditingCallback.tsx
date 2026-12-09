@@ -6,7 +6,6 @@ import { RichTreeView } from '@mui/x-tree-view/RichTreeView';
 import { MUI_X_PRODUCTS } from '../../../../datasets/products';
 
 export default function EditingCallback() {
-  // @focus-start @padding 1
   const [lastEditedItem, setLastEditedItem] = React.useState<{
     itemId: string;
     label: string;
@@ -14,6 +13,7 @@ export default function EditingCallback() {
 
   return (
     <Stack spacing={2} sx={{ width: 400 }}>
+      {/* @focus-start */}
       {lastEditedItem ? (
         <Typography>
           The label of item with id <em>{lastEditedItem!.itemId}</em> has been edited
@@ -30,7 +30,7 @@ export default function EditingCallback() {
           onItemLabelChange={(itemId, label) => setLastEditedItem({ itemId, label })}
         />
       </Box>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

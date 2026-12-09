@@ -15,7 +15,6 @@ const setTreeDataPath: DataGridProProps['setTreeDataPath'] = (path, row) => {
 };
 
 export default function TreeDataReordering() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Employee',
     rowLength: 100,
@@ -24,6 +23,7 @@ export default function TreeDataReordering() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPro
         {...data}
         loading={loading}
@@ -32,7 +32,7 @@ export default function TreeDataReordering() {
         getTreeDataPath={getTreeDataPath}
         setTreeDataPath={setTreeDataPath}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

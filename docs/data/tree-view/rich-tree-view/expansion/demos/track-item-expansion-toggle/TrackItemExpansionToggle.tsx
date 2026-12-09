@@ -6,7 +6,6 @@ import Typography from '@mui/material/Typography';
 import { MUI_X_PRODUCTS } from '../../../../datasets/products';
 
 export default function TrackItemExpansionToggle() {
-  // @focus-start @padding 1
   const [action, setAction] = React.useState<{
     itemId: string;
     isExpanded: boolean;
@@ -22,6 +21,7 @@ export default function TrackItemExpansionToggle() {
 
   return (
     <Stack spacing={2}>
+      {/* @focus-start */}
       {action == null ? (
         <Typography>No action recorded</Typography>
       ) : (
@@ -35,7 +35,7 @@ export default function TrackItemExpansionToggle() {
           onItemExpansionToggle={handleItemExpansionToggle}
         />
       </Box>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

@@ -54,7 +54,6 @@ const rows = [
 
 export default function DataGridRTL() {
   // Inherit the theme from the docs site (dark/light mode)
-  // @focus-start @padding 1
   const existingTheme = useTheme();
 
   const theme = React.useMemo(
@@ -65,6 +64,7 @@ export default function DataGridRTL() {
     [existingTheme],
   );
   return (
+    // @focus-start
     <CacheProvider value={cacheRtl}>
       <ThemeProvider theme={theme}>
         <div dir="rtl" style={{ height: 400, width: '100%' }}>
@@ -72,6 +72,6 @@ export default function DataGridRTL() {
         </div>
       </ThemeProvider>
     </CacheProvider>
+    // @focus-end
   );
-  // @focus-end
 }

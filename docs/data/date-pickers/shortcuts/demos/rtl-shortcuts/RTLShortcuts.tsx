@@ -87,7 +87,6 @@ const shortcutsItems: PickersShortcutsItem<Dayjs | null>[] = [
 
 export default function RTLShortcuts() {
   // Inherit the theme from the docs site (dark/light mode)
-  // @focus-start @padding 1
   const existingTheme = useTheme();
 
   const theme = React.useMemo(
@@ -98,6 +97,7 @@ export default function RTLShortcuts() {
     [existingTheme],
   );
   return (
+    // @focus-start
     <CacheProvider value={cacheRtl}>
       <ThemeProvider theme={theme}>
         <div dir="rtl">
@@ -107,6 +107,6 @@ export default function RTLShortcuts() {
         </div>
       </ThemeProvider>
     </CacheProvider>
+    // @focus-end
   );
-  // @focus-end
 }

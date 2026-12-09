@@ -6,7 +6,6 @@ import {
 import { useDemoData } from '@mui/x-data-grid-generator';
 
 export default function AggregationRowGrouping() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
 
   const { data } = useDemoData({
@@ -33,6 +32,7 @@ export default function AggregationRowGrouping() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         apiRef={apiRef}
         {...data}
@@ -40,7 +40,7 @@ export default function AggregationRowGrouping() {
         initialState={initialState}
         pagination
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

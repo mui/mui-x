@@ -4,7 +4,6 @@ import { DataGridPremium } from '@mui/x-data-grid-premium';
 import { useDemoData } from '@mui/x-data-grid-generator';
 
 export default function BasicUndoRedo() {
-  // @focus-start @padding 1
   const { data } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 200,
@@ -14,6 +13,7 @@ export default function BasicUndoRedo() {
 
   return (
     <Box sx={{ height: 450, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         pagination
@@ -22,7 +22,7 @@ export default function BasicUndoRedo() {
         cellSelection
         disablePivoting
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

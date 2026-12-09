@@ -135,7 +135,6 @@ const columns: GridColDef<Row>[] = [
 ];
 
 export default function ColumnTypesGrid() {
-  // @focus-start @padding 1
   const [rows, setRows] = React.useState<Row[]>(initialRows);
 
   const deleteUser = React.useCallback((id: GridRowId) => {
@@ -170,10 +169,11 @@ export default function ColumnTypesGrid() {
 
   return (
     <div style={{ height: 300, width: '100%' }}>
+      {/* @focus-start */}
       <ActionHandlersContext.Provider value={actionHandlers}>
         <DataGrid columns={columns} rows={rows} />
       </ActionHandlersContext.Provider>
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

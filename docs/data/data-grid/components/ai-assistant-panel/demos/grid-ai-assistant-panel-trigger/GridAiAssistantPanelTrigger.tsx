@@ -22,7 +22,6 @@ function CustomToolbar() {
 }
 
 export default function GridAiAssistantPanelTrigger() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Employee',
     rowLength: 10,
@@ -31,6 +30,7 @@ export default function GridAiAssistantPanelTrigger() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         loading={loading}
@@ -39,7 +39,7 @@ export default function GridAiAssistantPanelTrigger() {
         onPrompt={mockPromptResolver}
         showToolbar
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

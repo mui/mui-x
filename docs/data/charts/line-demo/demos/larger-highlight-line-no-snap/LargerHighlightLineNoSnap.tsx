@@ -65,7 +65,6 @@ function CustomLine(props: AnimatedLineProps) {
 }
 
 export default function LargerHighlightLineNoSnap() {
-  // @focus-start @padding 1
   const [showInteractionArea, setShowInteractionArea] = React.useState(true);
 
   return (
@@ -80,6 +79,7 @@ export default function LargerHighlightLineNoSnap() {
           : {},
       }}
     >
+      {/* @focus-start */}
       <FormControlLabel
         checked={showInteractionArea}
         control={
@@ -91,7 +91,7 @@ export default function LargerHighlightLineNoSnap() {
         labelPlacement="end"
       />
       <LineChart {...settings} slots={{ line: CustomLine }} />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

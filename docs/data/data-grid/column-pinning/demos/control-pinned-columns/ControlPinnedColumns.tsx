@@ -15,7 +15,6 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 
 export default function ControlPinnedColumns() {
-  // @focus-start @padding 1
   const [pinnedColumns, setPinnedColumns] = React.useState<GridPinnedColumnFields>({
     left: ['name'],
   });
@@ -29,6 +28,7 @@ export default function ControlPinnedColumns() {
 
   return (
     <Box sx={{ width: '100%' }}>
+      {/* @focus-start */}
       <Alert severity="info">
         <code>pinnedColumns: {JSON.stringify(pinnedColumns)}</code>
       </Alert>
@@ -40,9 +40,9 @@ export default function ControlPinnedColumns() {
           onPinnedColumnsChange={handlePinnedColumnsChange}
         />
       </Box>
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }
 
 const columns: GridColDef[] = [

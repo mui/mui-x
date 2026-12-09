@@ -9,9 +9,9 @@ import {
 
 export default function DateTimeRangePickerViewRenderer() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateTimeRangePicker', 'DateTimeRangePicker']}>
+        {/* @focus-start */}
         <DemoItem label="With digital clock" component="DateTimeRangePicker">
           <DateTimeRangePicker
             views={['day', 'hours']}
@@ -28,8 +28,8 @@ export default function DateTimeRangePickerViewRenderer() {
             }}
           />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

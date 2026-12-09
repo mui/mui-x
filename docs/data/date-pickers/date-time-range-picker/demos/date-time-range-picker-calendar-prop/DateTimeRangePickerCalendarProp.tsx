@@ -5,7 +5,6 @@ import { DateTimeRangePicker } from '@mui/x-date-pickers-pro/DateTimeRangePicker
 
 export default function DateTimeRangePickerCalendarProp() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer
         components={[
@@ -14,6 +13,7 @@ export default function DateTimeRangePickerCalendarProp() {
           'DateTimeRangePicker',
         ]}
       >
+        {/* @focus-start */}
         <DemoItem label="1 calendar" component="DateTimeRangePicker">
           <DateTimeRangePicker calendars={1} />
         </DemoItem>
@@ -23,8 +23,8 @@ export default function DateTimeRangePickerCalendarProp() {
         <DemoItem label="3 calendars" component="DateTimeRangePicker">
           <DateTimeRangePicker calendars={3} />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

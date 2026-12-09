@@ -19,7 +19,6 @@ const aggregationFunctions = {
 };
 
 export default function ServerSideDataGridAggregationTreeData() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
   const { fetchRows, editRow, columns, initialState } =
     useMockServer<GridGetRowsResponse>(dataSetOptions);
@@ -53,6 +52,7 @@ export default function ServerSideDataGridAggregationTreeData() {
 
   return (
     <div style={{ width: '100%', height: 400 }}>
+      {/* @focus-start */}
       <DataGridPremium
         columns={columns}
         dataSource={dataSource}
@@ -67,7 +67,7 @@ export default function ServerSideDataGridAggregationTreeData() {
         aggregationFunctions={aggregationFunctions}
         disablePivoting
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

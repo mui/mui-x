@@ -15,7 +15,6 @@ const debug = (params: GridGroupNode) =>
   console.info('Row expansion changed for row ', params.id);
 
 export default function RowGroupingSetChildrenExpansion() {
-  // @focus-start @padding 1
   const data = useMovieData();
   const apiRef = useGridApiRef();
 
@@ -48,6 +47,7 @@ export default function RowGroupingSetChildrenExpansion() {
 
   return (
     <Box sx={{ width: '100%' }}>
+      {/* @focus-start */}
       <Button size="small" onClick={toggle2ndGroup}>
         Toggle 2nd row expansion
       </Button>
@@ -59,7 +59,7 @@ export default function RowGroupingSetChildrenExpansion() {
           initialState={initialState}
         />
       </Box>
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

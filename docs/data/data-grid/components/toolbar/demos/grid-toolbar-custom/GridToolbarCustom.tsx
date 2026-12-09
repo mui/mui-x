@@ -115,7 +115,6 @@ const theme = createTheme({
 });
 
 export default function GridToolbarCustom({ window }: { window?: () => Window }) {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 10,
@@ -127,6 +126,7 @@ export default function GridToolbarCustom({ window }: { window?: () => Window })
     window !== undefined ? window()?.document?.body || undefined : undefined;
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <ThemeProvider theme={theme}>
         <TailwindDemoContainer documentBody={documentBody}>
           <DataGrid
@@ -137,7 +137,7 @@ export default function GridToolbarCustom({ window }: { window?: () => Window })
           />
         </TailwindDemoContainer>
       </ThemeProvider>
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

@@ -54,7 +54,6 @@ function ServerDay(props: PickerDayProps & { highlightedDays?: number[] }) {
 }
 
 export default function DateCalendarServerRequest() {
-  // @focus-start @padding 1
   const requestAbortController = React.useRef<AbortController | null>(null);
   const [isLoading, setIsLoading] = React.useState(false);
   const [highlightedDays, setHighlightedDays] = React.useState([1, 2, 15]);
@@ -98,6 +97,7 @@ export default function DateCalendarServerRequest() {
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <DateCalendar
         defaultValue={initialValue}
         loading={isLoading}
@@ -112,7 +112,7 @@ export default function DateCalendarServerRequest() {
           } as any,
         }}
       />
+      {/* @focus-end */}
     </LocalizationProvider>
   );
-  // @focus-end
 }

@@ -3,7 +3,6 @@ import { useDemoData } from '@mui/x-data-grid-generator';
 import { DataGrid } from '@mui/x-data-grid';
 
 export default function LoadingOverlaySkeleton() {
-  // @focus-start @padding 1
   const { data } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 100,
@@ -12,6 +11,7 @@ export default function LoadingOverlaySkeleton() {
 
   return (
     <Box sx={{ width: '100%', height: 400 }}>
+      {/* @focus-start */}
       <DataGrid
         {...data}
         loading
@@ -22,7 +22,7 @@ export default function LoadingOverlaySkeleton() {
           },
         }}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

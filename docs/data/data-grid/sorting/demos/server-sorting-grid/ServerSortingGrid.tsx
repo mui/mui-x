@@ -15,7 +15,6 @@ const DATASET_OPTION: UseDemoDataOptions = {
 const { useQuery, ...data } = createFakeServer(DATASET_OPTION);
 
 export default function ServerSortingGrid() {
-  // @focus-start @padding 1
   const [queryOptions, setQueryOptions] = React.useState({});
 
   const handleSortModelChange = React.useCallback((sortModel: GridSortModel) => {
@@ -27,6 +26,7 @@ export default function ServerSortingGrid() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         rows={rows}
         {...data}
@@ -34,7 +34,7 @@ export default function ServerSortingGrid() {
         onSortModelChange={handleSortModelChange}
         loading={isLoading}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

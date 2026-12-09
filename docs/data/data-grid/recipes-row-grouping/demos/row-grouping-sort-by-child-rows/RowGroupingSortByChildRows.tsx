@@ -21,7 +21,6 @@ const initialState: GridInitialState = {
 };
 
 export default function RowGroupingSortByChildRows() {
-  // @focus-start @padding 1
   const data = useMovieData();
   const apiRef = useGridApiRef();
 
@@ -65,13 +64,14 @@ export default function RowGroupingSortByChildRows() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         apiRef={apiRef}
         initialState={initialState}
         groupingColDef={groupingColDef}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

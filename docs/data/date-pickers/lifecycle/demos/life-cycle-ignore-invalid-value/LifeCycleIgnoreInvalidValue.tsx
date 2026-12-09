@@ -8,11 +8,11 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 export default function LifeCycleIgnoreInvalidValue() {
-  // @focus-start @padding 1
   const [value, setValue] = React.useState<Dayjs | null>(null);
 
   return (
     <Stack spacing={2}>
+      {/* @focus-start */}
       <LocalizationProvider dateAdapter={AdapterDayjs}>
         <DatePicker
           value={value}
@@ -26,7 +26,7 @@ export default function LifeCycleIgnoreInvalidValue() {
         />
       </LocalizationProvider>
       <Typography>Value: {value == null ? 'null' : value.format('L')}</Typography>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

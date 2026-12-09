@@ -131,7 +131,6 @@ const getDetailPanelContent: DataGridProps['getDetailPanelContent'] = (params) =
 const getDetailPanelHeight = () => 240;
 
 export default function LazyLoadingDetailPanel() {
-  // @focus-start @padding 1
   const detailPanelDataCache = React.useRef(new Map<GridRowId, Products>()).current;
 
   const handleDetailPanelExpansionChange = React.useCallback<
@@ -150,6 +149,7 @@ export default function LazyLoadingDetailPanel() {
 
   return (
     <Box sx={{ width: '100%', height: 400 }}>
+      {/* @focus-start */}
       <DetailPanelDataCache.Provider value={detailPanelDataCache}>
         <DataGridPro
           columns={columns}
@@ -159,7 +159,7 @@ export default function LazyLoadingDetailPanel() {
           onDetailPanelExpandedRowIdsChange={handleDetailPanelExpansionChange}
         />
       </DetailPanelDataCache.Provider>
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

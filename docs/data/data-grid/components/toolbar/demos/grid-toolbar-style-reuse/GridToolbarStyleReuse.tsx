@@ -6,7 +6,6 @@ import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
 
 export default function GridToolbarStyleReuse() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 10,
@@ -15,6 +14,7 @@ export default function GridToolbarStyleReuse() {
   });
 
   return (
+    // @focus-start
     <Paper variant="outlined" sx={{ width: '100%' }}>
       <ToolbarRoot>
         <Typography sx={{ fontWeight: 'medium', flex: 1, mx: 0.5 }}>
@@ -31,6 +31,6 @@ export default function GridToolbarStyleReuse() {
         />
       </div>
     </Paper>
+    // @focus-end
   );
-  // @focus-end
 }

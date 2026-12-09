@@ -5,11 +5,11 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 
 export default function FunnelLegend() {
-  // @focus-start @padding 1
   const [hideLegend, setHideLegend] = React.useState(false);
 
   return (
     <Box sx={{ width: '100%', maxWidth: 400 }}>
+      {/* @focus-start */}
       <Controls hideLegend={hideLegend} setHideLegend={setHideLegend} />
       <FunnelChart
         series={[
@@ -25,9 +25,9 @@ export default function FunnelLegend() {
         hideLegend={hideLegend}
         {...funnelProps}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }
 
 const funnelProps = {

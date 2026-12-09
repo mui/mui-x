@@ -16,7 +16,6 @@ function CustomToolbar() {
 }
 
 export default function UseGridApiContext() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 100,
@@ -25,6 +24,7 @@ export default function UseGridApiContext() {
 
   return (
     <Box sx={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         {...data}
         loading={loading}
@@ -41,7 +41,7 @@ export default function UseGridApiContext() {
         }}
         showToolbar
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

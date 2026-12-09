@@ -10,7 +10,6 @@ import { SingleInputDateRangeField } from '@mui/x-date-pickers-pro/SingleInputDa
 import type { DateRange } from '@mui/x-date-pickers-pro/models';
 
 export default function LifeCycleDateRangeField() {
-  // @focus-start @padding 1
   const [value, setValue] = React.useState<DateRange<Dayjs>>([
     dayjs('2022-04-17'),
     null,
@@ -18,6 +17,7 @@ export default function LifeCycleDateRangeField() {
 
   return (
     <Stack spacing={2}>
+      {/* @focus-start */}
       <LocalizationProvider dateAdapter={AdapterDayjs}>
         <DemoContainer components={['SingleInputDateRangeField']}>
           <SingleInputDateRangeField value={value} onChange={setValue} />
@@ -27,7 +27,7 @@ export default function LifeCycleDateRangeField() {
         Value:{' '}
         {value.map((date) => (date == null ? 'null' : date.format('L'))).join(' – ')}
       </Typography>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

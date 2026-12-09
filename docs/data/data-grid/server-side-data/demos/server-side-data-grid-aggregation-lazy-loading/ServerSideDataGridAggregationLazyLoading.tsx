@@ -12,7 +12,6 @@ const aggregationFunctions = {
 };
 
 export default function ServerSideDataGridAggregationLazyLoading() {
-  // @focus-start @padding 1
   const { columns, initialState, fetchRows } = useMockServer<GridGetRowsResponse>(
     {},
     { useCursorPagination: false },
@@ -44,6 +43,7 @@ export default function ServerSideDataGridAggregationLazyLoading() {
 
   return (
     <div style={{ width: '100%', height: 400 }}>
+      {/* @focus-start */}
       <DataGridPremium
         columns={columns}
         dataSource={dataSource}
@@ -59,7 +59,7 @@ export default function ServerSideDataGridAggregationLazyLoading() {
         disablePivoting
         disableRowGrouping
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

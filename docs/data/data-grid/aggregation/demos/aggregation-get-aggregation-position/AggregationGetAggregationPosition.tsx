@@ -41,7 +41,6 @@ const COLUMNS: GridColDef[] = [
 ];
 
 export default function AggregationGetAggregationPosition() {
-  // @focus-start @padding 1
   const data = useMovieData();
   const apiRef = useGridApiRef();
 
@@ -61,6 +60,7 @@ export default function AggregationGetAggregationPosition() {
 
   return (
     <div style={{ height: 370, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         apiRef={apiRef}
@@ -71,7 +71,7 @@ export default function AggregationGetAggregationPosition() {
           groupNode.depth === -1 ? null : 'footer'
         }
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

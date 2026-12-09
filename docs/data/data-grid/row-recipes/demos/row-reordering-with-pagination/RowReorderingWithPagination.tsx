@@ -211,7 +211,6 @@ function Pagination() {
 }
 
 export default function RowReorderingWithPagination() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 50,
@@ -235,6 +234,7 @@ export default function RowReorderingWithPagination() {
 
   return (
     <Box sx={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPro
         {...data}
         loading={loading}
@@ -251,7 +251,7 @@ export default function RowReorderingWithPagination() {
           pagination: Pagination,
         }}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

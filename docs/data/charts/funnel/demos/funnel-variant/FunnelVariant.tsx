@@ -2,7 +2,6 @@ import Box from '@mui/material/Box';
 import { FunnelChart } from '@mui/x-charts-pro/FunnelChart';
 
 export default function FunnelVariant() {
-  // @focus-start @padding 1
   const data = [
     { value: 200, label: 'Leads' },
     { value: 150, label: 'Calls' },
@@ -12,6 +11,7 @@ export default function FunnelVariant() {
 
   return (
     <Box sx={{ width: '100%', maxWidth: 400 }}>
+      {/* @focus-start */}
       <FunnelChart
         series={[
           {
@@ -21,7 +21,7 @@ export default function FunnelVariant() {
         ]}
         height={300}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

@@ -77,7 +77,6 @@ function CustomToolbar() {
 }
 
 export default function DensitySelectorGrid() {
-  // @focus-start @padding 1
   const { data } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 4,
@@ -86,6 +85,7 @@ export default function DensitySelectorGrid() {
 
   return (
     <div style={{ height: 300, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         {...data}
         slots={{
@@ -93,7 +93,7 @@ export default function DensitySelectorGrid() {
         }}
         showToolbar
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

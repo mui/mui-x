@@ -14,7 +14,6 @@ import type { DateRange, RangePosition } from '@mui/x-date-pickers-pro/models';
 import { SingleInputDateRangeField } from '@mui/x-date-pickers-pro/SingleInputDateRangeField';
 
 export default function ControlledSelectedSectionsSingleInputRangeField() {
-  // @focus-start @padding 1
   const [selectedSections, setSelectedSections] =
     React.useState<FieldSelectedSections>(null);
   const fieldRef = React.useRef<FieldRef<DateRange<Dayjs>>>(null);
@@ -57,6 +56,7 @@ export default function ControlledSelectedSectionsSingleInputRangeField() {
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <Stack spacing={2}>
+        {/* @focus-start */}
         <Stack spacing={2}>
           {renderDateHeader('start')}
           {renderDateHeader('end')}
@@ -67,8 +67,8 @@ export default function ControlledSelectedSectionsSingleInputRangeField() {
           selectedSections={selectedSections}
           onSelectedSectionsChange={setSelectedSections}
         />
+        {/* @focus-end */}
       </Stack>
     </LocalizationProvider>
   );
-  // @focus-end
 }

@@ -10,7 +10,6 @@ import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 moment.locale('en');
 
 export default function MomentTimezone() {
-  // @focus-start @padding 1
   const [value, setValue] = React.useState<Moment | null>(
     moment.tz('2022-04-17T15:30', 'America/New_York'),
   );
@@ -22,12 +21,13 @@ export default function MomentTimezone() {
       adapterLocale="en"
     >
       <Stack spacing={2}>
+        {/* @focus-start */}
         <DateTimePicker value={value} onChange={setValue} />
         <Typography>
           Stored value: {value == null ? 'null' : value.format()}
         </Typography>
+        {/* @focus-end */}
       </Stack>
     </LocalizationProvider>
   );
-  // @focus-end
 }

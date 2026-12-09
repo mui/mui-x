@@ -12,9 +12,9 @@ const isInCurrentMonth = (date: Dayjs) => date.get('month') === dayjs().get('mon
 
 export default function DateValidationShouldDisableMonth() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DatePicker', 'DateTimePicker']}>
+        {/* @focus-start */}
         <DemoItem label="DatePicker">
           <DatePicker
             defaultValue={today}
@@ -29,8 +29,8 @@ export default function DateValidationShouldDisableMonth() {
             views={['year', 'month', 'day', 'hours', 'minutes']}
           />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

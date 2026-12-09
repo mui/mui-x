@@ -129,11 +129,11 @@ const initialState: GridInitialState = {
 };
 
 export default function GridPivotingRows() {
-  // @focus-start @padding 1
   const [pivotActive, setPivotActive] = React.useState(true);
 
   return (
     <div style={{ height: 560, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         rows={rows}
         columns={columns}
@@ -149,9 +149,9 @@ export default function GridPivotingRows() {
           },
         }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }
 
 const currencyFormatter = new Intl.NumberFormat('en-US', {

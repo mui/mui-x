@@ -5,7 +5,6 @@ import { RichTreeView } from '@mui/x-tree-view/RichTreeView';
 import { MUI_X_PRODUCTS } from '../../../../datasets/products';
 
 export default function LoadingRichTreeView() {
-  // @focus-start @padding 1
   const [loading, setLoading] = React.useState(true);
 
   const handleToggle = () => {
@@ -14,6 +13,7 @@ export default function LoadingRichTreeView() {
 
   return (
     <Stack spacing={2} sx={{ width: 300 }}>
+      {/* @focus-start */}
       <Button
         onClick={handleToggle}
         variant="outlined"
@@ -27,7 +27,7 @@ export default function LoadingRichTreeView() {
         items={loading ? [] : MUI_X_PRODUCTS}
         sx={{ minHeight: 200 }}
       />
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

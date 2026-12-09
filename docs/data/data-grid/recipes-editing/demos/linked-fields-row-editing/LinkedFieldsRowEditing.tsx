@@ -50,7 +50,6 @@ function CustomTypeEditComponent(props: GridEditSingleSelectCellProps) {
 }
 
 export default function LinkedFieldsRowEditing() {
-  // @focus-start @padding 1
   const columns: GridColDef[] = [
     {
       field: 'description',
@@ -103,8 +102,9 @@ export default function LinkedFieldsRowEditing() {
 
   return (
     <Box sx={{ width: '100%', height: 300 }}>
+      {/* @focus-start */}
       <DataGrid rows={rows} columns={columns} editMode="row" />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

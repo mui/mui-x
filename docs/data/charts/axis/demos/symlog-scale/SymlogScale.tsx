@@ -6,7 +6,6 @@ import { BarChart } from '@mui/x-charts/BarChart';
 import { LineChart } from '@mui/x-charts/LineChart';
 
 export default function SymlogScale() {
-  // @focus-start @padding 1
   const [chartType, setChartType] = React.useState('bar');
 
   const handleChartType = (event: any, newChartType: string) => {
@@ -17,6 +16,7 @@ export default function SymlogScale() {
 
   return (
     <Stack sx={{ width: '100%', gap: 2 }}>
+      {/* @focus-start */}
       <ToggleButtonGroup
         value={chartType}
         exclusive
@@ -32,9 +32,9 @@ export default function SymlogScale() {
       </ToggleButtonGroup>
       {chartType === 'bar' && <SymlogBarChart />}
       {chartType === 'area' && <SymlogAreaChart />}
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }
 
 function SymlogBarChart() {

@@ -37,8 +37,8 @@ function ActionList(props: PickersActionBarProps) {
 
 export default function MovingActions() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <StaticDatePicker
         slotProps={{
           layout: {
@@ -54,7 +54,7 @@ export default function MovingActions() {
           actionBar: ActionList,
         }}
       />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

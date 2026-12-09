@@ -33,7 +33,6 @@ function CustomToolbar({ setFilterButtonEl }: GridSlotProps['toolbar']) {
 }
 
 export default function CustomFilterPanelPosition() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Employee',
     visibleFields: VISIBLE_FIELDS,
@@ -45,6 +44,7 @@ export default function CustomFilterPanelPosition() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         {...data}
         loading={loading}
@@ -57,7 +57,7 @@ export default function CustomFilterPanelPosition() {
           toolbar: { setFilterButtonEl },
         }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

@@ -24,11 +24,11 @@ const ITEMS: Item[] = [
 ];
 
 export default function CanMoveItemByType() {
-  // @focus-start @padding 1
   const apiRef = useRichTreeViewProApiRef<Item>();
 
   return (
     <Box sx={{ minHeight: 270, minWidth: 300 }}>
+      {/* @focus-start */}
       <RichTreeViewPro
         apiRef={apiRef}
         items={ITEMS}
@@ -41,7 +41,7 @@ export default function CanMoveItemByType() {
           apiRef.current!.getItem(params.newPosition.parentId).fileType === 'folder'
         }
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

@@ -82,12 +82,12 @@ function Day(
 }
 
 export default function WeekPicker() {
-  // @focus-start @padding 1
   const [hoveredDay, setHoveredDay] = React.useState<Dayjs | null>(null);
   const [value, setValue] = React.useState<Dayjs | null>(dayjs('2022-04-17'));
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <DateCalendar
         value={value}
         onChange={(newValue) => setValue(newValue)}
@@ -104,7 +104,7 @@ export default function WeekPicker() {
             }) as any,
         }}
       />
+      {/* @focus-end */}
     </LocalizationProvider>
   );
-  // @focus-end
 }

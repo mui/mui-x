@@ -14,13 +14,13 @@ const INITIAL_ITEMS: TreeViewDefaultItemModelProperties[] = Array.from(
 );
 
 export default function FlexRichTreeView() {
-  // @focus-start @padding 1
   const [nbItems, setNbItems] = React.useState(3);
   const removeItem = () => setNbItems((x) => Math.max(0, x - 1));
   const addItem = () => setNbItems((x) => Math.min(100, x + 1));
 
   return (
     <Box sx={{ width: '100%' }}>
+      {/* @focus-start */}
       <Stack direction="row" spacing={1} sx={{ mb: 1 }}>
         <Button size="small" onClick={removeItem}>
           Remove an item
@@ -32,7 +32,7 @@ export default function FlexRichTreeView() {
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <RichTreeViewPro items={INITIAL_ITEMS.slice(0, nbItems)} />
       </div>
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

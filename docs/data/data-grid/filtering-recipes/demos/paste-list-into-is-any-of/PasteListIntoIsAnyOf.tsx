@@ -220,7 +220,6 @@ const commodityFilterOperators = getGridStringOperators().map((operator) =>
 );
 
 export default function PasteListIntoIsAnyOf() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
     visibleFields: VISIBLE_FIELDS,
@@ -254,6 +253,7 @@ export default function PasteListIntoIsAnyOf() {
 
   return (
     <div style={{ height: 460, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         rows={data.rows}
         columns={columns}
@@ -267,7 +267,7 @@ export default function PasteListIntoIsAnyOf() {
           },
         }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

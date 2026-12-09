@@ -2,7 +2,6 @@ import { DataGrid } from '@mui/x-data-grid';
 import { useDemoData } from '@mui/x-data-grid-generator';
 
 export default function DoubleClickWithCtrlToEdit() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 100,
@@ -12,6 +11,7 @@ export default function DoubleClickWithCtrlToEdit() {
 
   return (
     <div style={{ height: 300, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         onCellDoubleClick={(params, event) => {
           if (!event.ctrlKey) {
@@ -21,7 +21,7 @@ export default function DoubleClickWithCtrlToEdit() {
         {...data}
         loading={loading}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

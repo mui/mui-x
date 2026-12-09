@@ -10,7 +10,6 @@ const startOfQ12022 = dayjs('2022-01-01T00:00:00.000');
 const endOfQ12022 = dayjs('2022-03-31T23:59:59.999');
 
 export default function RenderErrorUnderField() {
-  // @focus-start @padding 1
   const [error, setError] = React.useState<DateValidationError | null>(null);
 
   const errorMessage = React.useMemo(() => {
@@ -33,6 +32,7 @@ export default function RenderErrorUnderField() {
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <Box sx={{ width: 300 }}>
+        {/* @focus-start */}
         <DatePicker
           defaultValue={dayjs('2022-07-17')}
           onError={(newError) => setError(newError)}
@@ -44,8 +44,8 @@ export default function RenderErrorUnderField() {
           minDate={startOfQ12022}
           maxDate={endOfQ12022}
         />
+        {/* @focus-end */}
       </Box>
     </LocalizationProvider>
   );
-  // @focus-end
 }

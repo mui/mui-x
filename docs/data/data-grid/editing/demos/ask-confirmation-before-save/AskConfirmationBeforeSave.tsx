@@ -55,7 +55,6 @@ function computeMutation(newRow: GridRowModel, oldRow: GridRowModel) {
 }
 
 export default function AskConfirmationBeforeSave() {
-  // @focus-start @padding 1
   const mutateRow = useFakeMutation();
   const noButtonRef = React.useRef<HTMLButtonElement>(null);
   const [promiseArguments, setPromiseArguments] = React.useState<any>(null);
@@ -142,6 +141,7 @@ export default function AskConfirmationBeforeSave() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       {renderConfirmDialog()}
       <DataGrid rows={rows} columns={columns} processRowUpdate={processRowUpdate} />
       {!!snackbar && (
@@ -149,9 +149,9 @@ export default function AskConfirmationBeforeSave() {
           <Alert {...snackbar} onClose={handleCloseSnackbar} />
         </Snackbar>
       )}
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }
 
 const columns: GridColDef[] = [

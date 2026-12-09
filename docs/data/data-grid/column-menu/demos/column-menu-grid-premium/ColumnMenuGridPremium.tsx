@@ -15,7 +15,6 @@ const groupingColDef: GridGroupingColDefOverride<GridValidRowModel> = {
 };
 
 export default function ColumnMenuGridPremium() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
   const data = useMovieData();
 
@@ -51,6 +50,7 @@ export default function ColumnMenuGridPremium() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         apiRef={apiRef}
@@ -58,7 +58,7 @@ export default function ColumnMenuGridPremium() {
         groupingColDef={groupingColDef}
         initialState={initialState}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

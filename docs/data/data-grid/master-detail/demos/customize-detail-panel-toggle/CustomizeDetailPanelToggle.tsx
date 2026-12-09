@@ -24,7 +24,6 @@ import {
 } from '@mui/x-data-grid-generator';
 
 export default function CustomizeDetailPanelToggle() {
-  // @focus-start @padding 1
   const getDetailPanelContent = React.useCallback(
     ({ row }: GridRowParams) =>
       row.id % 2 === 0 ? <Box sx={{ p: 2 }}>{`Order #${row.id}`}</Box> : null,
@@ -35,15 +34,16 @@ export default function CustomizeDetailPanelToggle() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPro
         rows={rows}
         columns={columns}
         getDetailPanelContent={getDetailPanelContent}
         getDetailPanelHeight={getDetailPanelHeight}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }
 
 function CustomDetailPanelToggle(props: Pick<GridRenderCellParams, 'id' | 'value'>) {

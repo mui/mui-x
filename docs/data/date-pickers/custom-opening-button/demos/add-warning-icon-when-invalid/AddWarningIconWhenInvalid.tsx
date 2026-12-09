@@ -34,12 +34,12 @@ function CustomInputAdornment(props: InputAdornmentProps & { hasError?: boolean 
 }
 
 export default function AddWarningIconWhenInvalid() {
-  // @focus-start @padding 1
   const [error, setError] = React.useState<DateValidationError>(null);
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DatePicker']}>
+        {/* @focus-start */}
         <DatePicker
           label="Picker with error icon"
           maxDate={dayjs('2022-04-17')}
@@ -50,8 +50,8 @@ export default function AddWarningIconWhenInvalid() {
             inputAdornment: { hasError: !!error } as any,
           }}
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
   );
-  // @focus-end
 }

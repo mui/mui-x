@@ -2,7 +2,6 @@ import { useDemoData } from '@mui/x-data-grid-generator';
 import { DataGrid } from '@mui/x-data-grid';
 
 export default function VisibleColumnsModelInitialState() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 20,
@@ -11,6 +10,7 @@ export default function VisibleColumnsModelInitialState() {
 
   return (
     <div style={{ height: 300, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         {...data}
         loading={loading}
@@ -26,7 +26,7 @@ export default function VisibleColumnsModelInitialState() {
           },
         }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

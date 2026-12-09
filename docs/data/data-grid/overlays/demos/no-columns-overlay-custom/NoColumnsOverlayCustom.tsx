@@ -67,7 +67,6 @@ function CustomNoColumnsOverlay() {
 }
 
 export default function NoColumnsOverlayCustom() {
-  // @focus-start @padding 1
   const { data } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 50,
@@ -88,6 +87,7 @@ export default function NoColumnsOverlayCustom() {
 
   return (
     <Box sx={{ width: '100%', height: 340 }}>
+      {/* @focus-start */}
       <DataGrid
         {...data}
         initialState={{
@@ -99,7 +99,7 @@ export default function NoColumnsOverlayCustom() {
           noColumnsOverlay: CustomNoColumnsOverlay,
         }}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

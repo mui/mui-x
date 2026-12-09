@@ -22,7 +22,6 @@ const getAllItemItemIds = () => {
 };
 
 export default function ControlledSelection() {
-  // @focus-start @padding 1
   const [selectedItems, setSelectedItems] = React.useState<string[]>([]);
 
   const handleSelectedItemsChange = (
@@ -40,6 +39,7 @@ export default function ControlledSelection() {
 
   return (
     <Stack spacing={2}>
+      {/* @focus-start */}
       <div>
         <Button onClick={handleSelectClick}>
           {selectedItems.length === 0 ? 'Select all' : 'Unselect all'}
@@ -53,7 +53,7 @@ export default function ControlledSelection() {
           multiSelect
         />
       </Box>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

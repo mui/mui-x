@@ -9,7 +9,6 @@ const serverOptions = { useCursorPagination: false };
 const dataSetOptions = {};
 
 export default function ServerSideDataGridNoCache() {
-  // @focus-start @padding 1
   const { fetchRows, columns, initialState } = useMockServer(
     dataSetOptions,
     serverOptions,
@@ -48,6 +47,7 @@ export default function ServerSideDataGridNoCache() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         initialState={initialStateWithPagination}
         columns={columns}
@@ -56,7 +56,7 @@ export default function ServerSideDataGridNoCache() {
         pagination
         pageSizeOptions={pageSizeOptions}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

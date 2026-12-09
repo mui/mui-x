@@ -72,7 +72,6 @@ function renderEditName(params: GridRenderEditCellParams) {
 }
 
 export default function ValidateServerNameGrid() {
-  // @focus-start @padding 1
   const preProcessEditCellProps = async (params: GridPreProcessEditCellProps) => {
     const errorMessage = await validateName(params.props.value!.toString());
     return { ...params.props, error: errorMessage };
@@ -97,6 +96,7 @@ export default function ValidateServerNameGrid() {
   }, []);
 
   return (
+    // @focus-start
     <StyledBox>
       <DataGrid
         rows={rows}
@@ -104,8 +104,8 @@ export default function ValidateServerNameGrid() {
         isCellEditable={(params) => params.row.id === 5}
       />
     </StyledBox>
+    // @focus-end
   );
-  // @focus-end
 }
 
 const rows: GridRowsProp = [

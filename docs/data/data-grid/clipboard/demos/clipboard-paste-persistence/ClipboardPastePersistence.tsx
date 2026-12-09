@@ -237,7 +237,6 @@ const useSessionStorageData = () => {
 };
 
 export default function ClipboardPastePersistence() {
-  // @focus-start @padding 1
   const { data, updateRow } = useSessionStorageData();
 
   const processRowUpdate: NonNullable<DataGridPremiumProps['processRowUpdate']> = (
@@ -249,6 +248,7 @@ export default function ClipboardPastePersistence() {
 
   return (
     <div style={{ width: '100%' }}>
+      {/* @focus-start */}
       <div style={{ marginBottom: 8 }}>
         <Button onClick={() => sessionStorage.removeItem('clipboardImportRows')}>
           Clear session storage
@@ -264,7 +264,7 @@ export default function ClipboardPastePersistence() {
           ignoreValueFormatterDuringExport
         />
       </div>
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

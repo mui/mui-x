@@ -8,8 +8,8 @@ import { DateField } from '@mui/x-date-pickers/DateField';
 const germanLocale = deDE.components.MuiLocalizationProvider.defaultProps.localeText;
 export default function FieldPlaceholder() {
   return (
-    // @focus-start @padding 2
     <DemoContainer components={['DateField', 'DateField']}>
+      {/* @focus-start */}
       <LocalizationProvider dateAdapter={AdapterDayjs}>
         <DemoItem label="English locale (default)">
           <DateField />
@@ -26,7 +26,7 @@ export default function FieldPlaceholder() {
           <DateField />
         </DemoItem>
       </LocalizationProvider>
+      {/* @focus-end */}
     </DemoContainer>
-    // @focus-end
   );
 }

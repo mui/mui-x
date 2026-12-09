@@ -180,7 +180,6 @@ function CustomToolbar() {
 }
 
 export default function GridToolbarRowGrouping() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
 
   const { data, loading } = useDemoData({
@@ -200,6 +199,7 @@ export default function GridToolbarRowGrouping() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         apiRef={apiRef}
@@ -208,7 +208,7 @@ export default function GridToolbarRowGrouping() {
         slots={{ toolbar: CustomToolbar }}
         showToolbar
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

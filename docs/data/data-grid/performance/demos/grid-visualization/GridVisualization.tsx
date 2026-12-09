@@ -35,7 +35,6 @@ const slots = {
 };
 
 export default function GridVisualization() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 100,
@@ -61,6 +60,7 @@ export default function GridVisualization() {
         },
       })}
     >
+      {/* @focus-start */}
       <DataGridPro
         {...data}
         loading={loading}
@@ -69,7 +69,7 @@ export default function GridVisualization() {
         disableRowSelectionOnClick
         slots={slots}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

@@ -7,7 +7,6 @@ import { TreeItem } from '@mui/x-tree-view/TreeItem';
 
 export default function RootElementRef() {
   // `SimpleTreeView` forwards its `ref` to the root `<ul>` element
-  // @focus-start @padding 1
   const rootRef = React.useRef<HTMLUListElement>(null);
   const highlightTimeout = React.useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -30,6 +29,7 @@ export default function RootElementRef() {
 
   return (
     <Stack spacing={2}>
+      {/* @focus-start */}
       <div>
         <Button onClick={handleHighlight}>Highlight the root element</Button>
       </div>
@@ -42,7 +42,7 @@ export default function RootElementRef() {
           <TreeItem itemId="pickers" label="Date and Time Pickers" />
         </SimpleTreeView>
       </Box>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

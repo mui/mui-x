@@ -16,9 +16,9 @@ function MuiIcon() {
 
 export default function CustomOpeningIcon() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DatePicker', 'DatePicker', 'DatePicker']}>
+        {/* @focus-start */}
         <DatePicker
           label="Departure"
           // Using an SVG component from `@mui/icons-material`
@@ -34,8 +34,8 @@ export default function CustomOpeningIcon() {
           // Using an img component
           slots={{ openPickerIcon: MuiIcon }}
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

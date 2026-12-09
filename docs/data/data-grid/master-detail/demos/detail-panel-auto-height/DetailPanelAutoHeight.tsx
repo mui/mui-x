@@ -249,7 +249,6 @@ const rows = [
 type Customer = (typeof rows)[number];
 
 export default function DetailPanelAutoHeight() {
-  // @focus-start @padding 1
   const getDetailPanelContent = React.useCallback<
     NonNullable<DataGridProProps['getDetailPanelContent']>
   >(({ row }) => <DetailPanelContent row={row} />, []);
@@ -260,13 +259,14 @@ export default function DetailPanelAutoHeight() {
 
   return (
     <Box sx={{ width: 1, height: 400 }}>
+      {/* @focus-start */}
       <DataGridPro
         columns={columns}
         rows={rows}
         getDetailPanelHeight={getDetailPanelHeight}
         getDetailPanelContent={getDetailPanelContent}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

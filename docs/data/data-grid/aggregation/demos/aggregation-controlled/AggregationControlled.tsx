@@ -28,7 +28,6 @@ const COLUMNS: GridColDef[] = [
 ];
 
 export default function AggregationControlled() {
-  // @focus-start @padding 1
   const data = useMovieData();
 
   const [aggregationModel, setAggregationModel] =
@@ -38,13 +37,14 @@ export default function AggregationControlled() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         rows={data.rows}
         columns={COLUMNS}
         aggregationModel={aggregationModel}
         onAggregationModelChange={(newModel) => setAggregationModel(newModel)}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

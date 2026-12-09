@@ -7,11 +7,11 @@ import {
 } from '../../../../datasets/software-company';
 
 export default function DefaultCollapsedResources() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState(initialEvents);
 
   return (
     <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
+      {/* @focus-start */}
       <EventTimelinePremium
         events={events}
         onEventsChange={setEvents}
@@ -26,7 +26,7 @@ export default function DefaultCollapsedResources() {
         // misalign it from the header.
         sx={{ '& .MuiEventTimeline-titleCellContent': { minWidth: 240 } }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

@@ -8,7 +8,6 @@ import type { DateRange } from '@mui/x-date-pickers-pro/models';
 import { DateTimeRangePicker } from '@mui/x-date-pickers-pro/DateTimeRangePicker';
 
 export default function DateTimeRangePickerValue() {
-  // @focus-start @padding 1
   const [value, setValue] = React.useState<DateRange<Dayjs>>([
     dayjs('2022-04-17T15:30'),
     dayjs('2022-04-21T18:30'),
@@ -17,6 +16,7 @@ export default function DateTimeRangePickerValue() {
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateTimeRangePicker', 'DateTimeRangePicker']}>
+        {/* @focus-start */}
         <DemoItem label="Uncontrolled picker" component="DateTimeRangePicker">
           <DateTimeRangePicker
             defaultValue={[dayjs('2022-04-17T15:30'), dayjs('2022-04-21T18:30')]}
@@ -28,8 +28,8 @@ export default function DateTimeRangePickerValue() {
             onChange={(newValue) => setValue(newValue)}
           />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
   );
-  // @focus-end
 }

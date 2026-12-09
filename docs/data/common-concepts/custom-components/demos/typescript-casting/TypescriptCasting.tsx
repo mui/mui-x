@@ -57,11 +57,11 @@ function CustomCalendarHeader({
 }
 
 export default function TypescriptCasting() {
-  // @focus-start @padding 1
   const [displayWeekNumber, setDisplayWeekNumber] = React.useState(false);
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <DateCalendar
         displayWeekNumber={displayWeekNumber}
         // Cast the custom component to the type expected by the X component
@@ -76,7 +76,7 @@ export default function TypescriptCasting() {
           } as DateCalendarSlotProps['calendarHeader'],
         }}
       />
+      {/* @focus-end */}
     </LocalizationProvider>
   );
-  // @focus-end
 }

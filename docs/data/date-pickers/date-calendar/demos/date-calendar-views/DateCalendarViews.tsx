@@ -6,9 +6,9 @@ import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
 
 export default function DateCalendarViews() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateCalendar', 'DateCalendar', 'DateCalendar']}>
+        {/* @focus-start */}
         <DemoItem label={'"year", "month" and "day"'}>
           <DateCalendar
             defaultValue={dayjs('2022-04-17')}
@@ -25,8 +25,8 @@ export default function DateCalendarViews() {
             openTo="month"
           />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }
