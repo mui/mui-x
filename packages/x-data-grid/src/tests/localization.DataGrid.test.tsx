@@ -70,7 +70,7 @@ describe('<DataGrid /> - Localization', () => {
     it('should use the formatter that the footer texts receive in all the locales', () => {
       const defaultLocaleText = locales.enUS.components.MuiDataGrid.defaultProps.localeText;
       const localeEntries = Object.entries(locales).filter(([name]) =>
-        /^[a-z]{2}[A-Z]{2}$/.test(name),
+        /^[a-z]{2}([A-Z]{2})?$/.test(name),
       );
       expect(localeEntries.length).to.be.greaterThan(40);
       const formatNumber = (value: number) => `<${value}>`;
@@ -116,7 +116,7 @@ describe('<DataGrid /> - Localization', () => {
 
     it('should use Latin digits in all the locales except arSD', () => {
       const localeEntries = Object.entries(locales).filter(
-        ([name]) => /^[a-z]{2}[A-Z]{2}$/.test(name) && name !== 'arSD',
+        ([name]) => /^[a-z]{2}([A-Z]{2})?$/.test(name) && name !== 'arSD',
       );
       expect(localeEntries.length).to.be.greaterThan(40);
       localeEntries.forEach(([name, locale]) => {

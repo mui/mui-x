@@ -16,7 +16,6 @@ import type { ChatMessageSourcesClassKey } from '../ChatMessageSources/chatMessa
 import type { ChatMessageSourceClassKey } from '../ChatMessageSources/chatMessageSourceClasses';
 import type { ChatMessageSkeletonClassKey } from '../ChatMessageSkeleton/chatMessageSkeletonClasses';
 
-// prettier-ignore
 export interface ChatComponentNameToClassKey {
   MuiChatCodeBlock: ChatCodeBlockClassKey;
   MuiChatConfirmation: ChatConfirmationClassKey;

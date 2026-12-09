@@ -8,6 +8,11 @@ function UseGradientId() {
   return <div>{id}</div>;
 }
 
+function UseGradientIdWithSpaces() {
+  const id = useChartGradientId('test id');
+  return <div>{id}</div>;
+}
+
 function UseGradientIdObjectBound() {
   const id = useChartGradientIdObjectBound('test-id');
   return <div>{id}</div>;
@@ -24,6 +29,16 @@ describe('useChartGradientId', () => {
     );
 
     expect(screen.getByText(/[«|:|_]\w+[»|:|_]-gradient-test-id/)).toBeVisible();
+  });
+
+  it('should replace the spaces of the axis id', () => {
+    render(
+      <ChartsDataProvider series={[]} height={100} width={100}>
+        <UseGradientIdWithSpaces />
+      </ChartsDataProvider>,
+    );
+
+    expect(screen.getByText(/[«|:|_]\w+[»|:|_]-gradient-test_id$/)).toBeVisible();
   });
 
   describe('useChartGradientIdObjectBound', () => {
