@@ -92,10 +92,26 @@ This pattern keeps grouping logic and row layout close together while still allo
 
 ## Default message-part renderers
 
-The headless package also exports `getDefaultMessagePartRenderer()`.
-It returns the default renderer for a message part, based on the part type.
+`Message.Content` renders each message part with a built-in renderer.
+To replace only one or two part types, pass `partRenderers` to `Chat.Root`.
+Part types that are not in the map keep the built-in rendering, including the Approve and Deny buttons on tool parts:
 
-Use this helper to keep the default rendering for most part types and selectively replace only one or two:
+```tsx
+const partRenderers: ChatPartRendererMap = {
+  reasoning: ({ part }) => <CustomReasoningPanel part={part} />,
+};
+
+<Chat.Root adapter={adapter} partRenderers={partRenderers}>
+  <MyChatLayout />
+</Chat.Root>;
+```
+
+The built-in renderers cover text, reasoning, tool parts, files, sources, step boundaries, and `data-*` parts.
+This makes them a good fit for progressive customization instead of full renderer rewrites.
+
+### Rendering parts in your own loop
+
+If you render the message parts yourself, `getDefaultMessagePartRenderer(part)` returns a basic fallback renderer for the part type:
 
 ```tsx
 function renderPart(part: ChatMessagePart, message: ChatMessage, index: number) {
@@ -109,8 +125,8 @@ function renderPart(part: ChatMessagePart, message: ChatMessage, index: number) 
 }
 ```
 
-The default renderers cover text, reasoning, tool parts, files, sources, step boundaries, and `data-*` parts.
-This makes them a good fit for progressive customization instead of full renderer rewrites.
+The fallback for tool parts shows the tool state as text, without the Approve and Deny buttons.
+To handle tool parts in the `approval-requested` state, render your own controls and call `addToolApprovalResponse()` from `useChat()`.
 
 ## When to replace message rendering
 
