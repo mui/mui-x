@@ -757,9 +757,10 @@ describe('<DataGridPremium /> - Aggregation', () => {
 
         await act(async () => apiRef.current?.showColumnMenu('id'));
         const item = screen.getByLabelText('Aggregation').closest('[role="menuitem"]')!;
+        const { userEvent: realUserEvent } = await import('vitest/browser');
         for (let step = 0; step < 10 && document.activeElement !== item; step += 1) {
           // eslint-disable-next-line no-await-in-loop
-          await user.keyboard('{ArrowDown}');
+          await act(() => realUserEvent.keyboard('{ArrowDown}'));
         }
         expect(document.activeElement).to.equal(item);
         expect(item).to.have.style('outline-style', 'solid');
