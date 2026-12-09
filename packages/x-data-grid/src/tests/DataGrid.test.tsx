@@ -26,6 +26,51 @@ describe('<DataGrid />', () => {
     ],
   };
 
+  it('should remove the listeners it adds to the document on unmount', () => {
+    const html = document.documentElement;
+    const added: Array<[string, EventListenerOrEventListenerObject]> = [];
+    const removed: Array<[string, EventListenerOrEventListenerObject]> = [];
+    const addEventListener = html.addEventListener;
+    const removeEventListener = html.removeEventListener;
+    html.addEventListener = function add(
+      this: HTMLElement,
+      type: string,
+      listener: any,
+      ...rest: any[]
+    ) {
+      added.push([type, listener]);
+      return addEventListener.call(this, type, listener, ...rest);
+    } as typeof html.addEventListener;
+    html.removeEventListener = function remove(
+      this: HTMLElement,
+      type: string,
+      listener: any,
+      ...rest: any[]
+    ) {
+      removed.push([type, listener]);
+      return removeEventListener.call(this, type, listener, ...rest);
+    } as typeof html.removeEventListener;
+
+    try {
+      const { unmount } = render(
+        <div style={{ width: 300, height: 500 }}>
+          <DataGrid {...baselineProps} columns={[{ field: 'brand' }]} />
+        </div>,
+      );
+      const addedByGrid = [...added];
+      expect(addedByGrid.map(([type]) => type)).to.include.members(['keydown', 'pointerdown']);
+
+      unmount();
+
+      for (const listener of addedByGrid) {
+        expect(removed).to.deep.include(listener);
+      }
+    } finally {
+      html.addEventListener = addEventListener;
+      html.removeEventListener = removeEventListener;
+    }
+  });
+
   it('should accept aria & data attributes props using `slotProps`', () => {
     const rootRef = React.createRef<HTMLDivElement>();
     render(

@@ -1,3 +1,6 @@
+'use client';
+import * as React from 'react';
+import useEventCallback from '@mui/utils/useEventCallback';
 import type { RefObject } from '@mui/x-internals/types';
 import { useGridLogger } from './useGridLogger';
 import type { GridPrivateApiCommon } from '../../models/api/gridApiCommon';
@@ -14,20 +17,40 @@ export const useGridNativeEventListener = <
   options?: AddEventListenerOptions,
 ) => {
   const logger = useGridLogger(apiRef, 'useNativeEventListener');
+  // The event manager ignores what a `rootMount` handler returns, so the removal is kept here
+  // and run on unmount. It matters when the target outlives the grid, like the document.
+  const cleanupRef = React.useRef<(() => void) | null>(null);
 
-  useGridEventPriority(apiRef, 'rootMount', () => {
+  const bind = useEventCallback(() => {
+    cleanupRef.current?.();
+    cleanupRef.current = null;
+
     const targetElement = ref();
 
     if (!targetElement || !eventName) {
-      return undefined;
+      return;
     }
 
     logger.debug(`Binding native ${eventName} event`);
     targetElement.addEventListener(eventName, handler, options);
 
-    return () => {
+    cleanupRef.current = () => {
       logger.debug(`Clearing native ${eventName} event`);
       targetElement.removeEventListener(eventName, handler, options);
     };
   });
+
+  useGridEventPriority(apiRef, 'rootMount', bind);
+
+  React.useEffect(() => {
+    // StrictMode runs the cleanup below and remounts without publishing `rootMount` again,
+    // so bind here when the root is already mounted.
+    if (!cleanupRef.current) {
+      bind();
+    }
+    return () => {
+      cleanupRef.current?.();
+      cleanupRef.current = null;
+    };
+  }, [bind]);
 };
