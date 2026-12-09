@@ -17,7 +17,14 @@ export const selectorTooltipItemPosition: TooltipItemPositionSelector<'radialLin
     selectorChartRotationAxis,
     selectorChartRadiusAxis,
     selectorChartPolarCenter,
-    function selectorTooltipItemPosition(identifier, series, rotationAxes, radiusAxes, center) {
+    function selectorTooltipItemPosition(
+      identifier,
+      series,
+      rotationAxes,
+      radiusAxes,
+      center,
+      placement: 'top' | 'bottom' | 'left' | 'right' | undefined,
+    ) {
       if (!identifier || identifier.type !== 'radialLine' || identifier.dataIndex === undefined) {
         return null;
       }
@@ -45,6 +52,16 @@ export const selectorTooltipItemPosition: TooltipItemPositionSelector<'radialLin
       }
 
       const [x, y] = generatePolar2svg(center)(radius, angle);
-      return { x, y };
+      switch (placement) {
+        case 'right':
+          return { x: x + 4, y };
+        case 'bottom':
+          return { x, y: y + 4 };
+        case 'left':
+          return { x: x - 4, y };
+        case 'top':
+        default:
+          return { x, y: y - 4 };
+      }
     },
   );

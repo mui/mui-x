@@ -9,7 +9,7 @@ import {
 } from '../internals/plugins/featurePlugins/useChartPolarAxis';
 import type { UseChartPolarAxisSignature } from '../internals/plugins/featurePlugins/useChartPolarAxis';
 import {
-  selectorChartsHighlightRotationAxisIndex,
+  selectorChartsHighlightRotationAxisItem,
   selectorChartsHighlightRotationAxisValue,
 } from '../internals/plugins/featurePlugins/useChartPolarAxis/useChartPolarInteraction.selectors';
 import type { ChartsRadialAxisHighlightRotationType } from './ChartsRadialAxisHighlight.types';
@@ -34,23 +34,18 @@ export default function ChartsRotationAxisHighlight(props: {
 
   const store = useStore<[UseChartPolarAxisSignature]>();
   const { cx, cy } = store.use(selectorChartPolarCenter);
-  const { axis: rotationAxes, axisIds: rotationAxisIds } = store.use(selectorChartRotationAxis);
+  const { axis: rotationAxes } = store.use(selectorChartRotationAxis);
   const { axis: radiusAxes, axisIds: radiusAxisIds } = store.use(selectorChartRadiusAxis);
-  const rotationIndex = store.use(selectorChartsHighlightRotationAxisIndex);
+  const highlightedItem = store.use(selectorChartsHighlightRotationAxisItem);
   const rotationValue = store.use(selectorChartsHighlightRotationAxisValue);
 
-  if (rotationIndex === null || rotationIndex === -1) {
-    return null;
-  }
-
-  const rotationAxisId = rotationAxisIds[0];
   const radiusAxisId = radiusAxisIds[0];
 
-  if (rotationAxisId === undefined || radiusAxisId === undefined) {
+  if (highlightedItem === null || radiusAxisId === undefined) {
     return null;
   }
 
-  const rotationAxis = rotationAxes[rotationAxisId];
+  const rotationAxis = rotationAxes[highlightedItem.axisId];
   const radiusAxis = radiusAxes[radiusAxisId];
   const rotationScale = rotationAxis.scale;
   const radiusScale = radiusAxis.scale;

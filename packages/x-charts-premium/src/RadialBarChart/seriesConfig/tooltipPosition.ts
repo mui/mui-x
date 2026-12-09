@@ -1,19 +1,50 @@
 import { createSelectorMemoized } from '@base-ui/utils/store';
 import {
   generatePolar2svg,
-  getBandSize,
-  isBandScale,
   selectorChartPolarCenter,
   selectorChartRadiusAxis,
   selectorChartRotationAxis,
   selectorChartSeriesProcessed,
   selectorChartsTooltipItem,
 } from '@mui/x-charts/internals';
-import type {
-  ChartsRadialAxisProps,
-  ComputedAxis,
-  TooltipItemPositionSelector,
-} from '@mui/x-charts/internals';
+import type { TooltipItemPositionSelector } from '@mui/x-charts/internals';
+import { getRadialBarGeometry } from '../getRadialBarGeometry';
+import type { RadialBarGeometry } from '../getRadialBarGeometry';
+
+const QUARTER_TURN = Math.PI / 2;
+
+function getBoundingBox(
+  { startAngle, endAngle, innerRadius, outerRadius }: RadialBarGeometry,
+  center: { cx: number; cy: number },
+) {
+  const polar2svg = generatePolar2svg(center);
+  const minAngle = Math.min(startAngle, endAngle);
+  const maxAngle = Math.max(startAngle, endAngle);
+  const arcRadius = Math.max(innerRadius, outerRadius);
+
+  const points = [
+    polar2svg(innerRadius, startAngle),
+    polar2svg(innerRadius, endAngle),
+    polar2svg(outerRadius, startAngle),
+    polar2svg(outerRadius, endAngle),
+  ];
+  for (
+    let turn = Math.ceil(minAngle / QUARTER_TURN);
+    turn <= Math.floor(maxAngle / QUARTER_TURN);
+    turn += 1
+  ) {
+    points.push(polar2svg(arcRadius, turn * QUARTER_TURN));
+  }
+
+  const xs = points.map(([x]) => x);
+  const ys = points.map(([, y]) => y);
+  return {
+    top: Math.min(...ys),
+    right: Math.max(...xs),
+    bottom: Math.max(...ys),
+    left: Math.min(...xs),
+  };
+}
 
 export const selectorTooltipItemPosition: TooltipItemPositionSelector<'radialBar'> =
   createSelectorMemoized(
@@ -22,7 +53,14 @@ export const selectorTooltipItemPosition: TooltipItemPositionSelector<'radialBar
     selectorChartRotationAxis,
     selectorChartRadiusAxis,
     selectorChartPolarCenter,
-    function selectorTooltipItemPosition(identifier, series, rotationAxes, radiusAxes, center) {
+    function selectorTooltipItemPosition(
+      identifier,
+      series,
+      rotationAxes,
+      radiusAxes,
+      center,
+      placement: 'top' | 'bottom' | 'left' | 'right' | undefined,
+    ) {
       if (!identifier || identifier.type !== 'radialBar' || identifier.dataIndex === undefined) {
         return null;
       }
@@ -30,11 +68,7 @@ export const selectorTooltipItemPosition: TooltipItemPositionSelector<'radialBar
       const radialBarSeries = series.radialBar;
       const itemSeries = radialBarSeries?.series[identifier.seriesId];
 
-      if (
-        radialBarSeries === undefined ||
-        itemSeries == null ||
-        itemSeries.data[identifier.dataIndex] == null
-      ) {
+      if (radialBarSeries === undefined || itemSeries == null) {
         return null;
       }
 
@@ -45,39 +79,32 @@ export const selectorTooltipItemPosition: TooltipItemPositionSelector<'radialBar
         return null;
       }
 
-      const verticalLayout = itemSeries.layout === 'vertical';
-      const bandAxis = (verticalLayout ? rotationAxis : radiusAxis) as ComputedAxis<
-        'band',
-        any,
-        ChartsRadialAxisProps
-      >;
-      const valueAxis = verticalLayout ? radiusAxis : rotationAxis;
-
-      const bandValue = bandAxis.data?.[identifier.dataIndex];
-      if (!isBandScale(bandAxis.scale) || bandValue === undefined) {
-        return null;
-      }
-
       const groupIndex = radialBarSeries.stackingGroups.findIndex((group) =>
         group.ids.includes(itemSeries.id),
       );
-      const { barWidth, offset } = getBandSize(
-        bandAxis.scale.bandwidth(),
-        radialBarSeries.stackingGroups.length,
-        bandAxis.barGapRatio,
+      const geometry = getRadialBarGeometry(
+        itemSeries,
+        identifier.dataIndex,
+        { index: groupIndex, count: radialBarSeries.stackingGroups.length },
+        rotationAxis,
+        radiusAxis,
       );
 
-      const bandStart = bandAxis.scale(bandValue);
-      const valueEnd = valueAxis.scale(itemSeries.visibleStackedData[identifier.dataIndex][1]);
-
-      if (bandStart === undefined || valueEnd === undefined) {
+      if (geometry === null) {
         return null;
       }
 
-      const bandCenter = bandStart + groupIndex * (barWidth + offset) + barWidth / 2;
-      const [x, y] = verticalLayout
-        ? generatePolar2svg(center)(valueEnd, bandCenter)
-        : generatePolar2svg(center)(bandCenter, valueEnd);
-      return { x, y };
+      const { top, right, bottom, left } = getBoundingBox(geometry, center);
+      switch (placement) {
+        case 'right':
+          return { x: right, y: (top + bottom) / 2 };
+        case 'bottom':
+          return { x: (left + right) / 2, y: bottom };
+        case 'left':
+          return { x: left, y: (top + bottom) / 2 };
+        case 'top':
+        default:
+          return { x: (left + right) / 2, y: top };
+      }
     },
   );
