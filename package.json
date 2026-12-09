@@ -149,7 +149,7 @@
     "zod": "4.6.7"
   },
   "config": {
-    "valeVersion": "3.29.0"
+    "valeVersion": "3.30.0"
   },
   "packageManager": "pnpm@12.24.0",
   "engines": {
