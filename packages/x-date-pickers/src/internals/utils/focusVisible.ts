@@ -46,12 +46,14 @@ export function getSelectedFocusVisible(theme: Theme, bandColor: string): FocusV
   if (!insetRing) {
     return {};
   }
+  const themeRingShadow = joinBoxShadows(insetRing.boxShadow);
+  if (themeRingShadow) {
+    return { boxShadow: themeRingShadow };
+  }
   const { outlineOffset = 0 } = insetRing;
   const bandSpread =
     typeof outlineOffset === 'number'
       ? `${Math.max(-outlineOffset, 0) + SELECTED_BAND_WIDTH}px`
       : `calc(-1 * (${outlineOffset}) + ${SELECTED_BAND_WIDTH}px)`;
-  return {
-    boxShadow: joinBoxShadows(`inset 0 0 0 ${bandSpread} ${bandColor}`, insetRing.boxShadow),
-  };
+  return { boxShadow: `inset 0 0 0 ${bandSpread} ${bandColor}` };
 }

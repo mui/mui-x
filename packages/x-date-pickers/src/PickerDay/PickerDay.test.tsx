@@ -198,11 +198,11 @@ describe('<PickerDay />', () => {
     });
 
     it.skipIf(isJSDOM)(
-      'keeps the contrast band when the theme ring has its own box-shadow',
+      'uses the box-shadow of the theme ring instead of the contrast band on a selected day',
       async () => {
         const { user } = renderDay(
           createTheme({
-            focusVisible: { boxShadow: '0 0 0 1px rgb(7, 8, 9)' },
+            focusVisible: { boxShadow: '0 0 0 4px rgb(7, 8, 9)' },
             palette: { primary: { main: '#1976d2', contrastText: 'rgb(1, 2, 3)' } },
           }),
           { selected: true },
@@ -212,7 +212,7 @@ describe('<PickerDay />', () => {
 
         expect(screen.getByRole('button')).to.have.style(
           'box-shadow',
-          'rgb(1, 2, 3) 0px 0px 0px 4px inset, rgb(7, 8, 9) 0px 0px 0px 1px inset',
+          'rgb(7, 8, 9) 0px 0px 0px 4px inset',
         );
       },
     );

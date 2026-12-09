@@ -48,7 +48,7 @@ export function getFocusRingStyle(theme: Theme): FocusRingStyle | null {
   return {
     color: String(ring.outlineColor),
     width: toPxLength(ring.outlineWidth, 2),
-    offset: toPxLength(ring.outlineOffset, 0),
+    offset: Math.max(0, toPxLength(ring.outlineOffset, 0)),
     band: band ? { spread: parseFloat(band[1]), color: band[2] } : null,
   };
 }
