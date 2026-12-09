@@ -22,6 +22,7 @@ import type {
   GridColDef,
 } from '@mui/x-data-grid-premium';
 import { isJSDOM } from 'test/utils/skipIf';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { vi, describe, it, expect } from 'vitest';
 import type { Mock } from 'vitest';
 
@@ -745,6 +746,34 @@ describe('<DataGridPremium /> - Aggregation', () => {
       ]);
       expect(onAggregationModelChange.mock.lastCall?.[0]).to.deep.equal({ category1: 'size' });
     });
+    it.skipIf(isJSDOM)(
+      'shows the theme ring on the "Aggregation" item only while the item itself has keyboard focus',
+      async () => {
+        const { user } = await render(
+          <ThemeProvider theme={createTheme({ focusVisible: true })}>
+            <Test />
+          </ThemeProvider>,
+        );
+
+        await act(async () => apiRef.current?.showColumnMenu('id'));
+        const item = screen.getByLabelText('Aggregation').closest('[role="menuitem"]')!;
+        for (let step = 0; step < 10 && document.activeElement !== item; step += 1) {
+          // eslint-disable-next-line no-await-in-loop
+          await user.keyboard('{ArrowDown}');
+        }
+        expect(document.activeElement).to.equal(item);
+        expect(item).to.have.style('outline-style', 'solid');
+
+        await user.keyboard('{Enter}');
+        expect(item.contains(document.activeElement)).to.equal(true);
+        expect(document.activeElement).not.to.equal(item);
+        expect(item).to.have.style('outline-style', 'none');
+
+        await user.keyboard('{ArrowDown}');
+        expect(screen.getByRole('listbox', { name: 'Aggregation' })).not.to.equal(null);
+        expect(item).to.have.style('outline-style', 'none');
+      },
+    );
   });
 
   describe('prop: aggregatedRows', () => {
