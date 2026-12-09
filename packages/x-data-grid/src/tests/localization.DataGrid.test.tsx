@@ -104,10 +104,12 @@ describe('<DataGrid /> - Localization', () => {
           ['<100>'],
           ['<25>'],
         ];
-        expected.forEach((markers, index) => {
-          markers.forEach((marker) => {
-            expect(texts[index], name).to.include(marker);
+        texts.forEach((text, index) => {
+          expected[index].forEach((marker) => {
+            expect(text, name).to.include(marker);
           });
+          // Every number in the text must come from the formatter.
+          expect(text.replace(/<\d+>/g, ''), name).not.to.match(/\p{Nd}/u);
         });
       });
     });

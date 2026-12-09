@@ -242,7 +242,13 @@ It also injects the [`formatNumber`](/x/react-data-grid/localization/#number-for
 The following example demonstrates how to show the estimated row count in the pagination footer in the Croatian (hr-HR) language.
 
 ```jsx
-const paginationDisplayedRows = ({ from, to, count, estimated, formatNumber }) => {
+const paginationDisplayedRows = ({
+  from,
+  to,
+  count,
+  estimated,
+  formatNumber = String,
+}) => {
   const range = `${formatNumber(from)}–${formatNumber(to)}`;
   const moreThanTo = `više nego ${formatNumber(to)}`;
   if (!estimated) {
@@ -253,7 +259,13 @@ const paginationDisplayedRows = ({ from, to, count, estimated, formatNumber }) =
   return `${range} od ${count !== -1 ? formatNumber(count) : estimateLabel}`;
 };
 
-<DataGrid {...data} localeText={{ paginationDisplayedRows }} />;
+<DataGrid
+  {...data}
+  localeText={{
+    paginationDisplayedRows,
+    formatNumber: new Intl.NumberFormat('hr-HR').format,
+  }}
+/>;
 ```
 
 For more information, see the [Translation keys](/x/react-data-grid/localization/#translation-keys) section of the localization documentation.
