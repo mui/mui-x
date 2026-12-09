@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Typing indicators
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatTypingIndicator

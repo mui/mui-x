@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Real-time sync
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatBox

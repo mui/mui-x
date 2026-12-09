@@ -133,16 +133,13 @@ Move from the smallest setup to the more specialized runtime patterns:
 
 - [Core examples overview](/x/react-chat/core/examples/)
 - [Minimal core chat](/x/react-chat/core/examples/minimal-chat/)
-- [Controlled state](/x/react-chat/core/examples/controlled-state/)
 - [Selector-driven thread](/x/react-chat/core/examples/selector-driven-thread/)
 - [Conversation history](/x/react-chat/core/examples/conversation-history/)
-- [Composer](/x/react-chat/core/examples/composer/)
 - [Message parts](/x/react-chat/core/examples/message-parts/)
 - [Streaming lifecycle](/x/react-chat/core/examples/streaming-lifecycle/)
 - [Realtime](/x/react-chat/core/examples/realtime/)
 - [Realtime thread sync](/x/react-chat/core/examples/realtime-thread-sync/)
 - [Tool call events](/x/react-chat/core/examples/tool-call-events/)
-- [Type augmentation](/x/react-chat/core/examples/type-augmentation/)
 - [Tool approval and renderers](/x/react-chat/core/examples/tool-approval-and-renderers/)
 - [Advanced store access](/x/react-chat/core/examples/advanced-store-access/)
 

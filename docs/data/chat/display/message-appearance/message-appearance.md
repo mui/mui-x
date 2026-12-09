@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Message appearance
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatMessageGroup, ChatMessageAvatar, ChatMessageAuthorLabel, ChatMessageMeta, ChatMessageInlineMeta, ChatDateDivider

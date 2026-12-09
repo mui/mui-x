@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Error handling
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatBox, ChatMessageError

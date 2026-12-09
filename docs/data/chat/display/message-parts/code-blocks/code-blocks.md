@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Code blocks
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatCodeBlock

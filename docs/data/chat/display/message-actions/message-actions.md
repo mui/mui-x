@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Message actions
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatMessageActions

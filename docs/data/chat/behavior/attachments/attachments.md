@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Attachments
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatComposerAttachButton
@@ -33,7 +32,7 @@ To hide the attach button entirely, set the `attachments` feature flag to `false
 <ChatBox adapter={adapter} features={{ attachments: false }} />
 ```
 
-{{"component": "file://../../material/composer/demos/composer-hidden-attach-button/index.ts", "bg": "inline", "collapseToEmpty": true}}
+{{"component": "file://./demos/composer-hidden-attach-button/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 ## Validating attachments
 

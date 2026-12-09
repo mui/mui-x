@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Conversation
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatConversation

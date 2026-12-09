@@ -1,4 +1,5 @@
 ---
+title: Date Pickers - Migration from v5 to v6
 productId: x-date-pickers
 ---
 

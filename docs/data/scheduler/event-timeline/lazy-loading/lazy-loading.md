@@ -1,6 +1,5 @@
 ---
 productId: x-scheduler
-title: React Scheduler component - Lazy loading
 packageName: '@mui/x-scheduler-premium'
 githubLabel: 'scope: scheduler'
 components: EventTimelinePremium

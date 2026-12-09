@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Streaming
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatBox, ChatStreamingIndicator

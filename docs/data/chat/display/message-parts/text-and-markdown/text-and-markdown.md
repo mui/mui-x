@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Text and markdown
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatMessageContent

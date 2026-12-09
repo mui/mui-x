@@ -1,6 +1,6 @@
 ---
 productId: x-date-pickers
-title: React Date Field component
+title: React Date Time Field component
 components: DateTimeField
 githubLabel: 'scope: pickers'
 packageName: '@mui/x-date-pickers'
