@@ -55,7 +55,6 @@ const ExternalEventPlaceholder = styled('div')(({ theme }) =>
 
 const isValidDropTarget = buildIsValidDropTarget(['TimelineGridEvent']);
 
-// The `duration` of an external event is in minutes.
 const MINUTES_PER_DAY = 24 * 60;
 
 function formatDuration(durationInMinutes = 0) {

@@ -37,7 +37,6 @@ export default function ErrorHandling() {
   const apiRef = useEventTimelinePremiumApiRef();
   const failRequestsRef = React.useRef(false);
 
-  // The Event Timeline keeps the data source it mounts with, so it reads the switch through a ref.
   const dataSource = React.useMemo(
     () => ({
       getEvents: (start: Date, end: Date): Promise<SchedulerEvent[]> => {
