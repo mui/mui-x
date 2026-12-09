@@ -77,7 +77,7 @@ const { setActiveConversation } = useChat();
 ## See also
 
 - See [Adapters](/x/react-chat/core/adapters/) for the full adapter interface reference.
-- See [Controlled state](/x/react-chat/core/examples/controlled-state/) for details on externally owned conversation state.
+- See [Controlled state](/x/react-chat/backend/controlled-state/) for details on externally owned conversation state.
 - See [Streaming lifecycle](/x/react-chat/core/examples/streaming-lifecycle/) for details on send, stop, and retry flows.
 
 ## API

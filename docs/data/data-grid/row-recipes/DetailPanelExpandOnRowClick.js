@@ -41,9 +41,10 @@ function DetailPanelContent({ row: rowProp }) {
               <Typography variant="body1" align="right">
                 {rowProp.address}
               </Typography>
-              <Typography variant="body1" align="right">
-                {`${rowProp.city}, ${rowProp.country.label}`}
-              </Typography>
+              <Typography
+                variant="body1"
+                align="right"
+              >{`${rowProp.city}, ${rowProp.country.label}`}</Typography>
             </Grid>
           </Grid>
           <DataGridPro

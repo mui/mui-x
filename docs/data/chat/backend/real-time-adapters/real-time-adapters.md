@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Real-time adapters
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 ---

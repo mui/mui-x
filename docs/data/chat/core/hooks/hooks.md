@@ -139,6 +139,38 @@ You do not need to manage URL lifecycle manually.
 The `submit` method blocks when the user is in an active IME composition session (common for East Asian input methods).
 It also blocks when a stream is already active, preventing accidental double sends.
 
+The built-in `ChatComposerTextArea` reports the composition state to the store.
+A custom input must report it with `useChatStore()`.
+Otherwise, the Enter key that confirms a character can send the draft.
+Safari fires `compositionend` before the confirming `keydown`, so also check for `keyCode` 229:
+
+```tsx
+function DraftInput() {
+  const composer = useChatComposer();
+  const store = useChatStore();
+
+  return (
+    <textarea
+      value={composer.value}
+      onChange={(event) => composer.setValue(event.target.value)}
+      onCompositionStart={() => store.setComposerIsComposing(true)}
+      onCompositionEnd={() => store.setComposerIsComposing(false)}
+      onKeyDown={(event) => {
+        if (
+          event.key === 'Enter' &&
+          !event.shiftKey &&
+          !event.nativeEvent.isComposing &&
+          event.keyCode !== 229
+        ) {
+          event.preventDefault();
+          composer.submit();
+        }
+      }}
+    />
+  );
+}
+```
+
 ### Usage
 
 ```tsx
@@ -317,7 +349,7 @@ function CustomPart({ part, message, index }) {
 - [State and store](/x/react-chat/core/state/) for `ChatProvider` props and the controlled/uncontrolled model.
 - [Minimal core chat](/x/react-chat/core/examples/minimal-chat/) for the smallest working demo.
 - [Selector-driven thread](/x/react-chat/core/examples/selector-driven-thread/) for the `useMessageIds()` + `useMessage(id)` pattern in action.
-- [Composer](/x/react-chat/core/examples/composer/) for `useChatComposer()` with attachments.
+- [Composer](/x/react-chat/basics/composer/#accessing-composer-state-with-a-hook) for `useChatComposer()` with attachments.
 
 ## API
 

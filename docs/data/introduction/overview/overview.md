@@ -1,5 +1,5 @@
 ---
-title: Overview
+title: Advanced React components
 ---
 
 # MUI X - Overview

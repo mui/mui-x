@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import clsx from 'clsx';
 import { styled } from '@mui/system';
 import type { SxProps, Theme } from '@mui/system';

@@ -58,7 +58,7 @@ const docsImports = import.meta.glob<React.ComponentType>(
     '!docs/data/**/shared/*',
 
     // Streaming demos conflict with the fake timers (cancelAnimationFrame on native timer)
-    '!docs/data/chat/core/examples/controlled-state/ControlledStateHeadlessChat',
+    '!docs/data/chat/core/state/ControlledStateHeadlessChat',
 
     // Exclude codesandbox embedded demos since they're not using packages built from the branch anyway.
     '!docs/data/migration/migration-pickers-v5/MobileKeyboardView',

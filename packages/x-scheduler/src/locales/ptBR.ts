@@ -26,10 +26,13 @@ const ptBRDialog: SchedulerDialogTranslations = {
   // editEvent: 'Edit event',
   // showEventDetails: 'Show details',
   // eventContextMenuAriaLabel: 'Event actions',
+  // gridContextMenuAriaLabel: 'Grid actions',
+  // newEvent: 'New event',
   descriptionLabel: 'Descrição',
   endDateLabel: 'Data de término',
   endTimeLabel: 'Hora de término',
   eventTitleAriaLabel: 'Título do evento',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'Geral',
   labelNoResource: 'Sem recurso',
   labelInvalidResource: 'Recurso inválido',
@@ -153,9 +156,23 @@ const ptBRCalendar: SchedulerCalendarTranslations = {
   // weekdayMonday: 'Monday',
   // weekdaySaturday: 'Saturday',
 
+  // Grid cells
+  // calendarGridAriaLabel: range => `${range}, events calendar`,
+  // gridCellAriaLabel: (date, eventCount) => {
+  //   if (eventCount === 0) {
+  //     return `${date}, has no events`;
+  //   }
+  //   return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
+  // },
+
   // WeekView
   allDay: 'O dia todo',
   // dayGridLabel: 'All-day and multi-day events',
+  // timeGridLabel: 'Timed events',
+  // gridHeaderRowLabel: 'Days',
+
+  // MonthView
+  // goToDay: date => `Go to ${date}`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount} mais…`,
   nextTimeSpan: (timeSpan) => `Próximo(a) ${timeSpan}`,
   previousTimeSpan: (timeSpan) => `${timeSpan} anterior`,
@@ -175,6 +192,7 @@ const ptBRCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   // calendarContentAriaLabel: 'Calendar content',
+  // visibleRangeAnnouncement: (view, range) => `${view} view, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Título do recurso',

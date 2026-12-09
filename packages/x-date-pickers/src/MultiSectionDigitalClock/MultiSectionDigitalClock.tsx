@@ -28,6 +28,7 @@ import { singleItemValueManager } from '../internals/utils/valueManagers';
 import { useClockReferenceDate } from '../internals/hooks/useClockReferenceDate';
 import { formatMeridiem } from '../internals/utils/date-utils';
 import { usePickerPrivateContext } from '../internals/hooks/usePickerPrivateContext';
+import { getLocalizedDigits } from '../internals/hooks/useField/useField.utils';
 
 const useUtilityClasses = (classes: Partial<MultiSectionDigitalClockClasses> | undefined) => {
   const slots = {
@@ -120,6 +121,7 @@ export const MultiSectionDigitalClock = React.forwardRef(function MultiSectionDi
 
   const translations = usePickerTranslations();
   const now = useNow(timezone);
+  const localizedDigits = React.useMemo(() => getLocalizedDigits(adapter), [adapter]);
 
   const timeSteps = React.useMemo<Required<TimeStepOptions>>(
     () => ({
@@ -313,6 +315,7 @@ export const MultiSectionDigitalClock = React.forwardRef(function MultiSectionDi
               timeStep: timeSteps.hours,
               resolveAriaLabel: translations.hoursClockNumberText,
               valueOrReferenceDate,
+              localizedDigits,
             }),
           };
         }
@@ -409,6 +412,7 @@ export const MultiSectionDigitalClock = React.forwardRef(function MultiSectionDi
       valueOrReferenceDate,
       isTimeDisabled,
       handleMeridiemChange,
+      localizedDigits,
     ],
   );
 
