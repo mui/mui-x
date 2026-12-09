@@ -79,6 +79,7 @@ import {
   getOccurrenceKey,
   getRecurringOccurrenceKey,
   isEventOccurrence,
+  isPropertyMissingSetter,
   getPrimaryResourceId,
 } from '../event-utils';
 import { extractStandaloneEvent } from '../extractStandaloneEvent';
@@ -671,8 +672,8 @@ export class SchedulerStore<
    * A batch the scheduling plugin vetoes, or that moves a date `eventModelStructure` can't write
    * back, is not applied nor emitted: the result then carries the `rejection` for the caller to
    * surface, and empty lists. `updatedEntries` are the entries as applied — the dates the plugin
-   * clamped or cascaded, with any unwritable resize-style date of the caller's own entries
-   * already dropped (a cascaded one makes the plugin veto the batch instead) — in `id` order
+   * clamped or cascaded, with every property `eventModelStructure` can't write back dropped (a
+   * cascaded unwritable date makes the plugin veto the batch instead) — in `id` order
    * matching `updated`, which itself preserves the caller's own entries first, then the
    * plugin's. An entry stripped down to `{ id }` alone is still reported rather than dropped, so
    * this never returns fewer entries than `updated` had ids for. `onEventsChange` / `eventsUpdated`
@@ -719,7 +720,7 @@ export class SchedulerStore<
       };
     }
 
-    // A single-bound unwritable date (a resize, not a move — `removeUnwritableDates` only drops
+    // A single-bound unwritable date (a resize, not a move — `removeUnwritableProperties` only drops
     // the one side) is stripped before the plugin ever sees it: otherwise the cascade computes
     // from a value that's about to be discarded anyway, and can push a successor that wouldn't
     // need to move once the strip is applied. A two-bound entry is left alone here — it might be
@@ -731,7 +732,7 @@ export class SchedulerStore<
         continue;
       }
       if (this.state.processedEventLookup.has(id)) {
-        updated.set(id, this.removeUnwritableDates(entry));
+        updated.set(id, this.removeUnwritableProperties(entry));
       }
     }
 
@@ -816,7 +817,7 @@ export class SchedulerStore<
         }
         if (updated.has(eventId)) {
           const processedEvent = this.state.processedEventLookup.get(eventId)!;
-          const changes = this.removeUnwritableDates(updated.get(eventId)!);
+          const changes = this.removeUnwritableProperties(updated.get(eventId)!);
           // Nothing survived the strip beyond `id`: a no-op, not an update.
           if (Object.keys(changes).length <= 1) {
             newEvents.push(originalEventModelLookup.get(eventId));
@@ -952,22 +953,25 @@ export class SchedulerStore<
   };
 
   /**
-   * Drops from `changes` a date whose `eventModelStructure` entry has no setter, so it doesn't
-   * get written under the built-in key next to the custom fields while the real field keeps the
-   * old value. Only for a resize-style change (one bound present) — `updateEvents` refuses a move
-   * outright instead of calling this.
+   * Drops from `changes` the properties `eventModelStructure` declares with a getter but no
+   * setter, so an update made only of them is a no-op and `updatedEntries` reports only what was
+   * written. For a date, only for a resize-style change (one bound present) — `updateEvents`
+   * refuses a move outright instead of calling this.
+   * Only the dates warn: a drop or the event dialog re-sends an unchanged `allDay` or `resource`
+   * with every save, so dropping one doesn't mean the caller's change was lost.
    */
-  private removeUnwritableDates(
+  private removeUnwritableProperties(
     changes: SchedulerEventUpdatedProperties,
   ): SchedulerEventUpdatedProperties {
     let result: SchedulerEventUpdatedProperties | undefined;
 
-    for (const property of schedulerEventSelectors.unwritableDates(this.state)) {
-      if (!(property in changes)) {
+    for (const property of Object.keys(changes) as (keyof SchedulerEventUpdatedProperties)[]) {
+      // `id` identifies the event to update, it is never written.
+      if (property === 'id' || !isPropertyMissingSetter(this.state.eventModelStructure, property)) {
         continue;
       }
 
-      if (process.env.NODE_ENV !== 'production') {
+      if (process.env.NODE_ENV !== 'production' && (property === 'start' || property === 'end')) {
         warnOnce(
           [
             `MUI X Scheduler: An event's \`${property}\` date was not updated.`,
@@ -1015,7 +1019,7 @@ export class SchedulerStore<
    * Refuses the whole `updateEvents` batch — like a scheduling veto — when a move (both bounds
    * present, per `isDatesMove`) of an updated event has a date `eventModelStructure` can't write
    * back: partially applying it would turn an intended shift into a stretch. A resize-style
-   * update of the caller's own — only one bound present — isn't a move; `removeUnwritableDates`
+   * update of the caller's own — only one bound present — isn't a move; `removeUnwritableProperties`
    * drops just the unwritable side for those instead.
    */
   private checkUpdatedDatesWritable(
@@ -1201,7 +1205,7 @@ export class SchedulerStore<
           this.pushUserFacingError(rejection, { transient: true });
           return;
         }
-        changes = this.removeUnwritableDates(changes);
+        changes = this.removeUnwritableProperties(changes);
       }
       updatedEvents = recurringEventsPlugin.updateRecurringEvent(
         original,

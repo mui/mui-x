@@ -163,6 +163,29 @@ describe('GridContextMenu', () => {
     expect(contextMenuEvent.defaultPrevented).to.equal(false);
   });
 
+  it('should only open the menu in the time grid when allDay has no setter', () => {
+    render(
+      <StandaloneWeekView
+        events={[event]}
+        resources={[]}
+        eventModelStructure={{ allDay: { getter: () => false } }}
+      />,
+    );
+
+    const allDayCell = screen.getAllByRole('gridcell', {
+      name: /^All-day and multi-day events/,
+    })[0];
+    const contextMenuEvent = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    fireEvent(allDayCell, contextMenuEvent);
+
+    expect(screen.queryByRole('menu')).to.equal(null);
+    expect(contextMenuEvent.defaultPrevented).to.equal(false);
+
+    fireEvent.contextMenu(getTimeColumn());
+
+    expect(getNewEventItem()).not.to.equal(null);
+  });
+
   it('should not open the menu when the scheduler is read-only', () => {
     render(<StandaloneDayView events={[]} resources={[]} readOnly />);
 

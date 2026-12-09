@@ -142,16 +142,18 @@ export function useDropTarget<Targets extends keyof EventDropDataLookup>(
       };
     };
 
+    const isExternalDropAllDay = (eventData: Pick<SchedulerEvent, 'allDay'>) =>
+      addPropertiesToDroppedEvent?.().allDay ?? eventData.allDay ?? false;
+
     const getDataFromOutside: useDropTarget.GetDataFromOutside = (data, start) => {
       const eventCreationConfig = schedulerEventSelectors.creationConfig(store.state);
       if (eventCreationConfig === false) {
         return undefined;
       }
 
-      const allDay = addPropertiesToDroppedEvent?.().allDay ?? data.eventData.allDay ?? false;
       const bounds = snapDropBounds(
         'external-drag',
-        allDay,
+        isExternalDropAllDay(data.eventData),
         start,
         // TODO: Improve the start and end time of a non all-day event dropped in the Month View.
         start + (data.eventData.duration ?? eventCreationConfig.duration) * 60_000,
@@ -182,7 +184,11 @@ export function useDropTarget<Targets extends keyof EventDropDataLookup>(
 
         const data: EventDropData = source.data;
         if (data.source === 'StandaloneEvent') {
-          return schedulerEventSelectors.canDragEventsFromTheOutside(store.state);
+          return (
+            schedulerEventSelectors.canDragEventsFromTheOutside(store.state) &&
+            (schedulerEventSelectors.canCreateAllDayEvents(store.state) ||
+              !isExternalDropAllDay(data.eventData))
+          );
         }
 
         return !changesReadOnlyProperty(

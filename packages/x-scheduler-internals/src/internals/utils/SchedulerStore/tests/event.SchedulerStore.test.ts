@@ -655,6 +655,21 @@ storeClasses.forEach((storeClass) => {
           ]);
         });
 
+        it('should not call onEventsChange for an update that only changes them', () => {
+          const onEventsChange = vi.fn();
+          const store = new storeClass.Value({
+            resources: TEST_RESOURCES,
+            events: [allDayEvent],
+            eventModelStructure: readOnlyPropertiesStructure,
+            onEventsChange,
+          });
+
+          const result = store.updateEvent({ id: '1', resource: 'resource-2', allDay: false });
+
+          expect(onEventsChange.mock.calls.length).to.equal(0);
+          expect(result).to.deep.equal({ applied: true, changes: { id: '1' } });
+        });
+
         it('should keep them out of a created event', () => {
           const onEventsChange = vi.fn();
           const store = new storeClass.Value({
