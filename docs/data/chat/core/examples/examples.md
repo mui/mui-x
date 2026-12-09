@@ -24,7 +24,7 @@ For background, see the dedicated documentation pages:
 
 ## Start here
 
-Begin with these three demos to learn the minimum surface area:
+Begin here to learn the minimum surface area:
 
 - [Minimal core chat](/x/react-chat/core/#mental-model) for the smallest working `ChatProvider` + `useChat()` setup
 - [Controlled state](/x/react-chat/core/state/) for the array-first controlled model pattern
@@ -41,9 +41,9 @@ These demos exercise the runtime hooks and adapter contract for typical chat fea
 
 ## Advanced extension points
 
-This demo shows low-level store access:
+For low-level store access, see:
 
-- [Advanced store access](/x/react-chat/resources/selectors/) covers `useChatStore()`, `chatSelectors`, and low-level selector subscriptions
+- [Advanced store access](/x/react-chat/resources/selectors/#using-selectors-with-usechatstore) covers `useChatStore()`, `chatSelectors`, and low-level selector subscriptions
 
 ## API
 
