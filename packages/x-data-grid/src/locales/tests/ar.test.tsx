@@ -21,8 +21,8 @@ describe('ar', () => {
   it('should format the numbers with Latin digits in ar and Arabic-Indic digits in arSD', () => {
     const params = { from: 1, to: 25, count: 1000, estimated: undefined };
 
-    expect(arText.paginationDisplayedRows!(params)).to.equal('‎⁨25⁩-⁨1⁩‎ من 1,000');
-    expect(arSDText.paginationDisplayedRows!(params)).to.equal('‎⁨٢٥⁩-⁨١⁩‎ من ١٬٠٠٠');
+    expect(arText.paginationDisplayedRows!(params)).to.equal('⁧1‏-25⁩ من 1,000');
+    expect(arSDText.paginationDisplayedRows!(params)).to.equal('⁧١‏-٢٥⁩ من ١٬٠٠٠');
   });
 
   // The range start shows at the right: https://github.com/mui/mui-x/issues/20125
@@ -49,7 +49,7 @@ describe('ar', () => {
         const textNode = document.querySelector('.MuiTablePagination-displayedRows')!
           .firstChild as Text;
         const toIndex = textNode.data.indexOf(to);
-        const fromIndex = textNode.data.indexOf(from, toIndex + to.length);
+        const fromIndex = textNode.data.indexOf(from);
         const getLeft = (start: number, length: number) => {
           const range = document.createRange();
           range.setStart(textNode, start);

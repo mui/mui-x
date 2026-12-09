@@ -8,16 +8,17 @@ const formatNumber = buildLocaleFormat('ar');
 function getPaginationDisplayedRows(
   formatNumber: (value: number | string) => string,
 ): GridLocaleText['paginationDisplayedRows'] {
-  // FSI/PDI isolates keep the range order: a hyphen does not join Arabic-Indic digits.
+  // RLI isolate + RLM before the hyphen: the range start shows at the right for Latin and
+  // Arabic-Indic digits, and screen readers read it first.
   return ({ from, to, count, estimated }) => {
     if (!estimated) {
-      return `\u200E\u2068${formatNumber(to)}\u2069-\u2068${formatNumber(from)}\u2069\u200E من ${count !== -1 ? formatNumber(count) : `أكثر من ${formatNumber(to)}`}`;
+      return `\u2067${formatNumber(from)}\u200F-${formatNumber(to)}\u2069 من ${count !== -1 ? formatNumber(count) : `أكثر من ${formatNumber(to)}`}`;
     }
     const estimatedLabel =
       estimated && estimated > to
         ? `حوالي ${formatNumber(estimated)}`
         : `أكثر من ${formatNumber(to)}`;
-    return `\u200E\u2068${formatNumber(to)}\u2069-\u2068${formatNumber(from)}\u2069\u200E من ${count !== -1 ? formatNumber(count) : estimatedLabel}`;
+    return `\u2067${formatNumber(from)}\u200F-${formatNumber(to)}\u2069 من ${count !== -1 ? formatNumber(count) : estimatedLabel}`;
   };
 }
 
