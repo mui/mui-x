@@ -15,7 +15,7 @@ export interface SchedulerResource {
   /**
    * The color palette used for events assigned to this resource.
    * Can be overridden per event using the `color` property on the event model.
-   * @default "teal"
+   * When not set, it falls back to the value of the parent resource, then to the `eventColor` prop.
    */
   eventColor?: SchedulerEventColor;
   /**
@@ -24,24 +24,24 @@ export interface SchedulerResource {
   children?: SchedulerResource[];
   /**
    * Whether events assigned to this resource are draggable.
-   * If not defined, falls back to the component-level `areEventsDraggable` property.
+   * When not set, it falls back to the value of the parent resource, then to the `areEventsDraggable` prop.
    * Can be overridden per event using the `draggable` property on the event model.
    */
   areEventsDraggable?: boolean;
   /**
-   * Whether events assigned to this resource are resizable.
-   * If `true`, both start and end can be resized.
-   * If `false`, the events are not resizable.
-   * If `"start"`, only the start can be resized.
-   * If `"end"`, only the end can be resized.
-   * If not defined, falls back to the component-level `areEventsResizable` property.
+   * Whether the start or end of the events assigned to this resource can be dragged to change their duration.
+   * - `true`: both the start and the end can be resized.
+   * - `false`: the events can't be resized.
+   * - `'start'`: only the start can be resized.
+   * - `'end'`: only the end can be resized.
+   *
+   * When not set, it falls back to the value of the parent resource, then to the `areEventsResizable` prop.
    * Can be overridden per event using the `resizable` property on the event model.
    */
   areEventsResizable?: boolean | SchedulerEventSide;
   /**
-   * Whether events assigned to this resource are read-only.
-   * Read-only events cannot be modified using UI features such as popover editing or drag and drop.
-   * If not defined, falls back to the component-level `readOnly` property.
+   * Whether events assigned to this resource are read-only: users can't edit, move, resize, or delete them.
+   * When not set, it falls back to the value of the parent resource, then to the `readOnly` prop.
    * Can be overridden per event using the `readOnly` property on the event model.
    */
   areEventsReadOnly?: boolean;
@@ -49,6 +49,6 @@ export interface SchedulerResource {
 
 export type SchedulerResourceModelStructure<TResource extends object> = {
   [key in keyof SchedulerResource]?: {
-    getter: (event: TResource) => SchedulerResource[key];
+    getter: (resource: TResource) => SchedulerResource[key];
   };
 };

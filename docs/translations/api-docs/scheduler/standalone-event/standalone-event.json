@@ -2,10 +2,10 @@
   "componentDescription": "",
   "propDescriptions": {
     "data": {
-      "description": "The event created when this element is dropped into the Event Calendar."
+      "description": "The event created when this element is dropped into the Event Calendar or the Event Timeline."
     },
     "onEventDrop": {
-      "description": "Callback fired when the event is dropped into the Event Calendar."
+      "description": "Event handler called when this element is dropped into the Event Calendar or the Event Timeline."
     },
     "sx": {
       "description": "The system prop that allows defining system overrides as well as additional CSS styles."

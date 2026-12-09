@@ -28,8 +28,8 @@ export interface StandaloneCompactDayViewPremiumProps<
    * Configuration applied to the view, keyed by the view name.
    * For the `day` view, `startTime` and `endTime` (whole hours between 0 and 24)
    * limit the hours displayed in the time grid, `initialScrollTime` is the hour the grid
-   * scrolls to on mount, and `timeGridEvents` sets which timed events are rendered in the
-   * time grid.
+   * scrolls to when the component mounts (`7` by default, or `startTime` when 7 AM isn't
+   * displayed), and `timeGridEvents` sets which timed events are rendered in the time grid.
    * @example { day: { startTime: 8, endTime: 20, initialScrollTime: 9 } }
    */
   viewConfig?: Pick<EventCalendarViewConfig, 'day'>;
@@ -41,7 +41,7 @@ export interface StandaloneCompactDayViewPremiumProps<
   localeText?: Partial<EventCalendarLocaleText>;
   /**
    * The optional features of the view: `recurringEvents` from `@mui/x-scheduler-premium/recurring-events`.
-   * They are read once when the component mounts, later changes are ignored.
+   * They are read once, when the component mounts: to change them, remount the component, for example with a new `key`.
    * @example { recurringEvents: recurringEventsFeature }
    */
   features?: EventCalendarPremiumFeatures;

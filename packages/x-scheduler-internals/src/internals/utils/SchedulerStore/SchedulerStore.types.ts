@@ -110,7 +110,7 @@ export interface SchedulerState<TEvent extends object = any> {
   /**
    * The structure of the event model.
    * It defines how to read and write properties of the event model.
-   * If not provided, the event model is assumed to match the `CalendarEvent` interface.
+   * If not provided, the event model is assumed to match the `SchedulerEvent` interface.
    */
   eventModelStructure: SchedulerEventModelStructure<any> | undefined;
   /**
@@ -128,7 +128,7 @@ export interface SchedulerState<TEvent extends object = any> {
   /**
    * The structure of the resource model.
    * It defines how to read properties of the resource model.
-   * If not provided, the resource model is assumed to match the `CalendarResource` interface.
+   * If not provided, the resource model is assumed to match the `SchedulerResource` interface.
    */
   resourceModelStructure: SchedulerResourceModelStructure<any> | undefined;
   /**
@@ -147,7 +147,8 @@ export interface SchedulerState<TEvent extends object = any> {
    */
   areEventsDraggable: boolean;
   /**
-   * Whether each event must be assigned to a resource. When true, the resource cannot be cleared in the edit dialog and the form cannot be submitted without one.
+   * Whether each event must be assigned to a resource.
+   * When `true` and the `resources` parameter isn't empty, users can't clear the resource in the event dialog or save the event without one.
    */
   shouldEventRequireResource: boolean;
   /**
@@ -163,9 +164,7 @@ export interface SchedulerState<TEvent extends object = any> {
    */
   canDragEventsFromTheOutside: boolean;
   /**
-   * Whether events can be dragged from inside of the calendar and dropped outside of it.
-   * If true, when the mouse leaves the calendar, the event won't be rendered inside the calendar anymore.
-   * If false, when the mouse leaves the calendar, the event will be rendered in its last valid position inside the calendar.
+   * Whether events can be dragged from inside of the component and dropped outside of it.
    */
   canDropEventsToTheOutside: boolean;
   /**
@@ -186,8 +185,7 @@ export interface SchedulerState<TEvent extends object = any> {
    */
   nowTimestamp: number;
   /**
-   * Whether the calendar is in read-only mode.
-   * @default false
+   * Whether the events are read-only, unless their own `readOnly` property or the `areEventsReadOnly` property of their resource says otherwise.
    */
   readOnly: boolean;
   /**
@@ -199,7 +197,7 @@ export interface SchedulerState<TEvent extends object = any> {
    */
   preferences: Partial<SchedulerPreferences>;
   /**
-   * Configures how event are created.
+   * Configures how events are created.
    * If `false`, event creation is disabled.
    * If `true`, event creation is enabled with default configuration.
    * If an object, event creation is enabled with the provided configuration.
@@ -265,12 +263,18 @@ export interface SchedulerPersistEventsResult {
 }
 
 export interface SchedulerDataSource<TEvent extends object> {
+  /**
+   * Returns a promise that resolves with the events between `start` and `end`: the first instant
+   * of the first day and the last instant of the last day to load, in the display timezone.
+   * The component calls it when users navigate to dates it hasn't loaded.
+   * When it rejects, the component shows an error message and logs the cause to the console.
+   */
   getEvents: (start: Date, end: Date) => Promise<TEvent[]>;
   /**
-   * Called when events are created, updated or deleted so the consumer can persist them.
-   *
-   * Throw or return `{ success: false }` to abort the cache/state update. The user then sees a
-   * generic error, and the cause is logged to the console.
+   * Saves the events users create, update, or delete.
+   * Return a promise that resolves with `{ success: true }` to apply the changes.
+   * When it rejects or resolves with `{ success: false }`, the events stay as they were, and the
+   * component shows an error message and logs the cause to the console.
    */
   persistEvents: (parameters: {
     deleted: SchedulerEventId[];
@@ -289,13 +293,15 @@ export interface SchedulerParameters<TEvent extends object, TResource extends ob
    */
   events?: readonly TEvent[];
   /**
-   * Callback fired when some event of the calendar change.
+   * Event handler called when the events change.
    */
   onEventsChange?: (value: TEvent[], eventDetails: SchedulerChangeEventDetails) => void;
   /**
    * The structure of the event model.
    * It defines how to read and write the properties of the event model.
-   * If not provided, the event model is assumed to match the `CalendarEvent` interface.
+   * A property with a `getter` but no `setter` is read-only in the event dialog.
+   * When `start` or `end` has no `setter`, users can't create or drag events, or resize them from that side.
+   * If not provided, the event model is assumed to match the `SchedulerEvent` interface.
    */
   eventModelStructure?: SchedulerEventModelStructure<TEvent>;
   /**
@@ -304,8 +310,8 @@ export interface SchedulerParameters<TEvent extends object, TResource extends ob
   resources?: readonly TResource[];
   /**
    * The structure of the resource model.
-   * It defines how to read and write the properties of the resource model.
-   * If not provided, the resource model is assumed to match the `CalendarResource` interface.
+   * It defines how to read the properties of the resource model.
+   * If not provided, the resource model is assumed to match the `SchedulerResource` interface.
    */
   resourceModelStructure?: SchedulerResourceModelStructure<TResource>;
   /**
@@ -358,32 +364,41 @@ export interface SchedulerParameters<TEvent extends object, TResource extends ob
    */
   onVisibleDateChange?: (visibleDate: Date, eventDetails: SchedulerChangeEventDetails) => void;
   /**
-   * Whether the event can be dragged to change its start and end dates without changing the duration.
+   * Whether the events can be dragged to change their start and end dates without changing their duration.
+   * Can be overridden per resource using the `areEventsDraggable` property on the resource model, which also applies to its child resources.
+   * Can be overridden per event using the `draggable` property on the event model.
    * @default true
    */
   areEventsDraggable?: boolean;
   /**
-   * Whether each event must be assigned to a resource. When true, the resource cannot be cleared in the edit dialog and the form cannot be submitted without one.
+   * Whether each event must be assigned to a resource.
+   * When `true` and the `resources` prop isn't empty, users can't clear the resource in the event dialog or save the event without one.
    */
   shouldEventRequireResource?: boolean;
   /**
-   * Whether the event start or end can be dragged to change its duration without changing its other date.
-   * If `true`, both start and end can be resized.
-   * If `false`, the events are not resizable.
-   * If `"start"`, only the start can be resized.
-   * If `"end"`, only the end can be resized.
+   * Whether the start or end of the events can be dragged to change their duration without changing their other date.
+   * - `true`: both the start and the end can be resized.
+   * - `false`: the events can't be resized.
+   * - `'start'`: only the start can be resized.
+   * - `'end'`: only the end can be resized.
+   *
+   * Can be overridden per resource using the `areEventsResizable` property on the resource model, which also applies to its child resources.
+   * Can be overridden per event using the `resizable` property on the event model.
    * @default true
    */
   areEventsResizable?: boolean | SchedulerEventSide;
   /**
-   * Whether events can be dragged from outside of the calendar and dropped into it.
+   * Whether events can be dragged from outside of the component and dropped into it.
+   * Use `StandaloneEvent` to render the elements users drag.
+   * Dropping one creates an event, so event creation must be enabled.
    * @default false
    */
   canDragEventsFromTheOutside?: boolean;
   /**
-   * Whether events can be dragged from inside of the calendar and dropped outside of it.
-   * If true, when the mouse leaves the calendar, the event won't be rendered inside the calendar anymore.
-   * If false, when the mouse leaves the calendar, the event will be rendered in its last valid position inside the calendar.
+   * Whether events can be dragged from inside of the component and dropped outside of it.
+   * When `true`, the event is hidden from the component while the pointer is outside of it.
+   * Dropping it outside leaves it in `events`: remove it when your app receives the drop.
+   * When `false`, the event stays at its last valid position while the pointer is outside of the component.
    * @default false
    */
   canDropEventsToTheOutside?: boolean;
@@ -400,24 +415,31 @@ export interface SchedulerParameters<TEvent extends object, TResource extends ob
    */
   eventColor?: SchedulerEventColor;
   /**
-   * Whether the calendar is in read-only mode.
+   * Whether the events are read-only: users can't create, edit, move, resize, or delete them.
+   * Can be overridden per resource using the `areEventsReadOnly` property on the resource model, which also applies to its child resources.
+   * Can be overridden per event using the `readOnly` property on the event model.
+   * When `true`, creating and deleting events stay disabled, even where an override is `false`.
    * @default false
    */
   readOnly?: boolean;
   /**
-   * Configures how events are created.
-   * If `false`, event creation is disabled.
-   * If `true`, event creation is enabled with default configuration.
-   * If an object, event creation is enabled with the provided configuration.
+   * Configures how users create events.
+   * - `false`: event creation is disabled.
+   * - `true`: event creation is enabled with the default options.
+   * - An object: event creation is enabled with the given options, and the default value of the others:
+   *   - `interaction`: the interaction on an empty slot that creates an event, `'click'` (default) or `'double-click'`.
+   *   - `duration`: the duration of the new events in the time grid and in the Event Timeline, in minutes (default `30`). An event created in the Month view or in the day grid lasts one day.
+   *   - `canHaveMultipleResources`: whether new events, and the events without a `resource`, can be assigned several resources. When not set, the first event of `events` with a `resource` decides: an array means `true`, a single ID means `false`. When no event has a `resource`, it's `true`.
+   * @default true
    */
   eventCreation?: Partial<SchedulerEventCreationConfig> | boolean;
   /**
-   * Event handler called right before the built-in event dialog (or its mobile drawer variant) opens,
-   * regardless of what triggered it (pointer, keyboard, the armed toolbar's Edit action or event creation).
-   * `eventDetails.reason` is `"creation"` when the user is creating a new event, `"view"` when the
-   * occurrence is read-only (through the event, its resource or the `readOnly` prop) and the dialog
-   * opens in view-only mode, and `"edit"` otherwise.
-   * Call `eventDetails.cancel()` to keep it closed and handle the interaction in your own UI.
+   * Event handler called right before the event dialog opens, for an existing event or a new one.
+   * On touch devices, it's called when the user taps the edit button of the event toolbar.
+   * `eventDetails.reason` is `'creation'` when the user is creating an event, `'view'` when the
+   * event is read-only (through its `readOnly` property, its resource, or the `readOnly` prop) and
+   * the dialog opens in view-only mode, and `'edit'` otherwise.
+   * Call `eventDetails.cancel()` to keep the dialog closed and handle the interaction in your own UI.
    */
   onEventEditingStart?: (
     occurrence: SchedulerRenderableEventOccurrence,
@@ -439,16 +461,18 @@ export interface SchedulerParameters<TEvent extends object, TResource extends ob
    * The locale of the dates, as a BCP 47 language tag such as `"fr-FR"`, like the locales of
    * `Intl.DateTimeFormat`.
    * This affects day names, month names, the first day of the week, the days of the weekend,
-   * week numbers, the 12-hour or 24-hour clock and the other locale-dependent formatting.
+   * the week numbers in the Event Calendar, the 12-hour or 24-hour clock, and the other
+   * locale-dependent formatting.
    * @default "en-US"
    */
   dateLocale?: string;
 
   /**
-   * Configures how events are deleted.
-   * If `false`, event deletion is disabled.
-   * If `true`, event deletion is enabled with default configuration.
-   * If an object, event deletion is enabled with the provided configuration.
+   * Configures how users delete events.
+   * - `false`: event deletion is disabled.
+   * - `true`: event deletion is enabled with the default options.
+   * - An object: event deletion is enabled with the given options:
+   *   - `confirmation`: whether a confirmation dialog opens before an event is deleted (default `true`). Deleting a recurring event asks which occurrences to delete instead.
    * @default true
    */
   eventDeletion?: Partial<SchedulerEventDeletionConfig> | boolean;
