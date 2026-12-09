@@ -45,6 +45,7 @@ When `focusVisible` is enabled, the Pickers change how days, months, years, and 
 
 - The focus ring replaces the background color that these elements show on focus.
 - A selected item with focus shows a band in the contrast color between its fill and the focus ring, so the ring stays visible next to the fill.
+  When `theme.focusVisible` sets its own `boxShadow`, the selected item shows that `boxShadow` instead of the band, the same as the other items.
 - While today's date has focus, it draws its circle with `box-shadow` instead of `outline`, so you see both the circle and the focus ring.
 
 :::warning
