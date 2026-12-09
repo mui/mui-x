@@ -84,7 +84,7 @@ Add this to `bars.md`. The `file://` path is relative to the Markdown file:
 {{"component": "file://./demos/custom-bars/index.ts"}}
 ```
 
-Options such as `defaultCodeOpen`, `bg`, and `height` go in the same JSON object.
+Options such as `collapseToEmpty`, `initialExpanded`, `bg`, and `height` go in the same JSON object.
 See [`DemoOptions`](https://github.com/mui/material-ui/blob/master/packages-internal/core-docs/src/DemoContent/DemoContent.tsx) for supported options.
 
 ### 5. Check the demo
