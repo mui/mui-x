@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Structure
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatBox

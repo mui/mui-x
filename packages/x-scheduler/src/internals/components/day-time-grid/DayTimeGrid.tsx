@@ -19,7 +19,6 @@ import {
   schedulerPreferenceSelectors,
 } from '@mui/x-scheduler-internals/scheduler-selectors';
 import {
-  createStartOfPlainDate,
   formatDayOfMonth,
   formatTime,
   formatWeekdayMonthAndDayOfMonth,
@@ -38,6 +37,9 @@ import { DayGridCell, EVENT_HEIGHT } from './DayGridCell';
 import { useEventEditingContext } from '../event-editing';
 import { useDisarmOnOutsidePointer } from '../armed-occurrence';
 import { isOccurrenceInDayGrid } from '../../utils/event-utils';
+import { formatVisibleDays, getDefaultFocusedCell } from '../../utils/date-utils';
+import { useCalendarGridPageNavigation } from '../../hooks/useCalendarGridPageNavigation';
+import { openDayAndFocus } from '../../utils/focus-utils';
 import { useEventCalendarStyledContext } from '../../../event-calendar/EventCalendarStyledContext';
 import { eventCalendarClasses } from '../../../event-calendar/eventCalendarClasses';
 import { eventCalendarContentCompactQuery } from '../../constants/responsiveTypography';
@@ -51,6 +53,7 @@ const DayTimeGridContainer = styled(CalendarGrid.Root, {
   name: 'MuiEventCalendar',
   slot: 'DayTimeGridContainer',
 })(({ theme }) => ({
+  boxSizing: 'border-box',
   '--fixed-cell-width': 'var(--EventCalendar-size-fixedCellWidth)',
   '--hour-height': `${HOUR_HEIGHT}px`,
   // Number of all-day event rows displayed before the all-day area starts to scroll.
@@ -423,6 +426,15 @@ export const DayTimeGrid = React.forwardRef(function DayTimeGrid(
 
   const isTodayInView = nowDayNumber >= firstDayNumber && nowDayNumber <= lastDayNumber;
 
+  // Today's column, else the first one.
+  const defaultFocusedCell = React.useMemo(
+    () => getDefaultFocusedCell([days], 'time-grid', [nowDayNumber]),
+    [days, nowDayNumber],
+  );
+
+  const rows = React.useMemo(() => [days], [days]);
+  const pageNavigation = useCalendarGridPageNavigation(rows);
+
   const updateHasScroll = React.useCallback(() => {
     const body = bodyRef.current;
     const allDayHeader = allDayHeaderWrapperRef.current;
@@ -480,15 +492,21 @@ export const DayTimeGrid = React.forwardRef(function DayTimeGrid(
   return (
     <DayTimeGridContainer
       ref={handleRef}
+      aria-label={localeText.calendarGridAriaLabel(formatVisibleDays(locale, days))}
       {...other}
       className={clsx(className, classes.dayTimeGridContainer)}
       aria-rowcount={3}
       aria-colcount={days.length}
+      defaultFocusedCell={defaultFocusedCell}
+      tabStopResetKey={`${firstDayNumber}-${lastDayNumber}`}
+      actionsRef={pageNavigation.actionsRef}
+      onPageNavigation={pageNavigation.onPageNavigation}
     >
       <DayTimeGridHeader
         className={classes.dayTimeGridHeader}
         as={CalendarGrid.HeaderRow}
         aria-rowindex={1}
+        aria-label={localeText.gridHeaderRowLabel}
         style={{ '--column-count': days.length } as React.CSSProperties}
       >
         <DayTimeGridAllDayEventsCell
@@ -508,9 +526,7 @@ export const DayTimeGrid = React.forwardRef(function DayTimeGrid(
               <DayTimeGridHeaderButton
                 className={classes.dayTimeGridHeaderButton}
                 type="button"
-                onClick={(event) =>
-                  store.switchToDay(createStartOfPlainDate(day, displayTimezone), event)
-                }
+                onClick={(event) => openDayAndFocus(store, day, event)}
                 tabIndex={-1}
               >
                 {renderHeaderContent(day)}
@@ -541,9 +557,12 @@ export const DayTimeGrid = React.forwardRef(function DayTimeGrid(
         </DayTimeGridAllDayEventsHeaderCell>
         <DayTimeGridAllDayEventsRow
           as={CalendarGrid.DayRow}
+          aria-label={localeText.dayGridLabel}
           // Unlike the time grid, the all-day scroll position means nothing in another period.
           key={start}
           ref={allDayRowRef}
+          // Chromium makes a scroller with no tabbable child a tab stop, the grid has its own.
+          tabIndex={-1}
           start={start}
           end={end}
           days={days}
@@ -564,11 +583,14 @@ export const DayTimeGrid = React.forwardRef(function DayTimeGrid(
       <DayTimeGridRoot
         className={classes.dayTimeGrid}
         ref={scrollRootRef}
+        // Same as the all-day row.
+        tabIndex={-1}
         data-has-scroll={hasScroll || undefined}
       >
         <DayTimeGridBody className={classes.dayTimeGridBody} ref={bodyRef}>
           <DayTimeGridScrollableContent
             className={classes.dayTimeGridScrollableContent}
+            tabIndex={-1}
             scrollableRef={scrollRootRef}
             style={{ '--hours-count': hoursCount } as React.CSSProperties}
           >
@@ -593,6 +615,7 @@ export const DayTimeGrid = React.forwardRef(function DayTimeGrid(
               className={classes.dayTimeGridGrid}
               role="row"
               aria-rowindex={3}
+              aria-label={localeText.timeGridLabel}
               data-has-scroll={hasScroll || undefined}
             >
               {occurrences.days.map((day, index) => (

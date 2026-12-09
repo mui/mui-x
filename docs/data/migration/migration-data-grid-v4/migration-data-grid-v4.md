@@ -1,4 +1,5 @@
 ---
+title: Data Grid - Migration from v4 to v5
 productId: x-data-grid
 ---
 

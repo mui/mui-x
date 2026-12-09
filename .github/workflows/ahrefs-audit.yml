@@ -23,7 +23,7 @@ jobs:
       id-token: write # Anthropic WIF
       issues: write # failure reports
       pull-requests: write # draft fix PRs
-    uses: mui/mui-public/.github/workflows/ahrefs-audit-workflow.lock.yml@62d3ee50b8c03a237b186efc05cbba1bbc8186ba # master
+    uses: mui/mui-public/.github/workflows/ahrefs-audit-workflow.lock.yml@fb5f874762cb567411c24e498aceb7609e6d4706 # master
     with:
       project_id: '3523498' # MUI X
       include_paths: /x/

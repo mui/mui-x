@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import { useTheme } from '@mui/material/styles';
 import { FocusRing, getFocusRingStyle } from '../internals/components/FocusRing';
 import { useFocusedItem } from '../hooks/useFocusedItem';

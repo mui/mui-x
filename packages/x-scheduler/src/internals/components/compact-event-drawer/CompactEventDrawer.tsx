@@ -66,7 +66,7 @@ export function CompactEventDrawer(props: CompactEventDrawerProps) {
   const { containerRef } = props;
 
   const store = useEventCalendarStoreContext();
-  const { classes } = useEventEditingStyledContext();
+  const { classes, schedulerId } = useEventEditingStyledContext();
   // Closing the drawer clears the store editing state via the shared editing context.
   const { stopEditing, anchor: triggerAnchor } = useEventEditingContext();
 
@@ -87,6 +87,7 @@ export function CompactEventDrawer(props: CompactEventDrawerProps) {
     <React.Fragment>
       <CompactEventDrawerRoot
         className={classes.compactEventDrawer}
+        data-scheduler-modal=""
         anchor="bottom"
         open={open}
         // Swipe-down, backdrop press, and escape all close the drawer; mirror that on the store.
@@ -104,7 +105,11 @@ export function CompactEventDrawer(props: CompactEventDrawerProps) {
               ? () => paperRef.current?.focus({ preventScroll: true })
               : undefined,
           },
-          paper: { ref: paperRef },
+          paper: {
+            ref: paperRef,
+            role: 'dialog',
+            'aria-labelledby': `${schedulerId}-event-dialog-title`,
+          },
         }}
         ModalProps={{
           disableScrollLock: true,
