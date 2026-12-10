@@ -8,7 +8,7 @@ import type {
 import { useSchedulerStoreContext } from '../../use-scheduler-store-context';
 import { schedulerEventSelectors, schedulerOtherSelectors } from '../../scheduler-selectors';
 
-interface GetCreationPlaceholderParams {
+export interface GetCreationPlaceholderParams {
   event: React.MouseEvent<HTMLDivElement>;
   creationConfig: SchedulerEventCreationConfig;
   /**
@@ -16,6 +16,13 @@ interface GetCreationPlaceholderParams {
    */
   timezone: string;
 }
+
+/**
+ * Targets inside the grid that keep their own pointer interactions: events (buttons, or anchors
+ * for read-only events with an `href`) and controls such as the "+N more" button.
+ * Neither a click nor a right-click on them starts a creation.
+ */
+export const EVENT_CREATION_EXCLUDED_TARGET_SELECTOR = 'button, [role="button"], a[href]';
 
 export type CreationPlaceholderFields = Omit<SchedulerOccurrencePlaceholderCreation, 'type'>;
 
@@ -32,7 +39,7 @@ export function useEventCreation(
   const handler = (event: React.MouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
     // Don't create events when clicking on existing events
-    if (target !== event.currentTarget && target.closest('button, [role="button"], a[href]')) {
+    if (target !== event.currentTarget && target.closest(EVENT_CREATION_EXCLUDED_TARGET_SELECTOR)) {
       return;
     }
     store.setOccurrencePlaceholder(

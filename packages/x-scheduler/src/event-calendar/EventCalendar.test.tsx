@@ -224,6 +224,95 @@ describe('EventCalendar', () => {
     },
   );
 
+  describe('visible range announcement', () => {
+    const getAnnouncement = () => screen.getByRole('status');
+
+    it('should not announce the initial view', () => {
+      render(<EventCalendar events={[]} defaultView="month" />);
+
+      expect(getAnnouncement()).to.have.text('');
+    });
+
+    it('should announce the view and the date when opening a day', async () => {
+      const { user } = render(<EventCalendar events={[]} defaultView="month" />);
+
+      await user.click(screen.getByRole('button', { name: 'Go to May 26' }));
+
+      await waitFor(() => {
+        expect(getAnnouncement()).to.have.text('Day view, Monday, May 26, 2025');
+      });
+    });
+
+    it('should announce the visible days when navigating within the same month', async () => {
+      const { user } = render(
+        <EventCalendar
+          events={[]}
+          defaultView="week"
+          defaultVisibleDate={new Date('2025-05-05T12:00:00Z')}
+        />,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Next week' }));
+
+      await waitFor(() => {
+        expect(getAnnouncement().textContent).to.match(/^Week view, May 11\s–\s17, 2025$/);
+      });
+    });
+
+    it('should announce the month when switching to the month view', async () => {
+      const { user } = render(<EventCalendar events={[]} defaultView="week" />);
+
+      await user.click(screen.getByRole('button', { name: 'Week' }));
+      await user.click(screen.getByRole('menuitemradio', { name: 'Month' }));
+
+      await waitFor(() => {
+        expect(getAnnouncement()).to.have.text('Month view, May 2025');
+      });
+    });
+
+    it('should not announce the agenda when its events change', async () => {
+      const { setProps } = render(
+        <EventCalendar
+          events={[event1, event2]}
+          defaultView="agenda"
+          defaultPreferences={{ showEmptyDaysInAgenda: false }}
+        />,
+      );
+
+      setProps({ events: [event1] });
+      // The announcement is deferred.
+      await act(async () => {
+        await new Promise((resolve) => {
+          setTimeout(resolve);
+        });
+      });
+
+      expect(getAnnouncement()).to.have.text('');
+    });
+
+    it('should announce the agenda when it has no events', async () => {
+      const { user } = render(
+        <EventCalendar
+          events={[]}
+          defaultView="week"
+          defaultPreferences={{ showEmptyDaysInAgenda: false }}
+        />,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Week' }));
+      await user.click(screen.getByRole('menuitemradio', { name: 'Agenda' }));
+
+      // The empty state of the agenda is a status too.
+      await waitFor(() => {
+        expect(
+          screen
+            .getAllByRole('status')
+            .some((status) => status.textContent.startsWith('Agenda view, May 26')),
+        ).to.equal(true);
+      });
+    });
+  });
+
   describe('opening a date in Day view', () => {
     const getContent = () => screen.getByRole('region', { name: 'Calendar content' });
     const lunch = EventBuilder.new()
@@ -234,7 +323,7 @@ describe('EventCalendar', () => {
     async function openDate(user: MuiRenderResult['user'], view: 'month' | 'week', day: number) {
       const content = within(getContent());
       if (view === 'month') {
-        await user.click(content.getByRole('button', { name: String(day) }));
+        await user.click(content.getByRole('button', { name: `Go to May ${day}` }));
       } else {
         const header = content.getByRole('columnheader', { name: new RegExp(`May ${day}$`) });
         act(() => header.focus());
@@ -265,7 +354,7 @@ describe('EventCalendar', () => {
     );
 
     it.each(['month', 'week'] as const)(
-      'should focus the all-day cell when opening an empty day from %s view and Tab to the time column',
+      'should focus the all-day cell when opening an empty day from %s view and move to the time column with ArrowDown',
       async (defaultView) => {
         const { user } = await renderSettled(
           <EventCalendar events={[event1]} defaultView={defaultView} />,
@@ -278,14 +367,8 @@ describe('EventCalendar', () => {
         expect(
           within(content).getByRole('gridcell', { name: /All-day and multi-day events/ }),
         ).toHaveFocus();
-        await user.tab();
-        // Firefox can make the scrollable time grid an extra native Tab stop.
-        if (
-          document.activeElement === content.querySelector(`.${eventCalendarClasses.dayTimeGrid}`)
-        ) {
-          await user.tab();
-        }
-        expect(within(content).getByRole('gridcell', { name: '' })).toHaveFocus();
+        await user.keyboard('{ArrowDown}');
+        expect(within(content).getAllByRole('gridcell')[1]).toHaveFocus();
       },
     );
 
@@ -361,7 +444,7 @@ describe('EventCalendar', () => {
           </div>,
         );
         const content = getContent();
-        const dateButton = within(content).getByRole('button', { name: '26' });
+        const dateButton = within(content).getByRole('button', { name: 'Go to May 26' });
         dateButton.scrollIntoView({ block: 'center' });
         const scrollAtActivation = outer.current!.scrollTop;
         expect(scrollAtActivation).to.be.greaterThan(0);
@@ -406,7 +489,7 @@ describe('EventCalendar', () => {
       );
 
       const content = getContent();
-      await activateWithoutFocus(within(content).getByRole('button', { name: '26' }));
+      await activateWithoutFocus(within(content).getByRole('button', { name: 'Go to May 26' }));
 
       expect(onViewChange.mock.calls[0][0]).to.equal('day');
       expect(content).to.have.attribute('data-view', 'month');
@@ -430,7 +513,7 @@ describe('EventCalendar', () => {
       );
 
       const content = getContent();
-      await activateWithoutFocus(within(content).getByRole('button', { name: '20' }));
+      await activateWithoutFocus(within(content).getByRole('button', { name: 'Go to May 20' }));
 
       expect(onVisibleDateChange).toHaveBeenCalledOnce();
       expect(content).to.have.attribute('data-view', 'day');
@@ -459,7 +542,7 @@ describe('EventCalendar', () => {
   describe('current day', () => {
     // Browsers cannot change their timezone through process.env.TZ.
     it.skipIf(!isJSDOM).each([
-      { view: 'month', viewLabel: '30', currentColumnCount: 0 },
+      { view: 'month', viewLabel: 'Friday, December 30, has no events', currentColumnCount: 0 },
       { view: 'week', viewLabel: 'Friday, December 30', currentColumnCount: 1 },
       { view: 'agenda', viewLabel: 'Friday, December 30', currentColumnCount: 0 },
     ] as const)(
@@ -481,10 +564,10 @@ describe('EventCalendar', () => {
         );
 
         // The mini calendar of the side panel marks the current day too.
-        const currentLabels = Array.from(document.querySelectorAll('[aria-current="date"]')).map(
-          (element) => element.getAttribute('aria-label') ?? element.textContent,
-        );
-        expect(currentLabels).to.deep.equal(['Friday, December 30, 2011', viewLabel]);
+        const currentDates = document.querySelectorAll('[aria-current="date"]');
+        expect(currentDates).to.have.length(2);
+        expect(currentDates[0]).toHaveAccessibleName('Friday, December 30, 2011');
+        expect(currentDates[1]).toHaveAccessibleName(viewLabel);
         expect(
           document.querySelectorAll(`.${eventCalendarClasses.dayTimeGridColumn}[data-current]`),
         ).to.have.length(currentColumnCount);
@@ -780,7 +863,7 @@ describe('EventCalendar', () => {
       );
 
       const header = document.querySelector(`.${eventCalendarClasses.headerToolbar}`);
-      const headerLabel = header?.querySelector('[aria-live="polite"]');
+      const headerLabel = header?.querySelector(`.${eventCalendarClasses.headerToolbarLabel}`);
       expect(headerLabel).not.to.equal(null);
       expect(headerLabel).to.have.text('czerwiec 2026');
     });

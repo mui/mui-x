@@ -1,3 +1,6 @@
+import * as React from 'react';
+import { screen } from '@mui/internal-test-utils';
+import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
 import { DateTimeField } from '@mui/x-date-pickers/DateTimeField';
 import { AdapterDateFnsJalali } from '@mui/x-date-pickers/AdapterDateFnsJalali';
 import {
@@ -87,6 +90,24 @@ describe('<AdapterDateFnsJalali />', () => {
 
           expectFieldValue(view.getSectionsContainer(), localizedTexts[localeKey].value);
         });
+      });
+    });
+
+    describe('week numbers', () => {
+      const { render, adapter } = createPickerRenderer({
+        adapterName: 'date-fns-jalali',
+        Adapter: AdapterDateFnsJalali,
+        locale: faIR,
+      });
+
+      // The day numbers use Latin digits, so the week numbers must use them too.
+      it('should render the week numbers with the digits of the day numbers', () => {
+        render(<DateCalendar displayWeekNumber referenceDate={adapter.date(testDate)} />);
+
+        expect(screen.getByRole('gridcell', { name: '1' })).not.to.equal(null);
+        const firstWeekNumber = screen.getAllByRole('rowheader')[0];
+        expect(firstWeekNumber).to.have.text('6');
+        expect(firstWeekNumber).to.have.attribute('aria-label', 'Week 6');
       });
     });
   });

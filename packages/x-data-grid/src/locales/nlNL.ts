@@ -1,6 +1,8 @@
 import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
-import { getGridLocalization } from '../utils/getGridLocalization';
+import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocalization';
 import type { Localization } from '../utils/getGridLocalization';
+
+const localeFormatNumber = buildLocaleFormat('nl-NL');
 
 const nlNLGrid: Partial<GridLocaleText> = {
   // Root
@@ -225,18 +227,21 @@ const nlNLGrid: Partial<GridLocaleText> = {
     return `Sortering van ${columnName} verwijderen`;
   },
 
+  // Number format of the footer and pagination texts
+  formatNumber: localeFormatNumber,
+
   // Rows selected footer text
-  footerRowSelected: (count) =>
+  footerRowSelected: (count, formatNumber = localeFormatNumber) =>
     count > 1
-      ? `${count.toLocaleString()} rijen geselecteerd`
-      : `${count.toLocaleString()} rij geselecteerd`,
+      ? `${formatNumber(count)} rijen geselecteerd`
+      : `${formatNumber(count)} rij geselecteerd`,
 
   // Total row amount footer text
   footerTotalRows: 'Totaal:',
 
   // Total visible row amount footer text
-  footerTotalVisibleRows: (visibleCount, totalCount) =>
-    `${visibleCount.toLocaleString()} van ${totalCount.toLocaleString()}`,
+  footerTotalVisibleRows: (visibleCount, totalCount, formatNumber = localeFormatNumber) =>
+    `${formatNumber(visibleCount)} van ${formatNumber(totalCount)}`,
 
   // Checkbox selection text
   checkboxSelectionHeaderName: 'Checkbox selectie',
@@ -285,7 +290,8 @@ const nlNLGrid: Partial<GridLocaleText> = {
   //   from,
   //   to,
   //   count,
-  //   estimated
+  //   estimated,
+  //   formatNumber = localeFormatNumber
   // }) => {
   //   const unknownRowCount = count == null || count === -1;
   //   if (!estimated) {
@@ -313,7 +319,7 @@ const nlNLGrid: Partial<GridLocaleText> = {
   // rowReorderingAnnouncementMoved: ({
   //   position,
   //   total
-  // }) => `Row moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // rowReorderingAnnouncementEdge: ({
   //   direction
   // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
@@ -329,7 +335,7 @@ const nlNLGrid: Partial<GridLocaleText> = {
   //   columnName,
   //   position,
   //   total
-  // }) => `Column ${columnName} moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // columnReorderingAnnouncementEdge: ({
   //   columnName,
   //   direction

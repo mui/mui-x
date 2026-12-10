@@ -174,6 +174,67 @@ describe('<DataGrid /> - Layout & warnings', () => {
           );
           expect(getColumnHeaderCell(0)).to.have.class('foobar');
         });
+
+        it('should apply the row--borderBottom rule name to the column headers row', () => {
+          render(
+            <div style={{ width: 300, height: 300 }}>
+              <DataGrid {...baselineProps} classes={{ 'row--borderBottom': 'my_header_row' }} />
+            </div>,
+          );
+          expect(
+            document.querySelector(`.${gridClasses.columnHeaders} [role="row"]`),
+          ).to.have.class('my_header_row');
+        });
+
+        it('should apply the filler rule names to the filler elements', () => {
+          render(
+            <div style={{ width: 300, height: 300 }}>
+              <DataGrid
+                {...baselineProps}
+                classes={{
+                  contentFiller: 'my_content_filler',
+                  filler: 'my_filler',
+                  scrollbarFiller: 'my_scrollbar_filler',
+                }}
+              />
+            </div>,
+          );
+
+          expect(document.querySelector(`.${gridClasses.contentFiller}`)).to.have.class(
+            'my_content_filler',
+          );
+          expect(document.querySelector(`.${gridClasses['filler--horizontal']}`)).to.have.class(
+            'my_filler',
+          );
+          expect(document.querySelector(`.${gridClasses.scrollbarFiller}`)).to.have.class(
+            'my_scrollbar_filler',
+          );
+        });
+
+        it.skipIf(isJSDOM)('should apply the filler rule names to the bottom filler', () => {
+          render(
+            <div style={{ width: 300, height: 300 }}>
+              <DataGrid {...baselineProps} classes={{ filler: 'my_filler' }} />
+            </div>,
+          );
+
+          const filler = document.querySelector(
+            `.${gridClasses.filler}:not(.${gridClasses['filler--horizontal']})`,
+          );
+          expect(filler).to.have.class('my_filler');
+        });
+
+        it('should apply the cell offset rule name to the offset element of the rows', () => {
+          render(
+            <div style={{ width: 300, height: 300 }}>
+              <DataGrid {...baselineProps} classes={{ cellOffsetLeft: 'my_cell_offset' }} />
+            </div>,
+          );
+
+          expect(document.querySelector(`.${gridClasses.cellOffsetLeft}`)).to.have.class(
+            'my_cell_offset',
+          );
+        });
       });
 
       it('applies the className to the root component', () => {
@@ -1354,6 +1415,75 @@ describe('<DataGrid /> - Layout & warnings', () => {
     );
     expect(window.getComputedStyle(getRow(0)).backgroundColor).to.equal('rgb(128, 0, 128)');
     expect(window.getComputedStyle(getCell(0, 0)).backgroundColor).to.equal('rgb(0, 128, 0)');
+  });
+
+  // Doesn't work with mocked window.getComputedStyle
+  it.skipIf(isJSDOM)('should allow customizing the filler elements using the theme', () => {
+    const theme = createTheme({
+      components: {
+        MuiDataGrid: {
+          styleOverrides: {
+            contentFiller: { backgroundColor: 'rgb(0, 128, 0)' },
+            filler: { borderTopColor: 'rgb(255, 0, 0)' },
+            'filler--horizontal': { borderTopColor: 'rgb(0, 0, 255)' },
+          },
+        },
+      },
+    });
+
+    render(
+      <ThemeProvider theme={theme}>
+        <div style={{ width: 300, height: 300 }}>
+          <DataGrid {...baselineProps} />
+        </div>
+      </ThemeProvider>,
+    );
+
+    expect(
+      window.getComputedStyle(document.querySelector(`.${gridClasses.contentFiller}`)!)
+        .backgroundColor,
+    ).to.equal('rgb(0, 128, 0)');
+    expect(
+      window.getComputedStyle(document.querySelector(`.${gridClasses['filler--horizontal']}`)!)
+        .borderTopColor,
+    ).to.equal('rgb(0, 0, 255)');
+    expect(
+      window.getComputedStyle(
+        document.querySelector(
+          `.${gridClasses.filler}:not(.${gridClasses['filler--horizontal']})`,
+        )!,
+      ).borderTopColor,
+    ).to.equal('rgb(255, 0, 0)');
+  });
+
+  // Doesn't work with mocked window.getComputedStyle
+  it.skipIf(isJSDOM)('should allow customizing the controlled layout mode using the theme', () => {
+    const theme = createTheme({
+      components: {
+        MuiDataGrid: {
+          styleOverrides: {
+            'virtualizer--layoutControlled': { backgroundColor: 'rgb(255, 0, 0)' },
+          },
+        },
+      },
+    });
+
+    render(
+      <ThemeProvider theme={theme}>
+        <div style={{ width: 300, height: 300 }}>
+          <DataGrid
+            {...baselineProps}
+            experimentalFeatures={{ virtualizerLayoutMode: 'controlled' }}
+          />
+        </div>
+      </ThemeProvider>,
+    );
+
+    expect(
+      window.getComputedStyle(
+        document.querySelector(`.${gridClasses['virtualizer--layoutControlled']}`)!,
+      ).backgroundColor,
+    ).to.equal('rgb(255, 0, 0)');
   });
 
   // Doesn't work with mocked window.getComputedStyle
