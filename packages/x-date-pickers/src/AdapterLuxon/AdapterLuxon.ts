@@ -7,6 +7,7 @@ import type {
   MuiPickersAdapter,
   PickersTimezone,
 } from '../models';
+import { getLocalizedDigits } from '../internals/hooks/useField/useField.utils';
 
 const formatTokenMap: FieldFormatTokenMap = {
   // Year
@@ -263,19 +264,18 @@ export class AdapterLuxon implements MuiPickersAdapter<string> {
     return value.setLocale(this.locale).toFormat(format);
   };
 
-  private localizedDigits: string[] | null = null;
+  private localizedDigits: { locale: string; digits: string[] } | null = null;
 
   public formatNumber = (numberToFormat: string) => {
-    // Use the digits Luxon formats for the locale (for example, Arabic-Indic digits for `ar-SA`).
-    if (this.localizedDigits === null) {
-      const date = DateTime.fromObject({}, { locale: this.locale });
-      this.localizedDigits = Array.from({ length: 10 }, (_, digit) =>
-        date.set({ second: digit }).toFormat('s'),
-      );
+    // Use the digits of the formatted dates, cached per locale.
+    // Global settings, for example `Settings.defaultNumberingSystem`, apply before the first render.
+    const locale = this.getCurrentLocaleCode();
+    if (this.localizedDigits?.locale !== locale) {
+      this.localizedDigits = { locale, digits: getLocalizedDigits(this) };
     }
 
-    const localizedDigits = this.localizedDigits;
-    return numberToFormat.replace(/\d/g, (digit) => localizedDigits[Number(digit)]);
+    const { digits } = this.localizedDigits;
+    return numberToFormat.replace(/\d/g, (digit) => digits[Number(digit)]);
   };
 
   public isEqual = (value: DateTime | null, comparing: DateTime | null) => {

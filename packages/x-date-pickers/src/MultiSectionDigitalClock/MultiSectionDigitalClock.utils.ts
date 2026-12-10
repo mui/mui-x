@@ -1,6 +1,7 @@
 import type { MuiPickersAdapter, PickerValidDate } from '../models';
 import type { MultiSectionDigitalClockOption } from './MultiSectionDigitalClock.types';
 import { removeLocalizedDigits } from '../internals/hooks/useField/useField.utils';
+import { localizeNumbers } from '../internals/utils/time-utils';
 
 interface GetHoursSectionOptionsParameters {
   now: PickerValidDate;
@@ -64,8 +65,9 @@ export const getHourSectionOptions = ({
       ampm ? 'hours12h' : 'hours24h',
     );
     // The formatted hour can use non-Latin digits (for example, Arabic-Indic).
-    const ariaLabel = resolveAriaLabel(
-      parseInt(removeLocalizedDigits(label, localizedDigits), 10).toString(),
+    const ariaLabel = localizeNumbers(
+      adapter,
+      resolveAriaLabel(parseInt(removeLocalizedDigits(label, localizedDigits), 10).toString()),
     );
 
     label = adapter.formatNumber(label);
@@ -122,7 +124,7 @@ export const getTimeSectionOptions = ({
         isDisabled,
         isSelected,
         isFocused,
-        ariaLabel: resolveAriaLabel(timeValue.toString()),
+        ariaLabel: localizeNumbers(adapter, resolveAriaLabel(timeValue.toString())),
       };
     }),
   ];

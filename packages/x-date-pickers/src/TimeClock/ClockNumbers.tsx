@@ -2,6 +2,7 @@ import type * as React from 'react';
 import { ClockNumber } from './ClockNumber';
 import type { MuiPickersAdapter, PickerValidDate } from '../models';
 import type { PickerSelectionState } from '../internals/hooks/usePicker';
+import { localizeNumbers } from '../internals/utils/time-utils';
 
 interface GetHourNumbersOptions {
   ampm: boolean;
@@ -16,11 +17,6 @@ interface GetHourNumbersOptions {
   selectedId: string | undefined;
   adapter: MuiPickersAdapter;
 }
-
-// The clock number translations get Latin digits to select the plural form.
-// Then only the numbers in the result get the locale digits.
-const localizeNumbers = (adapter: MuiPickersAdapter, text: string) =>
-  text.replace(/\d+/g, (number) => adapter.formatNumber(number));
 
 /**
  * @ignore - internal component.

@@ -20,6 +20,7 @@ import type {
   PickersTimezone,
   DateBuilderReturnType,
 } from '../models';
+import { getLocalizedDigits } from '../internals/hooks/useField/useField.utils';
 
 dayjs.extend(localizedFormatPlugin);
 dayjs.extend(weekOfYearPlugin);
@@ -542,12 +543,18 @@ export class AdapterDayjs implements MuiPickersAdapter<string> {
     return this.setLocaleToValue(value).format(formatString);
   };
 
+  private localizedDigits: { locale: string; digits: string[] } | null = null;
+
   public formatNumber = (numberToFormat: string) => {
-    // Plugins like `preParsePostFormat` can localize the digits. Plugins are global, so do not cache the digits.
-    const value = dayjs();
-    return numberToFormat.replace(/\d/g, (digit) =>
-      this.formatByString(this.setSeconds(value, Number(digit)), 's'),
-    );
+    // Use the digits of the formatted dates, cached per locale.
+    // Global settings, for example the `preParsePostFormat` plugin, apply before the first render.
+    const locale = this.getCurrentLocaleCode();
+    if (this.localizedDigits?.locale !== locale) {
+      this.localizedDigits = { locale, digits: getLocalizedDigits(this) };
+    }
+
+    const { digits } = this.localizedDigits;
+    return numberToFormat.replace(/\d/g, (digit) => digits[Number(digit)]);
   };
 
   public isEqual = (value: Dayjs | null, comparing: Dayjs | null) => {
