@@ -26,8 +26,9 @@ const getValueExtremum =
   (direction: 'x' | 'y'): CartesianExtremumGetter<'bar'> =>
   (params) => {
     const { series, axis, getFilters, isDefaultAxis } = params;
+    let hasVisibleBar = false;
 
-    return Object.keys(series)
+    const [min, max] = Object.keys(series)
       .filter((seriesId) => {
         const axisId = direction === 'x' ? series[seriesId].xAxisId : series[seriesId].yAxisId;
 
@@ -69,6 +70,9 @@ const getValueExtremum =
                 undefined,
                 stack !== undefined,
               );
+              if (barExtent !== null && barExtent[0] !== barExtent[1]) {
+                hasVisibleBar = true;
+              }
               const extent = (barExtent ?? []).filter(isInDomain);
               return [Math.min(...extent, seriesAcc[0]), Math.max(...extent, seriesAcc[1])];
             },
@@ -79,6 +83,12 @@ const getValueExtremum =
         },
         [Infinity, -Infinity],
       );
+
+    // A baseline can hide every bar, which would leave only the baseline in the domain.
+    if (!hasVisibleBar && Number.isFinite(min) && axis.scaleType !== 'log') {
+      return [Math.min(min, 0), Math.max(max, 0)];
+    }
+    return [min, max];
   };
 
 export const getExtremumX: CartesianExtremumGetter<'bar'> = (params) => {

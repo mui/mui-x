@@ -49,6 +49,17 @@ function getStackCut(baseline: BarSeriesType['baseline'], domain: readonly unkno
 }
 
 /**
+ * The value-axis value a series' bars start from: the baseline, or for a stack the line where its two sides meet.
+ */
+export function getBarOriginValue(
+  baseline: BarSeriesType['baseline'],
+  domain: readonly unknown[],
+  isStacked: boolean,
+) {
+  return isStacked ? getStackCut(baseline, domain) : getBarBaselineValue(baseline, domain);
+}
+
+/**
  * The `[start, end]` values of a bar, or `null` when the baseline hides it.
  * Unstacked bars go from the baseline to their value. In a stack, the baseline is where the positive and negative
  * parts meet: on its side of 0, bars between 0 and the baseline are hidden and the one crossing it starts from it;

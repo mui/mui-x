@@ -11,7 +11,9 @@ import type { SamplingPyramid } from './sampling.pyramid.types';
  */
 export const barSampler: SamplingStrategy<'bar', SamplingPyramid> = {
   build: (series) => {
-    const { visibleStackedData, data, hidden, stack, baseline } = series;
+    const { visibleStackedData, data, hidden, stack } = series;
+    // Without the axis domain, `'min'`/`'max'` are unknown; the drawn bars resolve them per bucket.
+    const baseline = typeof series.baseline === 'number' ? series.baseline : undefined;
     const low = new Float64Array(visibleStackedData.length);
     const high = new Float64Array(visibleStackedData.length);
     for (let index = 0; index < visibleStackedData.length; index += 1) {

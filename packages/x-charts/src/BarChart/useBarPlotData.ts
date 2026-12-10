@@ -10,7 +10,7 @@ import type { ComputedAxisConfig } from '../internals/plugins/featurePlugins/use
 import {
   createGetBarDimensions,
   createGetBucketBarDimensions,
-  getBarBaselineValue,
+  getBarOriginValue,
   getBarExtent,
 } from '../internals/createGetBarDimensions';
 import type { ChartDrawingArea } from '../hooks/useDrawingArea';
@@ -151,11 +151,11 @@ export function processBarDataForPlot(
       const yScale = yAxisConfig.scale;
       const valueScale = verticalLayout ? yScale : xScale;
       const valueDomain = valueScale.domain();
-      const baselineValue = getBarBaselineValue(series[seriesId].baseline, valueDomain);
+      const isStacked = series[seriesId].stack !== undefined;
+      const baselineValue = getBarOriginValue(series[seriesId].baseline, valueDomain, isStacked);
       const xOrigin = Math.round(xScale(verticalLayout ? 0 : baselineValue) ?? 0);
       const yOrigin = Math.round(yScale(verticalLayout ? baselineValue : 0) ?? 0);
       const stacked = series[seriesId].visibleStackedData;
-      const isStacked = series[seriesId].stack !== undefined;
       const hasBarOrigins = isStacked && series[seriesId].baseline !== undefined;
       const toPixel = (value: number) => Math.round(valueScale(value) ?? 0);
       const getExtent = (dataIndex: number) =>

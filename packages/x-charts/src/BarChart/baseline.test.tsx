@@ -212,6 +212,34 @@ describe('BarChart - baseline', () => {
     ]);
   });
 
+  it('should label a 0 value drawn from a baseline', () => {
+    const { container } = render(
+      <BarChart
+        {...config}
+        xAxis={[{ data: ['A', 'B', 'C'], position: 'none' }]}
+        series={[{ data: [0, 1, 3], baseline: 2, barLabel: 'value' }]}
+      />,
+    );
+
+    expect(
+      Array.from(container.querySelectorAll(`.${barClasses.label}`), (label) => label.textContent),
+    ).to.deep.equal(['0', '1', '3']);
+  });
+
+  it('should not label a 0 value without baseline', () => {
+    const { container } = render(
+      <BarChart
+        {...config}
+        xAxis={[{ data: ['A', 'B', 'C'], position: 'none' }]}
+        series={[{ data: [0, 1, 3], barLabel: 'value' }]}
+      />,
+    );
+
+    expect(
+      Array.from(container.querySelectorAll(`.${barClasses.label}`), (label) => label.textContent),
+    ).to.deep.equal(['1', '3']);
+  });
+
   describe('stacking', () => {
     // On a 0..10 axis of 100px, y = 100 - 10 * value.
     const cutStack = (baseline?: number) => [
@@ -741,6 +769,33 @@ describe('BarChart - baseline', () => {
       // Both sides of the stack start from the baseline 1.5 (y = 85): one reveal group per series.
       expect(groups).to.deep.equal([85, 85, 85]);
     });
+
+    // JSDOM has no `matchMedia`, so charts skip animations there.
+    it.skipIf(isJSDOM)(
+      "should grow the clip path from 0 when 'min' has no effect on a stack",
+      () => {
+        const getFirstClipFrame = (baseline?: 'min') => {
+          const { container } = render(
+            <BarChart
+              {...config}
+              skipAnimation={false}
+              borderRadius={4}
+              yAxis={[{ position: 'none' }]}
+              series={mixedStack(baseline)}
+            />,
+          );
+          return Array.from(container.querySelectorAll('clipPath path'), (path) =>
+            path.getAttribute('d'),
+          );
+        };
+
+        const expected = getFirstClipFrame();
+        const frame = getFirstClipFrame('min');
+
+        expect(frame.length).to.be.greaterThan(0);
+        expect(frame).to.deep.equal(expected);
+      },
+    );
 
     it('should start a log-scale stack and its labels from the axis min', () => {
       const labels = getLabels({

@@ -165,6 +165,18 @@ describe('<BarChart /> - value domain', () => {
       expect(yAxisDomainRef.current).to.deep.equal([-7, 2]);
     });
 
+    it('should keep 0 in the domain when the baseline hides every bar', () => {
+      const yAxisDomainRef = getYAxisDomain({
+        series: [
+          { data: [0, 0, 0], stack: 'a', baseline: 5 },
+          { data: [1, 2, 3], stack: 'a' },
+        ],
+        xAxis: [{ data: ['A', 'B', 'C'] }],
+      });
+
+      expect(yAxisDomainRef.current).to.deep.equal([0, 5]);
+    });
+
     it('should share the baseline across the series of a stack', () => {
       const yAxisDomainRef = getYAxisDomain({
         series: [
