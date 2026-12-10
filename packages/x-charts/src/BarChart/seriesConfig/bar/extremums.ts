@@ -61,14 +61,15 @@ const getValueExtremum =
                 return seriesAcc;
               }
 
-              const extent = getBarExtent(
+              const barExtent = getBarExtent(
                 values,
                 data[index],
                 // Without a domain, `'min'`/`'max'` give infinite starts, left out of the domain.
                 baseline,
                 undefined,
                 stack !== undefined,
-              ).filter(isInDomain);
+              );
+              const extent = (barExtent ?? []).filter(isInDomain);
               return [Math.min(...extent, seriesAcc[0]), Math.max(...extent, seriesAcc[1])];
             },
             [Infinity, -Infinity],

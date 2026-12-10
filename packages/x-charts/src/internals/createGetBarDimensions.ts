@@ -1,4 +1,3 @@
-import { warnOnce } from '@mui/x-internals/warning';
 import type { ChartsXAxisProps, ChartsYAxisProps, ComputedAxis, ScaleName } from '../models/axis';
 import type { BarSeriesType } from '../models/seriesType/bar';
 import type { ChartSeriesDefaultized } from '../models/seriesType/config';
@@ -35,27 +34,24 @@ export function getBarBaselineValue(
 }
 
 /**
- * Whether a stack bottom bar growing from 0 to `end` can start from the baseline.
- * The baseline may only move the start toward the bar value, so bars never overlap or vanish.
+ * Resolves a stack `baseline` to the value where the stack is cut: positive for the positive side, negative for
+ * the negative side, 0 for no cut. `'min'`/`'max'` only cut when the axis bound is on their side of 0.
+ * Without `domain`, `'min'` and `'max'` resolve to `-Infinity` and `Infinity`.
  */
-function canStackStartFromBaseline(
-  baseline: BarSeriesType['baseline'],
-  baselineValue: number,
-  end: number,
-) {
-  if ((baseline === 'min' && end < 0) || (baseline === 'max' && end > 0)) {
-    return false;
+function getStackCut(baseline: BarSeriesType['baseline'], domain: readonly unknown[] | undefined) {
+  if (baseline === 'min') {
+    return domain ? Math.max(Number(domain[0]), 0) : -Infinity;
   }
-  // Without a domain, `'min'`/`'max'` are unresolved and left to the axis.
-  return (
-    !Number.isFinite(baselineValue) ||
-    (Math.min(0, end) <= baselineValue && baselineValue <= Math.max(0, end))
-  );
+  if (baseline === 'max') {
+    return domain ? Math.min(Number(domain[1]), 0) : Infinity;
+  }
+  return baseline ?? 0;
 }
 
 /**
- * The `[start, end]` values of a bar. Bars at the stack origin (0) start at the series `baseline`.
- * In a stack, a bottom bar starts from the baseline only if that moves its start toward its value, else from 0.
+ * The `[start, end]` values of a bar, or `null` when the baseline hides it.
+ * Unstacked bars go from the baseline to their value. A stack is cut at the baseline: on the baseline side of 0,
+ * the part of the stack between 0 and the baseline is removed, and bars entirely inside it are hidden.
  * @param {number | null | undefined} value The series value, `null` or `undefined` when missing or hidden.
  * @param {readonly unknown[] | undefined} domain The value axis domain, used to resolve `'min'` and `'max'`.
  */
@@ -65,35 +61,46 @@ export function getBarExtent(
   baseline: BarSeriesType['baseline'],
   domain: readonly unknown[] | undefined,
   isStacked: boolean,
-): [number, number] {
+): [number, number] | null {
   const low = Math.min(stacked[0], stacked[1]);
   const high = Math.max(stacked[0], stacked[1]);
-  const start = value != null && value < 0 ? high : low;
-  const end = start === low ? high : low;
 
-  if (start !== 0) {
+  if (!isStacked) {
+    const start = value != null && value < 0 ? high : low;
+    const end = start === low ? high : low;
+    if (start !== 0) {
+      return [start, end];
+    }
+    const baselineValue = getBarBaselineValue(baseline, domain);
+    return [baselineValue, value == null ? baselineValue : end];
+  }
+
+  // With the diverging stack offset, positive bars sit above 0 and negative ones below.
+  const isPositive = value == null ? low >= 0 : value >= 0;
+  const start = isPositive ? low : high;
+  const end = isPositive ? high : low;
+  const cut = getStackCut(baseline, domain);
+  // Unresolved `'min'` (-Infinity) cuts the positive side, `'max'` (Infinity) the negative one.
+  const cutsPositive = Number.isFinite(cut) ? cut > 0 : cut < 0;
+
+  if (cut === 0 || isPositive !== cutsPositive) {
     return [start, end];
   }
-
-  const baselineValue = getBarBaselineValue(baseline, domain);
-  // The diverging stack offset puts zero values at [0, 0] anywhere in the stack.
-  if (value == null || (isStacked && end === 0)) {
-    return [baselineValue, baselineValue];
+  // Unresolved: leave the stack origin out, so the axis sets it.
+  if (!Number.isFinite(cut)) {
+    if (start !== 0) {
+      return [start, end];
+    }
+    return [cut, end === 0 ? cut : end];
   }
-  if (!isStacked || canStackStartFromBaseline(baseline, baselineValue, end)) {
-    return [baselineValue, end];
+  if (start === end) {
+    const position = isPositive ? Math.max(start, cut) : Math.min(start, cut);
+    return [position, position];
   }
-
-  if (process.env.NODE_ENV !== 'production') {
-    warnOnce(
-      [
-        'MUI X Charts: A stacked bar series has a `baseline` that cannot apply to a bar at the bottom of the stack, so that bar starts from 0.',
-        "In a stack, the baseline can only move the start of a bottom bar toward its value: it must lie between 0 and the value, `'min'` only applies to positive values, and `'max'` only to negative values.",
-        'Use a baseline that fits the values at the bottom of the stack, or remove the `stack` property.',
-      ].join('\n'),
-    );
+  if (isPositive ? end <= cut : end >= cut) {
+    return null;
   }
-  return [0, end];
+  return [isPositive ? Math.max(start, cut) : Math.min(start, cut), end];
 }
 
 export function createGetBarDimensions(params: {
@@ -128,13 +135,17 @@ export function createGetBarDimensions(params: {
       return null;
     }
 
-    const [start, end] = getBarExtent(
+    const extent = getBarExtent(
       series.visibleStackedData[dataIndex],
       series.hidden ? null : seriesValue,
       series.baseline,
       valueDomain,
       series.stack !== undefined,
     );
+    if (extent === null) {
+      return null;
+    }
+    const [start, end] = extent;
     const valueCoordinates = [valueScale(start) ?? NaN, valueScale(end) ?? NaN];
 
     // For example a value of 0 on a log scale.

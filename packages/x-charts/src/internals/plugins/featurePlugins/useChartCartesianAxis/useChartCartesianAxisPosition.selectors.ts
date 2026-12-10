@@ -98,13 +98,17 @@ export const selectorBarItemAtPosition = createSelector(
         }
 
         // The point is inside the band for this series
-        const [startValue, endValue] = getBarExtent(
+        const extent = getBarExtent(
           aSeries.visibleStackedData[dataIndex],
           aSeries.hidden ? null : aSeries.data[dataIndex],
           aSeries.baseline,
           continuousAxis.scale.domain(),
           aSeries.stack !== undefined,
         );
+        if (extent === null) {
+          continue;
+        }
+        const [startValue, endValue] = extent;
         const start = continuousAxis.scale(startValue);
         const end = continuousAxis.scale(endValue);
 

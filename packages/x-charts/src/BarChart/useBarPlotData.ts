@@ -185,7 +185,7 @@ export function processBarDataForPlot(
 
         const lastNegative = lastNegativePerIndex.get(dataIndex);
         const lastPositive = lastPositivePerIndex.get(dataIndex);
-        const [start, end] = getExtent(dataIndex);
+        const [start, end] = getExtent(dataIndex) ?? [0, 0];
         const direction = Math.sign(end - start || (result.value ?? 0));
         const sign = (reverse ? -1 : 1) * direction;
 
@@ -290,10 +290,15 @@ export function processBarDataForPlot(
           let low = Infinity;
           let high = -Infinity;
           for (let k = 0; k < indices.length; k += 1) {
-            const [start, end] = getExtent(indices[k]);
-            if (!Number.isFinite(valueScale(start)) || !Number.isFinite(valueScale(end))) {
+            const extent = getExtent(indices[k]);
+            if (
+              extent === null ||
+              !Number.isFinite(valueScale(extent[0])) ||
+              !Number.isFinite(valueScale(extent[1]))
+            ) {
               continue;
             }
+            const [start, end] = extent;
             // Both coords, so diverging/negative bars (`[0, -5]`, base > top) keep their full extent.
             low = Math.min(low, start, end);
             high = Math.max(high, start, end);

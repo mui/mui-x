@@ -15,15 +15,16 @@ export const barSampler: SamplingStrategy<'bar', SamplingPyramid> = {
     const low = new Float64Array(visibleStackedData.length);
     const high = new Float64Array(visibleStackedData.length);
     for (let index = 0; index < visibleStackedData.length; index += 1) {
-      const [start, end] = getBarExtent(
+      const extent = getBarExtent(
         visibleStackedData[index],
         hidden ? null : data[index],
         baseline,
         undefined,
         stack !== undefined,
       );
-      low[index] = Math.min(start, end);
-      high[index] = Math.max(start, end);
+      // Hidden bars never win the min/max of a bucket.
+      low[index] = extent ? Math.min(extent[0], extent[1]) : Infinity;
+      high[index] = extent ? Math.max(extent[0], extent[1]) : -Infinity;
     }
     return buildSamplingPyramid(low, high);
   },

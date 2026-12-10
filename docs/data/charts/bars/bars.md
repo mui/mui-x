@@ -123,11 +123,12 @@ Set the axis `min` below your data to keep it visible.
 #### Baseline with stacking
 
 Unlike the [area baseline](/x/react-charts/lines/#baseline), which isn't supported on stacked areas, the bar baseline works with stacks that use the default `'diverging'` stack offset.
-It only applies to the bars at the bottom of the stack, and only moves their start toward their value, so stacked bars never overlap:
+The stack is computed as without a baseline, then cut at the baseline:
 
-- A bottom bar starts from the baseline when the baseline lies between 0 and the bar value.
-- `'min'` only applies to positive values, and `'max'` only to negative values.
-- Otherwise, the bar starts from 0, as if no baseline was set.
+- With a positive baseline, the part of the positive stack between 0 and the baseline is removed. Bars that end below the baseline are hidden, and the bar that crosses it starts from it.
+- With a negative baseline, the same applies to the negative stack.
+- The other side of the stack is unchanged.
+- `'min'` only cuts when the axis minimum is above 0, for example on a log scale, and `'max'` only when the axis maximum is below 0. Otherwise, they have no effect.
 
 Series of the same stack share one baseline.
 With other stack offsets, the baseline is ignored, since they don't start the stack at 0.

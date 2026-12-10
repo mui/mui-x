@@ -142,6 +142,17 @@ describe('<BarChart /> - value domain', () => {
       expect(yAxisDomainRef.current).to.deep.equal([10, 10000]);
     });
 
+    it('should include a number baseline instead of 0 for a cut stack', () => {
+      const yAxisDomainRef = getYAxisDomain({
+        series: [
+          { data: [5, 1.8], stack: 'a', baseline: 2 },
+          { data: [2, 3], stack: 'a' },
+        ],
+      });
+
+      expect(yAxisDomainRef.current).to.deep.equal([2, 7]);
+    });
+
     it('should share the baseline across the series of a stack', () => {
       const yAxisDomainRef = getYAxisDomain({
         series: [

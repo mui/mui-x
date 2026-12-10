@@ -39,4 +39,21 @@ describe('barSampler', () => {
 
     expect(indices).to.include(3);
   });
+
+  it('never picks bars hidden by a stack baseline', () => {
+    const values = [1, 5, 1, 5, 1, 5, 1, 5];
+    const series = {
+      data: values,
+      stack: 'a',
+      baseline: 2,
+      visibleStackedData: values.map((v) => [0, v]),
+    } as any;
+    const pyramid = barSampler.build(series) as SamplingPyramid;
+
+    const buckets = sampleBuckets(pyramid, 80, pxFor(10, 8), 0) ?? [];
+    const indices = buckets.flatMap((bucket) => Array.from(bucket.indices));
+
+    expect(indices.length).to.be.greaterThan(0);
+    expect(indices.every((index) => values[index] === 5)).to.equal(true);
+  });
 });
