@@ -17,6 +17,9 @@ const config = {
   hideLegend: true,
 } as const;
 
+const MIXED_SIGN_WARNING =
+  'MUI X Charts: The `baseline` of the bar series in the stack "a" is ignored because some values of the stack are on the other side of 0.';
+
 const OFFSET_WARNING =
   'MUI X Charts: The `baseline` of the bar series in the stack "a" is ignored because the stack does not use the \'diverging\' stack offset.';
 
@@ -297,36 +300,37 @@ describe('BarChart - baseline', () => {
       ]);
     });
 
-    it.each([
-      { name: 'a positive', baseline: 1, side: 'negative' },
-      { name: 'a negative', baseline: -1, side: 'positive' },
-    ] as const)(
-      'should leave the other side of a mixed-sign stack untouched with $name baseline',
-      ({ baseline, side }) => {
-        const series = (withBaseline: boolean) => [
-          { data: [4, -2], stack: 'a', baseline: withBaseline ? baseline : undefined },
-          { data: [-3, 3], stack: 'a' },
-          { data: [2, -6], stack: 'a' },
-        ];
-        const props = { yAxis: [{ min: -10, max: 10, position: 'none' as const }] };
-        // On a -10..10 axis of 100px, 0 is at y = 50 and y = 50 - 5 * value.
-        const onSide = (bar: ReturnType<typeof getBars>[number]) =>
-          side === 'negative' ? bar.y >= 50 : bar.y + bar.height <= 50;
+    it.each([1.5, -1.5])('should ignore the baseline %s on a mixed-sign stack', (baseline) => {
+      const series = (withBaseline: boolean) => [
+        { data: [4, -2], stack: 'a', baseline: withBaseline ? baseline : undefined },
+        { data: [-3, 3], stack: 'a' },
+        { data: [2, -6], stack: 'a' },
+      ];
+      const props = { yAxis: [{ min: -10, max: 10, position: 'none' as const }] };
 
-        const expected = getBars({ ...props, series: series(false) });
-        const bars = getBars({ ...props, series: series(true) });
+      const expected = getBars({ ...props, series: series(false) });
+      let bars: ReturnType<typeof getBars> = [];
+      expect(() => {
+        bars = getBars({ ...props, series: series(true) });
+      }).toWarnDev(MIXED_SIGN_WARNING);
 
-        expect(bars.filter(onSide)).to.deep.equal(expected.filter(onSide));
-        const cutSide = bars.filter((bar) => !onSide(bar));
-        expect(cutSide.length).to.be.greaterThan(0);
-        // The cut side starts at the baseline (y = 45 for 1, y = 55 for -1) and never crosses it.
-        const starts = cutSide.map((bar) => (baseline > 0 ? bar.y + bar.height : bar.y));
-        expect(starts).to.include(50 - 5 * baseline);
-        starts.forEach((start) => {
-          expect(baseline > 0 ? start <= 45 : start >= 55).to.equal(true);
-        });
-      },
-    );
+      expect(bars).to.deep.equal(expected);
+    });
+
+    it('should still cut a stack whose other values are zeros or nulls', () => {
+      const bars = getBars({
+        series: [
+          { data: [5, 0], stack: 'a', baseline: 2 },
+          { data: [null, 4], stack: 'a' },
+        ],
+      });
+
+      // A: 2..5. B: 0 is empty, 4 is cut to 2..4.
+      expect(bars.filter((bar) => bar.height > 0)).to.deep.equal([
+        { x: 5, y: 50, width: 40, height: 30 },
+        { x: 55, y: 60, width: 40, height: 20 },
+      ]);
+    });
 
     it.each([
       {
@@ -358,9 +362,13 @@ describe('BarChart - baseline', () => {
         yAxis: [{ position: 'none' as const }],
       };
 
-      expect(getBars({ ...props, series: series(true) })).to.deep.equal(
-        getBars({ ...props, series: series(false) }),
-      );
+      const expected = getBars({ ...props, series: series(false) });
+      let bars: ReturnType<typeof getBars> = [];
+      expect(() => {
+        bars = getBars({ ...props, series: series(true) });
+      }).toWarnDev(MIXED_SIGN_WARNING);
+
+      expect(bars).to.deep.equal(expected);
     });
 
     it('should start a log-scale stack from the axis min and cut values below it', () => {
@@ -382,13 +390,6 @@ describe('BarChart - baseline', () => {
     it('should keep the clip path on the visible part of cut stacks', () => {
       [
         { series: cutStack(2) },
-        {
-          series: [
-            { data: [5], stack: 'a', baseline: 2 },
-            { data: [-3], stack: 'a' },
-          ],
-          yAxis: [{ min: -10, max: 10, position: 'none' as const }],
-        },
         {
           series: [
             { data: [-5], stack: 'a', baseline: -2 },
@@ -567,57 +568,48 @@ describe('BarChart - baseline', () => {
         }));
 
       const expected = getLabels({ ...axes, series: series(false) });
-      const labels = getLabels({ ...axes, series: series(true) });
+      let labels: ReturnType<typeof getLabels> = [];
+      expect(() => {
+        labels = getLabels({ ...axes, series: series(true) });
+      }).toWarnDev(MIXED_SIGN_WARNING);
 
       expect(labels).to.have.length(expected.length);
       expect(labels).to.deep.equal(expected);
     });
 
-    it('should place outside labels of the uncut side as without baseline', () => {
-      const props = {
-        yAxis: [{ min: -10, max: 10, position: 'none' as const }],
-      };
-      const outside = (baseline?: number) =>
-        mixedStack(baseline).map((item) => ({ ...item, barLabelPlacement: 'outside' as const }));
-      const negative = (labels: ReturnType<typeof getLabels>) =>
-        labels.filter((label) => Number(label.text) < 0);
-
-      expect(negative(getLabels({ ...props, series: outside(1) }))).to.deep.equal(
-        negative(getLabels({ ...props, series: outside() })),
-      );
-    });
-
-    it('should animate bars from the baseline on the cut side and from 0 on the other', () => {
-      const origins: { value: number | null; yOrigin: number }[] = [];
+    it('should animate cut bars from the baseline', () => {
+      const origins: number[] = [];
       function OriginSpy(props: BarProps) {
-        origins.push({ value: props.y, yOrigin: props.yOrigin });
+        origins.push(props.yOrigin);
         return null;
       }
       render(
         <BarChart
           {...config}
-          yAxis={[{ min: -10, max: 10, position: 'none' }]}
-          series={mixedStack(1)}
+          series={[
+            { data: [5, 1.8], stack: 'a', baseline: 2 },
+            { data: [2, 3], stack: 'a' },
+          ]}
           slots={{ bar: OriginSpy }}
         />,
       );
 
-      // y = 50 - 5 * value: 0 is at 50, the baseline 1 at 45.
+      // The baseline 2 is at y = 80.
       expect(origins.length).to.be.greaterThan(0);
-      origins.forEach(({ value, yOrigin }) => {
-        expect(yOrigin).to.equal((value ?? 0) < 50 ? 45 : 50);
-      });
+      expect(origins.every((origin) => origin === 80)).to.equal(true);
     });
 
     // JSDOM has no `matchMedia`, so charts skip animations there.
-    it.skipIf(isJSDOM)('should reveal svg-batch bars from their own origin', () => {
+    it.skipIf(isJSDOM)('should reveal svg-batch cut bars from the baseline', () => {
       const { container } = render(
         <BarChart
           {...config}
           skipAnimation={false}
           renderer="svg-batch"
-          yAxis={[{ min: -10, max: 10, position: 'none' }]}
-          series={[{ data: [5, -3], stack: 'a', baseline: 2 }]}
+          series={[
+            { data: [5, 1.8], stack: 'a', baseline: 2 },
+            { data: [2, 3], stack: 'a' },
+          ]}
         />,
       );
 
@@ -633,11 +625,8 @@ describe('BarChart - baseline', () => {
         },
       );
 
-      // The positive bar starts at the baseline 2 (y = 40), the negative one at 0 (y = 50).
-      expect(groups.sort((a, b) => a.origin - b.origin)).to.deep.equal([
-        { origin: 40, bars: 1 },
-        { origin: 50, bars: 1 },
-      ]);
+      // Every visible bar of the cut stack starts from the baseline 2 (y = 80).
+      expect(groups.map((group) => group.origin)).to.deep.equal([80, 80]);
     });
 
     it('should start a log-scale stack and its labels from the axis min', () => {

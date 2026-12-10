@@ -127,7 +127,7 @@ The stack is computed as without a baseline, then cut at the baseline:
 
 - With a positive baseline, the part of the positive stack between 0 and the baseline is removed. Bars that end below the baseline are hidden, and the bar that crosses it starts from it.
 - With a negative baseline, the same applies to the negative stack.
-- The other side of the stack is unchanged.
+- The baseline is ignored for a stack with values on the other side of 0, since cutting it would leave a gap between its positive and negative bars.
 - `'min'` only cuts when the axis minimum is above 0, for example on a log scale, and `'max'` only when the axis maximum is below 0. Otherwise, they have no effect.
 
 Series of the same stack share one baseline.

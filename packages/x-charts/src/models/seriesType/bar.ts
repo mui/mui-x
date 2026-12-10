@@ -75,6 +75,7 @@ export interface BarSeriesType
    * The value the bars start from.
    * A stack is cut at the baseline: on its side of 0, the part of the stack between 0 and the baseline is removed, and bars entirely inside it are hidden.
    * `'min'` only cuts when the axis minimum is above 0, and `'max'` when the axis maximum is below 0.
+   * It is ignored for a stack with values on the other side of 0.
    * Series of the same stack share one baseline. It is ignored unless the stack uses the `'diverging'` stack offset.
    *
    * - `'min'` bars start from the axis minimum. Useful with a log scale.

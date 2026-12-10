@@ -22,6 +22,11 @@ const mixedStack = (placement: Placement): BarSeries[] => [
   { data: [2, -6, -2], stack: 'a', ...label(placement) },
 ];
 
+const negativeStack = (placement: Placement): BarSeries[] => [
+  { data: [-5, -1.8, -3], stack: 'a', ...label(placement) },
+  { data: [-2, -3, -1], stack: 'a', ...label(placement) },
+];
+
 const unstacked: BarSeries[] = [{ data: [2, 6, 1], ...label('outside') }];
 
 const withBaseline = (series: BarSeries[], baseline: BarSeries['baseline']) =>
@@ -35,12 +40,14 @@ const rows: {
   series: BarSeries[];
   baseline: BarSeries['baseline'];
   layout?: 'horizontal';
+  min?: number;
   max?: number;
 }[] = [
   { title: 'Positive stack, baseline 2, outside', series: positiveStack('outside'), baseline: 2 },
   { title: 'Positive stack, baseline 2, center', series: positiveStack('center'), baseline: 2 },
-  { title: 'Mixed stack, baseline 1.5', series: mixedStack('outside'), baseline: 1.5 },
-  { title: 'Mixed stack, baseline -1.5', series: mixedStack('outside'), baseline: -1.5 },
+  { title: 'Negative stack, baseline -2', series: negativeStack('outside'), baseline: -2, min: -9 },
+  { title: 'Mixed stack, baseline 1.5 (ignored)', series: mixedStack('outside'), baseline: 1.5 },
+  { title: 'Mixed stack, baseline -1.5 (ignored)', series: mixedStack('outside'), baseline: -1.5 },
   { title: "Mixed stack, 'min' (no effect)", series: mixedStack('outside'), baseline: 'min' },
   { title: "Positive stack, 'max' (no effect)", series: positiveStack('outside'), baseline: 'max' },
   {
@@ -56,18 +63,20 @@ const rows: {
 function Chart({
   series,
   layout,
+  min,
   max,
   referenceLine,
 }: {
   series: BarSeries[];
   layout?: 'horizontal';
+  min?: number;
   max?: number;
   referenceLine?: number;
 }) {
   const axes: Pick<BarChartProps, 'xAxis' | 'yAxis'> =
     layout === 'horizontal'
-      ? { xAxis: [{ max }], yAxis: [{ data: categories, width: 30 }] }
-      : { xAxis: [{ data: categories }], yAxis: [{ width: 30, max }] };
+      ? { xAxis: [{ min, max }], yAxis: [{ data: categories, width: 30 }] }
+      : { xAxis: [{ data: categories }], yAxis: [{ width: 30, min, max }] };
 
   return (
     <BarChart
@@ -94,15 +103,16 @@ export default function BarBaselineStackLabels() {
       <div />
       <Typography sx={{ justifySelf: 'center' }}>Without baseline</Typography>
       <Typography sx={{ justifySelf: 'center' }}>With baseline</Typography>
-      {rows.map(({ title, series, baseline, layout, max }) => (
+      {rows.map(({ title, series, baseline, layout, min, max }) => (
         <React.Fragment key={title}>
           <Typography variant="body2" sx={{ alignSelf: 'center', maxWidth: 120 }}>
             {title}
           </Typography>
-          <Chart series={series} layout={layout} max={max} />
+          <Chart series={series} layout={layout} min={min} max={max} />
           <Chart
             series={withBaseline(series, baseline)}
             layout={layout}
+            min={min}
             max={max}
             referenceLine={typeof baseline === 'number' ? baseline : undefined}
           />
