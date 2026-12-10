@@ -48,7 +48,7 @@ Use the `onError` prop on `ChatBox` to handle errors at the application level:
 
 The demo below shows the default error UI surfaced by `ChatBox` when `sendMessage()` fails:
 
-{{"component": "file://../../material/examples/error-state/demos/error-state/index.ts", "bg": "inline", "collapseToEmpty": true}}
+{{"component": "file://./demos/error-state/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 ## Error object structure
 

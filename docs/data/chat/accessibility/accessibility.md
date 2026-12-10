@@ -12,7 +12,7 @@ githubLabel: 'scope: chat'
 
 The message list is a single Tab stop: a roving tabindex over the `role="article"` messages keeps only one message in the tab order at a time, so tabbing from the composer to the rest of the application never walks through every message.
 
-{{"component": "file://../material/message-list/demos/keyboard-navigation/index.ts", "bg": "inline", "collapseToEmpty": true}}
+{{"component": "file://./demos/keyboard-navigation/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 | Key                                              | Action                                                                                           |
 | :----------------------------------------------- | :----------------------------------------------------------------------------------------------- |
@@ -79,6 +79,5 @@ Outside a roving message list both hooks leave the natural tab order untouched, 
 
 ## See also
 
-- [Message list—Accessibility](/x/react-chat/material/message-list/#accessibility) for the message-list keyboard table and drill-in specifics.
 - [Messages](/x/react-chat/basics/messages/#accessibility) for the summary alongside the message API.
 - [Conversation list—Accessibility notes](/x/react-chat/multi-conversation/conversation-list/#accessibility-notes) for the sidebar's roving listbox.

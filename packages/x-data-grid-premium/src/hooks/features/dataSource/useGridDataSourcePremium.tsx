@@ -1,5 +1,6 @@
 'use client';
 import * as React from 'react';
+import { isDeepEqual } from '@mui/x-internals/isDeepEqual';
 import type { RefObject } from '@mui/x-internals/types';
 import {
   useGridEvent as addEventHandler,
@@ -29,6 +30,7 @@ import {
 import type { GridPipeProcessor } from '@mui/x-data-grid-pro/internals';
 import type { GridPrivateApiPremium } from '../../../models/gridApiPremium';
 import type { DataGridPremiumProcessedProps } from '../../../models/dataGridPremiumProps';
+import type { GridPivotModel } from '../pivoting/gridPivotingInterfaces';
 import { gridPivotModelSelector } from '../pivoting/gridPivotingSelectors';
 import type {
   GridDataSourcePremiumPrivateApi,
@@ -219,16 +221,13 @@ See [server-side pivoting](https://mui.com/x/react-data-grid/server-side-data/pi
     [apiRef, props.dataSource],
   );
 
-  const handleRowGroupingModelChange = React.useCallback(() => {
-    // Clear the rows on every grouping model change to match the pre-fix behavior on
-    // non-standard strategies (e.g. lazy loading) where `setRows([])` is required to
-    // reset the existing grouping state. `dataSourceKeepPreviousData` is intentionally
-    // not honored here: changing the grouping model implies the `GroupedData` strategy
-    // is (about to be) active, and skipping the synchronous clear would render rows in
-    // stale sort order (https://github.com/mui/mui-x/pull/21619).
+  const handleHierarchyChange = React.useCallback(() => {
+    apiRef.current.clearRowSelectionRetention();
+    // A partial root response can retain the tree it replaces. Clear the live rows too
+    // so children from the previous grouping or pivot aren't captured again.
+    // `dataSourceKeepPreviousData` only applies to flat data (https://github.com/mui/mui-x/pull/21619).
     apiRef.current.setRows([]);
-    // The event listener is wired regardless of the active strategy
-    // (see `runIf(!pivotActive && !!props.dataSource, ...)` below), so we have to gate the
+    // These events run regardless of the active strategy, so we have to gate the
     // `setLoading(true)` here. `fetchRows` only clears the loading flag when a standard
     // strategy is active, and we don't want to leave the overlay stuck on lazy-loading or
     // other non-standard strategies. Order matters too: `setRows([])` above rebuilds
@@ -281,22 +280,24 @@ See [server-side pivoting](https://mui.com/x/react-data-grid/server-side-data/pi
   useGridEvent(
     apiRef,
     'rowGroupingModelChange',
-    runIf(!pivotActive && !!props.dataSource, handleRowGroupingModelChange),
+    runIf(!pivotActive && !!props.dataSource, handleHierarchyChange),
   );
   useGridEvent(
     apiRef,
     'aggregationModelChange',
     runIf(!pivotActive, () => debouncedFetchRows()),
   );
-  useGridEvent(
-    apiRef,
-    'pivotModeChange',
-    runIf(!pivotActive, () => debouncedFetchRows()),
-  );
+  useGridEvent(apiRef, 'pivotModeChange', runIf(!!props.dataSource, handleHierarchyChange));
   useGridEvent(
     apiRef,
     'pivotModelChange',
-    runIf(pivotActive, () => debouncedFetchRows()),
+    runIf(pivotActive && !!props.dataSource, (model: GridPivotModel) => {
+      if (!isDeepEqual(pivotModel.rows, model.rows)) {
+        handleHierarchyChange();
+      } else {
+        debouncedFetchRows();
+      }
+    }),
   );
 
   React.useEffect(() => {

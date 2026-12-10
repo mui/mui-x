@@ -79,7 +79,7 @@ import { nlNL } from '@mui/x-data-grid/locales';
 
 ### Supported locales
 
-{{"component": "file://./demos/data-grid-localisation-table-no-snap/index.ts", "hideToolbar": true, "bg": "inline"}}
+{{"demo": "DataGridLocalisationTableNoSnap.js", "hideToolbar": true, "bg": "inline"}}
 
 You can [find the source](https://github.com/mui/mui-x/tree/HEAD/packages/x-data-grid/src/locales) in the GitHub repository.
 
@@ -98,72 +98,44 @@ The example below demonstrates how to use an RTL language (Arabic) with the Data
 
 {{"component": "file://./demos/data-grid-rtl/index.ts", "bg": "inline"}}
 
-## Pagination number formatting
+## Number formatting
 
-To format large numbers in the pagination component, customize the `paginationDisplayedRows` with the following code:
+The footer and the pagination format their numbers with the `formatNumber` locale text: the selected row count, the total row count, the displayed rows, and the numeric page size options.
+Each locale uses its own separators and Latin digits. The `arSD` locale uses Arabic-Indic digits.
+
+To change the format, pass your own `formatNumber` function.
+The example below uses Swiss separators with the German translations:
+
+{{"component": "file://./demos/number-formatting/index.ts", "bg": "inline"}}
+
+To use the digits of a different numbering system, pass a formatter for a locale that uses them, for example Persian digits:
 
 ```jsx
-import { DataGrid } from '@mui/x-data-grid';
-
-// ======================================================
-// TODO: replace with your locale
-import { frFR as locale } from '@mui/x-data-grid/locales';
-const LOCALE = 'fr-FR';
-// ======================================================
-
-function formatNumber(value: number | string) {
-  if (typeof Intl !== 'undefined' && Intl.NumberFormat) {
-    try {
-      const result = new Intl.NumberFormat(LOCALE).format(Number(value));
-      return result === 'NaN' ? String(value) : result;
-    } catch {
-      return String(value);
-    }
-  }
-  return String(value);
-}
-
-function paginationDisplayedRows({
-  from,
-  to,
-  count,
-  estimated,
-}: {
-  from: number;
-  to: number;
-  count: number;
-  estimated?: number;
-}) {
-  if (!estimated) {
-    return `${formatNumber(from)}–${formatNumber(to)} sur ${
-      count !== -1 ? formatNumber(count) : `plus de ${formatNumber(to)}`
-    }`;
-  }
-  const estimatedLabel =
-    estimated && estimated > to
-      ? `environ ${formatNumber(estimated)}`
-      : `plus de ${formatNumber(to)}`;
-  return `${formatNumber(from)}–${formatNumber(to)} sur ${
-    count !== -1 ? formatNumber(count) : estimatedLabel
-  }`;
-}
+import { faIR } from '@mui/x-data-grid/locales';
 
 const localeText = {
-  ...locale.components.MuiDataGrid.defaultProps.localeText,
-  paginationDisplayedRows,
+  ...faIR.components.MuiDataGrid.defaultProps.localeText,
+  formatNumber: new Intl.NumberFormat('fa-IR').format,
 };
-
-function App() {
-  return (
-    <DataGrid
-      rowCount={1000000}
-      localeText={localeText}
-    />
-  )
-}
 ```
 
-{{"component": "file://./demos/pagination-number-formatting/index.ts", "bg": "inline"}}
+:::warning
+Arabic-Indic digits, for example from `ar-EG`, change the visual order of a number range in a left-to-right grid: the first page shows as `٢٥–١`.
+Use these digits with a [right-to-left](#rtl-support) grid, or isolate each number:
+
+```jsx
+const format = new Intl.NumberFormat('ar-EG').format;
+const formatNumber = (value) => `\u2068${format(value)}\u2069`;
+```
+
+:::
+
+The numeric cells use the locale of the browser.
+To format the footer numbers in the same way, use `formatNumber: (value) => value.toLocaleString()`.
+
+The `footerRowSelected`, `footerTotalVisibleRows`, and `paginationDisplayedRows` locale texts receive the `formatNumber` function as an argument.
+Use it when you write your own version of these texts.
+When you take one of these texts from a different locale, also take the `formatNumber` of that locale.
 
 ## API
 

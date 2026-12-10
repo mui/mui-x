@@ -147,7 +147,7 @@ if (messages.length === 0) {
 
 The message area below is intentionally empty — only the conversation header and the composer render:
 
-{{"component": "file://../../material/examples/empty-state/demos/empty-state/index.ts", "bg": "inline", "collapseToEmpty": true}}
+{{"component": "file://./demos/empty-state/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 Key characteristics of the empty state:
 

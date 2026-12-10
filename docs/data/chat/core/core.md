@@ -40,7 +40,7 @@ Those concerns belong to [Headless](/x/react-chat/headless/).
 
 The demo below shows the core runtime with a minimal custom UI:
 
-{{"component": "file://./examples/minimal-chat/demos/minimal-headless-chat/index.ts", "bg": "inline", "hideToolbar": true, "collapseToEmpty": true}}
+{{"component": "file://./demos/minimal-headless-chat/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 The runtime works as a pipeline:
 
@@ -94,7 +94,7 @@ See [Hooks](/x/react-chat/core/hooks/) for signatures, return types, and when-to
 `chatSelectors` provides memoized selectors for the normalized store.
 Use them directly with `useChatStore()` for custom derived values and advanced subscriptions.
 
-See [Selectors](/x/react-chat/core/selectors/) for the full selector table and usage patterns.
+See [Selectors](/x/react-chat/resources/selectors/) for the full selector table and usage patterns.
 
 ## Adapter contract
 
@@ -110,14 +110,14 @@ The adapter returns a `ReadableStream` of typed chunks.
 The runtime processes text, reasoning, tool, source, file, data, step, and metadata chunks into normalized message parts.
 `streamFlushInterval` batches rapid deltas for efficient store updates.
 
-See [Streaming](/x/react-chat/core/streaming/) for the chunk protocol reference, envelope format, and stream construction patterns.
+See [Streaming](/x/react-chat/behavior/streaming/) for the chunk protocol reference, envelope format, and stream construction patterns.
 
 ## Realtime
 
 The adapter's `subscribe()` method enables push-based updates for messages, conversations, typing indicators, presence, and read state.
 The runtime manages the subscription lifecycle on mount and unmount.
 
-See [Realtime](/x/react-chat/core/realtime/) for event types, store effects, and consumption patterns.
+See [Real-time sync](/x/react-chat/multi-conversation/real-time-sync/) for event types, store effects, and consumption patterns.
 
 ## Type augmentation
 
@@ -132,16 +132,8 @@ The core examples are organized as demos.
 Move from the smallest setup to the more specialized runtime patterns:
 
 - [Core examples overview](/x/react-chat/core/examples/)
-- [Minimal core chat](/x/react-chat/core/examples/minimal-chat/)
-- [Selector-driven thread](/x/react-chat/core/examples/selector-driven-thread/)
-- [Conversation history](/x/react-chat/core/examples/conversation-history/)
 - [Message parts](/x/react-chat/core/examples/message-parts/)
-- [Streaming lifecycle](/x/react-chat/core/examples/streaming-lifecycle/)
-- [Realtime](/x/react-chat/core/examples/realtime/)
 - [Realtime thread sync](/x/react-chat/core/examples/realtime-thread-sync/)
-- [Tool call events](/x/react-chat/core/examples/tool-call-events/)
-- [Tool approval and renderers](/x/react-chat/core/examples/tool-approval-and-renderers/)
-- [Advanced store access](/x/react-chat/core/examples/advanced-store-access/)
 
 ## Scope boundary
 

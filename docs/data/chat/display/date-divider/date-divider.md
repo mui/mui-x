@@ -58,7 +58,7 @@ Divider slot customizations only take effect while the feature is enabled. Witho
 
 The demo below enables the feature on a conversation spanning three days — a divider appears at each day boundary:
 
-{{"component": "file://../../material/message-list/demos/date-divider-format/index.ts", "bg": "inline", "collapseToEmpty": true}}
+{{"component": "file://./demos/date-divider-format/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 ## Customizing divider placement
 

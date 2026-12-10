@@ -9,7 +9,7 @@ githubLabel: 'scope: chat'
 
 <p class="description">Push add, update, and remove events from your backend to keep conversations and messages in sync.</p>
 
-Collection events drive structural changes to the message and conversation lists, in contrast to the typing, presence, and read-state events covered in the basic [Realtime](/x/react-chat/core/examples/realtime/) demo:
+Collection events drive structural changes to the message and conversation lists, in contrast to the typing, presence, and read-state events covered in the [Real-time adapters](/x/react-chat/backend/real-time-adapters/) demo:
 
 - `message-added`—a new message appears in the thread.
 - `message-updated`—an existing message is modified.
@@ -62,8 +62,8 @@ The demo below shows collection events driving thread and sidebar updates in rea
 
 ## See also
 
-- See [Realtime](/x/react-chat/core/realtime/) for the full event type reference.
-- See [Realtime—Typing, presence, and read state](/x/react-chat/core/examples/realtime/) for details.
+- See [Real-time sync](/x/react-chat/multi-conversation/real-time-sync/) for the full event type reference.
+- See [Real-time adapters](/x/react-chat/backend/real-time-adapters/) for details.
 - See [Adapters](/x/react-chat/core/adapters/) for the `subscribe()` method reference.
 
 ## API

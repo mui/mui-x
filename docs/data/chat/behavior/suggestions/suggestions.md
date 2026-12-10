@@ -139,7 +139,7 @@ import { ChatRoot } from '@mui/x-chat/headless';
 
 The component renders a `role="group"` container with a localizable `aria-label` (locale key `suggestionsLabel`, default "Suggested prompts").
 Each suggestion is a regular `<button>` in the Tab order — activate it with <kbd>Enter</kbd> or <kbd>Space</kbd>.
-For the chat-wide keyboard model, see the [Message List keyboard navigation](/x/react-chat/material/message-list/#keyboard-navigation) section.
+For the chat-wide keyboard model, see the [Keyboard navigation](/x/react-chat/accessibility/#keyboard-navigation) section.
 
 To take over item rendering entirely, pass `children` instead of the `suggestions` prop — when `children` are provided, `suggestions` is ignored and the component only contributes the group container and selection context.
 

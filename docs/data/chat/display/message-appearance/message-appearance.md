@@ -20,14 +20,15 @@ Within a group, only the first message displays the avatar, reducing visual repe
 
 By default, all consecutive messages from the same author are grouped together, regardless of how much time passes between them.
 To split groups by time, pass `createTimeWindowGroupKey(windowMs)` (from `@mui/x-chat/headless`; the window defaults to 5 minutes) as the group's `groupKey` through `slotProps.messageGroup`.
-The demo below uses a 1-minute window:
+The demo below uses 1-minute buckets:
 
-{{"component": "file://../../material/message-list/demos/message-grouping/index.ts", "bg": "inline", "collapseToEmpty": true}}
+{{"component": "file://./demos/message-grouping/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 By default, a new group starts when:
 
 - The author identity changes (author ID, falling back to role when no explicit author ID exists).
-- With `createTimeWindowGroupKey`, a new group also starts when the gap to the previous message exceeds the configured window.
+- With `createTimeWindowGroupKey`, a new group also starts when a message is in a different time bucket than the previous message.
+  The buckets are `windowMs` long and start at the Unix epoch, so two messages less than `windowMs` apart can still be in different groups.
 
 ## Date dividers
 
@@ -37,7 +38,7 @@ Dividers are disabled by default—enable them with `features={{ dateDivider: tr
 
 The demo below enables the feature and customizes the date format through `slotProps`:
 
-{{"component": "file://../../material/message-list/demos/date-divider-format/index.ts", "bg": "inline", "collapseToEmpty": true}}
+{{"component": "file://../date-divider/demos/date-divider-format/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 Date dividers render with `role="separator"` and are not focusable; message rows remain individually focusable — see [Accessibility](/x/react-chat/accessibility/) for the focus model.
 
@@ -91,7 +92,7 @@ ChatMessageList                     ← scrollable container
 Set `variant="compact"` on `ChatBox` to switch to a dense, messenger-style layout with no bubbles, left-aligned messages, and group header timestamps.
 In the compact layout the inline meta is replaced by the external `ChatMessageMeta` rendered beside the message (use the `messageMeta` slot to customize it; in the default variant use `messageInlineMeta` instead).
 
-{{"component": "file://../../material/message-list/demos/compact-variant/index.ts", "bg": "inline", "collapseToEmpty": true}}
+{{"component": "file://../../basics/variants-and-density/demos/compact-variant/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 See [Variants and density](/x/react-chat/basics/variants-and-density/) for details.
 
@@ -99,7 +100,7 @@ See [Variants and density](/x/react-chat/basics/variants-and-density/) for detai
 
 The `density` prop controls the vertical spacing between messages independently of the variant. Three values are available: `compact`, `standard` (default), and `comfortable`.
 
-{{"component": "file://../../material/message-list/demos/density-prop/index.ts", "bg": "inline", "collapseToEmpty": true}}
+{{"component": "file://../../basics/variants-and-density/demos/density-prop/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 See [Variants and density](/x/react-chat/basics/variants-and-density/) for details.
 

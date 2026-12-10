@@ -158,11 +158,11 @@ The message list is a single Tab stop: a roving tabindex over the `role="article
 - The scroller is a `role="log"` polite live region, and a visually hidden `role="status"` region announces streaming transitions ("Assistant is responding" / "Response complete") exactly once each.
 - The thread, composer, and conversation list are exposed as labeled landmarks.
 
-{{"component": "file://../../material/message-list/demos/keyboard-navigation/index.ts", "bg": "inline", "collapseToEmpty": true}}
+{{"component": "file://../../accessibility/demos/keyboard-navigation/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 Set `enableRovingFocus={false}` on the message list to opt out, and use the `useMessageContentTabIndex()` hook from `@mui/x-chat/headless` to let custom interactive content participate.
 
-See the complete model—including the drill-in lifecycle, per-list focus memory, and locale keys—on the [Accessibility](/x/react-chat/accessibility/) page and in [Message list—Accessibility](/x/react-chat/material/message-list/#accessibility).
+See the complete model—including the drill-in lifecycle, per-list focus memory, and locale keys—on the [Accessibility](/x/react-chat/accessibility/) page.
 
 ## Standalone usage
 

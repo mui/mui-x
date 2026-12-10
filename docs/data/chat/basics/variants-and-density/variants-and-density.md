@@ -40,7 +40,7 @@ Compact mode applies the following changes to the message list:
 
 The demo below shows the compact variant applied to a `ChatBox`:
 
-{{"component": "file://../../material/message-list/demos/compact-variant/index.ts", "bg": "inline", "collapseToEmpty": true}}
+{{"component": "file://./demos/compact-variant/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 ### When to use each variant
 
@@ -67,7 +67,7 @@ Three values are availableâ€”`compact`, `standard` (default), and `comfortable`â
 
 Use the toggle in the demo below to compare the three density levels:
 
-{{"component": "file://../../material/message-list/demos/density-prop/index.ts", "bg": "inline", "collapseToEmpty": true}}
+{{"component": "file://./demos/density-prop/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 ### Density effects
 

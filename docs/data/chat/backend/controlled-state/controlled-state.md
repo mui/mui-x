@@ -174,7 +174,7 @@ The runtime still handles streaming, normalization, and derived state — you ju
 Each `ChatProvider` creates an isolated store.
 To render multiple independent chat surfaces, use separate `ChatBox` instances—each one creates its own provider internally.
 
-{{"component": "file://../../material/context/demos/multiple-instances/index.ts", "bg": "inline", "collapseToEmpty": true}}
+{{"component": "file://../../basics/chatbox/demos/multiple-instances/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 ## Provider props reference
 
