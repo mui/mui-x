@@ -92,24 +92,22 @@ describe('getVisibleGroupedLabels', () => {
     ]);
   });
 
-  it('should pick the middle label among the children on screen', () => {
-    const ticks = [
-      tick(0, -30, 'a', 0),
-      tick(0, -20, 'b', 1),
-      tick(0, 0, 'c', 2),
-      tick(0, 10, 'd', 3),
-      tick(0, 20, 'e', 4),
-      tick(0, 30, 'f', 5),
-      tick(0, 40, 'g', 6),
-      tick(1, -15, 'X', 0),
-      tick(1, 30, 'Y', 4),
+  it('should keep the same labels when a zoomed axis is panned', () => {
+    const getTicks = (shift: number) => [
+      ...['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((value, index) =>
+        tick(0, index * 10 + shift, value, index),
+      ),
+      tick(1, 15 + shift, 'X', 0),
+      tick(1, 25 + shift, 'Y', 4),
     ];
+    const getVisibleValues = (shift: number) => {
+      const ticks = getTicks(shift);
+      return visibleValues(ticks, getVisibleGroupedLabels(ticks, groups, options));
+    };
 
-    expect(visibleValues(ticks, getVisibleGroupedLabels(ticks, groups, options))).to.deep.equal([
-      'c',
-      'f',
-      'Y',
-    ]);
+    expect(getVisibleValues(0)).to.deep.equal(['b', 'f', 'X']);
+    expect(getVisibleValues(-12)).to.deep.equal(['f', 'X']);
+    expect(getVisibleValues(-20)).to.deep.equal(['f']);
   });
 
   it('should show the middle label of each parent group on reversed axes', () => {

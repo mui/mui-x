@@ -170,6 +170,7 @@ Each level shows all its labels if they fit.
 Otherwise, it shows the middle label of each group from the next level, for example the middle month of each quarter.
 If those don't fit either, the level's labels are hidden.
 The outermost level, the last one in `groups`, hides overlapping labels the same way as regular x-axes.
+Labels are picked for the whole axis, so panning a zoomed axis doesn't change which labels are shown.
 
 To control which labels are shown, use [`tickLabelInterval`](/x/react-charts/axis-ticks/#filtering-tick-labels).
 On grouped x- and y-axes, the function runs per group level and receives the group name and the tick's index within its level.

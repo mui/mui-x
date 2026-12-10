@@ -84,11 +84,17 @@ export function getVisibleLabels<T extends TickItem>(
  * Returns the visible tick labels of a grouped axis. Overlap is resolved per group level.
  * With `'auto'`, a level that has a parent level shows all its labels, or the middle label of each
  * parent group, or none, whichever is the first to fit. The outermost level hides overlapping labels.
+ * Labels are picked on the whole axis, so panning a zoomed axis does not change them.
  */
 export function getVisibleGroupedLabels(
   ticks: GroupedTickItemType[],
   groups: AxisGroup[],
-  { tickLabelStyle, tickLabelInterval, ...options }: Parameters<typeof getVisibleLabels>[1],
+  {
+    tickLabelStyle,
+    tickLabelInterval,
+    isXInside,
+    ...options
+  }: Parameters<typeof getVisibleLabels>[1],
 ): Set<GroupedTickItemType> {
   const visibleLabels = new Set<GroupedTickItemType>();
   const getLevelTicks = (groupIndex: number) =>
@@ -101,28 +107,31 @@ export function getVisibleGroupedLabels(
       ...options,
       tickLabelInterval,
       tickLabelStyle: { ...tickLabelStyle, ...group.tickLabelStyle },
+      isXInside: () => true,
     };
 
-    if (typeof tickLabelInterval === 'function' || parentTicks.length === 0) {
+    if (typeof tickLabelInterval === 'function') {
       getVisibleLabels(levelTicks, levelOptions).forEach((tick) => visibleLabels.add(tick));
       return;
     }
 
-    const onScreenTicks = levelTicks.filter((tick) =>
-      options.isXInside(tick.offset + tick.labelOffset),
-    );
-    const candidates = [levelTicks, getMiddleTicks(onScreenTicks, parentTicks)];
-    for (const candidate of candidates) {
-      const visible = getVisibleLabels(candidate, levelOptions);
-      const fits = candidate.every(
-        (tick) =>
-          visible.has(tick) ||
-          tick.formattedValue === '' ||
-          !options.isXInside(tick.offset + tick.labelOffset),
-      );
+    const addOnScreen = (visible: Set<GroupedTickItemType>) =>
+      visible.forEach((tick) => {
+        if (isXInside(tick.offset + tick.labelOffset)) {
+          visibleLabels.add(tick);
+        }
+      });
 
-      if (fits) {
-        visible.forEach((tick) => visibleLabels.add(tick));
+    if (parentTicks.length === 0) {
+      addOnScreen(getVisibleLabels(levelTicks, levelOptions));
+      return;
+    }
+
+    for (const candidate of [levelTicks, getMiddleTicks(levelTicks, parentTicks)]) {
+      const visible = getVisibleLabels(candidate, levelOptions);
+
+      if (candidate.every((tick) => visible.has(tick) || tick.formattedValue === '')) {
+        addOnScreen(visible);
         return;
       }
     }
