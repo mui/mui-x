@@ -551,6 +551,39 @@ describe('BarChart - baseline', () => {
       expect(rects).to.deep.equal(expected);
     });
 
+    // JSDOM has no `matchMedia`, so charts skip animations there.
+    it.skipIf(isJSDOM)('should reveal svg-batch bars from their own origin', () => {
+      let container: HTMLElement = document.createElement('div');
+      expect(() => {
+        container = render(
+          <BarChart
+            {...config}
+            skipAnimation={false}
+            renderer="svg-batch"
+            series={[{ data: [5, 1.8], stack: 'a', baseline: 2 }]}
+          />,
+        ).container;
+      }).toWarnDev(STACK_IGNORED_WARNING);
+
+      const groups = Array.from(
+        container.querySelectorAll('g[data-series][clip-path]'),
+        (group) => {
+          const clipId = (group.getAttribute('clip-path') ?? '').slice('url(#'.length, -1);
+          const reveal = container.querySelectorAll(`[id="${clipId}"] rect[data-orientation]`);
+          return {
+            origin: Number(reveal[1]?.getAttribute('y')),
+            bars: group.querySelectorAll('path').length,
+          };
+        },
+      );
+
+      // Bar A starts at 2 (y = 80), bar B starts at 0 (y = 100).
+      expect(groups.sort((a, b) => a.origin - b.origin)).to.deep.equal([
+        { origin: 80, bars: 1 },
+        { origin: 100, bars: 1 },
+      ]);
+    });
+
     it('should start a log-scale stack and its labels from the axis min', () => {
       const labels = getLabels({
         series: [

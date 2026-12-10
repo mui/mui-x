@@ -367,16 +367,6 @@ export function processBarDataForPlot(
         }
       }
     }
-    if (barsToOrigin.length > 0) {
-      for (const seriesData of groupData) {
-        const key = seriesData.layout === 'vertical' ? 'yOrigin' : 'xOrigin';
-        const origin = seriesData.data[0]?.[key];
-        // The batch renderer animates a whole series from one origin.
-        if (origin !== undefined && seriesData.data.every((bar) => bar[key] === origin)) {
-          seriesData[key] = origin;
-        }
-      }
-    }
 
     return groupData;
   });

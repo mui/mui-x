@@ -33,13 +33,11 @@ export interface ProcessedBarSeriesData {
    */
   layout: 'vertical' | 'horizontal';
   /**
-   * The position in the x-axis the series bars start from.
-   * If they start from different positions, the position of the series baseline.
+   * The position in the x-axis of the series baseline.
    */
   xOrigin: number;
   /**
-   * The position in the y-axis the series bars start from.
-   * If they start from different positions, the position of the series baseline.
+   * The position in the y-axis of the series baseline.
    */
   yOrigin: number;
 }
