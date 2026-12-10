@@ -1,0 +1,109 @@
+---
+title: Data Grid - Context menu
+---
+
+# Data Grid - Context menu
+
+<p class="description">Show a menu with actions for the cell or the rows that were right-clicked.</p>
+
+The Data Grid does not have a built-in context menu for its cells and rows yet.
+This page provides a recipe that builds one with the [Base UI Context Menu](https://base-ui.com/react/components/context-menu), styled with Material UI components to match the other menus of the Data Grid.
+
+:::info
+The recipe needs the `@base-ui/react` package in your project.
+:::
+
+## Cell context menu
+
+Right-click a cell to open the menu, or press <kbd><kbd class="key">Shift</kbd>+<kbd class="key">F10</kbd></kbd> (or the <kbd class="key">Menu</kbd> key) on the focused cell.
+The actions apply to the cell that was right-clicked.
+The row actions apply to all the selected rows when the row that was right-clicked is one of them.
+
+{{"demo": "CellContextMenu.js", "bg": "inline", "defaultCodeOpen": false}}
+
+The recipe has three parts that you can copy from the demo above:
+
+- `useGridContextMenu.ts`: the hook that opens the menu for a cell and keeps the focus in sync with the Data Grid.
+- `GridContextMenu.tsx`: the menu itself.
+- `contextMenuItems.tsx`: the items used on this page.
+
+Pass the items to the hook, then spread the returned props on the Data Grid and on the menu:
+
+```tsx
+const apiRef = useGridApiRef();
+const contextMenu = useGridContextMenu(apiRef, items);
+
+return (
+  <React.Fragment>
+    <DataGrid apiRef={apiRef} {...contextMenu.gridProps} />
+    <GridContextMenu {...contextMenu.menuProps} />
+  </React.Fragment>
+);
+```
+
+:::warning
+`gridProps` contains the `slotProps`, `onCellKeyDown`, `getCellClassName`, and `sx` props.
+If you already use one of them, merge the two values instead of spreading `gridProps`.
+:::
+
+## Menu items
+
+An item is an object that describes its label, when it's available, and what it does.
+The `label`, `shortcut`, `visible`, `disabled`, and `onClick` properties can read the target of the menu from the context they receive:
+
+```tsx
+const items: GridContextMenuEntry[] = [
+  {
+    key: 'copyCell',
+    label: 'Copy',
+    icon: <ContentCopyIcon fontSize="small" />,
+    shortcut: 'C',
+    onClick: ({ cellParams }) => {
+      navigator.clipboard.writeText(String(cellParams.formattedValue ?? ''));
+    },
+  },
+  'divider',
+  {
+    key: 'editCell',
+    label: 'Edit cell',
+    disabled: ({ isEditable }) => !isEditable,
+    onClick: ({ api, id, field }) => api.startCellEditMode({ id, field }),
+  },
+];
+```
+
+The context contains:
+
+- `api`: the methods of the Data Grid (`apiRef.current`).
+- `id`, `field`, `row`, `colDef`, and `cellParams`: the cell that was right-clicked.
+- `selectedRowIds`: the selected rows, in the order of the Data Grid.
+- `targetRowIds`: the rows the action applies to, which are the selected rows when the row that was right-clicked is one of them, and that row alone otherwise.
+- `isEditable`: whether the cell can be edited.
+
+Use `visible` to hide an item when its action makes no sense for the target, and `disabled` when the action exists but is not available at the moment.
+A disabled item stays visible and can still be reached with the keyboard.
+Add `children` to an item to turn it into a submenu, and `'divider'` between two items to separate groups.
+
+:::warning
+The "Delete row" item of the demo calls `apiRef.current.updateRows()`, which does not call `processRowUpdate()`.
+If your rows are stored on a server, delete them there from the `onClick` handler of the item.
+:::
+
+## When the menu opens
+
+The recipe keeps the context menu of the browser where it's more useful:
+
+- on a link or an input inside a cell
+- on a cell that is being edited
+- when the text of the cell is selected
+- on the column headers, the toolbar, and the footer
+- when no item is visible for the target
+
+On macOS, <kbd><kbd class="key">Shift</kbd>+<kbd class="key">F10</kbd></kbd> and the <kbd class="key">Menu</kbd> key do not open a context menu in the browser, but they do open this one.
+
+When the menu closes, the focus returns to the cell it was opened for, so the user can keep navigating with the keyboard.
+
+## Touch devices
+
+The menu does not open on touch devices: a long press is already used to reorder rows and columns, and to fill cells.
+A context menu should never be the only way to reach an action, so make sure the same actions are available elsewhere (for example, in the toolbar or in an [actions column](/x/react-data-grid/column-definition/#actions)).

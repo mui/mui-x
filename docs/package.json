@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@atlaskit/pragmatic-drag-and-drop": "catalog:",
+    "@base-ui/react": "catalog:",
     "@babel/core": "catalog:",
     "@docsearch/react": "^5.2.0",
     "@emotion/cache": "catalog:",
