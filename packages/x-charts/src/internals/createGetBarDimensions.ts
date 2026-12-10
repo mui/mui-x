@@ -50,8 +50,9 @@ function getStackCut(baseline: BarSeriesType['baseline'], domain: readonly unkno
 
 /**
  * The `[start, end]` values of a bar, or `null` when the baseline hides it.
- * Unstacked bars go from the baseline to their value. A stack is cut at the baseline: on the baseline side of 0,
- * the part of the stack between 0 and the baseline is removed, and bars entirely inside it are hidden.
+ * Unstacked bars go from the baseline to their value. In a stack, the baseline is where the positive and negative
+ * parts meet: on its side of 0, bars between 0 and the baseline are hidden and the one crossing it starts from it;
+ * on the other side, the bottom bar extends from 0 to the baseline.
  * @param {number | null | undefined} value The series value, `null` or `undefined` when missing or hidden.
  * @param {readonly unknown[] | undefined} domain The value axis domain, used to resolve `'min'` and `'max'`.
  */
@@ -83,8 +84,15 @@ export function getBarExtent(
   // Unresolved `'min'` (-Infinity) cuts the positive side, `'max'` (Infinity) the negative one.
   const cutsPositive = Number.isFinite(cut) ? cut > 0 : cut < 0;
 
-  if (cut === 0 || isPositive !== cutsPositive) {
+  if (cut === 0) {
     return [start, end];
+  }
+  // The other side meets the baseline: its bottom bar extends from 0 to the baseline.
+  if (isPositive !== cutsPositive) {
+    if (start !== 0 || !Number.isFinite(cut)) {
+      return [start, end];
+    }
+    return [cut, end === 0 ? cut : end];
   }
   // Unresolved: leave the stack origin out, so the axis sets it.
   if (!Number.isFinite(cut)) {

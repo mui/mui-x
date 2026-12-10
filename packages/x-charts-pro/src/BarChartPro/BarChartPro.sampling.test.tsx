@@ -135,6 +135,29 @@ describe('<BarChartPro /> - Sampling', () => {
     bars.forEach((bar) => expect(bar).to.deep.equal({ y: 0, height: 160 }));
   });
 
+  it('extends sampled stack buckets to a baseline on the other side', () => {
+    const { container } = render(
+      <BarChartPro
+        series={[{ data: range(256).map((i) => (i % 2 ? -10 : -2)), stack: 'a', baseline: 5 }]}
+        xAxis={[{ data: range(256).map(String), zoom: true, position: 'none' }]}
+        yAxis={[{ min: -10, max: 10, position: 'none' }]}
+        width={200}
+        height={200}
+        margin={0}
+        sampling="minmax"
+        skipAnimation
+      />,
+    );
+
+    const bars = Array.from(container.querySelectorAll(`.${barClasses.element}`), (bar) => ({
+      y: Number(bar.getAttribute('y')),
+      height: Number(bar.getAttribute('height')),
+    }));
+    expect(bars.length).to.be.lessThan(128);
+    // From the baseline 5 (y = 50) down to -10 (y = 200).
+    bars.forEach((bar) => expect(bar).to.deep.equal({ y: 50, height: 150 }));
+  });
+
   it('renders every bar when sampling is disabled (default)', () => {
     const dataLength = 256;
     const { container } = render(

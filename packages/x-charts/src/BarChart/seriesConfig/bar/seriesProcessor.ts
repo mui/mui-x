@@ -174,32 +174,6 @@ Bar plots only support numeric and null values.`,
         visibleStackedData: visibleStackedData[index] as [number, number][],
       };
     });
-
-    // Cutting a stack with values on the other side of 0 would leave a gap between the two sides.
-    let cutSign = Math.sign(typeof baseline === 'number' ? baseline : 0);
-    if (baseline === 'min' || baseline === 'max') {
-      cutSign = baseline === 'min' ? 1 : -1;
-    }
-    const hasOppositeValues =
-      stackId !== undefined &&
-      cutSign !== 0 &&
-      ids.some((id) =>
-        completedSeries[id].data.some((value) => value != null && Math.sign(value) === -cutSign),
-      );
-    if (hasOppositeValues) {
-      ids.forEach((id) => {
-        completedSeries[id].baseline = undefined;
-      });
-      if (process.env.NODE_ENV !== 'production') {
-        warnOnce(
-          [
-            `MUI X Charts: The \`baseline\` of the bar series in the stack "${stackId}" is ignored because some values of the stack are on the other side of 0.`,
-            'The baseline cuts the stack between 0 and the baseline, so these values would be separated from the rest of the stack by a gap.',
-            'Use a baseline only on stacks whose values share its sign, or do not stack the series.',
-          ].join('\n'),
-        );
-      }
-    }
   });
 
   return {

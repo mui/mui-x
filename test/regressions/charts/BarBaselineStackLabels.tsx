@@ -46,8 +46,23 @@ const rows: {
   { title: 'Positive stack, baseline 2, outside', series: positiveStack('outside'), baseline: 2 },
   { title: 'Positive stack, baseline 2, center', series: positiveStack('center'), baseline: 2 },
   { title: 'Negative stack, baseline -2', series: negativeStack('outside'), baseline: -2, min: -9 },
-  { title: 'Mixed stack, baseline 1.5 (ignored)', series: mixedStack('outside'), baseline: 1.5 },
-  { title: 'Mixed stack, baseline -1.5 (ignored)', series: mixedStack('outside'), baseline: -1.5 },
+  {
+    title: 'Positive stack, baseline -2',
+    series: positiveStack('outside'),
+    baseline: -2,
+    min: -3,
+    max: 9,
+  },
+  {
+    title: 'Mixed stack, baseline 1.5 (center line)',
+    series: mixedStack('outside'),
+    baseline: 1.5,
+  },
+  {
+    title: 'Mixed stack, baseline -1.5 (center line)',
+    series: mixedStack('outside'),
+    baseline: -1.5,
+  },
   { title: "Mixed stack, 'min' (no effect)", series: mixedStack('outside'), baseline: 'min' },
   { title: "Positive stack, 'max' (no effect)", series: positiveStack('outside'), baseline: 'max' },
   {
