@@ -47,6 +47,7 @@ A fully assembled conversation looks like this:
 - `ChatMessageList` and `ChatComposer` fill the remaining space: the list scrolls, the composer stays pinned to the bottom.
 
 All parts are optional — omit the header for a bare thread, or the composer for a read-only view.
+To send messages without a composer, call `sendMessage()` from [`useChat()`](/x/react-chat/resources/hooks/#usechat).
 `ChatConversation` is also the "thread" pane of [Layout](/x/react-chat/basics/layout/): when rendered inside `ChatLayout`, it is recognized automatically and placed in the thread region.
 See [Conversation header](/x/react-chat/multi-conversation/conversation-header/) for header customization in depth.
 
@@ -67,5 +68,5 @@ The demo below lets you toggle whether the header and composer are rendered, and
 
 :::info
 The conversation surface is the chat's main scroll region: the message list manages roving focus and `Page Up`/`Page Down` scrolling, and the composer is reachable with `Tab`.
-See [Message list — Accessibility](/x/react-chat/material/message-list/#accessibility) for the complete keyboard and screen reader model.
+See [Accessibility](/x/react-chat/accessibility/) for the complete keyboard and screen reader model.
 :::

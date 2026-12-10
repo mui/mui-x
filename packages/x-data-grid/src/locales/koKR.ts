@@ -2,7 +2,7 @@ import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
 import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocalization';
 import type { Localization } from '../utils/getGridLocalization';
 
-const formatNumber = buildLocaleFormat('ko-KR');
+const localeFormatNumber = buildLocaleFormat('ko-KR');
 
 const koKRGrid: Partial<GridLocaleText> = {
   // Root
@@ -227,15 +227,19 @@ const koKRGrid: Partial<GridLocaleText> = {
     return `${columnName} 정렬 해제`;
   },
 
+  // Number format of the footer and pagination texts
+  formatNumber: localeFormatNumber,
+
   // Rows selected footer text
-  footerRowSelected: (count) => `${count}행 선택중`,
+  footerRowSelected: (count, formatNumber = localeFormatNumber) =>
+    `${formatNumber(count)}행 선택중`,
 
   // Total row amount footer text
   footerTotalRows: '총 행수:',
 
   // Total visible row amount footer text
-  footerTotalVisibleRows: (visibleCount, totalCount) =>
-    `${visibleCount.toLocaleString()} / ${totalCount.toLocaleString()}`,
+  footerTotalVisibleRows: (visibleCount, totalCount, formatNumber = localeFormatNumber) =>
+    `${formatNumber(visibleCount)} / ${formatNumber(totalCount)}`,
 
   // Checkbox selection text
   checkboxSelectionHeaderName: '선택',
@@ -280,7 +284,7 @@ const koKRGrid: Partial<GridLocaleText> = {
 
   // Pagination
   paginationRowsPerPage: '페이지 당 행:',
-  paginationDisplayedRows: ({ from, to, count, estimated }) => {
+  paginationDisplayedRows: ({ from, to, count, estimated, formatNumber = localeFormatNumber }) => {
     if (!estimated) {
       return `${formatNumber(from)}–${formatNumber(to)} / ${count !== -1 ? formatNumber(count) : `${formatNumber(to)} 이상`}`;
     }
@@ -305,7 +309,7 @@ const koKRGrid: Partial<GridLocaleText> = {
   // Row reordering text
   rowReorderingHeaderName: '행 재배치',
   rowReorderingAnnouncementMoved: ({ position, total }) =>
-    `행이 ${formatNumber(total)}개 중 ${formatNumber(position)}번째 위치로 이동했습니다.`,
+    `행이 ${localeFormatNumber(total)}개 중 ${localeFormatNumber(position)}번째 위치로 이동했습니다.`,
   rowReorderingAnnouncementEdge: ({ direction }) =>
     `행을 더 ${direction === 'up' ? '위로' : '아래로'} 이동할 수 없습니다.`,
   rowReorderingAnnouncementSorted: () => '그리드가 정렬된 동안에는 행을 재배치할 수 없습니다.',
@@ -316,7 +320,7 @@ const koKRGrid: Partial<GridLocaleText> = {
 
   // Column reordering text
   columnReorderingAnnouncementMoved: ({ columnName, position, total }) =>
-    `${columnName} 열이 ${formatNumber(total)}개 중 ${formatNumber(position)}번째 위치로 이동했습니다.`,
+    `${columnName} 열이 ${localeFormatNumber(total)}개 중 ${localeFormatNumber(position)}번째 위치로 이동했습니다.`,
   columnReorderingAnnouncementEdge: ({ columnName, direction }) =>
     `${columnName} 열을 더 ${direction === 'left' ? '왼쪽으로' : '오른쪽으로'} 이동할 수 없습니다.`,
   columnReorderingAnnouncementDisabled: ({ columnName }) =>
