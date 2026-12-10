@@ -18,7 +18,7 @@ You don't need to catch errors inside adapter methods. The runtime handles them 
 
 The demo below lets you toggle a message error and observe the `ChatMessageError` component rendered under the failed message:
 
-{{"demo": "ChatMessageErrorPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
+{{"demo": "ChatMessageErrorPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideEditButton": true}}
 
 ## Error propagation
 

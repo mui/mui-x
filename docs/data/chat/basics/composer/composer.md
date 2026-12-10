@@ -21,7 +21,7 @@ The demos on this page render only the composer plus the provider context it dep
 
 Try the `ChatComposer` props live: toggle variant, attachments, helper text, and placeholder:
 
-{{"demo": "ChatComposerPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
+{{"demo": "ChatComposerPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideEditButton": true}}
 
 ## Import
 

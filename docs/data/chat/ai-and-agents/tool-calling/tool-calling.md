@@ -357,7 +357,7 @@ defaultExpanded={{
 
 The playground below maps a few common policies to presets — pick one, then step the tool state and toggle message streaming to watch the card respond:
 
-{{"demo": "ToolCardExpansionPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
+{{"demo": "ToolCardExpansionPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideEditButton": true}}
 
 ## See also
 

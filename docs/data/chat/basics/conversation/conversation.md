@@ -63,7 +63,7 @@ The title and subtitle come from the active conversation; send a message to see 
 
 The demo below lets you toggle whether the header and composer are rendered, and switch the surrounding variant and density:
 
-{{"demo": "ChatConversationPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
+{{"demo": "ChatConversationPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideEditButton": true}}
 
 :::info
 The conversation surface is the chat's main scroll region: the message list manages roving focus and `Page Up`/`Page Down` scrolling, and the composer is reachable with `Tab`.

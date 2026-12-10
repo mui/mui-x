@@ -17,7 +17,7 @@ components: ChatConversation, ChatConversationHeader, ChatConversationTitle, Cha
 
 Configure the title, subtitle, and trailing actions of `ChatConversationHeader`—every header subcomponent (`ChatConversationHeaderInfo`, `ChatConversationTitle`, `ChatConversationSubtitle`, `ChatConversationHeaderActions`) is exercised in this single demo.
 
-{{"demo": "ChatConversationHeaderPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
+{{"demo": "ChatConversationHeaderPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideEditButton": true}}
 
 ```tsx
 import {

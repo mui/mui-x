@@ -18,7 +18,7 @@ The actions area occupies the `actions` grid area of the message row; the reveal
 
 Toggle action buttons, variant, and density to preview the hover-revealed toolbar:
 
-{{"demo": "ChatMessageActionsPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
+{{"demo": "ChatMessageActionsPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideEditButton": true}}
 
 ## Import
 

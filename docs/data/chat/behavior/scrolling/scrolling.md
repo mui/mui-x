@@ -15,7 +15,7 @@ components: ChatMessageList, ChatScrollToBottomAffordance
 
 Try the scroll-to-bottom affordance live: scroll up inside the preview to reveal the jump-to-latest button, and try each `scrollBehavior`.
 
-{{"demo": "ChatScrollToBottomAffordancePlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
+{{"demo": "ChatScrollToBottomAffordancePlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideEditButton": true}}
 
 The message list automatically manages scroll position so new messages and streaming content stay visible without user intervention.
 Users can still scroll up to read earlier messages without losing their place.
