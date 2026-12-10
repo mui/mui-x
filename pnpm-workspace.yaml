@@ -22,7 +22,7 @@ catalog:
   '@mui/icons-material': 9.6.0
   '@mui/internal-test-utils': 2.1.1-canary.17
   '@mui/internal-core-docs': 10.0.0-canary.4
-  '@mui/internal-docs-infra': 0.13.1-canary.51
+  '@mui/internal-docs-infra': 0.13.1-canary.53
   '@mui/material': 9.6.0
   '@mui/stylis-plugin-rtl': 9.6.0
   '@mui/system': 9.6.0
@@ -124,6 +124,8 @@ overrides:
   # @TODO: Debug a fix separately and remove the override
   stylis: ^4.4.0
   caniuse-lite: ^1.0.30001830
+  # @mui/internal-core-docs pins an older docs-infra; two copies break the shared demo contexts.
+  '@mui/internal-docs-infra': 'catalog:'
 
 lockfile:
   includeResolutionSettings: true
