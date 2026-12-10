@@ -167,7 +167,7 @@ function GridVirtualScroller(props: GridVirtualScrollerProps) {
   };
   const classes = useUtilityClasses(ownerState);
 
-  const hasContentFiller = layoutMode === 'uncontrolled' && loadingOverlayVariant !== 'skeleton';
+  const hasContentFiller = !ownerState.layoutControlled && loadingOverlayVariant !== 'skeleton';
 
   const containerProps = virtualizer.store.use(LayoutDataGrid.selectors.containerProps);
   const scrollerProps = virtualizer.store.use(LayoutDataGrid.selectors.scrollerProps);
