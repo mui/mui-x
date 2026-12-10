@@ -20,14 +20,15 @@ Within a group, only the first message displays the avatar, reducing visual repe
 
 By default, all consecutive messages from the same author are grouped together, regardless of how much time passes between them.
 To split groups by time, pass `createTimeWindowGroupKey(windowMs)` (from `@mui/x-chat/headless`; the window defaults to 5 minutes) as the group's `groupKey` through `slotProps.messageGroup`.
-The demo below uses a 1-minute window:
+The demo below uses 1-minute buckets:
 
 {{"demo": "MessageGrouping.js", "defaultCodeOpen": false, "bg": "inline"}}
 
 By default, a new group starts when:
 
 - The author identity changes (author ID, falling back to role when no explicit author ID exists).
-- With `createTimeWindowGroupKey`, a new group also starts when the gap to the previous message exceeds the configured window.
+- With `createTimeWindowGroupKey`, a new group also starts when a message is in a different time bucket than the previous message.
+  The buckets are `windowMs` long and start at the Unix epoch, so two messages less than `windowMs` apart can still be in different groups.
 
 ## Date dividers
 

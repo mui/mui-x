@@ -23,8 +23,8 @@ const conversation: ChatConversation = {
   lastMessageAt: '2026-03-15T10:05:00.000Z',
 };
 
-// Messages from the same author spaced 30 seconds apart — well within a
-// 1-minute grouping window but outside a very short one.
+// The first two messages are in the same 1-minute bucket (10:00).
+// The third message is in a later bucket, so it starts a new group.
 const messages: ChatMessage[] = [
   createTextMessage({
     id: 'mg-msg-1',
@@ -40,7 +40,7 @@ const messages: ChatMessage[] = [
     role: 'user',
     author: demoUsers.you,
     createdAt: '2026-03-15T10:00:30.000Z',
-    text: 'Second message, sent 30 seconds later. Same group because the window is 1 minute.',
+    text: 'Second message, sent 30 seconds later. Same group because both messages are in the same 1-minute bucket.',
   }),
   createTextMessage({
     id: 'mg-msg-3',
@@ -56,7 +56,7 @@ const messages: ChatMessage[] = [
     role: 'assistant',
     author: demoUsers.agent,
     createdAt: '2026-03-15T10:05:00.000Z',
-    text: 'With createTimeWindowGroupKey(60 000), consecutive messages from the same author are grouped only when they are less than 1 minute apart. The avatar appears only on the first message in each group.',
+    text: 'With createTimeWindowGroupKey(60 000), consecutive messages from the same author are grouped only when they are in the same 1-minute bucket. The avatar appears only on the first message in each group.',
   }),
 ];
 
