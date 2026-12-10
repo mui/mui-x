@@ -79,7 +79,7 @@ import { nlNL } from '@mui/x-data-grid/locales';
 
 ### Supported locales
 
-{{"demo": "DataGridLocalisationTableNoSnap.js", "hideToolbar": true, "bg": "inline"}}
+{{"component": "file://./demos/data-grid-localisation-table-no-snap/index.ts", "hideToolbar": true, "bg": "inline"}}
 
 You can [find the source](https://github.com/mui/mui-x/tree/HEAD/packages/x-data-grid/src/locales) in the GitHub repository.
 
