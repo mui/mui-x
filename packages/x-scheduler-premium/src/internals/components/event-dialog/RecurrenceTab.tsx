@@ -548,7 +548,8 @@ export function RecurrenceTab(props: RecurrenceTabProps) {
               </FrequencySelect>
             </InlineRow>
 
-            {rruleDraft.freq === 'WEEKLY' && (
+            {(rruleDraft.freq === 'WEEKLY' ||
+              (rruleDraft.freq === 'DAILY' && !!rruleDraft.byDay?.length)) && (
               <InlineRow className={classes.eventDialogInlineRow}>
                 <RepeatSectionLabel
                   id={repeatOnLabelId}

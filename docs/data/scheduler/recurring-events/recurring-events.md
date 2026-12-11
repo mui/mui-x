@@ -85,7 +85,8 @@ The two fundamental properties are:
 
 ### Daily frequency
 
-No extra property is required:
+No extra property is required.
+Use the `BYDAY` property with plain weekday codes (no ordinal) to keep only some days of the week:
 
 ```ts
 // Every day
@@ -93,6 +94,9 @@ rrule: 'FREQ=DAILY';
 
 // Every two days
 rrule: 'FREQ=DAILY;INTERVAL=2';
+
+// Every day from Monday to Friday
+rrule: 'FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR';
 ```
 
 ### Weekly frequency

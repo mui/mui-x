@@ -18,7 +18,9 @@ import { isJSDOM } from 'test/utils/skipIf';
 import type {
   SchedulerEventUpdatedProperties,
   RecurringEventByDayValue,
+  RecurringEventScope,
   SchedulerEventRecurrenceRule,
+  SchedulerProcessedEvent,
   SchedulerProcessedEventRecurrenceRule,
 } from '@mui/x-scheduler-internals/models';
 import { describe, it, expect } from 'vitest';
@@ -29,6 +31,7 @@ import {
   applyRecurringUpdateFollowing,
   applyRecurringUpdateOnlyThis,
   decideSplitRRule,
+  updateRecurringEvent,
 } from './updateRecurringEvent';
 import { getRecurringEventOccurrencesForVisibleDays } from './getRecurringEventOccurrencesForVisibleDays';
 
@@ -148,6 +151,34 @@ describe('recurring-events/updateRecurringEvent', () => {
           const movedStart = createDate('2025-01-07T10:00:00Z');
           const res = call(original, { start: movedStart });
           expect(res).to.deep.equal({ freq: 'WEEKLY', interval: 1, byDay: ['TU'] });
+        });
+      });
+
+      describe('daily realignment (BYDAY shift)', () => {
+        it('should move every weekday of a daily rule with BYDAY like the edited occurrence', () => {
+          const original: SchedulerProcessedEventRecurrenceRule = {
+            freq: 'DAILY',
+            byDay: ['MO', 'TU', 'WE', 'TH', 'FR'],
+          };
+          // The occurrence of Friday 10th moves to Saturday 11th.
+          const res = call(
+            original,
+            { start: createDate('2025-01-11T09:00:00Z') },
+            createDate('2025-01-06T09:00:00Z'),
+            createDate('2025-01-10T09:00:00Z'),
+          );
+          expect(res).to.deep.equal({ freq: 'DAILY', byDay: ['TU', 'WE', 'TH', 'FR', 'SA'] });
+        });
+
+        it('should recompute COUNT of a daily rule with BYDAY without the filtered days', () => {
+          const original: SchedulerProcessedEventRecurrenceRule = {
+            freq: 'DAILY',
+            byDay: ['MO', 'TU', 'WE', 'TH', 'FR'],
+            count: 10,
+          };
+          // Wednesday 1st, Thursday 2nd and Friday 3rd come before the split on Monday 6th.
+          const res = call(original, { title: 'New Event Title' });
+          expect(res).to.deep.equal({ ...original, count: 7 });
         });
       });
 
@@ -1722,6 +1753,44 @@ describe('recurring-events/updateRecurringEvent', () => {
       });
     });
 
+    describe('daily rule with BYDAY made all-day in a timezone other than the display one', () => {
+      it("should move every date of the series to its displayed day on a scope 'all' change", () => {
+        // Mondays, Wednesdays and Fridays at 23:00 in New York, displayed on the next day in Tokyo,
+        // without Wednesday July 9th.
+        const event = EventBuilder.new()
+          .id('sync')
+          .withDataTimezone('America/New_York')
+          .span('2025-07-07T23:00:00', '2025-07-07T23:30:00')
+          .rrule({ freq: 'DAILY', byDay: ['MO', 'WE', 'FR'], until: '2025-07-25T23:00:00' })
+          .exDates(['2025-07-09T23:00:00'])
+          .withDisplayTimezone('Asia/Tokyo')
+          .toProcessed();
+        // Friday July 11th in New York, made all-day on Saturday July 12th in Tokyo.
+        const result = applyRecurringUpdateAll(
+          event,
+          createOccurrence(
+            event,
+            createDate('2025-07-11T23:00:00', 'America/New_York'),
+            'Asia/Tokyo',
+          ),
+          { id: 'sync', allDay: true, start: tokyo('2025-07-12'), end: tokyo('2025-07-13') },
+          'Asia/Tokyo',
+        );
+
+        const updated = result.updated![0];
+        expect(updated.start!.getTime()).to.equal(tokyo('2025-07-08').getTime());
+        expect(updated.end!.getTime()).to.equal(tokyo('2025-07-09').getTime());
+        expect((updated.rrule as SchedulerProcessedEventRecurrenceRule).byDay).to.deep.equal([
+          'TU',
+          'TH',
+          'SA',
+        ]);
+        expect(updated.exDates!.map((exDate) => new Date(exDate).getTime())).to.deep.equal([
+          tokyo('2025-07-10').getTime(),
+        ]);
+      });
+    });
+
     describe('representation changes of other rules and scopes', () => {
       // A series at 23:00 in New York, displayed on the next day in Tokyo.
       const buildLateSeries = (rrule: SchedulerEventRecurrenceRule) =>
@@ -1866,5 +1935,121 @@ describe('recurring-events/updateRecurringEvent', () => {
         }
       },
     );
+  });
+
+  describe('daily rule with BYDAY', () => {
+    // The days of January 2025 of a series from its start and its rule.
+    const getJanuaryDays = (
+      start: string | Date,
+      rrule: SchedulerProcessedEventRecurrenceRule | SchedulerEventRecurrenceRule,
+    ) => {
+      const event = EventBuilder.new()
+        .singleDay(new Date(start).toISOString())
+        .rrule(rrule as SchedulerEventRecurrenceRule)
+        .toProcessed();
+      return getRecurringEventOccurrencesForVisibleDays(
+        event,
+        Date.parse('2025-01-01T00:00:00Z'),
+        Date.parse('2025-02-01T00:00:00Z'),
+        'default',
+      ).map((occurrence) => occurrence.start.day);
+    };
+
+    // Every two days from Monday 6th, on Mondays, Wednesdays and Fridays: 6, 8, 10, 20, 22, 24.
+    const createSeries = (rrule: SchedulerEventRecurrenceRule) =>
+      EventBuilder.new().id('series').singleDay('2025-01-06T09:00:00Z').rrule(rrule).toProcessed();
+
+    const moveOccurrence = (
+      event: SchedulerProcessedEvent,
+      from: string,
+      to: string,
+      scope: RecurringEventScope,
+    ) =>
+      updateRecurringEvent(
+        event,
+        createOccurrence(event, createDate(from)),
+        {
+          id: event.id,
+          start: createDate(to),
+          end: new Date(createDate(to).getTime() + 60 * 60 * 1000),
+        },
+        scope,
+        'default',
+      );
+
+    it('should move the whole series with the edited occurrence, with the "all" scope', () => {
+      const event = createSeries({ freq: 'DAILY', interval: 2, byDay: ['MO', 'WE', 'FR'] });
+      // The occurrence of Wednesday 8th moves to Thursday 9th.
+      const result = moveOccurrence(event, '2025-01-08T09:00:00Z', '2025-01-09T09:00:00Z', 'all');
+
+      const updated = result.updated![0];
+      expect(updated.start).to.deep.equal(createDate('2025-01-07T09:00:00Z'));
+      expect(updated.end).to.deep.equal(createDate('2025-01-07T10:00:00Z'));
+      expect(updated.rrule).to.deep.equal({
+        freq: 'DAILY',
+        interval: 2,
+        byDay: ['TU', 'TH', 'SA'],
+      });
+      expect(
+        getJanuaryDays(updated.start!, updated.rrule as SchedulerProcessedEventRecurrenceRule),
+      ).to.deep.equal([7, 9, 11, 21, 23, 25]);
+    });
+
+    it('should move the following occurrences with the edited one, with the "this-and-following" scope', () => {
+      const event = createSeries({ freq: 'DAILY', interval: 2, byDay: ['MO', 'WE', 'FR'] });
+      // The occurrence of Wednesday 8th moves to Thursday 9th.
+      const result = moveOccurrence(
+        event,
+        '2025-01-08T09:00:00Z',
+        '2025-01-09T09:00:00Z',
+        'this-and-following',
+      );
+
+      const created = result.created![0];
+      expect(created.rrule).to.deep.equal({
+        freq: 'DAILY',
+        interval: 2,
+        byDay: ['TU', 'TH', 'SA'],
+      });
+      expect(
+        getJanuaryDays(created.start as string, created.rrule as SchedulerEventRecurrenceRule),
+      ).to.deep.equal([9, 11, 21, 23, 25]);
+    });
+
+    it('should move the series backward and keep COUNT, with the "all" scope', () => {
+      const event = createSeries({ freq: 'DAILY', byDay: ['MO', 'WE', 'FR'], count: 4 });
+      // The occurrence of Wednesday 8th moves to Monday 6th.
+      const result = moveOccurrence(event, '2025-01-08T09:00:00Z', '2025-01-06T09:00:00Z', 'all');
+
+      const updated = result.updated![0];
+      expect(updated.start).to.deep.equal(createDate('2025-01-04T09:00:00Z'));
+      expect(updated.rrule).to.deep.equal({ freq: 'DAILY', byDay: ['MO', 'WE', 'SA'], count: 4 });
+      expect(
+        getJanuaryDays(updated.start!, updated.rrule as SchedulerProcessedEventRecurrenceRule),
+      ).to.deep.equal([4, 6, 8, 11]);
+    });
+
+    it('should keep the days of the series when only the time changes, with the "all" scope', () => {
+      const event = createSeries({ freq: 'DAILY', byDay: ['MO', 'WE', 'FR'] });
+      const result = moveOccurrence(event, '2025-01-08T09:00:00Z', '2025-01-08T11:00:00Z', 'all');
+
+      const updated = result.updated![0];
+      expect(updated.start).to.deep.equal(createDate('2025-01-06T11:00:00Z'));
+      expect(updated).not.to.have.property('rrule');
+    });
+
+    it('should extract the edited occurrence and keep the series, with the "only-this" scope', () => {
+      const event = createSeries({ freq: 'DAILY', byDay: ['MO', 'WE', 'FR'] });
+      const result = moveOccurrence(
+        event,
+        '2025-01-08T09:00:00Z',
+        '2025-01-09T09:00:00Z',
+        'only-this',
+      );
+
+      expect(result.created![0]).not.to.have.property('rrule');
+      expect(result.updated![0]).not.to.have.property('rrule');
+      expect(result.updated![0].exDates).to.have.length(1);
+    });
   });
 });

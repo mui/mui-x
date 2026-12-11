@@ -114,8 +114,8 @@ function addMonths(monthStart: number, months: number): number | null {
  *
  * A yearly rule has no BY* part, so it matches the day of DTSTART every 12 × INTERVAL months.
  *
- * The days are day numbers. The days of a daily or weekly rule repeat every period, so they're
- * counted without stepping through them.
+ * The days are day numbers. The days of a daily or weekly rule repeat every period, BYDAY
+ * included, so they're counted without stepping through them.
  */
 class RuleDays {
   /**
@@ -130,11 +130,12 @@ class RuleDays {
   declare private readonly maxSearchSteps: number;
 
   // Daily and weekly: the rule matches the same days of each period of `periodLength` days from
-  // `periodStart`, at these sorted offsets. Empty for the monthly and yearly rules.
+  // `periodStart`, at these sorted offsets. A daily rule whose BYDAY never matches has none.
   private periodOffsets: number[] = [];
 
   private periodStart: number = 0;
 
+  // 0 for the monthly and yearly rules.
   private periodLength: number = 0;
 
   // Monthly and yearly: byDay (e.g., "2nd Tuesday") or the day of the month (e.g., "the 15th")
@@ -154,11 +155,32 @@ class RuleDays {
     this.maxSearchSteps = getMaxSearchSteps(MONTHS_PER_GREGORIAN_CYCLE, this.interval);
 
     switch (rule.freq) {
-      case 'DAILY':
-        this.periodOffsets = [0];
+      case 'DAILY': {
         this.periodStart = seriesStart;
-        this.periodLength = this.interval;
+        if (!rule.byDay?.length) {
+          this.periodOffsets = [0];
+          this.periodLength = this.interval;
+          break;
+        }
+        // BYDAY keeps the days every INTERVAL days that fall on its weekdays. Their weekdays repeat
+        // every 7 steps, or on every step when INTERVAL is a multiple of 7.
+        const weekDays = new Set(
+          rule.byDay.map((code) => getDayOfWeekFromCode(code as RecurringEventWeekDayCode)),
+        );
+        const weekDayStep = this.interval % 7;
+        const steps = weekDayStep === 0 ? 1 : 7;
+        const startWeekDay = getIsoDayOfWeek(seriesStart);
+        // Finite even for an interval like Number.MAX_VALUE, whose next period is never reached.
+        this.periodLength = Math.min(steps * this.interval, Number.MAX_VALUE);
+        for (let step = 0; step < steps; step += 1) {
+          const offset = step * this.interval;
+          const weekDay = ((startWeekDay - 1 + step * weekDayStep) % 7) + 1;
+          if (weekDays.has(weekDay) && addDays(seriesStart, offset) !== null) {
+            this.periodOffsets.push(offset);
+          }
+        }
         break;
+      }
       case 'WEEKLY': {
         const weekDays = parsesByDayForWeeklyFrequency(rule.byDay)?.map(getDayOfWeekFromCode) ?? [
           getIsoDayOfWeek(seriesStart),
@@ -187,11 +209,18 @@ class RuleDays {
   }
 
   /**
+   * Whether the rule matches no day.
+   */
+  public get isEmpty(): boolean {
+    return this.periodLength > 0 && this.periodOffsets.length === 0;
+  }
+
+  /**
    * Returns the number of days of the rule before `day`, or `null` for the monthly and yearly
    * rules, whose days are counted by stepping through them.
    */
   public countBefore(day: number): number | null {
-    if (this.periodOffsets.length === 0) {
+    if (this.periodLength === 0) {
       return null;
     }
     // The days of the first period before DTSTART aren't days of the rule.
@@ -221,6 +250,9 @@ class RuleDays {
   public getFirstFrom(day: number): number | null {
     const daysBefore = this.countBefore(day);
     if (daysBefore !== null) {
+      if (this.isEmpty) {
+        return null;
+      }
       const first = this.getDayAt(daysBefore);
       return first > LAST_SUPPORTED_DAY ? null : first;
     }
@@ -245,7 +277,7 @@ class RuleDays {
    */
   public getNext(day: number): number | null {
     const { periodOffsets } = this;
-    if (periodOffsets.length > 0) {
+    if (this.periodLength > 0) {
       // The next day of the period, or the first one of the next period.
       const offset = (day - this.periodStart) % this.periodLength;
       const nextOffset = periodOffsets.find((periodOffset) => periodOffset > offset);
@@ -423,7 +455,8 @@ export class RecurringSeries {
    */
   public hasOccurrence(): boolean {
     return (
-      (this.count === Infinity && this.untilDay === Infinity) || this.hasOccurrenceUntil(Infinity)
+      (this.count === Infinity && this.untilDay === Infinity && !this.ruleDays.isEmpty) ||
+      this.hasOccurrenceUntil(Infinity)
     );
   }
 

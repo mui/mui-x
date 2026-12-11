@@ -241,6 +241,33 @@ function readRuleObject(
 }
 
 /**
+ * Drops the BYDAY of a daily rule when one of its values has an ordinal, with a warning.
+ * The rule then repeats every day.
+ */
+function ignoreUnsupportedDailyByDay(
+  rule: SchedulerProcessedEventRecurrenceRule,
+): SchedulerProcessedEventRecurrenceRule {
+  if (
+    rule.freq !== 'DAILY' ||
+    !rule.byDay?.length ||
+    rule.byDay.every((value) => tokenizeByDay(value).ord === null)
+  ) {
+    return rule;
+  }
+  if (process.env.NODE_ENV !== 'production') {
+    warnOnce(
+      [
+        `MUI X Scheduler: The byDay "${rule.byDay.join(',')}" of a daily recurrence rule only supports plain weekday codes (MO..SU).`,
+        'RFC 5545 only allows ordinals like "1MO" or "-1FR" with a monthly or yearly frequency, so the byDay is ignored and the event repeats every day.',
+        'Remove the ordinal prefixes from the byDay values, or use a monthly frequency.',
+      ].join('\n'),
+    );
+  }
+  const { byDay, ...ruleWithoutByDay } = rule;
+  return ruleWithoutByDay;
+}
+
+/**
  * Reads and validates a recurrence rule, from an RRULE string or a rule object.
  * The occurrences of the rules it returns can be computed. The `until` has the type of the start
  * of the series: a date on an all-day series, a date-time on a timed one. The other type is read
@@ -251,10 +278,11 @@ export function parseRRule(
   timezone: string,
   allDay: boolean = false,
 ): SchedulerProcessedEventRecurrenceRule {
-  const rule =
+  const rule = ignoreUnsupportedDailyByDay(
     typeof input === 'object'
       ? readRuleObject(input, timezone, allDay)
-      : readRuleString(input, timezone, allDay);
+      : readRuleString(input, timezone, allDay),
+  );
   validateRule(rule);
   return rule;
 }

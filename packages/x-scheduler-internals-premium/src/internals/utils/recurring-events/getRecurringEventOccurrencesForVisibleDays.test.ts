@@ -8,7 +8,10 @@ import {
 } from 'test/utils/scheduler';
 import { beforeEach, describe, it, expect } from 'vitest';
 import { isJSDOM } from 'test/utils/skipIf';
-import type { SchedulerEventOccurrence } from '@mui/x-scheduler-internals/models';
+import type {
+  RecurringEventWeekDayCode,
+  SchedulerEventOccurrence,
+} from '@mui/x-scheduler-internals/models';
 import {
   BaseTemporal,
   toEpochMs,
@@ -471,6 +474,23 @@ describe('recurring-events/getRecurringEventOccurrencesForVisibleDays', () => {
   });
 
   describe('daily frequency', () => {
+    it('should skip the days outside BYDAY without counting them toward COUNT', () => {
+      const visibleStart = createDate('2026-03-01T00:00:00Z');
+      const event = EventBuilder.new()
+        .singleDay('2026-03-06T09:00:00Z') // Friday
+        .rrule({ freq: 'DAILY', byDay: ['MO', 'TU', 'WE', 'TH', 'FR'], count: 4 })
+        .toProcessed();
+
+      const result = getRecurringEventOccurrencesForVisibleDays(
+        event,
+        visibleStart.getTime(),
+        addDays(visibleStart, 30).getTime(),
+        'default',
+      );
+
+      expect(result.map((occurrence) => occurrence.start.day)).to.deep.equal([6, 9, 10, 11]);
+    });
+
     it('does not generate occurrences before series start', () => {
       const visibleStart = createDate('2025-01-05T00:00:00Z'); // before event start
       const event = EventBuilder.new()
@@ -1107,11 +1127,16 @@ describe('recurring-events/getRecurringEventOccurrencesForVisibleDays', () => {
 
   describe('days skipped by the timezone', () => {
     // Pacific/Apia skipped December 30th, 2011 when it moved across the date line.
-    function expandDailyInApia(start: string, count: number | undefined, visibleStart: string) {
+    function expandDailyInApia(
+      start: string,
+      count: number | undefined,
+      visibleStart: string,
+      byDay?: RecurringEventWeekDayCode[],
+    ) {
       const event = EventBuilder.new()
         .withDataTimezone('Pacific/Apia')
         .singleDay(start)
-        .rrule({ freq: 'DAILY', count })
+        .rrule({ freq: 'DAILY', count, byDay })
         .toProcessed();
       // The 8 days from the one `visibleStart` falls on in Apia.
       const { start: rangeStart, end: rangeEnd } = getWholeDaysRange(
@@ -1138,6 +1163,19 @@ describe('recurring-events/getRecurringEventOccurrencesForVisibleDays', () => {
         '2012-01-03 09:00',
         '2012-01-04 09:00',
       ]);
+    });
+
+    it('should not count a skipped BYDAY day toward COUNT', () => {
+      // Friday 30th is skipped, Saturday 31st and Sunday 1st are filtered.
+      expect(
+        expandDailyInApia('2011-12-29T09:00:00', 3, '2011-12-28T12:00:00Z', [
+          'MO',
+          'TU',
+          'WE',
+          'TH',
+          'FR',
+        ]),
+      ).to.deep.equal(['2011-12-29 09:00', '2012-01-02 09:00', '2012-01-03 09:00']);
     });
 
     it('should find a skipped day even when the timezone repeated a day earlier in the series', () => {
