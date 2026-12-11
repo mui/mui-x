@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { Draggable } from '@base-ui/react/draggable';
 import { styled } from '@mui/material/styles';
 import IconButton from '@mui/material/IconButton';

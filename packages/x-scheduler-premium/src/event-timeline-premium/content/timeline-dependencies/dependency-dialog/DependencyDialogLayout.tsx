@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import { Draggable } from '@base-ui/react/draggable';
 import { styled } from '@mui/material/styles';
 import DialogActions from '@mui/material/DialogActions';

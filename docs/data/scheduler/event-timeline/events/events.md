@@ -1,6 +1,5 @@
 ---
 productId: x-scheduler
-title: React Scheduler component
 packageName: '@mui/x-scheduler-premium'
 githubLabel: 'scope: scheduler'
 components: EventTimelinePremium
@@ -33,16 +32,32 @@ Use the [`eventModelStructure`](#store-data-in-custom-properties) property to sw
 
 ### All day
 
-Use the `allDay` property to define an event as all-day:
+Use the `allDay` property to define an event as all-day.
+An all-day event has no time and no timezone: it covers whole days, the same ones wherever it is displayed.
+Its `start` and `end` are `YYYY-MM-DD` dates, and `end` is exclusive: the day after the last day.
+On a timed event, a `YYYY-MM-DD` string is midnight of that day in the event's timezone: an event with these dates but without `allDay: true` is a 24-hour timed event.
 
 ```ts
 const event = {
   // ...other properties
+  start: '2025-07-04',
+  end: '2025-07-05', // July 4th only
   allDay: true,
 };
 ```
 
 {{"demo": "AllDay.js", "bg": "inline", "defaultCodeOpen": false}}
+
+The occurrences the Scheduler provides end at the start of the day after the last day too: see [Reading occurrence dates](/x/react-scheduler/timezone/#reading-occurrence-dates).
+The `exDates` and the `until` of the rule of a recurring all-day event are dates as well.
+The `timezone` property of an all-day event doesn't move its dates: it's only used to read a date-time `until` as its date. When the event becomes timed, its `timezone` becomes the display timezone.
+A timed event made all-day without new dates keeps the dates of its timezone: its recurrence rule and exception dates stay valid, and a date-time `until` becomes the last date it covers.
+
+The Scheduler throws when an all-day event does not follow this format:
+
+- a `start` or `end` that is not a `YYYY-MM-DD` date, a date-time like `2025-07-04T00:00:00` included;
+- an `end` on or before the `start`, which covers no day;
+- an exception date of an all-day series that is not a `YYYY-MM-DD` date.
 
 ### Timezone
 
@@ -114,6 +129,29 @@ const event = {
 {{"demo": "ClassNameProperty.js", "bg": "inline", "defaultCodeOpen": false}}
 
 When defined, it applies to the event root DOM element across all views.
+
+### Link
+
+Use the `href` property to render an event as a link, for example to the page of the order it represents:
+
+```ts
+const event = {
+  // ...other properties
+  href: '/orders/1042',
+  readOnly: true,
+};
+```
+
+The event must be [read-only](/x/react-scheduler/event-timeline/editing/#read-only), otherwise the `href` is ignored.
+A link event doesn't open the event dialog or the context menu, and has a `data-link` attribute to style it.
+
+To build the URL from other fields of your model, use the `eventModelStructure` prop:
+
+```ts
+const eventModelStructure = {
+  href: { getter: (event) => `/orders/${event.orderId}` },
+};
+```
 
 ### Drag interactions
 
@@ -207,7 +245,7 @@ A property declared with a `getter` but no `setter` is read-only: the Event Time
 
 Use the `timelineEventContent` slot to replace the text rendered inside an event block.
 The slot receives the `occurrence`, the `resource` of the row it is rendered in and the `variant` of the block.
-It is placed inside the block, so the block keeps its geometry, its drag and resize handles, and its button semantics.
+It is placed inside the block, so the block keeps its geometry, its drag and resize handles, and its role: a button, or a link for a read-only event with an `href`.
 
 {{"demo": "EventContentSlot.js", "bg": "inline", "defaultCodeOpen": false}}
 
@@ -216,7 +254,7 @@ The slot also renders in the placeholder that previews a drag, a resize or a cre
 The slot doesn't change the accessible name of the event, which is built from its title, dates, resource, and recurrence.
 To announce the details the slot adds, pass `getEventAriaLabel`: it receives the `occurrence`, the row `resource` and the `defaultAriaLabel`, and returns the name to use.
 The demo above appends the ticket code to the default name.
-The block is a button, so keep the content presentational (text, icons, a tooltip) rather than adding links or buttons of its own.
+The block is a button or a link, so keep the content presentational (text, icons, a tooltip) rather than adding links or buttons of its own.
 
 ### Typing custom slot props
 

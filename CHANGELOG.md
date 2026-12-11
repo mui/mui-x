@@ -1,5 +1,441 @@
 # Changelog
 
+## 9.19.0
+
+<!-- generated comparing v9.18.0...master -->
+
+_Dec 3, 2026_
+
+We'd like to extend a big thank you to the 25 contributors who made this release possible. Here are some highlights ✨:
+
+- ⌨️ Reorder a single row or column with the keyboard in the Data Grid Pro
+- 🧮 Pick formula references from the cells, and preview the computed column result in the Data Grid Premium
+- 🏷️ Show bar labels on range bar series in the Charts Premium
+- 📅 The Scheduler exposes the `BaseTemporal` dates and stores all-day events as plain dates
+- 🌍 Add Uzbek (uz-UZ) and Arabic (ar-SD) locales, add Indonesian (id-ID) and Korean (ko-KR) locales to the Charts, and improve the Japanese (ja-JP), Korean (ko-KR), and Polish (pl-PL) locales
+- 🐞 Bugfixes
+
+Special thanks go out to these community members for their valuable contributions:
+@Anexus5919, @bardrop, @costajohnt, @dhananjay6561, @insanrizky, @jeltehomminga, @Mostafa-YMS, @mustafajw07, @officialasishkumar, @regdos, @scolkg, @sviat-barbutsa, @wonjangcloud9, @XakimovNosirbek
+
+The following team members contributed to this release:
+@arminmeh, @brijeshb42, @flaviendelangle, @hasdfa, @Janpot, @JCQuintas, @LukasTy, @MBilalShafi, @noraleonte, @rita-codes, @romgrk
+
+### Data Grid
+
+#### `@mui/x-data-grid@9.19.0`
+
+- [DataGrid] Add keyboard reorder a11y hints (#24326) @noraleonte
+- [DataGrid] Fix `use-sync-external-store` type error with `skipLibCheck: false` (#24254) @JCQuintas
+- [DataGrid] Fix missing export of th-TH (#24281) @LukasTy
+- [DataGrid] Fix the `ResizeObserver` loop error on React 17 (#24302) @LukasTy
+- [DataGrid] Improve row reorder drop targets near the grid's bottom edge (#23599) @JCQuintas
+- [DataGrid] Support React node values in GridLongTextCell (#24152) @JCQuintas
+- [DataGrid] Update exceljs fork to 5.0.1 (#24251) @JCQuintas
+- [DataGrid] Wait for web fonts before the print export (#24221) @LukasTy
+- [DataGrid] Warn when several columns use the same `field` (#24294) @dhananjay6561
+- [l10n] Add Uzbek (uz-UZ) locale (#24223) @XakimovNosirbek
+- [l10n] Fix lookalike letters from another alphabet in beBY, kzKZ and bgBG (#24280) @bardrop
+- [l10n] Improve Korean (ko-KR) locale (#24295) @wonjangcloud9
+- [l10n] Improve Korean (ko-KR) locale (#24351) @wonjangcloud9
+
+#### `@mui/x-data-grid-pro@9.19.0` [![pro](https://mui.com/r/x-pro-svg)](https://mui.com/r/x-pro-svg-link 'Pro plan')
+
+Same changes as in `@mui/x-data-grid@9.19.0`, plus:
+
+- [DataGridPro] Keep viewport and polling root fetches from aborting children requests (#24265) @JCQuintas
+- [DataGridPro] Single row or column keyboard reordering (#24263) @noraleonte
+
+#### `@mui/x-data-grid-premium@9.19.0` [![premium](https://mui.com/r/x-premium-svg)](https://mui.com/r/x-premium-svg-link 'Premium plan')
+
+Same changes as in `@mui/x-data-grid-pro@9.19.0`, plus:
+
+- [DataGridPremium] Add formula reference picking (#24184) @MBilalShafi
+- [DataGridPremium] Do not store edits that do not commit in the undo history (#24267) @LukasTy
+- [DataGridPremium] Don't apply the aggregation a second time on mount (#24183) @Janpot
+- [DataGridPremium] Keep the created rows of a paste with controlled rows on React 17 (#24262) @LukasTy
+- [DataGridPremium] Preview the applied result in the computed column editor (#24141) @JCQuintas
+- [DataGridPremium] Record focus-out edits in the undo history on React 17 (#24261) @LukasTy
+
+### Date and Time Pickers
+
+#### `@mui/x-date-pickers@9.19.0`
+
+- [l10n] Add Uzbek (uz-UZ) locale (#24223) @XakimovNosirbek
+- [l10n] Fix lookalike letters from another alphabet in beBY, kzKZ and bgBG (#24280) @bardrop
+- [l10n] Improve Japanese (ja-JP) locale (#24362) @LukasTy
+- [l10n] Improve Korean (ko-KR) locale (#24352) @wonjangcloud9
+- [l10n] Improve Polish (pl-PL) locale (#24309) @regdos
+- [pickers] Add theme types for the time range pickers (#24284) @LukasTy
+- [pickers] Compare dates by their fields in AdapterDayjs, instead of formatting them (#24180) @Janpot
+- [pickers] Fix the day grid tab stop when `referenceDate` is disabled (#23991) @jeltehomminga
+- [pickers] Update the field placeholders when the `localeText` changes (#24292) @dhananjay6561
+
+#### `@mui/x-date-pickers-pro@9.19.0` [![pro](https://mui.com/r/x-pro-svg)](https://mui.com/r/x-pro-svg-link 'Pro plan')
+
+Same changes as in `@mui/x-date-pickers@9.19.0`, plus:
+
+- [DateRangePicker] Fix active underline alignment on first open (#24248) @scolkg
+
+### Charts
+
+#### `@mui/x-charts@9.19.0`
+
+- [charts] Add Indonesian (id-ID) locale (#24195) @insanrizky
+- [charts] Fix clip paths when the series id contains spaces (#24360) @dhananjay6561
+- [charts] Fix consumer TypeScript declarations (#24192) @LukasTy
+- [charts] Fix gesture declarations for TypeScript 5.0 with skipLibCheck disabled (#24370) @JCQuintas
+- [charts] Fix ordinal position lookups on reversed axes (#24317) @JCQuintas
+- [charts] Fix the tooltip index when the continuous axis data is in descending order (#24364) @dhananjay6561
+- [charts] Keep the focus outside the chart when the focused item description changes (#24367) @JCQuintas
+- [l10n][charts] Add Korean (ko-KR) locale (#24308) @wonjangcloud9
+
+#### `@mui/x-charts-pro@9.19.0` [![pro](https://mui.com/r/x-pro-svg)](https://mui.com/r/x-pro-svg-link 'Pro plan')
+
+Same changes as in `@mui/x-charts@9.19.0`, plus:
+
+- [charts-pro] Wait for web fonts before the print export (#24221) @LukasTy
+
+#### `@mui/x-charts-premium@9.19.0` [![premium](https://mui.com/r/x-premium-svg)](https://mui.com/r/x-premium-svg-link 'Premium plan')
+
+Same changes as in `@mui/x-charts-pro@9.19.0`, plus:
+
+- [charts-premium] Reuse `BarLabelItem` in `RangeBarLabelPlot` (#24198) @officialasishkumar
+- [charts-premium] Support `barLabel` and `barLabelPlacement` on range bar series (#24147) @officialasishkumar
+- [charts-premium] Update exceljs fork to 5.0.1 (#24251) @JCQuintas
+
+#### `@mui/x-charts-vendor@9.19.0`
+
+Internal changes.
+
+### Tree View
+
+#### `@mui/x-tree-view@9.19.0`
+
+- [tree view] Don't mount the group transition of an item that can't open (#24182) @Janpot
+
+#### `@mui/x-tree-view-pro@9.19.0` [![pro](https://mui.com/r/x-pro-svg)](https://mui.com/r/x-pro-svg-link 'Pro plan')
+
+Same changes as in `@mui/x-tree-view@9.19.0`.
+
+### Scheduler
+
+#### Breaking changes
+
+- All-day events use `YYYY-MM-DD` strings with an exclusive `end`, as RFC 5545 defines them. The `end` is the day after the last day. A date-time, or an `end` on or before the `start`, throws an error. `onEventsChange` returns the same format. All-day events cover the same dates in every timezone:
+
+  ```diff
+   {
+  -  start: '2025-07-04T00:00:00',
+  -  end: '2025-07-05T23:59:59', // July 4th and 5th
+  +  start: '2025-07-04',
+  +  end: '2025-07-06',
+     allDay: true,
+     rrule: { freq: 'WEEKLY' },
+  -  exDates: ['2025-07-11T00:00:00'],
+  +  exDates: ['2025-07-11'],
+   }
+  ```
+
+- The occurrences no longer have the `displayTimezone` and `dataTimezone` objects. Their `start` and `end` are `BaseTemporal.ZonedDateTime` objects in the display timezone. This applies to `onEventEditingStart`, to the `getEventAriaLabel` prop and the `timelineEventContent` slot of the Event Timeline, and to `useEventDialogOccurrence()`. Import the types from the new `@mui/x-scheduler/base-temporal` and `@mui/x-scheduler-premium/base-temporal` entry points.
+
+  ```diff
+  -const instant = occurrence.displayTimezone.start.value.getTime();
+  +const instant = occurrence.start.epochMilliseconds;
+  -const hour = occurrence.displayTimezone.start.value.getHours();
+  +const hour = occurrence.start.hour;
+  -const day = occurrence.displayTimezone.start.key;
+  +const day = occurrence.start.toPlainDate().toString();
+  -const timezone = occurrence.dataTimezone.timezone;
+  +const timezone = occurrence.timezone;
+  -const rrule = occurrence.dataTimezone.rrule;
+  +const rrule = occurrence.rrule;
+  ```
+
+  - The occurrence has no `exDates`. Read the original strings from `occurrence.modelInBuiltInFormat.exDates`.
+  - The `end` of an all-day occurrence is exclusive. It is the start of the day after the last day.
+  - `new Date(occurrence.start)` throws an error. Use `new Date(occurrence.start.epochMilliseconds)`.
+  - `@mui/x-scheduler/models` and `@mui/x-scheduler-premium/models` no longer export the `SchedulerProcessedDate` type. Use `BaseTemporal.ZonedDateTime`.
+
+- The `until` of a recurrence rule follows RFC 5545. A date, like `'2025-07-10'`, includes the whole day. A date-time on a timed series is the exact end. So a timed series whose `until` is earlier in the day than its occurrences now ends one day sooner. This includes series that ended with "this and following events" before this release, because that action wrote a midnight `until`. `occurrence.rrule.until` is a `BaseTemporal.PlainDate` or a `BaseTemporal.PlainDateTime` instead of a `Date`.
+
+- The `displayTimezone` prop accepts an IANA identifier, `'UTC'`, an offset in the `±HH:mm` format, or `'default'`. It no longer accepts `'system'`, so use `'default'` instead. 3-letter identifiers like `'PST'` throw an error, so use the IANA identifier, like `'America/Los_Angeles'`.
+
+  ```diff
+  -<EventCalendar displayTimezone="system" />
+  +<EventCalendar displayTimezone="default" />
+  ```
+
+#### `@mui/x-scheduler@9.0.0-beta.17`
+
+- [l10n] Add Arabic (ar-SD) locale (#23520) @Mostafa-YMS
+- [scheduler] Cap the height of the all-day events in the day and week views (#24060) @costajohnt
+- [scheduler] Drop the package name of the Base UI version from the BaseTemporal copy (#24312) @flaviendelangle
+- [scheduler] Event Timeline fix collapse state accessibility and resource row structure (#24196) @mustafajw07
+- [scheduler] Expand recurring events only on the visible days (#24239) @flaviendelangle
+- [scheduler] Expose BaseTemporal and flatten the occurrences around plain date-times (#24160) @flaviendelangle
+- [scheduler] Fill the times of an all-day event made timed (#24233) @rita-codes
+- [scheduler] Fix focus being lost after editing an event (#24349) @rita-codes
+- [scheduler] Fix the `ResizeObserver` loop error on React 17 (#24302) @LukasTy
+- [scheduler] Map the occurrence placeholders to occurrences in one place (#24238) @flaviendelangle
+- [scheduler] Memoize the time grid columns, so the grid's own updates don't re-render every event (#24179) @Janpot
+- [scheduler] Model all-day events as plain dates (#24219) @rita-codes
+- [scheduler] Read the occurrence dates as BaseTemporal.ZonedDateTime (#24235) @flaviendelangle
+- [scheduler] Remove the last traces of the date adapter (#24161) @flaviendelangle
+- [scheduler] Render read-only events as links with an href (#24313) @rita-codes
+- [scheduler] Restore focus when opening a date in Day view (#24290) @sviat-barbutsa
+- [scheduler] Set `box-sizing` on each element instead of a descendant reset (#24287) @LukasTy
+
+#### `@mui/x-scheduler-premium@9.0.0-beta.17` [![premium](https://mui.com/r/x-premium-svg)](https://mui.com/r/x-premium-svg-link 'Premium plan')
+
+Same changes as in `@mui/x-scheduler@9.0.0-beta.17`, plus:
+
+- [scheduler-premium] Fix the `ResizeObserver` loop error of the Event Timeline on React 17 (#24260) @LukasTy
+- [scheduler-premium] Follow RFC 5545 for the dates and the until of recurring series (#24250) @rita-codes
+- [scheduler-premium] Read the dates of an all-day dependency in the timezone of the timed event (#24256) @rita-codes
+
+### Chat
+
+#### `@mui/x-chat@9.0.0-alpha.23`
+
+- [chat] Apply theme styleOverrides and sx to the ChatBox layout and pane slots (#24170) @hasdfa
+- [chat] Cap the composer text area height at `maxRows` lines (#24173) @hasdfa
+- [chat] Keep the composer draft when a send is rejected during an async onFinish (#24167) @hasdfa
+- [chat] Make message actions reachable by keyboard without roving focus (#24176) @hasdfa
+- [chat] Restore the original message order when a regenerate fails (#24174) @hasdfa
+- [chat] Reuse one time formatter for message timestamps (#24181) @Janpot
+- [chat] Scroll the message list to the newest message on mount (#24178) @hasdfa
+- [chat] Stop the active stream when the conversation changes outside setActiveConversation (#24172) @hasdfa
+- [chat] Support localeText on ChatProvider (#23636) @Anexus5919
+
+#### `@mui/x-chat-headless@9.0.0-alpha.23`
+
+Internal changes.
+
+### Docs
+
+- [docs-infra] Fix interface API pages for unions and generic type aliases (#24273) @JCQuintas
+- [docs-infra] Transpile @docsearch/react to fix SSR import error (#24320) @JCQuintas
+- [docs] Clarify Pickers field and textField slot docs (#24373) @noraleonte
+- [docs] Document minimum TypeScript version for Charts (#24369) @JCQuintas
+- [docs] Fix `rangeBarOnClick` augmentation import path (#24382) @JCQuintas
+- [docs][charts] Fix item tooltip on hover in line keyboard navigation demo (#24318) @JCQuintas
+- [docs][DataGrid] Clarify how the cell value is resolved before rendering (#24293) @dhananjay6561
+
+### Core
+
+- [code-infra] Adjust the Renovate rules for the non-major group (#24270) @LukasTy
+- [code-infra] Bump @mui/internal-code-infra to 0.1.1-canary.43 (#24380) @brijeshb42
+- [code-infra] Call mui-public's renamed flake-fix workflow (#24257) @Janpot
+- [code-infra] Check the packed `@mui/x-charts-vendor` CommonJS entries in the build (#24230) @JCQuintas
+- [code-infra] Fix Ahrefs Site Audit issues with mui-public's gh-aw workflow (#24325) @Janpot
+- [code-infra] Generate changelog with code infra (#24343) @brijeshb42
+- [code-infra] Pass the CircleCI token to flake-fix (#24255) @LukasTy
+- [code-infra] Repin flake-fix to mui-public's merged commit (#24301) @Janpot
+- [code-infra] Sync the Data Grid `uz-UZ` locale with `pnpm l10n` (#24350) @rita-codes
+- [code-infra] Sync the uz-UZ locale with `pnpm l10n` (#24339) @LukasTy
+
+### Miscellaneous
+
+- [test] Add Scheduler scenarios to the smoke benchmarks (#24330) @rita-codes
+- [test] Port the benchmarks to the benchmark CLI (#24028) @Janpot
+- [virtualizer] Do not loop through the row entries for the fixed row heights (#24264) @arminmeh
+- [virtualizer] Improve scroll underlay performance on horizontal scroll (#24244) @arminmeh
+- [virtualizer] Only build row positions for variable row heights (#23847) @romgrk
+
+## 9.18.1
+
+_Nov 16, 2026_
+
+We'd like to extend a big thank you to the 1 contributor who made this release possible. Here are some highlights ✨:
+
+- 🐛 Fix the broken CommonJS entries of the `@mui/x-charts-vendor` package published in v9.18.0
+
+The following team members contributed to this release:
+@LukasTy
+
+### Charts
+
+#### `@mui/x-charts@9.18.1`
+
+- [charts] Fix `@mui/x-charts-vendor` CommonJS entries after the D3 bump (#24218) @LukasTy
+
+#### `@mui/x-charts-pro@9.18.1` [![pro](https://mui.com/r/x-pro-svg)](https://mui.com/r/x-pro-svg-link 'Pro plan')
+
+Same changes as in `@mui/x-charts@9.18.1`.
+
+#### `@mui/x-charts-premium@9.18.1` [![premium](https://mui.com/r/x-premium-svg)](https://mui.com/r/x-premium-svg-link 'Premium plan')
+
+Same changes as in `@mui/x-charts-pro@9.18.1`.
+
+#### `@mui/x-charts-vendor@9.18.1`
+
+- [charts] Fix `@mui/x-charts-vendor` CommonJS entries after the D3 bump (#24218) @LukasTy
+
+## 9.18.0
+
+_Nov 13, 2026_
+
+We'd like to extend a big thank you to the 19 contributors who made this release possible. Here are some highlights ✨:
+
+- 🔗 Event dependencies are now public in the Event Timeline
+- 👆 Drag and drop in the pivot and charts panels of the Data Grid Premium on touch and pen devices
+- 📋 Pasting past the last row of the Data Grid Premium can add rows
+- 📅 The Scheduler reads the weekend days from the locale
+- ⚠️ Recurring events are now opt-in in the Event Calendar, which saves about 10 kB (gzip) when unused
+- 🌍 Improve Chinese (Taiwan) (zh-TW), Czech (cs-CZ), and Indonesian (id-ID) locales
+- 🐞 Bugfixes
+
+Special thanks go out to these community members for their valuable contributions:
+@Amko94, @Anexus5919, @costajohnt, @insanrizky, @kojdad-alt, @morsycodes, @mustafajw07, @officialasishkumar, @poplolioi11, @Roman178
+
+The following team members contributed to this release:
+@arminmeh, @flaviendelangle, @Janpot, @JCQuintas, @LukasTy, @MBilalShafi, @michelengelen, @noraleonte, @rita-codes
+
+### Data Grid
+
+#### `@mui/x-data-grid@9.18.0`
+
+- [DataGrid] Export `gridNilComparator` util (#24101) @noraleonte
+- [DataGrid] Fix `startsWith` filter operator not matching values containing a line break (#24109) @costajohnt
+- [DataGrid] Fix missing quick filter trigger and control classes (#23945) @JCQuintas
+- [DataGrid] Fix pinned cells jumping when the fill handle is shown (#24097) @Amko94
+- [DataGrid] Fix the paste from the IME hidden editor (#24146) @LukasTy
+- [DataGrid] Fix unexpected `onBlur` when using `ctrl+v` (#24100) @noraleonte
+- [DataGrid] Focus the first filter field instead of the value input (#24049) @JCQuintas
+- [DataGrid] Keep pipe processing working after an error (#24120) @Roman178
+- [DataGrid] Keep the focused cell when a server-side sort reloads the rows (#24068) @morsycodes
+- [DataGrid] Forward data-* props to the root element (#24162⁠) @michelengelen
+- [DataGrid] Remove stale ids from an exclude selection model (#23897) @michelengelen
+- [DataGrid] Log an error when unsupported `aria-*` props are ignored (#23863) @michelengelen
+- [DataGrid] Start editing with the first key of an IME composition (#23910) @michelengelen
+- [DataGrid] Warn when scroll indexes are out of bounds (#23448) @Roman178
+- [l10n] Improve Chinese (Taiwan) (zh-TW) locale (#24091) @poplolioi11
+- [l10n] Improve Czech (cs-CZ) locale (#24087) @kojdad-alt
+- [l10n] Improve Indonesian (id-ID) locale (#24143) @insanrizky
+
+#### `@mui/x-data-grid-pro@9.18.0` [![pro](https://mui.com/r/x-pro-svg)](https://mui.com/r/x-pro-svg-link 'Pro plan')
+
+Same changes as in `@mui/x-data-grid@9.18.0`, plus:
+
+- [DataGridPro] Add `useVisibleColumns` to `setColumnIndex()` (#24140) @JCQuintas
+- [DataGridPro] Call `onPinnedColumnsChange` after the column order is updated (#24065) @michelengelen
+- [DataGridPro] Follow the data source order when re-fetching grouped rows (#23638) @Anexus5919
+
+#### `@mui/x-data-grid-premium@9.18.0` [![premium](https://mui.com/r/x-premium-svg)](https://mui.com/r/x-premium-svg-link 'Premium plan')
+
+Same changes as in `@mui/x-data-grid-pro@9.18.0`, plus:
+
+- [DataGridPremium] Add rows when the pasted data goes past the last row (#23881) @michelengelen
+- [DataGridPremium] Side panel drag and drop with pointer events (#23976) @noraleonte
+- [DataGridPremium] Fit the filter and the sort to a computed column's new type (#24144) @MBilalShafi
+
+### Date and Time Pickers
+
+#### `@mui/x-date-pickers@9.18.0`
+
+- [l10n] Add Indonesian (id-ID) locale (#24187) @insanrizky
+- [l10n] Improve Czech (cs-CZ) locale (#24087) @kojdad-alt
+- [pickers] Keep `MonthCalendar` and `YearCalendar` reachable when the focusable item is disabled (#24104) @officialasishkumar
+
+#### `@mui/x-date-pickers-pro@9.18.0` [![pro](https://mui.com/r/x-pro-svg)](https://mui.com/r/x-pro-svg-link 'Pro plan')
+
+Same changes as in `@mui/x-date-pickers@9.18.0`.
+
+### Charts
+
+#### `@mui/x-charts@9.18.0`
+
+Internal changes.
+
+#### `@mui/x-charts-pro@9.18.0` [![pro](https://mui.com/r/x-pro-svg)](https://mui.com/r/x-pro-svg-link 'Pro plan')
+
+Same changes as in `@mui/x-charts@9.18.0`, plus:
+
+- [charts-pro] Fix the zoom slider direction on ordinal y-axes (#24105) @officialasishkumar
+- [charts-pro] Make the zoom slider operable with the keyboard (#24139) @officialasishkumar
+
+#### `@mui/x-charts-premium@9.18.0` [![premium](https://mui.com/r/x-premium-svg)](https://mui.com/r/x-premium-svg-link 'Premium plan')
+
+Same changes as in `@mui/x-charts-pro@9.18.0`, plus:
+
+- [charts-premium] Draw one ring per dimension in the pie chart of `ChartsRenderer` (#24145) @rita-codes
+
+### Tree View
+
+#### `@mui/x-tree-view@9.18.0`
+
+Internal changes.
+
+#### `@mui/x-tree-view-pro@9.18.0` [![pro](https://mui.com/r/x-pro-svg)](https://mui.com/r/x-pro-svg-link 'Pro plan')
+
+Same changes as in `@mui/x-tree-view@9.18.0`.
+
+### Scheduler
+
+#### Breaking changes
+
+- Recurring events are now opt-in in `EventCalendarPremium` and in the premium standalone views, like in `EventTimelinePremium`. Without the feature, each event with an `rrule` renders once and a dev warning explains how to enable it:
+
+  ```diff
+  +import { recurringEventsFeature } from '@mui/x-scheduler-premium/recurring-events';
+
+  -<EventCalendarPremium events={events} />
+  +<EventCalendarPremium events={events} features={{ recurringEvents: recurringEventsFeature }} />
+  ```
+
+- The `EventTimelinePremiumRecurringEventsFeature` type exported from `@mui/x-scheduler-premium/recurring-events` has been renamed `SchedulerRecurringEventsFeature`, since it now feeds both the Event Calendar and the Event Timeline.
+
+- The `value` of the processed dates of the occurrences (`onEventEditingStart`, `getEventAriaLabel`, the `timelineEventContent` slot and `useEventDialogOccurrence()`), the date passed to `onVisibleDateChange`, and the `start` and `end` passed to `dataSource.getEvents()` are plain `Date` objects that no longer carry the display timezone. The instants don't change. Read the date and time in the display timezone through `key`, `minutesInDay` and `timestamp`:
+
+  ```diff
+  -const hour = occurrence.displayTimezone.start.value.getHours();
+  +const hour = Math.floor(occurrence.displayTimezone.start.minutesInDay / 60);
+  ```
+
+- The offsets between -01:00 and 00:00, used by a few timezones before the 1970s (like Africa/Monrovia until 1972), are now read as negative, which fixes the events of those years being about an hour off.
+
+- The weekend days come from the `dateLocale`. Calendars whose locale has a weekend other than Saturday and Sunday (for example `he-IL`, `ar-*`, `fa-IR`, or `en-IN`) mark different days with `data-weekend`, and `showWeekends: false` hides those days instead.
+
+- The Scheduler no longer uses a date adapter to read the event strings:
+  - A date-time string with an offset, like `"2025-01-01T09:00:00+02:00"`, is read as an instant, like a string ending with `Z`, and an edit saves it as a UTC string ending with `Z`.
+  - A string without `T` is no longer read as a date only: `"2025-01-01 09:00:00"` keeps its time. A string in another format, like `"2025/01/01"`, is read at its wall-clock time in the data timezone.
+
+#### `@mui/x-scheduler@9.0.0-beta.16`
+
+- [l10n] Improve Indonesian (id-ID) locale (#24154) @insanrizky
+- [scheduler] Add a recurring events stress test experiment (#24018) @flaviendelangle
+- [scheduler] Build the dates of the tests without the date adapter (#24135) @flaviendelangle
+- [scheduler] Create plain Date objects and read them in explicit timezones (#24029) @flaviendelangle
+- [scheduler] Fix day grid event span and drag mapping with hidden weekend days (#24103) @mustafajw07
+- [scheduler] Mark today with `aria-current="date"` in Event Timeline headers (#24061) @mustafajw07
+- [scheduler] Move focus out of an event removed while focused (#24088) @mustafajw07
+- [scheduler] Read and create the dates without the date adapter (#24134) @flaviendelangle
+- [scheduler] Read the day numbers of the placeholder cells from their plain dates (#24138) @flaviendelangle
+- [scheduler] Read the weekend days from the locale (#24121) @rita-codes
+- [scheduler] Refuse the batch when the auto-scheduling cascade clamps an unwritable date (#24002) @mustafajw07
+- [scheduler] Remove duplicated tests and fix the ones that could not fail (#24133) @flaviendelangle
+- [scheduler] Step through the recurring series on day numbers (#24064) @flaviendelangle
+- [scheduler] Walk the Timeline header on day numbers (#24128) @flaviendelangle
+
+#### `@mui/x-scheduler-premium@9.0.0-beta.16` [![premium](https://mui.com/r/x-premium-svg)](https://mui.com/r/x-premium-svg-link 'Premium plan')
+
+Same changes as in `@mui/x-scheduler@9.0.0-beta.16`, plus:
+
+- [scheduler-premium] Make recurring events opt-in in the Event Calendar (#24089) @rita-codes
+- [scheduler-premium] Make the Event Timeline dependencies public (#24039) @rita-codes
+
+### Core
+
+- [code-infra] Mark the publish dist-tag default with #npm-tag-reference (#23935) @LukasTy
+- [code-infra] Use the consistentTypeImports option (#24136) @Janpot
+- [infra] Fix release script (#24150) @noraleonte
+
+### Miscellaneous
+
+- [chat] Make the order of the message slots deterministic in the API docs (#24083) @github-actions[bot]
+- [virtualizer] Remove the sticky frame delay (#24056) @arminmeh
+
 ## 9.17.0
 
 _Oct 30, 2026_
@@ -11,7 +447,7 @@ We'd like to extend a big thank you to the 20 contributors who made this release
   https://github.com/user-attachments/assets/a96a8366-41df-4fe8-8e25-e517c914b372
 
 - 👆 Data Grid column reordering on touch and pen devices
-- ↔️  Right-to-left (RTL) support in the Event Calendar and the Event Timeline
+- ↔️ Right-to-left (RTL) support in the Event Calendar and the Event Timeline
 - 🕒 Fix recurring events, drag and drop, and the time axis of the Scheduler across DST transitions
 - ⚠️ Recurring events and dependencies are now opt-in in the Event Timeline
 - 🌍 The Scheduler formats dates with `Intl`: `dateLocale` takes a locale string like `"fr-FR"`
@@ -332,7 +768,6 @@ Same changes as in `@mui/x-scheduler@9.0.0-beta.14`, plus:
 - [scheduler-premium] Include the community models and theme augmentation in the Premium package (#23813) @rita-codes
 - [scheduler-premium] Dependencies - Edit the type and lag from the arrow, cascade on create and edit (#23726) @rita-codes
 - [scheduler-premium] Fix agenda focus skipping surviving occurrences after deleting a recurring event (#23903) @mustafajw07
-
 
 ### Chat
 

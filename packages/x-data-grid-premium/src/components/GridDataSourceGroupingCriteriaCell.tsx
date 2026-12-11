@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import type { RefObject } from '@mui/x-internals/types';
 import composeClasses from '@mui/utils/composeClasses';
 import {
@@ -55,7 +55,7 @@ function GridGroupingCriteriaCellIcon(props: GridGroupingCriteriaCellIconProps) 
     if (!rowNode.childrenExpanded) {
       if (!rootProps.lazyLoading) {
         // always fetch/get from cache the children when the node is expanded
-        apiRef.current.dataSource.fetchRows(id);
+        apiRef.current.fetchRowsIncremental(id);
       } else {
         apiRef.current.setRowChildrenExpansion(id, true);
       }

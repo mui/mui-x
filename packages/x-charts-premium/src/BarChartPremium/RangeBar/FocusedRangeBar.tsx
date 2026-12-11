@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import { useTheme } from '@mui/material/styles';
 import { useFocusedItem, useXAxes, useYAxes } from '@mui/x-charts/hooks';
 import { createGetRangeBarDimensions } from './createGetRangeBarDimensions';

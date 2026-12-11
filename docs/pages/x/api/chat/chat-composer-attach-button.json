@@ -24,11 +24,13 @@
     {
       "name": "attachButton",
       "description": "The component that renders the attach button.",
+      "default": "'button'",
       "class": "MuiChatComposerAttachButton-attachButton"
     },
     {
       "name": "attachInput",
       "description": "The component that renders the attach input.",
+      "default": "'input'",
       "class": null
     }
   ],
@@ -93,5 +95,5 @@
   "muiName": "MuiChatComposerAttachButton",
   "filename": "/packages/x-chat/src/ChatComposer/ChatComposerAttachButton.tsx",
   "inheritance": null,
-  "demos": "<ul><li><a href=\"/x/react-chat/basics/composer/\">Chat - Composer</a></li>\n<li><a href=\"/x/react-chat/behavior/attachments/\">Chat - Attachments</a></li>\n<li><a href=\"/x/react-chat/material/composer/\">Chat - Composer</a></li></ul>"
+  "demos": "<ul><li><a href=\"/x/react-chat/basics/composer/\">Chat - Composer</a></li>\n<li><a href=\"/x/react-chat/behavior/attachments/\">Chat - Attachments</a></li></ul>"
 }

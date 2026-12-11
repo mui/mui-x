@@ -1,5 +1,4 @@
 ---
-title: Content Security Policy (CSP)
 productId: x-charts
 ---
 

@@ -67,6 +67,8 @@ Programmatic scrolls (`scrollToBottom()`, the scroll-to-bottom affordance) and t
 It does not refire while the list stays pinned to the bottom during streaming, and switching conversations never fires it by itself.
 The canonical use case is marking messages as read once the user scrolls to the latest message—see [read receipts](/x/react-chat/multi-conversation/read-receipts/).
 
+When `autoScroll` is enabled, the list opens at the newest message on mount; this initial scroll does not fire `onReachBottom`.
+
 ### Imperative scroll handle
 
 `MessageList.Root` exposes a `scrollToBottom()` handle through `ref`.
@@ -78,9 +80,9 @@ Use it for an explicit "jump to latest" action outside the list.
 
 It supports:
 
-- default ISO-day formatting
+- a default localized label from `toLocaleDateString()`, for example "March 15, 2026"
 - custom date formatting through `formatDate`
-- slot replacement for root and label
+- slot replacement for `divider`, `line`, and `label`
 
 ```tsx
 <MessageList.DateDivider

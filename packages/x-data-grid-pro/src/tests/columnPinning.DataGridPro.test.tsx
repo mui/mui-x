@@ -271,6 +271,25 @@ describe('<DataGridPro /> - Column pinning', () => {
     expect(grid('virtualScroller')?.scrollHeight).to.equal((rows.length + 1) * rowHeight);
   });
 
+  it.skipIf(isJSDOM)('should apply the `classes` prop to the pinned filler elements', () => {
+    render(
+      <TestCase
+        pinnedColumns={{ left: ['id'], right: ['currencyPair'] }}
+        classes={{
+          'filler--pinnedLeft': 'my_filler_left',
+          'filler--pinnedRight': 'my_filler_right',
+          'scrollbarFiller--pinnedRight': 'my_scrollbar_filler_right',
+        }}
+      />,
+    );
+
+    expect($(`.${gridClasses['filler--pinnedLeft']}`)).to.have.class('my_filler_left');
+    expect($(`.${gridClasses['filler--pinnedRight']}`)).to.have.class('my_filler_right');
+    expect($(`.${gridClasses['scrollbarFiller--pinnedRight']}`)).to.have.class(
+      'my_scrollbar_filler_right',
+    );
+  });
+
   describe('props: onPinnedColumnsChange', () => {
     it('should call when a column is pinned', async () => {
       const handlePinnedColumnsChange = vi.fn();
@@ -287,6 +306,28 @@ describe('<DataGridPro /> - Column pinning', () => {
       });
     });
 
+    // https://github.com/mui/mui-x/issues/19160
+    it('should call after the column order is updated', async () => {
+      const orderedFieldsInCallback: string[][] = [];
+      render(
+        <TestCase
+          onPinnedColumnsChange={() => {
+            orderedFieldsInCallback.push(apiRef.current!.state.columns.orderedFields);
+          }}
+        />,
+      );
+      const initialOrderedFields = apiRef.current!.state.columns.orderedFields;
+
+      await act(() => apiRef.current?.pinColumn('price17M', GridPinnedColumnPosition.LEFT));
+      expect(orderedFieldsInCallback).to.have.length(1);
+      expect(orderedFieldsInCallback[0][0]).to.equal('price17M');
+      expect(orderedFieldsInCallback[0]).to.deep.equal(apiRef.current!.state.columns.orderedFields);
+
+      await act(() => apiRef.current?.unpinColumn('price17M'));
+      expect(orderedFieldsInCallback).to.have.length(2);
+      expect(orderedFieldsInCallback[1]).to.deep.equal(initialOrderedFields);
+    });
+
     it('should not change the pinned columns when it is called', async () => {
       const handlePinnedColumnsChange = vi.fn();
       render(
@@ -299,6 +340,7 @@ describe('<DataGridPro /> - Column pinning', () => {
       await act(() => apiRef.current?.pinColumn('price17M', GridPinnedColumnPosition.LEFT));
       await microtasks();
       expect($$(`[role="gridcell"].${gridClasses['cell--pinnedLeft']}`)).to.have.length(1);
+      expect(handlePinnedColumnsChange.mock.calls).to.have.length(1);
       expect(handlePinnedColumnsChange.mock.lastCall?.[0]).to.deep.equal({
         left: ['currencyPair', 'price17M'],
         right: [],

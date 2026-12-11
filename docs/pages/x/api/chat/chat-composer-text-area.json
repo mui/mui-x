@@ -22,7 +22,12 @@
     "import { ChatComposerTextArea } from '@mui/x-chat';"
   ],
   "slots": [
-    { "name": "input", "description": "The component that renders the input.", "class": null }
+    {
+      "name": "input",
+      "description": "The component that renders the input.",
+      "default": "'textarea'",
+      "class": null
+    }
   ],
   "classes": [
     {
@@ -91,5 +96,5 @@
   "muiName": "MuiChatComposerTextArea",
   "filename": "/packages/x-chat/src/ChatComposer/ChatComposerTextArea.tsx",
   "inheritance": null,
-  "demos": "<ul><li><a href=\"/x/react-chat/basics/composer/\">Chat - Composer</a></li>\n<li><a href=\"/x/react-chat/material/composer/\">Chat - Composer</a></li></ul>"
+  "demos": "<ul><li><a href=\"/x/react-chat/basics/composer/\">Chat - Composer</a></li></ul>"
 }

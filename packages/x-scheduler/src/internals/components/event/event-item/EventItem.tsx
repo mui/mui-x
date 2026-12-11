@@ -11,8 +11,16 @@ import {
 import { Button } from '@base-ui/react/button';
 import { useEventCalendarStoreContext } from '@mui/x-scheduler-internals/use-event-calendar-store-context';
 import type { SchedulerEventOccurrence } from '@mui/x-scheduler-internals/models';
-import { formatMonthShortAndDayOfMonth, toPlainDate } from '@mui/x-scheduler-internals/internals';
+import {
+  formatMonthShortAndDayOfMonth,
+  getDayNumber,
+  getEventLinkProps,
+  getOccurrenceFirstDayNumber,
+  getOccurrenceLastDayNumber,
+  plainDateFromDayNumber,
+} from '@mui/x-scheduler-internals/internals';
 import { useEventAccessibleName } from '../../../hooks/useEventAccessibleName';
+import { useEventHref } from '../../../hooks/useEventHref';
 import type { EventItemProps } from './EventItem.types';
 import { useFormatTime } from '../../../hooks/useFormatTime';
 import { useEventCalendarStyledContext } from '../../../../event-calendar/EventCalendarStyledContext';
@@ -24,10 +32,17 @@ import { isOccurrenceMultiDay } from '../../../utils/event-utils';
 const EventItemCard = styled('div', {
   name: 'MuiEventCalendar',
   slot: 'EventItemCard',
-})<{ 'data-variant'?: 'compact' | 'filled' | 'regular'; palette?: PaletteName }>(({ theme }) => ({
+})<{
+  'data-variant'?: 'compact' | 'filled' | 'regular';
+  palette?: PaletteName;
+  href?: string;
+}>(({ theme }) => ({
+  display: 'block',
   padding: 0,
   borderRadius: theme.shape.borderRadius,
   cursor: 'pointer',
+  color: 'inherit',
+  textDecoration: 'none',
   '&:hover': {
     backgroundColor: (theme.vars || theme).palette.action.hover,
   },
@@ -182,11 +197,12 @@ export const EventItem = React.forwardRef(function EventItem(
     isRecurring,
     localeText,
   });
+  const href = useEventHref(occurrence);
 
-  // The keys of the processed dates only depend on their day in the display timezone.
-  const { start, end } = occurrence.displayTimezone;
-  const startsBeforeDay = start.key !== date.key && start.timestamp < date.timestamp;
-  const endsAfterDay = end.key !== date.key && end.timestamp > date.timestamp;
+  // The bounds of the occurrence are read in the display timezone, like the day.
+  const dayNumber = getDayNumber(date);
+  const startsBeforeDay = getOccurrenceFirstDayNumber(occurrence) < dayNumber;
+  const endsAfterDay = getOccurrenceLastDayNumber(occurrence) > dayNumber;
 
   const content = React.useMemo(() => {
     switch (variant) {
@@ -200,7 +216,7 @@ export const EventItem = React.forwardRef(function EventItem(
             >
               <EventItemCardContent className={classes.eventItemCardContent}>
                 <EventItemTime className={classes.eventItemTime} data-compact>
-                  <span>{formatTime(occurrence.displayTimezone.start)}</span>
+                  <span>{formatTime(occurrence.start)}</span>
                 </EventItemTime>
                 <EventItemTitle className={classes.eventItemTitle}>
                   {occurrence.title}
@@ -245,38 +261,56 @@ export const EventItem = React.forwardRef(function EventItem(
     }
   }, [variant, formatTime, occurrence, classes]);
 
+  const cardProps = {
+    'data-variant': variant,
+    'data-palette': color,
+    'data-editing': isEditing || undefined,
+    // Read by the agenda's delete-focus fallback (`captureFocusFallback`).
+    'data-event-id': occurrence.id,
+    // Read by the agenda's delete-focus fallback (`captureFocusFallback`).
+    'data-occurrence-timestamp': occurrence.start.epochMilliseconds,
+    'aria-label': accessibleName,
+    ...(startsBeforeDay ? { 'data-starting-before-edge': '' } : {}),
+    ...(endsAfterDay ? { 'data-ending-after-edge': '' } : {}),
+    ...other,
+    className: clsx(className, classes.eventItemCard, occurrence.className),
+  };
+
+  const children = (
+    <EventItemCardWrapper className={classes.eventItemCardWrapper} data-variant={variant}>
+      {content}
+      {isRecurring && (
+        <EventItemRecurringIcon
+          className={classes.eventItemRecurringIcon}
+          aria-hidden="true"
+          fontSize="small"
+        />
+      )}
+    </EventItemCardWrapper>
+  );
+
+  if (href != null) {
+    return (
+      <EventItemCard
+        as="a"
+        ref={forwardedRef}
+        // The agenda's delete-focus fallback finds the events by their `tabindex`.
+        {...getEventLinkProps(href, 0)}
+        data-link=""
+        {...cardProps}
+      >
+        {children}
+      </EventItemCard>
+    );
+  }
+
   return (
     <Button
       nativeButton={false}
       onClick={onClick}
-      render={
-        <EventItemCard
-          ref={forwardedRef}
-          data-variant={variant}
-          data-palette={color}
-          data-editing={isEditing || undefined}
-          // Read by the agenda's delete-focus fallback (`captureFocusFallback`).
-          data-event-id={occurrence.id}
-          // Read by the agenda's delete-focus fallback (`captureFocusFallback`).
-          data-occurrence-timestamp={occurrence.dataTimezone.start.timestamp}
-          aria-label={accessibleName}
-          {...(startsBeforeDay ? { 'data-starting-before-edge': '' } : {})}
-          {...(endsAfterDay ? { 'data-ending-after-edge': '' } : {})}
-          {...other}
-          className={clsx(className, classes.eventItemCard, occurrence.className)}
-        />
-      }
+      render={<EventItemCard ref={forwardedRef} {...cardProps} />}
     >
-      <EventItemCardWrapper className={classes.eventItemCardWrapper} data-variant={variant}>
-        {content}
-        {isRecurring && (
-          <EventItemRecurringIcon
-            className={classes.eventItemRecurringIcon}
-            aria-hidden="true"
-            fontSize="small"
-          />
-        )}
-      </EventItemCardWrapper>
+      {children}
     </Button>
   );
 });
@@ -292,11 +326,13 @@ function MultiDayDateLabel(props: {
   const { classes, localeText } = useEventCalendarStyledContext();
 
   if (isOccurrenceMultiDay(occurrence)) {
-    const { end, timezone } = occurrence.displayTimezone;
     return (
       <EventItemTime className={classes.eventItemTime} as="span">
         {localeText.eventItemMultiDayLabel(
-          formatMonthShortAndDayOfMonth(locale, toPlainDate(end.timestamp, timezone)),
+          formatMonthShortAndDayOfMonth(
+            locale,
+            plainDateFromDayNumber(getOccurrenceLastDayNumber(occurrence)),
+          ),
         )}
       </EventItemTime>
     );
@@ -310,8 +346,8 @@ function MultiDayDateLabel(props: {
   }
   return (
     <EventItemTime className={classes.eventItemTime}>
-      <span>{formatTime(occurrence.displayTimezone.start)}</span>
-      <span> - {formatTime(occurrence.displayTimezone.end)}</span>
+      <span>{formatTime(occurrence.start)}</span>
+      <span> - {formatTime(occurrence.end)}</span>
     </EventItemTime>
   );
 }

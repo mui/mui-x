@@ -2,7 +2,6 @@ import * as React from 'react';
 import { screen } from '@mui/internal-test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import {
-  adapter,
   createSchedulerRenderer,
   EventBuilder,
   ExternalEventSource,
@@ -20,10 +19,10 @@ import { useDraggableEvent } from './useDraggableEvent';
 import { SchedulerDraggable } from './SchedulerDraggable';
 import { SchedulerDropTarget } from './SchedulerDropTarget';
 import { schedulerDayEventMoveKind, schedulerExternalEventKind } from './schedulerDrag';
-import { buildTemporalPlainDate } from './plain-date-utils/adapter';
 
 const builder = EventBuilder.new().fullDay('2025-07-03').draggable(true);
 const occurrence = builder.toOccurrence();
+const DAY_MS = 24 * 60 * 60 * 1000;
 const accept = [schedulerDayEventMoveKind];
 
 function Source() {
@@ -31,19 +30,12 @@ function Source() {
     kind: schedulerDayEventMoveKind,
     eventId: occurrence.id,
     occurrenceKey: occurrence.key,
-    start: occurrence.displayTimezone.start,
-    end: occurrence.displayTimezone.end,
-    dataTimezone: occurrence.dataTimezone,
+    start: occurrence.start,
+    end: occurrence.end,
     position: { position: 0, duration: 1, startingBeforeEdge: false, endingAfterEdge: false },
     isDraggable: true,
     renderDragPreview: () => null,
-    getExtraDragData: () => ({
-      draggedDay: buildTemporalPlainDate(
-        adapter,
-        occurrence.displayTimezone.start.value,
-        adapter.getTimezone(occurrence.displayTimezone.start.value),
-      ),
-    }),
+    getExtraDragData: () => ({ draggedDay: occurrence.start.toPlainDate() }),
   });
   return <SchedulerDraggable {...draggableProps} render={<div data-testid="source" />} />;
 }
@@ -59,8 +51,8 @@ describe('useDraggableEvent', () => {
 
   it('should commit the last preview when the drop position returns no data', async () => {
     const onEventsChange = vi.fn();
-    const start = adapter.getTime(adapter.addDays(occurrence.displayTimezone.start.value, 1));
-    const end = adapter.getTime(adapter.addDays(occurrence.displayTimezone.end.value, 1));
+    const start = occurrence.start.epochMilliseconds + DAY_MS;
+    const end = occurrence.end.epochMilliseconds + DAY_MS;
     const getEventDropDates = vi.fn<SchedulerDropTarget.GetEventDropDates>(() => ({ start, end }));
     render(
       <EventCalendarProvider
@@ -89,8 +81,8 @@ describe('useDraggableEvent', () => {
 
   it('should commit a pen drop that ends within 5px of where the drag activated', async () => {
     const onEventsChange = vi.fn();
-    const start = adapter.getTime(adapter.addDays(occurrence.displayTimezone.start.value, 1));
-    const end = adapter.getTime(adapter.addDays(occurrence.displayTimezone.end.value, 1));
+    const start = occurrence.start.epochMilliseconds + DAY_MS;
+    const end = occurrence.end.epochMilliseconds + DAY_MS;
     render(
       <EventCalendarProvider
         events={[builder.build()]}
@@ -117,8 +109,8 @@ describe('useDraggableEvent', () => {
 
   it('should clear the placeholder unless the drag lands on a Scheduler target', async () => {
     let store!: SchedulerStoreInContext<any, any>;
-    const start = adapter.getTime(adapter.addDays(occurrence.displayTimezone.start.value, 1));
-    const end = adapter.getTime(adapter.addDays(occurrence.displayTimezone.end.value, 1));
+    const start = occurrence.start.epochMilliseconds + DAY_MS;
+    const end = occurrence.end.epochMilliseconds + DAY_MS;
     render(
       <EventCalendarProvider events={[builder.build()]} resources={[]}>
         <StoreProbe
@@ -157,8 +149,8 @@ describe('useDraggableEvent', () => {
 describe('SchedulerDropTarget when the pointer leaves it', () => {
   const { render } = createSchedulerRenderer();
 
-  const start = adapter.getTime(adapter.addDays(occurrence.displayTimezone.start.value, 1));
-  const end = adapter.getTime(adapter.addDays(occurrence.displayTimezone.end.value, 1));
+  const start = occurrence.start.epochMilliseconds + DAY_MS;
+  const end = occurrence.end.epochMilliseconds + DAY_MS;
 
   function setup(parameters: { external?: boolean; canDropEventsToTheOutside?: boolean }) {
     const { external = false, canDropEventsToTheOutside = false } = parameters;
@@ -234,8 +226,8 @@ describe('SchedulerDropTarget when the pointer leaves it', () => {
 describe('useDraggableEvent when the virtualizer unmounts mid-drag', () => {
   const { render } = createSchedulerRenderer();
 
-  const start = adapter.getTime(adapter.addDays(occurrence.displayTimezone.start.value, 1));
-  const end = adapter.getTime(adapter.addDays(occurrence.displayTimezone.end.value, 1));
+  const start = occurrence.start.epochMilliseconds + DAY_MS;
+  const end = occurrence.end.epochMilliseconds + DAY_MS;
 
   function Fixture({
     showSource = true,
@@ -342,8 +334,8 @@ describe('useDraggableEvent when the virtualizer unmounts mid-drag', () => {
     // Two calendars on the page, both showing the event.
     let store!: SchedulerStoreInContext<any, any>;
     const onEventsChangeOther = vi.fn();
-    const start = adapter.getTime(adapter.addDays(occurrence.displayTimezone.start.value, 1));
-    const end = adapter.getTime(adapter.addDays(occurrence.displayTimezone.end.value, 1));
+    const start = occurrence.start.epochMilliseconds + DAY_MS;
+    const end = occurrence.end.epochMilliseconds + DAY_MS;
     render(
       <React.Fragment>
         <EventCalendarProvider events={[builder.build()]} resources={[]}>

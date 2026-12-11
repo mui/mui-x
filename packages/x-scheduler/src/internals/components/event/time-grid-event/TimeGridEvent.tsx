@@ -12,8 +12,8 @@ import {
   schedulerOtherSelectors,
 } from '@mui/x-scheduler-internals/scheduler-selectors';
 import { useEventCalendarStoreContext } from '@mui/x-scheduler-internals/use-event-calendar-store-context';
-import { getOccurrenceDataTimezone } from '@mui/x-scheduler-internals/internals';
 import { useEventAccessibleName } from '../../../hooks/useEventAccessibleName';
+import { useEventHref } from '../../../hooks/useEventHref';
 import type { TimeGridEventProps } from './TimeGridEvent.types';
 import { EventDragPreview } from '../../../components/event-drag-preview';
 import { useFormatTime } from '../../../hooks/useFormatTime';
@@ -56,6 +56,7 @@ const TOUCH_RESIZE_HANDLE_EDGE_INSET_PX = 4;
  * (start up, end down) so the two handles don't overlap until the event is shorter than the dot.
  */
 const getTouchResizeHandleStyles = (): CSSObject => ({
+  boxSizing: 'border-box',
   position: 'absolute',
   width: TOUCH_RESIZE_HANDLE_VISUAL_SIZE_PX,
   height: TOUCH_RESIZE_HANDLE_VISUAL_SIZE_PX,
@@ -129,6 +130,7 @@ function shortEventFontStyles(fontSize: string): CSSObject {
 }
 
 const getTimeGridEventRootStyles = (theme: Theme): CSSObject => ({
+  boxSizing: 'border-box',
   '--time-grid-event-column-gap': '12px',
   borderRadius: theme.shape.borderRadius,
   backgroundColor: 'var(--event-surface-subtle)',
@@ -173,6 +175,8 @@ const TimeGridEventRoot = styled(CalendarGrid.TimeEvent, {
 })<{ palette?: PaletteName }>(({ theme }) => ({
   ...getTimeGridEventRootStyles(theme),
   padding: theme.spacing(0.5, 1, 0.5, 1),
+  color: 'inherit',
+  textDecoration: 'none',
   // Shrink vertical padding on shorter events so the text isn't squeezed out.
   '&[data-under-hour="true"]': {
     paddingTop: theme.spacing(0.25),
@@ -182,7 +186,7 @@ const TimeGridEventRoot = styled(CalendarGrid.TimeEvent, {
     paddingTop: 0,
     paddingBottom: 0,
   },
-  '&[role="button"]': {
+  '&[role="button"], &[data-link]': {
     cursor: 'pointer',
   },
   // Accent bar on the leading edge.
@@ -314,6 +318,7 @@ const TimeGridEventRecurringIcon = styled(RepeatRounded, {
   name: 'MuiEventCalendar',
   slot: 'TimeGridEventRecurringIcon',
 })(({ theme }) => ({
+  boxSizing: 'border-box',
   position: 'absolute',
   insetInlineEnd: 3,
   bottom: 3,
@@ -434,15 +439,14 @@ const TimeGridEventContent = React.memo(function TimeGridEventContent(props: {
             {occurrence.title}
           </TimeGridEventTitle>
           <TimeGridEventTime className={classes.timeGridEventTime} data-variant="block">
-            {formatTime(occurrence.displayTimezone.start)} -{' '}
-            {formatTime(occurrence.displayTimezone.end)}
+            {formatTime(occurrence.start)} - {formatTime(occurrence.end)}
           </TimeGridEventTime>
         </React.Fragment>
       ) : (
         <TimeGridEventTitle className={classes.timeGridEventTitle}>
           {occurrence.title}{' '}
           <TimeGridEventTime className={classes.timeGridEventTime} data-variant="inline">
-            {formatTime(occurrence.displayTimezone.start)}
+            {formatTime(occurrence.start)}
           </TimeGridEventTime>
         </TimeGridEventTitle>
       )}
@@ -486,7 +490,6 @@ const TimeGridEventPlaceholder = React.forwardRef(function TimeGridEventPlacehol
       isDraggable={false}
       eventId={occurrence.id}
       occurrenceKey={occurrence.key}
-      dataTimezone={getOccurrenceDataTimezone(occurrence)}
       renderDragPreview={(parameters) => <EventDragPreview {...parameters} />}
       data-armed={placeholderHasResizeHandles || undefined}
       // Non-interactive keeps the preview out of the tab order without `aria-hidden`, which would
@@ -540,6 +543,7 @@ const TimeGridEventRegular = React.forwardRef(function TimeGridEventRegular(
     isRecurring,
     localeText,
   });
+  const href = useEventHref(occurrence);
 
   // Armed = this occurrence shows its action toolbar (touch). Touch styles reveal the resize dots +
   // outline; inert on a mouse. Editing = the surface is open for it (either mode), for the selected look.
@@ -551,9 +555,9 @@ const TimeGridEventRegular = React.forwardRef(function TimeGridEventRegular(
       isDraggable={isDraggable}
       eventId={occurrence.id}
       occurrenceKey={occurrence.key}
-      dataTimezone={getOccurrenceDataTimezone(occurrence)}
       renderDragPreview={(parameters) => <EventDragPreview {...parameters} />}
       aria-label={accessibleName}
+      href={href}
       data-armed={isArmed || undefined}
       data-editing={isEditing || undefined}
       {...rootDataAttributes}

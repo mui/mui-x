@@ -9,10 +9,15 @@ import { schedulerDayEventMoveKind } from '../../internals/utils/schedulerDrag';
 import type { SchedulerEventDragData } from '../../internals/utils/schedulerDrag';
 import { SchedulerDraggable } from '../../internals/utils/SchedulerDraggable';
 import { useDraggableEvent } from '../../internals/utils/useDraggableEvent';
+import { getEventLinkProps } from '../../internals/utils/event-link-props';
 import { useElementPositionInCollection } from '../../internals/utils/useElementPositionInCollection';
 import { toLocalDayNumber } from '../../internals/utils/plain-date-utils/timeZone';
 import type { BaseTemporal } from '../../internals/utils/base-temporal';
-import { plainDateFromDayNumber } from '../../internals/utils/plain-date-utils/plainDate';
+import {
+  getDayNumber,
+  plainDateFromDayNumber,
+} from '../../internals/utils/plain-date-utils/plainDate';
+import type { SchedulerEventOccurrence } from '../../models';
 import { useCalendarGridDayRowContext } from '../day-row/CalendarGridDayRowContext';
 import {
   schedulerOccurrencePlaceholderSelectors,
@@ -20,8 +25,8 @@ import {
 } from '../../scheduler-selectors';
 import { CalendarGridDayEventContext } from './CalendarGridDayEventContext';
 import { useEventCalendarStoreContext } from '../../use-event-calendar-store-context';
-import { useCalendarGridDayCellContext } from '../day-cell/CalendarGridDayCellContext';
-import type { useOriginalOccurrence } from '../../internals/utils/useOriginalOccurrence';
+import { getCalendarGridItemProps } from '../../internals/utils/calendar-grid-items';
+import { getOccurrenceLastDayNumber } from '../../internals/utils/event-utils';
 
 const overflowStateAttributesMapping = {
   startingBeforeEdge: (value: boolean) => (value ? { 'data-starting-before-edge': '' } : null),
@@ -40,12 +45,12 @@ export const CalendarGridDayEvent = React.forwardRef(function CalendarGridDayEve
     // Internal props
     start,
     end,
-    dataTimezone,
     eventId,
     occurrenceKey,
     renderDragPreview,
     isDraggable = false,
     nativeButton = false,
+    href,
     // Props forwarded to the DOM element
     ...elementProps
   } = componentProps;
@@ -53,12 +58,13 @@ export const CalendarGridDayEvent = React.forwardRef(function CalendarGridDayEve
   // TODO: Expose a real `interactive` prop
   // to control whether the event should behave like a button
   const isInteractive = true;
+  // An empty `href` would link to the current page.
+  const isLink = !!href;
 
   // Context hooks
   const store = useEventCalendarStoreContext();
-  const { axis: rowAxis } = useCalendarGridDayRowContext();
+  const { axis: rowAxis, dayNumbers } = useCalendarGridDayRowContext();
   const { start: rowStart, end: rowEnd } = rowAxis;
-  const { hasFocus: cellHasFocus } = useCalendarGridDayCellContext();
   const isRtl = useDirection() === 'rtl';
 
   // Ref hooks
@@ -68,17 +74,18 @@ export const CalendarGridDayEvent = React.forwardRef(function CalendarGridDayEve
   const hasPlaceholder = useStore(store, schedulerOccurrencePlaceholderSelectors.isDefined);
 
   // Feature hooks
-  const getDraggedDay = (input: { clientX: number }) => {
+  const getDraggedDay = (input: { clientX: number }, occurrence: SchedulerEventOccurrence) => {
     const displayTimezone = schedulerOtherSelectors.displayTimezone(store.state);
-    const startDay = toLocalDayNumber(start.timestamp, displayTimezone);
+    const startPlainDate = start.toPlainDate();
+    const startDay = getDayNumber(startPlainDate);
     if (!ref.current) {
-      return plainDateFromDayNumber(startDay);
+      return startPlainDate;
     }
 
-    // The event covers every date from its start to its end in the row, like its cells.
+    // The dates of the event in the row.
     const firstDay = Math.max(startDay, toLocalDayNumber(rowStart, displayTimezone));
     const lastDay = Math.min(
-      toLocalDayNumber(end.timestamp, displayTimezone),
+      getOccurrenceLastDayNumber(occurrence),
       toLocalDayNumber(rowEnd, displayTimezone),
     );
     const elementPosition = ref.current.getBoundingClientRect();
@@ -88,7 +95,14 @@ export const CalendarGridDayEvent = React.forwardRef(function CalendarGridDayEve
       : input.clientX - elementPosition.left;
     const positionX = offsetFromStart / ref.current.offsetWidth;
 
-    return plainDateFromDayNumber(firstDay + Math.ceil(positionX * (lastDay - firstDay + 1)) - 1);
+    // The event covers the cells of these dates, and a row can skip dates (hidden weekends).
+    // The event renders in one of them, so there is at least one.
+    const cellDays = dayNumbers.filter((day) => day >= firstDay && day <= lastDay);
+    const cellIndex = Math.min(
+      Math.max(Math.ceil(positionX * cellDays.length) - 1, 0),
+      cellDays.length - 1,
+    );
+    return plainDateFromDayNumber(cellDays[cellIndex]);
   };
 
   const elementPosition = useElementPositionInCollection({ start, end, collection: rowAxis });
@@ -99,26 +113,28 @@ export const CalendarGridDayEvent = React.forwardRef(function CalendarGridDayEve
     end,
     occurrenceKey,
     eventId,
-    dataTimezone,
     isDraggable,
     renderDragPreview,
-    getExtraDragData: (input) => ({ draggedDay: getDraggedDay(input) }),
+    getExtraDragData: (input, originalOccurrence) => ({
+      draggedDay: getDraggedDay(input, originalOccurrence),
+    }),
     position: elementPosition,
   });
 
   const startingBeforeEdge = contextValue.isEventStartClipped;
   const endingAfterEdge = contextValue.isEventEndClipped;
 
-  const mergedState = { ...state, startingBeforeEdge, endingAfterEdge };
+  const mergedState = { ...state, startingBeforeEdge, endingAfterEdge, link: isLink };
 
   const { getButtonProps, buttonRef } = useButton({
     disabled: !isInteractive,
-    native: nativeButton,
-    tabIndex: cellHasFocus ? 0 : -1,
+    native: nativeButton && !isLink,
+    // The grid has a single tab stop, the events are reached by moving into their cell.
+    tabIndex: -1,
   });
 
   // Rendering hooks
-  const element = useRenderElement('div', componentProps, {
+  const element = useRenderElement(isLink ? 'a' : 'div', componentProps, {
     state: mergedState,
     ref: [forwardedRef, buttonRef, ref],
     props: [
@@ -126,7 +142,9 @@ export const CalendarGridDayEvent = React.forwardRef(function CalendarGridDayEve
       {
         style: hasPlaceholder ? { pointerEvents: 'none' as const } : undefined,
       },
-      getButtonProps,
+      // A link keeps the native link behavior.
+      isLink ? getEventLinkProps(href, -1) : getButtonProps,
+      getCalendarGridItemProps(occurrenceKey),
     ],
     stateAttributesMapping: overflowStateAttributesMapping,
   });
@@ -142,14 +160,24 @@ export namespace CalendarGridDayEvent {
   export interface State extends useDraggableEvent.State {
     startingBeforeEdge: boolean;
     endingAfterEdge: boolean;
+    /**
+     * Whether the event renders as a link.
+     */
+    link: boolean;
   }
 
   export interface Props
     extends
       BaseUIComponentProps<'div', State>,
       NonNativeButtonProps,
-      useDraggableEvent.PublicParameters,
-      Pick<useOriginalOccurrence.Parameters, 'dataTimezone'> {}
+      useDraggableEvent.PublicParameters {
+    /**
+     * The URL the event links to.
+     * When provided, the event renders as a link instead of a button.
+     * A custom `render` element must be an `<a>`.
+     */
+    href?: string;
+  }
 
   export interface DragData extends SchedulerEventDragData {
     /**

@@ -82,9 +82,10 @@ const INTERNALS_INDEX_RESTRICTED_ZONES = [
   message: `Use a more specific import instead. E.g. import { MyInternal } from '../internals/MyInternal';`,
 }));
 
-// The copy of BaseTemporal from the Base UI version, and the internals its `ZonedDateTime` imports.
+// The copy of BaseTemporal from the Base UI version, and of the timezone helpers of its zoned
+// date-times, at the relative path its imports expect.
 const BASE_TEMPORAL_COPY = 'packages/x-scheduler-internals/src/internals/utils/base-temporal';
-const BASE_TEMPORAL_COPY_INTERNALS =
+const BASE_TEMPORAL_COPY_HELPERS =
   'packages/x-scheduler-internals/src/internals/utils/internals/temporal-utils';
 
 // The Scheduler only uses the public API of the BaseTemporal copy: the exports of its index. Its
@@ -99,9 +100,8 @@ const BASE_TEMPORAL_COPY_RESTRICTED_ZONES = [
   },
   {
     target: ['./packages', './test'],
-    from: `./${BASE_TEMPORAL_COPY_INTERNALS}`,
-    message:
-      'These are internals of the BaseTemporal copy. Use `BaseTemporal.ZonedDateTime` from the index of the copy instead.',
+    from: `./${BASE_TEMPORAL_COPY_HELPERS}`,
+    message: 'Import `BaseTemporal` from the index of the copy, and use its public API.',
   },
 ];
 
@@ -182,6 +182,7 @@ export default defineConfig(
     enableReactCompiler: isAnyReactCompilerPluginEnabled,
     materialUi: true,
     markdown: true,
+    consistentTypeImports: true,
   }),
   // eslint-plugin-mdx loads `.remarkrc.mjs` itself, but ESLint doesn't know
   // that file is a config dependency, so `--cache` doesn't invalidate when
@@ -315,28 +316,24 @@ export default defineConfig(
     },
   },
   {
-    files: [
-      `packages/**/*${EXTENSION_TS}`,
-      `docs/**/*${EXTENSION_TS}`,
-      `scripts/**/*${EXTENSION_TS}`,
-      `test/**/*${EXTENSION_TS}`,
-    ],
-    rules: {
-      '@typescript-eslint/consistent-type-imports': [
-        'error',
-        {
-          fixStyle: 'separate-type-imports',
-        },
-      ],
-      'import/consistent-type-specifier-style': ['error', 'prefer-top-level'],
-    },
-  },
-  {
-    // A copy of BaseTemporal from the Base UI version, which keeps its code style. Change the Base UI
-    // version first, then copy it again.
+    // A copy of BaseTemporal and of its zoned date-time helpers from the Base UI version, which
+    // keeps its code style. Change the Base UI version first, then copy it again:
+    // - Copy the files of its `base-temporal/` folder that the Scheduler has, and its
+    //   `internals/temporal-utils/zonedDateTime.ts`. Its tests stay there: they cover the copy,
+    //   except the ISO-only `getCalendar()`, which `x-scheduler/src/base-temporal` tests.
+    // - In the errors, replace the prefix with "MUI X Scheduler", and drop the "See …" link that
+    //   ends some of them.
+    // - Comments never name the package of the Base UI version: say "the Base UI version" instead.
+    // - The Scheduler only uses the ISO calendar, so the copy strips the support of the other
+    //   calendars: in `calendar.ts`, the code from `const registry` to `type MonthCodesSource`
+    //   (the Gregorian calendar, `registerCalendar()` and the lookup of the calendars) becomes the
+    //   ISO-only `getCalendar()` of the copy. The error of `checkCalendarRange()` says "the
+    //   Scheduler" for the library. The rest of the copy stays identical, including the Gregorian
+    //   helpers nothing calls anymore and the docs and errors that name other calendars.
+    // - Run `pnpm extract-error-codes`, then the Scheduler tests.
     files: [
       `${BASE_TEMPORAL_COPY}/*${EXTENSION_TS}`,
-      `${BASE_TEMPORAL_COPY_INTERNALS}/*${EXTENSION_TS}`,
+      `${BASE_TEMPORAL_COPY_HELPERS}/*${EXTENSION_TS}`,
     ],
     rules: {
       'import/consistent-type-specifier-style': 'off',
@@ -372,6 +369,9 @@ export default defineConfig(
       parserOptions: {
         tsconfigRootDir: dirname,
         projectService: true,
+        // TODO: Remove when https://github.com/typescript-eslint/typescript-eslint/issues/13109 is fixed.
+        // Single-run Programs of typescript-eslint >=8.72.1 double the heap and OOM in CI.
+        disallowAutomaticSingleRunInference: true,
       },
     },
   },
@@ -437,6 +437,7 @@ export default defineConfig(
       parserOptions: {
         tsconfigRootDir: dirname,
         projectService: true,
+        disallowAutomaticSingleRunInference: true,
       },
     },
     rules: {

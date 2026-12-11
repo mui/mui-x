@@ -1,4 +1,67 @@
+import { createSelectorMemoized } from '@base-ui/utils/store';
+import { getValueToPositionMapper } from '@mui/x-charts/hooks';
+import {
+  generatePolar2svg,
+  selectorChartPolarCenter,
+  selectorChartRadiusAxis,
+  selectorChartRotationAxis,
+  selectorChartSeriesProcessed,
+  selectorChartsTooltipItem,
+} from '@mui/x-charts/internals';
 import type { TooltipItemPositionSelector } from '@mui/x-charts/internals';
 
-// Todo: to implement
-export const selectorTooltipItemPosition: TooltipItemPositionSelector<'radialLine'> = () => null;
+export const selectorTooltipItemPosition: TooltipItemPositionSelector<'radialLine'> =
+  createSelectorMemoized(
+    selectorChartsTooltipItem,
+    selectorChartSeriesProcessed,
+    selectorChartRotationAxis,
+    selectorChartRadiusAxis,
+    selectorChartPolarCenter,
+    function selectorTooltipItemPosition(
+      identifier,
+      series,
+      rotationAxes,
+      radiusAxes,
+      center,
+      placement: 'top' | 'bottom' | 'left' | 'right' | undefined,
+    ) {
+      if (!identifier || identifier.type !== 'radialLine' || identifier.dataIndex === undefined) {
+        return null;
+      }
+
+      const itemSeries = series.radialLine?.series[identifier.seriesId];
+
+      if (itemSeries == null || itemSeries.data[identifier.dataIndex] == null) {
+        return null;
+      }
+
+      const rotationAxis = rotationAxes.axis[itemSeries.rotationAxisId ?? rotationAxes.axisIds[0]];
+      const radiusAxis = radiusAxes.axis[itemSeries.radiusAxisId ?? radiusAxes.axisIds[0]];
+
+      const rotationValue = rotationAxis?.data?.[identifier.dataIndex];
+
+      if (radiusAxis === undefined || rotationValue === undefined) {
+        return null;
+      }
+
+      const angle = getValueToPositionMapper(rotationAxis.scale)(rotationValue);
+      const radius = radiusAxis.scale(itemSeries.visibleStackedData[identifier.dataIndex][1]);
+
+      if (angle === undefined || radius === undefined) {
+        return null;
+      }
+
+      const [x, y] = generatePolar2svg(center)(radius, angle);
+      switch (placement) {
+        case 'right':
+          return { x: x + 4, y };
+        case 'bottom':
+          return { x, y: y + 4 };
+        case 'left':
+          return { x: x - 4, y };
+        case 'top':
+        default:
+          return { x, y: y - 4 };
+      }
+    },
+  );

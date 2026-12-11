@@ -20,6 +20,7 @@ import {
   SchedulerDirectionProvider,
   eventDialogSlots,
   eventContextMenuSlots,
+  gridContextMenuSlots,
   EventEditingStyledContext,
   EVENT_TIMELINE_DEFAULT_LOCALE_TEXT,
 } from '@mui/x-scheduler/internals';
@@ -87,6 +88,7 @@ const useUtilityClasses = (classes: Partial<EventTimelinePremiumClasses> | undef
     errorMessage: ['errorMessage'],
     ...eventDialogSlots,
     ...eventContextMenuSlots,
+    ...gridContextMenuSlots,
   };
 
   return composeClasses(slots, getEventTimelinePremiumUtilityClass, classes);
@@ -97,9 +99,6 @@ const EventTimelinePremiumRoot = styled('div', {
   slot: 'Root',
 })(({ theme }) => ({
   boxSizing: 'border-box',
-  '*, *::before, *::after': {
-    boxSizing: 'inherit',
-  },
   position: 'relative',
   display: 'flex',
   flexDirection: 'column',
@@ -324,13 +323,10 @@ EventTimelinePremium.propTypes /* remove-proptypes */ = {
    *
    * Accepts any valid IANA timezone name
    * (for example "America/New_York", "Europe/Paris", "Asia/Tokyo"),
-   * or keywords understood by the adapter, such as
-   * "default" (use the adapter's default timezone),
-   * "locale" (use the user's current locale timezone),
-   * or "UTC".
+   * "default" (the timezone of the system), or "UTC".
    *
    * Events keep their original data timezone. The visible range starts on the day of the visible
-   * date in this timezone, and the next and previous navigation return dates in this timezone.
+   * date in this timezone, and the next and previous navigation move the visible date on its days.
    * @default "default"
    */
   displayTimezone: PropTypes.string,

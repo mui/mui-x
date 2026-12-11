@@ -26,10 +26,13 @@ const enUSDialog: EventEditingLocaleText = {
   editEvent: 'Edit event',
   showEventDetails: 'Show details',
   eventContextMenuAriaLabel: 'Event actions',
+  gridContextMenuAriaLabel: 'Grid actions',
+  newEvent: 'New event',
   descriptionLabel: 'Description',
   endDateLabel: 'End date',
   endTimeLabel: 'End time',
   eventTitleAriaLabel: 'Event title',
+  newEventDialogLabel: (date) => `New event, ${date}`,
   generalTabLabel: 'General',
   labelNoResource: 'No resource',
   labelInvalidResource: 'Invalid resource',
@@ -160,10 +163,23 @@ const enUSCalendar: Omit<
   weekdayMonday: 'Monday',
   weekdaySaturday: 'Saturday',
 
+  // Grid cells
+  calendarGridAriaLabel: (range) => `${range}, events calendar`,
+  gridCellAriaLabel: (date, eventCount) => {
+    if (eventCount === 0) {
+      return `${date}, has no events`;
+    }
+    return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
+  },
+
   // WeekView
   allDay: 'All day',
   dayGridLabel: 'All-day and multi-day events',
+  timeGridLabel: 'Timed events',
+  gridHeaderRowLabel: 'Days',
 
+  // MonthView
+  goToDay: (date) => `Go to ${date}`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount} more..`,
   nextTimeSpan: (timeSpan) => `Next ${timeSpan}`,
   previousTimeSpan: (timeSpan) => `Previous ${timeSpan}`,
@@ -183,6 +199,7 @@ const enUSCalendar: Omit<
 
   // Main calendar region
   calendarContentAriaLabel: 'Calendar content',
+  visibleRangeAnnouncement: (view, range) => `${view} view, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Resource title',
@@ -194,6 +211,8 @@ const enUSTimeline: Omit<
 > = {
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Resource title',
+  timelineResourceExpand: 'Expand resource',
+  timelineResourceCollapse: 'Collapse resource',
   // Dependency dialog
   dependencyEditTitle: 'Edit dependency',
   dependencyDetailsTitle: 'Dependency details',

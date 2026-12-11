@@ -1,12 +1,11 @@
 ---
 productId: x-scheduler
-title: React Scheduler component
 packageName: '@mui/x-scheduler'
 githubLabel: 'scope: scheduler'
 components: EventCalendar, EventCalendarPremium, StandaloneEvent
 ---
 
-# Event Calendar - Drag Interactions
+# Event Calendar - Drag interactions
 
 <p class="description">Reschedule or resize your events using drag-and-drop interactions.</p>
 

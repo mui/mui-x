@@ -31,6 +31,7 @@ import type { PickerValidDate, TimezoneProps } from '../models';
 import type { DateCalendarClasses } from './dateCalendarClasses';
 import type { FormProps } from '../internals/models/formProps';
 import { usePickerDayOwnerState } from '../internals/hooks/usePickerDayOwnerState';
+import { getLocalizedDigits } from '../internals/hooks/useField/useField.utils';
 
 export interface DayCalendarSlots {
   /**
@@ -385,6 +386,11 @@ export function DayCalendar(inProps: DayCalendarProps) {
 
   const translations = usePickerTranslations();
 
+  // Use the same digits as the day numbers (for example Arabic-Indic) in the week numbers.
+  const localizedDigits = React.useMemo(() => getLocalizedDigits(adapter), [adapter]);
+  const localizeDigits = (text: string) =>
+    text.replace(/\d/g, (digit) => localizedDigits[Number(digit)]);
+
   const handleDaySelect = useEventCallback((day: PickerValidDate) => {
     if (readOnly) {
       return;
@@ -470,8 +476,13 @@ export function DayCalendar(inProps: DayCalendarProps) {
     },
   );
 
+  // A day that gets focus is enabled. Skip `isDateDisabled`: it can be one render old
+  // when a replacement day focuses itself.
   const handleFocus = useEventCallback(
-    (event: React.FocusEvent<HTMLButtonElement>, day: PickerValidDate) => focusDay(day),
+    (event: React.FocusEvent<HTMLButtonElement>, day: PickerValidDate) => {
+      onFocusedDayChange(day);
+      onFocusedViewChange?.(true);
+    },
   );
 
   const handleBlur = useEventCallback(
@@ -585,11 +596,13 @@ export function DayCalendar(inProps: DayCalendarProps) {
                     className={classes.weekNumber}
                     role="rowheader"
                     aria-colindex={1}
-                    aria-label={translations.calendarWeekNumberAriaLabelText(
-                      adapter.getWeekNumber(week[0]),
+                    aria-label={localizeDigits(
+                      translations.calendarWeekNumberAriaLabelText(adapter.getWeekNumber(week[0])),
                     )}
                   >
-                    {translations.calendarWeekNumberText(adapter.getWeekNumber(week[0]))}
+                    {localizeDigits(
+                      translations.calendarWeekNumberText(adapter.getWeekNumber(week[0])),
+                    )}
                   </PickerCalendarWeekNumber>
                 )}
                 {week.map((day, dayIndex) => (

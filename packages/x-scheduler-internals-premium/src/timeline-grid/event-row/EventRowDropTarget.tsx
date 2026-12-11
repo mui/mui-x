@@ -9,7 +9,7 @@ import {
   getLinearEventDropDates,
 } from '@mui/x-scheduler-internals/internals';
 import type { LinearDropSurface } from '@mui/x-scheduler-internals/internals';
-import * as React from 'react';
+import type * as React from 'react';
 import { useStore } from '@base-ui/utils/store';
 import { useDirection } from '@base-ui/react/direction-provider';
 import type { SchedulerEvent } from '@mui/x-scheduler-internals/models';

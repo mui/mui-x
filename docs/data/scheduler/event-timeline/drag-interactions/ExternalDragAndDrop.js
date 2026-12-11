@@ -1,11 +1,9 @@
 import * as React from 'react';
 import { styled } from '@mui/material/styles';
 import { teal } from '@mui/material/colors';
-import { differenceInMinutes } from 'date-fns/differenceInMinutes';
 import { Draggable } from '@base-ui/react/draggable';
 import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
 import { StandaloneEvent } from '@mui/x-scheduler/standalone-event';
-
 import { schedulerEventMoveKinds } from '@mui/x-scheduler-premium/internals';
 import {
   defaultVisibleDate,
@@ -57,14 +55,16 @@ function getExternalEvent(data) {
     return null;
   }
 
-  const {
-    displayTimezone: { start, end },
-    ...eventData
-  } = data.originalOccurrence;
+  // The event model, without its dates: the placeholder carries a duration instead.
+  const occurrence = data.originalOccurrence;
+  const { start, end, ...eventData } = occurrence.modelInBuiltInFormat;
 
   return {
     ...eventData,
-    duration: differenceInMinutes(end.value, start.value),
+    duration: Math.round(
+      (occurrence.end.epochMilliseconds - occurrence.start.epochMilliseconds) /
+        60_000,
+    ),
   };
 }
 

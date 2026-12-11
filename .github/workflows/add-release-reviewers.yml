@@ -1,16 +1,13 @@
 name: Add reviewers to release PRs
 
 on:
-  # pull_request_target:
-  #   branches: ['master', 'next']
-  #   types: ['labeled']
   workflow_dispatch:
 
 permissions: {}
 
 jobs:
   add-reviewers-to-release-pr:
-    uses: mui/mui-public/.github/workflows/reusable-add-reviewers-to-pr.yml@c025608c1f0746d496278aff1317a6ce8e61abde # master
+    uses: mui/mui-public/.github/workflows/reusable-add-reviewers-to-pr.yml@31c14cc2f3d564a30367f96f22c2793b51902235 # master
     with:
       team-slug: x
       label-name: release

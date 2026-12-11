@@ -1,17 +1,21 @@
 import { screen } from '@mui/internal-test-utils';
 import { CalendarGrid } from '@mui/x-scheduler-internals/calendar-grid';
 import { EventCalendarProvider } from '@mui/x-scheduler-internals/event-calendar-provider';
-import { adapter, createSchedulerRenderer, describeConformance } from 'test/utils/scheduler';
-import { processDate } from '@mui/x-scheduler-internals/process-date';
-import type { TemporalSupportedObject } from '@mui/x-scheduler-internals/models';
+import {
+  createDate,
+  createSchedulerRenderer,
+  describeConformance,
+  endOfDay,
+} from 'test/utils/scheduler';
+import { toZonedDateTime } from '@mui/x-scheduler-internals/internals';
 import { describe, it, expect } from 'vitest';
-import { buildTemporalPlainDate } from '../../internals/utils/plain-date-utils/adapter';
+import { toPlainDate } from '../../internals/utils/plain-date-utils/timeZone';
 
 describe('<CalendarGrid.DayEvent />', () => {
   const { render } = createSchedulerRenderer();
 
-  const eventStart = processDate(adapter.now('default'), adapter, 'default');
-  const eventEnd = processDate(adapter.addHours(eventStart.value, 1), adapter, 'default');
+  const eventStart = toZonedDateTime(Date.now(), 'default');
+  const eventEnd = toZonedDateTime(eventStart.epochMilliseconds + 3_600_000, 'default');
 
   type ProviderProps = React.ComponentProps<typeof EventCalendarProvider>;
 
@@ -19,23 +23,22 @@ describe('<CalendarGrid.DayEvent />', () => {
   function renderEvent(
     node: React.ReactElement,
     options: Partial<Pick<ProviderProps, 'events' | 'resources'>> & {
-      rowStart?: TemporalSupportedObject;
-      rowEnd?: TemporalSupportedObject;
+      rowStart?: Date;
+      rowEnd?: Date;
     } = {},
   ) {
     const {
       events = [],
       resources = [],
-      rowStart = eventStart.value,
-      rowEnd = eventEnd.value,
+      rowStart = new Date(eventStart.epochMilliseconds),
+      rowEnd = new Date(eventEnd.epochMilliseconds),
     } = options;
+    const cellDate = toPlainDate(rowStart.getTime(), 'default');
     return render(
       <EventCalendarProvider events={events} resources={resources}>
         <CalendarGrid.Root>
-          <CalendarGrid.DayRow start={adapter.getTime(rowStart)} end={adapter.getTime(rowEnd)}>
-            <CalendarGrid.DayCell value={buildTemporalPlainDate(adapter, rowStart, 'default')}>
-              {node}
-            </CalendarGrid.DayCell>
+          <CalendarGrid.DayRow start={rowStart.getTime()} end={rowEnd.getTime()} days={[cellDate]}>
+            <CalendarGrid.DayCell value={cellDate}>{node}</CalendarGrid.DayCell>
           </CalendarGrid.DayRow>
         </CalendarGrid.Root>
       </EventCalendarProvider>,
@@ -46,7 +49,6 @@ describe('<CalendarGrid.DayEvent />', () => {
     <CalendarGrid.DayEvent
       eventId="fake-id"
       occurrenceKey="fake-key"
-      dataTimezone={undefined}
       start={eventStart}
       end={eventEnd}
       renderDragPreview={() => null}
@@ -61,17 +63,16 @@ describe('<CalendarGrid.DayEvent />', () => {
 
   describe('edge flags', () => {
     // Week row Jul 7 → Jul 13 2025.
-    const rowStart = adapter.date('2025-07-07T00:00:00Z', 'default');
-    const rowEnd = adapter.endOfDay(adapter.date('2025-07-13T00:00:00Z', 'default'));
+    const rowStart = createDate('2025-07-07T00:00:00Z');
+    const rowEnd = endOfDay(createDate('2025-07-13T00:00:00Z'));
 
     function renderDayEvent(start: string, end: string) {
       return renderEvent(
         <CalendarGrid.DayEvent
           eventId="fake-id"
           occurrenceKey="fake-key"
-          dataTimezone={undefined}
-          start={processDate(adapter.date(start, 'default'), adapter, 'default')}
-          end={processDate(adapter.date(end, 'default'), adapter, 'default')}
+          start={toZonedDateTime(createDate(start).getTime(), 'default')}
+          end={toZonedDateTime(createDate(end).getTime(), 'default')}
           renderDragPreview={() => null}
           data-testid="event"
         />,
@@ -97,7 +98,6 @@ describe('<CalendarGrid.DayEvent />', () => {
       <CalendarGrid.DayEvent
         eventId="fake-id"
         occurrenceKey="fake-key"
-        dataTimezone={undefined}
         start={eventStart}
         end={eventEnd}
         renderDragPreview={() => null}
@@ -108,5 +108,45 @@ describe('<CalendarGrid.DayEvent />', () => {
     const event = screen.getByTestId('event');
     expect(event).not.to.have.attribute('aria-label');
     expect(event).not.to.have.attribute('aria-labelledby');
+  });
+
+  it('should render a link instead of a button when an href is provided', () => {
+    renderEvent(
+      <CalendarGrid.DayEvent
+        eventId="fake-id"
+        occurrenceKey="fake-key"
+        start={eventStart}
+        end={eventEnd}
+        renderDragPreview={() => null}
+        href="/orders/1"
+        data-testid="event"
+      />,
+    );
+
+    const event = screen.getByTestId('event');
+    expect(event.tagName).to.equal('A');
+    expect(event).to.have.attribute('href', '/orders/1');
+    expect(event).to.have.attribute('data-link');
+    expect(event).not.to.have.attribute('role');
+    // An `<a href>` is focusable by default, so the roving `tabIndex` must be set explicitly.
+    expect(event).to.have.attribute('tabindex', '-1');
+  });
+
+  it('should render a button when the href is empty', () => {
+    renderEvent(
+      <CalendarGrid.DayEvent
+        eventId="fake-id"
+        occurrenceKey="fake-key"
+        start={eventStart}
+        end={eventEnd}
+        renderDragPreview={() => null}
+        href=""
+        data-testid="event"
+      />,
+    );
+
+    const event = screen.getByTestId('event');
+    expect(event.tagName).to.equal('DIV');
+    expect(event).to.have.attribute('role', 'button');
   });
 });

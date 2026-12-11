@@ -9,7 +9,11 @@ import {
   schedulerEventSelectors,
   schedulerOccurrencePlaceholderSelectors,
 } from '../../scheduler-selectors';
-import type { RenderDragPreviewParameters, SchedulerEventId } from '../../models';
+import type {
+  RenderDragPreviewParameters,
+  SchedulerEventId,
+  SchedulerEventOccurrence,
+} from '../../models';
 import type { useElementPositionInCollection } from './useElementPositionInCollection';
 import { SchedulerDragPreview } from './SchedulerDragPreview';
 import { useEvent } from './useEvent';
@@ -24,7 +28,6 @@ export function useDraggableEvent<TData extends SchedulerEventDragData>(
     end,
     occurrenceKey,
     eventId,
-    dataTimezone,
     renderDragPreview,
     getExtraDragData,
     position,
@@ -50,19 +53,18 @@ export function useDraggableEvent<TData extends SchedulerEventDragData>(
     occurrenceKey,
     start,
     end,
-    dataTimezone,
   });
 
   // Read when the drag is about to start, so it always sees the latest event.
-  const getDragData = useStableCallback(
-    (input: { clientX: number; clientY: number }) =>
-      ({
-        originalOccurrence: getOriginalOccurrence(),
-        start: start.timestamp,
-        end: end.timestamp,
-        ...getExtraDragData(input),
-      }) as TData,
-  );
+  const getDragData = useStableCallback((input: { clientX: number; clientY: number }) => {
+    const originalOccurrence = getOriginalOccurrence();
+    return {
+      originalOccurrence,
+      start: start.epochMilliseconds,
+      end: end.epochMilliseconds,
+      ...getExtraDragData(input, originalOccurrence),
+    } as TData;
+  });
 
   const state = {
     ...eventState,
@@ -134,18 +136,18 @@ export namespace useDraggableEvent {
     occurrenceKey: string;
   }
 
-  export interface Parameters<TData extends SchedulerEventDragData>
-    extends PublicParameters, Pick<useOriginalOccurrence.Parameters, 'dataTimezone'> {
+  export interface Parameters<TData extends SchedulerEventDragData> extends PublicParameters {
     kind: SchedulerDraggable.Props<TData>['kind'];
     /**
      * Gets the fields the surface adds to the drag data of the occurrence, such as the grab offset.
      * @param {{ clientX: number, clientY: number }} input The pointer position that starts the drag.
+     * @param {SchedulerEventOccurrence} originalOccurrence The occurrence the drag starts from.
      * @returns {object} The fields to add.
      */
-    getExtraDragData: (input: {
-      clientX: number;
-      clientY: number;
-    }) => Omit<TData, keyof SchedulerEventDragData>;
+    getExtraDragData: (
+      input: { clientX: number; clientY: number },
+      originalOccurrence: SchedulerEventOccurrence,
+    ) => Omit<TData, keyof SchedulerEventDragData>;
     /**
      * The position the caller renders the event at. The clipping flags come from it, so a
      * single pass of the positioning arithmetic serves both rendering and resizing.

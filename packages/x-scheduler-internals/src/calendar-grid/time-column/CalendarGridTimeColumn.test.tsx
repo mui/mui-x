@@ -1,23 +1,22 @@
 import * as React from 'react';
-import { fireEvent, screen } from '@mui/internal-test-utils';
+import { act, fireEvent, screen } from '@mui/internal-test-utils';
 import { CalendarGrid } from '@mui/x-scheduler-internals/calendar-grid';
 import { EventCalendarProvider } from '@mui/x-scheduler-internals/event-calendar-provider';
 import { SchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
 import type { AnyEventCalendarStore } from 'test/utils/scheduler';
 import {
-  adapter,
   createSchedulerRenderer,
   describeConformance,
   mockElementBounds,
   SchedulerStoreRunner,
 } from 'test/utils/scheduler';
 import { describe, it, expect } from 'vitest';
-import { BaseTemporal, buildTemporalPlainDate } from '@mui/x-scheduler-internals/internals';
+import { BaseTemporal, toPlainDate } from '@mui/x-scheduler-internals/internals';
 
 describe('<CalendarGrid.TimeColumn />', () => {
   const { render } = createSchedulerRenderer();
 
-  const plainDate = buildTemporalPlainDate(adapter, adapter.now('default'), 'default');
+  const plainDate = toPlainDate(Date.now(), 'default');
 
   function TimeColumnWrapper({
     children,
@@ -67,7 +66,7 @@ describe('<CalendarGrid.TimeColumn />', () => {
   });
 
   describe('keyboard interactions', () => {
-    it('should create a timed event placeholder on Enter keypress', async () => {
+    it('should create a timed event placeholder on C', async () => {
       let store: AnyEventCalendarStore | null = null;
 
       const { user } = render(
@@ -83,15 +82,19 @@ describe('<CalendarGrid.TimeColumn />', () => {
       );
 
       const cell = screen.getByRole('gridcell');
-      await user.click(cell);
-      await user.keyboard('{Enter}');
+      // Focus without clicking, so the key press is the only creation trigger.
+      act(() => {
+        cell.focus();
+      });
+      expect(store!.state.occurrencePlaceholder).to.equal(null);
+      await user.keyboard('c');
 
       expect(store!.state.occurrencePlaceholder).not.to.equal(null);
       expect(store!.state.occurrencePlaceholder?.type).to.equal('creation');
       expect(store!.state.occurrencePlaceholder?.surfaceType).to.equal('time-grid');
     });
 
-    it('should not create event on Enter when eventCreation is false', async () => {
+    it('should not create an event on C when eventCreation is false', async () => {
       let store: AnyEventCalendarStore | null = null;
 
       const { user } = render(
@@ -108,7 +111,7 @@ describe('<CalendarGrid.TimeColumn />', () => {
 
       const cell = screen.getByRole('gridcell');
       await user.click(cell);
-      await user.keyboard('{Enter}');
+      await user.keyboard('c');
 
       expect(store!.state.occurrencePlaceholder).to.equal(null);
     });

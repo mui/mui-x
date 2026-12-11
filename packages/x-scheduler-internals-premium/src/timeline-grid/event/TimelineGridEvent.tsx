@@ -4,6 +4,7 @@ import {
   useDraggableEvent,
   computeElementPositionInCollection,
   timestampToTimelineAxisOffsetMs,
+  getEventLinkProps,
 } from '@mui/x-scheduler-internals/internals';
 import * as React from 'react';
 import { useStore } from '@base-ui/utils/store';
@@ -14,7 +15,6 @@ import type { SchedulerResourceId } from '@mui/x-scheduler-internals/models';
 import type {
   SchedulerAxisEventDragData,
   useElementPositionInCollection,
-  useOriginalOccurrence,
 } from '@mui/x-scheduler-internals/internals';
 import { useEventTimelinePremiumStoreContext } from '../../use-event-timeline-premium-store-context';
 import { useTimelineGridEventRowContext } from '../event-row/TimelineGridEventRowContext';
@@ -52,13 +52,13 @@ export const TimelineGridEvent = React.forwardRef(function TimelineGridEvent(
     // Internal props
     start,
     end,
-    dataTimezone,
     eventId,
     occurrenceKey,
     renderDragPreview,
     isDraggable,
     elementPosition: elementPositionProp,
     nativeButton = false,
+    href,
     // Props forwarded to the DOM element
     ...elementProps
   } = componentProps;
@@ -66,6 +66,8 @@ export const TimelineGridEvent = React.forwardRef(function TimelineGridEvent(
   // TODO: Expose a real `interactive` prop
   // to control whether the event should behave like a button
   const isInteractive = true;
+  // An empty `href` would link to the current page.
+  const isLink = !!href;
 
   // Context hooks
   const store = useEventTimelinePremiumStoreContext();
@@ -111,14 +113,13 @@ export const TimelineGridEvent = React.forwardRef(function TimelineGridEvent(
     end,
     occurrenceKey,
     eventId,
-    dataTimezone,
     isDraggable,
     renderDragPreview,
     getExtraDragData: (input) => {
       // Measured on the axis so it stays consistent with the cursor offsets when a
       // trimmed hour window compresses the days.
       const offsetBeforeRowStart = Math.max(
-        -timestampToTimelineAxisOffsetMs(config, start.timestamp),
+        -timestampToTimelineAxisOffsetMs(config, start.epochMilliseconds),
         0,
       );
       const offsetInsideRow = getCursorPositionInElementMs({ input, elementRef: ref });
@@ -130,10 +131,11 @@ export const TimelineGridEvent = React.forwardRef(function TimelineGridEvent(
     position: elementPosition,
   });
 
+  const tabIndex = rowHasFocus ? 0 : -1;
   const { getButtonProps, buttonRef } = useButton({
     disabled: !isInteractive,
-    native: nativeButton,
-    tabIndex: rowHasFocus ? 0 : -1,
+    native: nativeButton && !isLink,
+    tabIndex,
   });
 
   const mergedState = {
@@ -141,9 +143,10 @@ export const TimelineGridEvent = React.forwardRef(function TimelineGridEvent(
     startingBeforeEdge,
     endingAfterEdge,
     dependencyDropTarget,
+    link: isLink,
   };
 
-  const element = useRenderElement('div', componentProps, {
+  const element = useRenderElement(isLink ? 'a' : 'div', componentProps, {
     state: mergedState,
     ref: [forwardedRef, ref, buttonRef],
     props: [
@@ -155,7 +158,8 @@ export const TimelineGridEvent = React.forwardRef(function TimelineGridEvent(
         } as React.CSSProperties,
       },
       { [TimelineGridEventDataAttributes.occurrenceKey]: occurrenceKey } as Record<string, string>,
-      getButtonProps,
+      // A link keeps the native link behavior, so it only needs the roving `tabIndex`.
+      isLink ? getEventLinkProps(href, tabIndex) : getButtonProps,
     ],
     stateAttributesMapping: extraStateAttributesMapping,
   });
@@ -177,15 +181,24 @@ export namespace TimelineGridEvent {
     startingBeforeEdge: boolean;
     endingAfterEdge: boolean;
     dependencyDropTarget: boolean;
+    /**
+     * Whether the event renders as a link.
+     */
+    link: boolean;
   }
 
   export interface Props
     extends
       BaseUIComponentProps<'div', State>,
       NonNativeButtonProps,
-      useDraggableEvent.PublicParameters,
-      Pick<useOriginalOccurrence.Parameters, 'dataTimezone'> {
+      useDraggableEvent.PublicParameters {
     elementPosition?: useElementPositionInCollection.ReturnValue;
+    /**
+     * The URL the event links to.
+     * When provided, the event renders as a link instead of a button.
+     * A custom `render` element must be an `<a>`.
+     */
+    href?: string;
   }
 
   export interface DragData extends SchedulerAxisEventDragData {

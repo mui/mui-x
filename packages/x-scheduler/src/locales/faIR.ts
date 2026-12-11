@@ -26,10 +26,13 @@ const faIRDialog: SchedulerDialogTranslations = {
   // editEvent: 'Edit event',
   // showEventDetails: 'Show details',
   // eventContextMenuAriaLabel: 'Event actions',
+  // gridContextMenuAriaLabel: 'Grid actions',
+  // newEvent: 'New event',
   // descriptionLabel: 'Description',
   // endDateLabel: 'End date',
   // endTimeLabel: 'End time',
   // eventTitleAriaLabel: 'Event title',
+  // newEventDialogLabel: date => `New event, ${date}`,
   // generalTabLabel: 'General',
   // labelNoResource: 'No resource',
   // labelInvalidResource: 'Invalid resource',
@@ -84,6 +87,7 @@ const faIRDialog: SchedulerDialogTranslations = {
   // startDateLabel: 'Start date',
   // startTimeAfterEndTimeError: 'End time must be after start time.',
   // startTimeLabel: 'Start time',
+
   // RecurringScopeDialog
   // all: 'All events',
   // confirm: 'Confirm',
@@ -91,6 +95,7 @@ const faIRDialog: SchedulerDialogTranslations = {
   // radioGroupAriaLabel: 'Editing recurring events scope',
   // thisAndFollowing: 'This and following events',
   // title: 'Apply this change to:',
+
   // Errors
   // somethingWentWrongError: 'Something went wrong. Try again.',
   // eventNotLoadedError: 'This event is still being saved, so the change was not applied. Try again once it is saved.',
@@ -127,6 +132,7 @@ const faIREvent: SchedulerEventTranslations = {
 const faIRCalendar: SchedulerCalendarTranslations = {
   // ResourcesTree
   // resourcesLabel: 'Resources',
+
   // ViewSwitcher
   // agenda: 'Agenda',
   // day: 'Day',
@@ -140,11 +146,14 @@ const faIRCalendar: SchedulerCalendarTranslations = {
   // weeks: 'Weeks',
   // years: 'Years',
   // viewSwitcherAriaLabel: 'Views',
+
   // DateNavigator
   // closeSidePanel: 'Close side panel',
   // openSidePanel: 'Open side panel',
+
   // SidePanelDrawer (small screens)
   // openMenu: 'Open menu',
+
   // Preferences menu
   // amPm12h: '12-hour (1:00PM)',
   // hour24h: '24-hour (13:00)',
@@ -158,24 +167,45 @@ const faIRCalendar: SchedulerCalendarTranslations = {
   // weekdaySunday: 'Sunday',
   // weekdayMonday: 'Monday',
   // weekdaySaturday: 'Saturday',
+
+  // Grid cells
+  // calendarGridAriaLabel: range => `${range}, events calendar`,
+  // gridCellAriaLabel: (date, eventCount) => {
+  //   if (eventCount === 0) {
+  //     return `${date}, has no events`;
+  //   }
+  //   return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
+  // },
+
   // WeekView
   // allDay: 'All day',
   // dayGridLabel: 'All-day and multi-day events',
+  // timeGridLabel: 'Timed events',
+  // gridHeaderRowLabel: 'Days',
+
+  // MonthView
+  // goToDay: date => `Go to ${date}`,
   // hiddenEvents: hiddenEventsCount => `${hiddenEventsCount} more..`,
   // nextTimeSpan: timeSpan => `Next ${timeSpan}`,
   // previousTimeSpan: timeSpan => `Previous ${timeSpan}`,
   // weekAbbreviation: 'W',
   // weekNumberAriaLabel: weekNumber => `Week ${weekNumber}`,
+
   // AgendaView
   // agendaViewEmptyStateLabel: 'No upcoming events',
+
   // EventItem
   // eventItemMultiDayLabel: endDate => `Ends ${endDate}`,
+
   // MiniCalendar
   // miniCalendarLabel: 'Calendar',
   // miniCalendarGoToPreviousMonth: 'Show previous month in calendar',
   // miniCalendarGoToNextMonth: 'Show next month in calendar',
+
   // Main calendar region
   // calendarContentAriaLabel: 'Calendar content',
+  // visibleRangeAnnouncement: (view, range) => `${view} view, ${range}`,
+
   // Timeline title sub grid
   // timelineResourceTitleHeader: 'Resource title',
 };
@@ -183,6 +213,9 @@ const faIRCalendar: SchedulerCalendarTranslations = {
 const faIRTimeline: SchedulerTimelineTranslations = {
   // Timeline title sub grid
   // timelineResourceTitleHeader: 'Resource title',
+  // timelineResourceExpand: 'Expand resource',
+  // timelineResourceCollapse: 'Collapse resource',
+
   // Dependency dialog
   // dependencyEditTitle: 'Edit dependency',
   // dependencyDetailsTitle: 'Dependency details',
@@ -207,11 +240,13 @@ const faIRTimeline: SchedulerTimelineTranslations = {
   // dependencyLagUnitDays: 'days',
   // dependencyLagUnitWeeks: 'weeks',
   // dependencyLag: (amount, unit) => `${amount} ${unit}${amount === 1 ? '' : 's'}`,
+
   // Dependency context menu and dialog actions
   // dependencyActionsAriaLabel: 'Dependency actions',
   // editDependency: 'Edit dependency',
   // showDependencyDetails: 'Show details',
   // deleteDependency: 'Delete',
+
   // Accessible description of an event that waits on dependencies
   // dependencyFinishToStartDescription: ({
   //   title,

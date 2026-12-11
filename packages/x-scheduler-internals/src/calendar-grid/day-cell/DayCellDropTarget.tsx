@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import {
   schedulerDayEventMoveKind,
   schedulerDayEventResizeKind,
@@ -9,6 +9,7 @@ import {
 import type { SchedulerEvent } from '../../models';
 import type { BaseTemporal } from '../../internals/utils/base-temporal';
 import { getDayNumber } from '../../internals/utils/plain-date-utils/plainDate';
+import { getLastInstant } from '../../internals/utils/event-utils';
 import {
   addDaysOnWallClock,
   getEndOfDayMs,
@@ -30,30 +31,36 @@ export function DayCellDropTarget(props: DayCellDropTarget.Props) {
 
   // Feature hooks
   const getEventDropDates: SchedulerDropTarget.GetEventDropDates = ({ source, timezone }) => {
+    // The first instant of the day of the cell in the display timezone.
+    const dayStart = toEpochMs(value, timezone);
+
     // Move an external event into the Day Grid
     if (schedulerExternalEventKind.matches(source)) {
-      // The first instant of the day of the cell in the display timezone.
-      return { start: toEpochMs(value, 0, timezone) };
+      return { start: dayStart };
     }
 
     // Days are compared as plain dates, and each date moves on the wall clock of the display
     // timezone.
-    // Move a Day Grid Event within the Day Grid, or a Time Grid Event into it
-    if (schedulerDayEventMoveKind.matches(source) || schedulerTimeEventMoveKind.matches(source)) {
+    // Move a Day Grid Event within the Day Grid
+    if (schedulerDayEventMoveKind.matches(source)) {
       const data = source.dragData;
       if (!data) {
         return undefined;
       }
       // The day under the grab point.
-      const grabbedDayNumber =
-        'draggedDay' in data
-          ? getDayNumber(data.draggedDay)
-          : toLocalDayNumber(data.start + data.initialCursorPositionInEventMs, timezone);
-      const dayCount = getDayNumber(value) - grabbedDayNumber;
+      const dayCount = getDayNumber(value) - getDayNumber(data.draggedDay);
       return {
         start: addDaysOnWallClock(data.start, dayCount, timezone),
         end: addDaysOnWallClock(data.end, dayCount, timezone),
       };
+    }
+
+    // Move a Time Grid Event into the Day Grid: it covers the day of the cell.
+    if (schedulerTimeEventMoveKind.matches(source)) {
+      if (!source.dragData) {
+        return undefined;
+      }
+      return { start: dayStart, end: toEpochMs(value.add({ days: 1 }), timezone) };
     }
 
     // Resize a Day Grid Event
@@ -62,17 +69,20 @@ export function DayCellDropTarget(props: DayCellDropTarget.Props) {
       if (!data) {
         return undefined;
       }
+      const { allDay } = data.originalOccurrence;
       if (data.side === 'start') {
-        const order = getDayNumber(value) - toLocalDayNumber(data.end, timezone);
+        const order =
+          getDayNumber(value) - toLocalDayNumber(getLastInstant(data.end, allDay), timezone);
         if (order > 0) {
           return undefined;
         }
 
-        // The new start keeps its time of day, unless it moves to the day of the end.
-        const newStart =
-          order === 0
-            ? toEpochMs(value, 0, timezone)
-            : moveTimestampToPlainDate(data.start, value, timezone);
+        // An all-day occurrence starts on the day; a timed one keeps its time of day, unless
+        // it moves to the day of the end.
+        let newStart = dayStart;
+        if (!allDay && order !== 0) {
+          newStart = moveTimestampToPlainDate(data.start, value, timezone);
+        }
         return { start: newStart, end: data.end };
       }
 
@@ -82,11 +92,16 @@ export function DayCellDropTarget(props: DayCellDropTarget.Props) {
           return undefined;
         }
 
-        // The new end keeps its time of day, unless it moves to the day of the start.
-        const newEnd =
-          order === 0
-            ? getEndOfDayMs(toEpochMs(value, 0, timezone), timezone)
-            : moveTimestampToPlainDate(data.end, value, timezone);
+        // An all-day occurrence ends at the start of the day after; a timed one keeps its time
+        // of day, unless it moves to the day of the start.
+        let newEnd: number;
+        if (allDay) {
+          newEnd = toEpochMs(value.add({ days: 1 }), timezone);
+        } else if (order === 0) {
+          newEnd = getEndOfDayMs(dayStart, timezone);
+        } else {
+          newEnd = moveTimestampToPlainDate(data.end, value, timezone);
+        }
         return { start: data.start, end: newEnd };
       }
     }

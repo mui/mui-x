@@ -14,6 +14,7 @@ import type { GridPrintExportApi } from './gridPrintExportApi';
 import type { GridRowApi, GridRowProPrivateApi, GridRowSpanningPrivateApi } from './gridRowApi';
 import type { GridRowsMetaApi, GridRowsMetaPrivateApi } from './gridRowsMetaApi';
 import type { GridRowSelectionApi } from './gridRowSelectionApi';
+import type { GridRowSelectionPrivateApi } from '../../hooks/features/rowSelection/gridRowSelectionRetention';
 import type { GridSortApi } from './gridSortApi';
 import type { GridStateApi, GridStatePrivateApi } from './gridStateApi';
 import type { GridLoggerApi } from './gridLoggerApi';
@@ -41,6 +42,7 @@ import type { DataGridProcessedProps } from '../props/DataGridProps';
 import type { GridColumnResizeApi } from '../../hooks/features/columnResize';
 import type { GridPivotingPrivateApiCommunity } from '../../hooks/features/pivoting/gridPivotingInterfaces';
 import type { GridInfiniteLoaderPrivateApi } from './gridInfiniteLoaderApi';
+import type { GridLiveRegionPrivateApi } from './gridLiveRegionApi';
 
 export interface GridApiCommon<
   GridState extends GridStateCommunity = GridStateCommunity,
@@ -96,8 +98,10 @@ export interface GridPrivateOnlyApiCommon<
     GridRowProPrivateApi,
     GridRowSpanningPrivateApi,
     GridParamsPrivateApi,
+    GridRowSelectionPrivateApi,
     GridPivotingPrivateApiCommunity,
-    GridInfiniteLoaderPrivateApi {
+    GridInfiniteLoaderPrivateApi,
+    GridLiveRegionPrivateApi {
   virtualizer: Virtualizer;
 }
 

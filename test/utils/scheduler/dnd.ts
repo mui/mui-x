@@ -189,6 +189,9 @@ export function dropDrag(element: Element, options: DragPointerOptions = {}) {
 /** Cancels the active drag and restores hit testing, including after an assertion fails. */
 export function cancelDrag() {
   dispatchDragPointer('pointercancel', document.body);
+  // A canceled touch or pen gesture swallows the next `contextmenu`, the one a long press fires.
+  // Deliver it, so it can't swallow a right-click of a later test.
+  fireEvent.contextMenu(document.body);
   restoreDragHitTest?.();
 }
 

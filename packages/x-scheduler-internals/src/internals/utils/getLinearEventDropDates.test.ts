@@ -1,5 +1,5 @@
 import type { Draggable } from '@base-ui/react/draggable';
-import { adapter, EventBuilder } from 'test/utils/scheduler';
+import { createDate, EventBuilder } from 'test/utils/scheduler';
 import { describe, it, expect } from 'vitest';
 import { getLinearEventDropDates, getLinearPointerDate } from './getLinearEventDropDates';
 import type { LinearDropSurface } from './getLinearEventDropDates';
@@ -12,7 +12,7 @@ import {
 import type { SchedulerAxisEventDragData } from './schedulerDrag';
 
 const HOUR_MS = 60 * 60 * 1000;
-const DAY_START = adapter.getTime(adapter.date('2025-07-03T00:00:00', 'default'));
+const DAY_START = createDate('2025-07-03T00:00:00').getTime();
 const at = (hours: number) => DAY_START + hours * HOUR_MS;
 
 /** A whole day, with a window the events have to stay in. */

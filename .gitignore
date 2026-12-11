@@ -28,8 +28,10 @@ __diff_output__
 /docs/public/x/*
 !/docs/public/x/sw.js
 /docs/public/chat/
+/packages/*/published-docs/
 /test/regressions/screenshots/
-/test/performance-charts/benchmarks/
+/test/benchmark/.benchmark/
+/test/benchmark/src/__bench__/
 build/
 dist/
 node_modules/

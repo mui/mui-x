@@ -14,7 +14,7 @@ describe('<StandaloneEvent />', () => {
   const { render } = createSchedulerRenderer();
 
   describeConformance(
-    <StandaloneEvent data={EventBuilder.new().toProcessed()} renderDragPreview={() => null} />,
+    <StandaloneEvent data={EventBuilder.new().build()} renderDragPreview={() => null} />,
     () => ({
       refInstanceof: window.HTMLDivElement,
       render,
@@ -23,7 +23,7 @@ describe('<StandaloneEvent />', () => {
   afterEach(cancelDrag);
 
   it('should forward Root dragging state to render, className and style for only the active source', async () => {
-    const data = EventBuilder.new().toProcessed();
+    const data = EventBuilder.new().build();
     render(
       <div>
         {['first', 'second'].map((id) => (

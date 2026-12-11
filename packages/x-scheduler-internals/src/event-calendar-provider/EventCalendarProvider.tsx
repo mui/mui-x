@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { Draggable } from '@base-ui/react/draggable';
 import type { EventCalendarParameters, EventCalendarStoreConstructor } from '../use-event-calendar';
 import { useEventCalendar } from '../use-event-calendar';

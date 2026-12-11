@@ -47,9 +47,24 @@
     "import { ChatDateDivider } from '@mui/x-chat';"
   ],
   "slots": [
-    { "name": "divider", "description": "The component that renders the divider.", "class": null },
-    { "name": "line", "description": "The component that renders the line.", "class": null },
-    { "name": "label", "description": "The component that renders the label.", "class": null }
+    {
+      "name": "divider",
+      "description": "The component that renders the divider.",
+      "default": "'div'",
+      "class": null
+    },
+    {
+      "name": "line",
+      "description": "The component that renders the line.",
+      "default": "'div'",
+      "class": null
+    },
+    {
+      "name": "label",
+      "description": "The component that renders the label.",
+      "default": "'div'",
+      "class": null
+    }
   ],
   "classes": [],
   "spread": true,
@@ -57,5 +72,5 @@
   "muiName": "MuiChatDateDivider",
   "filename": "/packages/x-chat/src/ChatMessage/ChatDateDivider.tsx",
   "inheritance": null,
-  "demos": "<ul><li><a href=\"/x/react-chat/display/date-divider/\">Chat - Date divider</a></li>\n<li><a href=\"/x/react-chat/display/message-appearance/\">Chat - Message appearance</a></li>\n<li><a href=\"/x/react-chat/material/message-list/\">Chat - Message list</a></li></ul>"
+  "demos": "<ul><li><a href=\"/x/react-chat/display/date-divider/\">Chat - Date divider</a></li>\n<li><a href=\"/x/react-chat/display/message-appearance/\">Chat - Message appearance</a></li></ul>"
 }

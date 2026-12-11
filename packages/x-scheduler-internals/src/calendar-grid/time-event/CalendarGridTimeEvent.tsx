@@ -7,12 +7,13 @@ import { schedulerTimeEventMoveKind } from '../../internals/utils/schedulerDrag'
 import type { SchedulerAxisEventDragData } from '../../internals/utils/schedulerDrag';
 import { SchedulerDraggable } from '../../internals/utils/SchedulerDraggable';
 import { CalendarGridTimeEventCssVars } from './CalendarGridTimeEventCssVars';
+import { getCalendarGridItemProps } from '../../internals/utils/calendar-grid-items';
 import { useCalendarGridTimeColumnContext } from '../time-column/CalendarGridTimeColumnContext';
 import { useDraggableEvent } from '../../internals/utils/useDraggableEvent';
+import { getEventLinkProps } from '../../internals/utils/event-link-props';
 import { computeElementPositionInCollection } from '../../internals/utils/useElementPositionInCollection';
 import type { useElementPositionInCollection } from '../../internals/utils/useElementPositionInCollection';
 import { CalendarGridTimeEventContext } from './CalendarGridTimeEventContext';
-import type { useOriginalOccurrence } from '../../internals/utils/useOriginalOccurrence';
 
 export const CalendarGridTimeEvent = React.forwardRef(function CalendarGridTimeEvent(
   componentProps: CalendarGridTimeEvent.Props,
@@ -26,7 +27,6 @@ export const CalendarGridTimeEvent = React.forwardRef(function CalendarGridTimeE
     // Internal props
     start,
     end,
-    dataTimezone,
     eventId,
     occurrenceKey,
     renderDragPreview,
@@ -34,16 +34,13 @@ export const CalendarGridTimeEvent = React.forwardRef(function CalendarGridTimeE
     elementPosition: elementPositionProp,
     nativeButton = false,
     interactive = true,
+    href,
     // Props forwarded to the DOM element
     ...elementProps
   } = componentProps;
 
   // Context hooks
-  const {
-    axis: columnAxis,
-    hasFocus: columnHasFocus,
-    getCursorPositionInElementMs,
-  } = useCalendarGridTimeColumnContext();
+  const { axis: columnAxis, getCursorPositionInElementMs } = useCalendarGridTimeColumnContext();
   const columnStart = columnAxis.start;
 
   // Ref hooks
@@ -64,25 +61,33 @@ export const CalendarGridTimeEvent = React.forwardRef(function CalendarGridTimeE
     end,
     occurrenceKey,
     eventId,
-    dataTimezone,
     isDraggable,
     renderDragPreview,
     getExtraDragData: (input) => ({
       initialCursorPositionInEventMs:
-        Math.max(columnStart - start.timestamp, 0) +
-        getCursorPositionInElementMs({ input, elementRef: ref, elementStart: start.timestamp }),
+        Math.max(columnStart - start.epochMilliseconds, 0) +
+        getCursorPositionInElementMs({
+          input,
+          elementRef: ref,
+          elementStart: start.epochMilliseconds,
+        }),
     }),
     position: elementPosition,
   });
 
+  // An empty `href` would link to the current page.
+  const isLink = interactive && !!href;
   const { getButtonProps, buttonRef } = useButton({
     disabled: false,
-    native: nativeButton,
-    tabIndex: columnHasFocus ? 0 : -1,
+    native: nativeButton && !isLink,
+    // The grid has a single tab stop, the events are reached by moving into their column.
+    tabIndex: -1,
   });
 
-  const element = useRenderElement('div', componentProps, {
-    state,
+  const mergedState = { ...state, link: isLink };
+
+  const element = useRenderElement(isLink ? 'a' : 'div', componentProps, {
+    state: mergedState,
     ref: [forwardedRef, buttonRef, ref],
     props: [
       elementProps,
@@ -92,7 +97,13 @@ export const CalendarGridTimeEvent = React.forwardRef(function CalendarGridTimeE
           [CalendarGridTimeEventCssVars.height]: `${duration * 100}%`,
         } as React.CSSProperties,
       },
-      ...(interactive ? [getButtonProps] : []),
+      // A link keeps the native link behavior.
+      ...(interactive
+        ? [
+            isLink ? getEventLinkProps(href, -1) : getButtonProps,
+            getCalendarGridItemProps(occurrenceKey),
+          ]
+        : []),
     ],
   });
 
@@ -104,21 +115,32 @@ export const CalendarGridTimeEvent = React.forwardRef(function CalendarGridTimeE
 });
 
 export namespace CalendarGridTimeEvent {
-  export interface State extends useDraggableEvent.State {}
+  export interface State extends useDraggableEvent.State {
+    /**
+     * Whether the event renders as a link.
+     */
+    link: boolean;
+  }
 
   export interface Props
     extends
       BaseUIComponentProps<'div', State>,
       NonNativeButtonProps,
-      useDraggableEvent.PublicParameters,
-      Pick<useOriginalOccurrence.Parameters, 'dataTimezone'> {
+      useDraggableEvent.PublicParameters {
     /**
-     * Whether the event behaves like a button: `role="button"` and a roving `tabIndex`.
+     * Whether the event behaves like a button, or like a link when `href` is set.
+     * It is not in the Tab sequence: Enter or F2 on its column moves focus to it.
      * Set it to `false` for an inert preview (creation / resize placeholder) that
      * only hosts pointer interactions — it then renders a plain `div`, so it is never focusable.
      * @default true
      */
     interactive?: boolean;
+    /**
+     * The URL the event links to.
+     * When provided, the event renders as a link instead of a button, unless `interactive` is `false`.
+     * A custom `render` element must be an `<a>`.
+     */
+    href?: string;
     /**
      * The position of the event in its column, computed from `start` and `end` when not provided.
      */

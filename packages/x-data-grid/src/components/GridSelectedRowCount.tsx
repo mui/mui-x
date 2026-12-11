@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import PropTypes from 'prop-types';
 import clsx from 'clsx';
 import composeClasses from '@mui/utils/composeClasses';
@@ -56,7 +56,10 @@ const GridSelectedRowCount = forwardRef<HTMLDivElement, GridSelectedRowCountProp
     const apiRef = useGridApiContext();
     const ownerState = useGridRootProps();
     const classes = useUtilityClasses(ownerState);
-    const rowSelectedText = apiRef.current.getLocaleText('footerRowSelected')(selectedRowCount);
+    const rowSelectedText = apiRef.current.getLocaleText('footerRowSelected')(
+      selectedRowCount,
+      apiRef.current.getLocaleText('formatNumber'),
+    );
 
     return (
       <GridSelectedRowCountRoot
