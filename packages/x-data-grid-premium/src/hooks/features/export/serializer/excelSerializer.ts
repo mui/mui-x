@@ -56,6 +56,76 @@ const commaRegex = /,/g;
 const commaReplacement = 'CHAR(44)';
 
 /**
+ * The UTC date the export writes for a date cell: Excel does not convert timezones.
+ * See https://github.com/exceljs/exceljs/issues/486#issuecomment-432557582
+ */
+export const toExcelDate = (value: Date) =>
+  new Date(
+    Date.UTC(
+      value.getFullYear(),
+      value.getMonth(),
+      value.getDate(),
+      value.getHours(),
+      value.getMinutes(),
+      value.getSeconds(),
+    ),
+  );
+
+const warnOnObjectValue = (value: unknown) => {
+  if (process.env.NODE_ENV !== 'production' && String(value) === '[object Object]') {
+    warnOnce(
+      [
+        'MUI X: When the value of a field is an object or a `renderCell` is provided, the Excel export might not display the value correctly.',
+        'You can provide a `valueFormatter` with a string representation to be used.',
+      ].join('\n'),
+    );
+  }
+};
+
+/**
+ * The value the export writes in the cell of `column` for `row`, before formula escaping.
+ */
+export const getExcelCellValue = (
+  apiRef: RefObject<GridPrivateApiPremium>,
+  row: GridValidRowModel,
+  column: GridColDef,
+): SerializedRow['row'][string] => {
+  switch (column.type) {
+    case 'singleSelect': {
+      const formattedValue = apiRef.current.getRowFormattedValue(row, column);
+      warnOnObjectValue(formattedValue);
+      if (isObject<{ label: any }>(formattedValue)) {
+        return formattedValue?.label;
+      }
+      return formattedValue as any;
+    }
+    case 'boolean':
+    case 'number':
+      return apiRef.current.getRowValue(row, column);
+    case 'date':
+    case 'dateTime': {
+      const value = apiRef.current.getRowValue(row, column) as Date;
+      // value may be `undefined` in auto-generated grouping rows
+      if (!value) {
+        return undefined;
+      }
+      if (!(value instanceof Date)) {
+        // The error code of a formula, like `#DIV/0!`.
+        return String(value);
+      }
+      return toExcelDate(value);
+    }
+    case 'actions':
+      return undefined;
+    default: {
+      const formattedValue = apiRef.current.getRowFormattedValue(row, column);
+      warnOnObjectValue(formattedValue);
+      return formattedValue as any;
+    }
+  }
+};
+
+/**
  * FIXME: This function mutates the colspan info, but colspan info assumes that the columns
  * passed to it are always consistent. In this case, the exported columns may differ from the
  * actual rendered columns.
@@ -101,118 +171,45 @@ export const serializeRowUnsafe = (
       });
     }
 
-    let cellValue: string | undefined;
+    if (column.type === 'singleSelect') {
+      const castColumn = column as GridSingleSelectColDef;
+      if (typeof castColumn.valueOptions === 'function') {
+        // If value option depends on the row, set specific options to the cell
+        // This dataValidation is buggy with LibreOffice and does not allow to have coma
+        const valueOptions = castColumn.valueOptions({
+          id,
+          row,
+          field: column.field,
+        });
 
-    switch (column.type) {
-      case 'singleSelect': {
-        const castColumn = column as GridSingleSelectColDef;
-        if (typeof castColumn.valueOptions === 'function') {
-          // If value option depends on the row, set specific options to the cell
-          // This dataValidation is buggy with LibreOffice and does not allow to have coma
-          const valueOptions = castColumn.valueOptions({
-            id,
-            row,
-            field: column.field,
-          });
-
-          let formulae: string = '"';
-          getFormattedValueOptions(
-            castColumn,
-            row,
-            valueOptions,
-            apiRef.current,
-            (value, index) => {
-              const formatted = value.toString().replace(commaRegex, commaReplacement);
-              formulae += formatted;
-              if (index < valueOptions.length - 1) {
-                formulae += ',';
-              }
-            },
-          );
-          formulae += '"';
-
-          dataValidation[castColumn.field] = {
-            type: 'list',
-            allowBlank: true,
-            formulae: [formulae],
-          };
-        } else {
-          const address = defaultValueOptionsFormulae[column.field].address;
-
-          // If value option is defined for the column, refer to another sheet
-          dataValidation[castColumn.field] = {
-            type: 'list',
-            allowBlank: true,
-            formulae: [address],
-          };
-        }
-
-        const formattedValue = apiRef.current.getRowFormattedValue(row, castColumn);
-        if (process.env.NODE_ENV !== 'production') {
-          if (String(formattedValue) === '[object Object]') {
-            warnOnce(
-              [
-                'MUI X: When the value of a field is an object or a `renderCell` is provided, the Excel export might not display the value correctly.',
-                'You can provide a `valueFormatter` with a string representation to be used.',
-              ].join('\n'),
-            );
+        let formulae: string = '"';
+        getFormattedValueOptions(castColumn, row, valueOptions, apiRef.current, (value, index) => {
+          const formatted = value.toString().replace(commaRegex, commaReplacement);
+          formulae += formatted;
+          if (index < valueOptions.length - 1) {
+            formulae += ',';
           }
-        }
-        if (isObject<{ label: any }>(formattedValue)) {
-          cellValue = formattedValue?.label;
-        } else {
-          cellValue = formattedValue as any;
-        }
-        break;
+        });
+        formulae += '"';
+
+        dataValidation[castColumn.field] = {
+          type: 'list',
+          allowBlank: true,
+          formulae: [formulae],
+        };
+      } else {
+        const address = defaultValueOptionsFormulae[column.field].address;
+
+        // If value option is defined for the column, refer to another sheet
+        dataValidation[castColumn.field] = {
+          type: 'list',
+          allowBlank: true,
+          formulae: [address],
+        };
       }
-      case 'boolean':
-      case 'number':
-        cellValue = apiRef.current.getRowValue(row, column);
-        break;
-      case 'date':
-      case 'dateTime': {
-        // Excel does not do any timezone conversion, so we create a date using UTC instead of local timezone
-        // Solution from: https://github.com/exceljs/exceljs/issues/486#issuecomment-432557582
-        // About Date.UTC(): https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/UTC#exemples
-        const value = apiRef.current.getRowValue(row, column) as Date;
-        // value may be `undefined` in auto-generated grouping rows
-        if (!value) {
-          break;
-        }
-        if (!(value instanceof Date)) {
-          // The error code of a formula, like `#DIV/0!`.
-          cellValue = String(value);
-          break;
-        }
-        const utcDate = new Date(
-          Date.UTC(
-            value.getFullYear(),
-            value.getMonth(),
-            value.getDate(),
-            value.getHours(),
-            value.getMinutes(),
-            value.getSeconds(),
-          ),
-        );
-        serializedRow[column.field] = utcDate;
-        break;
-      }
-      case 'actions':
-        break;
-      default:
-        cellValue = apiRef.current.getRowFormattedValue(row, column);
-        if (process.env.NODE_ENV !== 'production') {
-          if (String(cellValue) === '[object Object]') {
-            warnOnce(
-              [
-                'MUI X: When the value of a field is an object or a `renderCell` is provided, the Excel export might not display the value correctly.',
-                'You can provide a `valueFormatter` with a string representation to be used.',
-              ].join('\n'),
-            );
-          }
-        }
-        break;
     }
+
+    let cellValue = getExcelCellValue(apiRef, row, column);
 
     if (typeof cellValue === 'string' && options.escapeFormulas) {
       // See https://owasp.org/www-community/attacks/CSV_Injection
