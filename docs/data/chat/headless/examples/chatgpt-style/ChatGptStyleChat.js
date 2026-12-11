@@ -24,7 +24,7 @@ import {
   cloneConversations,
   cloneMessages,
   syncConversationPreview,
-} from 'docs/data/chat/headless/examples/shared/demoUtils';
+} from '../shared/demoUtils';
 
 // ---------------------------------------------------------------------------
 // ChatGPT-style brand tokens

@@ -8,16 +8,13 @@ import {
   MessageGroup,
   MessageList,
 } from '@mui/x-chat/headless';
-import { createEchoAdapter } from 'docs/data/chat/headless/examples/shared/demoUtils';
-import {
-  minimalConversation,
-  minimalMessages,
-} from 'docs/data/chat/headless/examples/shared/demoData';
+import { createEchoAdapter } from '../shared/demoUtils';
+import { minimalConversation, minimalMessages } from '../shared/demoData';
 import {
   demoLocaleText,
   demoSlotProps,
   demoSurfaceStyles,
-} from 'docs/data/chat/headless/examples/shared/DemoPrimitives';
+} from '../shared/DemoPrimitives';
 
 const adapter = createEchoAdapter();
 

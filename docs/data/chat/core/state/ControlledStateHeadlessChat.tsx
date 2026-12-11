@@ -19,12 +19,12 @@ import {
   demoConversations,
   demoThreads,
   demoUsers,
-} from 'docs/data/chat/core/examples/shared/demoData';
+} from '../examples/shared/demoData';
 import {
   createChunkStream,
   createTextResponseChunks,
   getMessageText,
-} from 'docs/data/chat/core/examples/shared/demoUtils';
+} from '../examples/shared/demoUtils';
 
 function ControlledStateChat({
   activeConversationId,

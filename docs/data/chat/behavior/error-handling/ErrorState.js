@@ -6,7 +6,7 @@ import {
   minimalConversation,
   minimalMessages,
   demoUsers,
-} from 'docs/data/chat/core/examples/shared/demoData';
+} from '../../core/examples/shared/demoData';
 
 const demoMembers = [demoUsers.you, demoUsers.agent];
 

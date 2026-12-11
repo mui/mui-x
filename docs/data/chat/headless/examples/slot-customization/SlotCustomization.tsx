@@ -15,13 +15,9 @@ import {
   syncConversationPreview,
   formatConversationTime,
   formatMessageTime,
-} from 'docs/data/chat/headless/examples/shared/demoUtils';
-import {
-  demoUsers,
-  inboxConversations,
-  inboxThreads,
-} from 'docs/data/chat/headless/examples/shared/demoData';
-import { DemoToolbarButton } from 'docs/data/chat/headless/examples/shared/DemoPrimitives';
+} from '../shared/demoUtils';
+import { demoUsers, inboxConversations, inboxThreads } from '../shared/demoData';
+import { DemoToolbarButton } from '../shared/DemoPrimitives';
 
 const brand = {
   background: '#f0f2f5',
