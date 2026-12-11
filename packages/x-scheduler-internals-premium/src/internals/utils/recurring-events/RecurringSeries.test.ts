@@ -107,6 +107,146 @@ describe('recurring-events/RecurringSeries', () => {
       ).to.deep.equal(['2025-01-01', '2025-01-03']);
     });
 
+    describe('DAILY with BYDAY', () => {
+      const weekdays: RecurringEventWeekDayCode[] = ['MO', 'TU', 'WE', 'TH', 'FR'];
+
+      it('should not count the filtered days toward COUNT', () => {
+        // Friday 6th, then Monday 9th to Wednesday 11th.
+        expect(
+          getOccurrenceDays(
+            { freq: 'DAILY', byDay: weekdays, count: 4 },
+            '2026-03-06T09:00:00',
+            '2026-03-01T00:00:00',
+            '2026-03-31T00:00:00',
+          ),
+        ).to.deep.equal(['2026-03-06', '2026-03-09', '2026-03-10', '2026-03-11']);
+      });
+
+      it('should apply INTERVAL before BYDAY', () => {
+        // Every other day from Monday 6th: Sunday 12th and Saturday 18th are filtered.
+        expect(
+          getOccurrenceDays(
+            { freq: 'DAILY', interval: 2, byDay: weekdays },
+            '2025-01-06T09:00:00',
+            '2025-01-06T00:00:00',
+            '2025-01-20T00:00:00',
+          ),
+        ).to.deep.equal([
+          '2025-01-06',
+          '2025-01-08',
+          '2025-01-10',
+          '2025-01-14',
+          '2025-01-16',
+          '2025-01-20',
+        ]);
+      });
+
+      it('should count only the kept days of an interval toward COUNT', () => {
+        expect(
+          getOccurrenceDays(
+            { freq: 'DAILY', interval: 2, byDay: weekdays, count: 5 },
+            '2025-01-06T09:00:00',
+            '2025-01-01T00:00:00',
+            '2025-01-31T00:00:00',
+          ),
+        ).to.deep.equal(['2025-01-06', '2025-01-08', '2025-01-10', '2025-01-14', '2025-01-16']);
+      });
+
+      it('should repeat a 3-day interval on its 21-day cycle', () => {
+        // Every 3 days from Monday 6th: only the 6th, 9th, 27th and 30th are a Monday or a Thursday.
+        expect(
+          getOccurrenceDays(
+            { freq: 'DAILY', interval: 3, byDay: ['MO', 'TH'] },
+            '2025-01-06T09:00:00',
+            '2025-01-06T00:00:00',
+            '2025-01-31T00:00:00',
+          ),
+        ).to.deep.equal(['2025-01-06', '2025-01-09', '2025-01-27', '2025-01-30']);
+      });
+
+      it('should keep every day of an interval of 7 days on the weekday of DTSTART', () => {
+        expect(
+          getOccurrenceDays(
+            { freq: 'DAILY', interval: 7, byDay: ['MO'] },
+            '2025-01-06T09:00:00',
+            '2025-01-01T00:00:00',
+            '2025-01-21T00:00:00',
+          ),
+        ).to.deep.equal(['2025-01-06', '2025-01-13', '2025-01-20']);
+      });
+
+      it('should have no occurrence when an interval of 7 days never falls on BYDAY', () => {
+        // Every 7 days from a Monday is always a Monday.
+        expect(
+          getOccurrenceDays(
+            { freq: 'DAILY', interval: 7, byDay: ['TU'] },
+            '2025-01-06T09:00:00',
+            '2025-01-01T00:00:00',
+            '2025-12-31T00:00:00',
+          ),
+        ).to.deep.equal([]);
+      });
+
+      it('should start on the first BYDAY day when DTSTART is not one', () => {
+        // Saturday 4th is not an occurrence.
+        expect(
+          getOccurrenceDays(
+            { freq: 'DAILY', byDay: weekdays, count: 2 },
+            '2025-01-04T09:00:00',
+            '2025-01-01T00:00:00',
+            '2025-01-31T00:00:00',
+          ),
+        ).to.deep.equal(['2025-01-06', '2025-01-07']);
+      });
+
+      it('should stop at an UNTIL that falls on a filtered day', () => {
+        // Until Sunday 12th.
+        expect(
+          getOccurrenceDays(
+            { freq: 'DAILY', byDay: weekdays, until: BaseTemporal.PlainDate.from('2025-01-12') },
+            '2025-01-06T09:00:00',
+            '2025-01-01T00:00:00',
+            '2025-01-31T00:00:00',
+          ),
+        ).to.deep.equal(['2025-01-06', '2025-01-07', '2025-01-08', '2025-01-09', '2025-01-10']);
+      });
+
+      it('should count the excluded occurrences toward COUNT', () => {
+        expect(
+          getOccurrenceDays(
+            { freq: 'DAILY', byDay: weekdays, count: 3 },
+            '2026-03-06T09:00:00',
+            '2026-03-01T00:00:00',
+            '2026-03-31T00:00:00',
+            ['2026-03-09T09:00:00'],
+          ),
+        ).to.deep.equal(['2026-03-06', '2026-03-10']);
+      });
+
+      it('should ignore an empty BYDAY', () => {
+        expect(
+          getOccurrenceDays(
+            { freq: 'DAILY', byDay: [], count: 3 },
+            '2026-03-06T09:00:00',
+            '2026-03-01T00:00:00',
+            '2026-03-31T00:00:00',
+          ),
+        ).to.deep.equal(['2026-03-06', '2026-03-07', '2026-03-08']);
+      });
+
+      it.each<[RecurringEventWeekDayCode[], string]>([
+        [['MO', 'TU', 'WE', 'TH', 'FR'], '2025-01-01T09:00:00'],
+        [['SA', 'SU'], '2025-01-01T09:00:00'],
+        [['SU', 'TU'], '2025-01-05T09:00:00'],
+        [['WE'], '2025-01-03T09:00:00'],
+      ])('should match the days of the weekly rule with BYDAY=%s from %s', (byDay, start) => {
+        const range = ['2025-01-01T00:00:00', '2025-03-31T00:00:00'] as const;
+        expect(getOccurrenceDays({ freq: 'DAILY', byDay, count: 9 }, start, ...range)).to.deep.equal(
+          getOccurrenceDays({ freq: 'WEEKLY', byDay, count: 9 }, start, ...range),
+        );
+      });
+    });
+
     it('should start after the first period of a daily or weekly rule with an interval', () => {
       // January 1st, 4th, 7th and 10th.
       expect(
@@ -221,6 +361,13 @@ describe('recurring-events/RecurringSeries', () => {
           ...january,
         ),
       ).to.deep.equal(['2025-01-06']);
+      expect(
+        getOccurrenceDays(
+          { freq: 'DAILY', byDay: ['MO', 'WE'], interval: Number.MAX_VALUE },
+          '2025-01-06T09:00:00',
+          ...january,
+        ),
+      ).to.deep.equal(['2025-01-06']);
     });
 
     it('should end the series when its next day of the week or month is after September 13, 275760', () => {
@@ -306,6 +453,16 @@ describe('recurring-events/RecurringSeries', () => {
         ).hasOccurrence(),
       ).to.equal(false);
     });
+
+    it('should return false for a daily rule whose interval never falls on BYDAY', () => {
+      // Every 7 days from a Monday is always a Monday.
+      expect(
+        createSeries(
+          { freq: 'DAILY', interval: 7, byDay: ['TU'] },
+          '2025-01-06T09:00:00',
+        ).hasOccurrence(),
+      ).to.equal(false);
+    });
   });
 
   describe('countOccurrencesBefore: DAILY', () => {
@@ -376,6 +533,17 @@ describe('recurring-events/RecurringSeries', () => {
         '2025-01-01T09:00:00',
       );
       expect(series.countOccurrencesBefore(BaseTemporal.PlainDate.from('2025-01-10'))).to.equal(5);
+    });
+
+    it('should count only the BYDAY days', () => {
+      expect(
+        countRemaining(
+          { freq: 'DAILY', byDay: ['MO', 'TU', 'WE', 'TH', 'FR'] },
+          '2025-01-06',
+          '2025-01-17T00:00:00', // Monday 6th to Friday 10th, Monday 13th to Friday 17th
+          100,
+        ),
+      ).to.equal(90);
     });
   });
 
