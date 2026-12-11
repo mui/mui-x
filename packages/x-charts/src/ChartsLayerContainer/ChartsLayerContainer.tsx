@@ -7,7 +7,7 @@ import { styled, useThemeProps } from '@mui/material/styles';
 import type { SxProps, Theme } from '@mui/material/styles';
 import useForkRef from '@mui/utils/useForkRef';
 import useId from '@mui/utils/useId';
-import { useUtilityClasses } from '../ChartsSurface/chartsSurfaceClasses';
+import { useUtilityClasses } from './chartsLayerContainerClasses';
 import {
   selectorChartPropsHeight,
   selectorChartPropsWidth,
