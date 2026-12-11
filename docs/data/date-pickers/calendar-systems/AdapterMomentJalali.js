@@ -9,6 +9,11 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import { createTheme, ThemeProvider, useTheme } from '@mui/material/styles';
 
+// Load the `fa` locale that AdapterMomentJalaali uses, and keep the global moment locale.
+const globalLocale = moment.locale();
+moment.loadPersian({ dialect: 'persian-modern' });
+moment.locale(globalLocale);
+
 // Create rtl cache
 const cacheRtl = createCache({
   key: 'adapter-moment-jalali-demo',
