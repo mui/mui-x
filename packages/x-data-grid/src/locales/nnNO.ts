@@ -2,7 +2,7 @@ import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
 import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocalization';
 import type { Localization } from '../utils/getGridLocalization';
 
-const formatNumber = buildLocaleFormat('nn-NO');
+const localeFormatNumber = buildLocaleFormat('nn-NO');
 
 const nnNOGrid: Partial<GridLocaleText> = {
   // Root
@@ -228,16 +228,19 @@ const nnNOGrid: Partial<GridLocaleText> = {
   //   return `Remove sorting from ${columnName}`;
   // },
 
+  // Number format of the footer and pagination texts
+  formatNumber: localeFormatNumber,
+
   // Rows selected footer text
-  footerRowSelected: (count) =>
-    count !== 1 ? `${count.toLocaleString()} rader valt` : `${count.toLocaleString()} rad valt`,
+  footerRowSelected: (count, formatNumber = localeFormatNumber) =>
+    count !== 1 ? `${formatNumber(count)} rader valt` : `${formatNumber(count)} rad valt`,
 
   // Total row amount footer text
   footerTotalRows: 'Totalt tal rader:',
 
   // Total visible row amount footer text
-  footerTotalVisibleRows: (visibleCount, totalCount) =>
-    `${visibleCount.toLocaleString()} av ${totalCount.toLocaleString()}`,
+  footerTotalVisibleRows: (visibleCount, totalCount, formatNumber = localeFormatNumber) =>
+    `${formatNumber(visibleCount)} av ${formatNumber(totalCount)}`,
 
   // Checkbox selection text
   checkboxSelectionHeaderName: 'Avmerkingsboks',
@@ -282,7 +285,7 @@ const nnNOGrid: Partial<GridLocaleText> = {
 
   // Pagination
   paginationRowsPerPage: 'Rader per side:',
-  paginationDisplayedRows: ({ from, to, count, estimated }) => {
+  paginationDisplayedRows: ({ from, to, count, estimated, formatNumber = localeFormatNumber }) => {
     if (!estimated) {
       return `${formatNumber(from)}–${formatNumber(to)} av ${count !== -1 ? formatNumber(count) : `flere enn ${formatNumber(to)}`}`;
     }
@@ -311,7 +314,7 @@ const nnNOGrid: Partial<GridLocaleText> = {
   // rowReorderingAnnouncementMoved: ({
   //   position,
   //   total
-  // }) => `Row moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // rowReorderingAnnouncementEdge: ({
   //   direction
   // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
@@ -327,7 +330,7 @@ const nnNOGrid: Partial<GridLocaleText> = {
   //   columnName,
   //   position,
   //   total
-  // }) => `Column ${columnName} moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // columnReorderingAnnouncementEdge: ({
   //   columnName,
   //   direction

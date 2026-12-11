@@ -130,6 +130,7 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
       const tree = gridRowTreeSelector(apiRef);
       const rowsLookup = gridRowsLookupSelector(apiRef);
       const fetchedRowIds = new Set(rows.map((row) => gridRowIdSelector(apiRef, row)));
+      apiRef.current.reconcileRowSelectionRetention(groupId, fetchedRowIds);
       const currentGroupRows = getTreeNodeDescendants(tree, groupId, false, true);
       const rowsToDelete: GridRowModelUpdate[] = [];
 
@@ -375,6 +376,7 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
       rowNode.children.forEach(traverse);
 
       if (removedRows.length > 0) {
+        apiRef.current.retainRowSelection(parentId);
         apiRef.current.updateNestedRows(removedRows, (rowNode as GridDataSourceGroupNode).path);
       }
     },
@@ -386,6 +388,7 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
   >(
     (params) => {
       if ('error' in params) {
+        apiRef.current.retainRowSelection(GRID_ROOT_GROUP_ID);
         apiRef.current.setRows([]);
         return;
       }
@@ -398,31 +401,41 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
         apiRef.current.setRowCount(response.rowCount);
       }
 
+      // Without pagination the default request still has an end index. It is not
+      // evidence of a partial response unless the server reports more rows.
+      const rootCount = response.rowCount ?? props.rowCount;
+      const hasAllRootRows =
+        rootCount !== undefined && rootCount >= 0
+          ? response.rows.length === rootCount
+          : params.fetchParams.start === 0 && !(response.pageInfo?.hasNextPage ?? props.pagination);
+      const tree = gridRowTreeSelector(apiRef);
+      const fetchedRowIds = new Set(response.rows.map((row) => gridRowIdSelector(apiRef, row)));
+      const parentRowsToDelete = new Set(
+        getTreeNodeDescendants(tree, GRID_ROOT_GROUP_ID, false, true),
+      );
+      fetchedRowIds.forEach((id) => parentRowsToDelete.delete(id));
+      if (keepChildrenExpanded === false || (!hasAllRootRows && parentRowsToDelete.size > 0)) {
+        apiRef.current.retainRowSelection(GRID_ROOT_GROUP_ID);
+      }
+      apiRef.current.reconcileRowSelectionRetention(
+        GRID_ROOT_GROUP_ID,
+        fetchedRowIds,
+        hasAllRootRows,
+      );
+
       if (keepChildrenExpanded === false) {
         apiRef.current.setRows(response.rows);
       } else {
-        const tree = gridRowTreeSelector(apiRef);
         const rowsLookup = gridRowsLookupSelector(apiRef);
-        // Remove existing outdated rows before setting the new ones
-        // Create a set of the current root rows
-        const parentRowsToDelete = new Set(
-          getTreeNodeDescendants(tree, GRID_ROOT_GROUP_ID, false, true),
-        );
-        // Remove from the list the rows that are again in the response
-        response.rows.forEach((row) => {
-          parentRowsToDelete.delete(gridRowIdSelector(apiRef, row));
-        });
         const rowsToDelete: GridRowModelUpdate[] = [];
-        if (parentRowsToDelete.size > 0) {
-          parentRowsToDelete.forEach((parentRowId) => {
-            const descendants = getTreeNodeDescendants(tree, parentRowId, false, false);
-            for (let i = descendants.length - 1; i >= 0; i -= 1) {
-              // delete deepest descendants first
-              rowsToDelete.push({ ...rowsLookup[descendants[i]], _action: 'delete' });
-            }
-            rowsToDelete.push({ ...rowsLookup[parentRowId], _action: 'delete' });
-          });
-        }
+        parentRowsToDelete.forEach((parentRowId) => {
+          const descendants = getTreeNodeDescendants(tree, parentRowId, false, false);
+          for (let i = descendants.length - 1; i >= 0; i -= 1) {
+            // delete deepest descendants first
+            rowsToDelete.push({ ...rowsLookup[descendants[i]], _action: 'delete' });
+          }
+          rowsToDelete.push({ ...rowsLookup[parentRowId], _action: 'delete' });
+        });
         apiRef.current.updateNestedRows(
           [...getFetchedRowsUpdates(apiRef, response.rows), ...rowsToDelete],
           undefined,
@@ -437,7 +450,7 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
       );
       startPolling();
     },
-    [apiRef, startPolling],
+    [apiRef, props.pagination, props.rowCount, startPolling],
   );
 
   const handleNestedDataUpdate = React.useCallback<
@@ -478,6 +491,17 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
     resetDataSourceState,
     removeChildrenRows,
   };
+
+  const previousMode = React.useRef({ lazyLoading: props.lazyLoading, treeData: props.treeData });
+  React.useEffect(() => {
+    if (
+      previousMode.current.lazyLoading !== props.lazyLoading ||
+      previousMode.current.treeData !== props.treeData
+    ) {
+      apiRef.current.clearRowSelectionRetention();
+      previousMode.current = { lazyLoading: props.lazyLoading, treeData: props.treeData };
+    }
+  }, [apiRef, props.lazyLoading, props.treeData]);
 
   React.useEffect(() => {
     if (
