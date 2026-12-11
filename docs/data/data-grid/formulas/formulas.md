@@ -217,6 +217,7 @@ In the other direction, pasting a string that starts with `=` into an `allowForm
 With [`formulaA1Notation`](/x/react-data-grid/formula-syntax/#a1-notation) enabled, relative A1 references in pasted formulas are offset by each cell's distance from the paste origin, the way a spreadsheet adjusts them.
 
 To replicate a formula across cells inside the grid, use the fill handle.
+To copy the text of a formula, or to replace a formula with its result, see the [context menu recipe](/x/react-data-grid/context-menu/#formulas-and-computed-columns).
 
 ### Fill handle
 

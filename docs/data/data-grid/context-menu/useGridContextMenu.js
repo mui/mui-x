@@ -253,8 +253,21 @@ export function useGridContextMenu(apiRef, items) {
     if (!api || !target) {
       return true;
     }
-    // If the action removed the target row, follow the cell the action focused instead.
-    const cell = api.getRow(target.id) ? target : gridFocusCellSelector(apiRef);
+    const activeElement = document.activeElement;
+    if (
+      activeElement &&
+      activeElement !== document.body &&
+      !activeElement.closest('[role="menu"]')
+    ) {
+      // The action already moved the focus, for example to the editor it opened.
+      return false;
+    }
+    // If the action removed the target row or column, follow the cell the action focused
+    // instead.
+    const cell =
+      api.getRow(target.id) && api.getColumn(target.field)
+        ? target
+        : gridFocusCellSelector(apiRef);
     const element = cell ? api.getCellElement(cell.id, cell.field) : null;
     if (!cell || !element) {
       return true;
@@ -262,9 +275,6 @@ export function useGridContextMenu(apiRef, items) {
     // A click on a menu item is a click outside of the grid, which clears the grid's
     // focused cell. Restore it, or the arrow keys do nothing after the menu closes.
     api.setCellFocus(cell.id, cell.field);
-    if (api.getCellMode(cell.id, cell.field) === 'edit') {
-      return element.querySelector(EDITOR_SELECTOR) ?? element;
-    }
     return element;
   }, [apiRef]);
 

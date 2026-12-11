@@ -136,6 +136,38 @@ When the read is refused, the demo tells the user to paste with the keyboard sho
 Inside an iframe, which includes the online editors this demo can be opened in, the clipboard can only be read when the iframe has the `clipboard-read` permission.
 :::
 
+## Formulas and computed columns [<span class="plan-premium"></span>](/x/introduction/licensing/#premium-plan 'Premium plan')
+
+With [formulas](/x/react-data-grid/formulas/), the menu can offer actions on the formula of a cell and on the [computed column](/x/react-data-grid/computed-columns/) it belongs to.
+The items of the demo below are defined in `formulaContextMenuItems.tsx`:
+
+- On a cell that contains a formula, **Edit formula** opens the formula editor, **Copy formula** copies the text of the formula instead of its result, and **Convert to value** replaces the formula with its result. With a range of cells selected, **Convert to value** applies to all the formulas of the range.
+- On a cell of a computed column, **Edit computed column** opens the editor of the column with the row that was right-clicked as the preview row, and **Remove computed column** removes it. A [locked column](/x/react-data-grid/computed-columns/#prevent-changes) only gets **View computed column**.
+- **Add computed column** inserts a new column after the one that was right-clicked.
+
+{{"demo": "FormulaContextMenu.js", "bg": "inline", "defaultCodeOpen": false}}
+
+To know if a cell contains a formula, read its result with `gridCellFormulaResultSelector()`, which returns `null` for any other cell:
+
+```tsx
+visible: ({ api, id, field, colDef }) =>
+  !colDef.computed &&
+  gridCellFormulaResultSelector({ current: api }, { id, field }) !== null,
+```
+
+The cells of a computed column don't store a formula, so they are found with `colDef.computed` instead.
+They are never editable, which disables the **Paste** item on them.
+
+:::warning
+**Convert to value** calls `apiRef.current.updateRows()`: editing a formula cell with its own result keeps the formula.
+Like with the other items that use this method, `processRowUpdate()` is not called, and the change is not a step of the [undo and redo](/x/react-data-grid/undo-redo/) history: undoing reverts the step before it.
+:::
+
+To add **Undo** and **Redo** items, call `api.history.undo()` and `api.history.redo()`, and disable the items with `api.history.canUndo()` and `api.history.canRedo()`.
+
+With [`formulaA1Notation`](/x/react-data-grid/formula-syntax/#a1-notation), **Copy formula** copies the formula the way the row stores it (`=REF(COLUMN("total"), ROW(1)) + 1`), not the A1 text shown in the editor (`=E1 + 1`).
+Both texts give the same formula when they are pasted into a cell of the Data Grid.
+
 ## When the menu opens
 
 The recipe keeps the context menu of the browser where it's more useful:
@@ -149,6 +181,7 @@ The recipe keeps the context menu of the browser where it's more useful:
 On macOS, <kbd><kbd class="key">Shift</kbd>+<kbd class="key">F10</kbd></kbd> and the <kbd class="key">Menu</kbd> key do not open a context menu in the browser, but they do open this one.
 
 When the menu closes, the focus returns to the cell it was opened for, so the user can keep navigating with the keyboard.
+If the action of an item moved the focus, for example to the editor it opened, the focus stays there.
 
 ## Touch devices
 
