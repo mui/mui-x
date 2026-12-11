@@ -44,12 +44,5 @@ createTheme({
         someRandomProp: true,
       },
     },
-    MuiChartsGeoDataProviderPremium: {
-      defaultProps: {
-        series: [],
-        // @ts-expect-error invalid MuiChartsGeoDataProviderPremium prop
-        someRandomProp: true,
-      },
-    },
   },
 });

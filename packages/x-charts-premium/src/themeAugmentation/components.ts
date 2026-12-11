@@ -19,9 +19,6 @@ export interface ChartsPremiumComponents {
   MuiScatterChartPremium?: {
     defaultProps?: ComponentsProps['MuiScatterChartPremium'];
   };
-  MuiChartsGeoDataProviderPremium?: {
-    defaultProps?: ComponentsProps['MuiChartsGeoDataProviderPremium'];
-  };
 }
 
 declare module '@mui/material/styles' {

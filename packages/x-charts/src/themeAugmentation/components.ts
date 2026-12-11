@@ -34,6 +34,9 @@ export interface ChartsComponents<Theme = unknown> {
     defaultProps?: ComponentsProps['MuiChartsTooltip'];
     styleOverrides?: ComponentsOverrides<Theme>['MuiChartsTooltip'];
   };
+  MuiChartsTooltipContainer?: {
+    defaultProps?: ComponentsProps['MuiChartsTooltipContainer'];
+  };
   MuiChartsSurface?: {
     defaultProps?: ComponentsProps['MuiChartsSurface'];
     styleOverrides?: ComponentsOverrides<Theme>['MuiChartsSurface'];

@@ -64,6 +64,13 @@ createTheme({
         constent: { color: 'red' },
       },
     },
+    MuiChartsTooltipContainer: {
+      defaultProps: {
+        trigger: 'item',
+        // @ts-expect-error invalid MuiChartsTooltipContainer prop
+        someRandomProp: true,
+      },
+    },
     MuiChartsSurface: {
       defaultProps: {
         title: 'title',
