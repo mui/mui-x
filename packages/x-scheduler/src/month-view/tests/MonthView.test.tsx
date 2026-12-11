@@ -2169,6 +2169,20 @@ describe('<MonthView />', () => {
       expect(await screen.findByRole('dialog')).toHaveAccessibleName('New event, Friday, May 2');
     });
 
+    it('should not render the Delete event button in the dialog of a new event', async () => {
+      const { user } = renderMonthView();
+      const cell = getCell(/May 2,/);
+
+      act(() => {
+        cell.focus();
+      });
+      await user.keyboard('c');
+
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).queryByRole('button', { name: 'Delete event' })).to.equal(null);
+      expect(within(dialog).getByRole('button', { name: 'Save' })).not.to.equal(null);
+    });
+
     it('should do nothing on Enter in an empty cell without items', async () => {
       const { user } = renderMonthView({
         events: [],
