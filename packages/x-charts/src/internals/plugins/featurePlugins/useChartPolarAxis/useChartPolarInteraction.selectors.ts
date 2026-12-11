@@ -21,7 +21,7 @@ import {
 } from '../useChartKeyboardNavigation/useChartKeyboardNavigation.selectors';
 import { getKeyboardAxisTooltip } from '../shared/getKeyboardAxisTooltip';
 import type { InteractionUpdateSource } from '../useChartInteraction/useChartInteraction.types';
-import { isOrdinalScale } from '../../../scaleGuards';
+import { getIndexToPositionMapper } from '../../../getOrdinalBandStartMapper';
 import type { ComputeResult } from './computeAxisValue';
 import { generateSvg2rotation } from './coordinateTransformation';
 import { getRotationAxisIndex, getRadiusAxisIndex } from './getAxisIndex';
@@ -74,12 +74,12 @@ function getKeyboardRadius(
     return null;
   }
   const axis = radiusAxis.axis[keyboardItem.axisId];
-  const value = axis?.data?.[keyboardItem.dataIndex];
-  const radius = value === undefined ? undefined : axis.scale(value);
-  if (radius === undefined) {
+  const data = axis?.data;
+  if (axis === undefined || data?.[keyboardItem.dataIndex] === undefined) {
     return null;
   }
-  return isOrdinalScale(axis.scale) ? radius + axis.scale.bandwidth() / 2 : radius;
+  const radius = getIndexToPositionMapper(axis.scale, data)(keyboardItem.dataIndex);
+  return Number.isNaN(radius) ? null : radius;
 }
 
 /**

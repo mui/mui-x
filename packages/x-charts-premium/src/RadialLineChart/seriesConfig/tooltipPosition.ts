@@ -1,7 +1,7 @@
 import { createSelectorMemoized } from '@base-ui/utils/store';
-import { getValueToPositionMapper } from '@mui/x-charts/hooks';
 import {
   generatePolar2svg,
+  getIndexToPositionMapper,
   selectorChartPolarCenter,
   selectorChartRadiusAxis,
   selectorChartRotationAxis,
@@ -38,13 +38,20 @@ export const selectorTooltipItemPosition: TooltipItemPositionSelector<'radialLin
       const rotationAxis = rotationAxes.axis[itemSeries.rotationAxisId ?? rotationAxes.axisIds[0]];
       const radiusAxis = radiusAxes.axis[itemSeries.radiusAxisId ?? radiusAxes.axisIds[0]];
 
-      const rotationValue = rotationAxis?.data?.[identifier.dataIndex];
+      const rotationData = rotationAxis?.data;
 
-      if (radiusAxis === undefined || rotationValue === undefined) {
+      if (
+        rotationAxis === undefined ||
+        radiusAxis === undefined ||
+        rotationData?.[identifier.dataIndex] === undefined
+      ) {
         return null;
       }
 
-      const angle = getValueToPositionMapper(rotationAxis.scale)(rotationValue);
+      const angle = getIndexToPositionMapper(
+        rotationAxis.scale,
+        rotationData,
+      )(identifier.dataIndex);
       const radius = radiusAxis.scale(itemSeries.visibleStackedData[identifier.dataIndex][1]);
 
       if (angle === undefined || radius === undefined) {
