@@ -46,6 +46,33 @@ describe('recurring-events/rRuleString', () => {
       });
     });
 
+    it('should keep the plain BYDAY of a daily rule', () => {
+      expect(parseRRule('FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR;COUNT=4', 'default')).to.deep.equal({
+        freq: 'DAILY',
+        byDay: ['MO', 'TU', 'WE', 'TH', 'FR'],
+        count: 4,
+      });
+    });
+
+    it.each<[string, string | SchedulerEventRecurrenceRule]>([
+      ['an RRULE string', 'FREQ=DAILY;BYDAY=1MO,TU'],
+      ['a rule object', { freq: 'DAILY', byDay: ['1MO', 'TU'] }],
+    ])('should ignore the BYDAY of a daily rule with an ordinal, from %s', (_name, input) => {
+      clearWarningsCache();
+      let result: ReturnType<typeof parseRRule> | undefined;
+      expect(() => {
+        result = parseRRule(input, 'default');
+      }).toWarnDev('only supports plain weekday codes');
+      expect(result).to.deep.equal({ freq: 'DAILY' });
+    });
+
+    it('should not mutate a daily rule object whose BYDAY is ignored', () => {
+      clearWarningsCache();
+      const input: SchedulerEventRecurrenceRule = { freq: 'DAILY', byDay: ['-1FR'] };
+      expect(() => parseRRule(input, 'default')).toWarnDev('only supports plain weekday codes');
+      expect(input).to.deep.equal({ freq: 'DAILY', byDay: ['-1FR'] });
+    });
+
     it('should parse BYMONTHDAY correctly', () => {
       const result = parseRRule('FREQ=WEEKLY;BYMONTHDAY=15, 28', 'default');
       expect(result).to.deep.equal({
