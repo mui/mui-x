@@ -219,7 +219,11 @@ export function ReadonlyEventDetails(props: ReadonlyEventDetailsProps) {
         </RecurrenceLabelContainer>
       )}
       {hasProp(occurrence, 'description') && !!occurrence.description ? (
-        <Typography className={classes.eventDialogDescriptionLabel} variant="body2">
+        <Typography
+          className={classes.eventDialogDescriptionLabel}
+          variant="body2"
+          sx={{ whiteSpace: 'pre-wrap' }}
+        >
           {occurrence.description}
         </Typography>
       ) : null}
