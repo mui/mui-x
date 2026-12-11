@@ -1,9 +1,0 @@
-<DataGrid
-  apiRef={apiRef}
-  {...data}
-  loading={loading}
-  checkboxSelection
-  disableRowSelectionOnClick
-  {...contextMenu.gridProps}
-/>
-<GridContextMenu {...contextMenu.menuProps} />

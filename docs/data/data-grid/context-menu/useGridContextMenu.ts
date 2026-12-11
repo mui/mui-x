@@ -18,13 +18,17 @@ import type {
 } from '@mui/x-data-grid';
 
 export interface GridContextMenuContext<Api extends GridApiCommon = GridApi> {
+  /** The methods of the Data Grid (`apiRef.current`). */
   api: Api;
   /** The id of the row that was right-clicked. */
   id: GridRowId;
   /** The field of the cell that was right-clicked. */
   field: string;
+  /** The row that was right-clicked. */
   row: GridRowModel;
+  /** The column of the cell that was right-clicked. */
   colDef: GridColDef;
+  /** The value, formatted value, row node… of the cell that was right-clicked. */
   cellParams: GridCellParams;
   /** The selected rows that pass the filters, in the order of the grid. */
   selectedRowIds: GridRowId[];
@@ -37,6 +41,7 @@ export interface GridContextMenuContext<Api extends GridApiCommon = GridApi> {
   selectedCells: GridCellCoordinates[];
   /** The selected cells if the target cell is one of them, the target cell otherwise. */
   targetCells: GridCellCoordinates[];
+  /** Whether the cell that was right-clicked can be edited. */
   isEditable: boolean;
 }
 

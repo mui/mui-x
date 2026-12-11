@@ -122,7 +122,7 @@ The demo below shows a context menu when a row is right-clicked.
 
 {{"demo": "RowContextMenu.js", "bg": "inline"}}
 
-For a complete menu with keyboard support, submenus, and actions that follow the selection, see the [context menu recipe](/x/react-data-grid/context-menu/).
+For a complete menu with keyboard support, submenus, and actions that follow the selection, see the [context menu recipe](/x/react-data-grid/context-menu/), which is written for the Data Grid Premium.
 
 ### Cell
 

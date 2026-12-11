@@ -308,7 +308,11 @@ const pages: MuiPage[] = [
           },
           { pathname: '/x/react-data-grid/export' },
           { pathname: '/x/react-data-grid/clipboard', title: 'Copy and paste' },
-          { pathname: '/x/react-data-grid/context-menu', title: 'Context menu' },
+          {
+            pathname: '/x/react-data-grid/context-menu',
+            title: 'Context menu',
+            plan: 'premium',
+          },
           {
             pathname: '/x/react-data-grid/undo-redo',
             title: 'Undo and redo',
