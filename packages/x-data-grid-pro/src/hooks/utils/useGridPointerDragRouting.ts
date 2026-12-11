@@ -2,7 +2,7 @@
 import * as React from 'react';
 import type { RefObject } from '@mui/x-internals/types';
 import useEventCallback from '@mui/utils/useEventCallback';
-import { gridClasses, useGridEventPriority } from '@mui/x-data-grid';
+import { gridClasses } from '@mui/x-data-grid';
 import type { GridPrivateApiPro } from '../../models/gridApiPro';
 
 /**
@@ -42,14 +42,13 @@ type GridRootNativeEventHandler<K extends keyof HTMLElementEventMap> = (
  * @param {Function} handler The listener. It must keep its identity, with `useEventCallback`.
  * @param {boolean} capture Whether to listen in the capture phase.
  */
-function useGridRootNativeEventListener<K extends keyof HTMLElementEventMap>(
+export function useGridRootNativeEventListener<K extends keyof HTMLElementEventMap>(
   apiRef: RefObject<GridPrivateApiPro>,
   eventName: K,
   handler: GridRootNativeEventHandler<K>,
   capture = false,
 ) {
   const boundRootRef = React.useRef<HTMLElement | null>(null);
-  const isMountedRef = React.useRef(false);
 
   const bind = useEventCallback((root: HTMLElement | null | undefined) => {
     if (!root || boundRootRef.current === root) {
@@ -60,18 +59,12 @@ function useGridRootNativeEventListener<K extends keyof HTMLElementEventMap>(
     boundRootRef.current = root;
   });
 
-  // The `rootMount` subscription is made during render, so a render that is thrown away, by React 18 StrictMode for example, keeps it until it is garbage collected. Only a mounted hook binds from it, or the listener would be bound twice.
-  useGridEventPriority(apiRef, 'rootMount', (root) => {
-    if (isMountedRef.current) {
-      bind(root);
-    }
-  });
-
+  // Subscribed in the effect, not during render like `useGridEvent`: a render that is thrown away, by React 18 StrictMode for example, would keep its subscription until it is garbage collected, and a panel that mounts again and again would pile them up.
   React.useEffect(() => {
-    isMountedRef.current = true;
     bind(apiRef.current.rootElementRef?.current);
+    const unsubscribeRootMount = apiRef.current.subscribeEvent('rootMount', bind);
     return () => {
-      isMountedRef.current = false;
+      unsubscribeRootMount();
       boundRootRef.current?.removeEventListener(eventName, handler, capture);
       boundRootRef.current = null;
     };
@@ -79,7 +72,7 @@ function useGridRootNativeEventListener<K extends keyof HTMLElementEventMap>(
 }
 
 // Allowlist, not `!== 'mouse'`: an empty or missing `pointerType` must keep HTML drag and drop
-const isPointerDragType = (pointerType: string | null | undefined) =>
+export const isPointerDragType = (pointerType: string | null | undefined) =>
   pointerType === 'touch' || pointerType === 'pen';
 
 interface UseGridPointerDragRoutingOptions {
