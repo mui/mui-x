@@ -4,6 +4,7 @@ import ownerDocument from '@mui/utils/ownerDocument';
 import useLazyRef from '@mui/utils/useLazyRef';
 import useLayoutEffect from '@mui/utils/useEnhancedEffect';
 import useEventCallback from '@mui/utils/useEventCallback';
+import useTimeout from '@mui/utils/useTimeout';
 import { throttle } from '@mui/x-internals/throttle';
 import { isDeepEqual } from '@mui/x-internals/isDeepEqual';
 import { roundToDecimalPlaces } from '@mui/x-internals/math';
@@ -208,13 +209,20 @@ function useDimensions(store: Store<BaseState>, params: ParamsWithDefaults, _api
   // OSCILLATION_FLIP_WINDOW_MS it is a layout feedback loop, so hasScrollY is
   // forced off. The counter resets on row-height changes or when the previous
   // flip is older than the window (user-paced resize, not a loop).
+  // Two real resizes inside the window look the same as a loop, so once the
+  // window has passed the root is re-measured one time with a fresh counter.
+  // A stable size gets its scrollbar back; a loop flips again right away and
+  // is forced off for good, as that chain of flips already had its recovery.
   // Only vertical scrollbar can oscillate because column widths are never 'auto'.
   // https://github.com/mui/mui-x/issues/20539
   // https://github.com/mui/mui-x/issues/22510
+  // https://github.com/mui/mui-x/issues/24469
   const scrollYOscillation = React.useRef({
     counter: 0,
     heights: { content: 0, pinnedTop: 0, pinnedBottom: 0 },
     lastFlipTimestamp: 0,
+    isRecovering: false,
+    hasRecovered: false,
   });
 
   // In a layout that grows with its content, the root takes the height of the
@@ -239,6 +247,17 @@ function useDimensions(store: Store<BaseState>, params: ParamsWithDefaults, _api
       remeasureRootRef.current();
     });
   }, []);
+
+  const scrollYRecoveryTimeout = useTimeout();
+  const recoverScrollY = useEventCallback(() => {
+    const osc = scrollYOscillation.current;
+    osc.isRecovering = true;
+    try {
+      remeasureRootRef.current();
+    } finally {
+      osc.isRecovering = false;
+    }
+  });
 
   const {
     layout,
@@ -349,6 +368,7 @@ function useDimensions(store: Store<BaseState>, params: ParamsWithDefaults, _api
 
           if (heightsChanged) {
             osc.counter = 0;
+            osc.hasRecovered = false;
             osc.heights = {
               content: rowsMeta.currentPageTotalHeight,
               pinnedTop: rowsMeta.pinnedTopRowsTotalHeight,
@@ -359,8 +379,12 @@ function useDimensions(store: Store<BaseState>, params: ParamsWithDefaults, _api
           if (prevDimensions.isReady && hasScrollY !== prevDimensions.hasScrollY) {
             // performance.now is monotonic; Date.now can jump (NTP, clock change).
             const now = performance.now();
-            if (now - osc.lastFlipTimestamp > OSCILLATION_FLIP_WINDOW_MS) {
+            if (osc.isRecovering) {
               osc.counter = 0;
+              osc.hasRecovered = true;
+            } else if (now - osc.lastFlipTimestamp > OSCILLATION_FLIP_WINDOW_MS) {
+              osc.counter = 0;
+              osc.hasRecovered = false;
             }
             osc.lastFlipTimestamp = now;
             if (!heightsChanged) {
@@ -372,6 +396,9 @@ function useDimensions(store: Store<BaseState>, params: ParamsWithDefaults, _api
               // otherwise the cascade (hasScrollY → narrower viewport → hasScrollX)
               // keeps the horizontal scrollbar/filler alive and the root keeps resizing.
               hasScrollX = hasScrollXIfNoYScrollBar;
+              if (!osc.hasRecovered) {
+                scrollYRecoveryTimeout.start(OSCILLATION_FLIP_WINDOW_MS, recoverScrollY);
+              }
             }
           }
         }
@@ -440,6 +467,8 @@ function useDimensions(store: Store<BaseState>, params: ParamsWithDefaults, _api
     [
       store,
       scheduleRootRemeasure,
+      scrollYRecoveryTimeout,
+      recoverScrollY,
       layout.refs.container,
       layout.refs.scrollbarHorizontal,
       layout.refs.scrollbarVertical,
