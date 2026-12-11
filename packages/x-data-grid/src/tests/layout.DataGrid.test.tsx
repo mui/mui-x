@@ -1796,6 +1796,48 @@ describe('<DataGrid /> - Layout & warnings', () => {
       }
     },
   );
+
+  // See https://github.com/mui/mui-x/issues/24469
+  // Need layout
+  it.skipIf(isJSDOM)(
+    'should restore the vertical scrollbar after two quick resizes once the size is stable',
+    async () => {
+      // Stub performance.now to drive the oscillation detector's elapsed-time check.
+      let mockTime = 1000;
+      const performanceNowStub = vi.spyOn(performance, 'now').mockImplementation(() => mockTime);
+      try {
+        function TestCase({ height }: { height: number }) {
+          return (
+            <div style={{ width: 300, height }}>
+              <DataGrid
+                rows={Array.from({ length: 3 }, (_, i) => ({ id: i, brand: `b${i}` }))}
+                columns={[{ field: 'brand' }]}
+                resizeThrottleMs={0}
+              />
+            </div>
+          );
+        }
+        const { setProps } = render(<TestCase height={150} />);
+        await waitFor(() => {
+          expect(getVariable('--DataGrid-hasScrollY')).to.equal('1');
+        });
+        mockTime += 200;
+        setProps({ height: 400 });
+        await waitFor(() => {
+          expect(getVariable('--DataGrid-hasScrollY')).to.equal('0');
+        });
+        // Second flip inside the window, then the size stays put.
+        mockTime += 30;
+        setProps({ height: 150 });
+        await waitFor(() => {
+          expect(getVariable('--DataGrid-hasScrollY')).to.equal('1');
+        });
+      } finally {
+        performanceNowStub.mockRestore();
+      }
+    },
+  );
+
   // See https://github.com/mui/mui-x/issues/23573
   // Need layout
   it.skipIf(isJSDOM)(
