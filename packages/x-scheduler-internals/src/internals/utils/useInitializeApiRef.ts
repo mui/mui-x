@@ -7,7 +7,7 @@ function initializeInputApiRef<TStore extends SchedulerAnyStore>(
   publicAPI: SchedulerPublicAPI<TStore>,
   apiRef: React.RefObject<Partial<SchedulerPublicAPI<TStore>> | undefined> | undefined,
 ) {
-  if (apiRef != null && apiRef.current == null) {
+  if (apiRef != null && apiRef.current !== publicAPI) {
     apiRef.current = publicAPI;
   }
 }
