@@ -31,7 +31,7 @@ type RecurringEventByDayOrdinal = `${'' | '-'}${1 | 2 | 3 | 4 | 5}`;
 
 /**
  * The valid values for the BYDAY property of the RRULE.
- * When used with a weekly frequency, it needs to be a weekday code (e.g: "TU", "FR").
+ * When used with a daily or weekly frequency, it needs to be a weekday code (e.g: "TU", "FR").
  * When used with a monthly frequency, it needs to be an ordinal and a weekday (e.g: "2TU", "-1FR").
  */
 export type RecurringEventByDayValue =
@@ -57,7 +57,7 @@ export interface SchedulerProcessedEventRecurrenceRule {
   interval?: number;
   /**
    * A list of days (with or without ordinals) the event occurs on.
-   * When used with a weekly frequency, it needs to be a weekday code (e.g: "TU", "FR").
+   * When used with a daily or weekly frequency, it needs to be a weekday code (e.g: "TU", "FR").
    * When used with a monthly frequency, it needs to be an ordinal and a weekday (e.g: "2TU", "-1FR").
    * Corresponds to the BYDAY property of the string-based RRULE.
    */
