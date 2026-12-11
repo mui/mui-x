@@ -108,11 +108,40 @@ It also doesn't work with stacked series.
 
 {{"demo": "MinBarSize.js"}}
 
+### Baseline
+
+Bars start from the value `0` by default.
+Set the series `baseline` property to start them from another value:
+
+- `'min'` starts bars from the axis minimum.
+- `'max'` starts bars from the axis maximum.
+- A number starts bars from this value.
+
+With `'min'`, the axis minimum often equals the smallest value, so that bar has no height.
+Set the axis `min` below your data to keep it visible.
+
+#### Baseline with stacking
+
+Unlike the [area baseline](/x/react-charts/lines/#baseline), which isn't supported on stacked areas, the bar baseline works with stacks that use the default `'diverging'` stack offset.
+The baseline is where the positive and negative parts of the stack meet, instead of 0.
+The stack is computed as without a baseline, then:
+
+- On the baseline side of 0, bars between 0 and the baseline are hidden, and the bar that crosses the baseline starts from it.
+- On the other side, the first bar of each stack extends from 0 to the baseline. The other bars are unchanged.
+- `'min'` only applies when the axis minimum is above 0, for example on a log scale, and `'max'` only when the axis maximum is below 0. Otherwise, they have no effect.
+
+Series of the same stack share one baseline.
+With other stack offsets, the baseline is ignored, since they don't start the stack at 0.
+
 ### Log scale
 
-A bar chart renders a bar from 0 to the value of a data point. However, the logarithm of zero is undefined, meaning that a y-axis with a log scale cannot plot the bar.
+The logarithm of zero is undefined, so a y-axis with a log scale cannot plot bars that start from 0.
+Set `baseline: 'min'` to start bars from the axis minimum instead.
 
-You can work around this limitation by using a [symlog scale](/x/react-charts/axis/#symlog-scale).
+{{"demo": "LogScaleBars.js"}}
+
+Zero and negative values have no position on a log scale, so their bars are not rendered.
+If your data contains such values, use a [symlog scale](/x/react-charts/axis/#symlog-scale) instead.
 
 ## Customization
 
