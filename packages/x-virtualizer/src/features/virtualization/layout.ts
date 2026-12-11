@@ -910,8 +910,10 @@ function useScrollbarRefCallback(
         const viewportSize =
           scrollProperty === 'scrollTop' ? scrollbar.clientHeight : scrollbar.clientWidth;
         if (viewportSize === 0 && scrollbarPosition !== 0) {
-          // If the headers fill the viewport, the track collapses but the spacer
-          // still defines the end of the rows. Its position may already be there.
+          // When headers fill the grid, CSS collapses the track to zero. The spacer's
+          // range stays shorter than the scroller's, so its end is authoritative.
+          // A hidden iOS scrollbar always reads back zero. Do not pin the scroller
+          // there, or at zero during Safari's rubber-band overscroll.
           programmaticScrollerPosition.current = scrollbarPosition;
           scroller[scrollProperty] = scrollbarPosition;
           stopObserving();

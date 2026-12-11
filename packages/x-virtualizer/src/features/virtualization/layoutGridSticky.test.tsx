@@ -600,6 +600,31 @@ describe.skipIf(isJSDOM)('<LayoutGridSticky />', () => {
     expect(scroller.scrollTop).to.equal(300);
   });
 
+  it('honors a scrollbar move before its range catches up', async () => {
+    await renderGrid();
+    const scroller = screen.getByTestId('scroller');
+    const scrollbar = screen.getByTestId('scrollbar-vertical');
+    const spacer = scrollbar.firstElementChild as HTMLElement;
+    const height = spacer.style.height;
+    spacer.style.height = `${scrollbar.clientHeight + 100}px`;
+
+    scroller.scrollTop = 500;
+    await waitFor(() => expect(scrollbar.scrollTop).to.equal(100));
+    expect(scroller.scrollTop).to.equal(500);
+
+    scrollbar.scrollTop = 60;
+    await waitFor(() => expect(scroller.scrollTop).to.equal(60));
+    spacer.style.height = height;
+    // Let resize and scroll events run after the range grows.
+    await act(async () => {
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      });
+    });
+    expect(scrollbar.scrollTop).to.equal(60);
+    expect(scroller.scrollTop).to.equal(60);
+  });
+
   it('stops at the end of the rows when the scrollbar has no visible track', async () => {
     await renderGrid();
     const scroller = screen.getByTestId('scroller');
