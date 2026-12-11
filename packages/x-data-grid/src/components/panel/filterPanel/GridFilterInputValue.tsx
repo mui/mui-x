@@ -40,6 +40,8 @@ function GridFilterInputValue(props: GridTypeFilterInputValueProps) {
   const id = useId();
   const rootProps = useGridRootProps();
   const debounceMs = disableDebounce ? 0 : rootProps.filterDebounceMs;
+  // Set when this input applies an empty value, until the next `item` arrives
+  const hasAppliedClearRef = React.useRef(false);
 
   const onFilterChange = React.useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -53,14 +55,21 @@ function GridFilterInputValue(props: GridTypeFilterInputValueProps) {
         fromInput: id!,
       };
 
-      if (debounceMs === 0) {
+      const applyNewItem = () => {
+        if (newItem.value == null) {
+          hasAppliedClearRef.current = true;
+        }
         applyValue(newItem);
+      };
+
+      if (debounceMs === 0) {
+        applyNewItem();
         return;
       }
 
       setIsApplying(true);
       filterTimeout.start(debounceMs, () => {
-        applyValue(newItem);
+        applyNewItem();
         setIsApplying(false);
       });
     },
@@ -69,7 +78,12 @@ function GridFilterInputValue(props: GridTypeFilterInputValueProps) {
 
   React.useEffect(() => {
     const itemPlusTag = item as ItemPlusTag;
-    if (itemPlusTag.fromInput !== id || item.value == null) {
+    const hasAppliedClear = hasAppliedClearRef.current;
+    hasAppliedClearRef.current = false;
+    // An empty value tagged by this input still resets it, for example when the item is spread
+    // with `value: undefined`. But the input's own clear coming back must not erase what was
+    // typed after it.
+    if (itemPlusTag.fromInput !== id || (item.value == null && !hasAppliedClear)) {
       setFilterValueState(sanitizeFilterItemValue(item.value));
     }
   }, [id, item]);
