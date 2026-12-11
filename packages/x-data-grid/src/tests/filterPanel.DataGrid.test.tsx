@@ -12,7 +12,7 @@ import type {
   GridFilterInputValueProps,
   GridFilterOperator,
 } from '@mui/x-data-grid';
-import { createRenderer, fireEvent, screen, within } from '@mui/internal-test-utils';
+import { createRenderer, fireEvent, screen, waitFor, within } from '@mui/internal-test-utils';
 import { getColumnHeaderCell, getColumnValues, getSelectByName } from 'test/utils/helperFn';
 import { vi, describe, it, expect } from 'vitest';
 
@@ -574,6 +574,102 @@ describe('<DataGrid /> - Filter panel', () => {
     // check that the filter is changed to default one (`is`)
     expect(getSelectByName('Column').value).to.equal('country');
     expect(getSelectByName('Operator').value).to.equal('is');
+  });
+
+  // See https://github.com/mui/mui-x/issues/20106
+  describe('value input with a controlled filterModel', () => {
+    const controlledProps: Partial<DataGridProps> = {
+      filterModel: { items: [{ id: 1, field: 'brand', operator: 'contains', value: 'a' }] },
+      initialState: {
+        preferencePanel: {
+          open: true,
+          openedPanelValue: GridPreferencePanelsValue.filters,
+        },
+      },
+    };
+
+    it('should keep the value typed after a clear when the cleared model comes back late', async () => {
+      const onFilterModelChange = vi.fn();
+      const { setProps } = render(
+        <TestCase {...controlledProps} onFilterModelChange={onFilterModelChange} />,
+      );
+      const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Value' });
+
+      fireEvent.change(input, { target: { value: '' } });
+      await waitFor(() => {
+        expect(onFilterModelChange.mock.calls.length).to.equal(1);
+      });
+      const clearedModel = onFilterModelChange.mock.lastCall?.[0];
+
+      // Typed before the cleared model is passed back to the grid
+      fireEvent.change(input, { target: { value: 'Puma' } });
+      setProps({ filterModel: clearedModel });
+      expect(input.value).to.equal('Puma');
+
+      await waitFor(() => {
+        expect(onFilterModelChange.mock.lastCall?.[0].items[0].value).to.equal('Puma');
+      });
+    });
+
+    it('should keep the value typed after a clear when the cleared model comes back after that value is applied', async () => {
+      const onFilterModelChange = vi.fn();
+      const { setProps } = render(
+        <TestCase {...controlledProps} onFilterModelChange={onFilterModelChange} />,
+      );
+      const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Value' });
+
+      fireEvent.change(input, { target: { value: '' } });
+      await waitFor(() => {
+        expect(onFilterModelChange.mock.calls.length).to.equal(1);
+      });
+      const clearedModel = onFilterModelChange.mock.lastCall?.[0];
+
+      fireEvent.change(input, { target: { value: 'Puma' } });
+      await waitFor(() => {
+        expect(onFilterModelChange.mock.calls.length).to.equal(2);
+      });
+      const newModel = onFilterModelChange.mock.lastCall?.[0];
+
+      setProps({ filterModel: clearedModel });
+      expect(input.value).to.equal('Puma');
+      setProps({ filterModel: newModel });
+      expect(input.value).to.equal('Puma');
+    });
+
+    it('should clear the input when the value is removed from outside', async () => {
+      const onFilterModelChange = vi.fn();
+      const { setProps } = render(
+        <TestCase {...controlledProps} onFilterModelChange={onFilterModelChange} />,
+      );
+      const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Value' });
+
+      // A clear from the input that is never passed back to the grid
+      fireEvent.change(input, { target: { value: '' } });
+      await waitFor(() => {
+        expect(onFilterModelChange.mock.calls.length).to.equal(1);
+      });
+
+      fireEvent.change(input, { target: { value: 'Puma' } });
+      await waitFor(() => {
+        expect(onFilterModelChange.mock.calls.length).to.equal(2);
+      });
+      const model = onFilterModelChange.mock.lastCall?.[0];
+      setProps({ filterModel: model });
+      expect(input.value).to.equal('Puma');
+
+      // Spreading the item keeps the tag that the input added to it
+      setProps({ filterModel: { items: [{ ...model.items[0], value: undefined }] } });
+      expect(input.value).to.equal('');
+
+      setProps({
+        filterModel: { items: [{ id: 1, field: 'brand', operator: 'contains', value: 'Nike' }] },
+      });
+      expect(input.value).to.equal('Nike');
+      setProps({
+        filterModel: { items: [{ id: 1, field: 'brand', operator: 'contains', value: null }] },
+      });
+      expect(input.value).to.equal('');
+    });
   });
 
   describe('slot: filterFormColumnInput', () => {
