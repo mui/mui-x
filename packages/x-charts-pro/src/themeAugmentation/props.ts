@@ -14,10 +14,6 @@ export interface ChartsProComponentsPropsList {
   MuiBarChartPro: BarChartProProps;
   // LineChartPro components
   MuiLineChartPro: LineChartProProps;
-  // PieChartPro components
-  MuiPieChartPro: PieChartProProps;
-  // RadarChartPro components
-  MuiRadarChartPro: RadarChartProProps;
   // Heatmap components
   MuiHeatmap: HeatmapProps;
   // ScatterChartPro components
