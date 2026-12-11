@@ -471,11 +471,7 @@ function useDimensions(store: Store<BaseState>, params: ParamsWithDefaults, _api
     if (!node || isFirstSizing.current) {
       return;
     }
-    const bounds = node.getBoundingClientRect();
-    const rootSize = {
-      width: roundToDecimalPlaces(bounds.width, 1),
-      height: roundToDecimalPlaces(bounds.height, 1),
-    };
+    const rootSize = measureUntransformedSize(node);
     if (rootSize.width === 0 && rootSize.height === 0) {
       // The root collapsed (for example `display: none`): keep the last dimensions.
       return;
@@ -784,6 +780,37 @@ function uniformPositions(rowCount: number, rowHeight: number) {
   return Array.from({ length: rowCount }, (_, index) => index * rowHeight);
 }
 
+/**
+ * The element's border-box size, like `getBoundingClientRect()`, but without
+ * ancestor transforms (e.g. a `scale()` animation on a dialog). `offsetWidth`
+ * would also ignore them, but it rounds to whole pixels.
+ */
+function measureUntransformedSize(node: Element): Size {
+  const style = ownerDocument(node).defaultView!.getComputedStyle(node);
+  let width = parseFloat(style.width);
+  let height = parseFloat(style.height);
+  if (Number.isNaN(width) || Number.isNaN(height)) {
+    // `auto` when the element isn't rendered (e.g. `display: none`).
+    return { width: 0, height: 0 };
+  }
+  if (style.boxSizing !== 'border-box') {
+    width +=
+      (parseFloat(style.paddingLeft) || 0) +
+      (parseFloat(style.paddingRight) || 0) +
+      (parseFloat(style.borderLeftWidth) || 0) +
+      (parseFloat(style.borderRightWidth) || 0);
+    height +=
+      (parseFloat(style.paddingTop) || 0) +
+      (parseFloat(style.paddingBottom) || 0) +
+      (parseFloat(style.borderTopWidth) || 0) +
+      (parseFloat(style.borderBottomWidth) || 0);
+  }
+  return {
+    width: roundToDecimalPlaces(width, 1),
+    height: roundToDecimalPlaces(height, 1),
+  };
+}
+
 export function observeRootNode(
   node: Element | null,
   store: Store<BaseState>,
@@ -792,11 +819,7 @@ export function observeRootNode(
   if (!node) {
     return undefined;
   }
-  const bounds = node.getBoundingClientRect();
-  const initialSize = {
-    width: roundToDecimalPlaces(bounds.width, 1),
-    height: roundToDecimalPlaces(bounds.height, 1),
-  };
+  const initialSize = measureUntransformedSize(node);
   if (store.state.rootSize === Size.EMPTY || !Size.equals(initialSize, store.state.rootSize)) {
     setRootSize(initialSize);
   }

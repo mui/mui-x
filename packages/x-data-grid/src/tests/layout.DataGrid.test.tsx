@@ -1853,4 +1853,51 @@ describe('<DataGrid /> - Layout & warnings', () => {
       );
     },
   );
+
+  // See https://github.com/mui/mui-x/issues/24480
+  // Need layout
+  it.skipIf(isJSDOM)(
+    'should keep the root size unscaled when an ancestor transform is set during a remeasure',
+    async () => {
+      function TestCase({ idWidth }: { idWidth: number }) {
+        return (
+          <div style={{ width: 400, height: 300, transform: 'scale(2)', transformOrigin: '0 0' }}>
+            <DataGrid
+              rows={Array.from({ length: 3 }, (_, i) => ({ id: i, brand: `b${i}` }))}
+              columns={[
+                { field: 'id', width: idWidth },
+                { field: 'brand', flex: 1 },
+              ]}
+              scrollbarSize={15}
+            />
+          </div>
+        );
+      }
+
+      const { setProps } = render(<TestCase idWidth={100} />);
+      const fitWidth = getVariable('--DataGrid-columnsTotalWidth');
+      expect(parseFloat(fitWidth)).to.be.within(390, 400);
+
+      // Flipping hasScrollX schedules a remeasure of the root, which used to
+      // read the scaled bounds (twice the layout width) and keep them.
+      setProps({ idWidth: 500 });
+      await waitFor(() => {
+        expect(getVariable('--DataGrid-hasScrollX')).to.equal('1');
+      });
+      setProps({ idWidth: 100 });
+      await waitFor(() => {
+        expect(getVariable('--DataGrid-hasScrollX')).to.equal('0');
+      });
+      await act(
+        () =>
+          new Promise((resolve) => {
+            requestAnimationFrame(() => {
+              setTimeout(resolve);
+            });
+          }),
+      );
+
+      expect(getVariable('--DataGrid-columnsTotalWidth')).to.equal(fitWidth);
+    },
+  );
 });
