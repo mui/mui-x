@@ -1,0 +1,10 @@
+<DataGrid
+  apiRef={apiRef}
+  rows={rows}
+  columns={columns}
+  checkboxSelection
+  disableRowSelectionOnClick
+  hideFooter
+  {...contextMenu.gridProps}
+/>
+<GridContextMenu {...contextMenu.menuProps} />

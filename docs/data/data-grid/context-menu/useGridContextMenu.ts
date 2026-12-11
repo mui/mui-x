@@ -367,8 +367,18 @@ export function useGridContextMenu<Api extends GridApiCommon = GridApi>(
         ? target
         : gridFocusCellSelector(apiRef as React.RefObject<Api>);
     const element = cell ? api.getCellElement(cell.id, cell.field) : null;
-    if (!cell || !element) {
-      return true;
+    if (!cell) {
+      return false;
+    }
+    if (!element) {
+      // The action is re-creating the cell, for example because its row is being pinned.
+      // Focus the cell once it is back, instead of letting the menu pick another element.
+      requestAnimationFrame(() => {
+        if (api.getRow(cell.id) && api.getColumn(cell.field)) {
+          api.setCellFocus(cell.id, cell.field);
+        }
+      });
+      return false;
     }
     // A click on a menu item is a click outside of the grid, which clears the grid's
     // focused cell. Restore it, or the arrow keys do nothing after the menu closes.

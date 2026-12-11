@@ -98,7 +98,7 @@ function MenuItemContent(props) {
 }
 
 function MenuEntries(props) {
-  const { entries } = props;
+  const { entries, submenuFinalFocus } = props;
   const theme = useTheme();
   const isRtl = useRtl();
   // The icon column is reserved for every item of the menu, so the labels line up.
@@ -134,8 +134,14 @@ function MenuEntries(props) {
               dir={isRtl ? 'rtl' : 'ltr'}
               style={{ zIndex: theme.zIndex.modal }}
             >
-              <ContextMenu.Popup render={<MenuPopup elevation={8} />}>
-                <MenuEntries entries={entry.children} />
+              <ContextMenu.Popup
+                render={<MenuPopup elevation={8} />}
+                finalFocus={submenuFinalFocus}
+              >
+                <MenuEntries
+                  entries={entry.children}
+                  submenuFinalFocus={submenuFinalFocus}
+                />
               </ContextMenu.Popup>
             </ContextMenu.Positioner>
           </ContextMenu.Portal>
@@ -154,7 +160,7 @@ function MenuEntries(props) {
       >
         <MenuItemContent item={entry} hasIconColumn={hasIconColumn} />
         {shortcut && (
-          <Shortcut variant="body2" aria-hidden>
+          <Shortcut variant="body2" aria-hidden dir="ltr">
             {shortcut.label}
           </Shortcut>
         )}
@@ -168,6 +174,18 @@ export function GridContextMenu(props) {
   const theme = useTheme();
   const isRtl = useRtl();
 
+  const openRef = React.useRef(open);
+  React.useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+
+  // A submenu that closes on its own returns the focus to its parent item. When the whole
+  // menu closes, the submenu must not pick another element to focus than the menu does.
+  const submenuFinalFocus = React.useCallback(
+    () => (openRef.current ? true : finalFocus()),
+    [finalFocus],
+  );
+
   return (
     // The menu is rendered in a portal, so it needs its own direction and z-index.
     <DirectionProvider direction={isRtl ? 'rtl' : 'ltr'}>
@@ -175,6 +193,7 @@ export function GridContextMenu(props) {
         open={open}
         onOpenChange={(nextOpen) => {
           if (!nextOpen) {
+            openRef.current = false;
             onClose();
           }
         }}
@@ -198,7 +217,7 @@ export function GridContextMenu(props) {
               render={<MenuPopup elevation={8} />}
               finalFocus={finalFocus}
             >
-              <MenuEntries entries={entries} />
+              <MenuEntries entries={entries} submenuFinalFocus={submenuFinalFocus} />
             </ContextMenu.Popup>
           </ContextMenu.Positioner>
         </ContextMenu.Portal>

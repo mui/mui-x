@@ -1,0 +1,16 @@
+<DataGridPremium
+  apiRef={apiRef}
+  {...data}
+  rows={rows}
+  pinnedRows={pinnedRows}
+  loading={loading}
+  initialState={{
+    ...data.initialState,
+    pinnedColumns: { left: ['desk'] },
+    rowGrouping: { model: ['commodity'] },
+  }}
+  defaultGroupingExpansionDepth={-1}
+  disableRowSelectionOnClick
+  {...contextMenu.gridProps}
+/>
+<GridContextMenu {...contextMenu.menuProps} />

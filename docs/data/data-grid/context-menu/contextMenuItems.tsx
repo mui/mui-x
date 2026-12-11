@@ -4,11 +4,13 @@ import ContentCutIcon from '@mui/icons-material/ContentCut';
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
+import FilterAltIcon from '@mui/icons-material/FilterAlt';
 import {
   GRID_CHECKBOX_SELECTION_FIELD,
   gridExpandedSortedRowIdsSelector,
+  gridFilterModelSelector,
 } from '@mui/x-data-grid';
-import type { GridRowId, GridRowModel } from '@mui/x-data-grid';
+import type { GridFilterItem, GridRowId, GridRowModel } from '@mui/x-data-grid';
 import type {
   GridContextMenuContext,
   GridContextMenuItem,
@@ -164,6 +166,48 @@ export const editCellItem: GridContextMenuItem = {
   disabled: (context) => !context.isEditable,
   onClick: ({ api, id, field }) => {
     api.startCellEditMode({ id, field });
+  },
+};
+
+// The operator that keeps the rows with the same value, for the column types that have one.
+const EQUALITY_OPERATORS: Record<string, string> = {
+  string: 'equals',
+  number: '=',
+  singleSelect: 'is',
+};
+
+function getValueFilterItem(context: GridContextMenuContext): GridFilterItem | null {
+  const { colDef, cellParams } = context;
+  const operator = EQUALITY_OPERATORS[colDef.type ?? 'string'];
+  const { value } = cellParams;
+  if (
+    !colDef.filterable ||
+    !colDef.filterOperators?.some(
+      (filterOperator) => filterOperator.value === operator,
+    ) ||
+    cellParams.rowNode.type !== 'leaf' ||
+    value == null ||
+    value === ''
+  ) {
+    return null;
+  }
+  return { id: colDef.field, field: colDef.field, operator, value };
+}
+
+export const filterByValueItem: GridContextMenuItem = {
+  key: 'filterByValue',
+  label: 'Filter by this value',
+  icon: <FilterAltIcon fontSize="small" />,
+  visible: (context) => getValueFilterItem(context) !== null,
+  onClick: (context) => {
+    const { api } = context;
+    // Replaces the filters, because the Data Grid (MIT) accepts one filter at a time.
+    // To keep the filters of the other columns with the Data Grid Pro, call
+    // `api.upsertFilterItem()` with the same item instead.
+    api.setFilterModel({
+      ...gridFilterModelSelector({ current: api }),
+      items: [getValueFilterItem(context)!],
+    });
   },
 };
 

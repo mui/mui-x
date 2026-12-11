@@ -91,6 +91,43 @@ The **Delete row** item of the demo calls `apiRef.current.updateRows()`, which d
 If your rows are stored on a server, delete them there from the `onClick` handler of the item.
 :::
 
+## Customization
+
+The items are a plain array, so the menu is customized the same way as any other array:
+
+- To add an item, put a new object in the array.
+- To remove an item, leave it out.
+- To reorder the items, change their order. The dividers that end up first, last, or next to another divider are not rendered.
+- To change an item of the recipe, spread it and override its properties.
+
+```tsx
+const items: GridContextMenuEntry[] = [
+  copyCellItem,
+  'divider',
+  // A new item
+  { key: 'open', label: 'Open', onClick: ({ id }) => openTask(id) },
+  // An item of the recipe with another label
+  { ...deleteRowsItem, label: 'Archive' },
+];
+```
+
+### Items for specific columns or rows
+
+The array is the same for every cell.
+To show an item on the cells of one column only, check the `field` in its `visible` function.
+To make an item depend on the row, read the `row` in `visible` or `disabled`.
+
+In the demo below:
+
+- **Send an email** only shows on the cells of the **Assignee** column.
+- **Set status** is a submenu built from the options of the **Status** column, without the current status of the row.
+- **Set status** and **Archive task** are disabled on the locked task. **Archive task** is the **Delete row** item of the recipe with another label, icon, and `disabled` rule.
+
+{{"demo": "CustomContextMenu.js", "bg": "inline", "defaultCodeOpen": false}}
+
+If the items depend on the state of your component, create the array with `React.useMemo()`.
+The hook reads the items when the menu opens, so a menu that is already open does not change.
+
 ## Cell selection and clipboard [<span class="plan-premium"></span>](/x/introduction/licensing/#premium-plan 'Premium plan')
 
 With [cell selection](/x/react-data-grid/cell-selection/), the menu follows the same rules as a spreadsheet:
@@ -168,6 +205,60 @@ To add **Undo** and **Redo** items, call `api.history.undo()` and `api.history.r
 With [`formulaA1Notation`](/x/react-data-grid/formula-syntax/#a1-notation), **Copy formula** copies the formula the way the row stores it (`=REF(COLUMN("total"), ROW(1)) + 1`), not the A1 text shown in the editor (`=E1 + 1`).
 Both texts give the same formula when they are pasted into a cell of the Data Grid.
 
+## Filtering, pinning, and grouping [<span class="plan-premium"></span>](/x/introduction/licensing/#premium-plan 'Premium plan')
+
+The demo below adds items that change what the Data Grid shows:
+
+- **Filter by this value** keeps the rows that have the same value as the cell that was right-clicked.
+- **Pin column** and **Pin row** are submenus that only list the positions the column or the row is not pinned to yet.
+- **Group by** and **Stop grouping by** change the [row grouping](/x/react-data-grid/row-grouping/) model, and **Collapse group** or **Expand group** shows on the group rows.
+
+{{"demo": "ViewContextMenu.js", "bg": "inline", "defaultCodeOpen": false}}
+
+**Filter by this value** is defined in `contextMenuItems.tsx` and works with every plan.
+It replaces the current filters, because the Data Grid (MIT) accepts one filter at a time.
+With the Data Grid Pro, call `api.upsertFilterItem()` instead to keep the filters of the other columns.
+
+The other items are defined in `viewContextMenuItems.tsx`.
+[Pinned rows](/x/react-data-grid/row-pinning/) are not part of the `rows` prop, so **Pin row** cannot be a plain object like the other items: `createPinRowItem()` takes two functions that read and update the state the `pinnedRows` prop is built from.
+
+**Collapse group** and **Expand group** call `api.setRowChildrenExpansion()`, which also works with [tree data](/x/react-data-grid/tree-data/).
+For the [detail panel](/x/react-data-grid/master-detail/) of a row, use `api.toggleDetailPanel()`:
+
+```tsx
+const toggleDetailPanelItem: GridContextMenuItem<GridApiPro> = {
+  key: 'toggleDetailPanel',
+  label: ({ api, id }) =>
+    api.getExpandedDetailPanels().has(id) ? 'Hide details' : 'Show details',
+  onClick: ({ api, id }) => api.toggleDetailPanel(id),
+};
+```
+
+## Items of the recipe
+
+The table below lists the items used on this page, the file that defines them, and the plan they need.
+The hook and the menu work with every plan.
+
+| Item                                                              | Defined in                     | Plan                                                              |
+| :---------------------------------------------------------------- | :----------------------------- | :---------------------------------------------------------------- |
+| Copy, Copy with headers, Cut (one cell)                           | `contextMenuItems.tsx`         | Community                                                         |
+| Copy, Copy with headers, Cut (range of cells)                     | `contextMenuItems.tsx`         | [Premium](/x/introduction/licensing/#premium-plan 'Premium plan') |
+| Copy row, Copy row with headers                                   | `contextMenuItems.tsx`         | Community                                                         |
+| Edit cell, Delete row, Filter by this value                       | `contextMenuItems.tsx`         | Community                                                         |
+| Export: Download as CSV, Print                                    | `contextMenuItems.tsx`         | Community                                                         |
+| Export: Download as Excel                                         | `CellSelectionContextMenu.tsx` | [Premium](/x/introduction/licensing/#premium-plan 'Premium plan') |
+| Paste                                                             | `CellSelectionContextMenu.tsx` | [Premium](/x/introduction/licensing/#premium-plan 'Premium plan') |
+| Edit formula, Copy formula, Convert to value                      | `formulaContextMenuItems.tsx`  | [Premium](/x/introduction/licensing/#premium-plan 'Premium plan') |
+| Edit, View, Add, and Remove computed column                       | `formulaContextMenuItems.tsx`  | [Premium](/x/introduction/licensing/#premium-plan 'Premium plan') |
+| Pin column, Pin row                                               | `viewContextMenuItems.tsx`     | [Pro](/x/introduction/licensing/#pro-plan 'Pro plan')             |
+| Expand group, Collapse group (tree data)                          | `viewContextMenuItems.tsx`     | [Pro](/x/introduction/licensing/#pro-plan 'Pro plan')             |
+| Group by, Stop grouping by, Expand group, Collapse group (groups) | `viewContextMenuItems.tsx`     | [Premium](/x/introduction/licensing/#premium-plan 'Premium plan') |
+
+:::info
+`viewContextMenuItems.tsx` imports from `@mui/x-data-grid-premium`.
+To use its Pro items with the Data Grid Pro, change the imports to `@mui/x-data-grid-pro` and remove the grouping items.
+:::
+
 ## When the menu opens
 
 The recipe keeps the context menu of the browser where it's more useful:
@@ -183,7 +274,26 @@ On macOS, <kbd><kbd class="key">Shift</kbd>+<kbd class="key">F10</kbd></kbd> and
 When the menu closes, the focus returns to the cell it was opened for, so the user can keep navigating with the keyboard.
 If the action of an item moved the focus, for example to the editor it opened, the focus stays there.
 
+## Accessibility
+
+The menu follows the [WAI-ARIA menu pattern](https://www.w3.org/WAI/ARIA/apg/patterns/menu/): the popup has the `menu` role and its items the `menuitem` role.
+An item with a shortcut hint exposes it with `aria-keyshortcuts`, and the hint itself is hidden from assistive technologies.
+
+|                                                                                              Keys | Description                                                                              |
+| ------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------- |
+| <kbd><kbd class="key">Shift</kbd>+<kbd class="key">F10</kbd></kbd> or <kbd class="key">Menu</kbd> | Opens the menu for the focused cell, with the focus on the first item                    |
+|                                <kbd class="key">Arrow Down</kbd>, <kbd class="key">Arrow Up</kbd> | Moves the focus to the next or the previous item, disabled items included                |
+|                                           <kbd class="key">Home</kbd>, <kbd class="key">End</kbd> | Moves the focus to the first or the last item                                            |
+|                                      <kbd class="key">Enter</kbd> or <kbd class="key">Space</kbd> | Runs the action of the item, or opens its submenu                                        |
+|                             <kbd class="key">Arrow Right</kbd>, <kbd class="key">Arrow Left</kbd> | Opens the submenu of the item, or closes the current submenu (reversed in right-to-left) |
+|                                                                                          A letter | Moves the focus to the next item that starts with it                                     |
+|                                                                     <kbd class="key">Escape</kbd> | Closes the menu and returns the focus to the cell                                        |
+
+While the menu is open, the cell it was opened for keeps the outline of a focused cell.
+
+A context menu is hard to discover, and it cannot be opened on [touch devices](#touch-devices).
+It should never be the only way to reach an action: make sure the same actions are available elsewhere, for example in the toolbar or in an [actions column](/x/react-data-grid/column-definition/#actions).
+
 ## Touch devices
 
 The menu does not open on touch devices: a long press is already used to reorder rows and columns, and to fill cells.
-A context menu should never be the only way to reach an action, so make sure the same actions are available elsewhere (for example, in the toolbar or in an [actions column](/x/react-data-grid/column-definition/#actions)).
