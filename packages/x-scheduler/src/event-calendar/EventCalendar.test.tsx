@@ -1,3 +1,4 @@
+import { Draggable } from '@base-ui/react/draggable';
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
 import { act, fireEvent, screen, waitFor, within } from '@mui/internal-test-utils';
@@ -1063,13 +1064,15 @@ describe('EventCalendar', () => {
       return {
         store,
         ...render(
-          <SchedulerStoreContext.Provider value={store as any}>
-            <SharedComponentsStyledContext.Provider
-              value={{ classes: eventCalendarClasses, localeText }}
-            >
-              <ErrorContainer />
-            </SharedComponentsStyledContext.Provider>
-          </SchedulerStoreContext.Provider>,
+          <Draggable.Provider>
+            <SchedulerStoreContext.Provider value={store as any}>
+              <SharedComponentsStyledContext.Provider
+                value={{ classes: eventCalendarClasses, localeText }}
+              >
+                <ErrorContainer />
+              </SharedComponentsStyledContext.Provider>
+            </SchedulerStoreContext.Provider>
+          </Draggable.Provider>,
         ),
       };
     }

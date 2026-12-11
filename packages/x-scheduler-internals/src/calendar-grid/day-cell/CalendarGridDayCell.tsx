@@ -11,7 +11,7 @@ import { useEventCreationContextMenu } from '../../internals/utils/useEventCreat
 import { useCalendarGridCellKeyboard } from '../../internals/utils/useCalendarGridCellKeyboard';
 import { useCalendarGridRootContext } from '../root/CalendarGridRootContext';
 import { useCalendarGridDayRowContext } from '../day-row/CalendarGridDayRowContext';
-import { useDayCellDropTarget } from './useDayCellDropTarget';
+import { DayCellDropTarget } from './DayCellDropTarget';
 
 export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell(
   componentProps: CalendarGridDayCell.Props,
@@ -34,7 +34,6 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
   const { id: rootId } = useCalendarGridRootContext();
   const { rowIndex } = useCalendarGridDayRowContext();
   const { ref: listItemRef, index } = useCompositeListItem();
-  const dropTargetRef = useDayCellDropTarget({ value, addPropertiesToDroppedEvent });
 
   const cellRef = React.useRef<HTMLDivElement>(null);
 
@@ -67,8 +66,8 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
     : undefined;
   const ariaLabelledBy = [columnHeaderId, elementAriaLabelledBy].filter(Boolean).join(' ');
 
-  return useRenderElement('div', componentProps, {
-    ref: [forwardedRef, dropTargetRef, listItemRef, cellRef],
+  const element = useRenderElement('div', componentProps, {
+    ref: [forwardedRef, listItemRef, cellRef],
     props: [
       {
         role: 'gridcell',
@@ -81,13 +80,20 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
       restElementProps,
     ],
   });
+
+  return (
+    <DayCellDropTarget
+      value={value}
+      addPropertiesToDroppedEvent={addPropertiesToDroppedEvent}
+      render={element}
+    />
+  );
 });
 
 export namespace CalendarGridDayCell {
   export interface State {}
 
-  export interface Props
-    extends BaseUIComponentProps<'div', State>, useDayCellDropTarget.Parameters {
+  export interface Props extends BaseUIComponentProps<'div', State>, DayCellDropTarget.Parameters {
     /**
      * Whether to lock the surface type of the created event placeholder.
      * When true, the surfaceType will not be updated when editing the placeholder.
