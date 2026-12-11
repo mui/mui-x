@@ -24,7 +24,7 @@ describe('DayView - event toolbar', () => {
       .singleDay('2025-07-03T10:00:00Z', 60)
       .build();
 
-    render(
+    const { setProps } = render(
       <StandaloneDayView
         events={[event]}
         resources={[]}
@@ -33,7 +33,7 @@ describe('DayView - event toolbar', () => {
       />,
     );
 
-    return { onEventsChange };
+    return { onEventsChange, setProps, event };
   }
 
   // `renderEvent`'s fixed array never actually removes the event from the DOM on delete (the
@@ -271,6 +271,22 @@ describe('DayView - event toolbar', () => {
     expect(screen.queryByRole('button', { name: 'Delete event' })).to.equal(null);
   });
 
+  it('should move focus to the Edit button when the focused Delete button is removed', async () => {
+    window.matchMedia = createMatchMedia(true);
+    const { setProps, event } = renderEvent();
+
+    fireEvent.click(getEvent());
+    await act(async () => {
+      screen.getByRole('button', { name: 'Delete event' }).focus();
+    });
+
+    setProps({ events: [{ ...event, readOnly: true }] });
+
+    await waitFor(() => {
+      expect(document.activeElement).to.equal(screen.getByRole('button', { name: 'Edit event' }));
+    });
+  });
+
   it('should render the toolbar Delete button when `eventDeletion` is `true`', () => {
     window.matchMedia = createMatchMedia(true);
     renderEvent(vi.fn(), { eventDeletion: true });
@@ -278,6 +294,20 @@ describe('DayView - event toolbar', () => {
     fireEvent.click(getEvent());
 
     expect(screen.getByRole('button', { name: 'Delete event' })).not.to.equal(null);
+  });
+
+  it('should remove the toolbar Delete button when the event becomes read-only while armed', () => {
+    window.matchMedia = createMatchMedia(true);
+    const { setProps, event } = renderEvent();
+
+    fireEvent.click(getEvent());
+    expect(screen.getByRole('button', { name: 'Delete event' })).not.to.equal(null);
+
+    setProps({ events: [{ ...event, readOnly: true }] });
+
+    // Still armed: Delete is gone because the event is now read-only, not because the toolbar closed.
+    expect(screen.getByRole('button', { name: 'Edit event' })).not.to.equal(null);
+    expect(screen.queryByRole('button', { name: 'Delete event' })).to.equal(null);
   });
 
   it('should close the confirmation dialog on Escape without deleting or disarming the toolbar', async () => {
