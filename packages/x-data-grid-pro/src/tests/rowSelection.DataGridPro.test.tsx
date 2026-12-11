@@ -186,6 +186,88 @@ describe('<DataGridPro /> - Row selection', () => {
     expect(getSelectedRowIds()).to.deep.equal([1]);
   });
 
+  it('should restart the Shift + arrow keys range when a row of the range moves', async () => {
+    const { user } = render(<TestDataGridSelection rowLength={6} />);
+    await user.click(getCell(2, 0));
+    await user.keyboard('{Shift>}[ArrowDown]{/Shift}');
+    expect(apiRef.current?.getSelectedRows()).to.have.keys([2, 3]);
+
+    // Row 3 moves below row 4, row 4 is now between the anchor and the focused row
+    await act(async () => apiRef.current?.setRowIndex(3, 4));
+
+    await user.keyboard('{Shift>}[ArrowDown]{/Shift}');
+    // The range restarts from row 3 instead of selecting row 4, which the user never went over
+    expect(apiRef.current?.getSelectedRows()).to.have.keys([2, 3, 5]);
+  });
+
+  it('should extend the Shift + navigation keys range up to the pinned rows', async () => {
+    const { user } = render(
+      <TestDataGridSelection
+        rowLength={4}
+        pinnedRows={{ top: [{ id: 'top' }], bottom: [{ id: 'bottom' }] }}
+      />,
+    );
+    // Row 1, the top pinned row is the first row of the DOM
+    await user.click(getCell(2, 0));
+    // The focus moves to the bottom pinned row
+    await user.keyboard('{Shift>}[End]{/Shift}');
+    expect(apiRef.current?.getSelectedRows()).to.have.keys([1, 2, 3]);
+
+    // The focus moves from the bottom pinned row to the top pinned row
+    await user.keyboard('{Shift>}[Home]{/Shift}');
+    expect(apiRef.current?.getSelectedRows()).to.have.keys([0, 1]);
+  });
+
+  it('should restart the Shift + arrow keys range when a controlled selection changed after Shift + click', async () => {
+    function ControlledGrid() {
+      const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>(
+        includeRowSelection([]),
+      );
+      return (
+        <TestDataGridSelection
+          rowLength={8}
+          rowSelectionModel={rowSelectionModel}
+          onRowSelectionModelChange={setRowSelectionModel}
+        />
+      );
+    }
+    const { user } = render(<ControlledGrid />);
+    await user.click(getCell(1, 0));
+    await user.keyboard('{Shift>}');
+    await user.click(getCell(3, 0));
+    await user.keyboard('{/Shift}');
+    expect(apiRef.current?.getSelectedRows()).to.have.keys([1, 2, 3]);
+
+    await act(async () => apiRef.current?.selectRow(6));
+    await user.keyboard('{Shift>}[ArrowDown]{/Shift}');
+    expect(apiRef.current?.getSelectedRows()).to.have.keys([1, 2, 3, 4, 6]);
+  });
+
+  it('should continue the Shift + click range of a controlled selection with Shift + arrow keys', async () => {
+    function ControlledGrid() {
+      const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>(
+        includeRowSelection([]),
+      );
+      return (
+        <TestDataGridSelection
+          rowLength={8}
+          rowSelectionModel={rowSelectionModel}
+          onRowSelectionModelChange={setRowSelectionModel}
+        />
+      );
+    }
+    const { user } = render(<ControlledGrid />);
+    await user.click(getCell(1, 0));
+    await user.keyboard('{Shift>}');
+    await user.click(getCell(3, 0));
+    await user.keyboard('{/Shift}');
+    expect(apiRef.current?.getSelectedRows()).to.have.keys([1, 2, 3]);
+
+    // The range shrinks, then grows above its anchor. A new range from row 3 would keep rows 2 and 3 selected.
+    await user.keyboard('{Shift>}[ArrowUp][ArrowUp][ArrowUp]{/Shift}');
+    expect(apiRef.current?.getSelectedRows()).to.have.keys([0, 1]);
+  });
+
   it('should keep the previously selected tree data parent selected if it becomes leaf after filtering', async () => {
     const { user } = render(<TreeDataGrid defaultGroupingExpansionDepth={-1} density="compact" />);
 
@@ -449,6 +531,26 @@ describe('<DataGridPro /> - Row selection', () => {
       await user.click(selectAllCheckbox);
       expect(apiRef.current?.getSelectedRows()).to.have.keys([0, 2, 3]);
       expect(selectAllCheckbox.checked).to.equal(true);
+    });
+
+    it('should only unselect the rows of the current page when pressing Escape', async () => {
+      const { user } = render(
+        <TestDataGridSelection
+          checkboxSelection
+          initialState={{ pagination: { paginationModel: { pageSize: 2 } } }}
+          pagination
+          checkboxSelectionVisibleOnly
+          pageSizeOptions={[2]}
+        />,
+      );
+
+      await user.click(getCell(0, 0).querySelector('input')!);
+      await user.click(screen.getByRole('button', { name: /next page/i }));
+      await user.click(getCell(2, 0).querySelector('input')!);
+      expect(apiRef.current?.getSelectedRows()).to.have.keys([0, 2]);
+
+      await user.keyboard('[Escape]');
+      expect(apiRef.current?.getSelectedRows()).to.have.keys([0]);
     });
 
     it('should not set the header checkbox in a indeterminate state when some rows of other pages are not selected', async () => {
@@ -806,6 +908,36 @@ describe('<DataGridPro /> - Row selection', () => {
       );
     }
 
+    it('should select the parents at every level when a Shift + arrow keys range selects the last children', async () => {
+      const { user } = render(
+        <SelectionPropagationGrid defaultGroupingExpansionDepth={-1} density="compact" />,
+      );
+      await user.click(getCell(10, 0).querySelector('input')!);
+      await user.click(getCell(11, 0).querySelector('input')!);
+      await user.click(getCell(13, 2));
+      expect(apiRef.current?.getSelectedRows()).to.have.keys([9, 10, 11, 13]);
+
+      await user.keyboard('{Shift>}[ArrowDown]{/Shift}');
+      expect(apiRef.current?.getSelectedRows()).to.have.keys([8, 9, 10, 11, 12, 13, 14]);
+    });
+
+    it('should unselect the parent when a Shift + arrow keys range unselects some of the children', async () => {
+      const { user } = render(
+        <SelectionPropagationGrid defaultGroupingExpansionDepth={-1} density="compact" />,
+      );
+      await user.click(getCell(2, 2));
+      await user.keyboard(
+        '{Shift>}[ArrowDown][ArrowDown][ArrowDown][ArrowDown][ArrowDown]{/Shift}',
+      );
+      expect(apiRef.current?.getSelectedRows()).to.have.keys([1, 2, 3, 4, 5, 6, 7]);
+      await user.click(getCell(8, 2));
+      expect(apiRef.current?.getSelectedRows()).to.have.keys([1, 2, 3, 4, 5, 6, 7, 8]);
+
+      // The range unselects the rows because it starts from a row that was unselected
+      await user.keyboard('{Shift>}[Space][ArrowUp][ArrowUp]{/Shift}');
+      expect(apiRef.current?.getSelectedRows()).to.have.keys([2, 3, 4, 5]);
+    });
+
     it('should auto select parents when controlling row selection model', () => {
       const onRowSelectionModelChange = vi.fn();
       render(
@@ -952,6 +1084,30 @@ describe('<DataGridPro /> - Row selection', () => {
       expect(apiRef.current?.getSelectedRows().size).to.equal(0);
     });
 
+    it.each([
+      ['', {}],
+      [' with isRowSelectable', { isRowSelectable: () => true }],
+    ])(
+      'should unselect the children of a collapsed parent when pressing Escape%s',
+      async (_, props) => {
+        const handleKeyDown = vi.fn();
+        const { user } = render(
+          <div onKeyDown={handleKeyDown}>
+            <SelectionPropagationGrid {...props} />
+          </div>,
+        );
+        await act(async () => apiRef.current?.selectRow(2));
+        expect(apiRef.current?.getSelectedRows()).to.have.keys([2]);
+        await act(async () => getCell(0, 1).focus());
+
+        await user.keyboard('[Escape]');
+        expect(apiRef.current?.getSelectedRows().size).to.equal(0);
+        expect(handleKeyDown.mock.calls.filter(([event]) => event.key === 'Escape')).to.have.length(
+          0,
+        );
+      },
+    );
+
     it('should auto select the parent if all the children are selected', async () => {
       const { user } = render(
         <SelectionPropagationGrid defaultGroupingExpansionDepth={-1} density="compact" />,
@@ -963,6 +1119,23 @@ describe('<DataGridPro /> - Row selection', () => {
 
       // The parent row (Mary, id: 8) should be among the selected rows
       expect(apiRef.current?.getSelectedRows()).to.have.keys([9, 10, 11, 12, 8, 13, 14]);
+    });
+
+    it('should update the parent when extending and reducing a range with Shift + arrow keys', async () => {
+      const { user } = render(
+        <SelectionPropagationGrid defaultGroupingExpansionDepth={-1} density="compact" />,
+      );
+
+      // Robert, the first child of Thomas
+      await user.click(getCell(2, 2));
+      await user.keyboard(
+        '{Shift>}[ArrowDown][ArrowDown][ArrowDown][ArrowDown][ArrowDown]{/Shift}',
+      );
+      // All the children of Thomas are selected, so Thomas is selected too
+      expect(apiRef.current?.getSelectedRows()).to.have.keys([1, 2, 3, 4, 5, 6, 7]);
+
+      await user.keyboard('{Shift>}[ArrowUp]{/Shift}');
+      expect(apiRef.current?.getSelectedRows()).to.have.keys([2, 3, 4, 5, 6]);
     });
 
     it('should deselect auto selected parent if one of the children is deselected', async () => {
