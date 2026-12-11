@@ -18,6 +18,7 @@ import { act, fireEvent, screen, waitFor, within } from '@mui/internal-test-util
 import type {
   SchedulerResource,
   SchedulerEventOccurrence,
+  SchedulerEventRecurrenceRule,
   SchedulerOccurrencePlaceholderCreation,
 } from '@mui/x-scheduler-internals/models';
 import { useStore } from '@base-ui/utils/store';
@@ -4402,6 +4403,112 @@ describe('<EventDialogContent open />', () => {
           expect(onEventsChange.mock.calls.length).to.equal(1);
           const updated = onEventsChange.mock.calls[0][0][0];
           expect(updated.rrule.byDay).to.deep.equal(['MO']);
+        });
+
+        describe('daily rule with BYDAY', () => {
+          const weekdays: SchedulerEventRecurrenceRule['byDay'] = ['MO', 'TU', 'WE', 'TH', 'FR'];
+
+          async function openDailySeries(rrule: SchedulerEventRecurrenceRule) {
+            // A series starting on Monday, June 9th, 2025.
+            const builder = EventBuilder.new()
+              .title('Standup')
+              .singleDay('2025-06-09T10:00:00Z', 30)
+              .rrule(rrule);
+            let updateRecurringEventSpy: Mock | undefined;
+
+            const { user } = render(
+              <EventCalendarProvider
+                events={[builder.build()]}
+                resources={resources}
+                storeClass={PremiumTestStore}
+                onEventsChange={() => {}}
+              >
+                <StoreSpy
+                  Context={SchedulerStoreContext}
+                  method="updateRecurringEvent"
+                  onSpyReady={(spy) => {
+                    updateRecurringEventSpy = spy;
+                  }}
+                />
+                <TestEventDialogContent
+                  open
+                  {...defaultProps}
+                  occurrence={builder.toOccurrence()}
+                />
+              </EventCalendarProvider>,
+            );
+            await user.click(screen.getByRole('tab', { name: /recurrence/i }));
+
+            return {
+              user,
+              getSavedRule: () => updateRecurringEventSpy?.mock.lastCall?.[0].changes.rrule,
+            };
+          }
+
+          const getWeekdayCheckbox = (name: RegExp) =>
+            screen.getByRole<HTMLInputElement>('checkbox', { name });
+
+          it('should show the weekdays of a daily rule that has a BYDAY', async () => {
+            await openDailySeries({ freq: 'DAILY', byDay: weekdays });
+
+            for (const name of [/monday/i, /tuesday/i, /wednesday/i, /thursday/i, /friday/i]) {
+              expect(getWeekdayCheckbox(name).checked).to.equal(true);
+            }
+            expect(getWeekdayCheckbox(/saturday/i).checked).to.equal(false);
+            expect(getWeekdayCheckbox(/sunday/i).checked).to.equal(false);
+          });
+
+          it('should not show the weekdays of a daily rule without BYDAY', async () => {
+            await openDailySeries({ freq: 'DAILY', interval: 2 });
+
+            expect(screen.queryByRole('checkbox', { name: /monday/i })).to.equal(null);
+          });
+
+          it('should save the edited weekdays of a daily rule', async () => {
+            const { user, getSavedRule } = await openDailySeries({
+              freq: 'DAILY',
+              byDay: weekdays,
+            });
+
+            await user.click(getWeekdayCheckbox(/friday/i));
+            await user.click(screen.getByRole('button', { name: /save/i }));
+
+            expect(getSavedRule()).to.deep.equal({
+              freq: 'DAILY',
+              interval: 1,
+              byDay: ['MO', 'TU', 'WE', 'TH'],
+              byMonthDay: [],
+            });
+          });
+
+          it('should keep the BYDAY of a daily rule when its interval changes', async () => {
+            const { user, getSavedRule } = await openDailySeries({
+              freq: 'DAILY',
+              byDay: weekdays,
+            });
+
+            const intervalInput = within(screen.getByRole('group', { name: /repeat/i })).getByRole(
+              'spinbutton',
+            );
+            await user.click(intervalInput);
+            await user.keyboard('{Control>}a{/Control}2');
+            await user.click(screen.getByRole('button', { name: /save/i }));
+
+            expect(getSavedRule()).to.deep.equal({
+              freq: 'DAILY',
+              interval: 2,
+              byDay: weekdays,
+              byMonthDay: [],
+            });
+          });
+
+          it('should not allow unchecking the last selected weekday of a daily rule', async () => {
+            const { user } = await openDailySeries({ freq: 'DAILY', byDay: ['MO'] });
+
+            await user.click(getWeekdayCheckbox(/monday/i));
+
+            expect(getWeekdayCheckbox(/monday/i).checked).to.equal(true);
+          });
         });
 
         it('should pre-fill byDay with the event weekday when switching frequency to WEEKLY', async () => {
