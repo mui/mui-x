@@ -31,14 +31,14 @@ describe('<WeekView /> event creation', () => {
       </EventCalendarProvider>,
     );
 
-    // Focus a timed column without clicking, so the Enter keydown is the only creation trigger.
+    // Focus a timed column without clicking, so the C keydown is the only creation trigger.
     const column = document.querySelector<HTMLElement>(
       `.${eventCalendarClasses.dayTimeGridColumn}`,
     )!;
     act(() => {
       column.focus();
     });
-    await user.keyboard('{Enter}');
+    await user.keyboard('c');
 
     expect(onEventEditingStart.mock.calls.length).to.equal(1);
     expect(onEventEditingStart.mock.lastCall?.[1].reason).to.equal('creation');
@@ -64,7 +64,7 @@ describe('<WeekView /> event creation', () => {
     act(() => {
       document.querySelector<HTMLElement>(`.${eventCalendarClasses.dayTimeGridColumn}`)!.focus();
     });
-    await user.keyboard('{Enter}');
+    await user.keyboard('c');
     const allDaySwitch = await screen.findByRole('switch', { name: /all day/i });
     await user.click(allDaySwitch);
     await user.click(allDaySwitch);
@@ -99,7 +99,7 @@ describe('<WeekView /> event creation', () => {
       act(() => {
         document.querySelector<HTMLElement>(`[role="gridcell"].${className}`)!.focus();
       });
-      await user.keyboard('{Enter}');
+      await user.keyboard('c');
 
       expect(onEventEditingStart.mock.calls.length).to.equal(1);
       return onEventEditingStart.mock.lastCall![0];
@@ -109,16 +109,16 @@ describe('<WeekView /> event creation', () => {
       const occurrence = await createWithKeyboard(eventCalendarClasses.dayTimeGridColumn);
 
       // The creation starts at noon.
-      expect(getMinutesInDay(occurrence.start.plainDateTime)).to.equal(12 * 60);
+      expect(getMinutesInDay(occurrence.start)).to.equal(12 * 60);
     });
 
     it('should pass a creation in the day grid to `onEventEditingStart` in the display timezone', async () => {
       const occurrence = await createWithKeyboard(eventCalendarClasses.dayTimeGridAllDayEventsCell);
 
       // The all-day creation ends at the start of the next day.
-      expect(getMinutesInDay(occurrence.end.plainDateTime)).to.equal(0);
-      expect(occurrence.end.plainDateTime.toPlainDate().toString()).to.equal(
-        occurrence.start.plainDateTime.toPlainDate().add({ days: 1 }).toString(),
+      expect(getMinutesInDay(occurrence.end)).to.equal(0);
+      expect(occurrence.end.toPlainDate().toString()).to.equal(
+        occurrence.start.toPlainDate().add({ days: 1 }).toString(),
       );
     });
   });

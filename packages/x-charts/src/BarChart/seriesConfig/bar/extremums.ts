@@ -1,5 +1,6 @@
 import type { CartesianExtremumGetter } from '../../../internals/plugins/corePlugins/useChartSeriesConfig';
 import { findMinMax } from '../../../internals/findMinMax';
+import { getBarExtent } from '../../../internals/createGetBarDimensions';
 
 const createResult = (data: any, direction: 'x' | 'y') => {
   if (direction === 'x') {
@@ -25,8 +26,9 @@ const getValueExtremum =
   (direction: 'x' | 'y'): CartesianExtremumGetter<'bar'> =>
   (params) => {
     const { series, axis, getFilters, isDefaultAxis } = params;
+    let hasVisibleBar = false;
 
-    return Object.keys(series)
+    const [min, max] = Object.keys(series)
       .filter((seriesId) => {
         const axisId = direction === 'x' ? series[seriesId].xAxisId : series[seriesId].yAxisId;
 
@@ -37,7 +39,9 @@ const getValueExtremum =
       })
       .reduce(
         (acc, seriesId) => {
-          const { stackedData, visibleStackedData } = series[seriesId];
+          const { stackedData, visibleStackedData, data, baseline, stack } = series[seriesId];
+          const isInDomain = (v: number) =>
+            Number.isFinite(v) && (axis.scaleType !== 'log' || v > 0);
 
           const filter = getFilters?.({
             currentAxisId: axis.id,
@@ -58,7 +62,19 @@ const getValueExtremum =
                 return seriesAcc;
               }
 
-              return [Math.min(...values, seriesAcc[0]), Math.max(...values, seriesAcc[1])];
+              const barExtent = getBarExtent(
+                values,
+                data[index],
+                // Without a domain, `'min'`/`'max'` give infinite starts, left out of the domain.
+                baseline,
+                undefined,
+                stack !== undefined,
+              );
+              if (barExtent !== null && barExtent[0] !== barExtent[1]) {
+                hasVisibleBar = true;
+              }
+              const extent = (barExtent ?? []).filter(isInDomain);
+              return [Math.min(...extent, seriesAcc[0]), Math.max(...extent, seriesAcc[1])];
             },
             [Infinity, -Infinity],
           ) ?? [Infinity, -Infinity];
@@ -67,6 +83,12 @@ const getValueExtremum =
         },
         [Infinity, -Infinity],
       );
+
+    // A baseline can hide every bar, which would leave only the baseline in the domain.
+    if (!hasVisibleBar && Number.isFinite(min) && axis.scaleType !== 'log') {
+      return [Math.min(min, 0), Math.max(max, 0)];
+    }
+    return [min, max];
   };
 
 export const getExtremumX: CartesianExtremumGetter<'bar'> = (params) => {

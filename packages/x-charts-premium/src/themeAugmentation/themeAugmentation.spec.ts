@@ -11,28 +11,28 @@ createTheme({
     },
     MuiCandlestickChart: {
       defaultProps: {
-        title: 'toto',
+        hideLegend: true,
         // @ts-expect-error invalid MuiCandlestickChart prop
         someRandomProp: true,
       },
     },
     MuiHeatmapPremium: {
       defaultProps: {
-        title: 'toto',
+        hideLegend: true,
         // @ts-expect-error invalid MuiHeatmapPremium prop
         someRandomProp: true,
       },
     },
     MuiRadialBarChart: {
       defaultProps: {
-        height: 300,
+        hideLegend: true,
         // @ts-expect-error invalid MuiRadialBarChart prop
         someRandomProp: true,
       },
     },
     MuiRadialLineChart: {
       defaultProps: {
-        height: 300,
+        hideLegend: true,
         // @ts-expect-error invalid MuiRadialLineChart prop
         someRandomProp: true,
       },
@@ -41,12 +41,6 @@ createTheme({
       defaultProps: {
         title: 'toto',
         // @ts-expect-error invalid MuiScatterChartPremium prop
-        someRandomProp: true,
-      },
-    },
-    MuiChartsGeoDataProviderPremium: {
-      defaultProps: {
-        // @ts-expect-error invalid MuiChartsGeoDataProviderPremium prop
         someRandomProp: true,
       },
     },

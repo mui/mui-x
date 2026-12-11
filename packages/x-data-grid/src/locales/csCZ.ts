@@ -2,7 +2,7 @@ import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
 import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocalization';
 import type { Localization } from '../utils/getGridLocalization';
 
-const formatNumber = buildLocaleFormat('cs-CZ');
+const localeFormatNumber = buildLocaleFormat('cs-CZ');
 
 const csCZGrid: Partial<GridLocaleText> = {
   // Root
@@ -242,29 +242,32 @@ const csCZGrid: Partial<GridLocaleText> = {
     return `Zrušit řazení sloupce ${columnName}`;
   },
 
+  // Number format of the footer and pagination texts
+  formatNumber: localeFormatNumber,
+
   // Rows selected footer text
-  footerRowSelected: (count) => {
+  footerRowSelected: (count, formatNumber = localeFormatNumber) => {
     let pluralForm = 'vybraných záznamů';
     if (count > 1 && count < 5) {
       pluralForm = 'vybrané záznamy';
     } else if (count === 1) {
       pluralForm = 'vybraný záznam';
     }
-    return `${count} ${pluralForm}`;
+    return `${formatNumber(count)} ${pluralForm}`;
   },
 
   // Total row amount footer text
   footerTotalRows: 'Celkem řádků:',
 
   // Total visible row amount footer text
-  footerTotalVisibleRows: (visibleCount, totalCount) => {
+  footerTotalVisibleRows: (visibleCount, totalCount, formatNumber = localeFormatNumber) => {
     const str = totalCount.toString();
     const firstDigit = str[0];
     const op =
       ['4', '6', '7'].includes(firstDigit) || (firstDigit === '1' && str.length % 3 === 0)
         ? 'ze'
         : 'z';
-    return `${visibleCount.toLocaleString()} ${op} ${totalCount.toLocaleString()}`;
+    return `${formatNumber(visibleCount)} ${op} ${formatNumber(totalCount)}`;
   },
 
   // Checkbox selection text
@@ -310,7 +313,7 @@ const csCZGrid: Partial<GridLocaleText> = {
 
   // Pagination
   paginationRowsPerPage: 'Řádků na stránce:',
-  paginationDisplayedRows: ({ from, to, count, estimated }) => {
+  paginationDisplayedRows: ({ from, to, count, estimated, formatNumber = localeFormatNumber }) => {
     if (!estimated) {
       return `${formatNumber(from)}–${formatNumber(to)} z ${count !== -1 ? formatNumber(count) : `více než ${formatNumber(to)}`}`;
     }
@@ -336,6 +339,36 @@ const csCZGrid: Partial<GridLocaleText> = {
 
   // Row reordering text
   rowReorderingHeaderName: 'Přeuspořádávání řádků',
+  // rowReorderingAnnouncementMoved: ({
+  //   position,
+  //   total
+  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
+  // rowReorderingAnnouncementEdge: ({
+  //   direction
+  // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
+  // rowReorderingAnnouncementSorted: () => "Rows can't be reordered while the grid is sorted.",
+  // rowReorderingAnnouncementInvalid: () => "The row can't be moved there.",
+  // rowReorderingAnnouncementDisabled: () => "This row can't be reordered.",
+  // rowReorderingKeyboardDescription: ({
+  //   modifierKey
+  // }) => `Press ${modifierKey}+Up Arrow or ${modifierKey}+Down Arrow to move the row.`,
+
+  // Column reordering text
+  // columnReorderingAnnouncementMoved: ({
+  //   columnName,
+  //   position,
+  //   total
+  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
+  // columnReorderingAnnouncementEdge: ({
+  //   columnName,
+  //   direction
+  // }) => `Can't move column ${columnName} further ${direction === 'left' ? 'left' : 'right'}.`,
+  // columnReorderingAnnouncementDisabled: ({
+  //   columnName
+  // }) => `Column ${columnName} can't be reordered.`,
+  // columnReorderingKeyboardDescription: ({
+  //   modifierKey
+  // }) => `Press ${modifierKey}+Left Arrow or ${modifierKey}+Right Arrow to move the column.`,
 
   // Aggregation
   aggregationMenuItemHeader: 'Agregace',

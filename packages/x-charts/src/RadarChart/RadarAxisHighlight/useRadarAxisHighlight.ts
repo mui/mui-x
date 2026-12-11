@@ -9,8 +9,8 @@ import type { AxisId } from '../../models/axis';
 import type { DefaultizedRadarSeriesType } from '../../models/seriesType/radar';
 import type { ChartInstance } from '../../internals/plugins/models';
 import {
-  selectorChartsInteractionRotationAxisIndex,
-  selectorChartsInteractionRotationAxisValue,
+  selectorChartsHighlightRotationAxisIndex,
+  selectorChartsHighlightRotationAxisValue,
 } from '../../internals/plugins/featurePlugins/useChartPolarAxis/useChartPolarInteraction.selectors';
 
 interface UseRadarAxisHighlightReturnValue {
@@ -66,8 +66,8 @@ export function useRadarAxisHighlight(): UseRadarAxisHighlightReturnValue | null
   const { instance } = useChartsContext<[UseChartPolarAxisSignature]>();
 
   const store = useStore<[UseChartPolarAxisSignature]>();
-  const rotationAxisIndex = store.use(selectorChartsInteractionRotationAxisIndex);
-  const rotationAxisValue = store.use(selectorChartsInteractionRotationAxisValue);
+  const rotationAxisIndex = store.use(selectorChartsHighlightRotationAxisIndex);
+  const rotationAxisValue = store.use(selectorChartsHighlightRotationAxisValue);
 
   const center = store.use(selectorChartPolarCenter);
 

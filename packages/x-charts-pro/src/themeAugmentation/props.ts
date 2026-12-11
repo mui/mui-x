@@ -28,6 +28,10 @@ export interface ChartsProComponentsPropsList {
   MuiFunnelSectionLabel: FunnelSectionLabelProps;
   // SankeyChart components
   MuiSankeyChart: SankeyChartProps;
+  // PieChartPro components
+  MuiPieChartPro: PieChartProProps;
+  // RadarChartPro components
+  MuiRadarChartPro: RadarChartProProps;
 }
 
 declare module '@mui/material/styles' {

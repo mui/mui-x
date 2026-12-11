@@ -11,16 +11,15 @@ import { DateField } from '@mui/x-date-pickers/DateField';
 import { TimeField } from '@mui/x-date-pickers/TimeField';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 
+// The locale imports change the global moment locale. Reset it so that other demos are not affected.
+moment.locale('en');
+
 const locales = ['en-us', 'en-gb', 'zh-cn', 'de'];
 
 type LocaleKey = (typeof locales)[number];
 
 export default function LocalizationMoment() {
   const [locale, setLocale] = React.useState<LocaleKey>('en-us');
-
-  if (moment.locale() !== locale) {
-    moment.locale(locale);
-  }
 
   return (
     <LocalizationProvider dateAdapter={AdapterMoment} adapterLocale={locale}>

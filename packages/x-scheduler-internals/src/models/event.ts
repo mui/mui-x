@@ -28,14 +28,14 @@ interface SchedulerProcessedEventBase {
    * The start date and time of the event, as rendered in the display timezone.
    * For all-day events, the first instant of their first day in the display timezone.
    */
-  start: SchedulerProcessedDate;
+  start: BaseTemporal.ZonedDateTime;
 
   /**
    * The end date and time of the event, as rendered in the display timezone.
    * For all-day events, this value is exclusive: the start of the day after the last day,
    * in the display timezone.
    */
-  end: SchedulerProcessedDate;
+  end: BaseTemporal.ZonedDateTime;
 
   /**
    * Whether the event is an all-day event.
@@ -131,6 +131,12 @@ export interface SchedulerProcessedEvent extends SchedulerProcessedEventBase {
    * If not defined, the event is resizable if the `areEventsResizable` property is enabled.
    */
   resizable?: boolean | SchedulerEventSide;
+
+  /**
+   * The `href` of the event model.
+   * Only used when the event is read-only.
+   */
+  href?: string;
 }
 
 /**
@@ -240,6 +246,11 @@ export interface SchedulerEvent {
    * A custom class name to apply to the event element.
    */
   className?: string;
+  /**
+   * The URL the event links to.
+   * Only used when the event is read-only: the event then renders as a link instead of opening the event dialog.
+   */
+  href?: string;
 }
 
 /**
@@ -380,38 +391,6 @@ export type SchedulerOccurrencePlaceholder =
   | SchedulerOccurrencePlaceholderCreation
   | SchedulerOccurrencePlaceholderInternalDragOrResize
   | SchedulerOccurrencePlaceholderExternalDrag;
-
-export interface SchedulerProcessedDate {
-  /**
-   * The date and wall-clock time, in the display timezone.
-   */
-  plainDateTime: BaseTemporal.PlainDateTime;
-  /**
-   * The instant, in milliseconds since the Unix epoch, like `Date.getTime()`.
-   */
-  timestamp: number;
-}
-
-/**
- * A day of a view: a cell, a column or a row, starting at the first instant of its date.
- * Its date is `plainDate`, so it has no time of day.
- */
-export interface SchedulerProcessedDay {
-  /**
-   * The date of the day in the display timezone, which the day list is built in: consumers compare
-   * its day number, from `getDayNumber()`, with the day numbers of instants in that timezone, from
-   * `toLocalDayNumber()`.
-   */
-  plainDate: BaseTemporal.PlainDate;
-  /**
-   * The key of `plainDate`, from `getPlainDateKey()`, which keys the maps of the views by day.
-   */
-  key: string;
-  /**
-   * The timestamp of the first instant of the day in the display timezone.
-   */
-  timestamp: number;
-}
 
 /**
  * Properties to pass to the methods that update an event (recurring or not).

@@ -213,8 +213,7 @@ const CSB_CONFIG = {
     { versions }: { versions: Record<string, string> },
   ) => {
     const newDeps = { ...deps };
-    newDeps['@mui/material'] =
-      versions['@mui/material'] !== 'next' ? versions['@mui/material'] : 'latest';
+    newDeps['@mui/material'] = versions['@mui/material'];
     if (newDeps['@mui/x-data-grid-generator']) {
       newDeps['@mui/icons-material'] = versions['@mui/icons-material'];
     }
@@ -222,8 +221,16 @@ const CSB_CONFIG = {
   },
   // Moved from globalThis.muiDocConfig.csbGetVersions
   getVersions: (versions: Record<string, string>, { muiCommitRef }: { muiCommitRef?: string }) => {
+    // #npm-tag-reference
+    // Core packages default to the "next" tag, but MUI X demos run on the "latest" Material UI.
+    const coreVersions = Object.fromEntries(
+      Object.entries(versions).map(([name, version]) => [
+        name,
+        version === 'next' ? 'latest' : version,
+      ]),
+    );
     return {
-      ...versions,
+      ...coreVersions,
       '@mui/x-data-grid': getMuiPackageVersion('x-data-grid', muiCommitRef),
       '@mui/x-data-grid-pro': getMuiPackageVersion('x-data-grid-pro', muiCommitRef),
       '@mui/x-data-grid-premium': getMuiPackageVersion('x-data-grid-premium', muiCommitRef),

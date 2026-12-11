@@ -22,8 +22,8 @@ export interface ChartsComponentNameToClassKey {
   MuiChartsSvgLayer: 'root';
 
   // BarChart components
-  MuiBarPlot: 'root';
   MuiBarLabel: 'root';
+  MuiBarPlot: 'root';
 
   // PieChart components
   MuiPieArcPlot: 'root';

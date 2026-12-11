@@ -105,6 +105,26 @@ describe('BarPlot', () => {
     expect(screen.getByText('label b').getAttribute('data-faded')).to.equal('true');
   });
 
+  it('should reference an existing clip path when the series id contains spaces', () => {
+    const { container } = render(
+      <ChartsContainer
+        series={[{ type: 'bar', id: 'Total sales 2024', data: [4] }]}
+        width={100}
+        height={100}
+        xAxis={[{ scaleType: 'band', data: ['A'] }]}
+        yAxis={[{ min: 0, max: 10 }]}
+      >
+        <BarPlot borderRadius={5} skipAnimation />
+      </ChartsContainer>,
+    );
+
+    const bar = container.querySelector(`.${barClasses.element}`)!;
+    const clipPathId = bar.parentElement!.getAttribute('clip-path')!.slice('url(#'.length, -1);
+
+    expect(clipPathId).not.to.match(/\s/);
+    expect(container.querySelector(`[id="${clipPathId}"]`)).not.to.equal(null);
+  });
+
   it('should apply className to root element', () => {
     const { container } = render(
       <ChartsContainer

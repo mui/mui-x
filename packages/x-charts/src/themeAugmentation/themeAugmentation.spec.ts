@@ -64,6 +64,13 @@ createTheme({
         constent: { color: 'red' },
       },
     },
+    MuiChartsTooltipContainer: {
+      defaultProps: {
+        trigger: 'item',
+        // @ts-expect-error invalid MuiChartsTooltipContainer prop
+        someRandomProp: true,
+      },
+    },
     MuiChartsSurface: {
       defaultProps: {
         title: 'title',
@@ -84,6 +91,7 @@ createTheme({
     },
     MuiChartsRadialDataProvider: {
       defaultProps: {
+        series: [],
         // @ts-expect-error invalid MuiChartsRadialDataProvider prop
         someRandomProp: true,
       },
@@ -102,7 +110,7 @@ createTheme({
     },
     MuiChartsSvgLayer: {
       defaultProps: {
-        opacity: 0.5,
+        sx: { opacity: 0.5 },
         // @ts-expect-error invalid MuiChartsSvgLayer prop
         someRandomProp: true,
       },
@@ -114,13 +122,13 @@ createTheme({
     },
     MuiChartsRadialGrid: {
       defaultProps: {
-        rotation: true,
+        radius: true,
         // @ts-expect-error invalid MuiChartsRadialGrid prop
         someRandomProp: true,
       },
       styleOverrides: {
         root: { backgroundColor: 'red' },
-        radiusLine: { stroke: 'red' },
+        rotationLine: { stroke: 'red' },
         // @ts-expect-error invalid MuiChartsRadialGrid class key
         constent: { color: 'red' },
       },
@@ -136,12 +144,12 @@ createTheme({
     },
     MuiBarLabel: {
       defaultProps: {
-        dataIndex: 0,
+        placement: 'center',
         // @ts-expect-error invalid MuiBarLabel prop
         someRandomProp: true,
       },
       styleOverrides: {
-        root: { backgroundColor: 'red' },
+        root: { fill: 'red' },
         // @ts-expect-error invalid MuiBarLabel class key
         constent: { color: 'red' },
       },
@@ -187,7 +195,7 @@ createTheme({
     // PieChart components
     MuiPieChart: {
       defaultProps: {
-        title: 'toto',
+        hideLegend: true,
         // @ts-expect-error invalid MuiPieChart prop
         someRandomProp: true,
       },
