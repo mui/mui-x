@@ -572,6 +572,76 @@ describe.skipIf(isJSDOM)('<LayoutGridSticky />', () => {
     verifyDelayedEcho(scrollbar, scroller);
   });
 
+  it('keeps the scroller position when the scrollbar has a smaller range', async () => {
+    await renderGrid();
+    const scroller = screen.getByTestId('scroller');
+    const scrollbar = screen.getByTestId('scrollbar-vertical');
+    const spacer = scrollbar.firstElementChild as HTMLElement;
+    const height = spacer.style.height;
+    spacer.style.height = `${scrollbar.clientHeight + 100}px`;
+
+    await act(async () => {
+      const scrollbarScrolled = new Promise<void>((resolve) => {
+        scrollbar.addEventListener('scroll', () => resolve(), { once: true });
+      });
+      scroller.scrollTop = 500;
+      await scrollbarScrolled;
+    });
+    expect(scrollbar.scrollTop).to.equal(100);
+    expect(scroller.scrollTop).to.equal(500);
+
+    spacer.style.height = height;
+    await waitFor(() => expect(scrollbar.scrollTop).to.equal(500));
+
+    act(() => {
+      scrollbar.scrollTop = 300;
+      scrollbar.dispatchEvent(new Event('scroll'));
+    });
+    expect(scroller.scrollTop).to.equal(300);
+  });
+
+  it('honors a scrollbar move before its range catches up', async () => {
+    await renderGrid();
+    const scroller = screen.getByTestId('scroller');
+    const scrollbar = screen.getByTestId('scrollbar-vertical');
+    const spacer = scrollbar.firstElementChild as HTMLElement;
+    const height = spacer.style.height;
+    spacer.style.height = `${scrollbar.clientHeight + 100}px`;
+
+    scroller.scrollTop = 500;
+    await waitFor(() => expect(scrollbar.scrollTop).to.equal(100));
+    expect(scroller.scrollTop).to.equal(500);
+
+    scrollbar.scrollTop = 60;
+    await waitFor(() => expect(scroller.scrollTop).to.equal(60));
+    spacer.style.height = height;
+    // Let resize and scroll events run after the range grows.
+    await act(async () => {
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      });
+    });
+    expect(scrollbar.scrollTop).to.equal(60);
+    expect(scroller.scrollTop).to.equal(60);
+  });
+
+  it('stops at the end of the rows when the scrollbar has no visible track', async () => {
+    await renderGrid();
+    const scroller = screen.getByTestId('scroller');
+    const scrollbar = screen.getByTestId('scrollbar-vertical');
+    scrollbar.style.height = '0px';
+    (scrollbar.firstElementChild as HTMLElement).style.height = '300px';
+    expect(scrollbar.clientHeight).to.equal(0);
+
+    scroller.scrollTop = 500;
+    await waitFor(() => expect(scroller.scrollTop).to.equal(300));
+    expect(scrollbar.scrollTop).to.equal(300);
+
+    // Scrolling past the end again doesn't move the already-clamped scrollbar.
+    scroller.scrollTop = 500;
+    await waitFor(() => expect(scroller.scrollTop).to.equal(300));
+  });
+
   it('keeps pinned columns in place across horizontal scrolling', async () => {
     await renderGrid();
     const scroller = screen.getByTestId('scroller');
