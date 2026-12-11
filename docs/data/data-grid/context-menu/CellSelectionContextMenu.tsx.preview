@@ -1,0 +1,14 @@
+<DataGridPremium
+  apiRef={apiRef}
+  {...data}
+  loading={loading}
+  initialState={{
+    ...data.initialState,
+    pinnedColumns: { left: ['desk'] },
+  }}
+  cellSelection
+  checkboxSelection
+  disableRowSelectionOnClick
+  {...contextMenu.gridProps}
+/>
+<GridContextMenu {...contextMenu.menuProps} />

@@ -78,6 +78,8 @@ The context contains:
 - `id`, `field`, `row`, `colDef`, and `cellParams`: the cell that was right-clicked.
 - `selectedRowIds`: the selected rows, in the order of the Data Grid.
 - `targetRowIds`: the rows the action applies to, which are the selected rows when the row that was right-clicked is one of them, and that row alone otherwise.
+- `selectedCells`: the selected cells, which requires the [cell selection](/x/react-data-grid/cell-selection/) of the Data Grid Premium.
+- `targetCells`: the cells the action applies to, which are the selected cells when the cell that was right-clicked is one of them, and that cell alone otherwise.
 - `isEditable`: whether the cell can be edited.
 
 Use `visible` to hide an item when its action makes no sense for the target, and `disabled` when the action exists but is not available at the moment.
@@ -85,8 +87,29 @@ A disabled item stays visible and can still be reached with the keyboard.
 Add `children` to an item to turn it into a submenu, and `'divider'` between two items to separate groups.
 
 :::warning
-The "Delete row" item of the demo calls `apiRef.current.updateRows()`, which does not call `processRowUpdate()`.
+The **Delete row** item of the demo calls `apiRef.current.updateRows()`, which does not call `processRowUpdate()`.
 If your rows are stored on a server, delete them there from the `onClick` handler of the item.
+:::
+
+## Cell selection and clipboard [<span class="plan-premium"></span>](/x/introduction/licensing/#premium-plan 'Premium plan')
+
+With [cell selection](/x/react-data-grid/cell-selection/), the menu follows the same rules as a spreadsheet:
+
+- A right-click on one of the selected cells keeps the selection, and the **Cut**, **Copy**, and **Copy with headers** items apply to all the selected cells.
+- A right-click on any other cell moves the selection to that cell first.
+
+In the demo below, select a range of cells, then right-click one of them.
+The **Export** submenu also gets a **Download as Excel** item, and its label tells when only the selected rows are exported.
+
+{{"demo": "CellSelectionContextMenu.js", "bg": "inline", "defaultCodeOpen": false}}
+
+The **Copy** item writes the same text to the clipboard as <kbd><kbd class="key">Ctrl</kbd>+<kbd class="key">C</kbd></kbd>: the formatted values, separated by tabs, with one line per row.
+If you use the `clipboardCopyCellDelimiter` or the `ignoreValueFormatterDuringExport` prop, apply the same change in the `getCellsAsText()` function of `contextMenuItems.tsx`.
+
+:::warning
+The **Cut** item copies the cells, then clears the ones that are editable with `apiRef.current.updateRows()`, which does not call `processRowUpdate()`.
+If your rows are stored on a server, save them from the `onClick` handler of the item.
+The Data Grid has no keyboard shortcut for this action, so the item shows no shortcut hint.
 :::
 
 ## When the menu opens

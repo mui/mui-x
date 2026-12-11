@@ -9,6 +9,7 @@ import type {
   DataGridProps,
   GridApi,
   GridApiCommon,
+  GridCellCoordinates,
   GridCellParams,
   GridColDef,
   GridEventListener,
@@ -29,6 +30,13 @@ export interface GridContextMenuContext<Api extends GridApiCommon = GridApi> {
   selectedRowIds: GridRowId[];
   /** The selected rows if the target row is one of them, the target row otherwise. */
   targetRowIds: GridRowId[];
+  /**
+   * The selected cells, in the order of the rows.
+   * Always empty without the cell selection of the Data Grid Premium.
+   */
+  selectedCells: GridCellCoordinates[];
+  /** The selected cells if the target cell is one of them, the target cell otherwise. */
+  targetCells: GridCellCoordinates[];
   isEditable: boolean;
 }
 
@@ -67,9 +75,13 @@ export interface GridContextMenuResolvedItem {
 
 export type GridContextMenuResolvedEntry = GridContextMenuResolvedItem | 'divider';
 
-interface Target {
-  id: GridRowId;
-  field: string;
+type Target = GridCellCoordinates;
+
+// The cell selection methods of the Data Grid Premium that the hook uses when they exist.
+interface CellSelectionApi {
+  isCellSelected: (id: GridRowId, field: string) => boolean;
+  getSelectedCellsAsArray: () => GridCellCoordinates[];
+  setCellSelectionModel: (model: Record<GridRowId, Record<string, boolean>>) => void;
 }
 
 type Anchor = Element | { getBoundingClientRect: () => DOMRect };
@@ -156,6 +168,22 @@ function isContextMenuKey(event: React.KeyboardEvent) {
   return event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey);
 }
 
+function getSelectedCells(api: GridApiCommon, target: Target, colDef: GridColDef) {
+  const { isCellSelected, getSelectedCellsAsArray, setCellSelectionModel } =
+    api as Partial<CellSelectionApi>;
+  if (!isCellSelected || !getSelectedCellsAsArray || !setCellSelectionModel) {
+    return [];
+  }
+  // The checkbox, reorder, detail toggle and actions columns are not part of the cell selection.
+  const isSelectable = colDef.type !== 'custom' && colDef.type !== 'actions';
+  if (isSelectable && !isCellSelected(target.id, target.field)) {
+    // Like in a spreadsheet, a right-click outside of the selected cells moves the selection
+    // to the cell. Does nothing when the `cellSelection` prop is off.
+    setCellSelectionModel({ [target.id]: { [target.field]: true } });
+  }
+  return getSelectedCellsAsArray();
+}
+
 /**
  * The browser's own menu is more useful on links, on inputs (spellcheck, paste),
  * on a cell being edited and on selected text.
@@ -198,6 +226,7 @@ export function useGridContextMenu<Api extends GridApiCommon = GridApi>(
       const selectedRowIds = gridFilteredSortedRowIdsSelector(liveApiRef).filter((rowId) =>
         selection.has(rowId),
       );
+      const selectedCells = getSelectedCells(api, target, cellParams.colDef);
       const context: GridContextMenuContext<Api> = {
         api,
         id: target.id,
@@ -207,6 +236,12 @@ export function useGridContextMenu<Api extends GridApiCommon = GridApi>(
         cellParams,
         selectedRowIds,
         targetRowIds: selectedRowIds.includes(target.id) ? selectedRowIds : [target.id],
+        selectedCells,
+        targetCells: selectedCells.some(
+          (cell) => cell.id === target.id && cell.field === target.field,
+        )
+          ? selectedCells
+          : [target],
         isEditable: api.isCellEditable(cellParams),
       };
       // The items are resolved once, so the menu does not change while it is open.

@@ -6,6 +6,8 @@ import {
   gridRowSelectionIdsSelector,
 } from '@mui/x-data-grid';
 
+// The cell selection methods of the Data Grid Premium that the hook uses when they exist.
+
 export const contextMenuTargetClassName = 'context-menu-target';
 
 const EDITOR_SELECTOR =
@@ -65,6 +67,21 @@ function isContextMenuKey(event) {
   return event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey);
 }
 
+function getSelectedCells(api, target, colDef) {
+  const { isCellSelected, getSelectedCellsAsArray, setCellSelectionModel } = api;
+  if (!isCellSelected || !getSelectedCellsAsArray || !setCellSelectionModel) {
+    return [];
+  }
+  // The checkbox, reorder, detail toggle and actions columns are not part of the cell selection.
+  const isSelectable = colDef.type !== 'custom' && colDef.type !== 'actions';
+  if (isSelectable && !isCellSelected(target.id, target.field)) {
+    // Like in a spreadsheet, a right-click outside of the selected cells moves the selection
+    // to the cell. Does nothing when the `cellSelection` prop is off.
+    setCellSelectionModel({ [target.id]: { [target.field]: true } });
+  }
+  return getSelectedCellsAsArray();
+}
+
 /**
  * The browser's own menu is more useful on links, on inputs (spellcheck, paste),
  * on a cell being edited and on selected text.
@@ -106,6 +123,7 @@ export function useGridContextMenu(apiRef, items) {
       const selectedRowIds = gridFilteredSortedRowIdsSelector(liveApiRef).filter(
         (rowId) => selection.has(rowId),
       );
+      const selectedCells = getSelectedCells(api, target, cellParams.colDef);
       const context = {
         api,
         id: target.id,
@@ -117,6 +135,12 @@ export function useGridContextMenu(apiRef, items) {
         targetRowIds: selectedRowIds.includes(target.id)
           ? selectedRowIds
           : [target.id],
+        selectedCells,
+        targetCells: selectedCells.some(
+          (cell) => cell.id === target.id && cell.field === target.field,
+        )
+          ? selectedCells
+          : [target],
         isEditable: api.isCellEditable(cellParams),
       };
       // The items are resolved once, so the menu does not change while it is open.

@@ -1,5 +1,6 @@
 import * as React from 'react';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import ContentCutIcon from '@mui/icons-material/ContentCut';
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
@@ -10,6 +11,69 @@ import {
 
 function isDataCell(context) {
   return context.field !== GRID_CHECKBOX_SELECTION_FIELD;
+}
+
+// Same output as Ctrl+C on a range of cells: tab-separated formatted values, one line per
+// row. The cells of the block that are not selected are left empty.
+function getCellsAsText(context, includeHeaders) {
+  const { api, targetCells } = context;
+  const fieldsByRow = new Map();
+  targetCells.forEach(({ id, field }) => {
+    fieldsByRow.set(id, (fieldsByRow.get(id) ?? new Set()).add(field));
+  });
+  const columns = api
+    .getVisibleColumns()
+    .filter((column) => targetCells.some((cell) => cell.field === column.field));
+
+  const lines = Array.from(fieldsByRow, ([id, fields]) =>
+    columns
+      .map(({ field }) =>
+        fields.has(field)
+          ? String(api.getCellParams(id, field).formattedValue ?? '')
+          : '',
+      )
+      .join('\t'),
+  );
+  if (includeHeaders) {
+    lines.unshift(
+      columns.map((column) => column.headerName ?? column.field).join('\t'),
+    );
+  }
+  return lines.join('\r\n');
+}
+
+function getEmptyValue(type) {
+  if (type === 'boolean') {
+    return false;
+  }
+  return type === 'number' || type === 'date' || type === 'dateTime' ? null : '';
+}
+
+function getEditableCells({ api, targetCells }) {
+  return targetCells.filter(({ id, field }) =>
+    api.isCellEditable(api.getCellParams(id, field)),
+  );
+}
+
+function clearCells(context) {
+  const { api } = context;
+  const rows = new Map();
+  getEditableCells(context).forEach(({ id, field }) => {
+    const row = rows.get(id) ?? api.getRow(id);
+    const { colDef } = api.getCellParams(id, field);
+    const value = getEmptyValue(colDef.type);
+    rows.set(
+      id,
+      colDef.valueSetter
+        ? colDef.valueSetter(value, row, colDef, { current: api })
+        : { ...row, [field]: value },
+    );
+  });
+  // `updateRows()` does not call `processRowUpdate()`: also save the rows on your server
+  // from here. The Data Grid (MIT) accepts one row per `updateRows()` call.
+  rows.forEach((row) => {
+    api.updateRows([row]);
+  });
 }
 
 function withCount(context, one, many) {
@@ -28,15 +92,43 @@ function getRowsAsText(context, includeHeaders) {
   });
 }
 
+export const cutCellsItem = {
+  key: 'cutCells',
+  label: 'Cut',
+  icon: <ContentCutIcon fontSize="small" />,
+  visible: isDataCell,
+  disabled: (context) => getEditableCells(context).length === 0,
+  onClick: (context) => {
+    // The cells are only cleared once their content is in the clipboard.
+    navigator.clipboard
+      .writeText(getCellsAsText(context, false))
+      .then(() => clearCells(context));
+  },
+};
+
+// Copies the cell that was right-clicked, or the selected cells when it is one of them.
 export const copyCellItem = {
   key: 'copyCell',
   label: 'Copy',
   icon: <ContentCopyIcon fontSize="small" />,
-  // Ctrl+C copies the selected rows when there are some, the focused cell otherwise.
-  shortcut: (context) => (context.selectedRowIds.length === 0 ? 'C' : undefined),
+  // Ctrl+C copies the selected cells when there is more than one, then the selected rows,
+  // then the focused cell.
+  shortcut: (context) =>
+    context.targetCells.length > 1 || context.selectedRowIds.length === 0
+      ? 'C'
+      : undefined,
   visible: isDataCell,
   onClick: (context) => {
-    navigator.clipboard.writeText(String(context.cellParams.formattedValue ?? ''));
+    navigator.clipboard.writeText(getCellsAsText(context, false));
+  },
+};
+
+export const copyCellsWithHeadersItem = {
+  key: 'copyCellsWithHeaders',
+  label: 'Copy with headers',
+  visible: isDataCell,
+  onClick: (context) => {
+    navigator.clipboard.writeText(getCellsAsText(context, true));
   },
 };
 
@@ -70,22 +162,31 @@ export const editCellItem = {
   },
 };
 
+export const exportCsvItem = {
+  key: 'exportCsv',
+  label: 'Download as CSV',
+  onClick: ({ api }) => api.exportDataAsCsv(),
+};
+
+export const exportPrintItem = {
+  key: 'exportPrint',
+  label: 'Print',
+  onClick: ({ api }) => api.exportDataAsPrint(),
+};
+
 export const exportItem = {
   key: 'export',
-  label: 'Export',
+  // The exports only contain the selected rows when there are some.
+  label: ({ selectedRowIds }) => {
+    if (selectedRowIds.length === 0) {
+      return 'Export';
+    }
+    return selectedRowIds.length === 1
+      ? 'Export selected row'
+      : `Export ${selectedRowIds.length} selected rows`;
+  },
   icon: <FileDownloadIcon fontSize="small" />,
-  children: [
-    {
-      key: 'exportCsv',
-      label: 'Download as CSV',
-      onClick: ({ api }) => api.exportDataAsCsv(),
-    },
-    {
-      key: 'exportPrint',
-      label: 'Print',
-      onClick: ({ api }) => api.exportDataAsPrint(),
-    },
-  ],
+  children: [exportCsvItem, exportPrintItem],
 };
 
 export const deleteRowsItem = {
