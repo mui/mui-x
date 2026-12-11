@@ -43,6 +43,7 @@ export function BatchBarPlot({
 }
 
 const MemoFadedHighlightedBars = React.memo(FadedHighlightedBars);
+const MemoBatchBarSeriesPlot = React.memo(BatchBarSeriesPlot);
 
 function SeriesBatchPlot({
   series,
@@ -57,24 +58,57 @@ function SeriesBatchPlot({
   const { store } = useChartsContext<[UseChartHighlightSignature<'bar'>]>();
   const isSeriesHighlighted = store.use(selectorChartIsSeriesHighlighted, series.seriesId);
   const isSeriesFaded = store.use(selectorChartIsSeriesFaded, series.seriesId);
+  const originGroups = useOriginGroups(series);
 
   return (
     <React.Fragment>
-      <BarGroup
-        className={classes.series}
-        data-series={series.seriesId}
-        layout={series.layout}
-        xOrigin={series.xOrigin}
-        yOrigin={series.yOrigin}
-        skipAnimation={skipAnimation}
-        data-faded={isSeriesFaded || undefined}
-        data-highlighted={isSeriesHighlighted || undefined}
-      >
-        <BatchBarSeriesPlot processedSeries={series} borderRadius={borderRadius} />
-      </BarGroup>
+      {originGroups.map((group, index) => (
+        <BarGroup
+          // Index keys so a changing origin (e.g. on resize) doesn't remount and replay the reveal.
+          key={index}
+          className={classes.series}
+          data-series={series.seriesId}
+          layout={series.layout}
+          xOrigin={group.xOrigin}
+          yOrigin={group.yOrigin}
+          skipAnimation={skipAnimation}
+          data-faded={isSeriesFaded || undefined}
+          data-highlighted={isSeriesHighlighted || undefined}
+        >
+          <MemoBatchBarSeriesPlot processedSeries={group.series} borderRadius={borderRadius} />
+        </BarGroup>
+      ))}
       <MemoFadedHighlightedBars processedSeries={series} borderRadius={borderRadius} />
     </React.Fragment>
   );
+}
+
+/**
+ * Splits the series bars by origin, so each group is revealed from where its bars start.
+ * Without a stack baseline, every bar shares the series origin and there is one group.
+ */
+function useOriginGroups(series: ProcessedBarSeriesData) {
+  return React.useMemo(() => {
+    const isVertical = series.layout === 'vertical';
+    const groups = new Map<number, ProcessedBarSeriesData['data']>();
+    for (const bar of series.data) {
+      const origin = isVertical ? bar.yOrigin : bar.xOrigin;
+      const bars = groups.get(origin);
+      if (bars) {
+        bars.push(bar);
+      } else {
+        groups.set(origin, [bar]);
+      }
+    }
+    if (groups.size === 0) {
+      return [{ xOrigin: series.xOrigin, yOrigin: series.yOrigin, series }];
+    }
+    return Array.from(groups, ([origin, data]) => ({
+      xOrigin: isVertical ? series.xOrigin : origin,
+      yOrigin: isVertical ? origin : series.yOrigin,
+      series: groups.size === 1 ? series : { ...series, data },
+    }));
+  }, [series]);
 }
 
 function BatchBarSeriesPlot({
