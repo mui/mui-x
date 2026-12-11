@@ -1,5 +1,4 @@
-import { getValueToPositionMapper } from '../hooks/getValueToPositionMapper';
-import { getIndexToPositionMapper } from '../internals/getOrdinalBandStartMapper';
+import { getAxisItemPosition } from '../internals/getOrdinalBandStartMapper';
 import { useDrawingArea } from '../hooks';
 import { useStore } from '../internals/store/useStore';
 import {
@@ -87,10 +86,7 @@ export function useAxisHighlightValue(
     }
 
     const scale = axis.scale;
-    const position =
-      dataIndex !== undefined && axis.data
-        ? getIndexToPositionMapper(scale, axis.data)(dataIndex)
-        : getValueToPositionMapper(scale)(itemValue);
+    const position = getAxisItemPosition(scale, axis.data, dataIndex, itemValue);
 
     if (!Number.isFinite(position)) {
       continue;

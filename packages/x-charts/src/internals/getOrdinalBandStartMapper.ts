@@ -37,3 +37,17 @@ export function getIndexToPositionMapper<
   const toPosition = getValueToPositionMapper(scale);
   return (index) => toPosition(data[index]);
 }
+
+/**
+ * Position of an axis item: by `dataIndex` when known, so duplicated values stay distinct, else by `value`.
+ */
+export function getAxisItemPosition(
+  scale: D3Scale,
+  data: readonly any[] | undefined,
+  dataIndex: number | undefined,
+  value: any,
+): number {
+  return dataIndex !== undefined && data
+    ? getIndexToPositionMapper(scale, data)(dataIndex)
+    : getValueToPositionMapper(scale)(value);
+}

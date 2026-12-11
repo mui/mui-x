@@ -134,17 +134,12 @@ export function getOrdinalTickValues<T extends { toString(): string }>(
   }
 
   const getBandStart = getOrdinalBandStartMapper(scale, domain);
-  const hasSpacing = tickSpacing !== undefined && tickSpacing > 0;
-  if (typeof tickInterval !== 'function' && !hasSpacing) {
-    return { values: domain, getBandStart };
-  }
-
   let indexes = domain.map((_, index) => index);
   if (typeof tickInterval === 'function') {
     indexes = indexes.filter((index) => tickInterval(domain[index], index));
   }
 
-  if (hasSpacing) {
+  if (tickSpacing !== undefined && tickSpacing > 0) {
     indexes = applyTickSpacing(indexes, scale.range(), tickSpacing);
   }
 

@@ -1,7 +1,6 @@
 'use client';
 import * as React from 'react';
-import { getValueToPositionMapper } from '../hooks/getValueToPositionMapper';
-import { getIndexToPositionMapper } from '../internals/getOrdinalBandStartMapper';
+import { getAxisItemPosition } from '../internals/getOrdinalBandStartMapper';
 import { isOrdinalScale } from '../internals/scaleGuards';
 import { useStore } from '../internals/store/useStore';
 import {
@@ -44,10 +43,7 @@ export default function ChartsYHighlight(props: {
     const { axisId, value } = axisValue;
     const yAxis = yAxes.axis[axisId];
     const yScale = yAxis.scale;
-    const yPosition =
-      axisValue.dataIndex !== undefined && yAxis.data
-        ? getIndexToPositionMapper(yScale, yAxis.data)(axisValue.dataIndex)
-        : getValueToPositionMapper(yScale)(value);
+    const yPosition = getAxisItemPosition(yScale, yAxis.data, axisValue.dataIndex, value);
 
     const isYScaleOrdinal = type === 'band' && value !== null && isOrdinalScale(yScale);
 
