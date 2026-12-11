@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { screen, waitFor, within } from '@mui/internal-test-utils';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { createSchedulerRenderer, EventBuilder } from 'test/utils/scheduler';
 import { isJSDOM } from 'test/utils/skipIf';
 import { WeekView } from '@mui/x-scheduler/week-view';
@@ -186,5 +187,32 @@ describe.skipIf(isJSDOM)('<DayTimeGrid /> all-day events overflow', () => {
     const nextRow = getRow();
     expect(nextRow.scrollHeight).to.be.greaterThan(nextRow.clientHeight);
     expect(nextRow.scrollTop).to.equal(0);
+  });
+});
+
+describe.skipIf(isJSDOM)('<DayTimeGrid /> background', () => {
+  const { render } = createSchedulerRenderer({ clockConfig: new Date('2025-05-04') });
+
+  it('should not paint the corner cell of the header with the paper color', () => {
+    const theme = createTheme({
+      palette: { background: { default: 'rgb(250, 240, 230)', paper: 'rgb(255, 0, 0)' } },
+    });
+
+    render(
+      <ThemeProvider theme={theme}>
+        <EventCalendarProvider events={[]} resources={[]}>
+          <EventDialogProvider>
+            <WeekView />
+          </EventDialogProvider>
+        </EventCalendarProvider>
+      </ThemeProvider>,
+    );
+
+    const cornerCell = document.querySelector(
+      `.${eventCalendarClasses.dayTimeGridHeader} > .${eventCalendarClasses.dayTimeGridAllDayEventsCell}`,
+    );
+
+    expect(cornerCell).not.to.equal(null);
+    expect(window.getComputedStyle(cornerCell!).backgroundColor).to.equal('rgba(0, 0, 0, 0)');
   });
 });
