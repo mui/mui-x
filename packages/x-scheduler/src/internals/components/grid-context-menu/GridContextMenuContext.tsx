@@ -42,7 +42,12 @@ export function GridContextMenuProvider(props: GridContextMenuProviderProps) {
     setState((prev) => (prev.open ? { ...prev, open: false } : prev));
   });
 
-  const contextValue = React.useMemo<GridContextMenuContextValue>(() => ({ openMenu }), [openMenu]);
+  const isMenuOpen = useStableCallback(() => state.open);
+
+  const contextValue = React.useMemo<GridContextMenuContextValue>(
+    () => ({ openMenu, isMenuOpen }),
+    [openMenu, isMenuOpen],
+  );
 
   return (
     <GridContextMenuContext.Provider value={contextValue}>
