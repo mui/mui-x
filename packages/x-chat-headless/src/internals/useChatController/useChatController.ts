@@ -144,6 +144,7 @@ export function useChatController<Cursor = string>({
       }
 
       run.conversationId = nextConversationId;
+      run.isConversationInferred = run.reportedConversationId == null;
       // While reconnecting, the reconnect sets the streaming scope from the run.
       if (store.state.isStreaming) {
         store.setStreaming(true, nextConversationId);

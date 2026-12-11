@@ -256,6 +256,7 @@ It recognizes it in either of these ways:
 
 Without either signal, switching to the new conversation stops the stream, and the reply is lost.
 When both apply, the `start` chunk wins.
+If the chat already switched to an added conversation and a later `start` chunk reports a different id, the runtime stops the stream as if the user had stopped it, and warns in development.
 Conversations first seen through a realtime `conversation-updated` event count as existing ones.
 
 With controlled `messages`, keep passing the chat's current messages (the latest array from `onMessagesChange`) when you switch to the new conversation.
