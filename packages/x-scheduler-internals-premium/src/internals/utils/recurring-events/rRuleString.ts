@@ -1,7 +1,6 @@
 import type {
   RecurringEventByDayValue,
   RecurringEventFrequency,
-  RecurringEventWeekDayCode,
   SchedulerProcessedEventRecurrenceRule,
   SchedulerEventRecurrenceRule,
 } from '@mui/x-scheduler-internals/models';
@@ -242,7 +241,8 @@ function readRuleObject(
 }
 
 /**
- * Drops the BYDAY of a daily rule that has an ordinal, with a warning: the rule repeats every day.
+ * Drops the BYDAY of a daily rule when one of its values has an ordinal, with a warning.
+ * The rule then repeats every day.
  */
 function ignoreUnsupportedDailyByDay(
   rule: SchedulerProcessedEventRecurrenceRule,
@@ -250,9 +250,7 @@ function ignoreUnsupportedDailyByDay(
   if (
     rule.freq !== 'DAILY' ||
     !rule.byDay?.length ||
-    rule.byDay.every((value) =>
-      NOT_LOCALIZED_WEEK_DAYS_INDEXES.has(value as RecurringEventWeekDayCode),
-    )
+    rule.byDay.every((value) => tokenizeByDay(value).ord === null)
   ) {
     return rule;
   }

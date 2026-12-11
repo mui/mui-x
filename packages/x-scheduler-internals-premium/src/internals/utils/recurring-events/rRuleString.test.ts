@@ -66,6 +66,21 @@ describe('recurring-events/rRuleString', () => {
       expect(result).to.deep.equal({ freq: 'DAILY' });
     });
 
+    it('should keep the other parts of a daily rule whose BYDAY is ignored', () => {
+      clearWarningsCache();
+      let result: ReturnType<typeof parseRRule> | undefined;
+      expect(() => {
+        result = parseRRule('FREQ=DAILY;INTERVAL=2;COUNT=5;BYDAY=2TU', 'default');
+      }).toWarnDev('only supports plain weekday codes');
+      expect(result).to.deep.equal({ freq: 'DAILY', interval: 2, count: 5 });
+    });
+
+    it('should throw for a daily rule object with an invalid BYDAY value', () => {
+      expect(() => parseRRule({ freq: 'DAILY', byDay: ['XX' as any] }, 'default')).to.throw(
+        'byDay',
+      );
+    });
+
     it('should not mutate a daily rule object whose BYDAY is ignored', () => {
       clearWarningsCache();
       const input: SchedulerEventRecurrenceRule = { freq: 'DAILY', byDay: ['-1FR'] };
