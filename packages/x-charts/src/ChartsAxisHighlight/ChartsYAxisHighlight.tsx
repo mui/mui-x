@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { getValueToPositionMapper } from '../hooks/getValueToPositionMapper';
+import { getAxisItemPosition } from '../internals/getOrdinalBandStartMapper';
 import { isOrdinalScale } from '../internals/scaleGuards';
 import { useStore } from '../internals/store/useStore';
 import {
@@ -43,7 +43,7 @@ export default function ChartsYHighlight(props: {
     const { axisId, value } = axisValue;
     const yAxis = yAxes.axis[axisId];
     const yScale = yAxis.scale;
-    const getYPosition = getValueToPositionMapper(yScale);
+    const yPosition = getAxisItemPosition(yScale, yAxis.data, axisValue.dataIndex, value);
 
     const isYScaleOrdinal = type === 'band' && value !== null && isOrdinalScale(yScale);
 
@@ -74,7 +74,7 @@ export default function ChartsYHighlight(props: {
     }
 
     return (
-      <React.Fragment key={`${axisId}-${value}`}>
+      <React.Fragment key={`${axisId}-${axisValue.dataIndex ?? value}`}>
         {isYScaleOrdinal && yScale(value) !== undefined && (
           <ChartsAxisHighlightPath
             d={`M ${left} ${bandStart} l 0 ${bandSize} l ${width} 0 l 0 ${-bandSize} Z`}
@@ -85,7 +85,7 @@ export default function ChartsYHighlight(props: {
 
         {type === 'line' && value !== null && (
           <ChartsAxisHighlightPath
-            d={`M ${left} ${getYPosition(value)} L ${left + width} ${getYPosition(value)}`}
+            d={`M ${left} ${yPosition} L ${left + width} ${yPosition}`}
             className={classes.root}
             ownerState={{ axisHighlight: 'line' }}
           />

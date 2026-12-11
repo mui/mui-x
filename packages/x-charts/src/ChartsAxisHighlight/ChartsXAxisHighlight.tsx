@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { getValueToPositionMapper } from '../hooks/getValueToPositionMapper';
+import { getAxisItemPosition } from '../internals/getOrdinalBandStartMapper';
 import { isOrdinalScale } from '../internals/scaleGuards';
 import { useStore } from '../internals/store/useStore';
 import {
@@ -44,7 +44,7 @@ export default function ChartsXHighlight(props: {
     const xAxis = xAxes.axis[axisId];
 
     const xScale = xAxis.scale;
-    const getXPosition = getValueToPositionMapper(xScale);
+    const xPosition = getAxisItemPosition(xScale, xAxis.data, axisValue.dataIndex, value);
 
     const isXScaleOrdinal = type === 'band' && value !== null && isOrdinalScale(xScale);
 
@@ -75,7 +75,7 @@ export default function ChartsXHighlight(props: {
     }
 
     return (
-      <React.Fragment key={`${axisId}-${value}`}>
+      <React.Fragment key={`${axisId}-${axisValue.dataIndex ?? value}`}>
         {isXScaleOrdinal && xScale(value) !== undefined && (
           <ChartsAxisHighlightPath
             d={`M ${bandStart} ${top} l ${bandSize} 0 l 0 ${height} l ${-bandSize} 0 Z`}
@@ -86,7 +86,7 @@ export default function ChartsXHighlight(props: {
 
         {type === 'line' && value !== null && (
           <ChartsAxisHighlightPath
-            d={`M ${getXPosition(value)} ${top} L ${getXPosition(value)} ${top + height}`}
+            d={`M ${xPosition} ${top} L ${xPosition} ${top + height}`}
             className={classes.root}
             ownerState={{ axisHighlight: 'line' }}
           />
