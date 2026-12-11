@@ -285,6 +285,11 @@
       "type": { "description": "(id: GridRowId) =&gt; boolean" },
       "required": true
     },
+    "pasteText": {
+      "type": { "description": "(text: string) =&gt; Promise&lt;void&gt;" },
+      "required": true,
+      "isPremiumPlan": true
+    },
     "pinColumn": {
       "type": { "description": "(field: string, side: GridPinnedColumnPosition) =&gt; void" },
       "required": true,

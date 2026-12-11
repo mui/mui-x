@@ -75,6 +75,26 @@ The paste operation can be triggered by the following keyboard shortcuts:
 - <kbd><kbd class="key">Ctrl</kbd>+<kbd class="key">D</kbd></kbd> (<kbd><kbd class="key">⌘ Command</kbd>+<kbd class="key">D</kbd></kbd> on macOS) fills down—copies the value of the selected cell into the cell below. If multiple cells are selected in a column, the top cell's value is copied into the cells below it.
 - <kbd><kbd class="key">Ctrl</kbd>+<kbd class="key">R</kbd></kbd> (<kbd><kbd class="key">⌘ Command</kbd>+<kbd class="key">R</kbd></kbd> on macOS) copies the value from the leftmost cell of each selected row into the cells to its right. When a single cell is selected, the value is copied to the cell directly to the right, and the selection moves right. When a single column with multiple rows is selected, the values are copied to the column to the right.
 
+### Triggering a paste without the keyboard shortcut
+
+To let users paste from a button (or any other UI, such as a [context menu](/x/react-data-grid/context-menu/)), read the clipboard yourself and pass the text to `apiRef.current.pasteText()`.
+The method runs the same paste as the keyboard shortcut, with the same target, parsing, events, and persistence.
+
+```tsx
+const handlePasteClick = async () => {
+  const text = await navigator.clipboard.readText();
+  await apiRef.current?.pasteText(text);
+};
+```
+
+The paste targets the selected cells, the selected rows, or starts from the focused cell.
+A click outside of the Data Grid removes the focus from the cell, so call `apiRef.current.setCellFocus()` before `pasteText()` if your UI needs the paste to start from a given cell.
+
+:::warning
+`navigator.clipboard.readText()` needs a secure context and the permission of the user, and the browser can refuse it.
+Keep the keyboard shortcut as the fallback.
+:::
+
 ### Drag to fill
 
 To let the users copy the values using dragging, similar to the spreadsheet applications like "Excel", pass the `cellSelectionFillHandle` prop to the Data Grid.

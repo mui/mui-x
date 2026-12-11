@@ -1,5 +1,11 @@
 import * as React from 'react';
-import { DataGridPremium, useGridApiRef } from '@mui/x-data-grid-premium';
+import Snackbar from '@mui/material/Snackbar';
+import ContentPasteIcon from '@mui/icons-material/ContentPaste';
+import {
+  DataGridPremium,
+  GRID_CHECKBOX_SELECTION_FIELD,
+  useGridApiRef,
+} from '@mui/x-data-grid-premium';
 import type { GridApiPremium } from '@mui/x-data-grid-premium';
 import { useDemoData } from '@mui/x-data-grid-generator';
 import { GridContextMenu } from './GridContextMenu';
@@ -18,6 +24,7 @@ import {
   exportCsvItem,
   exportItem,
   exportPrintItem,
+  getEditableCells,
 } from './contextMenuItems';
 
 const exportExcelItem: GridContextMenuItem<GridApiPremium> = {
@@ -25,19 +32,6 @@ const exportExcelItem: GridContextMenuItem<GridApiPremium> = {
   label: 'Download as Excel',
   onClick: ({ api }) => api.exportDataAsExcel(),
 };
-
-const items: GridContextMenuEntry<GridApiPremium>[] = [
-  cutCellsItem,
-  copyCellItem,
-  copyCellsWithHeadersItem,
-  copyRowsItem,
-  'divider',
-  editCellItem,
-  'divider',
-  { ...exportItem, children: [exportCsvItem, exportExcelItem, exportPrintItem] },
-  'divider',
-  deleteRowsItem,
-];
 
 export default function CellSelectionContextMenu() {
   const apiRef = useGridApiRef();
@@ -47,6 +41,44 @@ export default function CellSelectionContextMenu() {
     maxColumns: 8,
     editable: true,
   });
+  const [pasteBlocked, setPasteBlocked] = React.useState(false);
+
+  const items = React.useMemo<GridContextMenuEntry<GridApiPremium>[]>(() => {
+    const pasteItem: GridContextMenuItem<GridApiPremium> = {
+      key: 'paste',
+      label: 'Paste',
+      icon: <ContentPasteIcon fontSize="small" />,
+      shortcut: 'V',
+      visible: ({ field }) => field !== GRID_CHECKBOX_SELECTION_FIELD,
+      disabled: (context) => getEditableCells(context).length === 0,
+      onClick: ({ api, id, field }) => {
+        navigator.clipboard.readText().then(
+          (text) => {
+            // The paste starts from the focused cell, like with Ctrl+V.
+            api.setCellFocus(id, field);
+            api.pasteText(text);
+          },
+          // The browser, or the user, did not allow the page to read the clipboard.
+          () => setPasteBlocked(true),
+        );
+      },
+    };
+
+    return [
+      cutCellsItem,
+      copyCellItem,
+      copyCellsWithHeadersItem,
+      pasteItem,
+      copyRowsItem,
+      'divider',
+      editCellItem,
+      'divider',
+      { ...exportItem, children: [exportCsvItem, exportExcelItem, exportPrintItem] },
+      'divider',
+      deleteRowsItem,
+    ];
+  }, []);
+
   const contextMenu = useGridContextMenu(apiRef, items);
 
   return (
@@ -65,6 +97,12 @@ export default function CellSelectionContextMenu() {
         {...contextMenu.gridProps}
       />
       <GridContextMenu {...contextMenu.menuProps} />
+      <Snackbar
+        open={pasteBlocked}
+        onClose={() => setPasteBlocked(false)}
+        autoHideDuration={5000}
+        message="The browser blocked the access to the clipboard. Press Ctrl+V (⌘V on macOS) to paste."
+      />
     </div>
   );
 }

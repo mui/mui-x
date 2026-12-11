@@ -95,7 +95,7 @@ If your rows are stored on a server, delete them there from the `onClick` handle
 
 With [cell selection](/x/react-data-grid/cell-selection/), the menu follows the same rules as a spreadsheet:
 
-- A right-click on one of the selected cells keeps the selection, and the **Cut**, **Copy**, and **Copy with headers** items apply to all the selected cells.
+- A right-click on one of the selected cells keeps the selection, and the **Cut**, **Copy**, **Copy with headers**, and **Paste** items apply to all the selected cells.
 - A right-click on any other cell moves the selection to that cell first.
 
 In the demo below, select a range of cells, then right-click one of them.
@@ -110,6 +110,30 @@ If you use the `clipboardCopyCellDelimiter` or the `ignoreValueFormatterDuringEx
 The **Cut** item copies the cells, then clears the ones that are editable with `apiRef.current.updateRows()`, which does not call `processRowUpdate()`.
 If your rows are stored on a server, save them from the `onClick` handler of the item.
 The Data Grid has no keyboard shortcut for this action, so the item shows no shortcut hint.
+:::
+
+### Paste
+
+The **Paste** item reads the clipboard with `navigator.clipboard.readText()`, then passes the text to `apiRef.current.pasteText()`, which runs the same [paste](/x/react-data-grid/clipboard/#clipboard-paste) as <kbd><kbd class="key">Ctrl</kbd>+<kbd class="key">V</kbd></kbd>.
+The item is disabled when none of the target cells is editable.
+
+```tsx
+onClick: ({ api, id, field }) => {
+  navigator.clipboard.readText().then(
+    (text) => {
+      api.setCellFocus(id, field);
+      api.pasteText(text);
+    },
+    () => setPasteBlocked(true),
+  );
+},
+```
+
+The browser decides if the page can read the clipboard: Chrome asks the user for the permission once, Firefox and Safari show a small **Paste** button to confirm each time.
+When the read is refused, the demo tells the user to paste with the keyboard shortcut instead.
+
+:::info
+Inside an iframe, which includes the online editors this demo can be opened in, the clipboard can only be read when the iframe has the `clipboard-read` permission.
 :::
 
 ## When the menu opens

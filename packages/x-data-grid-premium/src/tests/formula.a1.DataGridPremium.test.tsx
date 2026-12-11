@@ -340,6 +340,19 @@ describe('<DataGridPremium /> - Formulas A1 notation', () => {
         expect(getColumnValues(4)).to.deep.equal(['2', '1', '8']);
       });
 
+      it('should shift the A1 formulas pasted with `apiRef.current.pasteText()` from the start cell', async () => {
+        const { user } = await render(
+          <Test formulaA1Notation cellSelection disableRowSelectionOnClick />,
+        );
+        await user.click(getCell(1, 4));
+
+        await act(async () => apiRef.current!.pasteText('=B1\n=B1'));
+
+        // The start cell is on row 2, so `B1` is frozen as written there and shifted by +1 below
+        expect(apiRef.current!.getRow(1).total).to.equal('=REF(COLUMN("price"), ROW(0))');
+        expect(apiRef.current!.getRow(2).total).to.equal('=REF(COLUMN("price"), ROW(1))');
+      });
+
       it('should anchor the fill offset to the start cell when the focus moves during the paste', async () => {
         const { user } = await render(
           <Test

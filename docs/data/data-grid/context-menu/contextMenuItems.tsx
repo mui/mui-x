@@ -54,7 +54,7 @@ function getEmptyValue(type: string | undefined) {
   return type === 'number' || type === 'date' || type === 'dateTime' ? null : '';
 }
 
-function getEditableCells({ api, targetCells }: GridContextMenuContext) {
+export function getEditableCells({ api, targetCells }: GridContextMenuContext) {
   return targetCells.filter(({ id, field }) =>
     api.isCellEditable(api.getCellParams(id, field)),
   );
