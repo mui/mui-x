@@ -2,6 +2,7 @@
 import * as React from 'react';
 import { styled } from '@mui/material/styles';
 import { useStore } from '@base-ui/utils/store';
+import { useId } from '@base-ui/utils/useId';
 import {
   getPlainDateTimelineAxis,
   isWeekendPlainDate,
@@ -17,6 +18,7 @@ import {
   schedulerPreferenceSelectors,
 } from '@mui/x-scheduler-internals/scheduler-selectors';
 import { EventSkeleton } from '../event-skeleton';
+import { GridCellLabel } from '../GridCellLabel';
 import { useEventEditingContext } from '../event-editing';
 import { EventContextMenuTrigger } from '../event-context-menu';
 import { useEventCalendarStyledContext } from '../../../event-calendar/EventCalendarStyledContext';
@@ -86,6 +88,7 @@ export const TimeGridColumn = React.memo(function TimeGridColumn(props: TimeGrid
 
   const store = useEventCalendarStoreContext();
   const { classes } = useEventCalendarStyledContext();
+  const labelId = useId();
   const displayTimezone = useStore(store, schedulerOtherSelectors.displayTimezone);
   const weekend = useStore(store, schedulerPreferenceSelectors.weekend);
   const dayStartMinute = startTime * 60;
@@ -103,7 +106,8 @@ export const TimeGridColumn = React.memo(function TimeGridColumn(props: TimeGrid
   const visibleOccurrences = React.useMemo(
     () =>
       day.withoutPosition.filter(
-        (occurrence) => occurrence.end.timestamp > start && occurrence.start.timestamp < end,
+        (occurrence) =>
+          occurrence.end.epochMilliseconds > start && occurrence.start.epochMilliseconds < end,
       ),
     [day.withoutPosition, start, end],
   );
@@ -121,9 +125,12 @@ export const TimeGridColumn = React.memo(function TimeGridColumn(props: TimeGrid
       dayEndMinute={dayEndMinute}
       addPropertiesToDroppedEvent={addPropertiesToDroppedEvent}
       aria-colindex={colIndex}
+      includeColumnHeaderInLabel={false}
+      aria-labelledby={labelId}
       data-weekend={isWeekendPlainDate(day.plainDate, weekend) || undefined}
       style={{ '--columns-count': maxIndex } as React.CSSProperties}
     >
+      <GridCellLabel id={labelId} day={day.plainDate} eventCount={occurrences.length} />
       <ColumnInteractiveLayer
         showCurrentTimeIndicator={showCurrentTimeIndicator}
         index={index}

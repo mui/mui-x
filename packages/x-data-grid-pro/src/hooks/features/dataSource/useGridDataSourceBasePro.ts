@@ -31,7 +31,7 @@ import type { GridDataSourceBaseOptions, GridStrategyProcessor } from '@mui/x-da
 import { errorOnce } from '@mui/x-internals/warning';
 import type { GridPrivateApiPro } from '../../../models/gridApiPro';
 import type { DataGridProProcessedProps } from '../../../models/dataGridProProps';
-import { NestedDataManager, RequestStatus, getGroupKeys } from './utils';
+import { NestedDataManager, getGroupKeys } from './utils';
 import type {
   GridDataSourceApiBasePro,
   GridDataSourceApiPro,
@@ -90,6 +90,7 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
   const {
     api,
     debouncedFetchRows,
+    fetchRowsIncremental,
     strategyProcessor: flatTreeStrategyProcessor,
     events,
     startPolling,
@@ -129,6 +130,7 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
       const tree = gridRowTreeSelector(apiRef);
       const rowsLookup = gridRowsLookupSelector(apiRef);
       const fetchedRowIds = new Set(rows.map((row) => gridRowIdSelector(apiRef, row)));
+      apiRef.current.reconcileRowSelectionRetention(groupId, fetchedRowIds);
       const currentGroupRows = getTreeNodeDescendants(tree, groupId, false, true);
       const rowsToDelete: GridRowModelUpdate[] = [];
 
@@ -161,23 +163,32 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
 
   const fetchRowChildren = React.useCallback<GridDataSourcePrivateApiPro['fetchRowChildren']>(
     async (id, argParams) => {
+      const requestKey = nestedDataManager.getRequestKey(argParams);
+      // A request that `clear()` aborted, or that another request for the same range replaced,
+      // must not touch the state of the one sent after it.
+      const generation = nestedDataManager.getGeneration();
+      const requestToken = nestedDataManager.getRequestToken(id, requestKey);
+      const isAborted = () =>
+        generation !== nestedDataManager.getGeneration() ||
+        requestToken !== nestedDataManager.getRequestToken(id, requestKey);
+
       const pipedParams = apiRef.current.unstable_applyPipeProcessors(
         'getRowsParams',
         {},
       ) as Partial<GridGetRowsParamsPro & { groupFields: string[] }>;
       if (!props.treeData && (pipedParams.groupFields?.length ?? 0) === 0) {
-        nestedDataManager.clearPendingRequest(id);
+        nestedDataManager.clearPendingRequest(id, requestKey);
         return;
       }
       const getRows = props.dataSource?.getRows;
       if (!getRows) {
-        nestedDataManager.clearPendingRequest(id);
+        nestedDataManager.clearPendingRequest(id, requestKey);
         return;
       }
 
       const rowNode = apiRef.current.getRowNode<GridDataSourceGroupNode>(id);
       if (!rowNode) {
-        nestedDataManager.clearPendingRequest(id);
+        nestedDataManager.clearPendingRequest(id, requestKey);
         return;
       }
 
@@ -195,7 +206,7 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
         : CacheChunkManager.mergeResponses(responses as GridGetRowsResponsePro[]);
 
       if (cachedData !== undefined) {
-        nestedDataManager.setRequestSettled(id);
+        nestedDataManager.setRequestSettled(id, requestKey);
         apiRef.current.applyStrategyProcessor('dataSourceNestedRowsUpdate', {
           parentId: id,
           path: rowNode.path,
@@ -213,16 +224,15 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
 
       try {
         const getRowsResponse = await getRows(fetchParams);
-        if (!gridRowNodeSelector(apiRef, id)) {
-          // The row has been removed from the grid
-          nestedDataManager.clearPendingRequest(id);
+        if (isAborted()) {
           return;
         }
-        if (nestedDataManager.getRequestStatus(id) === RequestStatus.UNKNOWN) {
-          apiRef.current.dataSource.setChildrenLoading(id, false);
+        // The row was removed, or a root refresh turned it into a leaf
+        if (gridRowNodeSelector(apiRef, id)?.type !== 'group') {
+          nestedDataManager.clearPendingRequest(id, requestKey);
           return;
         }
-        nestedDataManager.setRequestSettled(id);
+        nestedDataManager.setRequestSettled(id, requestKey);
 
         const cacheResponses = cacheChunkManager.splitResponse(fetchParams, getRowsResponse);
         cacheResponses.forEach((response, key) => {
@@ -236,6 +246,10 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
           fetchParams,
         });
       } catch (error) {
+        if (isAborted()) {
+          return;
+        }
+        nestedDataManager.setRequestSettled(id, requestKey);
         const childrenFetchError = error as Error;
         apiRef.current.dataSource.setChildrenFetchError(id, childrenFetchError);
         apiRef.current.applyStrategyProcessor('dataSourceNestedRowsUpdate', {
@@ -262,8 +276,11 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
           );
         }
       } finally {
-        apiRef.current.dataSource.setChildrenLoading(id, false);
-        nestedDataManager.setRequestSettled(id);
+        // The request is settled above, once: a second release here could free the key of a
+        // request that the response handler queued for the same range.
+        if (!isAborted()) {
+          apiRef.current.dataSource.setChildrenLoading(id, false);
+        }
       }
     },
     [
@@ -359,6 +376,7 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
       rowNode.children.forEach(traverse);
 
       if (removedRows.length > 0) {
+        apiRef.current.retainRowSelection(parentId);
         apiRef.current.updateNestedRows(removedRows, (rowNode as GridDataSourceGroupNode).path);
       }
     },
@@ -370,6 +388,7 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
   >(
     (params) => {
       if ('error' in params) {
+        apiRef.current.retainRowSelection(GRID_ROOT_GROUP_ID);
         apiRef.current.setRows([]);
         return;
       }
@@ -382,31 +401,41 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
         apiRef.current.setRowCount(response.rowCount);
       }
 
+      // Without pagination the default request still has an end index. It is not
+      // evidence of a partial response unless the server reports more rows.
+      const rootCount = response.rowCount ?? props.rowCount;
+      const hasAllRootRows =
+        rootCount !== undefined && rootCount >= 0
+          ? response.rows.length === rootCount
+          : params.fetchParams.start === 0 && !(response.pageInfo?.hasNextPage ?? props.pagination);
+      const tree = gridRowTreeSelector(apiRef);
+      const fetchedRowIds = new Set(response.rows.map((row) => gridRowIdSelector(apiRef, row)));
+      const parentRowsToDelete = new Set(
+        getTreeNodeDescendants(tree, GRID_ROOT_GROUP_ID, false, true),
+      );
+      fetchedRowIds.forEach((id) => parentRowsToDelete.delete(id));
+      if (keepChildrenExpanded === false || (!hasAllRootRows && parentRowsToDelete.size > 0)) {
+        apiRef.current.retainRowSelection(GRID_ROOT_GROUP_ID);
+      }
+      apiRef.current.reconcileRowSelectionRetention(
+        GRID_ROOT_GROUP_ID,
+        fetchedRowIds,
+        hasAllRootRows,
+      );
+
       if (keepChildrenExpanded === false) {
         apiRef.current.setRows(response.rows);
       } else {
-        const tree = gridRowTreeSelector(apiRef);
         const rowsLookup = gridRowsLookupSelector(apiRef);
-        // Remove existing outdated rows before setting the new ones
-        // Create a set of the current root rows
-        const parentRowsToDelete = new Set(
-          getTreeNodeDescendants(tree, GRID_ROOT_GROUP_ID, false, true),
-        );
-        // Remove from the list the rows that are again in the response
-        response.rows.forEach((row) => {
-          parentRowsToDelete.delete(gridRowIdSelector(apiRef, row));
-        });
         const rowsToDelete: GridRowModelUpdate[] = [];
-        if (parentRowsToDelete.size > 0) {
-          parentRowsToDelete.forEach((parentRowId) => {
-            const descendants = getTreeNodeDescendants(tree, parentRowId, false, false);
-            for (let i = descendants.length - 1; i >= 0; i -= 1) {
-              // delete deepest descendants first
-              rowsToDelete.push({ ...rowsLookup[descendants[i]], _action: 'delete' });
-            }
-            rowsToDelete.push({ ...rowsLookup[parentRowId], _action: 'delete' });
-          });
-        }
+        parentRowsToDelete.forEach((parentRowId) => {
+          const descendants = getTreeNodeDescendants(tree, parentRowId, false, false);
+          for (let i = descendants.length - 1; i >= 0; i -= 1) {
+            // delete deepest descendants first
+            rowsToDelete.push({ ...rowsLookup[descendants[i]], _action: 'delete' });
+          }
+          rowsToDelete.push({ ...rowsLookup[parentRowId], _action: 'delete' });
+        });
         apiRef.current.updateNestedRows(
           [...getFetchedRowsUpdates(apiRef, response.rows), ...rowsToDelete],
           undefined,
@@ -421,7 +450,7 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
       );
       startPolling();
     },
-    [apiRef, startPolling],
+    [apiRef, props.pagination, props.rowCount, startPolling],
   );
 
   const handleNestedDataUpdate = React.useCallback<
@@ -458,9 +487,21 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
 
   const dataSourcePrivateApi: GridDataSourcePrivateApiPro = {
     fetchRowChildren,
+    fetchRowsIncremental,
     resetDataSourceState,
     removeChildrenRows,
   };
+
+  const previousMode = React.useRef({ lazyLoading: props.lazyLoading, treeData: props.treeData });
+  React.useEffect(() => {
+    if (
+      previousMode.current.lazyLoading !== props.lazyLoading ||
+      previousMode.current.treeData !== props.treeData
+    ) {
+      apiRef.current.clearRowSelectionRetention();
+      previousMode.current = { lazyLoading: props.lazyLoading, treeData: props.treeData };
+    }
+  }, [apiRef, props.lazyLoading, props.treeData]);
 
   React.useEffect(() => {
     if (

@@ -1,11 +1,6 @@
 import * as React from 'react';
 import { useRadiusAxes, useRotationAxes } from '@mui/x-charts/hooks';
-import {
-  findMinMax,
-  getBandSize,
-  getOrdinalBandStartMapper,
-  useAllSeriesOfType,
-} from '@mui/x-charts/internals';
+import { useAllSeriesOfType } from '@mui/x-charts/internals';
 import type {
   AxisId,
   ChartSeriesDefaultized,
@@ -15,10 +10,10 @@ import type {
   StackingGroupsType,
   ChartsRotationAxisProps,
   ChartsRadiusAxisProps,
-  ChartsRadialAxisProps,
 } from '@mui/x-charts/internals';
 import type { SeriesId } from '@mui/x-charts/models';
 import getColor from './seriesConfig/getColor';
+import { getRadialBarGeometry } from './getRadialBarGeometry';
 
 interface ProcessedRadialBarData {
   seriesId: SeriesId;
@@ -94,66 +89,34 @@ function processRadialBarDataForPlot(
         const rotationAxisConfig = rotationAxes[rotationAxisId];
         const radiusAxisConfig = radiusAxes[radiusAxisId];
 
-        const baseAxisConfig = (
-          verticalLayout ? rotationAxisConfig : radiusAxisConfig
-        ) as ComputedAxis<'band', any, ChartsRadialAxisProps>;
-        const valueAxisConfig = verticalLayout ? radiusAxisConfig : rotationAxisConfig;
-
-        const reverse = valueAxisConfig.reverse ?? false;
-        const baseScale = baseAxisConfig.scale;
-        const valueScale = valueAxisConfig.scale;
-
         const rotationOrigin = rotationAxisConfig.scale(0) ?? 0;
         const radiusOrigin = radiusAxisConfig.scale(0) ?? 0;
 
         const colorGetter = getColor(seriesItem, rotationAxisConfig, radiusAxisConfig);
 
-        const { barWidth: bandSlice, offset } = getBandSize(
-          baseScale.bandwidth(),
-          stackingGroups.length,
-          baseAxisConfig.barGapRatio,
-        );
-
+        const baseAxisConfig = verticalLayout ? rotationAxisConfig : radiusAxisConfig;
         const seriesDataPoints: ProcessedRadialBarData[] = [];
-        const getBandStart = getOrdinalBandStartMapper(baseScale, baseAxisConfig.data ?? []);
 
         for (let dataIndex = 0; dataIndex < baseAxisConfig.data!.length; dataIndex += 1) {
-          const seriesValue = seriesItem.data[dataIndex];
+          const geometry = getRadialBarGeometry(
+            seriesItem,
+            dataIndex,
+            { index: groupIndex, count: stackingGroups.length },
+            rotationAxisConfig,
+            radiusAxisConfig,
+          );
 
-          if (seriesValue == null) {
+          if (geometry === null) {
             continue;
           }
-
-          const stackValues = seriesItem.visibleStackedData[dataIndex];
-          const stackCoords = stackValues.map((v) => valueScale(v)!);
-          const [minValueCoord, maxValueCoord] = findMinMax(stackCoords);
-
-          let barSize = 0;
-          if (seriesValue !== 0 && !seriesItem.hidden) {
-            barSize = Math.max(seriesItem.minBarSize ?? 0, maxValueCoord - minValueCoord);
-          }
-
-          const isPositive = reverse ? seriesValue < 0 : seriesValue > 0;
-          const valueStart = isPositive ? maxValueCoord - barSize : minValueCoord;
-          const valueEnd = isPositive ? maxValueCoord : minValueCoord + barSize;
-
-          const bandStart = getBandStart(dataIndex);
-          if (bandStart === undefined) {
-            continue;
-          }
-          const baseStart = bandStart + groupIndex * (bandSlice + offset);
-          const baseEnd = baseStart + bandSlice;
 
           seriesDataPoints.push({
             seriesId,
             dataIndex,
             hidden: seriesItem.hidden,
             color: colorGetter(dataIndex),
-            value: seriesValue,
-            startAngle: verticalLayout ? baseStart : valueStart,
-            endAngle: verticalLayout ? baseEnd : valueEnd,
-            innerRadius: verticalLayout ? valueStart : baseStart,
-            outerRadius: verticalLayout ? valueEnd : baseEnd,
+            value: seriesItem.data[dataIndex],
+            ...geometry,
           });
         }
 

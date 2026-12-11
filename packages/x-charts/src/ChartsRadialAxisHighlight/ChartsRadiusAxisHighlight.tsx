@@ -5,10 +5,13 @@ import {
   selectorChartPolarCenter,
   selectorChartRadiusAxis,
   selectorChartRotationAxis,
-  selectorChartsInteractionRadius,
-  selectorChartsInteractionRadiusAxisIndex,
 } from '../internals/plugins/featurePlugins/useChartPolarAxis';
 import type { UseChartPolarAxisSignature } from '../internals/plugins/featurePlugins/useChartPolarAxis';
+import {
+  selectorChartsHighlightRadius,
+  selectorChartsHighlightRadiusAxisItem,
+  selectorChartsHighlightRadiusAxisValue,
+} from '../internals/plugins/featurePlugins/useChartPolarAxis/useChartPolarInteraction.selectors';
 import type { ChartsRadialAxisHighlightRadiusType } from './ChartsRadialAxisHighlight.types';
 import type { ChartsRadialAxisHighlightClasses } from './chartsRadialAxisHighlightClasses';
 import {
@@ -39,11 +42,12 @@ export default function ChartsRadiusAxisHighlight(props: {
   const { cx, cy } = store.use(selectorChartPolarCenter);
   const { axis: radiusAxes, axisIds: radiusAxisIds } = store.use(selectorChartRadiusAxis);
   const { axis: rotationAxes, axisIds: rotationAxisIds } = store.use(selectorChartRotationAxis);
-  const pointerRadius = store.use(selectorChartsInteractionRadius);
-  const radiusIndex = store.use(selectorChartsInteractionRadiusAxisIndex);
-  const radiusAxisId = radiusAxisIds[0];
+  const highlightRadius = store.use(selectorChartsHighlightRadius);
+  const highlightedItem = store.use(selectorChartsHighlightRadiusAxisItem);
+  const radiusValue = store.use(selectorChartsHighlightRadiusAxisValue);
+  const radiusAxisId = highlightedItem?.axisId ?? radiusAxisIds[0];
 
-  if (type === 'none' || radiusAxisId === undefined || pointerRadius === null) {
+  if (type === 'none' || radiusAxisId === undefined || highlightRadius === null) {
     return null;
   }
 
@@ -52,7 +56,7 @@ export default function ChartsRadiusAxisHighlight(props: {
   const innerRadius = radiusScale.range()[0];
   const outerRadius = radiusScale.range()[1];
 
-  if (pointerRadius < innerRadius || pointerRadius > outerRadius) {
+  if (highlightRadius < innerRadius || highlightRadius > outerRadius) {
     return null;
   }
 
@@ -69,34 +73,34 @@ export default function ChartsRadiusAxisHighlight(props: {
         <ChartsRadialAxisHighlightCircle
           cx={cx}
           cy={cy}
-          r={pointerRadius}
+          r={highlightRadius}
           className={classes.root}
           ownerState={{ axisHighlight: 'line' }}
         />
       );
     }
 
-    const [startX, startY] = polarToSvg(cx, cy, pointerRadius, startAngle);
-    const [endX, endY] = polarToSvg(cx, cy, pointerRadius, endAngle);
+    const [startX, startY] = polarToSvg(cx, cy, highlightRadius, startAngle);
+    const [endX, endY] = polarToSvg(cx, cy, highlightRadius, endAngle);
     const isLargeArc = Math.abs(endAngle - startAngle) >= Math.PI;
     const isDirectArc = endAngle > startAngle;
 
     return (
       <ChartsRadialAxisHighlightPath
-        d={`M ${startX} ${startY} A ${pointerRadius} ${pointerRadius} 0 ${isLargeArc ? 1 : 0} ${isDirectArc ? 1 : 0} ${endX} ${endY}`}
+        d={`M ${startX} ${startY} A ${highlightRadius} ${highlightRadius} 0 ${isLargeArc ? 1 : 0} ${isDirectArc ? 1 : 0} ${endX} ${endY}`}
         className={classes.root}
         ownerState={{ axisHighlight: 'line' }}
       />
     );
   }
 
-  if (!isOrdinalScale(radiusAxis.scale)) {
+  if (!isOrdinalScale(radiusAxis.scale) || radiusValue === null) {
     return null;
   }
   const radius = getOrdinalBandStartMapper(
     radiusAxis.scale,
     radiusAxis.data ?? [],
-  )(radiusIndex ?? -1);
+  )(highlightedItem?.dataIndex ?? -1);
   if (radius === undefined) {
     return null;
   }

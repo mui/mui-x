@@ -10,10 +10,666 @@ import type {
   GridDataSourceGroupNode,
   GridGetRowsResponse,
   GridGroupNode,
+  GridRowId,
 } from '@mui/x-data-grid-premium';
 import { getCell } from 'test/utils/helperFn';
 import { isJSDOM } from 'test/utils/skipIf';
-import { vi, describe, it, expect } from 'vitest';
+import { vi, describe, it, expect, beforeEach } from 'vitest';
+
+describe('<DataGridPremium /> - Data source row grouping selection', () => {
+  const { render } = createRenderer();
+  type TestProps = Partial<DataGridPremiumProps> & { activityMode?: 'visible' | 'hidden' };
+
+  async function renderGroupedGrid(
+    props: TestProps = {},
+    rootRows = [{ id: 'G', name: 'G', childrenCount: 1 }],
+    getRootResponse = (
+      rows: GridGetRowsResponse['rows'],
+      params: GridGetRowsParams,
+    ): GridGetRowsResponse => ({
+      rows: rows.slice(Number(params.start), params.end + 1),
+      rowCount: rows.length,
+    }),
+  ) {
+    let apiRef!: RefObject<GridApi | null>;
+    const rowsByPath: Record<string, GridGetRowsResponse['rows']> = {
+      '': rootRows,
+      G: [{ id: 'P', name: 'P', childrenCount: 2 }],
+      'G/P': [
+        { id: 'L1', name: 'First', childrenCount: 0 },
+        { id: 'L2', name: 'Second', childrenCount: 0 },
+      ],
+    };
+    const getRows = vi.fn(async (params: GridGetRowsParams): Promise<GridGetRowsResponse> => {
+      const rows = rowsByPath[params.groupKeys!.join('/')];
+      if (params.groupKeys!.length > 0) {
+        return { rows };
+      }
+      const ordered = params.sortModel[0]?.sort === 'desc' ? [...rows].reverse() : rows;
+      return getRootResponse(ordered, params);
+    });
+    const dataSource: GridDataSource = {
+      getRows,
+      getGroupKey: (row) => row.name,
+      getChildrenCount: (row) => row.childrenCount,
+    };
+    const columns = [{ field: 'name' }, { field: 'company' }, { field: 'department' }];
+    function Test({ activityMode, ...other }: TestProps) {
+      apiRef = useGridApiRef();
+      const grid = (
+        <div style={{ width: 600, height: 500 }}>
+          <DataGridPremium
+            apiRef={apiRef}
+            columns={columns}
+            dataSource={dataSource}
+            dataSourceCache={null}
+            initialState={{ rowGrouping: { model: ['company', 'department'] } }}
+            checkboxSelection
+            keepNonExistentRowsSelected
+            disableVirtualization
+            autoHeight={isJSDOM}
+            {...other}
+          />
+        </div>
+      );
+      return activityMode ? <React.Activity mode={activityMode}>{grid}</React.Activity> : grid;
+    }
+    const view = render(<Test {...props} />);
+    const checkbox = (id: GridRowId) =>
+      within(apiRef.current!.getRowElement(id)!).getByRole('checkbox') as HTMLInputElement;
+    const toggle = async (id: GridRowId) => {
+      await view.user.click(within(apiRef.current!.getRowElement(id)!).getByRole('button'));
+    };
+    await waitFor(() => expect(apiRef.current!.getRowElement('G')).not.to.equal(null));
+    await toggle('G');
+    await waitFor(() => expect(apiRef.current!.getRowElement('P')).not.to.equal(null));
+    await toggle('P');
+    await waitFor(() => expect(apiRef.current!.getRowElement('L2')).not.to.equal(null));
+    return { ...view, apiRef, checkbox, toggle, getRows, rowsByPath };
+  }
+
+  // https://github.com/mui/mui-x/issues/23868
+  it('should keep collapsed groups and their ancestors indeterminate', async () => {
+    const { user, apiRef, checkbox, toggle, getRows } = await renderGroupedGrid();
+    await user.click(checkbox('L1'));
+    expect(checkbox('P')).to.have.attribute('data-indeterminate', 'true');
+    expect(checkbox('G')).to.have.attribute('data-indeterminate', 'true');
+    const selection = apiRef.current!.state.rowSelection;
+    const callsBeforeCollapse = getRows.mock.calls.length;
+
+    await toggle('P');
+    expect(apiRef.current!.getRow('L1')).to.equal(null);
+    expect(checkbox('P')).to.have.attribute('data-indeterminate', 'true');
+    expect(checkbox('G')).to.have.attribute('data-indeterminate', 'true');
+    await toggle('G');
+    expect(checkbox('G')).to.have.attribute('data-indeterminate', 'true');
+    expect(apiRef.current!.state.rowSelection).to.deep.equal(selection);
+    expect(getRows.mock.calls.length).to.equal(callsBeforeCollapse);
+
+    await toggle('G');
+    await waitFor(() => expect(apiRef.current!.getRowElement('P')).not.to.equal(null));
+    expect(checkbox('P')).to.have.attribute('data-indeterminate', 'true');
+    await toggle('P');
+    await waitFor(() => expect(apiRef.current!.getRowElement('L2')).not.to.equal(null));
+    expect(checkbox('L1').checked).to.equal(true);
+    expect(checkbox('L2').checked).to.equal(false);
+    expect(apiRef.current!.state.rowSelection).to.deep.equal(selection);
+  });
+
+  it('should update collapsed groups when the controlled selection changes', async () => {
+    const { setProps, checkbox, toggle } = await renderGroupedGrid({
+      rowSelectionModel: { type: 'include', ids: new Set(['L1']) },
+    });
+    await toggle('P');
+    await toggle('G');
+
+    setProps({ rowSelectionModel: { type: 'include', ids: new Set(['L2']) } });
+    expect(checkbox('G')).to.have.attribute('data-indeterminate', 'true');
+    setProps({ rowSelectionModel: { type: 'include', ids: new Set() } });
+    expect(checkbox('G')).to.have.attribute('data-indeterminate', 'false');
+    expect(checkbox('G').checked).to.equal(false);
+    setProps({ rowSelectionModel: { type: 'include', ids: new Set(['L1']) } });
+    expect(checkbox('G')).to.have.attribute('data-indeterminate', 'true');
+  });
+
+  it('should apply a controlled selection after collapsing with an empty selection', async () => {
+    const { apiRef, setProps, checkbox, toggle, getRows } = await renderGroupedGrid({
+      rowSelectionModel: { type: 'include', ids: new Set() },
+    });
+    await toggle('G');
+    const callsBeforeSelection = getRows.mock.calls.length;
+
+    setProps({ rowSelectionModel: { type: 'include', ids: new Set(['L1']) } });
+
+    expect(checkbox('G')).to.have.attribute('data-indeterminate', 'true');
+    expect(checkbox('G').checked).to.equal(false);
+    expect(apiRef.current!.getRow('L1')).to.equal(null);
+    expect(apiRef.current!.getRow('L2')).to.equal(null);
+    expect(getRows.mock.calls.length).to.equal(callsBeforeSelection);
+  });
+
+  it.each([null, 'P', 'G'])(
+    'should preserve partial selection when sorting (collapsed group: %s)',
+    async (collapsedGroup) => {
+      const { user, apiRef, checkbox, toggle, getRows } = await renderGroupedGrid();
+      await user.click(checkbox('L1'));
+      if (collapsedGroup !== null) {
+        await toggle(collapsedGroup);
+      }
+      const selection = apiRef.current!.state.rowSelection;
+      const callsBeforeSort = getRows.mock.calls.length;
+      const sortModel = [{ field: 'name', sort: 'desc' as const }];
+
+      act(() => apiRef.current!.setSortModel(sortModel));
+
+      await waitFor(() => {
+        expect(getRows.mock.calls.length).to.be.greaterThan(callsBeforeSort);
+        expect(apiRef.current!.getRowElement('G')).not.to.equal(null);
+      });
+      expect(getRows.mock.calls.at(-1)![0].sortModel).to.deep.equal(sortModel);
+      expect(checkbox('G')).to.have.attribute('data-indeterminate', 'true');
+      expect(apiRef.current!.state.rowSelection).to.deep.equal(selection);
+
+      await toggle('G');
+      await waitFor(() => expect(apiRef.current!.getRowElement('P')).not.to.equal(null));
+      expect(checkbox('P')).to.have.attribute('data-indeterminate', 'true');
+      await toggle('P');
+      await waitFor(() => expect(apiRef.current!.getRowElement('L2')).not.to.equal(null));
+      expect(checkbox('L1').checked).to.equal(true);
+      expect(checkbox('L2').checked).to.equal(false);
+    },
+  );
+
+  it.each([false, true])(
+    'should discard retained relationships when sorting returns a total of zero root rows (pagination: %s)',
+    async (pagination) => {
+      const { user, apiRef, checkbox, toggle, rowsByPath, getRows } = await renderGroupedGrid({
+        pagination,
+      });
+      await user.click(checkbox('L1'));
+      await toggle('G');
+      rowsByPath[''] = [];
+      const callsBeforeSort = getRows.mock.calls.length;
+
+      act(() => apiRef.current!.setSortModel([{ field: 'name', sort: 'desc' }]));
+
+      await waitFor(() => {
+        expect(getRows.mock.calls.length).to.be.greaterThan(callsBeforeSort);
+        expect(apiRef.current!.state.rows.loading).to.equal(false);
+      });
+      expect(apiRef.current!.state.rowSelectionRetention.size).to.equal(0);
+      expect(apiRef.current!.isRowSelected('L1')).to.equal(true);
+    },
+  );
+
+  it.each(['page change', 'sort', 'root refresh'] as const)(
+    'should preserve partial selection when a %s moves the group off the current page',
+    async (action) => {
+      const { user, apiRef, checkbox, toggle, rowsByPath } = await renderGroupedGrid(
+        {
+          pagination: true,
+          initialState: {
+            rowGrouping: { model: ['company', 'department'] },
+            pagination: { paginationModel: { page: 0, pageSize: 1 } },
+          },
+          pageSizeOptions: [1],
+        },
+        [
+          { id: 'G', name: 'G', childrenCount: 1 },
+          { id: 'H', name: 'H', childrenCount: 0 },
+        ],
+      );
+      await user.click(checkbox('L1'));
+      await toggle('P');
+
+      if (action === 'page change') {
+        act(() => apiRef.current!.setPage(1));
+      } else if (action === 'sort') {
+        act(() => apiRef.current!.setSortModel([{ field: 'name', sort: 'desc' }]));
+      } else {
+        rowsByPath[''].reverse();
+        await act(() => apiRef.current!.dataSource.fetchRows(GRID_ROOT_GROUP_ID));
+      }
+      await waitFor(() => expect(apiRef.current!.getRowElement('H')).not.to.equal(null));
+      expect(apiRef.current!.getRow('G')).to.equal(null);
+      expect(checkbox('H').checked).to.equal(false);
+      expect(checkbox('H')).to.have.attribute('data-indeterminate', 'false');
+
+      act(() => apiRef.current!.setPage(action === 'page change' ? 0 : 1));
+      await waitFor(() => expect(apiRef.current!.getRowElement('G')).not.to.equal(null));
+      expect(apiRef.current!.state.rowSelection.ids).to.deep.equal(new Set(['L1']));
+      expect(checkbox('G')).to.have.attribute('data-indeterminate', 'true');
+      await toggle('G');
+      await waitFor(() => expect(apiRef.current!.getRowElement('P')).not.to.equal(null));
+      expect(checkbox('P')).to.have.attribute('data-indeterminate', 'true');
+    },
+  );
+
+  it.each([
+    { pagination: false, response: { rowCount: 2 } },
+    { pagination: false, response: { pageInfo: { hasNextPage: true } } },
+    { pagination: true, response: {} },
+  ])(
+    'should preserve selection for a partial root response (%j)',
+    async ({ pagination, response }) => {
+      const { user, apiRef, checkbox, toggle, getRows } = await renderGroupedGrid({
+        pagination,
+        initialState: {
+          rowGrouping: { model: ['company', 'department'] },
+          pagination: { paginationModel: { page: 0, pageSize: 1 } },
+        },
+        pageSizeOptions: [1],
+      });
+      await user.click(checkbox('L1'));
+      await toggle('P');
+      getRows.mockResolvedValueOnce({
+        rows: [{ id: 'H', name: 'H', childrenCount: 0 }],
+        ...response,
+      });
+      act(() => apiRef.current!.setSortModel([{ field: 'name', sort: 'desc' }]));
+      await waitFor(() => expect(apiRef.current!.getRowElement('H')).not.to.equal(null));
+
+      act(() => apiRef.current!.setSortModel([]));
+      await waitFor(() => expect(apiRef.current!.getRowElement('G')).not.to.equal(null));
+      expect(checkbox('G')).to.have.attribute('data-indeterminate', 'true');
+    },
+  );
+
+  it.each(['empty', 'include', 'exclude'] as const)(
+    'should not accumulate unrelated groups when paging (selection: %s)',
+    async (selection) => {
+      const roots = Array.from({ length: 12 }, (_, index) => {
+        const id = index === 0 ? 'G' : `Group ${index}`;
+        return { id, name: id, childrenCount: 1 };
+      });
+      const { user, apiRef, checkbox, toggle } = await renderGroupedGrid(
+        {
+          pagination: true,
+          pageSizeOptions: [3],
+          initialState: {
+            rowGrouping: { model: ['company', 'department'] },
+            pagination: { paginationModel: { page: 0, pageSize: 3 } },
+          },
+        },
+        roots,
+      );
+      if (selection === 'exclude') {
+        act(() => apiRef.current!.setRowSelectionModel({ type: 'exclude', ids: new Set() }));
+        act(() => apiRef.current!.selectRow('L1', false));
+      } else if (selection === 'include') {
+        await user.click(checkbox('L1'));
+      }
+      await toggle('G');
+
+      const goToPage = async (page: number) => {
+        act(() => apiRef.current!.setPage(page));
+        await waitFor(() => expect(apiRef.current!.getRow(roots[page * 3].id)).not.to.equal(null));
+      };
+      await goToPage(1);
+      await goToPage(2);
+      await goToPage(3);
+      // Only the previously expanded branch (G, P, L1, L2) can be needed off-page.
+      expect(apiRef.current!.state.rowSelectionRetention.size).to.be.at.most(
+        selection === 'empty' ? 0 : 4,
+      );
+      await goToPage(0);
+      expect(checkbox('G')).to.have.attribute('data-indeterminate', String(selection !== 'empty'));
+    },
+  );
+
+  it('should forget a deleted group in a full unpaginated response without a row count', async () => {
+    const group = { id: 'G', name: 'G', childrenCount: 1 };
+    const otherRoots = Array.from({ length: 100 }, (_, i) => ({
+      id: String(i),
+      name: String(i),
+      childrenCount: 0,
+    }));
+    const { user, apiRef, checkbox, toggle, rowsByPath } = await renderGroupedGrid(
+      {},
+      [group, ...otherRoots],
+      (rows) => ({ rows }),
+    );
+    await user.click(checkbox('L1'));
+    await toggle('G');
+    rowsByPath[''] = otherRoots;
+    await act(() => apiRef.current!.dataSource.fetchRows());
+    expect(apiRef.current!.getRow('G')).to.equal(null);
+
+    rowsByPath[''] = [group, ...otherRoots];
+    rowsByPath.G = [{ id: 'M1', name: 'New child', childrenCount: 0 }];
+    await act(() => apiRef.current!.dataSource.fetchRows());
+    expect(checkbox('G')).to.have.attribute('data-indeterminate', 'false');
+    await user.click(checkbox('G'));
+    expect(apiRef.current!.state.rowSelection.ids).to.deep.equal(new Set(['L1', 'G']));
+  });
+
+  it('should discard a removed group when the controlled row count covers the whole response', async () => {
+    const { user, apiRef, checkbox, toggle, getRows } = await renderGroupedGrid({
+      pagination: true,
+      rowCount: 1,
+    });
+    await user.click(checkbox('L1'));
+    await toggle('G');
+    getRows.mockResolvedValueOnce({ rows: [{ id: 'H', name: 'H', childrenCount: 0 }] });
+
+    act(() => apiRef.current!.setSortModel([{ field: 'name', sort: 'desc' }]));
+    await waitFor(() => expect(apiRef.current!.getRowElement('H')).not.to.equal(null));
+    expect(apiRef.current!.state.rowSelectionRetention.size).to.equal(0);
+    expect(apiRef.current!.isRowSelected('L1')).to.equal(true);
+  });
+
+  it('should not retain the previous filter results when filtering resets the page before a throttled row update', async () => {
+    const group = { id: 'G', name: 'G', childrenCount: 1 };
+    const { user, apiRef, checkbox, getRows, setProps } = await renderGroupedGrid(
+      {
+        pagination: true,
+        initialState: {
+          rowGrouping: { model: ['company', 'department'] },
+          pagination: { rowCount: 2, paginationModel: { page: 1, pageSize: 1 } },
+        },
+        pageSizeOptions: [1],
+      },
+      [{ id: 'H', name: 'H', childrenCount: 0 }, group],
+    );
+    await user.click(checkbox('L1'));
+    const filtered = Promise.withResolvers<GridGetRowsResponse>();
+    getRows.mockImplementation(() => filtered.promise);
+    act(() => apiRef.current!.updateRows([{ id: 'L2', name: 'Second' }]));
+    setProps({
+      throttleRowsMs: 300,
+      filterModel: { items: [{ field: 'name', operator: 'equals', value: 'Second' }] },
+    });
+    await waitFor(() => {
+      expect(getRows.mock.calls.at(-1)![0].paginationModel!.page).to.equal(0);
+      expect(apiRef.current!.getRowElement('G')).to.equal(null);
+    });
+    await act(async () => filtered.resolve({ rows: [group], rowCount: 1 }));
+
+    await waitFor(() => expect(apiRef.current!.getRowElement('G')).not.to.equal(null));
+    expect(checkbox('G')).to.have.attribute('data-indeterminate', 'false');
+    expect(apiRef.current!.isRowSelected('L1')).to.equal(true);
+  });
+
+  it('should preserve retained selection when isRowSelectable gets a new reference', async () => {
+    const { user, apiRef, checkbox, toggle, setProps } = await renderGroupedGrid({
+      isRowSelectable: () => true,
+    });
+    await user.click(checkbox('L1'));
+    await toggle('P');
+
+    setProps({ isRowSelectable: () => true });
+
+    expect(checkbox('P')).to.have.attribute('data-indeterminate', 'true');
+    expect(checkbox('G')).to.have.attribute('data-indeterminate', 'true');
+    expect(apiRef.current!.state.rowSelection.ids).to.deep.equal(new Set(['L1']));
+  });
+
+  it.skipIf(!('Activity' in React))(
+    'should preserve retained selection when Activity becomes visible again',
+    async () => {
+      const { user, apiRef, checkbox, toggle, setProps, getRows } = await renderGroupedGrid({
+        activityMode: 'visible',
+      });
+      await user.click(checkbox('L1'));
+      await toggle('P');
+      const callsBeforeHiding = getRows.mock.calls.length;
+
+      await act(async () => setProps({ activityMode: 'hidden' }));
+      await act(async () => setProps({ activityMode: 'visible' }));
+
+      expect(checkbox('P')).to.have.attribute('data-indeterminate', 'true');
+      expect(checkbox('G')).to.have.attribute('data-indeterminate', 'true');
+      expect(apiRef.current!.state.rowSelection.ids).to.deep.equal(new Set(['L1']));
+      expect(getRows.mock.calls.length).to.equal(callsBeforeHiding);
+    },
+  );
+
+  it.each([false, true])(
+    'should preserve retained selection when a refetch resets expansion (already collapsed: %s)',
+    async (alreadyCollapsed) => {
+      const { user, apiRef, checkbox, toggle } = await renderGroupedGrid();
+      await user.click(checkbox('L1'));
+      if (alreadyCollapsed) {
+        await toggle('P');
+      }
+
+      await act(async () =>
+        apiRef.current!.dataSource.fetchRows(undefined, { keepChildrenExpanded: false }),
+      );
+
+      expect(apiRef.current!.getRow('P')).to.equal(null);
+      expect(apiRef.current!.getRow('L1')).to.equal(null);
+      expect(checkbox('G')).to.have.attribute('data-indeterminate', 'true');
+      expect(apiRef.current!.state.rowSelection.ids).to.deep.equal(new Set(['L1']));
+    },
+  );
+
+  it('should propagate selection changes to known descendants of a collapsed group', async () => {
+    const { user, apiRef, checkbox, toggle, getRows } = await renderGroupedGrid();
+    await user.click(checkbox('L1'));
+    await toggle('G');
+    const callsBeforeSelection = getRows.mock.calls.length;
+
+    await user.click(checkbox('G'));
+    expect(checkbox('G').checked).to.equal(true);
+    expect(apiRef.current!.isRowSelected('L1')).to.equal(true);
+    expect(apiRef.current!.isRowSelected('L2')).to.equal(true);
+    await user.click(checkbox('G'));
+    expect(checkbox('G')).to.have.attribute('data-indeterminate', 'false');
+    expect(apiRef.current!.state.rowSelection.ids.size).to.equal(0);
+    expect(getRows.mock.calls.length).to.equal(callsBeforeSelection);
+  });
+
+  it('should not propagate a collapsed group selection when propagation is disabled', async () => {
+    const { user, apiRef, checkbox, toggle } = await renderGroupedGrid({
+      rowSelectionPropagation: { parents: false, descendants: false },
+    });
+    await user.click(checkbox('L1'));
+    await toggle('P');
+    await user.click(checkbox('P'));
+    expect(apiRef.current!.isRowSelected('L2')).to.equal(false);
+    await user.click(checkbox('P'));
+    expect(apiRef.current!.state.rowSelection.ids).to.deep.equal(new Set(['L1']));
+    expect(checkbox('P')).to.have.attribute('data-indeterminate', 'true');
+  });
+
+  it('should discard the child selection on collapse without keepNonExistentRowsSelected', async () => {
+    const { user, apiRef, checkbox, toggle } = await renderGroupedGrid({
+      keepNonExistentRowsSelected: false,
+    });
+    await user.click(checkbox('L1'));
+    await toggle('P');
+    expect(apiRef.current!.state.rowSelection.ids.size).to.equal(0);
+    expect(checkbox('P')).to.have.attribute('data-indeterminate', 'false');
+    expect(checkbox('G')).to.have.attribute('data-indeterminate', 'false');
+  });
+
+  it.each([false, true])(
+    'should preserve an exclude model after collapse (excluded child: %s)',
+    async (excludeChild) => {
+      const { apiRef, checkbox, toggle } = await renderGroupedGrid();
+      act(() => apiRef.current!.setRowSelectionModel({ type: 'exclude', ids: new Set() }));
+      if (excludeChild) {
+        act(() => apiRef.current!.selectRow('L1', false));
+      }
+      const selection = apiRef.current!.state.rowSelection;
+
+      await toggle('P');
+      expect(apiRef.current!.state.rowSelection).to.deep.equal(selection);
+      expect(checkbox('P')).to.have.attribute('data-indeterminate', String(excludeChild));
+      expect(checkbox('G')).to.have.attribute('data-indeterminate', String(excludeChild));
+      await toggle('P');
+      await waitFor(() => expect(apiRef.current!.getRowElement('L2')).not.to.equal(null));
+      expect(apiRef.current!.state.rowSelection.type).to.equal('exclude');
+      expect(checkbox('L1').checked).to.equal(!excludeChild);
+      expect(checkbox('L2').checked).to.equal(true);
+    },
+  );
+
+  it('should not include non-selectable cached rows when selecting a collapsed group', async () => {
+    const { user, apiRef, checkbox, toggle } = await renderGroupedGrid({
+      isRowSelectable: ({ id }) => id !== 'L2',
+    });
+    await toggle('G');
+    await user.click(checkbox('G'));
+    expect(apiRef.current!.isRowSelected('L1')).to.equal(true);
+    expect(apiRef.current!.isRowSelected('L2')).to.equal(false);
+  });
+
+  it('should stop using descendants missing from the next group response', async () => {
+    const { user, apiRef, checkbox, toggle, rowsByPath } = await renderGroupedGrid();
+    await user.click(checkbox('L1'));
+    await toggle('P');
+    rowsByPath['G/P'] = rowsByPath['G/P'].filter((row) => row.id !== 'L1');
+
+    await toggle('P');
+    await waitFor(() => expect(apiRef.current!.getRowElement('L2')).not.to.equal(null));
+    expect(checkbox('P')).to.have.attribute('data-indeterminate', 'false');
+    expect(checkbox('G')).to.have.attribute('data-indeterminate', 'false');
+    expect(apiRef.current!.isRowSelected('L1')).to.equal(true);
+  });
+
+  it('should restore partial selection after retrying a failed root request', async () => {
+    const onDataSourceError = vi.fn();
+    const { user, apiRef, checkbox, getRows } = await renderGroupedGrid({ onDataSourceError });
+    await user.click(checkbox('L1'));
+
+    getRows.mockRejectedValueOnce(new Error('Failed to load root rows'));
+    await act(() => apiRef.current!.dataSource.fetchRows());
+    expect(onDataSourceError).toHaveBeenCalledTimes(1);
+    expect(apiRef.current!.getRow('G')).to.equal(null);
+
+    await act(() => apiRef.current!.dataSource.fetchRows());
+    expect(apiRef.current!.getRow('L1')).to.equal(null);
+    expect(checkbox('G')).to.have.attribute('data-indeterminate', 'true');
+    expect(apiRef.current!.state.rowSelection.ids).to.deep.equal(new Set(['L1']));
+  });
+
+  it('should preserve partial selection on a root refetch and a failed children request', async () => {
+    const onDataSourceError = vi.fn();
+    const { user, apiRef, checkbox, toggle, getRows } = await renderGroupedGrid({
+      onDataSourceError,
+    });
+    await user.click(checkbox('L1'));
+    await toggle('P');
+    await act(async () => apiRef.current!.dataSource.fetchRows());
+    expect(checkbox('P')).to.have.attribute('data-indeterminate', 'true');
+    expect(checkbox('G')).to.have.attribute('data-indeterminate', 'true');
+
+    getRows.mockRejectedValueOnce(new Error('Failed to load children'));
+    await toggle('P');
+    await waitFor(() => expect(onDataSourceError).toHaveBeenCalledTimes(1));
+    expect(checkbox('P')).to.have.attribute('data-indeterminate', 'true');
+    expect(checkbox('G')).to.have.attribute('data-indeterminate', 'true');
+    expect(apiRef.current!.state.rowSelection.ids).to.deep.equal(new Set(['L1']));
+  });
+
+  it.each([
+    { rowGroupingModel: ['department', 'company'] },
+    { filterModel: { items: [{ field: 'name', operator: 'contains', value: 'Second' }] } },
+  ])('should discard cached group membership after query changes: %j', async (newProps) => {
+    const { user, apiRef, checkbox, toggle, setProps, getRows } = await renderGroupedGrid();
+    await user.click(checkbox('L1'));
+    await toggle('P');
+    const callsBeforeChange = getRows.mock.calls.length;
+    setProps(newProps);
+
+    await waitFor(() => {
+      expect(getRows.mock.calls.length).to.be.greaterThan(callsBeforeChange);
+      expect(apiRef.current!.getRowElement('G')).not.to.equal(null);
+    });
+    expect(checkbox('G')).to.have.attribute('data-indeterminate', 'false');
+    expect(apiRef.current!.isRowSelected('L1')).to.equal(true);
+  });
+
+  const pivotModel = {
+    rows: [{ field: 'company' }, { field: 'name' }, { field: 'department' }],
+    columns: [],
+    values: [],
+  };
+
+  it.each(['enable', 'disable', 'change model'] as const)(
+    'should not select descendants from the previous hierarchy after a pivot change (%s)',
+    async (action) => {
+      const { user, apiRef, checkbox, toggle, getRows } = await renderGroupedGrid({
+        initialState: {
+          rowGrouping: { model: ['company', 'department'] },
+          pivoting: { enabled: action !== 'enable', model: pivotModel },
+        },
+      });
+      await user.click(checkbox('L1'));
+      await toggle('G');
+      const previousCalls = getRows.mock.calls.length;
+      if (action === 'change model') {
+        act(() =>
+          apiRef.current!.setPivotModel({
+            rows: [{ field: 'company' }, { field: 'department' }],
+            columns: [],
+            values: [],
+          }),
+        );
+      } else {
+        act(() => apiRef.current!.setPivotActive(action === 'enable'));
+      }
+      await waitFor(() => {
+        expect(getRows.mock.calls.length).to.be.greaterThan(previousCalls);
+        expect(apiRef.current!.getRowElement('G')).not.to.equal(null);
+      });
+      await user.click(checkbox('G'));
+      expect(apiRef.current!.state.rowSelection.ids).to.deep.equal(
+        new Set(action === 'change model' ? ['L1', 'G'] : ['G']),
+      );
+    },
+  );
+
+  it('should keep collapsed selection when only pivot values change', async () => {
+    const { user, apiRef, checkbox, toggle, getRows } = await renderGroupedGrid({
+      initialState: { pivoting: { enabled: true, model: pivotModel } },
+    });
+    await user.click(checkbox('L1'));
+    await toggle('G');
+    const previousCalls = getRows.mock.calls.length;
+    act(() =>
+      apiRef.current!.setPivotModel({
+        ...pivotModel,
+        values: [{ field: 'name', aggFunc: 'size' }],
+      }),
+    );
+    await waitFor(() => expect(getRows.mock.calls.length).to.be.greaterThan(previousCalls));
+    expect(checkbox('G')).to.have.attribute('data-indeterminate', 'true');
+  });
+
+  it('should not retain the previous pivot hierarchy when its expanded group moves off-page', async () => {
+    const { user, apiRef, checkbox, rowsByPath } = await renderGroupedGrid(
+      {
+        pagination: true,
+        pageSizeOptions: [1],
+        initialState: {
+          pagination: { paginationModel: { page: 0, pageSize: 1 } },
+          pivoting: { enabled: true, model: pivotModel },
+        },
+      },
+      [
+        { id: 'G', name: 'G', childrenCount: 1 },
+        { id: 'H', name: 'H', childrenCount: 0 },
+      ],
+    );
+    await user.click(checkbox('L1'));
+    rowsByPath[''].reverse();
+    act(() =>
+      apiRef.current!.setPivotModel({
+        rows: [{ field: 'company' }, { field: 'department' }],
+        columns: [],
+        values: [],
+      }),
+    );
+    await waitFor(() => expect(apiRef.current!.getRowElement('H')).not.to.equal(null));
+    act(() => apiRef.current!.setPage(1));
+    await waitFor(() => expect(apiRef.current!.getRowElement('G')).not.to.equal(null));
+    await user.click(checkbox('G'));
+    expect(apiRef.current!.state.rowSelection.ids).to.deep.equal(new Set(['L1', 'G']));
+  });
+});
 
 describe('<DataGridPremium /> - Data source row grouping (loading state)', () => {
   const { render } = createRenderer();
@@ -640,6 +1296,190 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Data source row grouping', () =>
       expect(techNode.children).to.have.length(2);
       techNode.children.forEach((childId) => {
         expect(apiRef.current!.state.rows.tree[childId].type).to.equal('skeletonRow');
+      });
+    });
+
+    // https://github.com/mui/mui-x/issues/22715
+    describe('concurrent root and children requests', () => {
+      type DeferredRequest = { params: GridGetRowsParams; resolve: () => void };
+      let deferredRequests: DeferredRequest[] = [];
+
+      beforeEach(() => {
+        deferredRequests = [];
+      });
+
+      const isRootRequest = (params: GridGetRowsParams) => (params.groupKeys ?? []).length === 0;
+
+      function TestConcurrentRequests(
+        props: Partial<DataGridPremiumProps> & {
+          deferRequest?: (params: GridGetRowsParams) => boolean;
+          onGetRows?: (params: GridGetRowsParams) => void;
+        },
+      ) {
+        const {
+          deferRequest = (params: GridGetRowsParams) => !isRootRequest(params),
+          onGetRows,
+          ...other
+        } = props;
+        apiRef = useGridApiRef();
+
+        const dataSource: GridDataSource = React.useMemo(
+          () => ({
+            getRows: async (params: GridGetRowsParams) => {
+              onGetRows?.(params);
+              const groupKeys = params.groupKeys ?? [];
+              const rows = rowsByGroupKeys[JSON.stringify(groupKeys)] ?? [];
+              const start = typeof params.start === 'number' ? params.start : 0;
+              const end = typeof params.end === 'number' ? params.end : rows.length - 1;
+              const response = {
+                rows: rows.slice(start, end + 1),
+                rowCount: rows.length,
+              };
+
+              if (deferRequest(params)) {
+                await new Promise<void>((resolve) => {
+                  deferredRequests.push({ params, resolve });
+                });
+              }
+
+              return response;
+            },
+            getGroupKey: (row) => row.group,
+            getChildrenCount: (row) => row.childrenCount,
+          }),
+          [deferRequest, onGetRows],
+        );
+
+        return (
+          <div style={{ width: 400, height: 10 * rowHeight + columnHeaderHeight + 2 }}>
+            <DataGridPremium
+              apiRef={apiRef}
+              columns={[
+                { field: 'sector', width: 120 },
+                { field: 'industry', width: 120 },
+                { field: 'company', width: 120 },
+                { field: 'value', width: 80 },
+              ]}
+              dataSource={dataSource}
+              dataSourceCache={null}
+              lazyLoading
+              rowGroupingModel={['sector', 'industry']}
+              defaultGroupingExpansionDepth={1}
+              initialState={{
+                pagination: { paginationModel: { page: 0, pageSize: 10 }, rowCount: 0 },
+              }}
+              rowHeight={rowHeight}
+              columnHeaderHeight={columnHeaderHeight}
+              {...other}
+            />
+          </div>
+        );
+      }
+
+      it('should apply the children responses that are in flight when the root rows are revalidated', async () => {
+        const getRowsSpy = vi.fn();
+        render(<TestConcurrentRequests dataSourceRevalidateMs={50} onGetRows={getRowsSpy} />);
+
+        await waitFor(() => {
+          const pendingGroupKeys = deferredRequests.map((request) =>
+            JSON.stringify(request.params.groupKeys),
+          );
+          expect(pendingGroupKeys).to.include('["Technology"]');
+          expect(pendingGroupKeys).to.include('["Finance"]');
+        });
+
+        const countRootRequests = () =>
+          getRowsSpy.mock.calls.filter(([params]) => isRootRequest(params as GridGetRowsParams))
+            .length;
+        const countRequestsFor = (groupKeys: string) =>
+          getRowsSpy.mock.calls.filter(
+            ([params]) => JSON.stringify((params as GridGetRowsParams).groupKeys) === groupKeys,
+          ).length;
+        const rootRequestsBeforeRevalidation = countRootRequests();
+        const inFlightChildrenRequests = deferredRequests.filter(
+          (request) => !isRootRequest(request.params),
+        );
+
+        await waitFor(() => {
+          expect(countRootRequests()).to.be.greaterThan(rootRequestsBeforeRevalidation);
+        });
+        await act(async () => {
+          await new Promise((resolve) => {
+            setTimeout(resolve, 150);
+          });
+        });
+
+        // Nothing re-requests an aborted request, so these are the only ones
+        expect(countRequestsFor('["Technology"]')).to.equal(1);
+        expect(countRequestsFor('["Finance"]')).to.equal(1);
+
+        inFlightChildrenRequests.forEach((request) => request.resolve());
+
+        await waitFor(() => {
+          expect(apiRef.current!.getRow('industry-software')).not.to.equal(null);
+          expect(apiRef.current!.getRow('industry-hardware')).not.to.equal(null);
+          expect(apiRef.current!.getRow('industry-banking')).not.to.equal(null);
+        });
+      });
+
+      it('should drop the children responses computed for the previous row grouping model', async () => {
+        let deferRootRequests = false;
+        const deferRequest = (params: GridGetRowsParams) =>
+          !isRootRequest(params) || deferRootRequests;
+
+        const { setProps } = render(<TestConcurrentRequests deferRequest={deferRequest} />);
+
+        await waitFor(() => {
+          const pendingGroupKeys = deferredRequests.map((request) =>
+            JSON.stringify(request.params.groupKeys),
+          );
+          expect(pendingGroupKeys).to.include('["Technology"]');
+          expect(pendingGroupKeys).to.include('["Finance"]');
+        });
+        const staleRequests = deferredRequests.splice(0);
+
+        // Held back so the stale children responses resolve before the tree is rebuilt
+        deferRootRequests = true;
+        setProps({ rowGroupingModel: ['sector'] });
+        await waitFor(() => {
+          expect(deferredRequests.some((request) => isRootRequest(request.params))).to.equal(true);
+        });
+
+        staleRequests.forEach((request) => request.resolve());
+        await act(async () => {
+          await new Promise((resolve) => {
+            setTimeout(resolve, 0);
+          });
+        });
+        expect(apiRef.current!.getRow('industry-software')).to.equal(null);
+        expect(apiRef.current!.getRow('industry-banking')).to.equal(null);
+      });
+
+      it('should request again the children aborted by an aggregation model change', async () => {
+        const waitForPendingChildrenRequests = () =>
+          waitFor(() => {
+            const pendingGroupKeys = deferredRequests.map((request) =>
+              JSON.stringify(request.params.groupKeys),
+            );
+            expect(pendingGroupKeys).to.include('["Technology"]');
+            expect(pendingGroupKeys).to.include('["Finance"]');
+          });
+
+        render(<TestConcurrentRequests aggregationFunctions={{ sum: {} }} />);
+
+        await waitForPendingChildrenRequests();
+        const abortedRequests = deferredRequests.splice(0);
+
+        await act(async () => apiRef.current!.setAggregationModel({ value: 'sum' }));
+        await waitForPendingChildrenRequests();
+
+        abortedRequests.forEach((request) => request.resolve());
+        deferredRequests.splice(0).forEach((request) => request.resolve());
+
+        await waitFor(() => {
+          expect(apiRef.current!.getRow('industry-software')).not.to.equal(null);
+          expect(apiRef.current!.getRow('industry-banking')).not.to.equal(null);
+        });
       });
     });
   });

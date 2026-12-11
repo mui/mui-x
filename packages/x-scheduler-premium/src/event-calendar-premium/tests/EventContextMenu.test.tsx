@@ -126,7 +126,7 @@ describe('EventContextMenu - recurring events (Premium)', () => {
 
     // An all-day occurrence is identified by the day it is displayed on: July 4th in New York.
     expect(deleteRecurringEventSpy?.mock.calls.length).to.equal(1);
-    expect(deleteRecurringEventSpy!.mock.lastCall![0].occurrence.start.timestamp).to.equal(
+    expect(deleteRecurringEventSpy!.mock.lastCall![0].occurrence.start.epochMilliseconds).to.equal(
       createDate('2025-07-04T00:00:00', 'America/New_York').getTime(),
     );
     // The recurring branch defers to the scope dialog instead of deleting right away.
@@ -191,7 +191,7 @@ describe('EventContextMenu - recurring events (Premium)', () => {
       await act(async () => {
         eventButton.focus();
       });
-      await user.keyboard(' ');
+      await user.keyboard('{Shift>}{F10}{/Shift}');
       await user.click(await screen.findByRole('menuitem', { name: /delete/i }));
       const dialog = await screen.findByRole('dialog', { name: /apply this change to/i });
       await user.click(within(dialog).getByRole('radio', { name: scope }));

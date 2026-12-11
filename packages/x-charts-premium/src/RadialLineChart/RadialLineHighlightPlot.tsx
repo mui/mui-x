@@ -1,10 +1,10 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import PropTypes from 'prop-types';
 import type { SlotComponentPropsFromProps } from '@mui/x-internals/types';
 import {
   getIndexToPositionMapper,
-  selectorChartsInteractionRotationAxisIndex,
+  selectorChartsHighlightRotationAxisIndex,
   useChartsContext,
 } from '@mui/x-charts/internals';
 import type { UseChartPolarAxisSignature } from '@mui/x-charts/internals';
@@ -57,7 +57,7 @@ function RadialLineHighlightPlot(props: RadialLineHighlightPlotProps) {
   const { rotationAxis, rotationAxisIds } = useRotationAxes();
 
   const { instance, store } = useChartsContext<[UseChartPolarAxisSignature]>();
-  const highlightedIndex = store.use(selectorChartsInteractionRotationAxisIndex);
+  const highlightedIndex = store.use(selectorChartsHighlightRotationAxisIndex);
 
   if (highlightedIndex === null || highlightedIndex === -1) {
     return null;

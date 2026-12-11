@@ -77,7 +77,7 @@ const linkBE = {
 } as const;
 
 function move(
-  direction: 'ArrowRight' | 'ArrowLeft' | 'ArrowUp' | 'ArrowDown' | 'A',
+  direction: 'ArrowRight' | 'ArrowLeft' | 'ArrowUp' | 'ArrowDown',
   initialFocus: FocusedItemIdentifier<'sankey'> | null,
   align: 'left' | 'justify' = 'left',
 ) {
@@ -177,9 +177,20 @@ describe('<Sankey /> - keyboard navigation', () => {
     });
   });
 
-  it('should no move is the key is not an arrow key', async () => {
-    expect(move('A', null)).to.deep.equal(null);
-    expect(move('A', nodeC)).to.deep.equal(nodeC);
-    expect(move('A', linkAD)).to.deep.equal(linkAD);
+  it('should not handle keys other than the arrow keys', () => {
+    expect(keyboardFocusHandler({ key: 'A' } as KeyboardEvent)).to.equal(null);
+    expect(keyboardFocusHandler({ key: 'Tab' } as KeyboardEvent)).to.equal(null);
+  });
+
+  it('should move to the first node if the focused series no longer exists', () => {
+    const staleNode = { ...nodeC, seriesId: 'removed' };
+    const staleLink = { ...linkAD, seriesId: 'removed' };
+
+    expect(move('ArrowDown', staleNode)).to.deep.equal(nodeA);
+    expect(move('ArrowUp', staleNode)).to.deep.equal(nodeA);
+    expect(move('ArrowRight', staleNode)).to.deep.equal(nodeA);
+    expect(move('ArrowLeft', staleNode)).to.deep.equal(nodeA);
+    expect(move('ArrowDown', staleLink)).to.deep.equal(nodeA);
+    expect(move('ArrowUp', staleLink)).to.deep.equal(nodeA);
   });
 });

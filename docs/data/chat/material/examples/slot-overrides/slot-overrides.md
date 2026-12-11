@@ -1,11 +1,10 @@
 ---
-title: Chat - Slot overrides
 productId: x-chat
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 ---
 
-# Chat - Slot overrides
+# Chat - Slot overrides example
 
 <p class="description">Swap individual subcomponents of the Chat with your own implementations to customize rendering and layout.</p>
 

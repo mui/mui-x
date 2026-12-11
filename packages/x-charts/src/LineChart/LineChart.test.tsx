@@ -92,6 +92,30 @@ describe('<LineChart />', () => {
     expect(labelY).toBeVisible();
   });
 
+  it('should reference an existing gradient when the axis id contains spaces', () => {
+    render(
+      <LineChart
+        {...config}
+        series={[{ dataKey: 'v1', yAxisId: 'Sales axis' }]}
+        xAxis={[{ scaleType: 'band', dataKey: 'x' }]}
+        yAxis={[
+          {
+            id: 'Sales axis',
+            position: 'none',
+            colorMap: { type: 'piecewise', thresholds: [5], colors: ['red', 'blue'] },
+          },
+        ]}
+        skipAnimation
+      />,
+    );
+
+    const line = document.querySelector(`.${lineClasses.line}`)!;
+    const gradientId = line.getAttribute('stroke')!.slice('url(#'.length, -1);
+
+    expect(gradientId).not.to.match(/\s/);
+    expect(document.querySelector(`[id="${gradientId}"]`)).not.to.equal(null);
+  });
+
   describe('data-series', () => {
     it('should add data-series to area elements', () => {
       render(
@@ -417,6 +441,42 @@ describe('<LineChart />', () => {
         expect.objectContaining({ type: 'line', seriesId: 's1' }),
       );
     });
+
+    it.skipIf(isJSDOM)(
+      'should highlight area series when the x-axis data is descending',
+      async () => {
+        const onHighlightChange = vi.fn();
+        const { container, user } = render(
+          <div style={{ width: 400, height: 400 }}>
+            <LineChart
+              {...areaConfig}
+              series={[
+                {
+                  id: 's1',
+                  data: [80, 80, 80, 80],
+                  area: true,
+                },
+              ]}
+              xAxis={[{ scaleType: 'linear', data: [3, 2, 1, 0], position: 'none' }]}
+              yAxis={[{ min: 0, max: 100, position: 'none' }]}
+              onHighlightChange={onHighlightChange}
+            />
+          </div>,
+        );
+
+        const svgLayer = container.querySelector(`.${chartsSvgLayerClasses.root}`)!;
+        const layerContainer = svgLayer.parentElement!;
+
+        await user.pointer({
+          target: layerContainer,
+          coords: { clientX: 200, clientY: 300 },
+        });
+
+        expect(onHighlightChange).toHaveBeenCalledWith(
+          expect.objectContaining({ type: 'line', seriesId: 's1' }),
+        );
+      },
+    );
 
     it.skipIf(isJSDOM)(
       'should fall back to closest-distance when pointer is outside all areas',

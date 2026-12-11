@@ -7,7 +7,10 @@ import type {
   SchedulerEventId,
   SchedulerRenderableEventOccurrence,
 } from '@mui/x-scheduler-internals/models';
-import { isEventOccurrence } from '@mui/x-scheduler-internals/internals';
+import { createStartOfPlainDate, isEventOccurrence } from '@mui/x-scheduler-internals/internals';
+import type { BaseTemporal } from '@mui/x-scheduler-internals/internals';
+import type { EventCalendarStore } from '@mui/x-scheduler-internals/use-event-calendar';
+import { schedulerOtherSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
 import { eventCalendarClasses } from '../../event-calendar/eventCalendarClasses';
 
 // Both helpers pierce shadow roots, where `document.activeElement` stops at the host.
@@ -27,6 +30,49 @@ export function isFocusLostWith(container: HTMLElement): boolean {
   return isFocusOnDocument(ownerDocument) || contains(container, activeElement(ownerDocument));
 }
 
+/**
+ * Whether focus has to be given to `target` for it not to be lost: it is on the document, or inside
+ * a modal of the scheduler (`data-scheduler-modal`) that `target` is not part of, which loses it
+ * once it is done closing. Focus inside any other modal belongs to the app.
+ */
+export function isFocusLostFor(target: HTMLElement): boolean {
+  const ownerDocument = target.ownerDocument;
+  if (isFocusOnDocument(ownerDocument)) {
+    return true;
+  }
+  const modal = activeElement(ownerDocument)?.closest('[data-scheduler-modal]');
+  return modal != null && !contains(modal, target);
+}
+
+export function openDayAndFocus<TEvent extends object, TResource extends object>(
+  store: EventCalendarStore<TEvent, TResource>,
+  day: BaseTemporal.PlainDate,
+  event: React.MouseEvent<HTMLElement>,
+) {
+  const content = event.currentTarget.closest(`.${eventCalendarClasses.content}`);
+  const openingDay = store.state.view !== 'day';
+  store.switchToDay(createStartOfPlainDate(day, store.state.displayTimezone), event);
+
+  if (openingDay && content) {
+    // Wait for the date button to unmount and for a controlled calendar to apply its view.
+    queueMicrotask(() => {
+      if (
+        !content.isConnected ||
+        content.getAttribute('data-view') !== 'day' ||
+        !day.equals(schedulerOtherSelectors.visiblePlainDate(store.state)) ||
+        !isFocusOnDocument(content.ownerDocument)
+      ) {
+        return;
+      }
+      const firstEvent = content.querySelector<HTMLElement>(
+        `.${eventCalendarClasses.dayGridEvent}, .${eventCalendarClasses.timeGridEvent}`,
+      );
+      const target = firstEvent ?? content.querySelector<HTMLElement>('[role="gridcell"]');
+      target?.focus({ preventScroll: true });
+    });
+  }
+}
+
 const VIEW_SELECTOR = `[role="grid"], [role="treegrid"], .${eventCalendarClasses.agendaView}`;
 const AGENDA_EVENT_SELECTOR = `.${eventCalendarClasses.agendaViewEventListItem} [tabindex]`;
 
@@ -38,8 +84,9 @@ interface AgendaFallbackCandidate {
 }
 
 /**
- * Snapshot captured by `captureFocusFallback`, resolved by `resolveFocusFallback` once the
- * delete's actual scope is known (`null` for a non-recurring delete, which has none to pick).
+ * Snapshot captured by `captureFocusFallback`. A delete resolves it with `resolveFocusFallback`
+ * once its actual scope is known (`null` for a non-recurring delete, which has none to pick), an
+ * edit that moves the occurrence (`EventEditingProvider`) with `resolveConnectedFocusFallback`.
  */
 export interface FocusFallbackSnapshot {
   owner: HTMLElement | null;
@@ -50,10 +97,10 @@ export interface FocusFallbackSnapshot {
 
 /**
  * Snapshots where focus should go once `element` (an occurrence of `eventId`, started at
- * `occurrenceTimestamp`) is removed by a delete: the cell or row it lives in (`owner`), or in the
- * agenda every other row's identity (`data-event-id`, `data-occurrence-timestamp` — both rendered
- * by `EventItemCard`) and position relative to `element` (`candidates`). `null` when `element`
- * has no scheduler view to fall back within.
+ * `occurrenceTimestamp`) is removed, by a delete or by an edit that moves the occurrence: the cell
+ * or row it lives in (`owner`), or in the agenda every other row's identity (`data-event-id`,
+ * `data-occurrence-timestamp` — both rendered by `EventItemCard`) and position relative to
+ * `element` (`candidates`). `null` when `element` has no scheduler view to fall back within.
  *
  * Captured before the delete is requested: a row can still be connected when the delete resolves
  * (a `dataSource`'s `persistEvents` pending), and a recurring delete's scope isn't picked yet
@@ -147,7 +194,7 @@ export function resolveConnectedFocusFallback(snapshot: FocusFallbackSnapshot): 
 
 /** The start `captureFocusFallback` identifies an occurrence's rows by. */
 export function getOccurrenceTimestamp(occurrence: SchedulerRenderableEventOccurrence): number {
-  return isEventOccurrence(occurrence) ? occurrence.start.timestamp : 0;
+  return isEventOccurrence(occurrence) ? occurrence.start.epochMilliseconds : 0;
 }
 
 /**
@@ -196,6 +243,32 @@ export function useMoveFocusOutOnUnmount(
       });
     };
   }, [ref, enabled]);
+}
+
+/**
+ * Keeps focus on the element in `ref` when it is replaced by another one while focused, e.g. once
+ * its event becomes a link. Both elements share `wasFocusedRef`, owned by a parent that stays
+ * mounted.
+ */
+export function useKeepFocusOnReplacement(
+  ref: React.RefObject<HTMLElement | null>,
+  wasFocusedRef: React.RefObject<boolean>,
+  enabled: boolean,
+) {
+  useIsoLayoutEffect(() => {
+    const node = ref.current;
+    if (!enabled || node === null) {
+      return undefined;
+    }
+    if (wasFocusedRef.current) {
+      // eslint-disable-next-line react-compiler/react-compiler -- a ref shared by both elements
+      wasFocusedRef.current = false;
+      node.focus({ preventScroll: true });
+    }
+    return () => {
+      wasFocusedRef.current = contains(node, activeElement(node.ownerDocument));
+    };
+  }, [ref, wasFocusedRef, enabled]);
 }
 
 /**

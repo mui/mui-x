@@ -1,11 +1,14 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { styled } from '@mui/material/styles';
+import composeClasses from '@mui/utils/composeClasses';
 import { fastMemo } from '@mui/x-internals/fastMemo';
 import { vars } from '../../constants/cssVariables';
 import { useGridSelector } from '../../hooks/utils/useGridSelector';
 import { useGridApiContext } from '../../hooks/utils/useGridApiContext';
 import { gridDimensionsSelector } from '../../hooks/features/dimensions';
-import { gridClasses } from '../../constants';
+import { getDataGridUtilityClass } from '../../constants/gridClasses';
+import { useGridRootProps } from '../../hooks/utils/useGridRootProps';
+import type { DataGridProcessedProps } from '../../models/props/DataGridProps';
 
 const Filler = styled('div', {
   slot: 'internal',
@@ -51,7 +54,20 @@ type Props = {
   rowsLength: number;
 };
 
+const useUtilityClasses = (ownerState: Pick<DataGridProcessedProps, 'classes'>) => {
+  const { classes } = ownerState;
+  const slots = {
+    root: ['filler'],
+    pinnedLeft: ['filler--pinnedLeft'],
+    pinnedRight: ['filler--pinnedRight'],
+  };
+
+  return composeClasses(slots, getDataGridUtilityClass, classes);
+};
+
 function GridVirtualScrollerFiller({ rowsLength }: Props) {
+  const rootProps = useGridRootProps();
+  const classes = useUtilityClasses(rootProps);
   const apiRef = useGridApiContext();
   const {
     viewportOuterSize,
@@ -72,7 +88,7 @@ function GridVirtualScrollerFiller({ rowsLength }: Props) {
 
   return (
     <Filler
-      className={gridClasses.filler}
+      className={classes.root}
       role="none"
       style={
         {
@@ -82,15 +98,12 @@ function GridVirtualScrollerFiller({ rowsLength }: Props) {
       }
     >
       {leftPinnedWidth > 0 && (
-        <PinnedLeft
-          className={gridClasses['filler--pinnedLeft']}
-          style={{ width: leftPinnedWidth }}
-        />
+        <PinnedLeft className={classes.pinnedLeft} style={{ width: leftPinnedWidth }} />
       )}
       <Main />
       {rightPinnedWidth > 0 && (
         <PinnedRight
-          className={gridClasses['filler--pinnedRight']}
+          className={classes.pinnedRight}
           style={{ width: rightPinnedWidth + (hasScrollY ? scrollbarSize : 0) }}
         />
       )}
