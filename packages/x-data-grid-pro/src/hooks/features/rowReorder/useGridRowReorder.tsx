@@ -134,6 +134,8 @@ export const useGridRowReorder = (
   });
   // A new object for each started drag, to tell whether a newer drag started while a drop was committing
   const currentDragRef = React.useRef<{ rowId: GridRowId } | null>(null);
+  // The last drag over event handled by a row, for the document listener to skip it
+  const handledDragOverEventRef = React.useRef<Event | null>(null);
 
   React.useEffect(() => {
     return () => {
@@ -270,6 +272,7 @@ export const useGridRowReorder = (
       // Prevent drag events propagation.
       // For more information check here https://github.com/mui/mui-x/issues/2680.
       event.stopPropagation();
+      handledDragOverEventRef.current = 'nativeEvent' in event ? event.nativeEvent : event;
 
       if (
         timeoutInfoRef.current &&
@@ -348,6 +351,8 @@ export const useGridRowReorder = (
 
   // Rows and cells stop the propagation of the drag over events they handle,
   // so this listener only receives the ones happening outside of the rows.
+  // When React's root is the document itself, stopping the propagation doesn't
+  // reach this listener, so it also skips the events a row already handled.
   React.useEffect(() => {
     const mainElement = apiRef.current.mainElementRef?.current;
     if (dragRowId === '' || !mainElement) {
@@ -421,6 +426,9 @@ export const useGridRowReorder = (
     };
 
     const handleDragOverOutsideRows = (event: DragEvent) => {
+      if (event === handledDragOverEventRef.current) {
+        return;
+      }
       const target = findDropTarget(event);
       // Rows not loaded yet (lazy loading) are replaced once fetched, so they can't be targeted
       if (target && gridRowNodeSelector(apiRef, target.rowId)?.type !== 'skeletonRow') {
@@ -450,6 +458,7 @@ export const useGridRowReorder = (
     };
     previousReorderState.current = EMPTY_REORDER_STATE;
     dragRowNode.current = null;
+    handledDragOverEventRef.current = null;
     if (dragRowId !== '') {
       applyDraggedState(dragRowId, false);
       setDragRowId('');
