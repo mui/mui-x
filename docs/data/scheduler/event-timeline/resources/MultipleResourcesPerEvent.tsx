@@ -38,7 +38,6 @@ export default function MultipleResourcesPerEvent() {
         onEventsChange={setEvents}
         defaultVisibleDate={defaultVisibleDate}
         resources={resources}
-        defaultPreset="dayAndHour"
         // A newly created event also gets the multi-select picker.
         eventCreation={{ canHaveMultipleResources: true }}
       />

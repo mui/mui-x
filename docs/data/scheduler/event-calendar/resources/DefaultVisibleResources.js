@@ -17,8 +17,8 @@ export default function DefaultVisibleResources() {
         defaultVisibleDate={defaultVisibleDate}
         resources={resources}
         defaultVisibleResources={{
-          holidays: false,
-          medical: false,
+          health: false,
+          social: false,
         }}
       />
     </div>

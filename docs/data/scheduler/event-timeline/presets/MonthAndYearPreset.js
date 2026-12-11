@@ -17,7 +17,6 @@ export default function MonthAndYearPreset() {
         defaultVisibleDate={defaultVisibleDate}
         onEventsChange={setEvents}
         defaultPreset="monthAndYear"
-        presets={['monthAndYear']}
       />
     </div>
   );

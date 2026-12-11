@@ -7,13 +7,14 @@ components: EventTimelinePremium
 
 # Event Timeline - Editing
 
-<p class="description">Configure event creation, editing interactions, and read-only behavior.</p>
+<p class="description">Let users create, edit, and delete events in the Event Timeline, replace the event dialog with your own UI, and make events read-only.</p>
 
 {{"component": "@mui/internal-core-docs/ComponentLinkHeader", "design": false}}
 
 ## Event creation
 
-Use the `eventCreation` prop to customize event creation behavior:
+Clicking an empty cell creates an event and opens it in the [event dialog](#event-dialog).
+Use the `eventCreation` prop to change or disable event creation.
 
 ### Disable event creation
 
@@ -25,17 +26,17 @@ Pass `eventCreation={false}` to disable event creation:
 
 ### Custom default duration
 
-Pass a custom value to `eventCreation.duration` to change the default duration of newly created events:
+Use `eventCreation.duration` to set the duration of new events, in minutes:
 
 ```tsx
-<EventTimelinePremium eventCreation={{ duration: 60 }} />
+<EventTimelinePremium eventCreation={{ duration: 60 * 24 * 7 }} />
 ```
 
 {{"demo": "EventCreationDuration.js", "bg": "inline", "defaultCodeOpen": false}}
 
 ### Create event on double-click
 
-Set `eventCreation.interaction` to `"double-click"` to open the creation form when double-clicking a cell instead of clicking:
+Set `eventCreation.interaction` to `'double-click'` to create events on double-click instead of click:
 
 ```tsx
 <EventTimelinePremium eventCreation={{ interaction: 'double-click' }} />
@@ -45,13 +46,15 @@ Set `eventCreation.interaction` to `"double-click"` to open the creation form wh
 
 ## Event deletion
 
-Deleting an event asks for confirmation first, through a dialog with a Cancel and a Delete event action. Deleting a [recurring event](/x/react-scheduler/recurring-events/) opens the recurring scope dialog instead, which already asks the user to confirm a scope before applying the change—no second prompt is shown on top of it.
+Users delete an event from the event dialog, the event context menu, or the event toolbar on touch devices.
+A confirmation dialog opens first.
+Deleting a [recurring event](/x/react-scheduler/recurring-events/) asks which occurrences to delete instead.
 
-Use the `eventDeletion` prop to customize or disable this behavior.
+Use the `eventDeletion` prop to skip the confirmation or disable event deletion.
 
 ### Disable event deletion
 
-Pass `eventDeletion={false}` to remove every delete action from the UI: the Delete button of the event toolbar, the Delete event button of the editing form, and the Delete item of the event context menu.
+Pass `eventDeletion={false}` to remove the **Delete event** actions from the event dialog, the event context menu, and the event toolbar.
 Users can still edit, drag, and resize events.
 
 ```tsx
@@ -60,12 +63,11 @@ Users can still edit, drag, and resize events.
 
 {{"demo": "EventDeletionDisabled.js", "bg": "inline", "defaultCodeOpen": false}}
 
-Unlike [`readOnly`](#read-only), which blocks every change to an event, `eventDeletion={false}` only removes the delete actions.
-Your own code can still remove events, for example by updating the `events` prop.
+To prevent every change to an event, make it [read-only](#read-only) instead.
 
 ### Skip the confirmation dialog
 
-Pass `eventDeletion={{ confirmation: false }}` to delete events immediately, without asking for confirmation:
+Pass `eventDeletion={{ confirmation: false }}` to delete events without asking for confirmation:
 
 ```tsx
 <EventTimelinePremium eventDeletion={{ confirmation: false }} />
@@ -75,32 +77,27 @@ Pass `eventDeletion={{ confirmation: false }}` to delete events immediately, wit
 
 ## Event dialog
 
-Clicking an event or creating a new one opens the event dialog.
+Clicking an event or creating one opens the event dialog.
+The dialog edits the title of the event, and its other properties in two tabs:
 
-The dialog has two tabs:
+- **General**: the start and end dates and times, the all-day switch, the resource, the color, and the description.
+- **Recurrence**: the recurrence rule. Shown when the [`recurringEvents` feature](/x/react-scheduler/recurring-events/) is enabled.
 
-- **General**: title, start/end date and time, all-day toggle, resource and color selectors, and description.
-- **Recurrence**: frequency, interval, days of the week, and end condition. Shown when the [`recurringEvents` feature](/x/react-scheduler/recurring-events/) is enabled.
-
-Click any event in the demo below to open the dialog.
-From there you can edit the event details or delete it.
-
-The General tab can be recomposed with built-in and custom sections through the `eventDialogGeneralTab` slot — see the [Event dialog component page](/x/react-scheduler/components/event-dialog/).
+Click an event in the demo below to edit or delete it.
 
 {{"demo": "EventDialog.js", "bg": "inline", "defaultCodeOpen": false}}
 
-:::info
-Events with `readOnly: true` (or belonging to a read-only resource) open the dialog in view-only mode.
-:::
+A [read-only](#read-only) event opens the dialog in view-only mode.
+
+Use the `eventDialogGeneralTab` slot to replace the content of the General tab.
+See [Event dialog](/x/react-scheduler/components/event-dialog/) for details.
 
 ### Replace the dialog with your own UI
 
-Use the `onEventEditingStart` callback to intercept editing right before the built-in dialog opens.
-It fires for every entry point (pointer, keyboard, touch, and event creation).
-`eventDetails.reason` is `"creation"` when the user is creating a new event, `"view"` when the occurrence is read-only (through the event, its resource, or the `readOnly` prop) and the dialog opens in view-only mode, and `"edit"` otherwise.
-`eventDetails.occurrence` is typed by that reason, so narrowing on it gives you the persisted occurrence fields on `"edit"` and `"view"` and the draft on `"creation"`.
-`eventDetails.anchor` is an element that stays in the DOM after a cancellation, ready to anchor your own popover to; `eventDetails.trigger` identifies the exact activated element, but some flows unmount it right after a canceled activation (the armed toolbar's Edit button, a creation placeholder), so don't position against it.
-Call `eventDetails.cancel()` to keep the built-in dialog closed and open your own editing UI instead:
+Use the `onEventEditingStart` prop to open your own editing UI instead of the event dialog.
+The Event Timeline calls it each time the dialog is about to open for an existing event or a new one.
+On touch devices, it's called when the user taps the edit button of the event toolbar.
+Call `eventDetails.cancel()` to keep the event dialog closed:
 
 ```tsx
 <EventTimelinePremium
@@ -112,7 +109,7 @@ Call `eventDetails.cancel()` to keep the built-in dialog closed and open your ow
     }
     eventDetails.cancel();
     if (eventDetails.reason === 'creation') {
-      // Creation drafts have a synthetic `id` — use the proposed dates instead.
+      // The draft has a placeholder `id`: pass its dates instead.
       openYourCreationUI({
         start: eventDetails.occurrence.start,
         end: eventDetails.occurrence.end,
@@ -124,23 +121,31 @@ Call `eventDetails.cancel()` to keep the built-in dialog closed and open your ow
 />
 ```
 
-The proposed dates use the [occurrence date format](/x/react-scheduler/timezone/#reading-occurrence-dates).
-To store an all-day occurrence in an event model, write its dates back as `YYYY-MM-DD` strings: `occurrence.start.toPlainDate().toString()`, and the same for `end`, which is already the day after the last day.
-An all-day event dropped on the timeline stays all-day, on whole days.
+`eventDetails.reason` says why the dialog opens:
 
-In the demo below, both clicking an event and clicking an empty cell open a custom dialog instead of the built-in one:
+- `'creation'`: the user is creating an event. `eventDetails.occurrence` is the draft of the new event, with a placeholder `id`.
+- `'view'`: the event is [read-only](#read-only), and the dialog opens in view-only mode.
+- `'edit'`: the user is editing an event.
+
+To position your UI next to the event, anchor it to `eventDetails.anchor` rather than `eventDetails.trigger`, which can leave the DOM once you cancel.
+
+The dates of `eventDetails.occurrence` use the [occurrence date format](/x/react-scheduler/timezone/#reading-occurrence-dates).
+To save an all-day event, write its dates as `YYYY-MM-DD` strings: `occurrence.start.toPlainDate().toString()`, and the same for `end`, which is already the day after the last day.
+
+Click an event or an empty cell in the demo below to open a custom dialog instead of the event dialog:
 
 {{"demo": "CustomEditingUI.js", "bg": "inline", "defaultCodeOpen": false}}
 
-:::warning
-Canceling `onEventEditingStart` replaces the built-in dialog (and its mobile drawer variant): your UI owns the editing form, the recurring event scope selection ("this event", "this and following events", "all events"), and persisting the changes (for example by updating your controlled `events` state).
+Dragging and resizing events keep their built-in behavior.
 
-Everything else keeps the built-in behavior: drag and drop, resizing, the recurring scope dialog they trigger, and on touch devices the event toolbar with its edit, delete and resize affordances — there, the callback fires when the user taps the toolbar's Edit action, right before the dialog opens.
+:::warning
+Save the changes from your UI, for example by updating the `events` state.
+For a [recurring event](/x/react-scheduler/recurring-events/), also ask which occurrences the change applies to.
 :::
 
 ## Read-only
 
-Use the `readOnly` prop to disable all editing interactions (event creation, drag-and-drop, resizing, and popover editing):
+Use the `readOnly` prop to prevent users from creating, editing, moving, resizing, and deleting events:
 
 ```tsx
 <EventTimelinePremium readOnly />

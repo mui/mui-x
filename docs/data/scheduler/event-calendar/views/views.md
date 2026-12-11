@@ -13,29 +13,25 @@ components: EventCalendar, EventCalendarPremium, StandaloneAgendaView, Standalon
 
 ## All views
 
+The demos in this section render each view with its standalone component, such as `StandaloneWeekView`.
+
 ### Week view
 
 The `week` view lets users manage events for an entire week.
 
 {{"demo": "BasicWeekView.js", "bg": "inline", "defaultCodeOpen": false}}
 
-Use the `viewConfig` prop to limit the hours displayed in the time grid with `startTime` and `endTime`:
+Use the `viewConfig` prop to limit the hours displayed in the time grid with `startTime` and `endTime`, in whole hours:
 
 {{"demo": "WeekViewStartEndTime.js", "bg": "inline", "defaultCodeOpen": false}}
 
-:::warning
-`startTime` and `endTime` must be whole hours (integers between `0` and `24`) with `startTime` lower than `endTime`. Minute-level precision isn't supported yet. An invalid range falls back to the full day and logs a warning in development.
-:::
+The time grid displays the events that overlap these hours.
 
-By default, the time grid scrolls to 7 AM when it mounts (or to `startTime` when 7 AM isn't a displayed hour).
-Use `initialScrollTime` to scroll to a different hour.
-Navigating to another week keeps the time grid's scroll position; switching to another view and back scrolls again.
+By default, the time grid scrolls to 7 AM when the view opens.
+Use `initialScrollTime` to scroll to another displayed hour.
+Navigating to another week keeps the scroll position.
 
 {{"demo": "WeekViewInitialScrollTime.js", "bg": "inline", "defaultCodeOpen": false}}
-
-:::warning
-`initialScrollTime` must be a displayed hour (`startTime` to `endTime - 1`). An invalid value falls back to the default and logs a warning in development.
-:::
 
 Use `timeGridEvents` to choose which timed events are rendered in the time grid.
 The other events, including all-day events, are rendered in the day grid above it:
@@ -55,19 +51,9 @@ The `viewConfig` prop also limits the hours displayed in the day view with `star
 
 {{"demo": "DayViewStartEndTime.js", "bg": "inline", "defaultCodeOpen": false}}
 
-:::warning
-`startTime` and `endTime` must be whole hours (integers between `0` and `24`) with `startTime` lower than `endTime`. Minute-level precision isn't supported yet. An invalid range falls back to the full day and logs a warning in development.
-:::
-
-By default, the time grid scrolls to 7 AM when it mounts (or to `startTime` when 7 AM isn't a displayed hour).
-Use `initialScrollTime` to scroll to a different hour.
-Navigating to another day keeps the time grid's scroll position; switching to another view and back scrolls again.
+The `initialScrollTime` option also sets the hour the day view scrolls to:
 
 {{"demo": "DayViewInitialScrollTime.js", "bg": "inline", "defaultCodeOpen": false}}
-
-:::warning
-`initialScrollTime` must be a displayed hour (`startTime` to `endTime - 1`). An invalid value falls back to the default and logs a warning in development.
-:::
 
 The `timeGridEvents` option also sets which timed events are rendered in the time grid of the day view:
 
@@ -85,12 +71,12 @@ The `agenda` view lets users manage events in a list layout.
 
 {{"demo": "BasicAgendaView.js", "bg": "inline", "defaultCodeOpen": false}}
 
-The agenda displays 12 days at a time by default, and the navigation moves by the same amount.
+By default, the agenda displays 12 days, and its navigation moves 12 days at a time.
 Use the `viewConfig` prop to change it with `dayCount`, either to another number of days or to `'month'` to display the month of the visible date and navigate one month at a time:
 
 {{"demo": "AgendaViewDayCount.js", "bg": "inline", "defaultCodeOpen": false}}
 
-When the empty days are hidden, the `'month'` mode only lists the days of that month that have events, instead of continuing into the next month.
+When the [empty days are hidden](/x/react-scheduler/event-calendar/preferences/#initialize-the-preferences), the `'month'` mode lists the days of the month that have events, and stops at the end of the month.
 
 ### Year view 🚧
 
@@ -120,6 +106,8 @@ Use the `views` prop to define which views can be accessed in the Event Calendar
 
 {{"demo": "RemoveViews.js", "bg": "inline", "defaultCodeOpen": false}}
 
+When `views` leaves out `'week'`, set the [default view](#default-view) to one of the views you pass.
+
 ## Default view
 
 Use the `defaultView` prop to initialize the view:
@@ -130,13 +118,10 @@ Use the `defaultView` prop to initialize the view:
 
 {{"demo": "DefaultView.js", "bg": "inline", "defaultCodeOpen": false}}
 
-:::success
-You can also control the view using the `view` and `onViewChange` props:
+Use the `view` and `onViewChange` props to control the view:
 
 ```tsx
-const [view, setView] = React.useState('week');
+const [view, setView] = React.useState<'day' | 'week' | 'month' | 'agenda'>('week');
 
 return <EventCalendar view={view} onViewChange={setView} />;
 ```
-
-:::

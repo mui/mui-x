@@ -16,18 +16,17 @@ components: EventTimelinePremium
 Use the `defaultVisibleDate` prop to initialize the visible date:
 
 ```tsx
-const defaultVisibleDate = DateTime.fromISO('2025-11-01');
+const defaultVisibleDate = new Date('2025-11-01T00:00:00');
 
 <EventTimelinePremium defaultVisibleDate={defaultVisibleDate} />;
 ```
 
 {{"demo": "DefaultVisibleDate.js", "bg": "inline", "defaultCodeOpen": false}}
 
-:::success
-You can also control the visible date using the `visibleDate` and `onVisibleDateChange` props:
+Use the `visibleDate` and `onVisibleDateChange` props to control the visible date:
 
 ```tsx
-const [visibleDate, setVisibleDate] = React.useState(() => DateTime.now());
+const [visibleDate, setVisibleDate] = React.useState(() => new Date());
 
 return (
   <EventTimelinePremium
@@ -37,7 +36,8 @@ return (
 );
 ```
 
-:::
+The visible range contains the day of the visible date in [`displayTimezone`](/x/react-scheduler/timezone/).
+Read its day in that timezone too, as the timezone of the browser can put it on another day.
 
 ## Imperative API
 
@@ -57,8 +57,8 @@ After the initial render, `apiRef` holds methods to interact imperatively with t
 Use the `setVisibleDate()` API method to navigate to a given date:
 
 ```ts
-apiRef.current.setVisibleDate({
-  // The DOM event that triggered the change (will be passed to onVisibleDateChange if provided).
+apiRef.current?.setVisibleDate({
+  // Optional. The DOM event that triggered the change, passed to onVisibleDateChange.
   event,
   // The date to navigate to.
   visibleDate,
@@ -69,8 +69,7 @@ apiRef.current.setVisibleDate({
 
 ### Navigate to the next and previous range
 
-Use the `goToNextVisibleDate()` and `goToPreviousVisibleDate()` API methods to navigate forward and backward in time.
-The step size is automatically determined by the current preset:
+Use the `goToNextVisibleDate()` and `goToPreviousVisibleDate()` API methods to move the visible date forward and backward by the range of the current preset:
 
 <!-- TODO: Remove this table once users can pass custom step ranges (#21359). -->
 
@@ -84,13 +83,10 @@ The step size is automatically determined by the current preset:
 
 ```ts
 // Navigate to the next date range
-apiRef.current.goToNextVisibleDate(event);
+apiRef.current?.goToNextVisibleDate(event);
 
 // Navigate to the previous date range
-apiRef.current.goToPreviousVisibleDate(event);
+apiRef.current?.goToPreviousVisibleDate(event);
 ```
-
-The steps move the visible date on the days of `displayTimezone`, and `onVisibleDateChange` receives an instant on the new day in that timezone.
-Read its day in `displayTimezone`, as the timezone of the browser can put it on another day.
 
 {{"demo": "ExternalNavigation.js", "bg": "inline", "defaultCodeOpen": false}}

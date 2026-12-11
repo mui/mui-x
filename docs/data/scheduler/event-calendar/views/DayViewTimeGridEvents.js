@@ -36,6 +36,7 @@ export default function DayViewTimeGridEvents() {
         value={timeGridEvents}
         exclusive
         size="small"
+        aria-label="Time grid events"
         onChange={(_, value) => {
           if (value !== null) {
             setTimeGridEvents(value);

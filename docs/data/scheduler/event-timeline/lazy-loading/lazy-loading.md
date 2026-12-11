@@ -11,18 +11,14 @@ components: EventTimelinePremium
 
 {{"component": "@mui/internal-core-docs/ComponentLinkHeader", "design": false}}
 
-Instead of loading all events upfront, you can use the `dataSource` prop to fetch events on demand as the user navigates between dates and presets.
-The `dataSource.getEvents(start, end)` method is called whenever the visible date range changes, so only the events needed for the current preset are fetched.
+Use the `dataSource` prop to fetch events on demand as users navigate between dates and presets, instead of passing them all to the `events` prop.
 
 ## Basic usage
 
-To enable lazy loading, pass a `dataSource` object with a `getEvents` method to the Event Timeline.
-The `getEvents` method receives a date range and should return a promise that resolves with the events for that range.
-The `start` and `end` of the range are instants that bound the visible days of `displayTimezone`.
-Compare them with the instants of your events, or read their days in `displayTimezone`, as the timezone of the browser can put them on other days.
-The `start` and `end` of an all-day event are `YYYY-MM-DD` dates, `end` being the day after its last day: compare them with the dates of the range in `displayTimezone`.
+Pass a `dataSource` object with two methods to the Event Timeline:
 
-When `dataSource` is provided, the `events` prop is not needed because all events are fetched through the data source.
+- `getEvents(start, end)` returns a promise that resolves with the events between `start` and `end`. The Event Timeline calls it when the visible dates change.
+- `persistEvents({ created, updated, deleted })` saves the events that users create, update, or delete, and returns a promise that resolves with `{ success: true }`.
 
 ```tsx
 <EventTimelinePremium
@@ -36,9 +32,12 @@ When `dataSource` is provided, the `events` prop is not needed because all event
 />
 ```
 
-The `persistEvents` method is called whenever events are created, updated, or deleted, letting you persist the changes back to the server.
+`start` and `end` are instants that bound the visible days in the timezone of the `displayTimezone` prop.
+Compare them with the instants of your events, or read their days in that timezone: in the timezone of the browser, they can fall on other days.
+The `start` and `end` of an all-day event are `YYYY-MM-DD` dates, and `end` is the day after its last day: compare them with the days of the range in that timezone.
+Return the recurring events that have occurrences in the range, even when their first occurrence is before `start`.
 
-Fetched ranges are cached, so navigating to a range that is already loaded doesn't call `getEvents` again, and moving to a range that extends a loaded one only requests the new days.
+The Event Timeline caches the fetched ranges: navigating back to a loaded range doesn't call `getEvents()` again, and extending a loaded range only requests the new days.
 
 {{"demo": "BasicDataSource.js", "bg": "inline", "defaultCodeOpen": false}}
 
@@ -49,9 +48,10 @@ In a real-world scenario, you would replace it with your own server-side data fe
 
 ## Error handling
 
-When the `dataSource.getEvents` method rejects, the Event Timeline displays an error state.
-It shows a generic message, which you can translate with the `somethingWentWrongError` key of the `localeText` prop, and logs the original error to the console.
-The same happens when `dataSource.persistEvents` throws or returns `{ success: false }`.
-Use the toggle button to simulate a server error.
+When `getEvents()` rejects, the Event Timeline shows an alert with a generic message and logs the original error to the console.
+The same happens when `persistEvents()` rejects or resolves with `{ success: false }`, and the Event Timeline keeps the events as they were.
+Use the `somethingWentWrongError` key of the `localeText` prop to translate the message.
+
+Turn on **Fail requests** in the demo below, then navigate to dates you haven't visited yet.
 
 {{"demo": "ErrorHandling.js", "bg": "inline", "defaultCodeOpen": false}}

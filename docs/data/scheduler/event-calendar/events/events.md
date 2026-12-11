@@ -26,7 +26,7 @@ const event = {
 
 #### Dynamic resource
 
-Use the [`eventModelStructure`](#store-data-in-custom-properties) property to switch the resource between several fields:
+Use the [`eventModelStructure`](#store-data-in-custom-properties) prop to switch the resource between several fields:
 
 {{"demo": "DynamicResourceProperty.js", "bg": "inline", "defaultCodeOpen": false}}
 
@@ -35,7 +35,6 @@ Use the [`eventModelStructure`](#store-data-in-custom-properties) property to sw
 Use the `allDay` property to define an event as all-day.
 An all-day event has no time and no timezone: it covers whole days, the same ones wherever it is displayed.
 Its `start` and `end` are `YYYY-MM-DD` dates, and `end` is exclusive: the day after the last day.
-On a timed event, a `YYYY-MM-DD` string is midnight of that day in the event's timezone: an event with these dates but without `allDay: true` is a 24-hour timed event.
 
 ```ts
 const event = {
@@ -48,18 +47,14 @@ const event = {
 
 {{"demo": "AllDay.js", "bg": "inline", "defaultCodeOpen": false}}
 
+Without `allDay: true`, the same dates make a 24-hour timed event, from midnight in the event's timezone.
+Write the `exDates` of a recurring all-day event as `YYYY-MM-DD` dates, and the `until` of its rule as a date.
 The occurrences the Scheduler provides end at the start of the day after the last day too: see [Reading occurrence dates](/x/react-scheduler/timezone/#reading-occurrence-dates).
-The `exDates` and the `until` of the rule of a recurring all-day event are dates as well.
-The `timezone` property of an all-day event doesn't move its dates: it's only used to read a date-time `until` as its date. When the event becomes timed, its `timezone` becomes the display timezone.
-A timed event made all-day without new dates keeps the dates of its timezone: its recurrence rule and exception dates stay valid, and a date-time `until` becomes the last date it covers.
 
-The Scheduler throws when an all-day event does not follow this format:
+The Scheduler throws an error when the `start`, `end`, or `exDates` of an all-day event aren't `YYYY-MM-DD` dates, even a date-time at midnight like `2025-07-04T00:00:00`.
+It also throws when the `end` isn't after the `start`.
 
-- a `start` or `end` that is not a `YYYY-MM-DD` date, a date-time like `2025-07-04T00:00:00` included;
-- an `end` on or before the `start`, which covers no day;
-- an exception date of an all-day series that is not a `YYYY-MM-DD` date.
-
-In the day and week views, all-day events are rendered in the day grid above the time grid.
+In the Day and Week views, all-day events are rendered in the day grid above the time grid.
 See the `timeGridEvents` option of the [Week view](/x/react-scheduler/event-calendar/views/#week-view) to choose where timed events that cross midnight are rendered.
 
 ### Timezone
@@ -86,35 +81,13 @@ const event = {
 };
 ```
 
-The available color palettes are shown below:
-
 {{"demo": "ColorPalettes.js", "bg": "inline", "defaultCodeOpen": false}}
 
-:::info
-Event colors can also be defined on the resources or at the component level.
-The effective color resolves in the following order:
+An event takes its color from, in order of priority:
 
-1. The `color` property assigned to the event
-
-```tsx
-<EventCalendar events={[{ id: '1', title: 'Event 1', color: 'pink' }]} />
-```
-
-2. The `eventColor` property assigned to the event's resource
-
-```tsx
-<EventCalendar resources={[{ id: '1', title: 'Resource 1', eventColor: 'pink' }]} />
-```
-
-3. The `eventColor` prop assigned to the Event Calendar
-
-```tsx
-<EventCalendar eventColor="pink" />
-```
-
-4. The default color palette, `"teal"`
-
-:::
+1. The `color` property of the event.
+2. The `eventColor` property of its resource, or of the closest parent resource that has one. An event with several resources uses the first one in its `resource` array.
+3. The `eventColor` prop of the Event Calendar, `'teal'` by default.
 
 ### Class name
 
@@ -129,7 +102,7 @@ const event = {
 
 {{"demo": "ClassNameProperty.js", "bg": "inline", "defaultCodeOpen": false}}
 
-When defined, it applies to the event root DOM element in all views (Week, Month, Day, and Agenda views).
+The class is applied to the root element of each event.
 
 ### Link
 
@@ -143,8 +116,9 @@ const event = {
 };
 ```
 
-The event must be [read-only](/x/react-scheduler/event-calendar/editing/#read-only), otherwise the `href` is ignored.
-A link event doesn't open the event dialog or the context menu, and has a `data-link` attribute to style it.
+Make the event [read-only](/x/react-scheduler/event-calendar/editing/#read-only) too: an editable event ignores its `href`.
+Clicking a link event follows its `href`, and right-clicking it opens the browser's context menu.
+Use the `data-link` attribute to style link events.
 
 To build the URL from other fields of your model, use the `eventModelStructure` prop:
 
@@ -171,8 +145,15 @@ Use the `resizable` property on the event model to prevent an event from being r
 const event = {
   // ...other properties
   resizable: false,
-  resizable: "start" // only the start edge is draggable.
-  resizable: "end" // only the end edge is draggable.
+};
+```
+
+Set it to `"start"` or `"end"` to enable resizing only for one side:
+
+```ts
+const event = {
+  // ...other properties
+  resizable: 'end',
 };
 ```
 
@@ -202,7 +183,15 @@ const event = {
 };
 ```
 
-The Event Calendar expands recurring events only when the `recurringEvents` feature is enabled through the `features` prop.
+Pass the `recurringEvents` feature to the `features` prop of `EventCalendarPremium` to expand recurring events:
+
+```tsx
+import { EventCalendarPremium } from '@mui/x-scheduler-premium/event-calendar-premium';
+import { recurringEventsFeature } from '@mui/x-scheduler-premium/recurring-events';
+
+<EventCalendarPremium features={{ recurringEvents: recurringEventsFeature }} />;
+```
+
 See [Recurring events](/x/react-scheduler/recurring-events/) for details.
 
 ## Store data in custom properties
@@ -232,7 +221,9 @@ function Calendar() {
 
 {{"demo": "TitleProperty.js", "bg": "inline", "defaultCodeOpen": false}}
 
-A property declared with a `getter` but no `setter` is read-only: the Event Calendar displays it but never writes it back to your model. When `start` or `end` is read-only, events can't be dragged or created, and only the other edge can be resized. Saving an occurrence of a recurring event with the "Only this event" or "This and following events" scope is refused with an error, since it needs to write a new date.
+Declare a `setter` for each property you want users to edit.
+A property with a `getter` but no `setter` is read-only.
+Without a `setter` for `start` or `end`, users can't drag or create events, can only resize the other edge, and can't save an occurrence of a recurring event with the **Only this event** or **This and following events** scope.
 
 ## Event constraints 🚧
 

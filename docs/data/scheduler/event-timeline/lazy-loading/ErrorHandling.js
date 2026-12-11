@@ -26,22 +26,29 @@ const presetOptions = [
 const presets = presetOptions.map((option) => option.value);
 
 export default function ErrorHandling() {
-  const [failRequests, setFailRequests] = React.useState(false);
   const [preset, setPreset] = React.useState('dayAndMonth');
   const [visibleDate, setVisibleDate] = React.useState(defaultVisibleDate);
   const apiRef = useEventTimelinePremiumApiRef();
+  const failRequestsRef = React.useRef(false);
 
-  const fetchData = React.useCallback(
-    async (start, end) => {
-      if (failRequests) {
-        return new Promise((_resolve, reject) => {
-          setTimeout(() => reject(new Error('Error fetching data')), 500);
-        });
-      }
-      return getEvents(start, end);
-    },
-    [failRequests],
+  const dataSource = React.useMemo(
+    () => ({
+      getEvents: (start, end) => {
+        if (failRequestsRef.current) {
+          return new Promise((_resolve, reject) => {
+            setTimeout(() => reject(new Error('Error fetching data')), 500);
+          });
+        }
+        return getEvents(start, end);
+      },
+      persistEvents,
+    }),
+    [],
   );
+
+  const handleFailRequestsChange = (event) => {
+    failRequestsRef.current = event.target.checked;
+  };
 
   const handlePresetChange = (event) => {
     setPreset(event.target.value);
@@ -51,26 +58,28 @@ export default function ErrorHandling() {
     <Stack spacing={2} sx={{ width: '100%' }}>
       <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
         <FormControlLabel
-          control={
-            <Switch
-              checked={failRequests}
-              onChange={(event) => setFailRequests(event.target.checked)}
-            />
-          }
+          control={<Switch onChange={handleFailRequestsChange} />}
           label="Fail requests"
         />
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           <IconButton
+            aria-label="Previous range"
             onClick={(event) => apiRef.current?.goToPreviousVisibleDate(event)}
           >
             <ChevronLeftIcon />
           </IconButton>
           <IconButton
+            aria-label="Next range"
             onClick={(event) => apiRef.current?.goToNextVisibleDate(event)}
           >
             <ChevronRightIcon />
           </IconButton>
-          <Select value={preset} onChange={handlePresetChange} size="small">
+          <Select
+            value={preset}
+            onChange={handlePresetChange}
+            size="small"
+            inputProps={{ 'aria-label': 'Preset' }}
+          >
             {presetOptions.map(({ value, label }) => (
               <MenuItem key={value} value={value}>
                 {label}
@@ -82,7 +91,7 @@ export default function ErrorHandling() {
       <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
         <EventTimelinePremium
           apiRef={apiRef}
-          dataSource={{ getEvents: fetchData, persistEvents }}
+          dataSource={dataSource}
           resources={resources}
           resourceColumnLabel="Theater"
           presets={presets}

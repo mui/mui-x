@@ -1,4 +1,4 @@
-import type { SchedulerEvent, SchedulerEventId } from '@mui/x-scheduler-internals/models';
+import type { SchedulerEvent } from '@mui/x-scheduler-premium/models';
 import { initialEvents, resources, defaultVisibleDate } from '../../datasets/broadway';
 
 export { resources, defaultVisibleDate };
@@ -24,7 +24,7 @@ export async function getEvents(start: Date, end: Date): Promise<SchedulerEvent[
 }
 
 export async function persistEvents(params: {
-  deleted: SchedulerEventId[];
+  deleted: SchedulerEvent['id'][];
   updated: SchedulerEvent[];
   created: SchedulerEvent[];
 }): Promise<{ success: boolean }> {

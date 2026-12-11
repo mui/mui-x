@@ -103,11 +103,11 @@ export namespace StandaloneEvent {
       NonNativeButtonProps,
       Pick<useDragPreview.Parameters, 'renderDragPreview'> {
     /**
-     * The event created when this element is dropped into the Event Calendar.
+     * The event created when this element is dropped into the Event Calendar or the Event Timeline.
      */
     data: SchedulerOccurrencePlaceholderExternalDragData;
     /**
-     * Callback fired when the event is dropped into the Event Calendar.
+     * Event handler called when this element is dropped into the Event Calendar or the Event Timeline.
      */
     onEventDrop?: () => void;
   }

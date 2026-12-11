@@ -5,7 +5,7 @@ import createCache from '@emotion/cache';
 import { CacheProvider } from '@emotion/react';
 import { createTheme, ThemeProvider, useTheme } from '@mui/material/styles';
 import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
-import { heIL, createDateLocaleTheme } from '@mui/x-scheduler/locales';
+import { heIL, createDateLocaleTheme } from '@mui/x-scheduler-premium/locales';
 
 // Create rtl cache
 const cacheRtl = createCache({

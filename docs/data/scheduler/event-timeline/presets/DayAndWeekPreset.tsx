@@ -18,7 +18,6 @@ export default function DayAndWeekPreset() {
         defaultVisibleDate={defaultVisibleDate}
         onEventsChange={setEvents}
         defaultPreset="dayAndWeek"
-        presets={['dayAndWeek']}
       />
     </div>
   );

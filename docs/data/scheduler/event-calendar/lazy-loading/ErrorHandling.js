@@ -14,35 +14,37 @@ import {
 const features = { recurringEvents: recurringEventsFeature };
 
 export default function ErrorHandling() {
-  const [failRequests, setFailRequests] = React.useState(false);
+  const failRequestsRef = React.useRef(false);
 
-  const fetchData = React.useCallback(
-    async (start, end) => {
-      if (failRequests) {
-        return new Promise((_resolve, reject) => {
-          setTimeout(() => reject(new Error('Error fetching data')), 500);
-        });
-      }
-      return getEvents(start, end);
-    },
-    [failRequests],
+  const dataSource = React.useMemo(
+    () => ({
+      getEvents: (start, end) => {
+        if (failRequestsRef.current) {
+          return new Promise((_resolve, reject) => {
+            setTimeout(() => reject(new Error('Error fetching data')), 500);
+          });
+        }
+        return getEvents(start, end);
+      },
+      persistEvents,
+    }),
+    [],
   );
+
+  const handleFailRequestsChange = (event) => {
+    failRequestsRef.current = event.target.checked;
+  };
 
   return (
     <Stack spacing={2} sx={{ width: '100%' }}>
       <FormControlLabel
-        control={
-          <Switch
-            checked={failRequests}
-            onChange={(event) => setFailRequests(event.target.checked)}
-          />
-        }
+        control={<Switch onChange={handleFailRequestsChange} />}
         label="Fail requests"
       />
       <div style={{ height: '700px', width: '100%' }}>
         <EventCalendarPremium
           features={features}
-          dataSource={{ getEvents: fetchData, persistEvents }}
+          dataSource={dataSource}
           resources={resources}
           defaultVisibleDate={defaultVisibleDate}
           defaultPreferences={{ isSidePanelOpen: false }}

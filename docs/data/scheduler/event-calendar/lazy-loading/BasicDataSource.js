@@ -10,12 +10,14 @@ import {
 
 const features = { recurringEvents: recurringEventsFeature };
 
+const dataSource = { getEvents, persistEvents };
+
 export default function BasicDataSource() {
   return (
     <div style={{ height: '700px', width: '100%' }}>
       <EventCalendarPremium
         features={features}
-        dataSource={{ getEvents, persistEvents }}
+        dataSource={dataSource}
         resources={resources}
         defaultVisibleDate={defaultVisibleDate}
         defaultPreferences={{ isSidePanelOpen: false }}

@@ -11,7 +11,7 @@ githubLabel: 'scope: scheduler'
 
 {{"component": "@mui/internal-core-docs/ComponentLinkHeader", "design": false}}
 
-You can use the `rrule` property on your event model to define its repeating pattern using the [RFC 5545 RRULE](https://datatracker.ietf.org/doc/html/rfc5545#section-3.3.10) string format:
+Use the `rrule` property to define the repeating pattern of an event, as an [RFC 5545 RRULE](https://datatracker.ietf.org/doc/html/rfc5545#section-3.3.10) string:
 
 ```ts
 const event = {
@@ -20,27 +20,19 @@ const event = {
 };
 ```
 
-:::success
-The `rrule` property also accepts an object value.
-Internally, both forms are automatically parsed into the same structure,
-so they are fully equivalent:
+The `rrule` property also accepts an object.
+This rule is the same as the string above:
 
 ```ts
-// These two definitions are identical:
-rrule: 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TH'
-rrule: { freq: 'WEEKLY', interval: 2, byDay: ['TH'] }
+const event = {
+  // ...other properties
+  rrule: { freq: 'WEEKLY', interval: 2, byDay: ['TH'] },
+};
 ```
 
-:::
+Use the RRULE properties described on this page: the Scheduler doesn't support the other properties of RFC 5545.
 
-:::info
-**Standards compliance**: This scheduler follows the iCalendar RRULE standard from RFC 5545.
-It does not support every rule or combination yet.
-For more information about specific rules, see [RFC 5545 §3.3.10 Recurrence Rule](https://datatracker.ietf.org/doc/html/rfc5545#section-3.3.10).
-:::
-
-Recurring events are opt-in: pass the `recurringEvents` feature to the `features` prop of `EventCalendarPremium`, of its standalone views, or of `EventTimelinePremium`.
-Without it, each event with an `rrule` renders once, as a single event, and the recurrence code stays out of your bundle.
+Pass the `recurringEvents` feature to the `features` prop of `EventCalendarPremium`, of its standalone views, or of `EventTimelinePremium` to render recurring events:
 
 ```tsx
 import { EventCalendarPremium } from '@mui/x-scheduler-premium/event-calendar-premium';
@@ -49,27 +41,17 @@ import { recurringEventsFeature } from '@mui/x-scheduler-premium/recurring-event
 <EventCalendarPremium features={{ recurringEvents: recurringEventsFeature }} />;
 ```
 
+Without the feature, an event with an `rrule` renders once, on its start date, and editing, moving, or deleting it changes the whole series.
+
 :::info
 The `features` prop is read once, when the component mounts.
 To change it, remount the component, for example with a `key`.
 :::
 
-:::warning
-Without the feature, the `rrule` stays in your data but is ignored:
+Use the `exDates` property to exclude occurrences, with dates in the same format as `start`.
+Deleting or editing a single occurrence adds its date to `exDates`, and the edited occurrence becomes a separate event, with `extractedFromId` set to the `id` of the series.
 
-- The event renders once, on its start date, even when that occurrence was deleted or edited on its own (the `exDates` are not applied).
-- The event dialog has no Recurrence tab, and no dialog asks which occurrences a change applies to.
-- Editing, moving, or deleting the event applies to the event stored in your data, which is the whole series.
-
-:::
-
-With the feature, the Scheduler expands recurring events only for the visible range, keeps the original duration, and handles all-day and multi-day spans.
-
-Exceptions are stored in `exDates`, in the same format as `start`.
-An occurrence edited on its own is a separate event, with `extractedFromId` set to the `id` of the series.
-
-The rule of a timed event is evaluated in the event's `timezone`, even when it is edited from the event dialog while the calendar displays another timezone.
-The rule of an all-day event is evaluated on its dates, the same in every timezone.
+The rule of a timed event is evaluated in the event's `timezone`, and the rule of an all-day event on its dates, the same in every timezone.
 See [Recurring events and timezones](/x/react-scheduler/timezone/#recurring-events-and-timezones) for details.
 
 {{"demo": "RecurringEventsDataset.js", "bg": "inline", "defaultCodeOpen": false}}
@@ -97,7 +79,7 @@ rrule: 'FREQ=DAILY;INTERVAL=2';
 
 ### Weekly frequency
 
-Use the `BYDAY` property with plain weekday codes (no ordinal) to define the day(s) of the week on which the event should be applied:
+Use the `BYDAY` property with weekday codes, without ordinals, to set the days of the week of the occurrences:
 
 ```ts
 // Every week on Monday
@@ -109,9 +91,9 @@ rrule: 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE,FR';
 
 ### Monthly frequency
 
-Use either the `BYMONTHDAY` or the `BYDAY` property (both can't be defined together):
+Use either the `BYMONTHDAY` or the `BYDAY` property, not both:
 
-- Use the `BYMONTHDAY` property with a single day number, from 1 to 31, to define the day of the month on which the event should be applied:
+- Use the `BYMONTHDAY` property with a single day number, from 1 to 31, to set the day of the month of the occurrences:
 
   ```ts
   // Every month on the 15th
@@ -121,11 +103,9 @@ Use either the `BYMONTHDAY` or the `BYDAY` property (both can't be defined toget
   rrule: 'FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=15';
   ```
 
-  :::success
-  If a month doesn't contain that day (for example day 30 for February), that month won't contain an occurrence of the event.
-  :::
+  A month without that day, like February for day 30, has no occurrence.
 
-- Use the `BYDAY` property with a single ordinal entry (`2TU` represents 2nd Tuesday, `-1FR` represents last Friday, etc):
+- Use the `BYDAY` property with a single weekday code and its ordinal, like `2TU` for the second Tuesday or `-1FR` for the last Friday:
 
   ```ts
   // Second Tuesday of every month
@@ -150,24 +130,22 @@ rrule: 'FREQ=YEARLY';
 rrule: 'FREQ=YEARLY;INTERVAL=2';
 ```
 
-:::success
-Advanced selectors (`BYMONTH`, `BYMONTHDAY`, `BYDAY`) are not supported yet for the yearly frequency.
-:::
+Set the month and the day with the start of the event: a yearly rule with `BYMONTH`, `BYMONTHDAY`, or `BYDAY` throws an error.
 
 ## End boundary
 
-By default, the event keeps recurring without ever ending.
-Use either the `COUNT` or the `UNTIL` property if you want to put an end boundary to your event (both can't be defined together):
+Use either the `COUNT` or the `UNTIL` property, not both, to end the series.
+Without them, the event repeats forever.
 
-- Use the `COUNT` property if you want your event to stop after a given amount of occurrences:
+- Use the `COUNT` property to stop after a number of occurrences:
 
   ```ts
   // Stop after 5 occurrences
   rrule: 'FREQ=DAILY;COUNT=5';
   ```
 
-- Use the `UNTIL` property if you want your event to stop at a given date.
-  Use `YYYYMMDD`, a date, on an all-day event, and `YYYYMMDDTHHmmssZ`, a UTC date-time, on a timed event (no dashes or colons):
+- Use the `UNTIL` property to stop on a date.
+  Write it as a date, `YYYYMMDD`, on an all-day event, and as a UTC date-time, `YYYYMMDDTHHmmssZ`, on a timed event, without dashes or colons:
 
   ```ts
   // An all-day event until December 31, 2025, included
@@ -177,10 +155,5 @@ Use either the `COUNT` or the `UNTIL` property if you want to put an end boundar
   rrule: 'FREQ=WEEKLY;BYDAY=TU;UNTIL=20251231T090000Z';
   ```
 
-  :::success
-  The `UNTIL` property is inclusive and has the type of the event's start, as in RFC 5545.
-  On an all-day event, it is a date, which includes its whole day.
-  On a timed event, it is a UTC date-time, read in the timezone of the event: an occurrence starting at that instant is included, and one starting later is excluded.
+  The `UNTIL` date is included: on an all-day event, the series includes its whole day, and on a timed event, an occurrence starting at that instant.
   A value of the other type logs a warning in development.
-  The event dialog offers a date picker: the chosen day is the last day of the series.
-  :::
