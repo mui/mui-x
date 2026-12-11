@@ -35,6 +35,7 @@ import type {
   GridChartsIntegrationApi,
   GridChartsIntegrationPrivateApi,
 } from '../hooks/features/chartsIntegration/gridChartsIntegrationInterfaces';
+import type { GridClipboardImportApi } from '../hooks/features/clipboard/gridClipboardImportInterfaces';
 import type { GridHistoryApi } from '../hooks/features/history/gridHistoryInterfaces';
 import type {
   GridComputedColumnsApi,
@@ -57,6 +58,7 @@ export interface GridApiPremium
     GridRowPinningApi,
     GridDataSourceApiPremium,
     GridCellSelectionApi,
+    GridClipboardImportApi,
     GridPivotingApi,
     GridAiAssistantApi,
     GridSidebarApi,
