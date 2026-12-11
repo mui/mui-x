@@ -2,7 +2,7 @@ import { SankeyChart } from '@mui/x-charts-pro/SankeyChart';
 
 export default function SankeyDetailedDataStructure() {
   return (
-    // @focus-start @padding 2
+    // @focus-start @padding 2 @min 19
     <SankeyChart
       height={250}
       series={{

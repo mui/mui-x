@@ -2,7 +2,7 @@ import { BarChart } from '@mui/x-charts/BarChart';
 
 export default function GroupedAxes() {
   return (
-    // @focus-start @padding 2
+    // @focus-start @padding 2 @min 17
     <BarChart
       xAxis={[
         {

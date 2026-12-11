@@ -2,7 +2,7 @@ import { BarChart } from '@mui/x-charts/BarChart';
 
 export default function GroupedYAxes() {
   return (
-    // @focus-start @padding 2
+    // @focus-start @padding 2 @min 25
     <BarChart
       layout="horizontal"
       yAxis={[
