@@ -458,6 +458,7 @@ export const useGridRowReorder = (
     };
     previousReorderState.current = EMPTY_REORDER_STATE;
     dragRowNode.current = null;
+    handledDragOverEventRef.current = null;
     if (dragRowId !== '') {
       applyDraggedState(dragRowId, false);
       setDragRowId('');
