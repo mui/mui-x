@@ -4414,7 +4414,7 @@ describe('<EventDialogContent open />', () => {
               .title('Standup')
               .singleDay('2025-06-09T10:00:00Z', 30)
               .rrule(rrule);
-            let updateRecurringEventSpy: Mock | undefined;
+            let updateRecurringEventSpy: MockInstance | undefined;
 
             const { user } = render(
               <EventCalendarProvider
