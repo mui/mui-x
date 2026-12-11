@@ -106,7 +106,7 @@ const EventDialogResourceTitle = styled(Typography, {
 
 const EventDialogDescription = styled(Typography, {
   name: 'MuiEventDialog',
-  slot: 'Description',
+  slot: 'DescriptionLabel',
 })({
   whiteSpace: 'pre-wrap',
 });
