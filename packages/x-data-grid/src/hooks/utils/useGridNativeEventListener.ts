@@ -1,3 +1,6 @@
+'use client';
+import * as React from 'react';
+import useEventCallback from '@mui/utils/useEventCallback';
 import type { RefObject } from '@mui/x-internals/types';
 import { useGridLogger } from './useGridLogger';
 import type { GridPrivateApiCommon } from '../../models/api/gridApiCommon';
@@ -14,20 +17,44 @@ export const useGridNativeEventListener = <
   options?: AddEventListenerOptions,
 ) => {
   const logger = useGridLogger(apiRef, 'useNativeEventListener');
+  const listener = useEventCallback(handler);
+  const boundRef = React.useRef<{ target: HTMLElement; unbind: () => void } | null>(null);
+  const isMountedRef = React.useRef(false);
 
-  useGridEventPriority(apiRef, 'rootMount', () => {
+  const bind = useEventCallback(() => {
     const targetElement = ref();
 
-    if (!targetElement || !eventName) {
-      return undefined;
+    if (!targetElement || !eventName || boundRef.current?.target === targetElement) {
+      return;
     }
 
+    boundRef.current?.unbind();
     logger.debug(`Binding native ${eventName} event`);
-    targetElement.addEventListener(eventName, handler, options);
+    targetElement.addEventListener(eventName, listener, options);
 
-    return () => {
-      logger.debug(`Clearing native ${eventName} event`);
-      targetElement.removeEventListener(eventName, handler, options);
+    boundRef.current = {
+      target: targetElement,
+      unbind: () => {
+        logger.debug(`Clearing native ${eventName} event`);
+        targetElement.removeEventListener(eventName, listener, options);
+      },
     };
   });
+
+  useGridEventPriority(apiRef, 'rootMount', () => {
+    if (isMountedRef.current) {
+      bind();
+    }
+  });
+
+  React.useEffect(() => {
+    isMountedRef.current = true;
+    bind();
+
+    return () => {
+      isMountedRef.current = false;
+      boundRef.current?.unbind();
+      boundRef.current = null;
+    };
+  }, [bind]);
 };
