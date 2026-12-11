@@ -125,7 +125,7 @@ import { ChatConfirmation } from '@mui/x-chat';
 
 Preview the `ChatConfirmation` UI in different states:
 
-{{"demo": "ChatConfirmationPlayground.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "ChatConfirmationPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideEditButton": true}}
 
 ### Custom labels
 

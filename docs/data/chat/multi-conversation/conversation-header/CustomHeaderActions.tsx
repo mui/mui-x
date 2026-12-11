@@ -17,7 +17,7 @@ import type {
   ChatConversation as ChatConversationType,
   ConversationHeaderActionsOwnerState,
 } from '@mui/x-chat/headless';
-import { ScopedChat } from 'docs/src/modules/components/chat-playground/sharedProviders';
+import { ScopedChat } from '../../shared/ScopedChat';
 
 const conversations: ChatConversationType[] = [
   { id: 'support', title: 'Support thread', subtitle: 'Replies in ~1h' },

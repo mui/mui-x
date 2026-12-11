@@ -19,9 +19,9 @@ Selected files are queued as draft attachments and previewed in the composer are
 The demos below let you tune the attach button and the pending-attachment list:
 The attachment-list playground seeds draft attachments directly into the chat store so that every status can be previewed without uploading files — in an app, attachments are added through the file picker or `addAttachment()`.
 
-{{"demo": "ChatComposerAttachButtonPlayground.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "ChatComposerAttachButtonPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideEditButton": true}}
 
-{{"demo": "ChatComposerAttachmentListPlayground.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "ChatComposerAttachmentListPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideEditButton": true}}
 
 ## Disabling attachments
 
