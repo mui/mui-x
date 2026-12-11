@@ -393,10 +393,17 @@ function getAllDayOccurrenceDates(
   };
 }
 
+/**
+ * Whether the rule repeats on weekdays: a weekly rule, or a daily one with BYDAY.
+ */
+function hasWeekDayPattern(rule: SchedulerProcessedEventRecurrenceRule): boolean {
+  return rule.freq === 'WEEKLY' || (rule.freq === 'DAILY' && !!rule.byDay?.length);
+}
+
 interface DisplayedDaysShift {
   days: number;
   /**
-   * On a weekly rule, the weekday whose dates move, like its BYDAY.
+   * On a weekly rule, or a daily one with BYDAY, the weekday whose dates move, like its BYDAY.
    */
   weekDay: RecurringEventWeekDayCode | null;
 }
@@ -425,7 +432,9 @@ function getDisplayedDaysShift(
   return {
     days,
     weekDay:
-      originalEvent.rrule?.freq === 'WEEKLY' ? getWeekDayCode(occurrenceStart, timezone) : null,
+      originalEvent.rrule != null && hasWeekDayPattern(originalEvent.rrule)
+        ? getWeekDayCode(occurrenceStart, timezone)
+        : null,
   };
 }
 
@@ -511,7 +520,7 @@ function getSnappedDayCount(start: number, end: number, timezone: string): numbe
  * Adjusts a recurring event's RRULE when applying an "all" update that changes the weekday.
  *
  * Rules:
- * - WEEKLY: realign BYDAY by swapping the weekday of the edited occurrence
+ * - WEEKLY, or DAILY with BYDAY: realign BYDAY by swapping the weekday of the edited occurrence
  *   with the weekday of the destination.
  * - MONTHLY:
  *   - If BYMONTHDAY is used → set it to the new start date's day of month.
@@ -526,7 +535,7 @@ export function adjustRRuleForAllMove(
 ): SchedulerProcessedEventRecurrenceRule {
   const nextRRule: SchedulerProcessedEventRecurrenceRule = { ...rrule };
 
-  if (rrule.freq === 'WEEKLY') {
+  if (hasWeekDayPattern(rrule)) {
     const normalized = parsesByDayForWeeklyFrequency(rrule.byDay) ?? [
       getWeekDayCode(occurrenceStart, timezone),
     ];
@@ -565,8 +574,8 @@ function realignMonthlyRule(
  * - If user provided changes.rrule → use it as-is (preserve COUNT/UNTIL).
  * - If changes.rrule is explicitly undefined → non-recurring one-off.
  * - If changes.rrule is omitted → inherit pattern and recompute boundaries:
- *   * WEEKLY: if `changes.start` is provided, realign BYDAY by swapping the weekday of the
- *     edited occurrence with the weekday of the new start (dedupe if needed).
+ *   * WEEKLY, or DAILY with BYDAY: if `changes.start` is provided, realign BYDAY by swapping the
+ *     weekday of the edited occurrence with the weekday of the new start (dedupe if needed).
  *   * MONTHLY:
  *       - If BYMONTHDAY is present: set it to the day of `changes.start`.
  *       - If BYDAY (ordinal) is present: recompute `{ord}{code}` using `computeMonthlyOrdinal`
@@ -616,8 +625,8 @@ export function decideSplitRRule(
   // Changing the representation alone moves no day: the new series keeps the days of the rule.
   const splitPlainDate = occurrencePlainDate ?? toPlainDate(splitStart, dayTimezone);
 
-  // Freq WEEKLY: realign BYDAY, swap the old weekday for the new one while preserving the rest of the weekly pattern.
-  if (originalRule.freq === 'WEEKLY' && realignedRule.byDay?.length && changes.start) {
+  // Freq WEEKLY, or DAILY with BYDAY: realign BYDAY, swap the old weekday for the new one while preserving the rest of the pattern.
+  if (hasWeekDayPattern(originalRule) && realignedRule.byDay?.length && changes.start) {
     realignedRule.byDay = realignWeeklyByDay(
       realignedRule.byDay as RecurringEventWeekDayCode[],
       toEpochMs(splitPlainDate, nextDayTimezone),
