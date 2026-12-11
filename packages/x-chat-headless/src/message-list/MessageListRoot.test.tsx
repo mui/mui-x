@@ -12,6 +12,12 @@ import { useMessageIds } from '../hooks/useMessage';
 const { render } = createRenderer();
 const isJSDOM = /jsdom/.test(window.navigator.userAgent);
 
+function waitForTwoFrames() {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  });
+}
+
 function createAdapter(overrides: Partial<ChatAdapter> = {}): ChatAdapter {
   return {
     async sendMessage() {
@@ -602,9 +608,7 @@ describe('MessageListRoot', () => {
     expect(log.scrollHeight).toBe(240);
     expect(log.scrollTop).toBe(log.scrollHeight - log.clientHeight);
     // Let the async scroll event from the mount scroll be handled.
-    await new Promise((resolve) => {
-      requestAnimationFrame(() => requestAnimationFrame(resolve));
-    });
+    await waitForTwoFrames();
     expect(onReachBottom).toHaveBeenCalledTimes(0);
     expect(screen.getByTestId('message-list-bottom-state')).to.have.text('true');
   });
@@ -618,9 +622,7 @@ describe('MessageListRoot', () => {
       const log = await screen.findByRole('log');
 
       expect(log.scrollTop).toBe(20);
-      await new Promise((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(resolve));
-      });
+      await waitForTwoFrames();
       expect(onReachTop).toHaveBeenCalledTimes(0);
       expect(listMessages).not.toHaveBeenCalledWith(
         expect.objectContaining({ cursor: 'cursor-1' }),
@@ -678,6 +680,337 @@ describe('MessageListRoot', () => {
 
     await waitFor(() => {
       expect(log.scrollTop).toBe(160);
+    });
+  });
+
+  describe('viewport resize', () => {
+    // 240px of rows in a 160px viewport; shrinking by 40px mimics the typing indicator mounting below the list.
+    it.skipIf(isJSDOM)('stays pinned to the bottom when the viewport shrinks', async () => {
+      const onReachBottom = vi.fn();
+      render(<ControlledMessageList onReachBottom={onReachBottom} />);
+      const log = screen.getByRole('log');
+      await waitForTwoFrames();
+
+      log.style.height = '120px';
+
+      await waitFor(() => {
+        expect(log.scrollTop).toBe(120);
+      });
+      await waitForTwoFrames();
+      expect(onReachBottom).toHaveBeenCalledTimes(0);
+    });
+
+    it.skipIf(isJSDOM)('does not re-pin when autoScroll is disabled', async () => {
+      render(<ControlledMessageList autoScroll={false} />);
+      const log = screen.getByRole('log');
+      log.scrollTop = 80;
+      await waitForTwoFrames();
+
+      log.style.height = '120px';
+      await waitForTwoFrames();
+
+      expect(log.scrollTop).toBe(80);
+    });
+
+    it.skipIf(isJSDOM)('keeps the scroll position when scrolled up', async () => {
+      render(<ControlledMessageList />);
+      const log = screen.getByRole('log');
+      await waitForTwoFrames();
+      log.scrollTop = 40;
+      await waitForTwoFrames();
+      log.style.height = '120px';
+      await waitForTwoFrames();
+
+      expect(log.scrollTop).toBe(40);
+    });
+
+    it.skipIf(isJSDOM)(
+      'keeps the scroll position and unseen count when the list is hidden and shown again',
+      async () => {
+        render(<ControlledMessageList slots={{ messageList: RootWithBottomState }} />);
+        const log = screen.getByRole('log');
+        await waitForTwoFrames();
+        log.scrollTop = 40;
+        await waitForTwoFrames();
+        fireEvent.click(screen.getByRole('button', { name: 'append assistant' }));
+        await waitFor(() => {
+          expect(screen.getByTestId('message-list-unseen-count')).to.have.text('1');
+        });
+        await waitForTwoFrames();
+
+        log.parentElement!.style.display = 'none';
+        await waitForTwoFrames();
+        await waitForTwoFrames();
+        log.parentElement!.style.display = '';
+        await waitForTwoFrames();
+        await waitForTwoFrames();
+
+        expect(log.scrollTop).toBe(40);
+        expect(screen.getByTestId('message-list-unseen-count')).to.have.text('1');
+      },
+    );
+
+    it.skipIf(isJSDOM)(
+      'stays pinned when history is prepended in the same frame the viewport shrinks',
+      async () => {
+        render(<ControlledMessageList />);
+        const log = screen.getByRole('log');
+        await waitForTwoFrames();
+
+        log.style.height = '120px';
+        fireEvent.click(screen.getByRole('button', { name: 'prepend' }));
+        await waitForTwoFrames();
+
+        expect(log.scrollTop).toBe(200);
+      },
+    );
+
+    it.skipIf(isJSDOM)(
+      'does not load history when re-pinning or clamping in the top zone',
+      async () => {
+        const onReachTop = vi.fn();
+        const listMessages = createHistoryListMessages();
+        render(
+          <HistoryListMountedWhenLoaded listMessages={listMessages} onReachTop={onReachTop} />,
+        );
+        const log = await screen.findByRole('log');
+        await waitForTwoFrames();
+
+        // Re-pins from scrollTop 20 to 30, still inside the 40px top zone.
+        log.style.height = '50px';
+        await waitFor(() => {
+          expect(log.scrollTop).toBe(30);
+        });
+        await waitForTwoFrames();
+
+        expect(onReachTop).toHaveBeenCalledTimes(0);
+        expect(listMessages).not.toHaveBeenCalledWith(
+          expect.objectContaining({ cursor: 'cursor-1' }),
+        );
+
+        // The last message getting shorter clamps the offset to 25, which emits a scroll event.
+        const rows = log.querySelectorAll<HTMLElement>('[data-testid^="message-"]');
+        rows[rows.length - 1].style.height = '35px';
+        await waitForTwoFrames();
+        expect(log.scrollTop).toBe(25);
+
+        // Growing back in two steps clamps the offset to 20, then 15.
+        log.style.height = '55px';
+        await waitForTwoFrames();
+        log.style.height = '60px';
+        await waitForTwoFrames();
+        await waitForTwoFrames();
+
+        expect(log.scrollTop).toBe(15);
+        expect(onReachTop).toHaveBeenCalledTimes(0);
+      },
+    );
+
+    it.skipIf(isJSDOM)(
+      'loads history when the reader scrolls to the top after scrolling away from a re-pin and back',
+      async () => {
+        const onReachTop = vi.fn();
+        const listMessages = createHistoryListMessages();
+        render(
+          <HistoryListMountedWhenLoaded listMessages={listMessages} onReachTop={onReachTop} />,
+        );
+        const log = await screen.findByRole('log');
+        await waitForTwoFrames();
+        log.style.height = '30px';
+        await waitFor(() => {
+          expect(log.scrollTop).toBe(50);
+        });
+        await waitForTwoFrames();
+        log.scrollTop = 45;
+        await waitForTwoFrames();
+        log.scrollTop = 50;
+        await waitForTwoFrames();
+        expect(onReachTop).toHaveBeenCalledTimes(0);
+
+        // The list now fits exactly, so this scroll is the reader's only chance to load history.
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => {
+            log.scrollTop = 0;
+            log.style.height = '80px';
+            resolve();
+          });
+        });
+        await waitForTwoFrames();
+
+        expect(onReachTop).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it.skipIf(isJSDOM)(
+      'does not load history when a clamped re-pin misses the rounded maximum offset',
+      async () => {
+        const onReachTop = vi.fn();
+        const listMessages = createHistoryListMessages();
+        render(
+          <HistoryListMountedWhenLoaded listMessages={listMessages} onReachTop={onReachTop} />,
+        );
+        const log = await screen.findByRole('log');
+        await waitForTwoFrames();
+        log.style.height = '50px';
+        await waitFor(() => {
+          expect(log.scrollTop).toBe(30);
+        });
+        await waitForTwoFrames();
+
+        // Under CSS zoom the integer `scrollHeight` can exceed the real one by more than a pixel.
+        Object.defineProperty(log, 'scrollHeight', { configurable: true, get: () => 81.7 });
+        log.style.height = '60px';
+        await waitForTwoFrames();
+        await waitForTwoFrames();
+
+        expect(log.scrollTop).toBe(20);
+        expect(onReachTop).toHaveBeenCalledTimes(0);
+      },
+    );
+
+    // 80px of rows in a 60px viewport, pinned at 20. None of these offsets is a browser clamp
+    // of a re-pin: at 79px the bottom is 1, at 80px the list stops scrolling, at 50px it is 30.
+    it.skipIf(isJSDOM).each([
+      ['to the top as the viewport grows', 0, '79px'],
+      ['to the top as the viewport grows to fit the content', 0, '80px'],
+      ['to the top as the viewport shrinks', 0, '50px'],
+      ['to the new bottom as the viewport shrinks', 30, '50px'],
+    ])('loads history when the reader scrolls %s', async (_, scrollTop, height) => {
+      const onReachTop = vi.fn();
+      const listMessages = createHistoryListMessages();
+      render(<HistoryListMountedWhenLoaded listMessages={listMessages} onReachTop={onReachTop} />);
+      const log = await screen.findByRole('log');
+      await waitForTwoFrames();
+      await waitForTwoFrames();
+
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          log.style.height = height;
+          log.scrollTop = scrollTop;
+          resolve();
+        });
+      });
+      await waitForTwoFrames();
+
+      expect(onReachTop).toHaveBeenCalledTimes(1);
+    });
+
+    it.skipIf(isJSDOM).each([
+      ['the list is hidden and shown again', undefined],
+      ['the autoScroll buffer changes while hidden', 100],
+    ])('keeps the scroll position inside the bottom buffer when %s', async (_, nextBuffer) => {
+      const view = render(<ControlledMessageList autoScroll={{ buffer: 150 }} />);
+      const log = screen.getByRole('log');
+      await waitForTwoFrames();
+      log.scrollTop = 40;
+      await waitForTwoFrames();
+
+      log.parentElement!.style.display = 'none';
+      await waitForTwoFrames();
+      if (nextBuffer != null) {
+        view.setProps({ autoScroll: { buffer: nextBuffer } });
+      }
+      log.parentElement!.style.display = '';
+      await waitForTwoFrames();
+      await waitForTwoFrames();
+
+      expect(log.scrollTop).toBe(40);
+    });
+
+    it.skipIf(isJSDOM)(
+      'does not fire onReachBottom when the conversation switches while hidden',
+      async () => {
+        const onReachBottom = vi.fn();
+        render(<SwitchableConversationList onReachBottom={onReachBottom} />);
+        const log = screen.getByRole('log');
+        await waitForTwoFrames();
+        log.scrollTop = 45;
+        await waitForTwoFrames();
+
+        log.parentElement!.style.display = 'none';
+        await waitForTwoFrames();
+        fireEvent.click(screen.getByRole('button', { name: 'switch conversation' }));
+        log.parentElement!.style.display = '';
+        await waitForTwoFrames();
+        await waitForTwoFrames();
+
+        expect(onReachBottom).toHaveBeenCalledTimes(0);
+      },
+    );
+
+    it.skipIf(isJSDOM)(
+      'keeps the scroll position when a message arrives in the same frame the viewport shrinks',
+      async () => {
+        render(<ControlledMessageList />);
+        const log = screen.getByRole('log');
+        await waitForTwoFrames();
+        log.scrollTop = 40;
+        await waitForTwoFrames();
+
+        log.style.height = '120px';
+        fireEvent.click(screen.getByRole('button', { name: 'append assistant' }));
+        await waitForTwoFrames();
+        await waitForTwoFrames();
+
+        expect(log.scrollTop).toBe(40);
+      },
+    );
+
+    it.skipIf(isJSDOM)(
+      'does not undo a scroll away from the bottom made in the same frame the viewport shrinks',
+      async () => {
+        render(<ControlledMessageList />);
+        const log = screen.getByRole('log');
+        // Drain the mount's row-resize frames, which would refresh the bottom state.
+        await waitForTwoFrames();
+        await waitForTwoFrames();
+
+        // Both land before the observer runs and before the scroll event updates the bottom state.
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => {
+            log.scrollTop = 40;
+            log.style.height = '120px';
+            resolve();
+          });
+        });
+        await waitForTwoFrames();
+
+        expect(log.scrollTop).toBe(40);
+      },
+    );
+
+    it.skipIf(isJSDOM)(
+      'does not follow a message that grows in the same frame the viewport shrinks',
+      async () => {
+        render(<ControlledMessageList autoScroll={{ buffer: 150 }} />);
+        const log = screen.getByRole('log');
+        await waitForTwoFrames();
+        await waitForTwoFrames();
+        expect(log.scrollTop).toBe(80);
+
+        // The growth fits inside the bottom buffer.
+        screen.getByTestId('message-m6').style.height = '180px';
+        log.style.height = '159px';
+        await waitForTwoFrames();
+        await waitForTwoFrames();
+
+        // The start of the grown message stays in view.
+        expect(log.scrollTop).toBe(80);
+      },
+    );
+
+    it.skipIf(isJSDOM)('does not scroll when the autoScroll buffer changes', async () => {
+      const view = render(<ControlledMessageList />);
+      const log = screen.getByRole('log');
+      await waitForTwoFrames();
+      log.scrollTop = 40;
+      await waitForTwoFrames();
+
+      // The reader is now inside the bottom zone, but the viewport kept its size.
+      view.setProps({ autoScroll: { buffer: 50 } });
+      await waitForTwoFrames();
+
+      expect(log.scrollTop).toBe(40);
     });
   });
 
