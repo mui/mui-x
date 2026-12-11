@@ -11,6 +11,7 @@ import {
   TEST_DATE_ISO_STRING,
   buildFieldInteractions,
 } from 'test/utils/pickers';
+import 'moment/locale/ar';
 import 'moment/locale/de';
 import 'moment/locale/fr';
 import 'moment/locale/ko';
@@ -105,6 +106,17 @@ describe('<AdapterMoment />', () => {
 
       it('parse: should have the right locale', () => {
         expect(adapter.parse('01/01/2020', 'MM/DD/YYYY')!.locale()).to.equal('ko');
+      });
+    });
+
+    describe('Arabic', () => {
+      const adapter = new AdapterMoment({ locale: 'ar' });
+
+      it('formatNumber: should use the digits of the formatted dates', () => {
+        const date = adapter.date('2020-02-12T23:44:00.000Z') as Moment;
+
+        expect(adapter.format(date, 'dayOfMonth')).to.equal('١٢');
+        expect(adapter.formatNumber('12')).to.equal('١٢');
       });
     });
 

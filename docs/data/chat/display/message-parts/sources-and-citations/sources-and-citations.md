@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Sources and citations
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatMessageContent, ChatMessageSource, ChatMessageSources

@@ -47,6 +47,30 @@ describe('<AdapterMomentJalaali />', () => {
       expectDate('keyboardDateTime12h', '۱۳۹۸/۱۱/۱۲ ۱۱:۴۴ ب.ظ');
       expectDate('keyboardDateTime24h', '۱۳۹۸/۱۱/۱۲ ۲۳:۴۴');
     });
+
+    it('formatNumber: should use Persian digits with `usePersianDigits`', () => {
+      const adapter = new AdapterMomentJalaali();
+
+      expect(adapter.formatNumber('12')).to.equal('۱۲');
+    });
+  });
+
+  describe('Adapter localization without `usePersianDigits`', () => {
+    beforeAll(() => {
+      jMoment.loadPersian();
+    });
+
+    afterAll(() => {
+      moment.locale('en');
+    });
+
+    it('formatNumber: should use the digits of the formatted dates', () => {
+      const adapter = new AdapterMomentJalaali();
+      const date = adapter.date('2020-02-01T23:44:00.000Z') as Moment;
+
+      expect(adapter.format(date, 'dayOfMonth')).to.equal('12');
+      expect(adapter.formatNumber('12')).to.equal('12');
+    });
   });
 
   describe('Picker localization', () => {

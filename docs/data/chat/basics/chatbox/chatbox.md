@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: ChatBox
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatBox
@@ -56,13 +55,13 @@ The demo below shows `ChatBox` picking up the active Material UI theme:
 `ChatBox` is the right choice when you want a complete chat surface with minimal setup.
 It creates a `ChatProvider` internally, so all [hooks](/x/react-chat/resources/hooks/) work inside any component rendered as a child or descendant of `ChatBox`:
 
-{{"demo": "../../material/context/ChatBoxWithHooks.js", "defaultCodeOpen": false, "bg": "inline"}}
+{{"demo": "ChatBoxWithHooks.js", "defaultCodeOpen": false, "bg": "inline"}}
 
 ### Using ChatProvider for a custom layout
 
 When you need full control over the markup, use `ChatProvider` directly and compose only the pieces you need—here, just the message list and a composer:
 
-{{"demo": "../../material/context/ChatProviderCustomLayout.js", "defaultCodeOpen": false, "bg": "inline"}}
+{{"demo": "ChatProviderCustomLayout.js", "defaultCodeOpen": false, "bg": "inline"}}
 
 The same approach scales up to a full inbox layout—a conversation list in a sidebar next to the active thread. See the [Layout](/x/react-chat/basics/layout/) page for the building blocks:
 
@@ -174,4 +173,4 @@ For example, control the active conversation while letting the internal store ma
 Each `ChatBox` creates its own isolated store.
 To render multiple independent chat surfaces side by side, use separate `ChatBox` instances:
 
-{{"demo": "../../material/context/MultipleInstances.js", "defaultCodeOpen": false, "bg": "inline"}}
+{{"demo": "MultipleInstances.js", "defaultCodeOpen": false, "bg": "inline"}}

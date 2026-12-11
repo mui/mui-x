@@ -1,6 +1,5 @@
 ---
 productId: x-scheduler
-title: React Scheduler component - Virtualization
 packageName: '@mui/x-scheduler-premium'
 githubLabel: 'scope: scheduler'
 ---
