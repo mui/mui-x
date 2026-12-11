@@ -241,9 +241,9 @@ describe('recurring-events/RecurringSeries', () => {
         [['WE'], '2025-01-03T09:00:00'],
       ])('should match the days of the weekly rule with BYDAY=%s from %s', (byDay, start) => {
         const range = ['2025-01-01T00:00:00', '2025-03-31T00:00:00'] as const;
-        expect(getOccurrenceDays({ freq: 'DAILY', byDay, count: 9 }, start, ...range)).to.deep.equal(
-          getOccurrenceDays({ freq: 'WEEKLY', byDay, count: 9 }, start, ...range),
-        );
+        expect(
+          getOccurrenceDays({ freq: 'DAILY', byDay, count: 9 }, start, ...range),
+        ).to.deep.equal(getOccurrenceDays({ freq: 'WEEKLY', byDay, count: 9 }, start, ...range));
       });
     });
 

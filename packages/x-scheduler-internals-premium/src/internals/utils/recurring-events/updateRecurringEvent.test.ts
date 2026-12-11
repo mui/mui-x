@@ -598,7 +598,10 @@ describe('recurring-events/updateRecurringEvent', () => {
     });
 
     it('should swap the weekday of a daily rule with BYDAY', () => {
-      const rrule = { freq: 'DAILY' as const, byDay: ['MO', 'WE', 'FR'] as RecurringEventByDayValue[] };
+      const rrule = {
+        freq: 'DAILY' as const,
+        byDay: ['MO', 'WE', 'FR'] as RecurringEventByDayValue[],
+      };
       const occurrenceStart = createDate('2025-01-08T09:00:00Z'); // WE
       const newStart = createDate('2025-01-09T11:00:00Z'); // TH
 
