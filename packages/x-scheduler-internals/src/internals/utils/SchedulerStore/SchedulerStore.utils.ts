@@ -258,10 +258,13 @@ function createOrUpdateEventModelFromBuiltInEventModel<
 
   for (const key in changes) {
     if (Object.prototype.hasOwnProperty.call(changes, key)) {
-      const typedKey = key as keyof SchedulerEvent;
-      const setter = eventModelStructure?.[typedKey]?.setter;
-      if (setter) {
-        propertiesWithSetter.push([setter, changes[key]]);
+      const propertyStructure = eventModelStructure?.[key as keyof SchedulerEvent];
+      if (propertyStructure) {
+        // Without a setter, the property is read-only: the change is dropped rather than written
+        // under the built-in key, which the getter doesn't read.
+        if (propertyStructure.setter) {
+          propertiesWithSetter.push([propertyStructure.setter, changes[key]]);
+        }
       } else if (changes[key] === undefined) {
         // @ts-expect-error Custom event models do not declare an index signature for property names.
         delete eventModel[key];

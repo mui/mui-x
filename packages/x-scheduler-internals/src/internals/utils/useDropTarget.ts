@@ -67,6 +67,32 @@ function getSourceResourceId(
   return data.sourceResourceId ?? null;
 }
 
+/**
+ * Whether dropping an event of the Scheduler on a target would change a property that
+ * `eventModelStructure` declares without a setter. Such a drop is refused, the same way a `start`
+ * or `end` without a setter disables dragging, rather than applied without that property.
+ */
+function changesReadOnlyProperty(
+  store: SchedulerStoreInContext<any, any>,
+  data: Exclude<EventDropData, StandaloneEvent.DragData>,
+  resourceId: SchedulerResourceId | null,
+  allDay: boolean | undefined,
+): boolean {
+  const changesAllDay =
+    allDay !== undefined && allDay !== (data.originalOccurrence.allDay ?? false);
+  const changesResource = resourceId != null && resourceId !== getSourceResourceId(data);
+  // `canDrop` runs on every drag update, and most drops change neither property.
+  if (!changesAllDay && !changesResource) {
+    return false;
+  }
+
+  const isPropertyReadOnly = schedulerEventSelectors.isPropertyReadOnly(store.state, data.eventId);
+  return (
+    (changesAllDay && isPropertyReadOnly('allDay')) ||
+    (changesResource && isPropertyReadOnly('resource'))
+  );
+}
+
 export function useDropTarget<Targets extends keyof EventDropDataLookup>(
   parameters: useDropTarget.Parameters<Targets>,
 ) {
@@ -116,16 +142,18 @@ export function useDropTarget<Targets extends keyof EventDropDataLookup>(
       };
     };
 
+    const isExternalDropAllDay = (eventData: Pick<SchedulerEvent, 'allDay'>) =>
+      addPropertiesToDroppedEvent?.().allDay ?? eventData.allDay ?? false;
+
     const getDataFromOutside: useDropTarget.GetDataFromOutside = (data, start) => {
       const eventCreationConfig = schedulerEventSelectors.creationConfig(store.state);
       if (eventCreationConfig === false) {
         return undefined;
       }
 
-      const allDay = addPropertiesToDroppedEvent?.().allDay ?? data.eventData.allDay ?? false;
       const bounds = snapDropBounds(
         'external-drag',
-        allDay,
+        isExternalDropAllDay(data.eventData),
         start,
         // TODO: Improve the start and end time of a non all-day event dropped in the Month View.
         start + (data.eventData.duration ?? eventCreationConfig.duration) * 60_000,
@@ -154,14 +182,21 @@ export function useDropTarget<Targets extends keyof EventDropDataLookup>(
           return false;
         }
 
-        if (
-          source.data.source === 'StandaloneEvent' &&
-          !schedulerEventSelectors.canDragEventsFromTheOutside(store.state)
-        ) {
-          return false;
+        const data: EventDropData = source.data;
+        if (data.source === 'StandaloneEvent') {
+          return (
+            schedulerEventSelectors.canDragEventsFromTheOutside(store.state) &&
+            (schedulerEventSelectors.canCreateAllDayEvents(store.state) ||
+              !isExternalDropAllDay(data.eventData))
+          );
         }
 
-        return true;
+        return !changesReadOnlyProperty(
+          store,
+          data,
+          resourceId,
+          addPropertiesToDroppedEvent?.().allDay,
+        );
       },
       onDrag: ({ source, location }) => {
         const newPlaceholder = getEventDropData({

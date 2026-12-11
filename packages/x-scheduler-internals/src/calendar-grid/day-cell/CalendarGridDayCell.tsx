@@ -3,6 +3,9 @@ import * as React from 'react';
 import { useRenderElement } from '@base-ui/react/internals/useRenderElement';
 import type { BaseUIComponentProps } from '@base-ui/react/internals/types';
 import { useCompositeListItem } from '@base-ui/react/internals/composite';
+import { useStore } from '@base-ui/utils/store';
+import { useSchedulerStoreContext } from '../../use-scheduler-store-context';
+import { schedulerEventSelectors } from '../../scheduler-selectors';
 import { toEpochMs } from '../../internals/utils/plain-date-utils/timeZone';
 import { useEventCreation } from '../../internals/utils/useEventCreation';
 import { getCalendarGridHeaderCellId } from '../../internals/utils/accessibility-utils';
@@ -31,6 +34,7 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
     ...elementProps
   } = componentProps;
 
+  const store = useSchedulerStoreContext();
   const { id: rootId } = useCalendarGridRootContext();
   const { rowIndex } = useCalendarGridDayRowContext();
   const { ref: listItemRef, index } = useCompositeListItem();
@@ -49,6 +53,8 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
     };
   };
 
+  // The cell creates all-day events, so it creates none when the model can't store `allDay`.
+  const canCreateEvent = useStore(store, schedulerEventSelectors.canCreateAllDayEvents);
   const eventCreationProps = useEventCreation(getPlaceholderFields);
   const triggerKeyboardCreation = useKeyboardEventCreation(getPlaceholderFields);
   const contextMenuProps = useEventCreationContextMenu(getPlaceholderFields);
@@ -58,7 +64,7 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
     rowIndex,
     columnIndex: index,
     cellRef,
-    createEvent: triggerKeyboardCreation,
+    createEvent: canCreateEvent ? triggerKeyboardCreation : undefined,
   });
 
   const { 'aria-labelledby': elementAriaLabelledBy, ...restElementProps } = elementProps;
@@ -76,8 +82,8 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
         'aria-colindex': index + 1,
       },
       keyboardProps,
-      eventCreationProps,
-      contextMenuProps,
+      canCreateEvent ? eventCreationProps : undefined,
+      canCreateEvent ? contextMenuProps : undefined,
       restElementProps,
     ],
   });
