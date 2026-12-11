@@ -13,12 +13,13 @@ import type { ChartsDataProviderProps } from '../ChartsDataProvider';
 import type { ChartsLayerContainerProps } from '../ChartsLayerContainer';
 import type { ChartsSvgLayerProps } from '../ChartsSvgLayer';
 import type { ChartsRadialGridProps } from '../ChartsRadialGrid';
+import type { ChartsRadialDataProviderProps } from '../ChartsRadialDataProvider';
 
 export interface ChartsComponentsPropsList {
   MuiChartsXAxis: ChartsXAxisProps;
   MuiChartsYAxis: ChartsYAxisProps;
   MuiChartsGrid: ChartsGridProps;
-  MuiRadialChartsGrid: ChartsRadialGridProps;
+  MuiChartsRadialGrid: ChartsRadialGridProps;
   MuiChartsLegend: ChartsLegendProps;
   MuiChartsLocalizationProvider: ChartsLocalizationProviderProps;
   MuiChartsTooltip: ChartsTooltipProps;
@@ -27,6 +28,7 @@ export interface ChartsComponentsPropsList {
   MuiChartsSvgLayer: ChartsSvgLayerProps;
 
   MuiChartsDataProvider: ChartsDataProviderProps;
+  MuiChartsRadialDataProvider: ChartsRadialDataProviderProps;
 
   // BarChart components
   MuiBarChart: BarChartProps;

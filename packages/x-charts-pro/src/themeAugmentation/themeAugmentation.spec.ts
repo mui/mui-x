@@ -69,5 +69,21 @@ createTheme({
         someRandomProp: true,
       },
     },
+
+    MuiPieChartPro: {
+      defaultProps: {
+        hideLegend: true,
+        // @ts-expect-error invalid MuiPieChartPro prop
+        someRandomProp: true,
+      },
+    },
+
+    MuiRadarChartPro: {
+      defaultProps: {
+        hideLegend: true,
+        // @ts-expect-error invalid MuiRadarChartPro prop
+        someRandomProp: true,
+      },
+    },
   },
 });

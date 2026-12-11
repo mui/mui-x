@@ -82,6 +82,50 @@ createTheme({
         someRandomProp: true,
       },
     },
+    MuiChartsRadialDataProvider: {
+      defaultProps: {
+        series: [],
+        // @ts-expect-error invalid MuiChartsRadialDataProvider prop
+        someRandomProp: true,
+      },
+    },
+    MuiChartsLayerContainer: {
+      defaultProps: {
+        title: 'title',
+        // @ts-expect-error invalid MuiChartsLayerContainer prop
+        someRandomProp: true,
+      },
+      styleOverrides: {
+        root: { backgroundColor: 'red' },
+        // @ts-expect-error invalid MuiChartsLayerContainer class key
+        constent: { color: 'red' },
+      },
+    },
+    MuiChartsSvgLayer: {
+      defaultProps: {
+        sx: { opacity: 0.5 },
+        // @ts-expect-error invalid MuiChartsSvgLayer prop
+        someRandomProp: true,
+      },
+      styleOverrides: {
+        root: { backgroundColor: 'red' },
+        // @ts-expect-error invalid MuiChartsSvgLayer class key
+        constent: { color: 'red' },
+      },
+    },
+    MuiChartsRadialGrid: {
+      defaultProps: {
+        radius: true,
+        // @ts-expect-error invalid MuiChartsRadialGrid prop
+        someRandomProp: true,
+      },
+      styleOverrides: {
+        root: { backgroundColor: 'red' },
+        rotationLine: { stroke: 'red' },
+        // @ts-expect-error invalid MuiChartsRadialGrid class key
+        constent: { color: 'red' },
+      },
+    },
 
     // BarChart components
     MuiBarChart: {
@@ -89,6 +133,18 @@ createTheme({
         title: 'toto',
         // @ts-expect-error invalid MuiBarChart prop
         someRandomProp: true,
+      },
+    },
+    MuiBarLabel: {
+      defaultProps: {
+        placement: 'center',
+        // @ts-expect-error invalid MuiBarLabel prop
+        someRandomProp: true,
+      },
+      styleOverrides: {
+        root: { fill: 'red' },
+        // @ts-expect-error invalid MuiBarLabel class key
+        constent: { color: 'red' },
       },
     },
     MuiBarPlot: {
@@ -130,6 +186,13 @@ createTheme({
     },
 
     // PieChart components
+    MuiPieChart: {
+      defaultProps: {
+        hideLegend: true,
+        // @ts-expect-error invalid MuiPieChart prop
+        someRandomProp: true,
+      },
+    },
     MuiPieArcPlot: {
       styleOverrides: {
         root: { backgroundColor: 'red' },
