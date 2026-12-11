@@ -204,11 +204,18 @@ describe('EventContextMenu', () => {
     expect(screen.getByRole('textbox', { name: /Event title/i })).not.to.equal(null);
   });
 
-  it('should open the delete confirmation dialog instead of deleting immediately when Delete is clicked', () => {
-    const { onEventsChange } = renderEvent();
-
+  // The dialog opens with focus on Cancel, and the focus ripple of that button is mounted
+  // asynchronously: waiting for the dialog keeps its state update inside `act`.
+  async function openDeleteConfirmation() {
     fireEvent.contextMenu(getEvent());
     fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
+    await screen.findByRole('dialog', { name: /delete this event/i });
+  }
+
+  it('should open the delete confirmation dialog instead of deleting immediately when Delete is clicked', async () => {
+    const { onEventsChange } = renderEvent();
+
+    await openDeleteConfirmation();
 
     // The menu itself closes right away; the confirmation dialog takes over.
     expect(screen.queryByRole('menu')).to.equal(null);
@@ -219,11 +226,10 @@ describe('EventContextMenu', () => {
     expect(document.body.textContent).to.contain('Morning Meeting');
   });
 
-  it('should describe the delete confirmation dialog with its message', () => {
+  it('should describe the delete confirmation dialog with its message', async () => {
     renderEvent();
 
-    fireEvent.contextMenu(getEvent());
-    fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
+    await openDeleteConfirmation();
 
     const dialog = screen.getByRole('dialog', { name: /delete this event/i });
     expect(screen.getDescriptionOf(dialog).textContent).to.equal(
@@ -264,11 +270,10 @@ describe('EventContextMenu', () => {
   it('should not delete anything when Escape is pressed in the confirmation dialog', async () => {
     const { onEventsChange } = renderEvent();
 
-    fireEvent.contextMenu(getEvent());
-    fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
-    // MUI focuses the dialog paper itself, not a specific action, once it opens.
-    const dialog = screen.getByRole('dialog', { name: /delete this event/i });
-    fireEvent.keyDown(dialog, { key: 'Escape' });
+    await openDeleteConfirmation();
+    const cancelButton = screen.getByRole('button', { name: 'Cancel' });
+    expect(document.activeElement).to.equal(cancelButton);
+    fireEvent.keyDown(cancelButton, { key: 'Escape' });
 
     expect(onEventsChange.mock.calls.length).to.equal(0);
     await waitFor(() => {
@@ -300,7 +305,7 @@ describe('EventContextMenu', () => {
     expect(screen.queryByRole('menuitem', { name: /delete/i })).to.equal(null);
   });
 
-  it('should open the delete confirmation dialog for a recurring event when there is no recurring-events plugin', () => {
+  it('should open the delete confirmation dialog for a recurring event when there is no recurring-events plugin', async () => {
     const onEventsChange = vi.fn();
     const event = EventBuilder.new()
       .id('event-1')
@@ -315,8 +320,7 @@ describe('EventContextMenu', () => {
       'MUI X Scheduler: Recurring events are not enabled. The `rrule` property will be ignored.',
     ]);
 
-    fireEvent.contextMenu(getEvent());
-    fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
+    await openDeleteConfirmation();
 
     // No recurring-events plugin, so there's no scope to ask for: this goes through the same
     // confirmation dialog as any other non-recurring delete, not straight to `deleteEvent`.

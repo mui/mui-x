@@ -39,7 +39,7 @@ function DeleteConfirmationDialogContent() {
         </DialogContentText>
       </DialogContent>
       <DialogActions>
-        <Button onClick={() => store.resolveEventDeletion(false)} type="button">
+        <Button onClick={() => store.resolveEventDeletion(false)} type="button" autoFocus>
           {localeText.cancel}
         </Button>
         <Button

@@ -30,7 +30,7 @@ describe('CompactDayViewPremium - event toolbar (recurring)', () => {
     LicenseInfo.setLicenseKey(TEST_LICENSE_KEY_PREMIUM);
   });
 
-  it('should use the plain delete confirmation without the recurring events feature', () => {
+  it('should use the plain delete confirmation without the recurring events feature', async () => {
     const onEventsChange = vi.fn();
     const event = EventBuilder.new()
       .id('event-1')
@@ -50,6 +50,8 @@ describe('CompactDayViewPremium - event toolbar (recurring)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Daily Standup/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete event' }));
+    // The dialog opens with focus on Cancel: waiting for it flushes the focus ripple of that button.
+    await screen.findByRole('dialog', { name: /delete this event/i });
 
     // The plain delete confirmation is shown, not the recurring scope dialog.
     expect(screen.queryByText(/All events/i)).to.equal(null);
