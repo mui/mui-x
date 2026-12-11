@@ -195,6 +195,15 @@ function validateRule(rule: SchedulerProcessedEventRecurrenceRule): void {
     default:
       break;
   }
+
+  // `RecurringSeries` doesn't read BYMONTH, so the rule would repeat in every month.
+  if (rule.byMonth?.length) {
+    throw new Error(
+      'MUI X Scheduler: Recurrence rules do not support the byMonth property. ' +
+        'The occurrences cannot be limited to the months it lists. ' +
+        'Remove byMonth (BYMONTH in an RRULE string) from the recurrence rule.',
+    );
+  }
 }
 
 /**
