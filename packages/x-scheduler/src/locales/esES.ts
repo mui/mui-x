@@ -109,7 +109,12 @@ const esESEvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `Del ${start} al ${end}`,
   eventAriaLabelAllDay: 'Todo el día',
   eventAriaLabelRecurring: 'Recurrente',
-  resourceAriaLabel: (resourceName) => `Recurso: ${resourceName}`,
+  resourceAriaLabel: (resourceName, position) => {
+    if (position === 'following') {
+      return resourceName;
+    }
+    return `${position === 'first' ? 'Recursos' : 'Recurso'}: ${resourceName}`;
+  },
   // eventAriaLabel: ({
   //   title,
   //   when,
