@@ -140,6 +140,6 @@ export function improvedNaiveSankeyLinkPathHorizontal(
   cpx2 = sx + halfX - correction * direction;
   cpy2 = sy1;
   p.bezierCurveTo(cpx1, cpy1, cpx2, cpy2, sx, sy1);
-  p.lineTo(sx, sy0);
+  p.closePath();
   return p.toString();
 }

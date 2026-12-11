@@ -17,6 +17,7 @@ import {
   sleep,
 } from 'test/utils/helperFn';
 import { isJSDOM } from 'test/utils/skipIf';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { vi, describe, it, expect } from 'vitest';
 
 const ROWS = [
@@ -1128,6 +1129,48 @@ describe('<DataGridPremium /> - Pivoting', () => {
         'Salessum',
         'Salessum',
       ]);
+    });
+  });
+  describe.skipIf(isJSDOM)('theme.focusVisible', () => {
+    const getAvailableFields = () =>
+      document.querySelector<HTMLElement>(`.${gridClasses.pivotPanelAvailableFields}`)!;
+
+    it('leaves room for the focus ring when the keyboard scrolls a field into the available fields list', async () => {
+      const { user } = render(
+        <ThemeProvider theme={createTheme({ focusVisible: true })}>
+          <div style={{ height: 360, width: 600 }}>
+            <DataGridPremium rows={ROWS} columns={COLUMNS} showToolbar pivotPanelOpen />
+          </div>
+        </ThemeProvider>,
+      );
+      const availableFields = getAvailableFields();
+      const optionButtons = within(availableFields).getAllByRole('button', {
+        name: 'Field options',
+      });
+      const lastButton = optionButtons[optionButtons.length - 1];
+      const gaps: number[] = [];
+
+      await user.click(screen.getByLabelText('Search fields'));
+      for (let step = 0; step < 20 && document.activeElement !== lastButton; step += 1) {
+        // eslint-disable-next-line no-await-in-loop
+        await user.keyboard('{Tab}');
+        const button = document.activeElement!;
+        if (optionButtons.includes(button as HTMLElement)) {
+          const list = availableFields.getBoundingClientRect();
+          const rect = button.getBoundingClientRect();
+          gaps.push(Math.min(rect.top - list.top, list.bottom - rect.bottom));
+        }
+      }
+
+      expect(document.activeElement).to.equal(lastButton);
+      expect(availableFields.scrollTop).to.be.greaterThan(0);
+      expect(Math.min(...gaps)).to.be.at.least(8);
+    });
+
+    it('keeps the default scroll padding without the option', () => {
+      render(<Test pivotPanelOpen />);
+
+      expect(getAvailableFields()).to.have.style('scroll-padding-top', 'auto');
     });
   });
 });

@@ -25,7 +25,7 @@ import { ChartsAccessibilityProxy } from '../internals/components/ChartsAccessib
 const ChartsLayerContainerDiv = styled('div', {
   name: 'MuiChartsLayerContainer',
   slot: 'Root',
-})<{ ownerState: { width?: number; height?: number } }>(({ ownerState }) => ({
+})<{ ownerState: { width?: number; height?: number } }>(({ ownerState, theme }) => ({
   width: ownerState.width ?? '100%',
   height: ownerState.height ?? '100%',
   display: 'flex',
@@ -39,6 +39,7 @@ const ChartsLayerContainerDiv = styled('div', {
   '&:focus': {
     outline: 'none', // By default, don't show focus outline
   },
+  ...(theme.focusVisible && { '&:has(> [role="none"]:focus-visible)': theme.focusVisible }),
 }));
 
 export interface ChartsLayerContainerProps extends React.ComponentProps<'div'> {

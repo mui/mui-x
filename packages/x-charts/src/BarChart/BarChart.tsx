@@ -3,6 +3,7 @@ import * as React from 'react';
 import PropTypes from 'prop-types';
 import { useThemeProps } from '@mui/material/styles';
 import type { MakeOptional } from '@mui/x-internals/types';
+import { FocusRingClip } from '../internals/components/FocusRing';
 import type { ChartsSlotProps, ChartsSlots } from '../internals/material';
 import type { ChartsToolbarSlotProps, ChartsToolbarSlots } from '../Toolbar';
 import { BarPlot } from './BarPlot';
@@ -152,8 +153,10 @@ const BarChart = React.forwardRef(function BarChart(
             <BarPlot {...barPlotProps} />
             <ChartsOverlay {...overlayProps} />
             <ChartsAxisHighlight {...axisHighlightProps} />
-            <FocusedBar />
           </g>
+          <FocusRingClip clipPathId={clipPathProps.id}>
+            <FocusedBar />
+          </FocusRingClip>
           <ChartsAxis {...chartsAxisProps} />
           <ChartsClipPath {...clipPathProps} />
           {children}

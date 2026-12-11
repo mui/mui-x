@@ -55,7 +55,7 @@ const GridPivotPanelBodyRoot = styled('div', {
 const GridPivotPanelAvailableFields = styled(GridShadowScrollArea, {
   name: 'MuiDataGrid',
   slot: 'PivotPanelAvailableFields',
-})<{ ownerState: OwnerState }>({
+})<{ ownerState: OwnerState }>(({ theme }) => ({
   flex: 1,
   minHeight: 84,
   transition: vars.transition(['background-color'], {
@@ -65,7 +65,8 @@ const GridPivotPanelAvailableFields = styled(GridShadowScrollArea, {
   '&[data-drag-over="true"]': {
     backgroundColor: vars.colors.interactive.hover,
   },
-});
+  ...(theme.focusVisible && { scrollPaddingBlock: 8 }),
+}));
 
 const GridPivotPanelSections = styled(ResizablePanel, {
   name: 'MuiDataGrid',

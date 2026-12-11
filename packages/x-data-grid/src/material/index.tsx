@@ -17,7 +17,7 @@ import MUIListItemIcon from '@mui/material/ListItemIcon';
 import MUIListItemText, { listItemTextClasses } from '@mui/material/ListItemText';
 import type { MenuProps as MUIMenuProps } from '@mui/material/Menu';
 import MUIMenuList from '@mui/material/MenuList';
-import MUIMenuItem from '@mui/material/MenuItem';
+import MUIMenuItem, { menuItemClasses } from '@mui/material/MenuItem';
 import MUIModal from '@mui/material/Modal';
 import MUITextField from '@mui/material/TextField';
 import MUITextareaAutosize from '@mui/material/TextareaAutosize';
@@ -131,6 +131,19 @@ const Checkbox = styled(MUICheckbox, {
     },
   ],
 }));
+
+const InertMenuItem = styled(MUIMenuItem, {
+  slot: 'internal',
+})(({ theme }) =>
+  theme.focusVisible
+    ? {
+        [`&.${menuItemClasses.focusVisible}:not(:focus-visible)`]: {
+          outline: 'none',
+          boxShadow: 'none',
+        },
+      }
+    : {},
+);
 
 const ListItemText = styled(MUIListItemText, {
   slot: 'internal',
@@ -423,7 +436,7 @@ function BaseMenuItem(props: P['baseMenuItem']) {
   if (inert) {
     (other as any).disableRipple = true;
   }
-  return React.createElement(MUIMenuItem, { ...other, ...material }, [
+  return React.createElement(inert ? InertMenuItem : MUIMenuItem, { ...other, ...material }, [
     iconStart && <MUIListItemIcon key="1">{iconStart}</MUIListItemIcon>,
     <ListItemText key="2">{children}</ListItemText>,
     iconEnd && <MUIListItemIcon key="3">{iconEnd}</MUIListItemIcon>,

@@ -3,6 +3,8 @@ import * as React from 'react';
 import useEventCallback from '@mui/utils/useEventCallback';
 import useForkRef from '@mui/utils/useForkRef';
 import resolveComponentProps from '@mui/utils/resolveComponentProps';
+import { styled } from '@mui/material/styles';
+import { buttonBaseClasses } from '@mui/material/ButtonBase';
 import type { IconButtonProps } from '@mui/material/IconButton';
 import MuiIconButton from '@mui/material/IconButton';
 import type { InputAdornmentProps } from '@mui/material/InputAdornment';
@@ -20,6 +22,12 @@ import { useNullablePickerContext } from '../hooks/useNullablePickerContext';
 import type { UseFieldReturnValue, UseFieldProps } from '../hooks/useField';
 import type { PickersTextFieldProps } from '../../PickersTextField';
 import { PickersTextField } from '../../PickersTextField';
+
+const PickersOpenPickerButton = styled(MuiIconButton, {
+  slot: 'internal',
+})(({ theme }) => ({
+  [`&.${buttonBaseClasses.focusVisible}`]: theme.applyFocusVisible?.('inset'),
+}));
 
 export const cleanFieldResponse = <
   TFieldResponse extends MakeOptional<
@@ -145,7 +153,7 @@ export function PickerFieldUI<TProps extends UseFieldProps>(props: PickerFieldUI
     ownerState: { ...ownerState, position: 'end' },
   });
 
-  const OpenPickerButton = pickerFieldUIContext.slots.openPickerButton ?? MuiIconButton;
+  const OpenPickerButton = pickerFieldUIContext.slots.openPickerButton ?? PickersOpenPickerButton;
   // We don't want to forward the `ownerState` to the `<IconButton />` component, see mui/material-ui#34056
   const {
     ownerState: openPickerButtonOwnerState,
