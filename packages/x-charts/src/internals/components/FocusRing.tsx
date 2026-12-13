@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useTheme } from '@mui/material/styles';
+import { styled, useTheme } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
 import useId from '@mui/utils/useId';
 import { ChartsClipPath } from '../../ChartsClipPath';
@@ -30,6 +30,16 @@ export interface FocusRingStyle {
 }
 
 const PX_LENGTH = /^(-?\d*\.?\d+)px$/;
+
+const BAND_ATTRIBUTE = { 'data-focus-band': '' };
+const RING_ATTRIBUTE = { 'data-focus-ring': '' };
+
+const FocusRingRoot = styled('g')({
+  '@media (forced-colors: active)': {
+    '& > [data-focus-band]': { stroke: 'Canvas' },
+    '& > [data-focus-ring]': { stroke: 'Highlight' },
+  },
+});
 
 const toPxLength = (value: unknown, fallback: number) => {
   if (typeof value === 'number') {
@@ -78,7 +88,7 @@ export function FocusRing(props: FocusRingProps) {
   const ringStrokeWidth = 2 * (ring.offset + ring.width) + itemStrokeWidth;
 
   return (
-    <g pointerEvents="none" {...other}>
+    <FocusRingRoot pointerEvents="none" {...other}>
       <defs>
         <mask id={`${id}-ring`} maskUnits="userSpaceOnUse" {...maskBox}>
           <rect {...maskBox} fill="white" />
@@ -110,16 +120,18 @@ export function FocusRing(props: FocusRingProps) {
           strokeWidth: 2 * ring.band.spread + itemStrokeWidth,
           strokeLinejoin: 'miter',
           mask: `url(#${id}-item)`,
+          ...BAND_ATTRIBUTE,
         })}
       {React.cloneElement(shape, {
+        ...ringProps,
         fill: 'none',
         stroke: ring.color,
         strokeWidth: ringStrokeWidth,
         strokeLinejoin: 'miter',
         mask: `url(#${id}-ring)`,
-        ...ringProps,
+        ...RING_ATTRIBUTE,
       })}
-    </g>
+    </FocusRingRoot>
   );
 }
 

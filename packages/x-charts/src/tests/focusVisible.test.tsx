@@ -2,7 +2,8 @@ import * as React from 'react';
 import { act, createRenderer } from '@mui/internal-test-utils';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
-import { BarChart, barClasses } from '@mui/x-charts/BarChart';
+import { BarChart, BarPlot, FocusedBar, barClasses } from '@mui/x-charts/BarChart';
+import { ChartsContainer } from '@mui/x-charts/ChartsContainer';
 import { LineChart, lineClasses } from '@mui/x-charts/LineChart';
 import { ScatterChart, scatterClasses } from '@mui/x-charts/ScatterChart';
 import { PieChart, pieClasses } from '@mui/x-charts/PieChart';
@@ -273,6 +274,25 @@ describe.skipIf(isJSDOM)('Charts - theme.focusVisible', () => {
     const svg = bar.closest('svg')!;
     const { x, rect } = centerOf(bar);
     expect(await readPixel(svg, x, rect.top - 5)).to.equal(RING);
+  });
+
+  it('keeps the ring width when a composed chart sets a stroke width on the indicator', async () => {
+    const { container, user } = renderWithTheme(
+      ringTheme,
+      <ChartsContainer
+        {...size}
+        series={[{ type: 'bar', data: [4, 7, 3] }]}
+        xAxis={[{ scaleType: 'band', data: ['A', 'B', 'C'] }]}
+      >
+        <BarPlot />
+        <FocusedBar strokeWidth={3} />
+      </ChartsContainer>,
+    );
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+
+    expect(getRing(container)).to.have.attribute('stroke-width', '6');
   });
 
   it('keeps the pie focus indicator selectable by its data index', async () => {
