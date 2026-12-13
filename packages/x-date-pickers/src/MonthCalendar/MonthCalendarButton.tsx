@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
 import { styled } from '@mui/material/styles';
+import type { Theme } from '@mui/material/styles';
 import useSlotProps from '@mui/utils/useSlotProps';
 import composeClasses from '@mui/utils/composeClasses';
 import useEnhancedEffect from '@mui/utils/useEnhancedEffect';
@@ -47,6 +48,13 @@ const useUtilityClasses = (
   return composeClasses(slots, getMonthCalendarUtilityClass, classes);
 };
 
+const getFocusTint = (theme: Theme) => ({
+  backgroundColor: theme.alpha(
+    (theme.vars || theme).palette.action.active,
+    (theme.vars || theme).palette.action.hoverOpacity,
+  ),
+});
+
 const DefaultMonthButton = styled('button', {
   name: 'MuiMonthCalendar',
   slot: 'Button',
@@ -67,18 +75,14 @@ const DefaultMonthButton = styled('button', {
   width: 72,
   borderRadius: 18,
   cursor: 'pointer',
-  '&:focus': {
-    backgroundColor: theme.alpha(
-      (theme.vars || theme).palette.action.active,
-      (theme.vars || theme).palette.action.hoverOpacity,
-    ),
-  },
-  ...(theme.focusVisible && {
-    '&:focus-visible': {
-      backgroundColor: 'transparent',
-      ...(theme.applyFocusVisible?.('inset') ?? theme.focusVisible),
-    },
-  }),
+  ...(theme.focusVisible
+    ? {
+        [`&:focus:not(:focus-visible, .${monthCalendarClasses.selected})`]: getFocusTint(theme),
+        '&:focus-visible': theme.applyFocusVisible?.('inset') ?? theme.focusVisible,
+      }
+    : {
+        '&:focus': getFocusTint(theme),
+      }),
   '&:hover': {
     backgroundColor: theme.alpha(
       (theme.vars || theme).palette.action.active,
