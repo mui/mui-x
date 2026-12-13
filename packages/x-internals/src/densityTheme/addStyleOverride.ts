@@ -1,4 +1,6 @@
-// Copied from `@mui/material`'s `enhanceDensity`, which keeps it private (9.6.0).
+// Adapted from `@mui/material`'s `enhanceDensity`, which keeps it private (9.6.0).
+// A single override stays a plain object instead of `[overrides]`: `@mui/system`
+// processes every array slot of a component name on each styled render.
 // Typed structurally because `@mui/x-internals` has no `@mui/material` dependency.
 export type ThemeComponentsLike = Record<string, any>;
 

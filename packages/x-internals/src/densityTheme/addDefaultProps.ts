@@ -1,7 +1,9 @@
 import deepmerge from '@mui/utils/deepmerge';
 import type { ThemeComponentsLike } from './addStyleOverride';
 
-// Copied from `@mui/material`'s `enhanceDensity`, which keeps it private (9.6.0).
+// Adapted from `@mui/material`'s `enhanceDensity`, which keeps it private (9.6.0).
+// It merges with `deepmerge` instead of `resolveProps`, so an object prop the
+// theme sets (`checkboxColDef`) keeps the enhancer keys it leaves out.
 type DefaultPropsOf<Components extends ThemeComponentsLike, Name extends keyof Components> =
   NonNullable<Components[Name]> extends { defaultProps?: infer Props | undefined }
     ? NonNullable<Props>
