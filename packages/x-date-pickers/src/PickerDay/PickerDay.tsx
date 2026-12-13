@@ -15,7 +15,11 @@ import { pickerDayClasses, getPickerDayUtilityClass } from './pickerDayClasses';
 import { usePickerAdapter } from '../hooks/usePickerAdapter';
 import type { PickerDayOwnerState, PickerDayProps } from './PickerDay.types';
 import { usePickerDayOwnerState } from '../internals/hooks/usePickerDayOwnerState';
-import { getSelectedFocusVisible, getTodayFocusVisible } from '../internals/utils/focusVisible';
+import {
+  getDayFocusTint,
+  getSelectedFocusVisible,
+  getTodayFocusVisible,
+} from '../internals/utils/focusVisible';
 
 const useUtilityClasses = (
   ownerState: PickerDayOwnerState,
@@ -86,14 +90,11 @@ const PickerDayRoot = styled(ButtonBase, {
   ...(theme.focusVisible
     ? {
         [`&.${buttonBaseClasses.focusVisible}`]: theme.applyFocusVisible?.('inset'),
+        [`&:focus:not(.${buttonBaseClasses.focusVisible}, .${pickerDayClasses.selected})`]:
+          getDayFocusTint(theme),
       }
     : {
-        '&:focus': {
-          backgroundColor: theme.alpha(
-            (theme.vars || theme).palette.primary.main,
-            (theme.vars || theme).palette.action.focusOpacity,
-          ),
-        },
+        '&:focus': getDayFocusTint(theme),
       }),
   marginLeft: 'var(--PickerDay-horizontalMargin)',
   marginRight: 'var(--PickerDay-horizontalMargin)',

@@ -1,6 +1,6 @@
 import * as React from 'react';
-import { screen } from '@mui/internal-test-utils';
-import ButtonBase from '@mui/material/ButtonBase';
+import { act, screen, waitFor } from '@mui/internal-test-utils';
+import ButtonBase, { buttonBaseClasses } from '@mui/material/ButtonBase';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
 import { PickerDay, pickerDayClasses as classes } from '@mui/x-date-pickers/PickerDay';
@@ -250,6 +250,24 @@ describe('<PickerDay />', () => {
         'box-shadow',
         'rgb(7, 8, 9) 0px 0px 0px 1px inset, rgb(10, 11, 12) 0px 0px 0px 3px inset',
       );
+    });
+
+    it.skipIf(isJSDOM)('keeps the focus tint on a day focused without the ring', async () => {
+      renderDay(
+        createTheme({ focusVisible: true, palette: { primary: { main: 'rgb(10, 20, 30)' } } }),
+      );
+      const { userEvent } = await import('vitest/browser');
+
+      await act(() => userEvent.click(screen.getByRole('button')));
+
+      expect(screen.getByRole('button')).to.equal(document.activeElement);
+      expect(screen.getByRole('button')).not.to.have.class(buttonBaseClasses.focusVisible);
+      await waitFor(() => {
+        expect(screen.getByRole('button')).to.have.style(
+          'background-color',
+          'rgba(10, 20, 30, 0.12)',
+        );
+      });
     });
   });
 });

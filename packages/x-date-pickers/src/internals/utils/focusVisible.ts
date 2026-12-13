@@ -57,3 +57,12 @@ export function getSelectedFocusVisible(theme: Theme, bandColor: string): FocusV
       : `calc(-1 * (${outlineOffset}) + ${SELECTED_BAND_WIDTH}px)`;
   return { boxShadow: `inset 0 0 0 ${bandSpread} ${bandColor}` };
 }
+
+export function getDayFocusTint(theme: Theme): FocusVisibleStyle {
+  return {
+    backgroundColor: theme.alpha(
+      (theme.vars || theme).palette.primary.main,
+      (theme.vars || theme).palette.action.focusOpacity,
+    ),
+  };
+}

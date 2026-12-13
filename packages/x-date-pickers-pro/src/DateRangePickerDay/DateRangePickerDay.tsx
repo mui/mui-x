@@ -11,6 +11,7 @@ import composeClasses from '@mui/utils/composeClasses';
 import useEnhancedEffect from '@mui/utils/useEnhancedEffect';
 import type { MuiEvent } from '@mui/x-internals/types';
 import {
+  getDayFocusTint,
   getSelectedFocusVisible,
   getTodayFocusVisible,
   usePickerDayOwnerState,
@@ -24,7 +25,10 @@ import type {
   DateRangePickerDayClasses,
   DateRangePickerDayClassKey,
 } from './dateRangePickerDayClasses';
-import { getDateRangePickerDayUtilityClass } from './dateRangePickerDayClasses';
+import {
+  dateRangePickerDayClasses,
+  getDateRangePickerDayUtilityClass,
+} from './dateRangePickerDayClasses';
 
 const useUtilityClasses = (
   ownerState: DateRangePickerDayOwnerState,
@@ -216,14 +220,11 @@ const DateRangePickerDayRoot = styled(ButtonBase, {
   ...(theme.focusVisible
     ? {
         [`&.${buttonBaseClasses.focusVisible}`]: theme.applyFocusVisible?.('inset'),
+        [`&:focus:not(.${buttonBaseClasses.focusVisible}, .${dateRangePickerDayClasses.selected})`]:
+          getDayFocusTint(theme),
       }
     : {
-        '&:focus': {
-          backgroundColor: theme.alpha(
-            (theme.vars || theme).palette.primary.main,
-            (theme.vars || theme).palette.action.focusOpacity,
-          ),
-        },
+        '&:focus': getDayFocusTint(theme),
       }),
   zIndex: 1,
   isolation: 'isolate',
