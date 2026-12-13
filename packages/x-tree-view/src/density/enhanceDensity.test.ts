@@ -53,4 +53,37 @@ describe('enhanceDensity', () => {
     expect(output).not.toBe(input);
     expect(JSON.stringify(input.components)).toBe(before);
   });
+  it('sizes the icon, checkbox and label of an item, and the loader row', () => {
+    const components = enhanceDensity(enhancedTheme()).components as Record<
+      string,
+      { styleOverrides?: Record<string, unknown> }
+    >;
+    const target = { width: 'max(100%, 24px)', height: 'max(100%, 24px)' };
+    const centered = { top: '50%', left: '50%', transform: 'translate(-50%, -50%)' };
+    expect(components.MuiTreeItem.styleOverrides?.iconContainer).toEqual({
+      width: '16px',
+      '& svg': { fontSize: '16px' },
+      '&::before': { content: '""', position: 'absolute', ...target, ...centered },
+    });
+    expect(components.MuiTreeItem.styleOverrides?.checkbox).toEqual({
+      width: '16px',
+      height: '16px',
+      '& input': { ...target, ...centered },
+    });
+    expect(components.MuiTreeItem.styleOverrides?.label).toEqual({
+      variants: [{ props: { editable: true }, style: { paddingLeft: 'calc(4px / 2)' } }],
+    });
+    expect(components.MuiTreeItem.styleOverrides?.labelInput).toEqual({
+      paddingInline: 'calc(4px / 2)',
+    });
+    expect(components.MuiTreeItemLoader.styleOverrides?.root).toEqual({
+      minHeight: 'var(--TreeView-itemHeight, 32px)',
+      paddingBlock: 0,
+      paddingRight: '8px',
+      paddingLeft:
+        'calc(8px + var(--TreeView-itemChildrenIndentation) * var(--TreeView-itemDepth, 0))',
+      gap: '8px',
+      '& .MuiTreeItemLoader-iconContainer': { width: '16px' },
+    });
+  });
 });

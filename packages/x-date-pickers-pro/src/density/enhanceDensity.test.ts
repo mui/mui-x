@@ -63,4 +63,17 @@ describe('enhanceDensity', () => {
     });
     expect(theme.components.MuiMultiInputTimeRangeField?.defaultProps).toEqual({ spacing: 1 });
   });
+  it('puts the range tab strips on the touch target', () => {
+    const components = enhanceDensity(enhancedTheme()).components as Record<
+      string,
+      { styleOverrides?: Record<string, unknown> }
+    >;
+    expect(components.MuiDateTimeRangePickerTabs.styleOverrides).toEqual({
+      root: { minHeight: 'calc(32px + 12px)' },
+      filler: { width: '32px' },
+    });
+    expect(components.MuiTimeRangePickerTabs.styleOverrides).toEqual({
+      tab: { minHeight: '32px', gap: '8px' },
+    });
+  });
 });

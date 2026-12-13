@@ -177,4 +177,46 @@ describe('enhanceDensity', () => {
     expect(output).not.toBe(input);
     expect(JSON.stringify(input.components)).toBe(before);
   });
+  it('spaces the date time toolbar by the scale, per toolbar variant and orientation', () => {
+    const components = enhanceDensity(enhancedTheme()).components as Record<
+      string,
+      { styleOverrides?: Record<string, unknown> }
+    >;
+    const desktopPortrait = { toolbarVariant: 'desktop', pickerOrientation: 'portrait' };
+    expect(components.MuiDateTimePickerToolbar.styleOverrides).toEqual({
+      root: {
+        paddingInline: '16px',
+        variants: [{ props: desktopPortrait, style: { paddingLeft: '24px', paddingRight: 0 } }],
+      },
+      timeContainer: {
+        variants: [{ props: desktopPortrait, style: { gap: '8px', marginRight: '4px' } }],
+      },
+      separator: {
+        variants: [
+          {
+            props: { toolbarVariant: 'mobile' },
+            style: { marginLeft: 'calc(4px / 2)', marginRight: '4px' },
+          },
+        ],
+      },
+      ampmSelection: {
+        marginLeft: '12px',
+        variants: [
+          { props: { pickerOrientation: 'landscape' }, style: { marginTop: '4px', marginLeft: 0 } },
+        ],
+      },
+    });
+  });
+  it("writes only private variables that material's enhancer reads", () => {
+    const material = JSON.stringify(enhancedTheme().components);
+    [
+      '--_restY',
+      '--_shrinkY',
+      '--_inlinePad',
+      '--_filledInputPadTop',
+      '--_filledInputPadBottom',
+    ].forEach((name) => {
+      expect(material).toContain(`var(${name}`);
+    });
+  });
 });

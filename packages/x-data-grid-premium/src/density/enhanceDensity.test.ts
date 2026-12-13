@@ -113,6 +113,10 @@ describe('enhanceDensity (premium)', () => {
       padding: '8px',
       ...searchField,
     });
+    expect(styleOverrides?.aiAssistantPanelSuggestionsLabel).toEqual({
+      gap: '8px',
+      paddingLeft: '4px',
+    });
   });
 
   it('emits the charts panel and computed columns parts that have no class key', () => {

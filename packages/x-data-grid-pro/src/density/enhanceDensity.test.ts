@@ -101,4 +101,10 @@ describe('enhanceDensity (pro)', () => {
       .components.MuiDataGrid!.styleOverrides!.root as Record<string, unknown>[];
     expect(rem[0]).not.toHaveProperty('--DataGrid-cellOffsetMultiplier');
   });
+  it("writes only private variables that material's enhancer reads", () => {
+    const material = JSON.stringify(enhancedTheme().components);
+    ['--_height', '--_tagHeight'].forEach((name) => {
+      expect(material).toContain(`var(${name}`);
+    });
+  });
 });
