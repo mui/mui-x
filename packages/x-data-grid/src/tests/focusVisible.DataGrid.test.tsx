@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { act, createRenderer } from '@mui/internal-test-utils';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
+import InputBase from '@mui/material/InputBase';
 import { DataGrid } from '@mui/x-data-grid';
 import type { DataGridProps, GridColDef } from '@mui/x-data-grid';
 import { getCell, getColumnHeaderCell } from 'test/utils/helperFn';
@@ -88,6 +89,36 @@ describe.skipIf(isJSDOM)('<DataGrid /> - theme.focusVisible', () => {
     const cell = getCell(0, 1);
     expect(ringOf(cell)).to.deep.equal({ style: 'solid', color: 'rgb(1, 2, 3)', offset: '-2px' });
     expect(cell.querySelector('.MuiInputBase-root')).to.have.style('outline-style', 'none');
+  });
+
+  it('leaves the ring to the focused input of an edit cell with several inputs', async () => {
+    const twoInputColumns: GridColDef[] = [
+      {
+        field: 'name',
+        editable: true,
+        renderEditCell: () => (
+          <div>
+            <InputBase defaultValue="500" />
+            <InputBase defaultValue="g" />
+          </div>
+        ),
+      },
+    ];
+    const { user } = render(
+      <ThemeProvider theme={ringTheme}>
+        <Grid columns={twoInputColumns} checkboxSelection={false} />
+      </ThemeProvider>,
+    );
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('{ArrowDown}');
+    await user.keyboard('{Enter}');
+    const cell = getCell(0, 0);
+    const [, unitInput] = cell.querySelectorAll('input');
+    await act(async () => unitInput.focus());
+
+    expect(ringOf(cell).style).to.equal('none');
+    expect(unitInput.closest('.MuiInputBase-root')).to.have.style('outline-style', 'solid');
   });
 
   it('keeps the default cell outline without the option', async () => {
