@@ -21,6 +21,7 @@ import { usePanelFieldPointerDrag } from '../../hooks/utils/usePanelFieldPointer
 import { ResizablePanel, ResizablePanelHandle } from '../resizablePanel';
 import type { DataGridPremiumProcessedProps } from '../../models/dataGridPremiumProps';
 import type { DropPosition } from '../../hooks/features/pivoting/gridPivotingInterfaces';
+import { getFocusVisibleReach } from '@mui/x-internals/focusVisible';
 
 type OwnerState = DataGridPremiumProcessedProps;
 
@@ -65,7 +66,9 @@ const GridPivotPanelAvailableFields = styled(GridShadowScrollArea, {
   '&[data-drag-over="true"]': {
     backgroundColor: vars.colors.interactive.hover,
   },
-  ...(theme.focusVisible && { scrollPaddingBlock: 8 }),
+  ...(theme.focusVisible && {
+    scrollPaddingBlock: `calc(${getFocusVisibleReach(theme.focusVisible)} + 4px)`,
+  }),
 }));
 
 const GridPivotPanelSections = styled(ResizablePanel, {

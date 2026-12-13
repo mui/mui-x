@@ -1167,6 +1167,16 @@ describe('<DataGridPremium /> - Pivoting', () => {
       expect(Math.min(...gaps)).to.be.at.least(8);
     });
 
+    it('widens the scroll padding with the theme ring', () => {
+      render(
+        <ThemeProvider theme={createTheme({ focusVisible: { outlineWidth: 6, outlineOffset: 2 } })}>
+          <Test pivotPanelOpen />
+        </ThemeProvider>,
+      );
+
+      expect(getAvailableFields()).to.have.style('scroll-padding-top', '12px');
+    });
+
     it('keeps the default scroll padding without the option', () => {
       render(<Test pivotPanelOpen />);
 
