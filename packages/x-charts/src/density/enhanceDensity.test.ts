@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createTheme, unstable_enhanceDensity as enhanceMaterial } from '@mui/material/styles';
 import { enhanceDensity } from './enhanceDensity';
-import type { ChartsDensityComponents } from './enhanceDensity';
+import type { ChartsDensityComponents } from './types';
 
 const enhancedTheme = (components = {}, options = {}) =>
   enhanceMaterial(createTheme({ components, ...options }));
@@ -50,5 +50,45 @@ describe('enhanceDensity', () => {
     const output = enhanceDensity(input);
     expect(output).not.toBe(input);
     expect(JSON.stringify(input.components)).toBe(before);
+  });
+  it('pads the tooltip, the color legends and the axis highlight value by the scale', () => {
+    const components = enhanceDensity(enhancedTheme()).components as Record<
+      string,
+      { styleOverrides?: Record<string, unknown> }
+    >;
+    expect(components.MuiChartsTooltip.styleOverrides).toEqual({
+      table: {
+        '& .MuiChartsTooltip-markContainer': { width: 'calc(16px + 4px + 12px)' },
+        '& caption': { padding: '4px 12px', '& span': { marginRight: '12px' } },
+      },
+      row: {
+        'tr:first-of-type& td': { paddingTop: '4px' },
+        'tr:last-of-type& td': { paddingBottom: '4px' },
+      },
+      cell: {
+        '&.MuiChartsTooltip-cell': { paddingInline: '8px' },
+        '&.MuiChartsTooltip-valueCell': { paddingInline: '12px' },
+        'td:first-of-type&, th:first-of-type&': { paddingLeft: '12px' },
+        'td:last-of-type&, th:last-of-type&': { paddingRight: '12px' },
+      },
+    });
+    const legendBox = { marginBlock: '8px', marginInline: '8px' };
+    expect(components.MuiContinuousColorLegend.styleOverrides?.root).toEqual({
+      ...legendBox,
+      gap: '4px',
+    });
+    expect(components.MuiPiecewiseColorLegend.styleOverrides?.root).toEqual({
+      ...legendBox,
+      gap: '4px',
+      '.MuiPiecewiseColorLegend-item': { gap: '4px' },
+      '&.MuiPiecewiseColorLegend-horizontal': {
+        '&.MuiPiecewiseColorLegend-inlineStart, &.MuiPiecewiseColorLegend-inlineEnd': {
+          gap: '12px',
+        },
+      },
+    });
+    expect(components.MuiChartsAxisHighlightValue.styleOverrides?.root).toEqual({
+      padding: '4px 8px',
+    });
   });
 });

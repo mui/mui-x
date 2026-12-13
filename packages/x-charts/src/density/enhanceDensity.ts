@@ -1,4 +1,4 @@
-import type { CSSInterpolation, Theme } from '@mui/material/styles';
+import type { Theme } from '@mui/material/styles';
 import type {} from '../themeAugmentation';
 import {
   addDefaultProps,
@@ -6,6 +6,7 @@ import {
   getDensityScale,
   getDensitySizing,
 } from '@mui/x-internals/densityTheme';
+import type { ChartsDensityComponents } from './types';
 import { labelMarkClasses } from '../ChartsLabel/labelMarkClasses';
 import { legendClasses } from '../ChartsLegend/chartsLegendClasses';
 import { piecewiseColorLegendClasses } from '../ChartsLegend/piecewiseColorLegendClasses';
@@ -14,21 +15,6 @@ import { chartsTooltipClasses } from '../ChartsTooltip/chartsTooltipClasses';
 /** A theme whose `components` object the enhancer chain owns and can write into. */
 export type DensityEnhancedTheme<T extends Theme> = T & {
   components: NonNullable<Theme['components']>;
-};
-
-type SlotOverrides = { styleOverrides?: Record<string, CSSInterpolation> };
-
-/**
- * These components resolve theme overrides by name, but the charts theme
- * augmentation does not list them, so their keys are typed loosely here.
- */
-export type ChartsDensityComponents = NonNullable<Theme['components']> & {
-  MuiChartsAxisHighlightValue?: SlotOverrides;
-  MuiChartsLabelMark?: SlotOverrides;
-  MuiContinuousColorLegend?: SlotOverrides;
-  MuiPiecewiseColorLegend?: SlotOverrides;
-  MuiChartsToolbar?: SlotOverrides;
-  MuiChartsLabelGradient?: { defaultProps?: { thickness?: number } };
 };
 
 const MATERIAL_DEFAULT_ICON_SIZE_PX = 16;

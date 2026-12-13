@@ -1,5 +1,4 @@
 [
-  { "name": "DensityEnhancedTheme", "kind": "TypeAlias" },
   { "name": "getRichTreeViewUtilityClass", "kind": "Function" },
   { "name": "getSimpleTreeViewUtilityClass", "kind": "Function" },
   { "name": "getTreeItemLoaderUtilityClass", "kind": "Function" },

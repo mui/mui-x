@@ -51,4 +51,4 @@ export * from './ChartsSvgLayer';
 
 // Locales should be imported from `@mui/x-charts/locales`
 // export * from './locales';
-export * from './density';
+export { unstable_enhanceDensity } from './density';

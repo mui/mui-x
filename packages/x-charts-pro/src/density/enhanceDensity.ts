@@ -1,6 +1,7 @@
 import type { CSSInterpolation, Theme } from '@mui/material/styles';
 import { unstable_enhanceDensity as enhanceCommunityDensity } from '@mui/x-charts/density';
-import type { ChartsDensityComponents, DensityEnhancedTheme } from '@mui/x-charts/density';
+import type { DensityEnhancedTheme } from '@mui/x-charts/density';
+import type { ChartsDensityComponents } from '@mui/x-charts/internals';
 import { addStyleOverride } from '@mui/x-internals/densityTheme';
 
 // The heatmap tooltip resolves theme overrides by name, but the charts theme

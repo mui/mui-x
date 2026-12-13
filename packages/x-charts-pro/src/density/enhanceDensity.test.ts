@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createTheme, unstable_enhanceDensity as enhanceMaterial } from '@mui/material/styles';
-import type { ChartsDensityComponents } from '@mui/x-charts/density';
+import type { ChartsDensityComponents } from '@mui/x-charts/internals';
 import { enhanceDensity } from './enhanceDensity';
 
 describe('enhanceDensity', () => {
