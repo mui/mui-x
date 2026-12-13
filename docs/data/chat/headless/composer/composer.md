@@ -85,10 +85,10 @@ East Asian IME flows stay intact without extra app-level bookkeeping.
 ### Configuring the text input
 
 ```tsx
-<Composer.TextArea aria-label="Message" minRows={1} placeholder="Reply in thread" />
+<Composer.TextArea aria-label="Message" rows={1} placeholder="Reply in thread" />
 ```
 
-When replacing the root slot, keep the textarea-like behavior unless you intend to build a different draft surface.
+When replacing the `input` slot, keep the textarea-like behavior unless you intend to build a different draft surface.
 
 ## Attaching files
 

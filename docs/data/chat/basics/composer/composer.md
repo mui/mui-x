@@ -154,7 +154,7 @@ The text area resolves its accessible name through a fallback chain: an explicit
 
 The send and attach buttons get their accessible names from `composerSendButtonLabel` and `composerAttachButtonLabel` (see the Localization table below).
 
-For the full [keyboard navigation and accessibility](/x/react-chat/material/message-list/#accessibility) model, see the message list reference.
+For the full keyboard navigation and accessibility model, see [Accessibility](/x/react-chat/accessibility/).
 
 ## Localization
 

@@ -2,7 +2,7 @@ import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
 import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocalization';
 import type { Localization } from '../utils/getGridLocalization';
 
-const formatNumber = buildLocaleFormat('es-ES');
+const localeFormatNumber = buildLocaleFormat('es-ES');
 
 const esESGrid: Partial<GridLocaleText> = {
   // Root
@@ -227,18 +227,21 @@ const esESGrid: Partial<GridLocaleText> = {
     return `Quitar la ordenación de la columna ${columnName}`;
   },
 
+  // Number format of the footer and pagination texts
+  formatNumber: localeFormatNumber,
+
   // Rows selected footer text
-  footerRowSelected: (count) =>
+  footerRowSelected: (count, formatNumber = localeFormatNumber) =>
     count > 1
-      ? `${count.toLocaleString()} filas seleccionadas`
-      : `${count.toLocaleString()} fila seleccionada`,
+      ? `${formatNumber(count)} filas seleccionadas`
+      : `${formatNumber(count)} fila seleccionada`,
 
   // Total row amount footer text
   footerTotalRows: 'Filas Totales:',
 
   // Total visible row amount footer text
-  footerTotalVisibleRows: (visibleCount, totalCount) =>
-    `${visibleCount.toLocaleString()} de ${totalCount.toLocaleString()}`,
+  footerTotalVisibleRows: (visibleCount, totalCount, formatNumber = localeFormatNumber) =>
+    `${formatNumber(visibleCount)} de ${formatNumber(totalCount)}`,
 
   // Checkbox selection text
   checkboxSelectionHeaderName: 'Seleccionar casilla',
@@ -283,7 +286,7 @@ const esESGrid: Partial<GridLocaleText> = {
 
   // Pagination
   paginationRowsPerPage: 'Filas por página:',
-  paginationDisplayedRows: ({ from, to, count, estimated }) => {
+  paginationDisplayedRows: ({ from, to, count, estimated, formatNumber = localeFormatNumber }) => {
     if (!estimated) {
       return `${formatNumber(from)}–${formatNumber(to)} de ${count !== -1 ? formatNumber(count) : `más de ${formatNumber(to)}`}`;
     }
@@ -312,7 +315,7 @@ const esESGrid: Partial<GridLocaleText> = {
   // rowReorderingAnnouncementMoved: ({
   //   position,
   //   total
-  // }) => `Row moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // rowReorderingAnnouncementEdge: ({
   //   direction
   // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
@@ -328,7 +331,7 @@ const esESGrid: Partial<GridLocaleText> = {
   //   columnName,
   //   position,
   //   total
-  // }) => `Column ${columnName} moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // columnReorderingAnnouncementEdge: ({
   //   columnName,
   //   direction

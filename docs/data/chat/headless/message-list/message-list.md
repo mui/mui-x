@@ -80,9 +80,9 @@ Use it for an explicit "jump to latest" action outside the list.
 
 It supports:
 
-- default ISO-day formatting
+- a default localized label from `toLocaleDateString()`, for example "March 15, 2026"
 - custom date formatting through `formatDate`
-- slot replacement for root and label
+- slot replacement for `divider`, `line`, and `label`
 
 ```tsx
 <MessageList.DateDivider

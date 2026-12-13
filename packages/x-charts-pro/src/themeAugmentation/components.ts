@@ -42,6 +42,16 @@ export interface ChartsProComponents<Theme = unknown> {
   MuiSankeyPlot?: {
     styleOverrides?: ComponentsOverrides<Theme>['MuiSankeyPlot'];
   };
+
+  // PieChartPro components
+  MuiPieChartPro?: {
+    defaultProps?: ComponentsProps['MuiPieChartPro'];
+  };
+
+  // RadarChartPro components
+  MuiRadarChartPro?: {
+    defaultProps?: ComponentsProps['MuiRadarChartPro'];
+  };
 }
 
 declare module '@mui/material/styles' {

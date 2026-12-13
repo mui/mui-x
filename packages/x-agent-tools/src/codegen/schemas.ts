@@ -1,17 +1,20 @@
 import { z } from 'zod';
 
+// Any object, keys kept. `additionalProperties: true` keeps the JSON Schema from showing a bare `{}`.
+const freeFormObject = () => z.looseObject({}).meta({ additionalProperties: true });
+
 const designContextSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('figma'),
     nodeId: z.string().min(1).optional(),
     fileUrl: z.string().optional(),
     thumbnailDataUrl: z.string().optional(),
-    variables: z.unknown().optional(),
-    node: z.unknown().optional(),
+    variables: freeFormObject().optional(),
+    node: freeFormObject().optional(),
   }),
   z.object({
     type: z.literal('opaque'),
-    payload: z.unknown().optional(),
+    payload: freeFormObject().optional(),
   }),
 ]);
 

@@ -453,7 +453,11 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
     },
   };
 
-  const debouncedFetchRows = React.useMemo(() => debounce(fetchRows, 0), [fetchRows]);
+  // A pivot change can restore other models on the next render. Share one pending root fetch.
+  const debouncedFetchRows = React.useMemo(
+    () => debounce(() => apiRef.current.dataSource.fetchRows(), 0),
+    [apiRef],
+  );
   const handleFetchRowsOnParamsChange = React.useCallback(() => {
     // `dataSourceKeepPreviousData` only applies to the flat `Default` strategy. For
     // `GroupedData` (tree data / row grouping), skipping the synchronous `setRows([])`
@@ -477,6 +481,18 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
     debouncedFetchRows();
   }, [apiRef, props.dataSourceKeepPreviousData, stopPolling, debouncedFetchRows]);
 
+  const handleSortOrPageChange = React.useCallback(() => {
+    if (
+      apiRef.current.getActiveStrategy(GridStrategyGroup.DataSource) ===
+      DataSourceRowsUpdateStrategy.GroupedData
+    ) {
+      // Sorting and pagination reset the loaded tree without changing its hierarchy.
+      // Include loaded ancestors so retained descendants stay connected after the reset.
+      apiRef.current.retainRowSelection(GRID_ROOT_GROUP_ID);
+    }
+    handleFetchRowsOnParamsChange();
+  }, [apiRef, handleFetchRowsOnParamsChange]);
+
   const hasFilterModelChanged = useGridDataSourceFilterModelChange(apiRef);
   const handleFetchRowsOnFilterModelChange = React.useCallback<
     GridEventListener<'filterModelChange'>
@@ -485,9 +501,10 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
       if (!hasFilterModelChanged(newFilterModel)) {
         return;
       }
+      apiRef.current.clearRowSelectionRetention();
       handleFetchRowsOnParamsChange();
     },
-    [hasFilterModelChanged, handleFetchRowsOnParamsChange],
+    [apiRef, hasFilterModelChanged, handleFetchRowsOnParamsChange],
   );
 
   const isFirstRender = React.useRef(true);
@@ -558,11 +575,20 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
         apiRef.current.setRows([]);
       }
       apiRef.current.dataSource.cache.clear();
+      // This request also covers any model change queued before the strategy switched.
+      debouncedFetchRows.clear();
       apiRef.current.dataSource.fetchRows();
     }
 
     return ignoreInFlightRequest;
-  }, [apiRef, props.dataSource, props.dataSourceKeepPreviousData, currentStrategy, stopPolling]);
+  }, [
+    apiRef,
+    props.dataSource,
+    props.dataSourceKeepPreviousData,
+    currentStrategy,
+    stopPolling,
+    debouncedFetchRows,
+  ]);
 
   React.useEffect(() => {
     // `dataSourceKeepPreviousData` is a no-op for tree data and row grouping: those
@@ -600,12 +626,12 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
     cache,
     events: {
       strategyAvailabilityChange: handleStrategyActivityChange,
-      sortModelChange: runIf(standardRowsUpdateStrategyActive, handleFetchRowsOnParamsChange),
+      sortModelChange: runIf(standardRowsUpdateStrategyActive, handleSortOrPageChange),
       filterModelChange: runIf(
         standardRowsUpdateStrategyActive,
         handleFetchRowsOnFilterModelChange,
       ),
-      paginationModelChange: runIf(standardRowsUpdateStrategyActive, handleFetchRowsOnParamsChange),
+      paginationModelChange: runIf(standardRowsUpdateStrategyActive, handleSortOrPageChange),
     },
   };
 };

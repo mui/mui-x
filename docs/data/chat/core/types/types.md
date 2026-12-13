@@ -206,8 +206,8 @@ Make sure each file is included in your `tsconfig`.
 
 - [Hooks](/x/react-chat/core/hooks/) for `useChatPartRenderer()` and typed hook return values.
 - [State and store](/x/react-chat/core/state/) for `partRenderers` registration on `ChatProvider`.
-- [Streaming](/x/react-chat/core/streaming/) for how typed chunks flow through the stream.
-- [Tool approval and renderers](/x/react-chat/core/examples/tool-approval-and-renderers/) for custom part rendering with the registry.
+- [Streaming](/x/react-chat/behavior/streaming/) for how typed chunks flow through the stream.
+- [Custom parts](/x/react-chat/display/message-parts/custom-parts/) for custom part rendering with the registry.
 
 ## API
 
