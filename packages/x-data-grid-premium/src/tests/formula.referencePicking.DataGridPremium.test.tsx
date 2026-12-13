@@ -206,6 +206,23 @@ describe('<DataGridPremium /> - Formulas reference picking', () => {
       expect(getEditable()!.textContent).to.equal(`=${otherRowPrice}+${otherRowQuantity}`);
     });
 
+    it('keeps the argument of FORMATTED() a single cell on a drag', async () => {
+      const { user } = await render(<Test formulaA1Notation={a1Notation} />);
+      await editTotal(user, 11, '=FORMATTED(');
+      dragOver(cell(11, 'price'), cell(13, 'quantity'));
+
+      expect(getEditable()!.textContent).to.equal(`=FORMATTED(${otherRowQuantity}`);
+    });
+
+    it('keeps the argument of FORMATTED() a single cell on a Shift+click', async () => {
+      const { user } = await render(<Test formulaA1Notation={a1Notation} />);
+      await editTotal(user, 11, '=FORMATTED(');
+      await user.click(cell(12, 'price'));
+      modifierClick(cell(13, 'quantity'), { shiftKey: true });
+
+      expect(getEditable()!.textContent).to.equal(`=FORMATTED(${otherRowQuantity}`);
+    });
+
     it('commits the picked reference with Enter', async () => {
       const { user } = await render(
         <Test formulaA1Notation={a1Notation} processRowUpdate={(row) => row} />,

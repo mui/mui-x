@@ -26,10 +26,13 @@ const roRODialog: SchedulerDialogTranslations = {
   // editEvent: 'Edit event',
   // showEventDetails: 'Show details',
   // eventContextMenuAriaLabel: 'Event actions',
+  // gridContextMenuAriaLabel: 'Grid actions',
+  // newEvent: 'New event',
   descriptionLabel: 'Descriere',
   endDateLabel: 'Data de sfârșit',
   endTimeLabel: 'Ora de sfârșit',
   eventTitleAriaLabel: 'Titlul evenimentului',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'General',
   labelNoResource: 'Fără resursă',
   labelInvalidResource: 'Resursă invalidă',
@@ -155,9 +158,23 @@ const roROCalendar: SchedulerCalendarTranslations = {
   // weekdayMonday: 'Monday',
   // weekdaySaturday: 'Saturday',
 
+  // Grid cells
+  // calendarGridAriaLabel: range => `${range}, events calendar`,
+  // gridCellAriaLabel: (date, eventCount) => {
+  //   if (eventCount === 0) {
+  //     return `${date}, has no events`;
+  //   }
+  //   return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
+  // },
+
   // WeekView
   allDay: 'Toată ziua',
   // dayGridLabel: 'All-day and multi-day events',
+  // timeGridLabel: 'Timed events',
+  // gridHeaderRowLabel: 'Days',
+
+  // MonthView
+  // goToDay: date => `Go to ${date}`,
   hiddenEvents: (hiddenEventsCount) => `Încă ${hiddenEventsCount}..`,
   nextTimeSpan: (timeSpan) => `${timeSpan} următoare`,
   previousTimeSpan: (timeSpan) => `${timeSpan} anterioară`,
@@ -177,6 +194,7 @@ const roROCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   // calendarContentAriaLabel: 'Calendar content',
+  // visibleRangeAnnouncement: (view, range) => `${view} view, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Titlul resursei',

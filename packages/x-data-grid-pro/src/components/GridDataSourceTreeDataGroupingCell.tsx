@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import composeClasses from '@mui/utils/composeClasses';
 import { getDataGridUtilityClass, useGridSelector } from '@mui/x-data-grid';
 import type { GridRenderCellParams, GridDataSourceGroupNode } from '@mui/x-data-grid';

@@ -28,6 +28,7 @@ function DeleteConfirmationDialogContent() {
       onClose={() => store.resolveEventDeletion(false)}
       aria-labelledby={`${schedulerId}-delete-confirmation-dialog-title`}
       aria-describedby={`${schedulerId}-delete-confirmation-dialog-description`}
+      data-scheduler-modal=""
     >
       <DialogTitle id={`${schedulerId}-delete-confirmation-dialog-title`}>
         {localeText.deleteConfirmationTitle}

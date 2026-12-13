@@ -2,7 +2,7 @@ import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
 import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocalization';
 import type { Localization } from '../utils/getGridLocalization';
 
-const formatNumber = buildLocaleFormat('de-DE');
+const localeFormatNumber = buildLocaleFormat('de-DE');
 
 const deDEGrid: Partial<GridLocaleText> = {
   // Root
@@ -228,18 +228,21 @@ const deDEGrid: Partial<GridLocaleText> = {
     return `Sortierung für ${columnName} entfernen`;
   },
 
+  // Number format of the footer and pagination texts
+  formatNumber: localeFormatNumber,
+
   // Rows selected footer text
-  footerRowSelected: (count) =>
+  footerRowSelected: (count, formatNumber = localeFormatNumber) =>
     count !== 1
-      ? `${count.toLocaleString()} Einträge ausgewählt`
-      : `${count.toLocaleString()} Eintrag ausgewählt`,
+      ? `${formatNumber(count)} Einträge ausgewählt`
+      : `${formatNumber(count)} Eintrag ausgewählt`,
 
   // Total row amount footer text
   footerTotalRows: 'Gesamt:',
 
   // Total visible row amount footer text
-  footerTotalVisibleRows: (visibleCount, totalCount) =>
-    `${visibleCount.toLocaleString()} von ${totalCount.toLocaleString()}`,
+  footerTotalVisibleRows: (visibleCount, totalCount, formatNumber = localeFormatNumber) =>
+    `${formatNumber(visibleCount)} von ${formatNumber(totalCount)}`,
 
   // Checkbox selection text
   checkboxSelectionHeaderName: 'Checkbox Auswahl',
@@ -284,7 +287,7 @@ const deDEGrid: Partial<GridLocaleText> = {
 
   // Pagination
   paginationRowsPerPage: 'Zeilen pro Seite:',
-  paginationDisplayedRows: ({ from, to, count, estimated }) => {
+  paginationDisplayedRows: ({ from, to, count, estimated, formatNumber = localeFormatNumber }) => {
     if (!estimated) {
       return `${formatNumber(from)}–${formatNumber(to)} von ${count !== -1 ? formatNumber(count) : `mehr als ${formatNumber(to)}`}`;
     }
@@ -313,7 +316,7 @@ const deDEGrid: Partial<GridLocaleText> = {
   // rowReorderingAnnouncementMoved: ({
   //   position,
   //   total
-  // }) => `Row moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // rowReorderingAnnouncementEdge: ({
   //   direction
   // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
@@ -329,7 +332,7 @@ const deDEGrid: Partial<GridLocaleText> = {
   //   columnName,
   //   position,
   //   total
-  // }) => `Column ${columnName} moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // columnReorderingAnnouncementEdge: ({
   //   columnName,
   //   direction

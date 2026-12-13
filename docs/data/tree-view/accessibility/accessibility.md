@@ -1,12 +1,11 @@
 ---
 productId: x-tree-view
-title: Accessibility
 githubLabel: 'scope: tree view'
 waiAria: https://www.w3.org/WAI/ARIA/apg/patterns/treeview/
 packageName: '@mui/x-tree-view'
 ---
 
-# Accessibility
+# Tree View - Accessibility
 
 <p class="description">Learn how the Tree View implements accessibility features and guidelines, including keyboard navigation that follows international standards.</p>
 

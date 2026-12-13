@@ -13,4 +13,4 @@ jobs:
     permissions:
       pull-requests: read
     # no need for a check if the PR is merged. That is done inside the reusable workflow
-    uses: mui/mui-public/.github/workflows/prs_check-if-pr-has-type-label.yml@5b06c5cc0d2df4dc0a8dc4ab1fb212a32468a074 # master
+    uses: mui/mui-public/.github/workflows/prs_check-if-pr-has-type-label.yml@31c14cc2f3d564a30367f96f22c2793b51902235 # master

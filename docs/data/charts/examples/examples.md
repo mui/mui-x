@@ -1,11 +1,10 @@
 ---
-title: React Charts
 productId: x-charts
 githubLabel: 'scope: charts'
 packageName: '@mui/x-charts'
 ---
 
-# MUI X Charts
+# Charts - Examples
 
 <p class="description">Browse through our collection of MUI X Chart demos.</p>
 

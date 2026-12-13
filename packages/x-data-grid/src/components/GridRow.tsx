@@ -150,6 +150,7 @@ const GridRow = forwardRef<HTMLDivElement, GridRowProps>(function GridRow(props,
     focusedColumnIndex >= lastColumnIndex;
 
   const classes = composeGridClasses(rootProps.classes, {
+    cellOffsetLeft: ['cellOffsetLeft'],
     root: [
       'row',
       selected && 'selected',
@@ -549,7 +550,7 @@ const GridRow = forwardRef<HTMLDivElement, GridRowProps>(function GridRow(props,
       ref={handleRef}
     >
       {leftCells}
-      <div role="none" className={gridClasses.cellOffsetLeft} style={{ width: offsetLeft }} />
+      <div role="none" className={classes.cellOffsetLeft} style={{ width: offsetLeft }} />
       {cells}
       <div role="none" className={clsx(gridClasses.cell, gridClasses.cellEmpty)} />
       {rightCells}
