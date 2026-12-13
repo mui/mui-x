@@ -4,6 +4,14 @@ import type { CSSObject, Theme } from '@mui/material/styles';
 const TODAY_MARKER_CLEARANCE = 2;
 const SELECTED_BAND_WIDTH = 2;
 const DEFAULT_RING_SHADOW_VAR = '--_focusVisible-shadow';
+const STANDALONE_BOX_SHADOWS = new Set([
+  'none',
+  'initial',
+  'inherit',
+  'unset',
+  'revert',
+  'revert-layer',
+]);
 
 type FocusVisibleStyle = CSSObject | React.CSSProperties;
 
@@ -12,7 +20,7 @@ function joinBoxShadows(...boxShadows: unknown[]) {
     .filter(
       (boxShadow): boxShadow is string =>
         typeof boxShadow === 'string' &&
-        boxShadow.trim() !== 'none' &&
+        !STANDALONE_BOX_SHADOWS.has(boxShadow.trim()) &&
         !boxShadow.includes(DEFAULT_RING_SHADOW_VAR),
     )
     .join(', ');

@@ -217,23 +217,26 @@ describe('<PickerDay />', () => {
       },
     );
 
-    it.skipIf(isJSDOM)('keeps the today marker when the theme ring has no box-shadow', async () => {
-      const { user } = renderDay(
-        createTheme({
-          focusVisible: { boxShadow: 'none' },
-          palette: { text: { secondary: 'rgb(7, 8, 9)' } },
-        }),
-        { today: true },
-      );
+    it.skipIf(isJSDOM).each(['none', 'unset'])(
+      'keeps the today marker when the theme ring box-shadow is %s',
+      async (boxShadow) => {
+        const { user } = renderDay(
+          createTheme({
+            focusVisible: { boxShadow },
+            palette: { text: { secondary: 'rgb(7, 8, 9)' } },
+          }),
+          { today: true },
+        );
 
-      await user.keyboard('{Tab}');
+        await user.keyboard('{Tab}');
 
-      expect(screen.getByRole('button')).to.have.style(
-        'box-shadow',
-        'rgb(7, 8, 9) 0px 0px 0px 1px inset',
-      );
-      expect(screen.getByRole('button')).to.have.style('outline-offset', '-4px');
-    });
+        expect(screen.getByRole('button')).to.have.style(
+          'box-shadow',
+          'rgb(7, 8, 9) 0px 0px 0px 1px inset',
+        );
+        expect(screen.getByRole('button')).to.have.style('outline-offset', '-4px');
+      },
+    );
 
     it.skipIf(isJSDOM)('joins the today marker with the box-shadow of the theme ring', async () => {
       const { user } = renderDay(
