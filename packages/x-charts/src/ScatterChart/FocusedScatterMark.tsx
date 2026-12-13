@@ -7,6 +7,7 @@ import { FocusRing, getFocusRingStyle } from '../internals/components/FocusRing'
 import { useFocusedItem } from '../hooks/useFocusedItem';
 import { useUtilityClasses } from './scatterClasses';
 import { useScatterItemPosition } from './useScatterItemPosition';
+import { HIGHLIGHTED_MARKER_SCALE } from './markerScale';
 
 export function FocusedScatterMark({ className, ...props }: React.SVGAttributes<SVGRectElement>) {
   const theme = useTheme();
@@ -30,7 +31,9 @@ export function FocusedScatterMark({ className, ...props }: React.SVGAttributes<
       <FocusRing
         ring={focusRing}
         className={clsx(classes.focusedMark, className)}
-        shape={<circle cx={cx} cy={cy} r={(isHighlighted ? 1.2 : 1) * markerSize} />}
+        shape={
+          <circle cx={cx} cy={cy} r={(isHighlighted ? HIGHLIGHTED_MARKER_SCALE : 1) * markerSize} />
+        }
         ringProps={props}
       />
     );

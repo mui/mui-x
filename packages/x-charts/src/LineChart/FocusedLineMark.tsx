@@ -5,10 +5,9 @@ import { getSymbol } from '../internals/getSymbol';
 import { FocusRing, getFocusRingStyle } from '../internals/components/FocusRing';
 import { useFocusedItem } from '../hooks/useFocusedItem';
 import { getValueToPositionMapper, useLineSeriesContext, useXAxes, useYAxes } from '../hooks';
+import { HIGHLIGHT_RADIUS, MARK_RADIUS, MARK_STROKE_WIDTH, isMarkShown } from './lineMark';
 
 const RADIUS = 6;
-const CIRCLE_MARK_RADIUS = 5;
-const MARK_STROKE_WIDTH = 2;
 export function FocusedLineMark() {
   const theme = useTheme();
   const focusRing = getFocusRingStyle(theme);
@@ -43,10 +42,13 @@ export function FocusedLineMark() {
     const position = xAxis[xAxisId].data![focusedItem.dataIndex];
     const markX = getValueToPositionMapper(xAxis[xAxisId].scale)(position);
     const value = series.visibleStackedData[focusedItem.dataIndex][1];
-    const isMarkDrawn =
-      showMark === true ||
-      (typeof showMark === 'function' &&
-        showMark({ x: markX, y, index: focusedItem.dataIndex, position, value }));
+    const isMarkDrawn = isMarkShown(showMark, {
+      x: markX,
+      y,
+      index: focusedItem.dataIndex,
+      position,
+      value,
+    });
     return (
       <FocusRing
         ring={focusRing}
@@ -54,7 +56,7 @@ export function FocusedLineMark() {
         itemStrokeWidth={isMarkDrawn ? MARK_STROKE_WIDTH : 0}
         shape={
           shape === 'circle' ? (
-            <circle r={CIRCLE_MARK_RADIUS} />
+            <circle r={isMarkDrawn ? MARK_RADIUS : HIGHLIGHT_RADIUS} />
           ) : (
             <path d={d3Symbol(d3SymbolsFill[getSymbol(shape)])()!} />
           )

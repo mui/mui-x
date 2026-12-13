@@ -12,6 +12,7 @@ import { getSymbol } from '../internals/getSymbol';
 import { useAnimateMark } from '../hooks/animation/useAnimateMark';
 import { lineClasses, useUtilityClasses as useLineUtilityClasses } from './lineClasses';
 import type { LineClasses } from './lineClasses';
+import { MARK_STROKE_WIDTH } from './lineMark';
 
 export interface MarkElementOwnerState {
   /**
@@ -138,7 +139,7 @@ function MarkElement(props: MarkElementProps) {
       data-series={seriesId}
       data-index={dataIndex}
       opacity={hidden ? 0 : 1}
-      strokeWidth={2}
+      strokeWidth={MARK_STROKE_WIDTH}
       stroke={color}
     />
   );
