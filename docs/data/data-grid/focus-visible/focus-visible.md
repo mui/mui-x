@@ -8,9 +8,15 @@ title: Data Grid - Focus visible
 
 ## Prerequisite
 
-This feature requires Material UI 9.6 or later, and MUI X 9.19 or later.
+This feature requires Material UI 9.6 or later, and MUI X 9.20 or later.
 
-Turn it on in the Material UI theme.
+:::warning
+Material UI 9.4 and 9.5 also have the `focusVisible` theme option, but MUI X doesn't support it with those versions.
+With them, some elements show no focus ring, or the wrong one.
+Upgrade to Material UI 9.6 to use this feature.
+:::
+
+Enable it through the `focusVisible` property in a Material UI theme.
 The Data Grid uses it automatically, so you don't need to set any prop on the Grid:
 
 ```tsx
@@ -26,7 +32,9 @@ When `focusVisible` is enabled, these elements show the focus ring: cells, colum
 :::info
 The focus ring only shows when you use the keyboard.
 Clicking doesn't show it.
+:::
 
+:::info
 The demos on this page turn off the ripple effect, so you only see the focus ring.
 :::
 

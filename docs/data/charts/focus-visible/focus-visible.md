@@ -8,9 +8,15 @@ title: Charts - Focus visible
 
 ## Prerequisite
 
-This feature requires Material UI 9.6 or later, and MUI X 9.19 or later.
+This feature requires Material UI 9.6 or later, and MUI X 9.20 or later.
 
-Turn it on in the Material UI theme.
+:::warning
+Material UI 9.4 and 9.5 also have the `focusVisible` theme option, but MUI X doesn't support it with those versions.
+With them, some elements show no focus ring, or the wrong one.
+Upgrade to Material UI 9.6 to use this feature.
+:::
+
+Enable it through the `focusVisible` property in a Material UI theme.
 The charts use it automatically, so you don't need to set any prop on the chart:
 
 ```tsx
