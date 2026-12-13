@@ -9,6 +9,7 @@ import {
 } from '@mui/x-data-grid-pro';
 import composeClasses from '@mui/utils/composeClasses';
 import { vars } from '@mui/x-data-grid-pro/internals';
+import { getFocusVisibleReach } from '@mui/x-internals/focusVisible';
 import {
   gridPivotInitialColumnsSelector,
   gridPivotModelSelector,
@@ -21,7 +22,6 @@ import { usePanelFieldPointerDrag } from '../../hooks/utils/usePanelFieldPointer
 import { ResizablePanel, ResizablePanelHandle } from '../resizablePanel';
 import type { DataGridPremiumProcessedProps } from '../../models/dataGridPremiumProps';
 import type { DropPosition } from '../../hooks/features/pivoting/gridPivotingInterfaces';
-import { getFocusVisibleReach } from '@mui/x-internals/focusVisible';
 
 type OwnerState = DataGridPremiumProcessedProps;
 

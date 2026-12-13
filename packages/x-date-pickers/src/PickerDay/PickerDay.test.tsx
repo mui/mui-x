@@ -9,6 +9,7 @@ import { adapterToUse, createPickerRenderer } from 'test/utils/pickers';
 import { describeConformance } from 'test/utils/describeConformance';
 import { isJSDOM } from 'test/utils/skipIf';
 import { vi, describe, it, expect } from 'vitest';
+import type { userEvent as BrowserUserEvent } from 'vitest/browser';
 
 describe('<PickerDay />', () => {
   const { render } = createPickerRenderer();
@@ -259,9 +260,12 @@ describe('<PickerDay />', () => {
       renderDay(
         createTheme({ focusVisible: true, palette: { primary: { main: 'rgb(10, 20, 30)' } } }),
       );
-      const { userEvent } = await import('vitest/browser');
+      const sendRealInput = async (send: (input: typeof BrowserUserEvent) => Promise<void>) => {
+        const { userEvent } = await import('vitest/browser');
+        await act(() => send(userEvent));
+      };
 
-      await act(() => userEvent.click(screen.getByRole('button')));
+      await sendRealInput((input) => input.click(screen.getByRole('button')));
 
       expect(screen.getByRole('button')).to.equal(document.activeElement);
       expect(screen.getByRole('button')).not.to.have.class(buttonBaseClasses.focusVisible);
