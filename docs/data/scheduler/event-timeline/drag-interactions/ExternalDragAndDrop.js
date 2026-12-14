@@ -53,31 +53,42 @@ const ExternalEventPlaceholder = styled('div')(({ theme }) =>
 
 const isValidDropTarget = buildIsValidDropTarget(['TimelineGridEvent']);
 
+const MINUTES_PER_DAY = 24 * 60;
+
+function formatDuration(durationInMinutes = 0) {
+  return `${Math.round(durationInMinutes / MINUTES_PER_DAY)} days`;
+}
+
 const initialExternalEvents = [
   {
     id: 'external-1',
-    title: 'External Event 1',
-    duration: 30,
+    title: 'Security audit',
+    allDay: true,
+    duration: 5 * MINUTES_PER_DAY,
   },
   {
     id: 'external-2',
-    title: 'External Event 2',
-    duration: 60,
+    title: 'Customer interviews',
+    allDay: true,
+    duration: 10 * MINUTES_PER_DAY,
   },
   {
     id: 'external-3',
-    title: 'External Event 3',
-    duration: 90,
+    title: 'Pricing page redesign',
+    allDay: true,
+    duration: 15 * MINUTES_PER_DAY,
   },
   {
     id: 'external-4',
-    title: 'External Event 4',
-    duration: 60,
+    title: 'Load testing',
+    allDay: true,
+    duration: 5 * MINUTES_PER_DAY,
   },
   {
     id: 'external-5',
-    title: 'External Event 5',
-    duration: 45,
+    title: 'Partner onboarding',
+    allDay: true,
+    duration: 7 * MINUTES_PER_DAY,
   },
 ];
 
@@ -86,7 +97,7 @@ export default function ExternalDragAndDrop() {
   const [placeholder, setPlaceholder] = React.useState(null);
   const [externalEvents, setExternalEvents] = React.useState(initialExternalEvents);
 
-  const handleEventDropInsideEventCalendar = (removedEvent) => {
+  const handleEventDropInsideEventTimeline = (removedEvent) => {
     setExternalEvents((prev) =>
       prev.filter((event) => event.id !== removedEvent.id),
     );
@@ -141,14 +152,14 @@ export default function ExternalDragAndDrop() {
           <StyledStandaloneEvent
             key={event.id}
             data={event}
-            onEventDrop={() => handleEventDropInsideEventCalendar(event)}
+            onEventDrop={() => handleEventDropInsideEventTimeline(event)}
           >
-            {event.title} ({event.duration} mins)
+            {event.title} ({formatDuration(event.duration)})
           </StyledStandaloneEvent>
         ))}
         {placeholder != null && (
           <ExternalEventPlaceholder data-placeholder>
-            {placeholder.title} ({placeholder.duration} mins)
+            {placeholder.title} ({formatDuration(placeholder.duration)})
           </ExternalEventPlaceholder>
         )}
       </ExternalEventsContainer>

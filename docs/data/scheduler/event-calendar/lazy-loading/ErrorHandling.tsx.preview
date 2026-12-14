@@ -1,0 +1,13 @@
+<FormControlLabel
+  control={<Switch onChange={handleFailRequestsChange} />}
+  label="Fail requests"
+/>
+<div style={{ height: '700px', width: '100%' }}>
+  <EventCalendarPremium
+    features={features}
+    dataSource={dataSource}
+    resources={resources}
+    defaultVisibleDate={defaultVisibleDate}
+    defaultPreferences={{ isSidePanelOpen: false }}
+  />
+</div>

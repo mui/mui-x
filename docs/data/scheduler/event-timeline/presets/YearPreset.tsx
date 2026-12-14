@@ -18,7 +18,6 @@ export default function YearPreset() {
         defaultVisibleDate={defaultVisibleDate}
         onEventsChange={setEvents}
         defaultPreset="year"
-        presets={['year']}
       />
     </div>
   );

@@ -24,15 +24,15 @@ export type RecurringEventWeekDayCode = 'MO' | 'TU' | 'WE' | 'TH' | 'FR' | 'SA' 
 
 /**
  * Ordinal prefix for the `byDay` property.
- * If positive, it represents the n-th occurrence of the weekday in the month (e.g: "2TU" means "the second Tuesday of the month").
- * If negative, it represents the n-th occurrence of the weekday counting backwards from the end of the month (e.g: "-1FR" means "the last Friday of the month").
+ * If positive, it represents the n-th occurrence of the weekday in the month (for example, "2TU" means "the second Tuesday of the month").
+ * If negative, it represents the n-th occurrence of the weekday counting backwards from the end of the month (for example, "-1FR" means "the last Friday of the month").
  */
 type RecurringEventByDayOrdinal = `${'' | '-'}${1 | 2 | 3 | 4 | 5}`;
 
 /**
  * The valid values for the BYDAY property of the RRULE.
- * When used with a weekly frequency, it needs to be a weekday code (e.g: "TU", "FR").
- * When used with a monthly frequency, it needs to be an ordinal and a weekday (e.g: "2TU", "-1FR").
+ * When used with a weekly frequency, it needs to be a weekday code (for example, "TU" or "FR").
+ * When used with a monthly frequency, it needs to be an ordinal and a weekday (for example, "2TU" or "-1FR").
  */
 export type RecurringEventByDayValue =
   RecurringEventWeekDayCode | `${RecurringEventByDayOrdinal}${RecurringEventWeekDayCode}`;
@@ -50,15 +50,15 @@ export interface SchedulerProcessedEventRecurrenceRule {
   freq: RecurringEventFrequency;
   /**
    * Positive integer representing at which intervals the recurrence rule repeats.
-   * For example, within a DAILY rule, a value of "8" means every eight days.
+   * For example, within a DAILY rule, a value of `8` means every eight days.
    * Corresponds to the INTERVAL property of the string-based RRULE.
    * @default 1
    */
   interval?: number;
   /**
    * A list of days (with or without ordinals) the event occurs on.
-   * When used with a weekly frequency, it needs to be a weekday code (e.g: "TU", "FR").
-   * When used with a monthly frequency, it needs to be an ordinal and a weekday (e.g: "2TU", "-1FR").
+   * When used with a weekly frequency, it needs to be a weekday code (for example, "TU" or "FR").
+   * When used with a monthly frequency, it needs to be an ordinal and a weekday (for example, "2TU" or "-1FR").
    * Corresponds to the BYDAY property of the string-based RRULE.
    */
   byDay?: RecurringEventByDayValue[];

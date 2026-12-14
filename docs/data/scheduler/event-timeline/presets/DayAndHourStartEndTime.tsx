@@ -18,7 +18,6 @@ export default function DayAndHourStartEndTime() {
         defaultVisibleDate={defaultVisibleDate}
         onEventsChange={setEvents}
         defaultPreset="dayAndHour"
-        presets={['dayAndHour']}
         presetConfig={{ dayAndHour: { startTime: 8, endTime: 20 } }}
       />
     </div>

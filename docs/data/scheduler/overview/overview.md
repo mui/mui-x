@@ -17,13 +17,13 @@ githubLabel: 'scope: scheduler'
 
 ## Event Calendar
 
-Start with the MIT-licensed Event Calendar for everyday scheduling, then unlock Premium features when your calendar workflows need recurrence or server-backed loading.
+Start with the MIT-licensed Event Calendar for everyday scheduling, and move to its Premium version when you need recurring events or lazy loading.
 
 {{"component": "modules/components/overview/scheduler/mainDemo/CalendarDemo.tsx"}}
 
 ## Event Timeline [<span class="plan-premium"></span>](/x/introduction/licensing/#premium-plan 'Premium plan')
 
-Use the Premium Event Timeline to plan long-running work across teams, resources, and date ranges.
+Use the Event Timeline to plan work across resources, such as teams or rooms, over long date ranges.
 
 {{"component": "modules/components/overview/scheduler/mainDemo/TimelineDemo.tsx"}}
 

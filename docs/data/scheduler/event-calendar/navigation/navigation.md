@@ -16,25 +16,25 @@ components: EventCalendar, EventCalendarPremium
 Use the `defaultVisibleDate` prop to initialize the visible date:
 
 ```tsx
-const defaultVisibleDate = DateTime.fromISO('2025-11-01');
+const defaultVisibleDate = new Date('2025-11-01T00:00:00');
 
 <EventCalendar defaultVisibleDate={defaultVisibleDate} />;
 ```
 
 {{"demo": "DefaultVisibleDate.js", "bg": "inline", "defaultCodeOpen": false}}
 
-:::success
-You can also control the visible date using the `visibleDate` and `onVisibleDateChange` props:
+Use the `visibleDate` and `onVisibleDateChange` props to control the visible date:
 
 ```tsx
-const [visibleDate, setVisibleDate] = React.useState(() => DateTime.now());
+const [visibleDate, setVisibleDate] = React.useState(() => new Date());
 
 return (
   <EventCalendar visibleDate={visibleDate} onVisibleDateChange={setVisibleDate} />
 );
 ```
 
-:::
+The visible range contains the day of the visible date in [`displayTimezone`](/x/react-scheduler/timezone/).
+Read its day in that timezone too, as the timezone of the browser can put it on another day.
 
 ## Imperative API
 
@@ -60,8 +60,8 @@ After the initial render, `apiRef` holds methods to interact imperatively with t
 Use the `setVisibleDate()` API method to navigate to a given date:
 
 ```ts
-apiRef.current.setVisibleDate({
-  // The DOM event that triggered the change (will be passed to onVisibleDateChange if provided).
+apiRef.current?.setVisibleDate({
+  // Optional. The DOM event that triggered the change, passed to onVisibleDateChange.
   event,
   // The date to navigate to.
   visibleDate,

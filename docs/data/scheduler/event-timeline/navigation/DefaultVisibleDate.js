@@ -2,7 +2,7 @@ import * as React from 'react';
 import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
 import { initialEvents, resources } from '../../datasets/company-roadmap';
 
-const defaultVisibleDate = new Date('2025-11-01');
+const defaultVisibleDate = new Date('2025-11-01T00:00:00');
 
 export default function DefaultVisibleDate() {
   const [events, setEvents] = React.useState(initialEvents);

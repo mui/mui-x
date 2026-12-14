@@ -18,7 +18,6 @@ export default function DayAndMonthPreset() {
         defaultVisibleDate={defaultVisibleDate}
         onEventsChange={setEvents}
         defaultPreset="dayAndMonth"
-        presets={['dayAndMonth']}
       />
     </div>
   );

@@ -4,5 +4,4 @@
   defaultVisibleDate={defaultVisibleDate}
   onEventsChange={setEvents}
   defaultPreset="year"
-  presets={['year']}
 />

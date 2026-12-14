@@ -9,7 +9,7 @@ const initialEvents = [
     end: '2025-07-02',
     allDay: true,
     name: 'Booking Bob',
-    resource: 'appartment-a',
+    resource: 'apartment-a',
   },
   {
     id: '2',
@@ -17,7 +17,7 @@ const initialEvents = [
     end: '2025-07-04',
     allDay: true,
     name: 'Booking Alice',
-    resource: 'appartment-a',
+    resource: 'apartment-a',
   },
   {
     id: '3',
@@ -25,13 +25,13 @@ const initialEvents = [
     end: '2025-07-06',
     allDay: true,
     name: 'Booking Carol',
-    resource: 'appartment-b',
+    resource: 'apartment-b',
   },
 ];
 
 const resources = [
-  { id: 'appartment-a', title: 'Appartment A' },
-  { id: 'appartment-b', title: 'Appartment B' },
+  { id: 'apartment-a', title: 'Apartment A' },
+  { id: 'apartment-b', title: 'Apartment B' },
 ];
 
 const eventModelStructure = {

@@ -61,27 +61,27 @@ const isValidDropTarget = buildIsValidDropTarget([
 const initialExternalEvents: SchedulerOccurrencePlaceholderExternalDragData[] = [
   {
     id: 'external-1',
-    title: 'External Event 1',
+    title: 'Call the bank',
     duration: 30,
   },
   {
     id: 'external-2',
-    title: 'External Event 2',
+    title: 'Grocery shopping',
     duration: 60,
   },
   {
     id: 'external-3',
-    title: 'External Event 3',
+    title: 'Car maintenance',
     duration: 90,
   },
   {
     id: 'external-4',
-    title: 'External Event 4',
+    title: 'Dentist appointment',
     duration: 60,
   },
   {
     id: 'external-5',
-    title: 'External Event 5',
+    title: 'Pay the bills',
     duration: 45,
   },
 ];

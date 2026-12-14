@@ -11,11 +11,7 @@ import { addDays } from 'date-fns/addDays';
 import { addWeeks } from 'date-fns/addWeeks';
 import { addMonths } from 'date-fns/addMonths';
 import { addYears } from 'date-fns/addYears';
-import type {
-  SchedulerEvent,
-  SchedulerEventId,
-  SchedulerResource,
-} from '@mui/x-scheduler-internals/models';
+import type { SchedulerEvent, SchedulerResource } from '@mui/x-scheduler-premium/models';
 import { resources as agendaResources, defaultVisibleDate } from '../../datasets/personal-agenda';
 
 export { defaultVisibleDate };
@@ -291,7 +287,7 @@ export async function getEvents(start: Date, end: Date): Promise<SchedulerEvent[
 }
 
 export async function persistEvents(params: {
-  deleted: SchedulerEventId[];
+  deleted: SchedulerEvent['id'][];
   updated: SchedulerEvent[];
   created: SchedulerEvent[];
 }): Promise<{ success: boolean }> {

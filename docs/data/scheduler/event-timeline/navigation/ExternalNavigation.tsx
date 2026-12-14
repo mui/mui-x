@@ -7,9 +7,9 @@ import Select from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import type { EventTimelinePremiumPreset } from '@mui/x-scheduler-premium/models';
 import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
 import { useEventTimelinePremiumApiRef } from '@mui/x-scheduler-premium/use-event-timeline-premium-api-ref';
-import type { EventTimelinePremiumPreset } from '@mui/x-scheduler-internals-premium/models';
 import {
   initialEvents,
   resources as allResources,
@@ -30,7 +30,6 @@ export default function ExternalNavigation() {
   const [events, setEvents] = React.useState(initialEvents);
   const [preset, setPreset] =
     React.useState<EventTimelinePremiumPreset>('monthAndYear');
-  const [visibleDate, setVisibleDate] = React.useState<Date>(defaultVisibleDate);
   const apiRef = useEventTimelinePremiumApiRef();
 
   const handlePresetChange = (event: SelectChangeEvent) => {
@@ -41,6 +40,7 @@ export default function ExternalNavigation() {
     <Stack spacing={2} sx={{ width: '100%' }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <IconButton
+          aria-label="Previous range"
           onClick={(event) => apiRef.current?.goToPreviousVisibleDate(event)}
         >
           <ChevronLeftIcon />
@@ -53,10 +53,18 @@ export default function ExternalNavigation() {
         >
           Today
         </Button>
-        <IconButton onClick={(event) => apiRef.current?.goToNextVisibleDate(event)}>
+        <IconButton
+          aria-label="Next range"
+          onClick={(event) => apiRef.current?.goToNextVisibleDate(event)}
+        >
           <ChevronRightIcon />
         </IconButton>
-        <Select value={preset} onChange={handlePresetChange} size="small">
+        <Select
+          value={preset}
+          onChange={handlePresetChange}
+          size="small"
+          inputProps={{ 'aria-label': 'Preset' }}
+        >
           {presetOptions.map(({ value, label }) => (
             <MenuItem key={value} value={value}>
               {label}
@@ -71,8 +79,7 @@ export default function ExternalNavigation() {
           resources={resources}
           preset={preset}
           onPresetChange={setPreset}
-          visibleDate={visibleDate}
-          onVisibleDateChange={setVisibleDate}
+          defaultVisibleDate={defaultVisibleDate}
           onEventsChange={setEvents}
         />
       </div>

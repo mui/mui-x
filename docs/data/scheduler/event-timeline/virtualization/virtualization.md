@@ -6,19 +6,17 @@ githubLabel: 'scope: scheduler'
 
 # Event Timeline - Virtualization
 
-<p class="description">Virtualize the Event Timeline for better performance with large datasets.</p>
+<p class="description">Give the Event Timeline a container with a bounded size so it can render large numbers of resources and events.</p>
 
 {{"component": "@mui/internal-core-docs/ComponentLinkHeader", "design": false}}
 
-The Event Timeline virtualizes its rows and columns to efficiently handle large numbers of resources and events.
-Only the cells overlapping the visible viewport are mounted to the DOM as the user scrolls horizontally or vertically.
+The Event Timeline virtualizes its rows and columns to handle large numbers of resources and events.
+It renders the cells in view, and renders the others as the user scrolls.
 
 ## Container shape
 
-:::error
-The Event Timeline has no intrinsic dimensions: you must give it a parent container with a bounded width **and** a bounded height, or it may not display correctly.
-By default, the Event Timeline fills the space of its parent container, so that container must have intrinsic dimensions.
-:::
+Give the Event Timeline a parent container with a bounded width and a bounded height.
+The Event Timeline fills its parent and has no size of its own, so it may not display correctly in a parent without dimensions.
 
-Use a flex parent with a fixed height, a percentage height inside a sized ancestor, or an explicit `width`/`height` on the parent — the same rules that apply to the Data Grid apply here.
-See the [Data Grid layout doc](/x/react-data-grid/layout/) for the full set of supported container shapes and trade-offs.
+Use a flex parent with a fixed height, a percentage height inside a sized ancestor, or an explicit `width` and `height` on the parent.
+The [Data Grid layout](/x/react-data-grid/layout/) page shows these container shapes.

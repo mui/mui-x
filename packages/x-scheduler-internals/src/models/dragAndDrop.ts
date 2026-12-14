@@ -13,9 +13,8 @@ export interface SchedulerOccurrencePlaceholderExternalDragData extends Omit<
   'start' | 'end'
 > {
   /**
-   * The default duration of the event in minutes.
-   * Will be ignored if the event is dropped on a UI that only handles multi-day events.
-   * @default 30
+   * The duration of the event created on drop, in minutes, rounded up to whole days for an all-day event.
+   * When not set, the `duration` option of the `eventCreation` prop applies.
    */
   duration?: number;
 }

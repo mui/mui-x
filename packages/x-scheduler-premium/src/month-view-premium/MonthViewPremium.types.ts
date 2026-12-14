@@ -34,7 +34,7 @@ export interface StandaloneMonthViewPremiumProps<TEvent extends object, TResourc
   localeText?: Partial<EventCalendarLocaleText>;
   /**
    * The optional features of the view: `recurringEvents` from `@mui/x-scheduler-premium/recurring-events`.
-   * They are read once when the component mounts, later changes are ignored.
+   * They are read once, when the component mounts: to change them, remount the component, for example with a new `key`.
    * @example { recurringEvents: recurringEventsFeature }
    */
   features?: EventCalendarPremiumFeatures;

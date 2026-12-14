@@ -17,7 +17,7 @@ const resources = [
 
 const resourceModelStructure = {
   title: {
-    getter: (event) => event.name,
+    getter: (resource) => resource.name,
   },
 };
 

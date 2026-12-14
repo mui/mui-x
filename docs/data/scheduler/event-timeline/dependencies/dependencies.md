@@ -13,6 +13,7 @@ components: EventTimelinePremium
 
 A dependency links two events: the predecessor (`source`) and the successor (`target`).
 The Event Timeline draws each dependency as an arrow.
+
 A dependency is broken when the successor starts or finishes earlier than its type allows.
 Moving or resizing an event, creating a dependency, or making one stricter moves the successor later to respect it, as described in [Auto-scheduling](#auto-scheduling).
 
@@ -42,16 +43,15 @@ function App() {
 }
 ```
 
-The dependencies are only enabled when both the feature and a `dependencies` value, even an empty array, are provided.
-Without one of them, the arrows don't render and users can't create dependencies.
-A `dependencies` value without the feature logs a warning in development.
-
-The `dependencies` prop is controlled: without `onDependenciesChange`, the changes users make are ignored.
+Pass an empty array to `dependencies` when there are none yet, so users can create them.
+The `dependencies` prop is controlled: update it in `onDependenciesChange` to keep the changes users make.
 
 :::info
 The features are read once, when the Event Timeline mounts.
 To change them, remount the Event Timeline, for example with a `key`.
 :::
+
+With [lazy loading](/x/react-scheduler/event-timeline/lazy-loading/), a dependency shows its arrow and moves events once both of its events are loaded.
 
 ## Dependency model
 
@@ -79,19 +79,17 @@ The `type` is required and sets which edge of each event the dependency constrai
 
 The `lag` and `lagUnit` add a wait to the dependency, as described in [Lag](#lag).
 
-:::info
-**Standards compliance**: The four types are the ones of the precedence diagramming method (PDM) used by project scheduling tools, with the same abbreviations.
-:::
+Link non-recurring events: the Event Timeline ignores dependencies on [recurring events](/x/react-scheduler/recurring-events/).
 
 ## Auto-scheduling
 
 When an event moves or is resized, the Event Timeline moves its successors later as needed to respect their dependencies, and carries the change through the whole chain.
 The moved successors keep their duration, and every moved event is reported in the same `onEventsChange` call.
 
-{{"demo": "AutoScheduling.js", "bg": "inline", "defaultCodeOpen": false}}
-
-In the demo above, drag **Design** later: the free days between the events absorb the move first, and each event only moves once its predecessor reaches it.
+In the demo below, drag **Design** later: the free days between the events absorb the move first, and each event moves once its predecessor reaches it.
 **Launch** is read-only, so a move of **Design** by more than 4 days is rejected.
+
+{{"demo": "AutoScheduling.js", "bg": "inline", "defaultCodeOpen": false}}
 
 Auto-scheduling never moves an event earlier than where it's placed, and never pulls successors back:
 
@@ -101,12 +99,9 @@ Auto-scheduling never moves an event earlier than where it's placed, and never p
 - An [all-day](/x/react-scheduler/event-timeline/events/#all-day) successor moves by whole days and stays all-day.
 - Between an all-day event and a timed event, the dates of the all-day event are read in the [timezone](/x/react-scheduler/timezone/) of the timed event, or in the display timezone when the timed event has no `timezone` or has `timezone: 'default'`.
 
-:::info
-[Read-only events](/x/react-scheduler/event-timeline/editing/#only-set-on-some-events) never move.
-A change that would need to move one, whether it moves an event or creates or edits a dependency, isn't applied, and a message explains why.
-Make an event read-only to keep it from being moved by its predecessors.
+Make an event [read-only](/x/react-scheduler/event-timeline/editing/#only-set-on-some-events) to keep its predecessors from moving it.
+A change that would need to move a read-only event isn't applied, whether it moves an event or creates or edits a dependency, and a message explains why.
 The same applies to an event whose `start` or `end` has no [setter](/x/react-scheduler/event-timeline/events/#store-data-in-custom-properties).
-:::
 
 ## Lag
 
@@ -114,19 +109,19 @@ The `lag` is a minimum wait between the edges that the dependency links.
 For example, a `FinishToStart` dependency with a `lag` of 2 means that the successor can't start until 2 days after the predecessor finishes.
 
 The `lag` must be a whole number of 0 or more, in the unit set by `lagUnit`: `'minute'`, `'hour'`, `'day'` (default), or `'week'`.
-An invalid `lag` or `lagUnit` is ignored: the dependency applies with no lag, and a warning is logged in development.
 
 {{"demo": "DependencyLag.js", "bg": "inline", "defaultCodeOpen": false}}
 
-Days and weeks keep the time of day, even across a daylight saving time change.
-The lag is applied in the successor's [timezone](/x/react-scheduler/timezone/), or in the timezone the dates of an all-day predecessor are read in.
-
+Days and weeks keep the time of day in the successor's [timezone](/x/react-scheduler/timezone/), even across a daylight saving time change.
 Minutes and hours count elapsed time.
-An all-day successor can only wait whole days, so a lag in minutes or hours is rounded down to whole days, and a lag shorter than a day adds no wait.
+
+Use days or weeks for the lag of an all-day successor: a lag in minutes or hours is rounded down to whole days.
 
 ## Create, edit, and delete dependencies
 
 Users create a dependency by dragging from the edge of an event to another event, and edit or delete it from its arrow.
+Creating, selecting, and editing dependencies requires a pointer.
+
 Every change is reported through `onDependenciesChange`.
 The new dependencies get an id generated by the Event Timeline.
 
@@ -135,13 +130,13 @@ The new dependencies get an id generated by the Event Timeline.
 If a new dependency is broken, or an edit makes it stricter than the current dates allow, the successor moves to respect it, as described in [Auto-scheduling](#auto-scheduling).
 The moved events are reported in a separate `onEventsChange` call.
 
-Deleting an event also deletes its dependencies, in the same `onDependenciesChange` call.
+Deleting an event also deletes its dependencies, reported in one `onDependenciesChange` call.
 
-When the Event Timeline is [read-only](/x/react-scheduler/event-timeline/editing/#read-only), users can't create, edit, or delete dependencies.
+The [`readOnly`](/x/react-scheduler/event-timeline/editing/#read-only) prop also locks the dependencies: users can't create, edit, or delete them.
 
 ## Rejected dependencies
 
-The Event Timeline doesn't create a dependency that:
+The Event Timeline rejects a new dependency that:
 
 - closes a cycle between events
 - has the same type, predecessor, and successor as an existing dependency: the existing one is selected instead
@@ -152,13 +147,6 @@ The Event Timeline doesn't create a dependency that:
 A message explains why the dependency wasn't created.
 Its text, like every dependency text, comes from the [locale text](/x/react-scheduler/event-timeline/localization/#locale-text).
 
+In the demo below, try linking **Testing** to **Wireframes**, linking the end of **Wireframes** to the start of **Mockups** a second time, or linking **Mockups** to **Review**, which is read-only.
+
 {{"demo": "DependencyRejections.js", "bg": "inline", "defaultCodeOpen": false}}
-
-In the demo above, try linking **Testing** to **Wireframes**, linking the end of **Wireframes** to the start of **Mockups** a second time, or linking **Mockups** to **Review**, which is read-only.
-
-## Known limitations
-
-- Dependencies on recurring events are ignored: they don't render and don't move events.
-- A negative lag (a lead) isn't supported.
-- Dependencies can't be created, selected, or edited with the keyboard.
-- With [lazy loading](/x/react-scheduler/event-timeline/lazy-loading/), a dependency only applies once both of its events are loaded: until then it has no arrow and doesn't move either event.

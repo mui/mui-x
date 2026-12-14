@@ -48,7 +48,8 @@
       "type": {
         "name": "union",
         "description": "{ canHaveMultipleResources?: bool, duration?: number, interaction?: 'click'<br>&#124;&nbsp;'double-click' }<br>&#124;&nbsp;bool"
-      }
+      },
+      "default": "true"
     },
     "eventDeletion": {
       "type": { "name": "union", "description": "{ confirmation?: bool }<br>&#124;&nbsp;bool" },

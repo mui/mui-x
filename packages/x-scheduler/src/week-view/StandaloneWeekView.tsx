@@ -52,28 +52,36 @@ StandaloneWeekView.propTypes /* remove-proptypes */ = {
   // | To update them edit the TypeScript types and run "pnpm proptypes"  |
   // ----------------------------------------------------------------------
   /**
-   * Whether the event can be dragged to change its start and end dates without changing the duration.
+   * Whether the events can be dragged to change their start and end dates without changing their duration.
+   * Can be overridden per resource using the `areEventsDraggable` property on the resource model, which also applies to its child resources.
+   * Can be overridden per event using the `draggable` property on the event model.
    * @default true
    */
   areEventsDraggable: PropTypes.bool,
   /**
-   * Whether the event start or end can be dragged to change its duration without changing its other date.
-   * If `true`, both start and end can be resized.
-   * If `false`, the events are not resizable.
-   * If `"start"`, only the start can be resized.
-   * If `"end"`, only the end can be resized.
+   * Whether the start or end of the events can be dragged to change their duration without changing their other date.
+   * - `true`: both the start and the end can be resized.
+   * - `false`: the events can't be resized.
+   * - `'start'`: only the start can be resized.
+   * - `'end'`: only the end can be resized.
+   *
+   * Can be overridden per resource using the `areEventsResizable` property on the resource model, which also applies to its child resources.
+   * Can be overridden per event using the `resizable` property on the event model.
    * @default true
    */
   areEventsResizable: PropTypes.oneOfType([PropTypes.oneOf(['end', 'start']), PropTypes.bool]),
   /**
-   * Whether events can be dragged from outside of the calendar and dropped into it.
+   * Whether events can be dragged from outside of the component and dropped into it.
+   * Use `StandaloneEvent` to render the elements users drag.
+   * Dropping one creates an event, so event creation must be enabled.
    * @default false
    */
   canDragEventsFromTheOutside: PropTypes.bool,
   /**
-   * Whether events can be dragged from inside of the calendar and dropped outside of it.
-   * If true, when the mouse leaves the calendar, the event won't be rendered inside the calendar anymore.
-   * If false, when the mouse leaves the calendar, the event will be rendered in its last valid position inside the calendar.
+   * Whether events can be dragged from inside of the component and dropped outside of it.
+   * When `true`, the event is hidden from the component while the pointer is outside of it.
+   * Dropping it outside leaves it in `events`: remove it when your app receives the drop.
+   * When `false`, the event stays at its last valid position while the pointer is outside of the component.
    * @default false
    */
   canDropEventsToTheOutside: PropTypes.bool,
@@ -81,13 +89,14 @@ StandaloneWeekView.propTypes /* remove-proptypes */ = {
    * The locale of the dates, as a BCP 47 language tag such as `"fr-FR"`, like the locales of
    * `Intl.DateTimeFormat`.
    * This affects day names, month names, the first day of the week, the days of the weekend,
-   * week numbers, the 12-hour or 24-hour clock and the other locale-dependent formatting.
+   * the week numbers in the Event Calendar, the 12-hour or 24-hour clock, and the other
+   * locale-dependent formatting.
    * @default "en-US"
    */
   dateLocale: PropTypes.string,
   /**
-   * The default preferences for the calendar.
-   * To use controlled preferences, use the `preferences` prop.
+   * The preferences initially applied to the calendar.
+   * To render a controlled calendar, use the `preferences` prop.
    * @default { showWeekends: true, showWeekNumber: false, isSidePanelOpen: true, showEmptyDaysInAgenda: true }
    */
   defaultPreferences: PropTypes.shape({
@@ -148,10 +157,14 @@ StandaloneWeekView.propTypes /* remove-proptypes */ = {
     'teal',
   ]),
   /**
-   * Configures how events are created.
-   * If `false`, event creation is disabled.
-   * If `true`, event creation is enabled with default configuration.
-   * If an object, event creation is enabled with the provided configuration.
+   * Configures how users create events.
+   * - `false`: event creation is disabled.
+   * - `true`: event creation is enabled with the default options.
+   * - An object: event creation is enabled with the given options, and the default value of the others:
+   *   - `interaction`: the interaction on an empty slot that creates an event, `'click'` (default) or `'double-click'`.
+   *   - `duration`: the duration of the new events in the time grid and in the Event Timeline, in minutes (default `30`). An event created in the Month view or in the day grid lasts one day.
+   *   - `canHaveMultipleResources`: whether new events, and the events without a `resource`, can be assigned several resources. When not set, the first event of `events` with a `resource` decides: an array means `true`, a single ID means `false`. When no event has a `resource`, it's `true`.
+   * @default true
    */
   eventCreation: PropTypes.oneOfType([
     PropTypes.shape({
@@ -162,10 +175,11 @@ StandaloneWeekView.propTypes /* remove-proptypes */ = {
     PropTypes.bool,
   ]),
   /**
-   * Configures how events are deleted.
-   * If `false`, event deletion is disabled.
-   * If `true`, event deletion is enabled with default configuration.
-   * If an object, event deletion is enabled with the provided configuration.
+   * Configures how users delete events.
+   * - `false`: event deletion is disabled.
+   * - `true`: event deletion is enabled with the default options.
+   * - An object: event deletion is enabled with the given options:
+   *   - `confirmation`: whether a confirmation dialog opens before an event is deleted (default `true`). Deleting a recurring event asks which occurrences to delete instead.
    * @default true
    */
   eventDeletion: PropTypes.oneOfType([
@@ -177,7 +191,9 @@ StandaloneWeekView.propTypes /* remove-proptypes */ = {
   /**
    * The structure of the event model.
    * It defines how to read and write the properties of the event model.
-   * If not provided, the event model is assumed to match the `CalendarEvent` interface.
+   * A property with a `getter` but no `setter` is read-only in the event dialog.
+   * When `start` or `end` has no `setter`, users can't create or drag events, or resize them from that side.
+   * If not provided, the event model is assumed to match the `SchedulerEvent` interface.
    */
   eventModelStructure: PropTypes.object,
   /**
@@ -195,16 +211,16 @@ StandaloneWeekView.propTypes /* remove-proptypes */ = {
    */
   localeText: PropTypes.object,
   /**
-   * Event handler called right before the built-in event dialog (or its mobile drawer variant) opens,
-   * regardless of what triggered it (pointer, keyboard, the armed toolbar's Edit action or event creation).
-   * `eventDetails.reason` is `"creation"` when the user is creating a new event, `"view"` when the
-   * occurrence is read-only (through the event, its resource or the `readOnly` prop) and the dialog
-   * opens in view-only mode, and `"edit"` otherwise.
-   * Call `eventDetails.cancel()` to keep it closed and handle the interaction in your own UI.
+   * Event handler called right before the event dialog opens, for an existing event or a new one.
+   * On touch devices, it's called when the user taps the edit button of the event toolbar.
+   * `eventDetails.reason` is `'creation'` when the user is creating an event, `'view'` when the
+   * event is read-only (through its `readOnly` property, its resource, or the `readOnly` prop) and
+   * the dialog opens in view-only mode, and `'edit'` otherwise.
+   * Call `eventDetails.cancel()` to keep the dialog closed and handle the interaction in your own UI.
    */
   onEventEditingStart: PropTypes.func,
   /**
-   * Callback fired when some event of the calendar change.
+   * Event handler called when the events change.
    */
   onEventsChange: PropTypes.func,
   /**
@@ -235,9 +251,14 @@ StandaloneWeekView.propTypes /* remove-proptypes */ = {
     weekStartsOn: PropTypes.oneOf([1, 2, 3, 4, 5, 6, 7]),
   }),
   /**
-   * Config of the preferences menu.
-   * Defines which options are visible in the menu.
-   * If `false`, the menu will be entirely hidden.
+   * Configures the preferences menu.
+   * - `false`: the menu is hidden.
+   * - An object: each key shows (`true`) or hides (`false`) a menu item, and the omitted keys keep their default value:
+   *   - `toggleWeekendVisibility`: show or hide the weekends.
+   *   - `toggleWeekNumberVisibility`: show or hide the week numbers.
+   *   - `toggleAmpm`: choose between the 12-hour and the 24-hour clock.
+   *   - `toggleEmptyDaysInAgenda`: show or hide the empty days, in the Agenda view.
+   *   - `toggleWeekStartsOn`: choose the first day of the week.
    * @default { toggleWeekendVisibility: true, toggleWeekNumberVisibility: true, toggleAmpm: true, toggleEmptyDaysInAgenda: true, toggleWeekStartsOn: false }
    */
   preferencesMenuConfig: PropTypes.oneOfType([
@@ -251,14 +272,17 @@ StandaloneWeekView.propTypes /* remove-proptypes */ = {
     }),
   ]),
   /**
-   * Whether the calendar is in read-only mode.
+   * Whether the events are read-only: users can't create, edit, move, resize, or delete them.
+   * Can be overridden per resource using the `areEventsReadOnly` property on the resource model, which also applies to its child resources.
+   * Can be overridden per event using the `readOnly` property on the event model.
+   * When `true`, creating and deleting events stay disabled, even where an override is `false`.
    * @default false
    */
   readOnly: PropTypes.bool,
   /**
    * The structure of the resource model.
-   * It defines how to read and write the properties of the resource model.
-   * If not provided, the resource model is assumed to match the `CalendarResource` interface.
+   * It defines how to read the properties of the resource model.
+   * If not provided, the resource model is assumed to match the `SchedulerResource` interface.
    */
   resourceModelStructure: PropTypes.object,
   /**
@@ -266,7 +290,8 @@ StandaloneWeekView.propTypes /* remove-proptypes */ = {
    */
   resources: PropTypes.arrayOf(PropTypes.object),
   /**
-   * Whether each event must be assigned to a resource. When true, the resource cannot be cleared in the edit dialog and the form cannot be submitted without one.
+   * Whether each event must be assigned to a resource.
+   * When `true` and the `resources` prop isn't empty, users can't clear the resource in the event dialog or save the event without one.
    * @default false
    */
   shouldEventRequireResource: PropTypes.bool,
@@ -301,8 +326,8 @@ StandaloneWeekView.propTypes /* remove-proptypes */ = {
    * Configuration applied to the view, keyed by the view name.
    * For the `week` view, `startTime` and `endTime` (whole hours between 0 and 24)
    * limit the hours displayed in the time grid, `initialScrollTime` is the hour the grid
-   * scrolls to on mount, and `timeGridEvents` sets which timed events are rendered in the
-   * time grid.
+   * scrolls to when the component mounts (`7` by default, or `startTime` when 7 AM isn't
+   * displayed), and `timeGridEvents` sets which timed events are rendered in the time grid.
    * @example { week: { startTime: 8, endTime: 20, initialScrollTime: 9 } }
    */
   viewConfig: PropTypes.shape({
@@ -315,6 +340,7 @@ StandaloneWeekView.propTypes /* remove-proptypes */ = {
   }),
   /**
    * The views available in the calendar.
+   * The `view` and `defaultView` props must be one of them, so set `defaultView` when `views` leaves out `'week'`.
    * @default ["day", "week", "month", "agenda"]
    */
   views: PropTypes.arrayOf(PropTypes.oneOf(['agenda', 'day', 'month', 'week']).isRequired),

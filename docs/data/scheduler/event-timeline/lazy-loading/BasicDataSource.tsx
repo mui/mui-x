@@ -6,9 +6,9 @@ import Select from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import type { EventTimelinePremiumPreset } from '@mui/x-scheduler-premium/models';
 import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
 import { useEventTimelinePremiumApiRef } from '@mui/x-scheduler-premium/use-event-timeline-premium-api-ref';
-import type { EventTimelinePremiumPreset } from '@mui/x-scheduler-internals-premium/models';
 import {
   resources as allResources,
   defaultVisibleDate,
@@ -17,6 +17,8 @@ import {
 } from './fakeServer';
 
 const resources = allResources.slice(0, 5);
+
+const dataSource = { getEvents, persistEvents };
 
 const presetOptions: { value: EventTimelinePremiumPreset; label: string }[] = [
   { value: 'dayAndMonth', label: 'Days' },
@@ -39,14 +41,23 @@ export default function BasicDataSource() {
     <Stack spacing={2} sx={{ width: '100%' }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <IconButton
+          aria-label="Previous range"
           onClick={(event) => apiRef.current?.goToPreviousVisibleDate(event)}
         >
           <ChevronLeftIcon />
         </IconButton>
-        <IconButton onClick={(event) => apiRef.current?.goToNextVisibleDate(event)}>
+        <IconButton
+          aria-label="Next range"
+          onClick={(event) => apiRef.current?.goToNextVisibleDate(event)}
+        >
           <ChevronRightIcon />
         </IconButton>
-        <Select value={preset} onChange={handlePresetChange} size="small">
+        <Select
+          value={preset}
+          onChange={handlePresetChange}
+          size="small"
+          inputProps={{ 'aria-label': 'Preset' }}
+        >
           {presetOptions.map(({ value, label }) => (
             <MenuItem key={value} value={value}>
               {label}
@@ -57,7 +68,7 @@ export default function BasicDataSource() {
       <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
         <EventTimelinePremium
           apiRef={apiRef}
-          dataSource={{ getEvents, persistEvents }}
+          dataSource={dataSource}
           resources={resources}
           resourceColumnLabel="Theater"
           presets={presets}

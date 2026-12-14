@@ -32,7 +32,7 @@ StandaloneEvent.propTypes /* remove-proptypes */ = {
   // | To update them edit the TypeScript types and run "pnpm proptypes"  |
   // ----------------------------------------------------------------------
   /**
-   * The event created when this element is dropped into the Event Calendar.
+   * The event created when this element is dropped into the Event Calendar or the Event Timeline.
    */
   data: PropTypes.shape({
     allDay: PropTypes.bool,
@@ -156,7 +156,7 @@ StandaloneEvent.propTypes /* remove-proptypes */ = {
     title: PropTypes.string.isRequired,
   }).isRequired,
   /**
-   * Callback fired when the event is dropped into the Event Calendar.
+   * Event handler called when this element is dropped into the Event Calendar or the Event Timeline.
    */
   onEventDrop: PropTypes.func,
   /**

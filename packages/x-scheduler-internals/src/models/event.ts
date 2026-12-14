@@ -80,13 +80,13 @@ export interface SchedulerProcessedEvent extends SchedulerProcessedEventBase {
   /**
    * The recurrence rule for the event, expressed in the event's timezone (RFC 5545 evaluates
    * it as local time in the DTSTART timezone). The event dialog reads and writes it there.
-   * If not defined, the event will have only one occurrence.
+   * When not set, the event has one occurrence.
    */
   rrule?: SchedulerProcessedEventRecurrenceRule;
 
   /**
    * Exception dates for the event: in its timezone for a timed event, days for an all-day one.
-   * These dates will be excluded from the recurrence.
+   * These dates are excluded from the recurrence.
    */
   exDates?: BaseTemporal.PlainDateTime[];
 
@@ -96,17 +96,15 @@ export interface SchedulerProcessedEvent extends SchedulerProcessedEventBase {
   modelInBuiltInFormat: SchedulerEvent;
 
   /**
-   * Whether the event is read-only.
-   * Readonly events cannot be modified using UI features such as popover editing or drag and drop.
-   * @default false
+   * Whether the event is read-only: users can't edit, move, resize, or delete it.
+   * When not set, it falls back to the `areEventsReadOnly` property of its resource or of the parent resources, then to the `readOnly` prop.
    */
   readOnly?: boolean;
 
   /**
-   * The id of the original event from which this event was split.
-   * If provided, it must reference an existing event in the calendar.
-   * If it does not match any existing event, the value will be ignored
-   * and no link to an original event will be created.
+   * The ID of the event this event was split or copied from.
+   * The new event keeps the custom properties of that event.
+   * An ID that doesn't match an existing event is ignored.
    */
   extractedFromId?: SchedulerEventId;
 
@@ -117,18 +115,19 @@ export interface SchedulerProcessedEvent extends SchedulerProcessedEventBase {
   color?: SchedulerEventColor;
 
   /**
-   * Whether the event is draggable.
-   * If not defined, the event is draggable if the `areEventsDraggable` property is enabled.
+   * Whether the event can be dragged.
+   * When not set, it falls back to the `areEventsDraggable` property of its resource or of the parent resources, then to the `areEventsDraggable` prop.
    */
   draggable?: boolean;
 
   /**
-   * Whether the event is resizable.
-   * If `true`, both start and end can be resized.
-   * If `false`, the event is not resizable.
-   * If `"start"`, only the start can be resized.
-   * If `"end"`, only the end can be resized.
-   * If not defined, the event is resizable if the `areEventsResizable` property is enabled.
+   * Whether the start or end of the event can be dragged to change its duration.
+   * - `true`: both the start and the end can be resized.
+   * - `false`: the event can't be resized.
+   * - `'start'`: only the start can be resized.
+   * - `'end'`: only the end can be resized.
+   *
+   * When not set, it falls back to the `areEventsResizable` property of its resource or of the parent resources, then to the `areEventsResizable` prop.
    */
   resizable?: boolean | SchedulerEventSide;
 
@@ -197,14 +196,15 @@ export interface SchedulerEvent {
   resource?: SchedulerResourceId | SchedulerResourceId[] | null;
   /**
    * The recurrence rule for the event.
-   * It can be provided either as a string (RFC5545 RRULE format)
-   * or as a SchedulerEventRecurrenceRule object.
-   * If not defined, the event will have only one occurrence.
+   * It can be provided either as a string (RFC 5545 RRULE format)
+   * or as a `SchedulerEventRecurrenceRule` object.
+   * Requires the `recurringEvents` feature.
+   * When not set, the event has one occurrence.
    */
   rrule?: SchedulerEventRecurrenceRule | string;
   /**
    * Exception dates for the event.
-   * These dates will be excluded from the recurrence.
+   * These dates are excluded from the recurrence.
    *
    * Same string semantics as `start`/`end`: `YYYY-MM-DD` dates for all-day events.
    */
@@ -215,16 +215,14 @@ export interface SchedulerEvent {
    */
   allDay?: boolean;
   /**
-   * Whether the event is read-only.
-   * Readonly events cannot be modified using UI features such as popover editing or drag and drop.
-   * @default false
+   * Whether the event is read-only: users can't edit, move, resize, or delete it.
+   * When not set, it falls back to the `areEventsReadOnly` property of its resource or of the parent resources, then to the `readOnly` prop.
    */
   readOnly?: boolean;
   /**
-   * The id of the original event from which this event was split.
-   * If provided, it must reference an existing event in the calendar.
-   * If it does not match any existing event, the value will be ignored
-   * and no link to an original event will be created.
+   * The ID of the event this event was split or copied from.
+   * The new event keeps the custom properties of that event.
+   * An ID that doesn't match an existing event is ignored.
    */
   extractedFromId?: SchedulerEventId;
   /**
@@ -233,13 +231,18 @@ export interface SchedulerEvent {
    */
   color?: SchedulerEventColor;
   /**
-   * Whether the event is draggable.
-   * If not defined, the event is draggable if the `areEventsDraggable` property is true.
+   * Whether the event can be dragged.
+   * When not set, it falls back to the `areEventsDraggable` property of its resource or of the parent resources, then to the `areEventsDraggable` prop.
    */
   draggable?: boolean;
   /**
-   * Whether the event is resizable.
-   * If not defined, the event is resizable if the `areEventsResizable` property is true.
+   * Whether the start or end of the event can be dragged to change its duration.
+   * - `true`: both the start and the end can be resized.
+   * - `false`: the event can't be resized.
+   * - `'start'`: only the start can be resized.
+   * - `'end'`: only the end can be resized.
+   *
+   * When not set, it falls back to the `areEventsResizable` property of its resource or of the parent resources, then to the `areEventsResizable` prop.
    */
   resizable?: boolean | SchedulerEventSide;
   /**
@@ -484,24 +487,21 @@ export interface SchedulerEventCreationConfig {
    */
   duration: number;
   /**
-   * Whether newly created events can be assigned more than one resource.
-   * Decides the picker for every newly created event — even one whose creation placeholder
-   * already carries a resource, e.g. the Event Timeline pre-selecting the row it was created
-   * in, which only seeds an entry and doesn't get to pick the mode — and for existing events
-   * only when their own `resource` is `null` or not set. An existing event whose `resource`
-   * is already a string or an array always keeps that shape regardless of this setting.
+   * Whether new events, and the existing events without a `resource`, can be assigned more than one resource.
+   * It sets the resource picker of every new event, including one created in an Event Timeline
+   * row, which only preselects the resource of that row.
+   * An existing event whose `resource` is a string or an array keeps that shape.
    *
-   * When not set, the mode is inferred from the `events` prop: the first event with a
-   * `resource` value determines it (a string means single, an array means multiple), and
-   * data with no resource at all defaults to multiple.
+   * When not set, the first event of the `events` prop with a `resource` decides: an array means
+   * `true`, a string means `false`. When no event has a `resource`, it's `true`.
    */
   canHaveMultipleResources?: boolean;
 }
 
 export interface SchedulerEventDeletionConfig {
   /**
-   * Whether a confirmation dialog is shown before deleting an event.
-   * Recurring events handled by the recurring scope dialog are not asked twice.
+   * Whether a confirmation dialog opens before an event is deleted.
+   * Deleting a recurring event asks which occurrences to delete instead.
    * @default true
    */
   confirmation: boolean;

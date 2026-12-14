@@ -44,7 +44,8 @@ export interface EventTimelinePremiumProps<TEvent extends object, TResource exte
     EventTimelinePremiumParameters<TEvent, TResource>,
     EventTimelinePremiumSlotsAndSlotProps {
   /**
-   * Whether each event must be assigned to a resource. When true, the resource cannot be cleared in the edit dialog and the form cannot be submitted without one.
+   * Whether each event must be assigned to a resource.
+   * When `true` and the `resources` prop isn't empty, users can't clear the resource in the event dialog or save the event without one.
    * @default true
    */
   shouldEventRequireResource?: boolean;
@@ -78,7 +79,7 @@ export interface EventTimelinePremiumProps<TEvent extends object, TResource exte
   /**
    * The optional features of the Event Timeline: `recurringEvents` from `@mui/x-scheduler-premium/recurring-events`
    * and `dependencies` from `@mui/x-scheduler-premium/dependencies`.
-   * They are read once when the component mounts, later changes are ignored.
+   * They are read once, when the component mounts: to change them, remount the component, for example with a new `key`.
    * @example { recurringEvents: recurringEventsFeature, dependencies: dependenciesFeature }
    */
   features?: EventTimelinePremiumFeatures;

@@ -45,7 +45,7 @@ export interface EventCalendarPremiumProps<TEvent extends object, TResource exte
   apiRef?: EventCalendarPremiumApiRef;
   /**
    * The optional features of the Event Calendar: `recurringEvents` from `@mui/x-scheduler-premium/recurring-events`.
-   * They are read once when the component mounts, later changes are ignored.
+   * They are read once, when the component mounts: to change them, remount the component, for example with a new `key`.
    * @example { recurringEvents: recurringEventsFeature }
    */
   features?: EventCalendarPremiumFeatures;

@@ -28,6 +28,7 @@ export default function ResponsiveTypographyDemo() {
         value={size}
         exclusive
         size="small"
+        aria-label="Calendar width"
         onChange={(_, value: Size | null) => {
           if (value !== null) {
             setSize(value);

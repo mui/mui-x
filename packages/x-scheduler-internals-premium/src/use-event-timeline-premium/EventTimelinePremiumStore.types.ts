@@ -79,11 +79,11 @@ export interface EventTimelinePremiumParameters<TEvent extends object, TResource
    * @default "dayAndHour"
    */
   defaultPreset?: EventTimelinePremiumPreset;
+  // The store sorts the presets from the most zoomed-in to the most zoomed-out, whatever order
+  // they're passed in, so a zoom API (`zoomIn()` / `zoomOut()`) can step through them consistently.
   /**
    * The presets available in the timeline.
-   * The order is canonical (from most-zoomed-in to most-zoomed-out) and enforced internally,
-   * so a future zoom API (`zoomIn()` / `zoomOut()`) behaves consistently regardless of the order
-   * in which the presets are provided.
+   * The `preset` and `defaultPreset` props must be one of them, so set `defaultPreset` when `presets` leaves out `'dayAndHour'`.
    * @default ["dayAndHour", "dayAndMonth", "dayAndWeek", "monthAndYear", "year"]
    */
   presets?: EventTimelinePremiumPreset[];
@@ -95,8 +95,8 @@ export interface EventTimelinePremiumParameters<TEvent extends object, TResource
     eventDetails: SchedulerChangeEventDetails,
   ) => void;
   /**
-   * The default preferences for the timeline.
-   * To use controlled preferences, use the `preferences` prop.
+   * The preferences initially applied to the timeline.
+   * To render a controlled timeline, use the `preferences` prop.
    * @default {}
    */
   defaultPreferences?: Partial<EventTimelinePremiumPreferences>;

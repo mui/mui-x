@@ -56,15 +56,15 @@ const resources = [
 
 ### Default collapsed resources
 
-Parent resources can be collapsed to hide their descendants in the resources tree.
 Use the `defaultCollapsedResources` prop to initialize the collapsed resources.
+A collapsed resource hides its descendants in the resources tree.
 A resource is expanded unless it is present in the object with a `true` value.
 
 {{"demo": "DefaultCollapsedResources.js", "bg": "inline", "defaultCodeOpen": false}}
 
 ### Controlled collapsed resources
 
-You can also control the collapsed resources using `collapsedResources` and `onCollapsedResourcesChange` props:
+Use the `collapsedResources` and `onCollapsedResourcesChange` props to control the collapsed resources:
 
 ```tsx
 const [collapsedResources, setCollapsedResources] = React.useState<
@@ -90,7 +90,7 @@ A resource is visible if it's absent from the object or set to `true`.
 
 ### Controlled visible resources
 
-You can also control the visible resources using `visibleResources` and `onVisibleResourcesChange` props:
+Use the `visibleResources` and `onVisibleResourcesChange` props to control the visible resources:
 
 ```tsx
 const [visibleResources, setVisibleResources] = React.useState<
@@ -107,8 +107,8 @@ return (
 
 ## Require a resource
 
-By default, an event on the Event Calendar can be saved without a resource — deselecting every entry in the resource picker leaves the event unassigned.
-Set `shouldEventRequireResource` to `true` to make a resource mandatory: the form cannot be submitted with an empty selection.
+Use the `shouldEventRequireResource` prop to require a resource on every event.
+Users then can't save an event from the event dialog until they select a resource.
 
 ```tsx
 <EventCalendar shouldEventRequireResource />
@@ -116,66 +116,41 @@ Set `shouldEventRequireResource` to `true` to make a resource mandatory: the for
 
 ## Multiple resources per event
 
-An event can be associated with more than one resource by passing an array to `resource`:
+Pass an array to the `resource` property to assign an event to several resources:
 
-```tsx
+```ts
 const event = {
-  // ...
+  // ...other properties
   resource: ['team-a', 'team-b'],
 };
 ```
 
 {{"demo": "MultipleResourcesPerEvent.js", "bg": "inline", "defaultCodeOpen": false}}
 
-The resource picker in the edit dialog switches between a single-select and a multi-select depending on the event:
+The event dialog edits a `resource` string with a single-select picker, and a `resource` array with a multi-select picker.
+Saving the event keeps that shape: a cleared string becomes `undefined`, and a cleared array becomes `[]`.
 
-- An event whose `resource` is a string is edited as single-resource — the picker shows one entry at a time.
-- An event whose `resource` is an array (including `[]`, meaning multi-resource with nothing selected yet) is edited as multi-resource.
-
-Saving an existing event never changes that shape: one that arrives as a string is always saved back as a string (or `undefined` once cleared), and one that arrives as an array is always saved back as an array (`[]` once cleared).
-
-For a new event, or an existing one whose `resource` is `null` or not set, there's no shape to preserve — `canHaveMultipleResources` on `eventCreation` decides the picker instead:
+Use the `canHaveMultipleResources` option of the `eventCreation` prop to choose the picker for new events and for events without a resource:
 
 ```tsx
 <EventCalendar eventCreation={{ canHaveMultipleResources: true }} />
 ```
 
-When `canHaveMultipleResources` isn't set, it's inferred from the `events` prop: the first event with a `resource` value determines the mode for new events (a string means single, an array means multiple), and data with no resource at all defaults to multiple.
+Without it, the picker matches the shape of the first `resource` in the `events` prop, and is a multi-select when no event has a `resource`.
 
 ## Resource properties
 
 ### Color
 
-Use the `eventColor` property to define a resource's color.
-The available color palettes are shown below:
+Use the `eventColor` property to define a resource's color:
 
 {{"demo": "ColorPalettes.js", "bg": "inline", "defaultCodeOpen": false}}
 
-:::info
-Event colors can also be defined on the event or at the component level.
-The effective color resolves in the following order:
+An event takes its color from, in order of priority:
 
-1. The `color` property assigned to the event. This always wins, even for a multi-resource event.
-
-```tsx
-<EventCalendar events={[{ id: '1', title: 'Event 1', color: 'pink' }]} />
-```
-
-2. The `eventColor` property assigned to the event's resource. For a multi-resource event, this is the first resource in the `resource` array.
-
-```tsx
-<EventCalendar resources={[{ id: '1', title: 'Resource 1', eventColor: 'pink' }]} />
-```
-
-3. The `eventColor` prop assigned to the Event Calendar
-
-```tsx
-<EventCalendar eventColor="pink" />
-```
-
-4. The default color palette, `"teal"`
-
-:::
+1. The `color` property of the event.
+2. The `eventColor` property of its resource, or of the closest parent resource that has one. An event with several resources uses the first one in its `resource` array.
+3. The `eventColor` prop of the Event Calendar, `'teal'` by default.
 
 ### Drag interactions
 
