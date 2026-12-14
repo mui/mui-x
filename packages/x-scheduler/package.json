@@ -28,8 +28,7 @@
     "./theme-augmentation": "./src/theme-augmentation/index.ts",
     "./locales": "./src/locales/index.ts",
     "./internals": "./src/internals/index.ts",
-    "./week-view": "./src/week-view/index.ts",
-    "./use-event-calendar-api-ref": "./src/use-event-calendar-api-ref/index.ts"
+    "./week-view": "./src/week-view/index.ts"
   },
   "sideEffects": false,
   "publishConfig": {
