@@ -151,17 +151,6 @@ describe('schedulerEventSelectors', () => {
     });
   });
 
-  describe('deletionConfig', () => {
-    it('should return false when the scheduler is read-only', () => {
-      const state = getEventCalendarStateFromParameters({
-        events: [],
-        readOnly: true,
-        eventDeletion: true,
-      });
-      expect(schedulerEventSelectors.deletionConfig(state)).to.equal(false);
-    });
-  });
-
   describe('canHaveMultipleResources', () => {
     it('should return the configured value when eventCreation.canHaveMultipleResources is true', () => {
       const state = getEventCalendarStateFromParameters({

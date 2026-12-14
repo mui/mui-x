@@ -541,6 +541,32 @@ describe('EventContextMenu', () => {
       expect(screen.getByRole('menuitem', { name: /show details/i })).not.to.equal(null);
       expect(screen.queryByRole('menuitem', { name: /delete/i })).to.equal(null);
     });
+
+    it('should delete an event with `readOnly: false` in a read-only scheduler', () => {
+      const onEventsChange = vi.fn();
+      const event = EventBuilder.new()
+        .id('event-1')
+        .title('Editable event')
+        .singleDay('2025-07-03T10:00:00Z', 60)
+        .readOnly(false)
+        .build();
+
+      render(
+        <StandaloneDayView
+          events={[event]}
+          resources={[]}
+          onEventsChange={onEventsChange}
+          readOnly
+          eventDeletion={{ confirmation: false }}
+        />,
+      );
+
+      fireEvent.contextMenu(getEvent(/Editable event/i));
+      fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
+
+      expect(onEventsChange.mock.calls.length).to.equal(1);
+      expect(onEventsChange.mock.calls[0][0]).to.have.length(0);
+    });
   });
 
   describe('on a coarse pointer', () => {

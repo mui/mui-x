@@ -149,6 +149,49 @@ describe('WeekView - Drag and Drop', () => {
     }
   });
 
+  it('should drag an event with `readOnly: false` out of a read-only scheduler', async () => {
+    const event = EventBuilder.new()
+      .id('event-1')
+      .title('Morning Meeting')
+      .singleDay('2025-07-03T10:00:00Z', 60)
+      .readOnly(false)
+      .build();
+
+    render(
+      <StandaloneWeekView
+        events={[event]}
+        resources={[]}
+        onEventsChange={vi.fn()}
+        readOnly
+        canDropEventsToTheOutside
+      />,
+    );
+
+    mockAllTimeGridColumnBounds();
+
+    const eventElement = screen.getByRole('button', { name: /Morning Meeting/i });
+
+    await act(async () => {
+      simulateDragAndDrop({ source: eventElement, target: getDayGridCell(2), hold: true });
+      // pragmatic-drag-and-drop delivers `onDrag` on the next animation frame.
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => resolve());
+      });
+    });
+
+    try {
+      // The only element positioned in the day grid is the placeholder.
+      expect(document.querySelector('[style*="--grid-column-span"]')).not.to.equal(null);
+
+      fireEvent.dragEnter(document.body);
+
+      // Leaving the scheduler hides the placeholder instead of keeping it at its last position.
+      expect(document.querySelector('[style*="--grid-column-span"]')).to.equal(null);
+    } finally {
+      fireEvent.dragEnd(eventElement);
+    }
+  });
+
   it('should move a time event to a different time on the same day', async () => {
     const handleEventsChange = vi.fn();
     const event = EventBuilder.new()

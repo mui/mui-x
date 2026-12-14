@@ -122,11 +122,6 @@ export const schedulerEventSelectors = {
     return eventCreation?.duration ?? DEFAULT_EVENT_CREATION_CONFIG.duration;
   },
   /**
-   * The deletion config, or `false` when deleting from the UI is disabled (`eventDeletion={false}`
-   * or a read-only scheduler). Programmatic deletion through the store ignores it.
-   */
-  deletionConfig: (state: State) => (state.readOnly ? false : state.eventDeletion),
-  /**
    * Whether an occurrence whose own `resource` carries no shape (`null`/`undefined`) should
    * be edited/created as multi-resource. Reads `eventCreation.canHaveMultipleResources`
    * directly off the raw prop — not through `creationConfig` — so it still resolves when
@@ -223,7 +218,9 @@ export const schedulerEventSelectors = {
   processedEventLookup: (state: State) => state.processedEventLookup,
   canDragEventsFromTheOutside: (state: State) =>
     state.canDragEventsFromTheOutside && !state.readOnly,
-  canDropEventsToTheOutside: (state: State) => state.canDropEventsToTheOutside && !state.readOnly,
+  // Not gated on the `readOnly` prop: only an event `isDraggable` allows can be dragged, and that
+  // already resolves its read-only state through the event, its resource and the prop.
+  canDropEventsToTheOutside: (state: State) => state.canDropEventsToTheOutside,
   isDraggable: (state: State, eventId: SchedulerEventId) => {
     if (!canMoveDatesSelector(state, eventId)) {
       return false;
@@ -242,6 +239,12 @@ export const schedulerEventSelectors = {
       valueInState: state.areEventsDraggable,
     });
   },
+  /**
+   * Whether the UI offers to delete the event: deletion is enabled (`eventDeletion`) and the event
+   * isn't read-only. Programmatic deletion through the store ignores it.
+   */
+  isDeletable: (state: State, eventId: SchedulerEventId) =>
+    state.eventDeletion !== false && !isEventReadOnlySelector(state, eventId),
   isResizable: (state: State, eventId: SchedulerEventId, side: SchedulerEventSide) => {
     if (isEventReadOnlySelector(state, eventId)) {
       return false;

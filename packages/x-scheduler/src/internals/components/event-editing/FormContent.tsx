@@ -12,6 +12,7 @@ import Divider from '@mui/material/Divider';
 import Tabs from '@mui/material/Tabs';
 import Tab from '@mui/material/Tab';
 import type {
+  SchedulerEventId,
   SchedulerEventUpdatedProperties,
   RecurringEventFrequency,
   SchedulerProcessedEventRecurrenceRule,
@@ -604,23 +605,23 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
           <RecurrenceTabRenderer occurrence={occurrence} tabValue={tabValue} />
         )}
         <Divider className={classes.eventDialogFormDivider} />
-        <FormActionButtons onDelete={handleDelete} />
+        <FormActionButtons eventId={occurrence.id} onDelete={handleDelete} />
       </EventDialogForm>
     </EventDialogContentRoot>
   );
 }
 
-// Subscribes to isSubmitting and the deletion config on its own so a change only re-renders the buttons.
-function FormActionButtons(props: { onDelete: () => void }) {
+// Subscribes to isSubmitting and whether the event is deletable on its own so a change only re-renders the buttons.
+function FormActionButtons(props: { eventId: SchedulerEventId; onDelete: () => void }) {
   const { classes, localeText } = useEventEditingStyledContext();
   const store = useSchedulerStoreContext();
   const formStore = useEventDialogFormContext();
   const isSubmitting = useStore(formStore, eventDialogFormSelectors.isSubmitting);
-  const deletionConfig = useStore(store, schedulerEventSelectors.deletionConfig);
+  const isDeletable = useStore(store, schedulerEventSelectors.isDeletable, props.eventId);
 
   return (
     <EventDialogFormActions className={classes.eventDialogFormActions}>
-      {deletionConfig !== false && (
+      {isDeletable && (
         <Button
           className={classes.eventDialogDeleteButton}
           color="error"
