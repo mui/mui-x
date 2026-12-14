@@ -216,10 +216,10 @@ export function applyRecurringUpdateAll(
     changes,
     displayTimezone,
   );
-  // A daily series with BYDAY moves as a whole, by the days its edited occurrence moves.
+  // A daily series with BYDAY and an interval moves as a whole, by the days its edited occurrence moves.
   const hasExplicitRRule = Object.prototype.hasOwnProperty.call(changes, 'rrule');
   const movesAsAWhole =
-    originalEvent.rrule != null && isDailyWithByDay(originalEvent.rrule) && !hasExplicitRRule;
+    originalEvent.rrule != null && isDailyMovedAsAWhole(originalEvent.rrule) && !hasExplicitRRule;
   let seriesDaysShift =
     movesAsAWhole && touchedStartDate
       ? toLocalDayNumber(changes.start!.getTime(), nextDayTimezone) -
@@ -414,10 +414,22 @@ function getAllDayOccurrenceDates(
 }
 
 /**
- * Whether the rule is a daily one filtered by BYDAY.
+ * Whether moving an occurrence swaps its weekday in BYDAY: a weekly rule, or a daily one with
+ * BYDAY that repeats every day.
  */
-function isDailyWithByDay(rule: SchedulerProcessedEventRecurrenceRule): boolean {
-  return rule.freq === 'DAILY' && !!rule.byDay?.length;
+function swapsWeekDay(rule: SchedulerProcessedEventRecurrenceRule): boolean {
+  return (
+    rule.freq === 'WEEKLY' ||
+    (rule.freq === 'DAILY' && !!rule.byDay?.length && (rule.interval ?? 1) === 1)
+  );
+}
+
+/**
+ * Whether the rule is a daily one with BYDAY and an interval.
+ * Its days can't move one weekday at a time, so the series moves as a whole.
+ */
+function isDailyMovedAsAWhole(rule: SchedulerProcessedEventRecurrenceRule): boolean {
+  return rule.freq === 'DAILY' && !!rule.byDay?.length && (rule.interval ?? 1) !== 1;
 }
 
 /**
@@ -443,7 +455,7 @@ function shiftDailyByDay(
 interface DisplayedDaysShift {
   days: number;
   /**
-   * On a weekly rule, the weekday whose dates move, like its BYDAY.
+   * On a rule that swaps its weekday, the weekday whose dates move, like its BYDAY.
    */
   weekDay: RecurringEventWeekDayCode | null;
 }
@@ -472,7 +484,9 @@ function getDisplayedDaysShift(
   return {
     days,
     weekDay:
-      originalEvent.rrule?.freq === 'WEEKLY' ? getWeekDayCode(occurrenceStart, timezone) : null,
+      originalEvent.rrule != null && swapsWeekDay(originalEvent.rrule)
+        ? getWeekDayCode(occurrenceStart, timezone)
+        : null,
   };
 }
 
@@ -558,8 +572,8 @@ function getSnappedDayCount(start: number, end: number, timezone: string): numbe
  * Adjusts a recurring event's RRULE when applying an "all" update that changes the weekday.
  *
  * Rules:
- * - WEEKLY: realign BYDAY by swapping the weekday of the edited occurrence
- *   with the weekday of the destination.
+ * - WEEKLY, or DAILY with BYDAY and no interval: realign BYDAY by swapping the weekday of the
+ *   edited occurrence with the weekday of the destination.
  * - MONTHLY:
  *   - If BYMONTHDAY is used → set it to the new start date's day of month.
  *   - If BYDAY (ordinal) is used → recompute the ordinal (e.g. 2TU → 3WE) based on the new start.
@@ -573,7 +587,7 @@ export function adjustRRuleForAllMove(
 ): SchedulerProcessedEventRecurrenceRule {
   const nextRRule: SchedulerProcessedEventRecurrenceRule = { ...rrule };
 
-  if (rrule.freq === 'WEEKLY') {
+  if (swapsWeekDay(rrule)) {
     const normalized = parsesByDayForWeeklyFrequency(rrule.byDay) ?? [
       getWeekDayCode(occurrenceStart, timezone),
     ];
@@ -663,8 +677,8 @@ export function decideSplitRRule(
   // Changing the representation alone moves no day: the new series keeps the days of the rule.
   const splitPlainDate = occurrencePlainDate ?? toPlainDate(splitStart, dayTimezone);
 
-  // Freq WEEKLY: realign BYDAY, swap the old weekday for the new one while preserving the rest of the weekly pattern.
-  if (originalRule.freq === 'WEEKLY' && realignedRule.byDay?.length && changes.start) {
+  // Freq WEEKLY, or DAILY with BYDAY and no interval: realign BYDAY, swap the old weekday for the new one while preserving the rest of the pattern.
+  if (swapsWeekDay(originalRule) && realignedRule.byDay?.length && changes.start) {
     realignedRule.byDay = realignWeeklyByDay(
       realignedRule.byDay as RecurringEventWeekDayCode[],
       toEpochMs(splitPlainDate, nextDayTimezone),
@@ -672,8 +686,8 @@ export function decideSplitRRule(
       nextDayTimezone,
     );
   }
-  // Freq DAILY with BYDAY: the new series moves as a whole, like its edited occurrence.
-  if (isDailyWithByDay(originalRule) && changes.start) {
+  // Freq DAILY with BYDAY and an interval: the new series moves as a whole, like its edited occurrence.
+  if (isDailyMovedAsAWhole(originalRule) && changes.start) {
     realignedRule = shiftDailyByDay(
       realignedRule,
       toLocalDayNumber(changes.start.getTime(), nextDayTimezone) -
