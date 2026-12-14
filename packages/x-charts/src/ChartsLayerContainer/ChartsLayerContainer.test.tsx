@@ -1,10 +1,12 @@
 import * as React from 'react';
 import { createRenderer, screen } from '@mui/internal-test-utils';
-import { ChartsLayerContainer } from '@mui/x-charts/ChartsLayerContainer';
+import {
+  ChartsLayerContainer,
+  chartsLayerContainerClasses,
+} from '@mui/x-charts/ChartsLayerContainer';
 import { ChartsSurface, chartsSurfaceClasses } from '@mui/x-charts/ChartsSurface';
 import { describe, it, expect } from 'vitest';
 import { ChartsProvider } from '../context/ChartsProvider';
-import { chartsLayerContainerClasses } from './chartsLayerContainerClasses';
 
 describe('<ChartsLayerContainer />', () => {
   const { render } = createRenderer();
@@ -59,5 +61,17 @@ describe('<ChartsLayerContainer />', () => {
     const container = screen.getByLabelText('Chart');
     expect(container.classList.contains(chartsLayerContainerClasses.root)).to.equal(true);
     expect(container.classList.contains(chartsSurfaceClasses.root)).to.equal(false);
+  });
+
+  it('should have both root classes when rendered by ChartsSurface', () => {
+    render(
+      <ChartsProvider pluginParams={{ width: 100, height: 100, series: [] }}>
+        <ChartsSurface title="Chart" />
+      </ChartsProvider>,
+    );
+
+    const container = screen.getByLabelText('Chart');
+    expect(container.classList.contains(chartsLayerContainerClasses.root)).to.equal(true);
+    expect(container.classList.contains(chartsSurfaceClasses.root)).to.equal(true);
   });
 });
