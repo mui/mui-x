@@ -278,11 +278,11 @@ export class AdapterMoment implements MuiPickersAdapter<string> {
   };
 
   public getCurrentLocaleCode = () => {
-    return this.locale || defaultMoment.locale();
+    return this.locale || this.moment.locale();
   };
 
   public is12HourCycleInCurrentLocale = () => {
-    return /A|a/.test(defaultMoment.localeData(this.getCurrentLocaleCode()).longDateFormat('LT'));
+    return /A|a/.test(this.moment.localeData(this.getCurrentLocaleCode()).longDateFormat('LT'));
   };
 
   public expandFormat = (format: string) => {
@@ -294,7 +294,7 @@ export class AdapterMoment implements MuiPickersAdapter<string> {
       .map((token) => {
         const firstCharacter = token[0];
         if (firstCharacter === 'L' || firstCharacter === ';') {
-          return defaultMoment
+          return this.moment
             .localeData(this.getCurrentLocaleCode())
             .longDateFormat(token as LongDateFormatKey);
         }

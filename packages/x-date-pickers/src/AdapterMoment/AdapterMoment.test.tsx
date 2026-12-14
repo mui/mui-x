@@ -186,4 +186,23 @@ describe('<AdapterMoment />', () => {
     adapter.date()!;
     expect(spiedInstance.mock.calls.length).to.equal(1);
   });
+
+  describe('custom instance locale', () => {
+    // Mimics a second moment copy (e.g. moment-jalaali in a Vite build) with its own locales.
+    const instance = Object.assign(vi.fn(moment), {
+      locale: () => 'ru',
+      localeData: () => moment.localeData('ru'),
+    }) as unknown as typeof moment;
+
+    it('getCurrentLocaleCode: should read the global locale from the instance', () => {
+      const adapter = new AdapterMoment({ instance });
+      expect(adapter.getCurrentLocaleCode()).to.equal('ru');
+    });
+
+    it('is12HourCycleInCurrentLocale and expandFormat: should read the locale data from the instance', () => {
+      const adapter = new AdapterMoment({ locale: 'en', instance });
+      expect(adapter.is12HourCycleInCurrentLocale()).to.equal(false);
+      expect(adapter.expandFormat('LT')).to.equal('H:mm');
+    });
+  });
 });
