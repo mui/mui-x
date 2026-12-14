@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import { useCharts } from '../../internals/store/useCharts';
 import type { ChartsProviderProps } from './ChartsProvider.types';
 import { ChartsContext } from './ChartsContext';

@@ -91,7 +91,7 @@ const jaJPPickers: Partial<PickersLocaleText> = {
   year: '年',
   month: '月',
   day: '日',
-  weekDay: '平日',
+  weekDay: '曜日',
   hours: '時間',
   minutes: '分',
   seconds: '秒',

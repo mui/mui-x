@@ -115,6 +115,8 @@ See the [Axis documentation](/x/react-charts/axis/) for complete details.
 
 ## TypeScript
 
+MUI X Charts supports TypeScript 5.0 and later, because its type definitions use [`const` type parameters](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-0.html#const-type-parameters).
+
 ### Theme augmentation
 
 To benefit from [CSS overrides](/material-ui/customization/theme-components/#theme-style-overrides) and [default prop customization](/material-ui/customization/theme-components/#theme-default-props) with the theme, TypeScript users must import the following types.

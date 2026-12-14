@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Tool calling
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatMessageContent
@@ -281,7 +280,7 @@ function MessagePart({ part, message, index }) {
 }
 ```
 
-When building custom tool cards, announce state transitions to assistive technology — for example with a polite live region when output arrives — and keep interactive elements reachable through the message list's keyboard navigation. See the [message list accessibility model](/x/react-chat/material/message-list/#accessibility) for details.
+When building custom tool cards, announce state transitions to assistive technology — for example with a polite live region when output arrives — and keep interactive elements reachable through the message list's keyboard navigation. See the [accessibility model](/x/react-chat/accessibility/) for details.
 
 ## Default expanded state
 

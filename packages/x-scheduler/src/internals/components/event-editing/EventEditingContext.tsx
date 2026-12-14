@@ -18,6 +18,14 @@ import type {
   EventEditingTriggerProps,
 } from './EventEditing.types';
 import { getInitialEditingMode } from './editingModePolicy';
+import { eventCalendarClasses } from '../../../event-calendar/eventCalendarClasses';
+import type { FocusFallbackSnapshot } from '../../utils/focus-utils';
+import {
+  captureFocusFallback,
+  getOccurrenceTimestamp,
+  isFocusLostFor,
+  resolveConnectedFocusFallback,
+} from '../../utils/focus-utils';
 
 export const EventEditingContext = React.createContext<EventEditingContextValue | undefined>(
   undefined,
@@ -46,11 +54,54 @@ export function EventEditingProvider(props: EventEditingProviderProps) {
   // An armed start skips `onEventEditingStart`, so the activation's stable anchor is retained
   // here until the toolbar's Edit finally fires the callback.
   const stableAnchorRef = React.useRef<HTMLElement | null>(null);
+  // The cell, row or agenda day editing started from. For an event rendered in several, the
+  // trigger rendered there takes over as the anchor once the anchor unmounts.
+  const groupRef = React.useRef<HTMLElement | null>(null);
+  // The anchor of the open surface, and where focus goes when it is not rendered anymore. The
+  // surface gives focus back to the element it was opened from, which is gone once it closes in
+  // the compact views (the toolbar's Edit button) and after "Only this event" moves the occurrence
+  // out of its series. Focus goes to the anchor instead, which follows the occurrence onto the
+  // event created by the edit.
+  const returnFocusRef = React.useRef<[HTMLElement, FocusFallbackSnapshot] | null>(null);
+  const editingMode = useStore(store, schedulerOtherSelectors.editingMode);
+
+  React.useEffect(() => {
+    const returnFocus = returnFocusRef.current;
+    if (editingMode === 'edit' && anchor) {
+      const occurrence = schedulerOtherSelectors.editingOccurrence(store.state)!;
+      // `null` in the "+N more" popover, which gives focus back itself.
+      const fallback = captureFocusFallback(
+        anchor,
+        occurrence.id,
+        getOccurrenceTimestamp(occurrence),
+      );
+      returnFocusRef.current = fallback && [anchor, fallback];
+    } else if (!editingMode && returnFocus) {
+      returnFocusRef.current = null;
+      // Deferred: a dialog's focus trap pulls back any focus moved while it is still open.
+      setTimeout(() => {
+        const target = returnFocus[0].isConnected
+          ? returnFocus[0]
+          : resolveConnectedFocusFallback(returnFocus[1]);
+        if (target && isFocusLostFor(target)) {
+          target.focus({ preventScroll: true });
+        }
+      });
+    }
+  }, [store, editingMode, anchor]);
 
   const registerAnchor = useStableCallback((node: HTMLElement) => {
     registeredAnchorsRef.current.add(node);
-    // Siblings only step in when there is nothing to anchor to.
-    setAnchor((current) => (current === null || !current.isConnected ? node : current));
+    const group = groupRef.current;
+    // Siblings only step in when there is nothing to anchor to, or when the anchor is not where
+    // editing started from anymore.
+    setAnchor((current) =>
+      current === null ||
+      !current.isConnected ||
+      (group?.contains(node) && !group.contains(current))
+        ? node
+        : current,
+    );
 
     return () => {
       registeredAnchorsRef.current.delete(node);
@@ -86,6 +137,10 @@ export function EventEditingProvider(props: EventEditingProviderProps) {
         // Batched with the store write above, so the surface never renders anchored to `null`.
         setAnchor(forwardedAnchorRef.current);
         stableAnchorRef.current = stableAnchor ?? null;
+        groupRef.current =
+          forwardedAnchorRef.current?.parentElement?.closest<HTMLElement>(
+            `[tabindex], .${eventCalendarClasses.agendaViewRow}`,
+          ) ?? null;
       }
       return started;
     },

@@ -24,11 +24,13 @@ import type { GridRowsMetaState } from '../hooks/features/rows/gridRowsMetaState
 import type { GridEditingState } from './gridEditRowModel';
 import type { GridHeaderFilteringState } from './gridHeaderFilteringModel';
 import type { GridRowSelectionModel } from './gridRowSelectionModel';
+import type { GridRowSelectionRetention } from '../hooks/features/rowSelection/gridRowSelectionRetention';
 import type { GridVisibleRowsLookupState } from '../hooks/features/filter/gridFilterState';
 import type { GridColumnResizeState } from '../hooks/features/columnResize';
 import type { GridRowSpanningState } from '../hooks/features/rows/useGridRowSpanning';
 import type { GridListViewState } from '../hooks/features/listView/useGridListView';
 import type { GridRowReorderState } from '../hooks/features/rowReorder/gridRowReorderInterfaces';
+import type { GridKeyboardUseState } from '../hooks/features/keyboardUse/gridKeyboardUseInterfaces';
 
 /**
  * Some props are passed on the state to enable grid selectors to select
@@ -60,6 +62,7 @@ export interface GridStateCommunity {
   focus: GridFocusState;
   tabIndex: GridTabIndexState;
   rowSelection: GridRowSelectionModel;
+  rowSelectionRetention: GridRowSelectionRetention;
   filter: GridFilterState;
   preferencePanel: GridPreferencePanelState;
   density: GridDensityState;
@@ -68,6 +71,7 @@ export interface GridStateCommunity {
   rowSpanning: GridRowSpanningState;
   listViewColumn: GridListViewState;
   rowReorder: GridRowReorderState;
+  keyboardUse: GridKeyboardUseState;
 }
 
 /**

@@ -33,11 +33,11 @@ export interface ProcessedBarSeriesData {
    */
   layout: 'vertical' | 'horizontal';
   /**
-   * The position in the x-axis of the stack this bar belongs to.
+   * The position in the x-axis of the series baseline.
    */
   xOrigin: number;
   /**
-   * The position in the y-axis of the stack this bar belongs to.
+   * The position in the y-axis of the series baseline.
    */
   yOrigin: number;
 }
@@ -60,6 +60,14 @@ export interface ProcessedBarData extends AnimationData {
    * If `true`, the element is hidden.
    */
   hidden: boolean;
+  /**
+   * The position in the x-axis the bar starts from.
+   */
+  xOrigin: number;
+  /**
+   * The position in the y-axis the bar starts from.
+   */
+  yOrigin: number;
   borderRadiusSide?: BorderRadiusSide;
 }
 

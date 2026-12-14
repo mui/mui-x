@@ -76,6 +76,22 @@ describe('createDocsTools', () => {
     void useMuiDocsReady;
   });
 
+  it('returns a loading useMuiDocs right away, with the same name and input as the loaded one', async () => {
+    const fetcher = vi.fn().mockResolvedValue(jsonResponse(catalog));
+
+    const { useMuiDocsReady, useMuiDocsLoading } = await createDocsTools({
+      docsBaseUrl,
+      fetcher,
+      retryDelaysMs: [],
+    });
+    const loaded = await useMuiDocsReady;
+
+    expect(useMuiDocsLoading.name).toBe(loaded?.name);
+    expect(useMuiDocsLoading.inputSchema).toBe(loaded?.inputSchema);
+    expect(useMuiDocsLoading.description).toContain('still loading');
+    expect(useMuiDocsLoading.description).not.toContain(catalog[0].llmsUrl);
+  });
+
   it('times out a hung catalog connection so useMuiDocsReady settles to null', async () => {
     const logger = vi.fn();
     // Connection accepted but never answered; only the timeout's abort signal ends it.

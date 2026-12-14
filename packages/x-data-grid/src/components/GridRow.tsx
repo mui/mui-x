@@ -138,6 +138,8 @@ const GridRow = forwardRef<HTMLDivElement, GridRowProps>(function GridRow(props,
   });
   const editable = rootProps.editMode === GridEditModes.Row;
   const hasFocusCell = focusedColumnIndex !== undefined;
+  const isKeyboardReorderTarget = configuration.hooks.useIsRowKeyboardReorderTarget(rowId);
+  const keyboardReorderDescription = configuration.hooks.useKeyboardReorderCellDescription(rowId);
   const hasVirtualFocusCellLeft =
     hasFocusCell &&
     focusedColumnIndex >= pinnedColumns.left.length &&
@@ -148,6 +150,7 @@ const GridRow = forwardRef<HTMLDivElement, GridRowProps>(function GridRow(props,
     focusedColumnIndex >= lastColumnIndex;
 
   const classes = composeGridClasses(rootProps.classes, {
+    cellOffsetLeft: ['cellOffsetLeft'],
     root: [
       'row',
       selected && 'selected',
@@ -157,6 +160,7 @@ const GridRow = forwardRef<HTMLDivElement, GridRowProps>(function GridRow(props,
       isLastVisible && 'row--lastVisible',
       showBottomBorder && 'row--borderBottom',
       rowHeight === 'auto' && 'row--dynamicHeight',
+      isKeyboardReorderTarget && 'row--reorderTarget',
     ],
   });
   const getRowAriaAttributes = configuration.hooks.useGridRowAriaAttributes();
@@ -386,6 +390,14 @@ const GridRow = forwardRef<HTMLDivElement, GridRowProps>(function GridRow(props,
       isRowDragActive
     );
 
+    // Only one cell of the row describes the reorder keys
+    const cellDescribedBy =
+      keyboardReorderDescription?.field === column.field
+        ? [slotProps?.cell?.['aria-describedby'], keyboardReorderDescription.describedBy]
+            .filter(Boolean)
+            .join(' ')
+        : slotProps?.cell?.['aria-describedby'];
+
     const showLeftBorder = shouldCellShowLeftBorder(
       pinnedPosition,
       indexInSection,
@@ -419,6 +431,7 @@ const GridRow = forwardRef<HTMLDivElement, GridRowProps>(function GridRow(props,
         row={row}
         rowNode={rowNode}
         {...slotProps?.cell}
+        aria-describedby={cellDescribedBy}
       />
     );
   };
@@ -537,7 +550,7 @@ const GridRow = forwardRef<HTMLDivElement, GridRowProps>(function GridRow(props,
       ref={handleRef}
     >
       {leftCells}
-      <div role="none" className={gridClasses.cellOffsetLeft} style={{ width: offsetLeft }} />
+      <div role="none" className={classes.cellOffsetLeft} style={{ width: offsetLeft }} />
       {cells}
       <div role="none" className={clsx(gridClasses.cell, gridClasses.cellEmpty)} />
       {rightCells}

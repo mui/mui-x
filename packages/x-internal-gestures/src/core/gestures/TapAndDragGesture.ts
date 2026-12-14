@@ -221,7 +221,7 @@ export class TapAndDragGesture<GestureName extends string> extends PointerGestur
     super.destroy();
   }
 
-  protected updateOptions(options: typeof this.mutableOptionsType): void {
+  protected updateOptions(options: this['mutableOptionsType']): void {
     super.updateOptions(options);
 
     this.tapMaxDistance = options.tapMaxDistance ?? this.tapMaxDistance;

@@ -26,10 +26,13 @@ const plPLDialog: SchedulerDialogTranslations = {
   // editEvent: 'Edit event',
   // showEventDetails: 'Show details',
   // eventContextMenuAriaLabel: 'Event actions',
+  // gridContextMenuAriaLabel: 'Grid actions',
+  // newEvent: 'New event',
   descriptionLabel: 'Opis',
   endDateLabel: 'Data zakończenia',
   endTimeLabel: 'Godzina zakończenia',
   eventTitleAriaLabel: 'Tytuł wydarzenia',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'Ogólne',
   labelNoResource: 'Brak zasobu',
   labelInvalidResource: 'Nieprawidłowy zasób',
@@ -166,9 +169,23 @@ const plPLCalendar: SchedulerCalendarTranslations = {
   weekdayMonday: 'Poniedziałek',
   weekdaySaturday: 'Sobota',
 
+  // Grid cells
+  // calendarGridAriaLabel: range => `${range}, events calendar`,
+  // gridCellAriaLabel: (date, eventCount) => {
+  //   if (eventCount === 0) {
+  //     return `${date}, has no events`;
+  //   }
+  //   return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
+  // },
+
   // WeekView
   allDay: 'Cały dzień',
   // dayGridLabel: 'All-day and multi-day events',
+  // timeGridLabel: 'Timed events',
+  // gridHeaderRowLabel: 'Days',
+
+  // MonthView
+  // goToDay: date => `Go to ${date}`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount} więcej..`,
   nextTimeSpan: (timeSpan) => `Następny ${timeSpan}`,
   previousTimeSpan: (timeSpan) => `Poprzedni ${timeSpan}`,
@@ -188,6 +205,7 @@ const plPLCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   calendarContentAriaLabel: 'Zawartość kalendarza',
+  // visibleRangeAnnouncement: (view, range) => `${view} view, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Tytuł zasobu',
@@ -196,6 +214,8 @@ const plPLCalendar: SchedulerCalendarTranslations = {
 const plPLTimeline: SchedulerTimelineTranslations = {
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Tytuł zasobu',
+  // timelineResourceExpand: 'Expand resource',
+  // timelineResourceCollapse: 'Collapse resource',
 
   // Dependency dialog
   // dependencyEditTitle: 'Edit dependency',

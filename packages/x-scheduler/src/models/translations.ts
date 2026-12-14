@@ -73,16 +73,20 @@ export interface EventEditingLocaleText extends SchedulerErrorLocaleText {
   deleteConfirmationMessage: string;
   // Also used by the RecurringScopeDialog's own Cancel action.
   cancel: string;
-  // EventContextMenu (shown on right-click of an event, or on Space while it is focused)
+  // EventContextMenu (shown on right-click of an event, or on Shift+F10 or the Menu key while it is focused)
   editEvent: string;
   // Replaces `editEvent` on a read-only event: opens the same non-editable view, so the label
   // says so instead of promising an edit that can't happen.
   showEventDetails: string;
   eventContextMenuAriaLabel: string;
+  // GridContextMenu (shown on right-click of the grid outside any event)
+  gridContextMenuAriaLabel: string;
+  newEvent: string;
   descriptionLabel: string;
   endDateLabel: string;
   endTimeLabel: string;
   eventTitleAriaLabel: string;
+  newEventDialogLabel: (date: string) => string;
   generalTabLabel: string;
   labelNoResource: string;
   labelInvalidResource: string;
@@ -261,11 +265,18 @@ export interface EventCalendarLocaleText extends EventEditingLocaleText, Schedul
   weekdayMonday: string;
   weekdaySaturday: string;
 
+  // Grid cells
+  calendarGridAriaLabel: (range: string) => string;
+  gridCellAriaLabel: (date: string, eventCount: number) => string;
+
   // WeekView
   allDay: string;
   dayGridLabel: string;
+  timeGridLabel: string;
+  gridHeaderRowLabel: string;
 
   // MonthView
+  goToDay: (date: string) => string;
   hiddenEvents: (hiddenEventsCount: number) => string;
   nextTimeSpan: (view: CalendarView) => string;
   previousTimeSpan: (view: CalendarView) => string;
@@ -285,6 +296,7 @@ export interface EventCalendarLocaleText extends EventEditingLocaleText, Schedul
 
   // Main calendar region
   calendarContentAriaLabel: string;
+  visibleRangeAnnouncement: (view: string, range: string) => string;
 
   // Timeline title sub grid
   timelineResourceTitleHeader: string;
@@ -304,6 +316,8 @@ export interface SchedulerDependencyDescriptionParams {
 export interface EventTimelineLocaleText extends EventEditingLocaleText, SchedulerEventLocaleText {
   // Timeline title sub grid
   timelineResourceTitleHeader: string;
+  timelineResourceExpand: string;
+  timelineResourceCollapse: string;
 
   // Dependency dialog
   dependencyEditTitle: string;

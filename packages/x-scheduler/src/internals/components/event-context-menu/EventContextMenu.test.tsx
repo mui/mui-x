@@ -1,10 +1,15 @@
 import * as React from 'react';
-import { screen, fireEvent, waitFor } from '@mui/internal-test-utils';
+import { act, screen, fireEvent, waitFor } from '@mui/internal-test-utils';
 import { createMatchMedia, createSchedulerRenderer, EventBuilder } from 'test/utils/scheduler';
 import { StandaloneDayView } from '@mui/x-scheduler/day-view';
 import { StandaloneAgendaView } from '@mui/x-scheduler/agenda-view';
 import type { SchedulerEvent } from '@mui/x-scheduler/models';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { mergeProps } from '@base-ui/react/merge-props';
+import type { WithBaseUIEvent } from '@base-ui/react/internals/types';
+import { EventCalendarProvider } from '../EventCalendarProvider';
+import { EventDialogProvider } from '../event-dialog';
+import { EventContextMenuTrigger } from './index';
 
 describe('EventContextMenu', () => {
   const { render } = createSchedulerRenderer({ clockConfig: new Date('2025-07-03Z') });
@@ -78,28 +83,102 @@ describe('EventContextMenu', () => {
     expect(screen.getByRole('menuitem', { name: /delete/i })).not.to.equal(null);
   });
 
-  it('should open the menu on Space without also opening Edit', () => {
+  it.each([
+    { name: 'Shift+F10', key: 'F10', shiftKey: true },
+    { name: 'the Menu key', key: 'ContextMenu', shiftKey: false },
+  ])('should open the menu anchored to the event on $name', ({ key, shiftKey }) => {
     renderEvent();
     const event = getEvent();
-    event.focus();
+    act(() => event.focus());
 
-    fireEvent.keyDown(event, { key: ' ' });
-    fireEvent.keyUp(event, { key: ' ' });
+    fireEvent.keyDown(event, { key, shiftKey });
 
     expect(screen.getByRole('menu')).not.to.equal(null);
-    // Regression guard: Space must not also fall through to Base UI's default click synthesis,
-    // which would open the edit dialog underneath the menu.
     expect(screen.queryByRole('textbox', { name: /Event title/i })).to.equal(null);
   });
 
-  it('should still open Edit directly on Enter (unaffected by the Space interception)', () => {
+  it('should keep the menu anchored to the event when the browser also fires contextmenu for the key', () => {
+    renderEvent();
+    const event = getEvent();
+    act(() => event.focus());
+
+    fireEvent.keyDown(event, { key: 'ContextMenu' });
+    const paper = screen.getByRole('menu').parentElement!;
+    const { top, left } = paper.style;
+
+    // Not moved to the pointer.
+    expect(fireEvent.contextMenu(event, { clientX: 500, clientY: 400 })).to.equal(false);
+    expect([paper.style.top, paper.style.left]).to.deep.equal([top, left]);
+    // Nor the browser menu once focus is in the menu.
+    expect(fireEvent.contextMenu(screen.getAllByRole('menuitem')[0])).to.equal(false);
+  });
+
+  it('should open the menu at the pointer on a right-click after the keyboard opened it', async () => {
     renderEvent();
     const event = getEvent();
     event.focus();
 
-    fireEvent.keyDown(event, { key: 'Enter' });
+    fireEvent.keyDown(event, { key: 'F10', shiftKey: true });
+    fireEvent.keyDown(screen.getAllByRole('menuitem')[0], { key: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByRole('menu')).to.equal(null);
+    });
+
+    fireEvent.contextMenu(event, { clientX: 500, clientY: 400 });
+
+    expect(screen.getByRole('menu').parentElement!.style.top).to.equal('396px');
+  });
+
+  it.each([
+    { name: 'Enter', key: 'Enter' },
+    { name: 'Space', key: ' ' },
+  ])('should open Edit directly on $name', ({ key }) => {
+    renderEvent();
+    const event = getEvent();
+    event.focus();
+
+    fireEvent.keyDown(event, { key });
+    // Base UI's `useButton` clicks on key down for Enter and on key up for Space.
+    if (key === ' ') {
+      fireEvent.keyUp(event, { key });
+    }
 
     expect(screen.getByRole('textbox', { name: /Event title/i })).not.to.equal(null);
+    expect(screen.queryByRole('menu')).to.equal(null);
+  });
+
+  it('should not open the menu when the content of the event cancels the key', () => {
+    renderEvent();
+    const event = getEvent();
+    event.focus();
+    event.addEventListener('keydown', (nativeEvent) => nativeEvent.preventDefault());
+
+    fireEvent.keyDown(event, { key: 'F10', shiftKey: true });
+
+    expect(screen.queryByRole('menu')).to.equal(null);
+  });
+
+  it('should not open the menu when the event cancels the key with `preventBaseUIHandler`', () => {
+    const occurrence = EventBuilder.new().title('Morning Meeting').toOccurrence();
+
+    function Event(props: WithBaseUIEvent<React.ComponentProps<'button'>>) {
+      return <button type="button" {...mergeProps<'button'>({ onKeyDown: () => {} }, props)} />;
+    }
+
+    render(
+      <EventCalendarProvider events={[]} resources={[]}>
+        <EventDialogProvider>
+          <EventContextMenuTrigger occurrence={occurrence}>
+            <Event onKeyDown={(event) => event.preventBaseUIHandler()}>Morning Meeting</Event>
+          </EventContextMenuTrigger>
+        </EventDialogProvider>
+      </EventCalendarProvider>,
+    );
+    const event = getEvent();
+    event.focus();
+
+    fireEvent.keyDown(event, { key: 'F10', shiftKey: true });
+
     expect(screen.queryByRole('menu')).to.equal(null);
   });
 
@@ -285,7 +364,7 @@ describe('EventContextMenu', () => {
     const eventElement = getEvent();
     // `fireEvent.contextMenu` alone doesn't focus the target the way a real keyboard/pointer
     // interaction would; focusing it first reflects what MUI's dialog actually captures on open.
-    eventElement.focus();
+    act(() => eventElement.focus());
 
     fireEvent.contextMenu(eventElement);
     fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
@@ -305,10 +384,9 @@ describe('EventContextMenu', () => {
     const { setProps } = renderEvent();
     const event = getEvent();
     const column = event.closest<HTMLElement>('[role="gridcell"]')!;
-    event.focus();
+    act(() => event.focus());
 
-    fireEvent.keyDown(event, { key: ' ' });
-    fireEvent.keyUp(event, { key: ' ' });
+    fireEvent.keyDown(event, { key: 'F10', shiftKey: true });
     expect(screen.getByRole('menu')).not.to.equal(null);
 
     setProps({ events: [] });
@@ -325,7 +403,7 @@ describe('EventContextMenu', () => {
     const { setProps } = renderEvent();
     const event = getEvent();
     const column = event.closest<HTMLElement>('[role="gridcell"]')!;
-    event.focus();
+    act(() => event.focus());
 
     fireEvent.contextMenu(event);
     expect(screen.getByRole('menu')).not.to.equal(null);
@@ -410,9 +488,11 @@ describe('EventContextMenu', () => {
         .readOnly(true)
         .build();
 
-      render(<StandaloneDayView events={[event]} resources={[]} onEventsChange={onEventsChange} />);
+      const { setProps } = render(
+        <StandaloneDayView events={[event]} resources={[]} onEventsChange={onEventsChange} />,
+      );
 
-      return { onEventsChange };
+      return { onEventsChange, setProps, event };
     }
 
     it('should show "Show details" instead of Edit, and no Delete item', () => {
@@ -426,6 +506,19 @@ describe('EventContextMenu', () => {
       expect(screen.queryByRole('menuitem', { name: /delete/i })).to.equal(null);
     });
 
+    it('should close the menu when its event becomes a link', async () => {
+      const { setProps, event } = renderReadOnlyEvent();
+
+      fireEvent.contextMenu(getEvent(/Read-only event/i));
+      expect(screen.getByRole('menu')).not.to.equal(null);
+
+      setProps({ events: [{ ...event, href: '#details' }] });
+
+      await waitFor(() => {
+        expect(screen.queryByRole('menu')).to.equal(null);
+      });
+    });
+
     it('should open the read-only view, not the edit form, when "Show details" is clicked', () => {
       renderReadOnlyEvent();
 
@@ -436,15 +529,14 @@ describe('EventContextMenu', () => {
       expect(screen.queryByRole('textbox', { name: /Event title/i })).to.equal(null);
     });
 
-    it('should not offer Delete on Space either (regression guard: the menu still gates on read-only when opened via keyboard)', () => {
+    it('should not offer Delete when opened with the keyboard either', () => {
       renderReadOnlyEvent();
       const event = getEvent(/Read-only event/i);
-      event.focus();
+      act(() => event.focus());
 
-      fireEvent.keyDown(event, { key: ' ' });
-      fireEvent.keyUp(event, { key: ' ' });
+      fireEvent.keyDown(event, { key: 'F10', shiftKey: true });
 
-      // Asserted first: without it, a regression that stops Space from opening the menu at all
+      // Asserted first: without it, a regression that stops the key from opening the menu at all
       // would leave Delete absent for the wrong reason and this test would pass vacuously.
       expect(screen.getByRole('menuitem', { name: /show details/i })).not.to.equal(null);
       expect(screen.queryByRole('menuitem', { name: /delete/i })).to.equal(null);
@@ -466,10 +558,20 @@ describe('EventContextMenu', () => {
       expect(screen.queryByRole('menu')).to.equal(null);
     });
 
-    it('should arm the toolbar on Space instead of opening the menu', () => {
+    it('should not open the menu on Shift+F10', () => {
       renderEvent();
       const event = getEvent();
       event.focus();
+
+      fireEvent.keyDown(event, { key: 'F10', shiftKey: true });
+
+      expect(screen.queryByRole('menu')).to.equal(null);
+    });
+
+    it('should arm the toolbar on Space', () => {
+      renderEvent();
+      const event = getEvent();
+      act(() => event.focus());
 
       fireEvent.keyDown(event, { key: ' ' });
       fireEvent.keyUp(event, { key: ' ' });

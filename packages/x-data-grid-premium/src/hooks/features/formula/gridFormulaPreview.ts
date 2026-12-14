@@ -48,6 +48,7 @@ import {
 } from './gridComputedColumnsValidation';
 import type { GridComputedColumnValidationScope } from './gridComputedColumnsValidation';
 import { getComputedColumnDraftReaders, isDraftCellCyclic } from './gridFormulaDraftCycles';
+import { formatFormulaCellValue } from './gridFormulaUtils';
 
 /**
  * The owner field of a computed column draft that has no field yet.
@@ -252,6 +253,8 @@ function evaluateDraftFormula(
     return evaluateFormula(target, {
       currentCell,
       getCellValue,
+      formatCellValue: (ref, value) =>
+        formatFormulaCellValue(apiRef, rowsLookup[ref.id], columnsLookup[ref.field], value),
       hasRow: (id) => rowsLookup[id] !== undefined,
       hasField: (field) => field === computedDraft?.field || columnsLookup[field] !== undefined,
       position,

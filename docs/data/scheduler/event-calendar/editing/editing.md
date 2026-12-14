@@ -1,6 +1,5 @@
 ---
 productId: x-scheduler
-title: React Scheduler component
 packageName: '@mui/x-scheduler'
 githubLabel: 'scope: scheduler'
 components: EventCalendar, EventCalendarPremium
@@ -131,8 +130,9 @@ Call `eventDetails.cancel()` to keep the built-in dialog closed and open your ow
 />
 ```
 
-The proposed dates use the [occurrence date format](/x/react-scheduler/timezone/#reading-occurrence-dates), with an exclusive end for all-day occurrences: an all-day occurrence ends at the start of the day after its last day.
-To store it in an event model, which ends on the last day, use `occurrence.end.timestamp - 1`.
+The proposed dates use the [occurrence date format](/x/react-scheduler/timezone/#reading-occurrence-dates).
+To store an all-day occurrence in an event model, write its dates back as `YYYY-MM-DD` strings: `occurrence.start.toPlainDate().toString()`, and the same for `end`, which is already the day after the last day.
+An all-day event dropped on the time grid becomes a timed event in the display timezone: its `timezone` becomes the display timezone, and its dates are written as wall-time strings in it, like `2025-07-04T14:00:00`.
 
 In the demo below, both clicking an event and clicking an empty cell open a custom dialog instead of the built-in one:
 
@@ -153,6 +153,9 @@ Use the `readOnly` prop to disable all editing interactions (event creation, dra
 ```
 
 {{"demo": "ReadOnly.js", "bg": "inline", "defaultCodeOpen": false}}
+
+A read-only event with an `href` renders as a link instead of opening the event dialog.
+See [Events—Link](/x/react-scheduler/event-calendar/events/#link) for details.
 
 ### Only set on some events
 

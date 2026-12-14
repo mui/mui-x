@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import { EventTimelinePremiumDependencyArrows } from './EventTimelinePremiumDependencyArrows';
 import { EventTimelinePremiumDependencyGeometryProvider } from './EventTimelinePremiumDependencyGeometry';
 import { EventTimelinePremiumDependencyInteractions } from './EventTimelinePremiumDependencyInteractions';

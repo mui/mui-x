@@ -259,7 +259,7 @@ export const useGridRowGrouping = (
           if (props.lazyLoading) {
             apiRef.current.setRowChildrenExpansion(params.id, true);
           } else {
-            apiRef.current.dataSource.fetchRows(params.id);
+            apiRef.current.fetchRowsIncremental(params.id);
           }
           return;
         }
