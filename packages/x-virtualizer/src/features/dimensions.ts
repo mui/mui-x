@@ -471,13 +471,9 @@ function useDimensions(store: Store<BaseState>, params: ParamsWithDefaults, _api
     if (!node || isFirstSizing.current) {
       return;
     }
-    const bounds = node.getBoundingClientRect();
-    const rootSize = {
-      width: roundToDecimalPlaces(bounds.width, 1),
-      height: roundToDecimalPlaces(bounds.height, 1),
-    };
-    if (rootSize.width === 0 && rootSize.height === 0) {
-      // The root collapsed (for example `display: none`): keep the last dimensions.
+    const rootSize = measureRootSize(node);
+    if (!rootSize || (rootSize.width === 0 && rootSize.height === 0)) {
+      // Collapsed (`display: none`) or scaled by an ancestor transform: keep the last dimensions.
       return;
     }
     store.state.rootSize = rootSize;
@@ -784,6 +780,26 @@ function uniformPositions(rowCount: number, rowHeight: number) {
   return Array.from({ length: rowCount }, (_, index) => index * rowHeight);
 }
 
+/**
+ * The root's border-box size, or `undefined` while an ancestor transform scales its bounds.
+ * The ResizeObserver reports the untransformed size in that case.
+ */
+function measureRootSize(node: Element): Size | undefined {
+  const bounds = node.getBoundingClientRect();
+  // `undefined` for non-HTML elements, which skips the check.
+  const { offsetWidth, offsetHeight } = node as HTMLElement;
+  if (
+    (offsetWidth > 0 || offsetHeight > 0) &&
+    (Math.abs(bounds.width - offsetWidth) > 0.5 || Math.abs(bounds.height - offsetHeight) > 0.5)
+  ) {
+    return undefined;
+  }
+  return {
+    width: roundToDecimalPlaces(bounds.width, 1),
+    height: roundToDecimalPlaces(bounds.height, 1),
+  };
+}
+
 export function observeRootNode(
   node: Element | null,
   store: Store<BaseState>,
@@ -792,12 +808,11 @@ export function observeRootNode(
   if (!node) {
     return undefined;
   }
-  const bounds = node.getBoundingClientRect();
-  const initialSize = {
-    width: roundToDecimalPlaces(bounds.width, 1),
-    height: roundToDecimalPlaces(bounds.height, 1),
-  };
-  if (store.state.rootSize === Size.EMPTY || !Size.equals(initialSize, store.state.rootSize)) {
+  const initialSize = measureRootSize(node);
+  if (
+    initialSize &&
+    (store.state.rootSize === Size.EMPTY || !Size.equals(initialSize, store.state.rootSize))
+  ) {
     setRootSize(initialSize);
   }
 
