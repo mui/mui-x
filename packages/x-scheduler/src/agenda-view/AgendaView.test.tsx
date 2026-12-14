@@ -152,6 +152,73 @@ describe('<AgendaView />', () => {
     expect(secondDay).to.have.attribute('data-starting-before-edge');
   });
 
+  it('should read the midnight a timed event crosses in the display timezone', () => {
+    // 11:45 PM to 12:30 AM in Los Angeles, within a single day in UTC.
+    const event = EventBuilder.new()
+      .title('Late talk')
+      .span('2025-07-04T06:45:00Z', '2025-07-04T07:30:00Z')
+      .build();
+
+    render(
+      <EventCalendar
+        events={[event]}
+        visibleDate={new Date('2025-07-03T19:00:00Z')}
+        displayTimezone="America/Los_Angeles"
+        view="agenda"
+      />,
+    );
+
+    const parts = screen.getAllByRole('button', { name: /^Late talk/ });
+    expect(parts).to.have.length(2);
+    const [firstDay, secondDay] = parts;
+    expect(firstDay).to.have.text('11:45 PM - 12:30 AMLate talk');
+    expect(secondDay).to.have.text('Until 12:30 AMLate talk');
+  });
+
+  it('should show the times of a timed event that lasts one minute less than a day', () => {
+    const event = EventBuilder.new()
+      .title('Long shift')
+      .span('2025-07-03T10:00:00Z', '2025-07-04T09:59:00Z')
+      .build();
+
+    render(
+      <EventCalendar
+        events={[event]}
+        visibleDate={new Date('2025-07-03T12:00:00Z')}
+        displayTimezone="UTC"
+        view="agenda"
+      />,
+    );
+
+    const parts = screen.getAllByRole('button', { name: /^Long shift/ });
+    expect(parts).to.have.length(2);
+    const [firstDay, secondDay] = parts;
+    expect(firstDay).to.have.text('10:00 AM - 9:59 AMLong shift');
+    expect(secondDay).to.have.text('Until 9:59 AMLong shift');
+  });
+
+  it('should show the end date of a timed event that lasts exactly a day', () => {
+    const event = EventBuilder.new()
+      .title('Long shift')
+      .span('2025-07-03T10:00:00Z', '2025-07-04T10:00:00Z')
+      .build();
+
+    render(
+      <EventCalendar
+        events={[event]}
+        visibleDate={new Date('2025-07-03T12:00:00Z')}
+        displayTimezone="UTC"
+        view="agenda"
+      />,
+    );
+
+    const parts = screen.getAllByRole('button', { name: /^Long shift/ });
+    expect(parts).to.have.length(2);
+    parts.forEach((part) => {
+      expect(part).to.have.text('Ends Jul 4Long shift');
+    });
+  });
+
   it('should show the end date of a timed event that lasts more than a day', () => {
     const event = EventBuilder.new()
       .title('Hackathon')
