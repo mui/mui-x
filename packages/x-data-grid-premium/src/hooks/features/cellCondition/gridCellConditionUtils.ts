@@ -4,6 +4,7 @@ import type { GridPrivateApiPremium } from '../../../models/gridApiPremium';
 import type {
   GridCellCondition,
   GridCellConditionValue,
+  GridCellDatePeriodCondition,
   GridCellTextCondition,
   GridCellValueCondition,
 } from './gridCellConditionInterfaces';
@@ -153,16 +154,59 @@ function matchesTextCondition(condition: GridCellTextCondition, cellValue: unkno
   }
 }
 
+const startOfDay = (date: Date) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+
+function matchesDatePeriodCondition(
+  condition: GridCellDatePeriodCondition,
+  cellValue: unknown,
+): boolean {
+  if (!(cellValue instanceof Date) || Number.isNaN(cellValue.getTime())) {
+    return false;
+  }
+  const today = new Date();
+  // Rounded: a day across a DST change is not 24 hours long.
+  const days = Math.round((startOfDay(cellValue) - startOfDay(today)) / 86400000);
+  // Days since the Sunday that starts this week.
+  const weekDays = days + today.getDay();
+  const months =
+    (cellValue.getFullYear() - today.getFullYear()) * 12 + cellValue.getMonth() - today.getMonth();
+  switch (condition.period) {
+    case 'today':
+      return days === 0;
+    case 'yesterday':
+      return days === -1;
+    case 'tomorrow':
+      return days === 1;
+    case 'last7Days':
+      return days >= -6 && days <= 0;
+    case 'thisWeek':
+      return weekDays >= 0 && weekDays < 7;
+    case 'lastWeek':
+      return weekDays >= -7 && weekDays < 0;
+    case 'nextWeek':
+      return weekDays >= 7 && weekDays < 14;
+    case 'thisMonth':
+      return months === 0;
+    case 'lastMonth':
+      return months === -1;
+    case 'nextMonth':
+      return months === 1;
+    default:
+      return false;
+  }
+}
+
 /**
  * Rules restored from untrusted data may hold anything in place of a condition.
  */
 export const isGridCellCondition = (condition: unknown): condition is GridCellCondition =>
   typeof condition === 'object' &&
   condition !== null &&
-  ['cell', 'text', 'formula'].includes((condition as GridCellCondition).type);
+  ['cell', 'text', 'formula', 'datePeriod'].includes((condition as GridCellCondition).type);
 
 /**
- * @returns {boolean} `true` when the value matches a `cell` or `text` condition. `false` for a `formula` condition.
+ * @returns {boolean} `true` when the value matches a `cell`, `text` or `datePeriod` condition. `false` for a `formula` condition.
  */
 export function matchesGridCellConditionValue(
   condition: GridCellCondition,
@@ -178,13 +222,16 @@ export function matchesGridCellConditionValue(
     }
     return matchesTextCondition(condition, cellValue);
   }
+  if (condition.type === 'datePeriod') {
+    return matchesDatePeriodCondition(condition, cellValue);
+  }
   return false;
 }
 
 /**
  * Tests a cell. A `formula` condition reads the row, and does not match without the formula feature.
  * @param {GridCellCondition} condition The condition.
- * @param {unknown} cellValue The value `cell` and `text` conditions read.
+ * @param {unknown} cellValue The value `cell`, `text` and `datePeriod` conditions read.
  * @param {GridValidRowModel} row The row `formula` conditions read.
  * @param {RefObject<GridPrivateApiPremium>} apiRef The private grid api.
  * @returns {boolean} `true` when the cell matches.
@@ -299,8 +346,8 @@ function getTextConditionExcelFormula(
 const isDateColumn = (type: string | undefined) => type === 'date' || type === 'dateTime';
 
 /**
- * The Excel formula of a `cell` or `text` condition, relative to `cell`. `null` for a `formula`
- * condition, and when the condition cannot be exported or never matches the column.
+ * The Excel formula of a `cell` or `text` condition, relative to `cell`. `null` for `formula`
+ * and `datePeriod` conditions, and when the condition cannot be exported or never matches the column.
  * @param {GridCellCondition} condition The condition.
  * @param {string} cell The A1 address the formula is written for, like `B2`.
  * @param {string | undefined} columnType The type of the column of the cell.

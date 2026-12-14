@@ -609,4 +609,145 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
       expect(formattedValues).to.deep.equal([3, 4]);
     });
   });
+
+  describe('statistic conditions', () => {
+    it('reads all the cells of the rule and follows edits of other rows', () => {
+      render(
+        <Test
+          conditionalFormatting={[
+            {
+              type: 'highlight',
+              fields: ['price', 'quantity'],
+              condition: { type: 'rank', operator: 'top', value: 2 },
+              style: { color: '#ff0000' },
+            },
+          ]}
+        />,
+      );
+      expect([getRuleIndexes(1, 1), getRuleIndexes(2, 1), getRuleIndexes(1, 2)]).to.deep.equal([
+        [0],
+        [0],
+        [],
+      ]);
+
+      act(() => apiRef.current?.updateRows([{ id: 0, quantity: 50 }]));
+      expect([getRuleIndexes(0, 2), getRuleIndexes(1, 1), getRuleIndexes(2, 1)]).to.deep.equal([
+        [0],
+        [],
+        [0],
+      ]);
+    });
+
+    it('only reads the rows that pass the filter', () => {
+      render(
+        <Test
+          conditionalFormatting={[
+            {
+              type: 'highlight',
+              fields: ['price'],
+              condition: { type: 'average', operator: 'above' },
+              style: { color: '#ff0000' },
+            },
+          ]}
+        />,
+      );
+      expect([getRuleIndexes(1, 1), getRuleIndexes(2, 1)]).to.deep.equal([[], [0]]);
+
+      act(() =>
+        apiRef.current?.setFilterModel({
+          items: [{ field: 'price', operator: '<', value: 20 }],
+        }),
+      );
+      expect([getRuleIndexes(0, 1), getRuleIndexes(1, 1)]).to.deep.equal([[], [0]]);
+    });
+
+    it('finds duplicates by the text the export writes', () => {
+      render(
+        <Test
+          rows={[
+            { id: 0, status: 'a' },
+            { id: 1, status: 'b' },
+            { id: 2, status: 'c' },
+          ]}
+          columns={[
+            {
+              field: 'status',
+              type: 'singleSelect',
+              valueOptions: [
+                { value: 'a', label: 'Open' },
+                { value: 'b', label: 'open' },
+                { value: 'c', label: 'Closed' },
+              ],
+            },
+          ]}
+          conditionalFormatting={[
+            {
+              type: 'highlight',
+              fields: ['status'],
+              condition: { type: 'duplicate', operator: 'duplicate' },
+              style: { color: '#ff0000' },
+            },
+          ]}
+        />,
+      );
+      expect([getRuleIndexes(0, 0), getRuleIndexes(1, 0), getRuleIndexes(2, 0)]).to.deep.equal([
+        [0],
+        [0],
+        [],
+      ]);
+    });
+
+    it('exports one native format over all the cells of the rule', async () => {
+      render(
+        <Test
+          conditionalFormatting={[
+            {
+              type: 'highlight',
+              fields: ['price', 'quantity'],
+              condition: { type: 'rank', operator: 'top', value: 2 },
+              style: { color: '#ff0000' },
+            },
+          ]}
+        />,
+      );
+      const workerMock = { postMessage: vi.fn() };
+      await act(() => apiRef.current?.exportDataAsExcel({ worker: () => workerMock as any }));
+      const workbook = await act(() => apiRef.current?.getDataAsExcel());
+      const worksheet = workbook!.worksheets[0] as unknown as {
+        conditionalFormattings: { ref: string; rules: { type: string; rank: number }[] }[];
+      };
+      expect(
+        worksheet.conditionalFormattings.map(({ ref, rules: [rule] }) => [
+          ref,
+          rule.type,
+          rule.rank,
+        ]),
+      ).to.deep.equal([['B2:B4 C2:C4', 'top10', 2]]);
+      expect(workerMock.postMessage.mock.lastCall?.[0].conditionalFormatting).to.deep.equal(
+        worksheet.conditionalFormattings,
+      );
+    });
+  });
+
+  it('matches the date period of date cells', () => {
+    const today = new Date();
+    render(
+      <Test
+        rows={[
+          { id: 0, day: today },
+          { id: 1, day: new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1) },
+        ]}
+        columns={[{ field: 'day', type: 'dateTime' }]}
+        conditionalFormatting={[
+          {
+            type: 'highlight',
+            fields: ['day'],
+            condition: { type: 'datePeriod', period: 'yesterday' },
+            style: { color: '#ff0000' },
+          },
+        ]}
+      />,
+    );
+    expect([getRuleIndexes(0, 0), getRuleIndexes(1, 0)]).to.deep.equal([[], [0]]);
+  });
 });

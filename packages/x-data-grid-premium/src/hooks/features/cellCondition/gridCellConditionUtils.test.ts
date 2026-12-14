@@ -3,6 +3,7 @@ import {
   getGridCellConditionExcelFormula,
   matchesGridCellConditionValue,
 } from './gridCellConditionUtils';
+import type { GridCellDatePeriod } from './gridCellConditionInterfaces';
 
 describe('gridCellConditionUtils', () => {
   describe('matchesGridCellConditionValue', () => {
@@ -137,5 +138,47 @@ describe('gridCellConditionUtils', () => {
         'string',
       ),
     ).to.equal(null);
+  });
+
+  describe('datePeriod', () => {
+    const now = new Date();
+    const day = (offset: number, hours = 12) =>
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, hours);
+    const matches = (period: GridCellDatePeriod, value: unknown) =>
+      matchesGridCellConditionValue({ type: 'datePeriod', period }, value);
+
+    it('matches days relative to today, in local time', () => {
+      expect(matches('today', day(0, 0))).to.equal(true);
+      expect(matches('today', day(0, 23))).to.equal(true);
+      expect(matches('today', day(1, 0))).to.equal(false);
+      expect(matches('yesterday', day(-1))).to.equal(true);
+      expect(matches('tomorrow', day(1))).to.equal(true);
+      expect(matches('last7Days', day(-6))).to.equal(true);
+      expect(matches('last7Days', day(-7))).to.equal(false);
+      expect(matches('last7Days', day(1))).to.equal(false);
+    });
+
+    it('starts weeks on Sunday', () => {
+      const sunday = -now.getDay();
+      expect(matches('thisWeek', day(sunday))).to.equal(true);
+      expect(matches('thisWeek', day(sunday + 6))).to.equal(true);
+      expect(matches('thisWeek', day(sunday - 1))).to.equal(false);
+      expect(matches('lastWeek', day(sunday - 1))).to.equal(true);
+      expect(matches('lastWeek', day(sunday - 7))).to.equal(true);
+      expect(matches('lastWeek', day(sunday - 8))).to.equal(false);
+      expect(matches('nextWeek', day(sunday + 7))).to.equal(true);
+      expect(matches('nextWeek', day(sunday + 14))).to.equal(false);
+    });
+
+    it('matches calendar months and only valid dates', () => {
+      const month = (offset: number) => new Date(now.getFullYear(), now.getMonth() + offset, 1);
+      expect(matches('thisMonth', month(0))).to.equal(true);
+      expect(matches('lastMonth', month(-1))).to.equal(true);
+      expect(matches('nextMonth', month(1))).to.equal(true);
+      expect(matches('nextMonth', month(13))).to.equal(false);
+      expect(matches('today', now.getTime())).to.equal(false);
+      expect(matches('today', new Date(NaN))).to.equal(false);
+      expect(matches('toString' as GridCellDatePeriod, now)).to.equal(false);
+    });
   });
 });

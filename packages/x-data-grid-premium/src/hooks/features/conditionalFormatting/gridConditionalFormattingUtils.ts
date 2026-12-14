@@ -9,18 +9,33 @@ import {
 } from '@mui/x-data-grid-pro';
 import type { GridRowId, GridValidRowModel } from '@mui/x-data-grid-pro';
 import type { GridStateColDef } from '@mui/x-data-grid/internals';
-import type { ConditionalFormattingOptions, Style } from '@mui/x-internal-exceljs-fork';
+import type {
+  ConditionalFormattingOptions,
+  Style,
+  TimePeriodTypes,
+} from '@mui/x-internal-exceljs-fork';
 import type { GridPrivateApiPremium } from '../../../models/gridApiPremium';
 import { gridConditionalFormattingSelector } from './gridConditionalFormattingSelectors';
 import type {
   GridConditionalFormattingHighlightRule,
   GridConditionalFormattingModel,
+  GridConditionalFormattingRankCondition,
+  GridConditionalFormattingStatisticCondition,
   GridConditionalFormattingStyle,
 } from './gridConditionalFormattingInterfaces';
 import {
   getGridCellConditionExcelFormula,
   isGridCellCondition,
 } from '../cellCondition/gridCellConditionUtils';
+
+export const isConditionalFormattingStatisticCondition = (
+  condition: unknown,
+): condition is GridConditionalFormattingStatisticCondition =>
+  typeof condition === 'object' &&
+  condition !== null &&
+  ['rank', 'average', 'duplicate'].includes(
+    (condition as GridConditionalFormattingStatisticCondition).type,
+  );
 
 /**
  * Rules restored from untrusted data may not have the expected shape,
@@ -33,7 +48,90 @@ export const isConditionalFormattingHighlightRule = (
   rule !== null &&
   (rule as GridConditionalFormattingHighlightRule).type === 'highlight' &&
   Array.isArray((rule as GridConditionalFormattingHighlightRule).fields) &&
-  isGridCellCondition((rule as GridConditionalFormattingHighlightRule).condition);
+  (isGridCellCondition((rule as GridConditionalFormattingHighlightRule).condition) ||
+    isConditionalFormattingStatisticCondition(
+      (rule as GridConditionalFormattingHighlightRule).condition,
+    ));
+
+const isFiniteNumber = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value);
+
+// The limits of Excel.
+const isValidRank = ({ value, percent }: GridConditionalFormattingRankCondition) =>
+  Number.isInteger(value) && value >= 1 && value <= (percent ? 100 : 1000);
+
+const getDuplicateKey = (value: unknown) => {
+  if (typeof value === 'string') {
+    return value === '' ? null : `s${value.toLowerCase()}`;
+  }
+  if (typeof value === 'boolean' || isFiniteNumber(value)) {
+    return `${typeof value}${value}`;
+  }
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return `d${value.getTime()}`;
+  }
+  return null;
+};
+
+const never = () => false;
+
+/**
+ * @param {GridConditionalFormattingStatisticCondition} condition The condition.
+ * @param {unknown[]} values The values of all the cells of the rule.
+ * @returns {Function} Tells if a cell value matches.
+ */
+export function getConditionalFormattingStatisticMatcher(
+  condition: GridConditionalFormattingStatisticCondition,
+  values: unknown[],
+): (value: unknown) => boolean {
+  const { operator } = condition;
+  if (condition.type === 'duplicate') {
+    const counts = new Map<string, number>();
+    values.forEach((value) => {
+      const key = getDuplicateKey(value);
+      if (key !== null) {
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+    });
+    const expectedUnique = operator === 'unique';
+    if (!expectedUnique && operator !== 'duplicate') {
+      return never;
+    }
+    return (value) => {
+      const key = getDuplicateKey(value);
+      return key !== null && (counts.get(key) === 1) === expectedUnique;
+    };
+  }
+  const numbers = values.filter(isFiniteNumber);
+  if (numbers.length === 0) {
+    return never;
+  }
+  if (condition.type === 'rank') {
+    if (!isValidRank(condition) || (operator !== 'top' && operator !== 'bottom')) {
+      return never;
+    }
+    numbers.sort((a, b) => (operator === 'top' ? b - a : a - b));
+    const count = condition.percent
+      ? Math.max(1, Math.floor((numbers.length * condition.value) / 100))
+      : condition.value;
+    const threshold = numbers[Math.min(count, numbers.length) - 1];
+    return (value) =>
+      isFiniteNumber(value) && (operator === 'top' ? value >= threshold : value <= threshold);
+  }
+  const average = numbers.reduce((sum, number) => sum + number, 0) / numbers.length;
+  switch (operator) {
+    case 'above':
+      return (value) => isFiniteNumber(value) && value > average;
+    case 'below':
+      return (value) => isFiniteNumber(value) && value < average;
+    case 'aboveOrEqual':
+      return (value) => isFiniteNumber(value) && value >= average;
+    case 'belowOrEqual':
+      return (value) => isFiniteNumber(value) && value <= average;
+    default:
+      return never;
+  }
+}
 
 const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
@@ -190,6 +288,94 @@ export function getConditionalFormattingExcelStyle(
   return Object.keys(excelStyle).length > 0 ? excelStyle : null;
 }
 
+const isDateColumn = (type: string | undefined) => type === 'date' || type === 'dateTime';
+
+const TIME_PERIODS: TimePeriodTypes[] = [
+  'today',
+  'yesterday',
+  'tomorrow',
+  'last7Days',
+  'thisWeek',
+  'lastWeek',
+  'nextWeek',
+  'thisMonth',
+  'lastMonth',
+  'nextMonth',
+];
+
+const EXCEL_MAX_FORMULA_LENGTH = 8192;
+
+/**
+ * Excel computes the statistics over the whole range of the format: one format over every
+ * area, or when the exceljs fork cannot write the rule, one expression per area that reads them all.
+ */
+function getStatisticExcelOptions(
+  condition: GridConditionalFormattingStatisticCondition,
+  areas: [string, number, number][],
+  priority: number,
+  style: Partial<Style>,
+): ConditionalFormattingOptions[] {
+  if (areas.length === 0) {
+    return [];
+  }
+  const { type, operator } = condition;
+  if (type === 'rank') {
+    if (!isValidRank(condition) || (operator !== 'top' && operator !== 'bottom')) {
+      return [];
+    }
+    const ref = areas
+      .map(([letter, first, last]) => `${letter}${first}:${letter}${last}`)
+      .join(' ');
+    return [
+      {
+        ref,
+        rules: [
+          {
+            type: 'top10',
+            priority,
+            rank: condition.value,
+            percent: condition.percent === true,
+            bottom: operator === 'bottom',
+            style,
+          },
+        ],
+      },
+    ];
+  }
+  if (type === 'average' && (operator === 'above' || operator === 'below')) {
+    const ref = areas
+      .map(([letter, first, last]) => `${letter}${first}:${letter}${last}`)
+      .join(' ');
+    return [
+      {
+        ref,
+        rules: [{ type: 'aboveAverage', priority, aboveAverage: operator === 'above', style }],
+      },
+    ];
+  }
+  // The fork writes neither `equalAverage` nor `duplicateValues` rules.
+  const ranges = areas.map(([letter, first, last]) => `$${letter}$${first}:$${letter}$${last}`);
+  const options: ConditionalFormattingOptions[] = [];
+  for (const [letter, first, last] of areas) {
+    const cell = `${letter}${first}`;
+    let formula: string | null = null;
+    if (type === 'average' && (operator === 'aboveOrEqual' || operator === 'belowOrEqual')) {
+      formula = `AND(ISNUMBER(${cell}),${cell}${operator === 'aboveOrEqual' ? '>=' : '<='}AVERAGE(${ranges.join(',')}))`;
+    } else if (type === 'duplicate' && (operator === 'duplicate' || operator === 'unique')) {
+      const count = ranges.map((range) => `SUMPRODUCT(--(${range}=${cell}))`).join('+');
+      formula = `AND(LEN(${cell})>0,${count}${operator === 'duplicate' ? '>1' : '=1'})`;
+    }
+    if (formula === null || formula.length > EXCEL_MAX_FORMULA_LENGTH) {
+      return [];
+    }
+    options.push({
+      ref: `${cell}:${letter}${last}`,
+      rules: [{ type: 'expression', priority, formulae: [formula], style }],
+    });
+  }
+  return options;
+}
+
 export interface ConditionalFormattingExcelLayout {
   fieldToColumnLetter: Map<string, string>;
   fieldToColumnType: Map<string, string | undefined>;
@@ -201,8 +387,8 @@ export interface ConditionalFormattingExcelLayout {
 
 /**
  * One Excel conditional format per rule, exported column and run of rows, with
- * the formula written for the top-left cell of the range. Rules that cannot be
- * exported are skipped.
+ * the formula written for the top-left cell of the range. Statistic conditions cover
+ * all the columns and rows of the rule. Rules that cannot be exported are skipped.
  * @param {GridConditionalFormattingModel} model The rules.
  * @param {ConditionalFormattingExcelLayout} layout Where the exported columns and rows are.
  * @param {Function} getFormulaExcelFormula Converts the formula of a `formula` condition.
@@ -230,6 +416,22 @@ export function getConditionalFormattingExcelOptions(
       return;
     }
     const { condition } = rule;
+    if (isConditionalFormattingStatisticCondition(condition)) {
+      const areas: [string, number, number][] = [];
+      for (const field of rule.fields) {
+        const letter = fieldToColumnLetter.get(field);
+        // Excel stores dates as numbers: keep them out of number statistics, as in the grid.
+        if (
+          letter === undefined ||
+          (condition.type !== 'duplicate' && isDateColumn(fieldToColumnType.get(field)))
+        ) {
+          continue;
+        }
+        rowRuns.forEach(([first, last]) => areas.push([letter, first, last]));
+      }
+      options.push(...getStatisticExcelOptions(condition, areas, index + 1, style));
+      return;
+    }
     for (const [firstRowNumber, lastRowNumber] of rowRuns) {
       // Only reads other columns: the same formula for every column.
       const sharedFormula =
@@ -243,6 +445,22 @@ export function getConditionalFormattingExcelOptions(
           continue;
         }
         const cell = `${letter}${firstRowNumber}`;
+        const ref = `${cell}:${letter}${lastRowNumber}`;
+        if (condition.type === 'datePeriod') {
+          // The fork writes the formula of the period.
+          if (
+            isDateColumn(fieldToColumnType.get(field)) &&
+            TIME_PERIODS.includes(condition.period)
+          ) {
+            options.push({
+              ref,
+              rules: [
+                { type: 'timePeriod', priority: index + 1, timePeriod: condition.period, style },
+              ],
+            });
+          }
+          continue;
+        }
         const formula =
           condition.type === 'formula'
             ? sharedFormula
@@ -251,7 +469,7 @@ export function getConditionalFormattingExcelOptions(
           continue;
         }
         options.push({
-          ref: `${cell}:${letter}${lastRowNumber}`,
+          ref,
           rules: [{ type: 'expression', priority: index + 1, formulae: [formula], style }],
         });
       }
@@ -278,7 +496,7 @@ export const isConditionalFormattingRow = (
 };
 
 /**
- * The value a `cell` or `text` condition reads: the one the Excel export writes,
+ * The value a condition reads, except a `formula` one: the one the Excel export writes,
  * so the formats agree once exported.
  */
 export function getConditionalFormattingCellValue(

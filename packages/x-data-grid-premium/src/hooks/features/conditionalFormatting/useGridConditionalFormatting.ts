@@ -2,9 +2,18 @@
 import * as React from 'react';
 import type { RefObject } from '@mui/x-internals/types';
 import { warnOnce } from '@mui/x-internals/warning';
-import { gridColumnLookupSelector, useGridEvent } from '@mui/x-data-grid-pro';
+import {
+  gridColumnLookupSelector,
+  gridFilteredSortedRowIdsSelector,
+  gridRowsLookupSelector,
+  useGridEvent,
+} from '@mui/x-data-grid-pro';
 import type { GridRowId, GridValidRowModel } from '@mui/x-data-grid-pro';
-import { useGridApiMethod, useGridRegisterPipeProcessor } from '@mui/x-data-grid-pro/internals';
+import {
+  gridPinnedRowsSelector,
+  useGridApiMethod,
+  useGridRegisterPipeProcessor,
+} from '@mui/x-data-grid-pro/internals';
 import type {
   GridStateInitializer,
   GridPipeProcessor,
@@ -20,14 +29,17 @@ import type {
   GridConditionalFormattingApi,
   GridConditionalFormattingModel,
   GridConditionalFormattingHighlightRule,
+  GridConditionalFormattingStatisticCondition,
 } from './gridConditionalFormattingInterfaces';
 import { gridConditionalFormattingSelector } from './gridConditionalFormattingSelectors';
 import {
   getConditionalFormattingCellValue,
   getConditionalFormattingClassName,
   getConditionalFormattingRuleClassNames,
+  getConditionalFormattingStatisticMatcher,
   isConditionalFormattingRow,
   isConditionalFormattingHighlightRule,
+  isConditionalFormattingStatisticCondition,
 } from './gridConditionalFormattingUtils';
 import { matchesGridCellCondition } from '../cellCondition/gridCellConditionUtils';
 
@@ -41,7 +53,11 @@ export const conditionalFormattingStateInitializer: GridStateInitializer<
   Pick<DataGridPremiumProcessedProps, 'conditionalFormatting' | 'initialState'>,
   GridPrivateApiPremium
 > = (state, props, apiRef) => {
-  apiRef.current.caches.conditionalFormatting = { classNames: new WeakMap(), inputs: [] };
+  apiRef.current.caches.conditionalFormatting = {
+    classNames: new WeakMap(),
+    inputs: [],
+    statisticMatchers: new Map(),
+  };
 
   return {
     ...state,
@@ -86,21 +102,56 @@ export const useGridConditionalFormatting = (
 
   useGridApiMethod(apiRef, { setConditionalFormatting }, 'public');
 
+  const getStatisticMatcher = React.useCallback(
+    (rule: GridConditionalFormattingHighlightRule, index: number) => {
+      const { statisticMatchers } = apiRef.current.caches.conditionalFormatting;
+      let matcher = statisticMatchers.get(index);
+      if (matcher === undefined) {
+        const pinnedRows = gridPinnedRowsSelector(apiRef);
+        const ids = [
+          ...(pinnedRows.top ?? []).map((entry) => entry.id),
+          ...gridFilteredSortedRowIdsSelector(apiRef),
+          ...(pinnedRows.bottom ?? []).map((entry) => entry.id),
+        ];
+        const values: unknown[] = [];
+        for (const id of ids) {
+          if (isConditionalFormattingRow(apiRef, id)) {
+            const row = apiRef.current.getRow(id);
+            for (const field of rule.fields) {
+              values.push(getConditionalFormattingCellValue(apiRef, row, id, field));
+            }
+          }
+        }
+        matcher = getConditionalFormattingStatisticMatcher(
+          rule.condition as GridConditionalFormattingStatisticCondition,
+          values,
+        );
+        statisticMatchers.set(index, matcher);
+      }
+      return matcher;
+    },
+    [apiRef],
+  );
+
   const matchesRule = React.useCallback(
     (
       rule: GridConditionalFormattingHighlightRule,
+      index: number,
       row: GridValidRowModel,
       id: GridRowId,
       field: string,
     ) => {
       const { condition } = rule;
-      const value =
-        condition.type === 'formula'
-          ? undefined
-          : getConditionalFormattingCellValue(apiRef, row, id, field);
+      if (condition.type === 'formula') {
+        return matchesGridCellCondition(condition, undefined, row, apiRef);
+      }
+      const value = getConditionalFormattingCellValue(apiRef, row, id, field);
+      if (isConditionalFormattingStatisticCondition(condition)) {
+        return getStatisticMatcher(rule, index)(value);
+      }
       return matchesGridCellCondition(condition, value, row, apiRef);
     },
-    [apiRef],
+    [apiRef, getStatisticMatcher],
   );
 
   const addClassNames = React.useCallback<GridPipeProcessor<'cellClassName'>>(
@@ -120,16 +171,26 @@ export const useGridConditionalFormatting = (
       const computedRevision = gridComputedColumnsRevisionSelector(apiRef);
       const columnsLookup = gridColumnLookupSelector(apiRef);
       const aggregationLookup = gridAggregationLookupSelector(apiRef);
-      const { inputs } = cache;
-      if (
-        inputs[0] !== model ||
-        inputs[1] !== formulaLookup ||
-        inputs[2] !== computedRevision ||
-        inputs[3] !== columnsLookup ||
-        inputs[4] !== aggregationLookup
-      ) {
+      // Statistic conditions read every row: any row change can change any cell.
+      const hasStatistics = model.some(
+        (rule) =>
+          isConditionalFormattingHighlightRule(rule) &&
+          isConditionalFormattingStatisticCondition(rule.condition),
+      );
+      const newInputs = [
+        model,
+        formulaLookup,
+        computedRevision,
+        columnsLookup,
+        aggregationLookup,
+        hasStatistics && gridRowsLookupSelector(apiRef),
+        hasStatistics && gridFilteredSortedRowIdsSelector(apiRef),
+        hasStatistics && gridPinnedRowsSelector(apiRef),
+      ];
+      if (newInputs.some((input, index) => input !== cache.inputs[index])) {
         cache.classNames = new WeakMap();
-        cache.inputs = [model, formulaLookup, computedRevision, columnsLookup, aggregationLookup];
+        cache.statisticMatchers = new Map();
+        cache.inputs = newInputs;
       }
 
       let rowClassNames = cache.classNames.get(row);
@@ -145,7 +206,7 @@ export const useGridConditionalFormatting = (
           if (
             isConditionalFormattingHighlightRule(rule) &&
             rule.fields.includes(field) &&
-            matchesRule(rule, row, id, field)
+            matchesRule(rule, i, row, id, field)
           ) {
             cellClassNames.push(
               getConditionalFormattingClassName(apiRef.current.instanceId.id, i),

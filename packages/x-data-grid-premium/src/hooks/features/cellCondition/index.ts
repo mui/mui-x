@@ -5,5 +5,7 @@ export type {
   GridCellValueCondition,
   GridCellTextCondition,
   GridCellFormulaCondition,
+  GridCellDatePeriod,
+  GridCellDatePeriodCondition,
   GridCellCondition,
 } from './gridCellConditionInterfaces';

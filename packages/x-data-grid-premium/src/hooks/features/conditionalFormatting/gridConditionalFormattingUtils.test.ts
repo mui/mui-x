@@ -5,9 +5,13 @@ import {
   getConditionalFormattingStyles,
   getContrastTextColor,
   getConditionalFormattingRuleClassNames,
+  getConditionalFormattingStatisticMatcher,
   sanitizeConditionalFormattingStyle,
 } from './gridConditionalFormattingUtils';
-import type { GridConditionalFormattingModel } from './gridConditionalFormattingInterfaces';
+import type {
+  GridConditionalFormattingModel,
+  GridConditionalFormattingStatisticCondition,
+} from './gridConditionalFormattingInterfaces';
 import type { GridCellCondition } from '../cellCondition/gridCellConditionInterfaces';
 
 const layout = {
@@ -223,6 +227,143 @@ describe('gridConditionalFormattingUtils', () => {
           { ...layout, rowRuns: [] },
           undefined,
         ),
+      ).to.deep.equal([]);
+    });
+  });
+
+  describe('getConditionalFormattingStatisticMatcher', () => {
+    const values = [5, 1, 'x', 3, 3, null, 8, new Date(2026, 0, 1)];
+    const getMatches = (condition: GridConditionalFormattingStatisticCondition) => {
+      const matches = getConditionalFormattingStatisticMatcher(condition, values);
+      return values.filter((value) => matches(value));
+    };
+
+    it('ranks numbers by count and percent, with ties', () => {
+      expect(getMatches({ type: 'rank', operator: 'top', value: 2 })).to.deep.equal([5, 8]);
+      expect(getMatches({ type: 'rank', operator: 'bottom', value: 2 })).to.deep.equal([1, 3, 3]);
+      expect(getMatches({ type: 'rank', operator: 'top', value: 10 })).to.deep.equal([
+        5, 1, 3, 3, 8,
+      ]);
+      // 5 numbers: 40% is 2 of them, 10% is at least 1.
+      expect(getMatches({ type: 'rank', operator: 'top', value: 40, percent: true })).to.deep.equal(
+        [5, 8],
+      );
+      expect(getMatches({ type: 'rank', operator: 'top', value: 10, percent: true })).to.deep.equal(
+        [8],
+      );
+      expect(getMatches({ type: 'rank', operator: 'top', value: 0 })).to.deep.equal([]);
+      expect(getMatches({ type: 'rank', operator: 'top', value: 1.5 })).to.deep.equal([]);
+    });
+
+    it('compares numbers with their average', () => {
+      // The average is 4.
+      expect(getMatches({ type: 'average', operator: 'above' })).to.deep.equal([5, 8]);
+      expect(getMatches({ type: 'average', operator: 'below' })).to.deep.equal([1, 3, 3]);
+      expect(
+        getConditionalFormattingStatisticMatcher(
+          { type: 'average', operator: 'aboveOrEqual' },
+          [2, 4],
+        )(3),
+      ).to.equal(true);
+      expect(
+        getConditionalFormattingStatisticMatcher(
+          { type: 'average', operator: 'belowOrEqual' },
+          [2, 4],
+        )(3.5),
+      ).to.equal(false);
+    });
+
+    it('finds duplicate and unique values, case-insensitively and without empty cells', () => {
+      const texts = ['a', 'A', 'b', '', '', null, null, 1, '1'];
+      const duplicate = getConditionalFormattingStatisticMatcher(
+        { type: 'duplicate', operator: 'duplicate' },
+        texts,
+      );
+      const unique = getConditionalFormattingStatisticMatcher(
+        { type: 'duplicate', operator: 'unique' },
+        texts,
+      );
+      expect(texts.filter((value) => duplicate(value))).to.deep.equal(['a', 'A']);
+      expect(texts.filter((value) => unique(value))).to.deep.equal(['b', 1, '1']);
+    });
+  });
+
+  describe('getConditionalFormattingExcelOptions with statistic and date period conditions', () => {
+    const style = { font: { color: { argb: 'FFFF0000' } } };
+    const getOptions = (
+      condition: GridConditionalFormattingModel[number]['condition'],
+      fields = ['name', 'price', 'day'],
+    ) =>
+      getConditionalFormattingExcelOptions(
+        [{ type: 'highlight', fields, condition, style: { color: '#f00' } }],
+        {
+          ...layout,
+          rowRuns: [
+            [2, 3],
+            [5, 6],
+          ],
+        },
+        undefined,
+      );
+
+    it('writes native rank and average rules over the whole range, without date columns', () => {
+      expect(
+        getOptions({ type: 'rank', operator: 'bottom', value: 10, percent: true }),
+      ).to.deep.equal([
+        {
+          ref: 'A2:A3 A5:A6 B2:B3 B5:B6',
+          rules: [{ type: 'top10', priority: 1, rank: 10, percent: true, bottom: true, style }],
+        },
+      ]);
+      expect(getOptions({ type: 'average', operator: 'below' })).to.deep.equal([
+        {
+          ref: 'A2:A3 A5:A6 B2:B3 B5:B6',
+          rules: [{ type: 'aboveAverage', priority: 1, aboveAverage: false, style }],
+        },
+      ]);
+      expect(getOptions({ type: 'rank', operator: 'top', value: 1001 })).to.deep.equal([]);
+      expect(getOptions({ type: 'average', operator: 'above' }, ['day'])).to.deep.equal([]);
+    });
+
+    it('writes expressions that read the whole range when there is no native rule', () => {
+      const getRefsAndFormulas = (condition: GridConditionalFormattingStatisticCondition) =>
+        getOptions(condition, ['name', 'price']).map(({ ref, rules: [rule] }) => [
+          ref,
+          rule.type === 'expression' ? rule.formulae?.[0] : rule.type,
+        ]);
+      const ranges = '$A$2:$A$3,$A$5:$A$6,$B$2:$B$3,$B$5:$B$6';
+      expect(getRefsAndFormulas({ type: 'average', operator: 'aboveOrEqual' })).to.deep.equal(
+        [
+          ['A2:A3', 'A2'],
+          ['A5:A6', 'A5'],
+          ['B2:B3', 'B2'],
+          ['B5:B6', 'B5'],
+        ].map(([ref, cell]) => [ref, `AND(ISNUMBER(${cell}),${cell}>=AVERAGE(${ranges}))`]),
+      );
+      const count = (cell: string) =>
+        ranges
+          .split(',')
+          .map((range) => `SUMPRODUCT(--(${range}=${cell}))`)
+          .join('+');
+      expect(getRefsAndFormulas({ type: 'duplicate', operator: 'unique' })[1]).to.deep.equal([
+        'A5:A6',
+        `AND(LEN(A5)>0,${count('A5')}=1)`,
+      ]);
+    });
+
+    it('writes native time period rules on date columns', () => {
+      expect(getOptions({ type: 'datePeriod', period: 'lastWeek' })).to.deep.equal([
+        {
+          ref: 'C2:C3',
+          rules: [{ type: 'timePeriod', priority: 1, timePeriod: 'lastWeek', style }],
+        },
+        {
+          ref: 'C5:C6',
+          rules: [{ type: 'timePeriod', priority: 1, timePeriod: 'lastWeek', style }],
+        },
+      ]);
+      expect(
+        getOptions({ type: 'datePeriod', period: 'constructor' as 'today' }, ['day']),
       ).to.deep.equal([]);
     });
   });

@@ -1,5 +1,9 @@
 export type {
   GridConditionalFormattingStyle,
+  GridConditionalFormattingRankCondition,
+  GridConditionalFormattingAverageCondition,
+  GridConditionalFormattingDuplicateCondition,
+  GridConditionalFormattingStatisticCondition,
   GridConditionalFormattingHighlightRule,
   GridConditionalFormattingRule,
   GridConditionalFormattingModel,

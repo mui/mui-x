@@ -75,6 +75,49 @@ To compare the formatted text, like the label of a single select option, use [`F
 Formula conditions need the formula feature, injected through the `featureDependencies` prop as described in [Enabling formulas](/x/react-data-grid/formulas/#enabling-formulas).
 Like formulas, they have no effect with `disableFormulas` or a `dataSource`.
 
+### Date period
+
+A `datePeriod` condition matches the date cells in a period relative to today, in local time.
+The periods are `today`, `yesterday`, `tomorrow`, `last7Days` (including today), `thisWeek`, `lastWeek`, `nextWeek`, `thisMonth`, `lastMonth` and `nextMonth`.
+Weeks start on Sunday, as in Excel.
+
+```ts
+{ type: 'datePeriod', period: 'last7Days' }
+```
+
+The cells are checked again when the grid re-renders them, not when the day changes.
+
+### Column statistics
+
+The conditions below compare each cell with all the cells of the rule: the cells of all its `fields`, in the rows that pass the filter and the pinned rows.
+Like Excel, they look at the whole range, so a rule with two fields ranks the values of both columns together.
+Editing, filtering, or adding rows updates the cells of the rule.
+
+A `rank` condition matches the `value` highest (`top`) or lowest (`bottom`) numbers, or with `percent: true`, the `value` percent of them.
+`value` is a whole number, up to 1000, or 100 with `percent`.
+Values equal to the last matching number also match.
+
+```ts
+{ type: 'rank', operator: 'top', value: 10, percent: true }
+```
+
+An `average` condition compares the numbers with their average.
+The operators are `above`, `below`, `aboveOrEqual` and `belowOrEqual`.
+
+```ts
+{ type: 'average', operator: 'above' }
+```
+
+Ranks and averages only read number cells. Text, empty and date cells are ignored.
+
+A `duplicate` condition matches the values found more than once (`duplicate`) or exactly once (`unique`) among the cells of the rule.
+Like a `text` condition, it reads the formatted value of the columns that are not number, boolean or date columns, and compares text case-insensitively.
+Empty cells never match.
+
+```ts
+{ type: 'duplicate', operator: 'duplicate' }
+```
+
 ## Styles
 
 A rule sets any of `color`, `backgroundColor`, `fontWeight: 'bold'`, `fontStyle: 'italic'` and `textDecoration` (`'underline'` or `'line-through'`).
@@ -125,6 +168,11 @@ Formula conditions are exported when the formula feature is injected and the for
 A rule whose formula references a column that is not exported is skipped.
 Excel reads the exported cells, which hold the label of a single select option and the formatted text of other text columns. Reference these columns with `FORMATTED()` so the rule matches the same cells in Excel.
 A `FORMATTED()` reference to a number, date or boolean column, or to a formatted column that holds formulas, is not exported: Excel reads the raw value there.
+
+`rank` and `average` conditions, except `aboveOrEqual` and `belowOrEqual`, are exported as native Excel rules over all the exported cells of the rule, so Excel computes the same statistics.
+`duplicate` conditions and the `aboveOrEqual` and `belowOrEqual` operators are exported as formulas that read all these cells.
+Date columns are left out of the exported `rank` and `average` rules, since Excel stores dates as numbers.
+`datePeriod` conditions are exported as native Excel rules on date columns.
 
 With `escapeFormulas` on (the default), the export prefixes text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return with an apostrophe, so `text` and string `cell` rules that look at the start of these cells do not match them in Excel.
 

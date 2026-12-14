@@ -53,11 +53,35 @@ export interface GridCellFormulaCondition {
   formula: string;
 }
 
+export type GridCellDatePeriod =
+  | 'today'
+  | 'yesterday'
+  | 'tomorrow'
+  | 'last7Days'
+  | 'thisWeek'
+  | 'lastWeek'
+  | 'nextWeek'
+  | 'thisMonth'
+  | 'lastMonth'
+  | 'nextMonth';
+
+/**
+ * Matches the date cells in a period relative to today, in local time.
+ * Weeks start on Sunday, as in Excel. `last7Days` includes today.
+ */
+export interface GridCellDatePeriodCondition {
+  type: 'datePeriod';
+  period: GridCellDatePeriod;
+}
+
 /**
  * A serializable condition on a cell, shared by the features that test cells.
  */
 export type GridCellCondition =
-  GridCellValueCondition | GridCellTextCondition | GridCellFormulaCondition;
+  | GridCellValueCondition
+  | GridCellTextCondition
+  | GridCellFormulaCondition
+  | GridCellDatePeriodCondition;
 
 /**
  * Registered by the formula feature: formula conditions need the engine.

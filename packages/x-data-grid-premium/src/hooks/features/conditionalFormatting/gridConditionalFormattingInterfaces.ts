@@ -14,6 +14,46 @@ export interface GridConditionalFormattingStyle {
 }
 
 /**
+ * Matches the `value` highest or lowest numbers of the rule, or the `value` percent of them
+ * with `percent`. Ties of the last matching number also match.
+ */
+export interface GridConditionalFormattingRankCondition {
+  type: 'rank';
+  operator: 'top' | 'bottom';
+  /**
+   * A positive integer.
+   */
+  value: number;
+  percent?: boolean;
+}
+
+/**
+ * Compares the numbers of the rule with their average.
+ */
+export interface GridConditionalFormattingAverageCondition {
+  type: 'average';
+  operator: 'above' | 'below' | 'aboveOrEqual' | 'belowOrEqual';
+}
+
+/**
+ * Matches the non-empty values found more than once (`duplicate`) or once (`unique`)
+ * among the cells of the rule. Text is compared case-insensitively.
+ */
+export interface GridConditionalFormattingDuplicateCondition {
+  type: 'duplicate';
+  operator: 'duplicate' | 'unique';
+}
+
+/**
+ * A condition on all the cells of the rule: the cells of its `fields`, in the filtered and
+ * pinned rows, as in an Excel conditional format over the whole range.
+ */
+export type GridConditionalFormattingStatisticCondition =
+  | GridConditionalFormattingRankCondition
+  | GridConditionalFormattingAverageCondition
+  | GridConditionalFormattingDuplicateCondition;
+
+/**
  * Applies `style` to the cells of `fields` that match `condition`.
  */
 export interface GridConditionalFormattingHighlightRule {
@@ -22,7 +62,7 @@ export interface GridConditionalFormattingHighlightRule {
    * The fields of the columns the rule applies to.
    */
   fields: string[];
-  condition: GridCellCondition;
+  condition: GridCellCondition | GridConditionalFormattingStatisticCondition;
   /**
    * The style of the matching cells, in the grid and in the Excel export.
    */
@@ -65,11 +105,16 @@ export interface GridConditionalFormattingApi {
 export interface GridConditionalFormattingInternalCache {
   /**
    * The class names of each cell, by row object then field. Dropped when the
-   * rules, the formula results, the computed columns, the columns or the aggregated values change.
+   * rules, the formula results, the computed columns, the columns or the aggregated values change,
+   * and with statistic conditions, when the rows, the filtering or the pinned rows change.
    */
   classNames: WeakMap<GridValidRowModel, Map<string, string[]>>;
   /**
    * What `classNames` was computed from.
    */
   inputs: unknown[];
+  /**
+   * The matcher of each rule with a statistic condition, by rule index. Dropped with `classNames`.
+   */
+  statisticMatchers: Map<number, (value: unknown) => boolean>;
 }
