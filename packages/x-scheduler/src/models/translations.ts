@@ -78,10 +78,14 @@ export interface EventEditingLocaleText extends SchedulerErrorLocaleText {
   // Replaces `editEvent` on a read-only event: opens the same non-editable view, so the label
   // says so instead of promising an edit that can't happen.
   showEventDetails: string;
+  duplicateEvent: string;
+  copyEvent: string;
+  cutEvent: string;
   eventContextMenuAriaLabel: string;
   // GridContextMenu (shown on right-click of the grid outside any event)
   gridContextMenuAriaLabel: string;
   newEvent: string;
+  pasteEvent: string;
   descriptionLabel: string;
   endDateLabel: string;
   endTimeLabel: string;

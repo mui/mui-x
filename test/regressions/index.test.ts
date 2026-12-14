@@ -382,6 +382,26 @@ async function main() {
       await testcase.screenshot({ path: screenshotPath, type: 'png' });
     });
 
+    test('should show clipboard actions in Scheduler context menus', async ({ pooled }) => {
+      const { page } = pooled;
+      const route = '/docs-scheduler-event-calendar-views/BasicMonthView';
+      const eventMenuPath = path.resolve(screenshotDir, `.${route}EventContextMenu.png`);
+      const gridMenuPath = path.resolve(screenshotDir, `.${route}GridContextMenu.png`);
+
+      const testcase = await navigateToTest(page, route);
+
+      await page.getByRole('button', { name: /Haircut/ }).click({ button: 'right' });
+      const copy = page.getByRole('menuitem', { name: 'Copy' });
+      await copy.waitFor();
+      await testcase.screenshot({ path: eventMenuPath, type: 'png' });
+
+      await copy.click();
+      await page.getByRole('gridcell', { name: /July 13,/ }).click({ button: 'right' });
+      await page.getByRole('menuitem', { name: 'Paste' }).waitFor();
+      await testcase.screenshot({ path: gridMenuPath, type: 'png' });
+      await page.keyboard.press('Escape');
+    });
+
     test('should position charts axis tooltip 8px away from the pointer', async ({ pooled }) => {
       const { page } = pooled;
       const route = '/docs-charts-tooltip/Interaction';

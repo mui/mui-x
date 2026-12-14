@@ -1,25 +1,19 @@
 'use client';
 import * as React from 'react';
+import { useStore } from '@base-ui/utils/store';
+import { useSchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
 import { useStableCallback } from '@base-ui/utils/useStableCallback';
 import { GridContextMenuContext } from '@mui/x-scheduler-internals/internals';
 import type {
-  GridContextMenuAnchorPosition,
   GridContextMenuContextValue,
   OpenGridContextMenuParameters,
 } from '@mui/x-scheduler-internals/internals';
 import { GridContextMenu } from './GridContextMenu';
 import type { GridContextMenuProviderProps } from './GridContextMenu.types';
 
-interface GridContextMenuState {
+interface GridContextMenuState extends OpenGridContextMenuParameters {
   open: boolean;
-  anchorPosition: GridContextMenuAnchorPosition | null;
-  createEvent?: (event?: Event) => void;
 }
-
-const INITIAL_STATE: GridContextMenuState = {
-  open: false,
-  anchorPosition: null,
-};
 
 /**
  * Renders the grid context menu and provides the headless `GridContextMenuContext` that the grid
@@ -27,31 +21,39 @@ const INITIAL_STATE: GridContextMenuState = {
  */
 export function GridContextMenuProvider(props: GridContextMenuProviderProps) {
   const { children } = props;
-  const [state, setState] = React.useState<GridContextMenuState>(INITIAL_STATE);
+  const store = useSchedulerStoreContext();
+  const [state, setState] = React.useState<GridContextMenuState | null>(null);
+  const isValid = useStore(store, () => !state?.open || state.isValid());
 
   const openMenu = useStableCallback((parameters: OpenGridContextMenuParameters) => {
     setState({
       open: true,
-      anchorPosition: parameters.anchorPosition,
-      createEvent: parameters.createEvent,
+      ...parameters,
     });
   });
 
   // Keep the actions and position while closing so the menu's exit transition can play.
   const closeMenu = useStableCallback(() => {
-    setState((prev) => (prev.open ? { ...prev, open: false } : prev));
+    setState((prev) => (prev?.open ? { ...prev, open: false } : prev));
   });
+
+  React.useEffect(() => {
+    if (!isValid) {
+      closeMenu();
+    }
+  }, [isValid, closeMenu]);
 
   const contextValue = React.useMemo<GridContextMenuContextValue>(() => ({ openMenu }), [openMenu]);
 
   return (
     <GridContextMenuContext.Provider value={contextValue}>
       {children}
-      {state.anchorPosition && (
+      {state && (
         <GridContextMenu
-          open={state.open}
+          open={state.open && isValid}
           anchorPosition={state.anchorPosition}
           createEvent={state.createEvent}
+          pasteEvent={state.pasteEvent}
           onClose={closeMenu}
         />
       )}

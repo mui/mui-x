@@ -21,7 +21,7 @@ import {
 import { EventCalendarPremium } from '@mui/x-scheduler-premium/event-calendar-premium';
 import type { SchedulerEvent } from '@mui/x-scheduler/models';
 import { recurringEventsFeature } from '@mui/x-scheduler-premium/recurring-events';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { MockInstance } from 'vitest';
 import { RecurringScopeDialog } from '../../internals/components/recurring-scope-dialog/RecurringScopeDialog';
 
@@ -37,6 +37,62 @@ class PremiumTestStore extends ExtendableEventCalendarStore<any, any> {
 
 describe('EventContextMenu - recurring events (Premium)', () => {
   const { render } = createSchedulerRenderer();
+
+  it('should duplicate only the right-clicked occurrence at its displayed time', () => {
+    const weeklyEvent = EventBuilder.new()
+      .title('Weekly sync')
+      .singleDay('2025-06-26T09:00:00Z', 30)
+      .recurrent('WEEKLY')
+      .build();
+    const onEventsChange = vi.fn();
+    render(
+      <EventCalendarPremium
+        features={{ recurringEvents: recurringEventsFeature }}
+        events={[weeklyEvent]}
+        resources={[]}
+        defaultView="day"
+        defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+        displayTimezone="UTC"
+        onEventsChange={onEventsChange}
+      />,
+    );
+
+    fireEvent.contextMenu(screen.getByRole('button', { name: /^Weekly sync,/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
+
+    expect(onEventsChange).toHaveBeenCalledOnce();
+    const [original, duplicate] = onEventsChange.mock.calls[0][0];
+    expect(original).to.deep.equal(weeklyEvent);
+    expect(duplicate.id).not.to.equal(weeklyEvent.id);
+    expect(duplicate.rrule).to.equal(undefined);
+    expect(duplicate.start).to.equal('2025-07-03T09:00:00.000Z');
+    expect(duplicate.end).to.equal('2025-07-03T09:30:00.000Z');
+  });
+
+  it('should omit Duplicate when the model cannot clear a custom recurrence rule', () => {
+    const { rrule, ...event } = EventBuilder.new()
+      .title('Weekly sync')
+      .singleDay('2025-06-26T09:00:00Z', 30)
+      .recurrent('WEEKLY')
+      .build();
+    render(
+      <EventCalendarPremium
+        features={{ recurringEvents: recurringEventsFeature }}
+        events={[{ ...event, recurrence: rrule }]}
+        eventModelStructure={{ rrule: { getter: (item) => item.recurrence } }}
+        resources={[]}
+        defaultView="day"
+        defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+        displayTimezone="UTC"
+      />,
+    );
+
+    fireEvent.contextMenu(screen.getByRole('button', { name: /^Weekly sync,/ }));
+
+    expect(screen.queryByRole('menuitem', { name: 'Duplicate' })).to.equal(null);
+    expect(screen.getByRole('menuitem', { name: 'Copy' })).not.to.equal(null);
+    expect(screen.getByRole('menuitem', { name: 'Cut' })).not.to.equal(null);
+  });
 
   it('should open the recurring scope dialog instead of deleting immediately when Delete is clicked on a recurring occurrence', () => {
     const weeklyEventBuilder = EventBuilder.new()

@@ -272,6 +272,29 @@ export function getPrimaryResourceId(
   return resource;
 }
 
+/**
+ * Moving a multi-resource event replaces only the row it came from. If the destination
+ * already holds the event, keep a single entry for that resource.
+ */
+export function getResourceChange(
+  resource: SchedulerProcessedEvent['resource'],
+  sourceResourceId: SchedulerResourceId | null | undefined,
+  destinationResourceId: SchedulerResourceId,
+) {
+  if (!Array.isArray(resource)) {
+    return { resource: destinationResourceId };
+  }
+  if (sourceResourceId == null || sourceResourceId === destinationResourceId) {
+    return {};
+  }
+
+  return {
+    resource: Array.from(
+      new Set(resource.map((id) => (id === sourceResourceId ? destinationResourceId : id))),
+    ),
+  };
+}
+
 export type ResourceSelectionMode = 'single' | 'multiple';
 
 /**

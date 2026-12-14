@@ -2,6 +2,7 @@
 import * as React from 'react';
 import Menu from '@mui/material/Menu';
 import { useEventEditingStyledContext } from '../event-editing';
+import { closingMenuHandlers } from '../../utils/focus-utils';
 import { useGridContextMenuItems } from './GridContextMenuItems';
 import type { GridContextMenuProps } from './GridContextMenu.types';
 
@@ -10,10 +11,10 @@ import type { GridContextMenuProps } from './GridContextMenu.types';
  * the opening logic lives in the headless `useEventCreationContextMenu`.
  */
 export function GridContextMenu(props: GridContextMenuProps) {
-  const { open, anchorPosition, createEvent, onClose } = props;
+  const { open, anchorPosition, createEvent, pasteEvent, onClose } = props;
 
   const { schedulerId, classes, localeText } = useEventEditingStyledContext();
-  const items = useGridContextMenuItems({ createEvent, onRequestClose: onClose });
+  const items = useGridContextMenuItems({ createEvent, pasteEvent, onRequestClose: onClose });
 
   return (
     <Menu
@@ -23,7 +24,12 @@ export function GridContextMenu(props: GridContextMenuProps) {
       onClose={onClose}
       anchorReference="anchorPosition"
       anchorPosition={anchorPosition}
-      slotProps={{ list: { 'aria-label': localeText.gridContextMenuAriaLabel } }}
+      slotProps={{
+        list: {
+          'aria-label': localeText.gridContextMenuAriaLabel,
+          ...(!open && closingMenuHandlers),
+        },
+      }}
     >
       {items}
     </Menu>

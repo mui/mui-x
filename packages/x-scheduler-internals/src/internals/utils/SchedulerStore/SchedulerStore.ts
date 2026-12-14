@@ -1320,40 +1320,38 @@ export class SchedulerStore<
   /**
    * Copies an event to be pasted later.
    */
-  public copyEvent = (eventId: SchedulerEventId) => {
+  public copyEvent = (eventId: SchedulerEventId, sourceResourceId?: SchedulerResourceId) => {
     // Asserts that the event exists.
     schedulerEventSelectors.processedEventRequired(this.state, eventId);
 
-    this.set('copiedEvent', { id: eventId, action: 'copy' });
+    this.set('copiedEvent', {
+      id: eventId,
+      action: 'copy',
+      ...(sourceResourceId != null && { sourceResourceId }),
+    });
   };
 
   /**
    * Cuts an event to be pasted later.
    */
-  public cutEvent = (eventId: SchedulerEventId) => {
+  public cutEvent = (eventId: SchedulerEventId, sourceResourceId?: SchedulerResourceId) => {
     // Asserts that the event exists.
     schedulerEventSelectors.processedEventRequired(this.state, eventId);
 
-    this.set('copiedEvent', { id: eventId, action: 'cut' });
+    this.set('copiedEvent', {
+      id: eventId,
+      action: 'cut',
+      ...(sourceResourceId != null && { sourceResourceId }),
+    });
   };
 
-  /**
-   * Pastes the copied or cut event with the provided changes.
-   * An all-day event pasted as timed lasts the default event duration.
-   * Returns `null` when nothing was copied, the destination resource is read-only, a cut would
-   * move a read-only event's own dates, a date `eventModelStructure` can't write back is
-   * involved, or the scheduling plugin vetoes the paste — the clipboard is kept in every case but
-   * the first. Otherwise returns the pasted event's id, even for a cut that ends up applying no
-   * real change (`updateEvents` still reports it, just not as a change to emit) — the clipboard
-   * clears either way.
-   */
-  public pasteEvent = (changes: SchedulerEventPasteProperties): SchedulerEventId | null => {
+  private preparePaste(changes: SchedulerEventPasteProperties) {
     const { copiedEvent } = this.state;
-    if (!copiedEvent) {
+    const original = schedulerEventSelectors.processedEvent(this.state, copiedEvent?.id);
+    if (!copiedEvent || !original) {
       return null;
     }
 
-    const original = schedulerEventSelectors.processedEventRequired(this.state, copiedEvent.id);
     const { displayTimezone } = this.state;
     const cleanChanges: Partial<SchedulerEventUpdatedProperties> = { ...changes };
     const allDay = cleanChanges.allDay ?? original.allDay ?? false;
@@ -1392,18 +1390,6 @@ export class SchedulerStore<
     }
     const isMovingDates = cleanChanges.start != null;
 
-    const refuse = (reason: string) => {
-      if (process.env.NODE_ENV !== 'production') {
-        warnOnce(
-          [
-            `MUI X Scheduler: The event with id="${String(copiedEvent.id)}" was not pasted.`,
-            reason,
-          ].join('\n'),
-        );
-      }
-      return null;
-    };
-
     // `null` is the documented "no resource" value, distinct from "not provided" (which keeps
     // the source's resource) — `??` would treat an explicit `resource: null` as the latter.
     const destinationResourceId = getPrimaryResourceId(
@@ -1413,25 +1399,88 @@ export class SchedulerStore<
     // that only changes properties like `allDay` or the resource is still a paste onto the
     // destination, so it must respect the destination's `readOnly` too — not only a move.
     if (schedulerResourceSelectors.isResourceReadOnly(this.state, destinationResourceId)) {
-      return refuse(
-        'The destination is read-only. Remove `areEventsReadOnly` from its resource, or `readOnly` from the scheduler, to allow it.',
+      return {
+        copiedEvent,
+        reason:
+          'The destination is read-only. Remove `areEventsReadOnly` from its resource, or `readOnly` from the scheduler, to allow it.',
+      };
+    }
+
+    if (
+      copiedEvent.action === 'cut' &&
+      isMovingDates &&
+      schedulerEventSelectors.isReadOnly(this.state, copiedEvent.id)
+    ) {
+      return {
+        copiedEvent,
+        reason:
+          'The event is read-only. Remove `readOnly` from it, `areEventsReadOnly` from its resource, or `readOnly` from the scheduler, to allow it to move.',
+      };
+    }
+
+    // Copy writes a whole new event. A cut only needs writable dates when it moves them.
+    if (
+      (copiedEvent.action === 'copy' || isMovingDates) &&
+      !schedulerEventSelectors.canWriteEventDates(this.state)
+    ) {
+      return { copiedEvent, reason: datesNotWritableReason(this.state) };
+    }
+
+    return { copiedEvent, original, cleanChanges };
+  }
+
+  /**
+   * Checks the grid destination without committing a scheduling cascade or consuming the clipboard.
+   */
+  public canPasteEvent = (changes: SchedulerEventPasteProperties) => {
+    const paste = this.preparePaste(changes);
+    if (!paste || paste.reason != null) {
+      return false;
+    }
+
+    if (paste.copiedEvent.action === 'copy') {
+      return (
+        schedulerEventSelectors.creationConfig(this.state) !== false &&
+        schedulerEventSelectors.canWriteEventProperty(this.state, 'id')
       );
     }
 
-    if (copiedEvent.action === 'cut') {
-      // A cut also moves the original event's own dates, so a move additionally needs the event
-      // itself not read-only and both dates writable — like a drag.
-      if (isMovingDates) {
-        if (schedulerEventSelectors.isReadOnly(this.state, copiedEvent.id)) {
-          return refuse(
-            'The event is read-only. Remove `readOnly` from it, `areEventsReadOnly` from its resource, or `readOnly` from the scheduler, to allow it to move.',
-          );
-        }
-        if (!schedulerEventSelectors.canWriteEventDates(this.state)) {
-          return refuse(datesNotWritableReason(this.state));
-        }
-      }
+    const result = this.schedulingPlugin?.handleEventsUpdate({
+      updated: [{ id: paste.copiedEvent.id, ...paste.cleanChanges }],
+    });
+    return !result || !('rejected' in result);
+  };
 
+  /**
+   * Pastes the copied or cut event with the provided changes.
+   * An all-day event pasted as timed lasts the default event duration.
+   * Returns `null` when nothing was copied, the destination resource is read-only, a cut would
+   * move a read-only event's own dates, a date `eventModelStructure` can't write back is
+   * involved, or the scheduling plugin vetoes the paste — the clipboard is kept in every case but
+   * the first. Otherwise returns the pasted event's id, even for a cut that ends up applying no
+   * real change (`updateEvents` still reports it, just not as a change to emit) — the clipboard
+   * clears either way.
+   */
+  public pasteEvent = (changes: SchedulerEventPasteProperties): SchedulerEventId | null => {
+    const paste = this.preparePaste(changes);
+    if (!paste) {
+      return null;
+    }
+
+    if (paste.reason != null) {
+      if (process.env.NODE_ENV !== 'production') {
+        warnOnce(
+          [
+            `MUI X Scheduler: The event with id="${String(paste.copiedEvent.id)}" was not pasted.`,
+            paste.reason,
+          ].join('\n'),
+        );
+      }
+      return null;
+    }
+
+    const { copiedEvent, original, cleanChanges } = paste;
+    if (copiedEvent.action === 'cut') {
       const updatedEvent = { id: copiedEvent.id, ...cleanChanges };
       const { updated, rejection } = this.updateEvents({ updated: [updatedEvent] });
       if (rejection) {
@@ -1441,12 +1490,6 @@ export class SchedulerStore<
       }
       this.set('copiedEvent', null);
       return updated[0];
-    }
-
-    // A copy writes the whole model into a brand new event, so it always needs both dates
-    // writable, whether or not this particular paste moves them.
-    if (!schedulerEventSelectors.canWriteEventDates(this.state)) {
-      return refuse(datesNotWritableReason(this.state));
     }
 
     const { id, ...copiedEventWithoutId } = original.modelInBuiltInFormat;

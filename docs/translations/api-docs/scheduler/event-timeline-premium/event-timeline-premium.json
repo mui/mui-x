@@ -256,9 +256,21 @@
       "description": "Styles applied to {{nodeName}}.",
       "nodeName": "the event context menu root element"
     },
+    "eventContextMenuCopyItem": {
+      "description": "Styles applied to {{nodeName}}.",
+      "nodeName": "the event context menu copy item element"
+    },
+    "eventContextMenuCutItem": {
+      "description": "Styles applied to {{nodeName}}.",
+      "nodeName": "the event context menu cut item element"
+    },
     "eventContextMenuDeleteItem": {
       "description": "Styles applied to {{nodeName}}.",
       "nodeName": "the event context menu delete item element"
+    },
+    "eventContextMenuDuplicateItem": {
+      "description": "Styles applied to {{nodeName}}.",
+      "nodeName": "the event context menu duplicate item element"
     },
     "eventContextMenuEditItem": {
       "description": "Styles applied to {{nodeName}}.",
@@ -528,6 +540,10 @@
     "gridContextMenuNewEventItem": {
       "description": "Styles applied to {{nodeName}}.",
       "nodeName": "the grid context menu new event item element"
+    },
+    "gridContextMenuPasteItem": {
+      "description": "Styles applied to {{nodeName}}.",
+      "nodeName": "the grid context menu paste item element"
     },
     "header": {
       "description": "Styles applied to {{nodeName}}.",

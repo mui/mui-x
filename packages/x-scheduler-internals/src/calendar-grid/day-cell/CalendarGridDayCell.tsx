@@ -51,7 +51,10 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
 
   const eventCreationProps = useEventCreation(getPlaceholderFields);
   const triggerKeyboardCreation = useKeyboardEventCreation(getPlaceholderFields);
-  const contextMenuProps = useEventCreationContextMenu(getPlaceholderFields);
+  const contextMenuProps = useEventCreationContextMenu(
+    getPlaceholderFields,
+    addPropertiesToDroppedEvent,
+  );
 
   const keyboardProps = useCalendarGridCellKeyboard({
     rowType: 'day-grid',

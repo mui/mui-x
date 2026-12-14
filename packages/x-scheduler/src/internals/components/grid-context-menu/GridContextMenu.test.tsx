@@ -80,6 +80,212 @@ describe('GridContextMenu', () => {
     });
   });
 
+  async function chooseEventAction(action: 'Copy' | 'Cut') {
+    fireEvent.contextMenu(screen.getByRole('button', { name: /Morning Meeting/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: action }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('menu')).to.equal(null);
+    });
+  }
+
+  it('should paste a copy at the right-clicked time without changing its resource or duration', async () => {
+    const onEventsChange = vi.fn();
+    const meeting = { ...event, resource: 'room' };
+    render(
+      <StandaloneDayView
+        events={[meeting]}
+        resources={[{ id: 'room', title: 'Room' }]}
+        displayTimezone="UTC"
+        onEventsChange={onEventsChange}
+      />,
+    );
+    const column = getTimeColumn();
+    mockElementBounds(column, { top: 0, height: 24 * 60 });
+
+    await chooseEventAction('Copy');
+    fireEvent.contextMenu(column, { clientY: 14 * 60 + 10 });
+    expect(getNewEventItem()).not.to.equal(null);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Paste' }));
+
+    expect(onEventsChange).toHaveBeenCalledOnce();
+    const [original, copy] = onEventsChange.mock.calls[0][0];
+    expect(original).to.deep.equal(meeting);
+    expect(copy.id).not.to.equal(event.id);
+    expect(copy.resource).to.equal('room');
+    expect(copy.start).to.equal('2025-07-03T14:00:00.000Z');
+    expect(copy.end).to.equal('2025-07-03T15:00:00.000Z');
+  });
+
+  it('should keep the time of a meeting pasted onto another day in the month view', async () => {
+    const onEventsChange = vi.fn();
+    render(
+      <StandaloneMonthView
+        events={[event]}
+        resources={[]}
+        displayTimezone="UTC"
+        onEventsChange={onEventsChange}
+      />,
+    );
+
+    await chooseEventAction('Copy');
+    fireEvent.contextMenu(getMonthViewCell(15));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Paste' }));
+
+    const copy = onEventsChange.mock.calls[0][0][1];
+    expect(copy.start).to.equal('2025-07-15T10:00:00.000Z');
+    expect(copy.end).to.equal('2025-07-15T11:00:00.000Z');
+  });
+
+  it('should convert a timed meeting pasted into the all-day row', async () => {
+    const onEventsChange = vi.fn();
+    render(
+      <StandaloneDayView
+        events={[event]}
+        resources={[]}
+        displayTimezone="UTC"
+        onEventsChange={onEventsChange}
+      />,
+    );
+
+    await chooseEventAction('Copy');
+    fireEvent.contextMenu(screen.getAllByRole('gridcell')[0]);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Paste' }));
+
+    const copy = onEventsChange.mock.calls[0][0][1];
+    expect(copy.allDay).to.equal(true);
+    expect(copy.start).to.equal('2025-07-03');
+    expect(copy.end).to.equal('2025-07-04');
+  });
+
+  it('should still paste after the parent refreshes the same events and resources', async () => {
+    const onEventsChange = vi.fn();
+    const { setProps } = render(
+      <StandaloneDayView
+        events={[event]}
+        resources={[]}
+        displayTimezone="UTC"
+        onEventsChange={onEventsChange}
+      />,
+    );
+    const column = getTimeColumn();
+    mockElementBounds(column, { top: 0, height: 24 * 60 });
+
+    await chooseEventAction('Copy');
+    fireEvent.contextMenu(column, { clientY: 14 * 60 });
+    setProps({ events: [{ ...event }], resources: [] });
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Paste' }));
+
+    expect(onEventsChange).toHaveBeenCalledOnce();
+    const [original, copy] = onEventsChange.mock.calls[0][0];
+    expect(original).to.deep.equal(event);
+    expect(copy.start).to.equal('2025-07-03T14:00:00.000Z');
+  });
+
+  it('should close the Paste menu when the calendar moves to another date', async () => {
+    const { setProps } = render(
+      <StandaloneDayView
+        events={[event]}
+        resources={[]}
+        visibleDate={new Date('2025-07-03T12:00:00Z')}
+      />,
+    );
+
+    await chooseEventAction('Copy');
+    fireEvent.contextMenu(getTimeColumn());
+    expect(screen.getByRole('menuitem', { name: 'Paste' })).not.to.equal(null);
+
+    setProps({ visibleDate: new Date('2025-07-04T12:00:00Z') });
+
+    await waitFor(() => {
+      expect(screen.queryByRole('menu')).to.equal(null);
+    });
+  });
+
+  it('should close an open grid menu if the copied event disappears', async () => {
+    const { setProps } = render(<StandaloneDayView events={[event]} resources={[]} />);
+
+    await chooseEventAction('Copy');
+    fireEvent.contextMenu(getTimeColumn());
+    expect(screen.getByRole('menuitem', { name: 'Paste' })).not.to.equal(null);
+
+    setProps({ events: [] });
+
+    await waitFor(() => {
+      expect(screen.queryByRole('menu')).to.equal(null);
+    });
+  });
+
+  it('should keep the original resource permissions when pasting in the calendar', async () => {
+    const onEventsChange = vi.fn();
+    render(
+      <StandaloneDayView
+        events={[{ ...event, resource: 'room' }]}
+        resources={[{ id: 'room', title: 'Room', areEventsReadOnly: false }]}
+        readOnly
+        onEventsChange={onEventsChange}
+      />,
+    );
+
+    const column = getTimeColumn();
+    mockElementBounds(column, { top: 0, height: 24 * 60 });
+
+    await chooseEventAction('Cut');
+    fireEvent.contextMenu(column, { clientY: 14 * 60 });
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Paste' }));
+
+    expect(onEventsChange).toHaveBeenCalledOnce();
+    expect(onEventsChange.mock.calls[0][0][0].resource).to.equal('room');
+  });
+
+  it('should ignore a click on Paste while the menu closes after creation is disabled', async () => {
+    const onEventsChange = vi.fn();
+    const { setProps } = render(
+      <StandaloneDayView events={[event]} resources={[]} onEventsChange={onEventsChange} />,
+    );
+    const column = getTimeColumn();
+    mockElementBounds(column, { top: 0, height: 24 * 60 });
+
+    await chooseEventAction('Copy');
+    fireEvent.contextMenu(column, { clientY: 14 * 60 });
+    const paste = screen.getByRole('menuitem', { name: 'Paste' });
+
+    setProps({ eventCreation: false });
+    fireEvent.click(paste);
+
+    expect(onEventsChange).not.toHaveBeenCalled();
+  });
+
+  it('should close the Paste menu if a cut is no longer allowed', async () => {
+    const { setProps } = render(
+      <StandaloneDayView events={[event]} resources={[]} eventCreation={false} />,
+    );
+
+    await chooseEventAction('Cut');
+    fireEvent.contextMenu(getTimeColumn());
+    expect(screen.getByRole('menuitem', { name: 'Paste' })).not.to.equal(null);
+
+    setProps({ readOnly: true });
+
+    await waitFor(() => {
+      expect(screen.queryByRole('menu')).to.equal(null);
+    });
+  });
+
+  it('should omit Paste if creation is disabled or the copied event is removed', async () => {
+    const { setProps } = render(<StandaloneDayView events={[event]} resources={[]} />);
+
+    await chooseEventAction('Copy');
+    setProps({ eventCreation: false });
+    fireEvent.contextMenu(getTimeColumn());
+    expect(screen.queryByRole('menu')).to.equal(null);
+
+    setProps({ eventCreation: true, events: [] });
+    fireEvent.contextMenu(screen.getAllByRole('gridcell')[0]);
+    expect(getNewEventItem()).not.to.equal(null);
+    expect(screen.queryByRole('menuitem', { name: 'Paste' })).to.equal(null);
+  });
+
   it('should open the event context menu, not the grid one, on right-click of an event', () => {
     render(<StandaloneDayView events={[event]} resources={[]} />);
 
