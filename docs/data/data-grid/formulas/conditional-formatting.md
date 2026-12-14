@@ -153,6 +153,46 @@ Class names are not exported to Excel: only `style` is. Set a `style` as well wh
 
 Your CSS decides how the classes of several matching rules combine: the "first rule wins" order only applies to `style`.
 
+## Color scales, data bars and icon sets
+
+Besides `highlight`, three rule types style the number cells of `fields` by their place among all the numbers of the rule, like the [column statistics](#column-statistics) conditions:
+
+- `colorScale` colors the background along 2 or 3 `colors`, from the lowest number to the highest.
+- `dataBar` draws a bar of `color`, empty for the lowest number and full for the highest.
+- `iconSet` shows an icon by third of the range from the lowest to the highest number: `3Arrows`, `3TrafficLights1` or `3Symbols`. `reverse: true` swaps the icons of the highest and lowest numbers, and `showValue: false` hides the value.
+
+```ts
+[
+  {
+    type: 'colorScale',
+    fields: ['q1', 'q2'],
+    colors: ['#f8696b', '#ffeb84', '#63be7b'],
+  },
+  { type: 'dataBar', fields: ['total'], color: '#90caf9' },
+  { type: 'iconSet', fields: ['growth'], iconSet: '3Arrows' },
+];
+```
+
+By default, the colors of a scale go to the lowest number, the median for the middle color, and the highest number.
+Set `thresholds`, one per color, to move them: `min`, `max`, a `number`, a `percent` of the range from the lowest to the highest number, or a `percentile`.
+
+```ts
+{
+  type: 'colorScale',
+  fields: ['score'],
+  colors: ['#ffffff', '#63be7b'],
+  thresholds: [{ type: 'number', value: 50 }, { type: 'max' }],
+}
+```
+
+Text, empty and date cells are not styled.
+The cells show the scale in steps: 41 colors for a color scale, and 1% steps for a data bar.
+Selected cells and rows keep the selection background, without the color scale or the bar.
+
+Edit the quarters or the growth in the demo below to see the styles update.
+
+{{"demo": "ConditionalFormattingScales.js", "bg": "inline"}}
+
 ## Controlled rules
 
 Use `conditionalFormatting` and `onConditionalFormattingChange` to control the rules, or `initialState.conditionalFormatting.model` to set them once.
@@ -173,6 +213,7 @@ A `FORMATTED()` reference to a number, date or boolean column, or to a formatted
 `duplicate` conditions and the `aboveOrEqual` and `belowOrEqual` operators are exported as formulas that read all these cells.
 Date columns are left out of the exported `rank` and `average` rules, since Excel stores dates as numbers.
 `datePeriod` conditions are exported as native Excel rules on date columns.
+Color scales, data bars and icon sets are exported as native Excel rules over all the exported number cells of the rule.
 
 With `escapeFormulas` on (the default), the export prefixes text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return with an apostrophe, so `text` and string `cell` rules that look at the start of these cells do not match them in Excel.
 

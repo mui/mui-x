@@ -75,10 +75,75 @@ export interface GridConditionalFormattingHighlightRule {
 }
 
 /**
+ * A point of a scale, among the numbers of the rule.
+ */
+export interface GridConditionalFormattingThreshold {
+  type: 'min' | 'max' | 'number' | 'percent' | 'percentile';
+  /**
+   * The number for `number`, from 0 to 100 for `percent` (of the range from min to max) and `percentile`.
+   */
+  value?: number;
+}
+
+/**
+ * Colors the background of the number cells of `fields` along a scale of 2 or 3 colors.
+ * The scale goes over all the cells of the rule, as with statistic conditions.
+ */
+export interface GridConditionalFormattingColorScaleRule {
+  type: 'colorScale';
+  fields: string[];
+  /**
+   * 2 or 3 hex colors, from the lowest number to the highest.
+   */
+  colors: string[];
+  /**
+   * The number of each color, as many as `colors`.
+   * @default [{ type: 'min' }, { type: 'percentile', value: 50 }, { type: 'max' }], without the middle one for 2 colors
+   */
+  thresholds?: GridConditionalFormattingThreshold[];
+}
+
+/**
+ * Draws a bar in the number cells of `fields`, from empty for the lowest number of the rule
+ * to full for the highest.
+ */
+export interface GridConditionalFormattingDataBarRule {
+  type: 'dataBar';
+  fields: string[];
+  /**
+   * The hex color of the bar.
+   */
+  color: string;
+}
+
+/**
+ * Shows an icon in the number cells of `fields`, by third of the range from the lowest to the
+ * highest number of the rule, as in Excel: for example a green up arrow for the top third.
+ */
+export interface GridConditionalFormattingIconSetRule {
+  type: 'iconSet';
+  fields: string[];
+  iconSet: '3Arrows' | '3TrafficLights1' | '3Symbols';
+  /**
+   * Gives the icon of the highest numbers to the lowest ones, and the reverse.
+   */
+  reverse?: boolean;
+  /**
+   * Shows the value next to the icon.
+   * @default true
+   */
+  showValue?: boolean;
+}
+
+/**
  * A conditional formatting rule. `type` tells the kinds of rules apart.
  * Rules of an unknown `type` are ignored.
  */
-export type GridConditionalFormattingRule = GridConditionalFormattingHighlightRule;
+export type GridConditionalFormattingRule =
+  | GridConditionalFormattingHighlightRule
+  | GridConditionalFormattingColorScaleRule
+  | GridConditionalFormattingDataBarRule
+  | GridConditionalFormattingIconSetRule;
 
 /**
  * The conditional formatting rules, in priority order: when several rules
@@ -106,7 +171,7 @@ export interface GridConditionalFormattingInternalCache {
   /**
    * The class names of each cell, by row object then field. Dropped when the
    * rules, the formula results, the computed columns, the columns or the aggregated values change,
-   * and with statistic conditions, when the rows, the filtering or the pinned rows change.
+   * and with rules that read all their cells, when the rows, the filtering or the pinned rows change.
    */
   classNames: WeakMap<GridValidRowModel, Map<string, string[]>>;
   /**
@@ -117,4 +182,8 @@ export interface GridConditionalFormattingInternalCache {
    * The matcher of each rule with a statistic condition, by rule index. Dropped with `classNames`.
    */
   statisticMatchers: Map<number, (value: unknown) => boolean>;
+  /**
+   * The step of a cell value, by index of color scale, data bar and icon set rule. Dropped with `classNames`.
+   */
+  scales: Map<number, (value: unknown) => number | null>;
 }

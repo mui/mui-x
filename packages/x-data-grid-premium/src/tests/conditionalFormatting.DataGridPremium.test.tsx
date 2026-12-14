@@ -8,6 +8,7 @@ import { DataGridPremium, useGridApiRef } from '@mui/x-data-grid-premium';
 import type {
   DataGridPremiumProps,
   GridApi,
+  GridConditionalFormattingHighlightRule,
   GridConditionalFormattingModel,
 } from '@mui/x-data-grid-premium';
 import { formulaFeature } from '@mui/x-data-grid-premium/formula';
@@ -25,7 +26,7 @@ const columns = [
   { field: 'quantity', type: 'number' as const },
 ];
 
-const expensive: GridConditionalFormattingModel = [
+const expensive: GridConditionalFormattingHighlightRule[] = [
   {
     type: 'highlight',
     fields: ['price'],
@@ -334,7 +335,7 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
   });
 
   describe('formula conditions', () => {
-    const formulaRule: GridConditionalFormattingModel = [
+    const formulaRule: GridConditionalFormattingHighlightRule[] = [
       {
         type: 'highlight',
         fields: ['item', 'price'],
@@ -723,6 +724,64 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
           rule.rank,
         ]),
       ).to.deep.equal([['B2:B4 C2:C4', 'top10', 2]]);
+      expect(workerMock.postMessage.mock.lastCall?.[0].conditionalFormatting).to.deep.equal(
+        worksheet.conditionalFormattings,
+      );
+    });
+  });
+
+  describe('scale rules', () => {
+    const getSteps = (column: number) =>
+      [0, 1, 2].map(
+        (row) =>
+          Array.from(getCell(row, column).classList)
+            .map(
+              (className) => /^MuiDataGrid-conditionalFormatting-\d+-0-(\d+)$/.exec(className)?.[1],
+            )
+            .find((step) => step !== undefined) ?? null,
+      );
+
+    it('gives each cell the step of its value and follows edits of other rows', () => {
+      render(
+        <Test conditionalFormatting={[{ type: 'dataBar', fields: ['price'], color: '#638ec6' }]} />,
+      );
+      expect(getSteps(1)).to.deep.equal(['0', '29', '100']);
+      expect(getSteps(0)).to.deep.equal([null, null, null]);
+
+      act(() => apiRef.current?.updateRows([{ id: 2, price: 18 }]));
+      expect(getSteps(1)).to.deep.equal(['0', '50', '100']);
+    });
+
+    it('scales over all the fields of the rule', () => {
+      render(
+        <Test
+          conditionalFormatting={[
+            { type: 'iconSet', fields: ['price', 'quantity'], iconSet: '3Arrows' },
+          ]}
+        />,
+      );
+      // From 2 to 30: the middle icon from 11.24, the top one from 20.76.
+      expect(getSteps(1)).to.deep.equal(['0', '0', '2']);
+      expect(getSteps(2)).to.deep.equal(['0', '0', '0']);
+    });
+
+    it('exports native rules over the whole range', async () => {
+      render(
+        <Test
+          conditionalFormatting={[
+            { type: 'colorScale', fields: ['price', 'quantity'], colors: ['#ff0000', '#00ff00'] },
+          ]}
+        />,
+      );
+      const workerMock = { postMessage: vi.fn() };
+      await act(() => apiRef.current?.exportDataAsExcel({ worker: () => workerMock as any }));
+      const workbook = await act(() => apiRef.current?.getDataAsExcel());
+      const worksheet = workbook!.worksheets[0] as unknown as {
+        conditionalFormattings: { ref: string; rules: { type: string }[] }[];
+      };
+      expect(
+        worksheet.conditionalFormattings.map(({ ref, rules: [rule] }) => [ref, rule.type]),
+      ).to.deep.equal([['B2:B4 C2:C4', 'colorScale']]);
       expect(workerMock.postMessage.mock.lastCall?.[0].conditionalFormatting).to.deep.equal(
         worksheet.conditionalFormattings,
       );

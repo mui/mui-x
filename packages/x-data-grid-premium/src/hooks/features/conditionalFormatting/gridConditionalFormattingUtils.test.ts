@@ -4,11 +4,18 @@ import {
   getConditionalFormattingExcelStyle,
   getConditionalFormattingStyles,
   getContrastTextColor,
+  getColorScaleColor,
   getConditionalFormattingRuleClassNames,
+  getConditionalFormattingScale,
   getConditionalFormattingStatisticMatcher,
+  isConditionalFormattingScaleRule,
   sanitizeConditionalFormattingStyle,
 } from './gridConditionalFormattingUtils';
+import type { GridConditionalFormattingScaleRule } from './gridConditionalFormattingUtils';
 import type {
+  GridConditionalFormattingColorScaleRule,
+  GridConditionalFormattingHighlightRule,
+  GridConditionalFormattingIconSetRule,
   GridConditionalFormattingModel,
   GridConditionalFormattingStatisticCondition,
 } from './gridConditionalFormattingInterfaces';
@@ -139,7 +146,7 @@ describe('gridConditionalFormattingUtils', () => {
             { type: 'highlight', fields: 'price' } as any,
             null as any,
             // A rule type from a newer version.
-            { type: 'colorScale', fields: ['price'] } as any,
+            { type: 'sparkline', fields: ['price'] } as any,
           ],
           layout,
           undefined,
@@ -212,7 +219,7 @@ describe('gridConditionalFormattingUtils', () => {
     });
 
     it('skips formula conditions without the formula feature and empty exports', () => {
-      const model: GridConditionalFormattingModel = [
+      const model: GridConditionalFormattingHighlightRule[] = [
         {
           type: 'highlight',
           fields: ['price'],
@@ -291,7 +298,7 @@ describe('gridConditionalFormattingUtils', () => {
   describe('getConditionalFormattingExcelOptions with statistic and date period conditions', () => {
     const style = { font: { color: { argb: 'FFFF0000' } } };
     const getOptions = (
-      condition: GridConditionalFormattingModel[number]['condition'],
+      condition: GridConditionalFormattingHighlightRule['condition'],
       fields = ['name', 'price', 'day'],
     ) =>
       getConditionalFormattingExcelOptions(
@@ -365,6 +372,195 @@ describe('gridConditionalFormattingUtils', () => {
       expect(
         getOptions({ type: 'datePeriod', period: 'constructor' as 'today' }, ['day']),
       ).to.deep.equal([]);
+    });
+  });
+
+  describe('scale rules', () => {
+    const getSteps = (rule: GridConditionalFormattingScaleRule, values: unknown[]) => {
+      const scale = getConditionalFormattingScale(rule, values);
+      return values.map((value) => scale(value));
+    };
+
+    it('places the numbers along a color scale', () => {
+      const twoColors: GridConditionalFormattingColorScaleRule = {
+        type: 'colorScale',
+        fields: [],
+        colors: ['#000', '#fff'],
+      };
+      expect(getSteps(twoColors, [0, 50, 100, 'x'])).to.deep.equal([0, 20, 40, null]);
+      // The default middle threshold is the median.
+      expect(
+        getSteps({ ...twoColors, colors: ['#000', '#888', '#fff'] }, [0, 10, 10, 55, 100]),
+      ).to.deep.equal([0, 20, 20, 30, 40]);
+      expect(
+        getSteps(
+          {
+            ...twoColors,
+            thresholds: [
+              { type: 'number', value: 10 },
+              { type: 'percent', value: 50 },
+            ],
+          },
+          [0, 30, 100],
+        ),
+      ).to.deep.equal([0, 20, 40]);
+    });
+
+    it('measures data bars from the lowest number to the highest', () => {
+      const dataBar: GridConditionalFormattingScaleRule = {
+        type: 'dataBar',
+        fields: [],
+        color: '#638ec6',
+      };
+      expect(getSteps(dataBar, [-10, 0, 30, null])).to.deep.equal([0, 25, 100, null]);
+      expect(getSteps(dataBar, [5, 5])).to.deep.equal([100, 100]);
+    });
+
+    it('picks icons by third of the range', () => {
+      const iconSet: GridConditionalFormattingIconSetRule = {
+        type: 'iconSet',
+        fields: [],
+        iconSet: '3Arrows',
+      };
+      expect(getSteps(iconSet, [0, 32, 33, 66, 67, 100])).to.deep.equal([0, 0, 1, 1, 2, 2]);
+      expect(getSteps({ ...iconSet, reverse: true }, [0, 50, 100])).to.deep.equal([2, 1, 0]);
+    });
+
+    it('mixes the colors of the scale', () => {
+      expect(getColorScaleColor(['#000000', '#ffffff'], 0.5)).to.equal('#808080');
+      expect(getColorScaleColor(['#f00', '#00ff00', '#0000ff'], 0.5)).to.equal('#00ff00');
+      expect(getColorScaleColor(['#f00', '#00ff00', '#0000ff'], 1)).to.equal('#0000ff');
+    });
+
+    it('ignores malformed rules', () => {
+      expect(
+        isConditionalFormattingScaleRule({ type: 'colorScale', fields: [], colors: ['#000'] }),
+      ).to.equal(false);
+      expect(
+        isConditionalFormattingScaleRule({
+          type: 'colorScale',
+          fields: [],
+          colors: ['#000', '#fff'],
+          thresholds: [{ type: 'min' }, { type: 'percent', value: 120 }],
+        }),
+      ).to.equal(false);
+      expect(
+        isConditionalFormattingScaleRule({ type: 'iconSet', fields: [], iconSet: 'toString' }),
+      ).to.equal(false);
+      expect(() =>
+        expect(
+          isConditionalFormattingScaleRule({ type: 'dataBar', fields: [], color: 'red' }),
+        ).to.equal(false),
+      ).toWarnDev(['MUI X Data Grid: The conditional formatting color "red" is ignored']);
+    });
+
+    it('writes one class per step, keeping backgrounds off selected cells', () => {
+      const styles = getConditionalFormattingStyles(
+        [
+          { type: 'dataBar', fields: ['a'], color: '#638ec6' },
+          { type: 'iconSet', fields: ['a'], iconSet: '3Symbols', showValue: false },
+          { type: 'colorScale', fields: ['a'], colors: ['#000000', '#ffffff'] },
+        ],
+        7,
+      );
+      const unselected = (className: string) =>
+        `.MuiDataGrid-root .MuiDataGrid-row:not(.Mui-selected) > .MuiDataGrid-cell.MuiDataGrid-conditionalFormatting-7-${className}:not(.Mui-selected)`;
+      expect(styles[unselected('0-37')]).to.deep.equal({
+        backgroundImage: 'linear-gradient(to right, #638ec6 37%, transparent 37%)',
+      });
+      expect(
+        styles[
+          '.MuiDataGrid-root .MuiDataGrid-cell.MuiDataGrid-conditionalFormatting-7-1-2::before'
+        ],
+      ).to.deep.equal({
+        content: '"\u2713"',
+        color: '#ffffff',
+        backgroundColor: '#2e7d32',
+      });
+      expect(
+        styles['.MuiDataGrid-root .MuiDataGrid-cell.MuiDataGrid-conditionalFormatting-7-1'],
+      ).to.deep.equal({
+        color: 'transparent',
+      });
+      expect(styles[unselected('2-40')]).to.deep.equal({ backgroundColor: '#ffffff' });
+      expect(
+        styles[
+          '.MuiDataGrid-root .MuiDataGrid-cell.MuiDataGrid-conditionalFormatting-7-2-40:where(.MuiDataGrid-row:not(.Mui-selected) > :not(.Mui-selected))'
+        ],
+      ).to.deep.equal({ color: '#000000' });
+    });
+
+    it('exports native rules over the number columns of the rule', () => {
+      expect(
+        getConditionalFormattingExcelOptions(
+          [
+            {
+              type: 'colorScale',
+              fields: ['price', 'day', 'name'],
+              colors: ['#f00', '#0f0'],
+              thresholds: [
+                { type: 'number', value: 1 },
+                { type: 'percentile', value: 90 },
+              ],
+            },
+            { type: 'dataBar', fields: ['price'], color: '#638ec6' },
+            { type: 'iconSet', fields: ['price'], iconSet: '3TrafficLights1', reverse: true },
+          ],
+          {
+            ...layout,
+            rowRuns: [
+              [2, 3],
+              [5, 6],
+            ],
+          },
+          undefined,
+        ),
+      ).to.deep.equal([
+        {
+          ref: 'B2:B3 B5:B6 A2:A3 A5:A6',
+          rules: [
+            {
+              type: 'colorScale',
+              priority: 1,
+              cfvo: [
+                { type: 'num', value: 1 },
+                { type: 'percentile', value: 90 },
+              ],
+              color: [{ argb: 'FFFF0000' }, { argb: 'FF00FF00' }],
+            },
+          ],
+        },
+        {
+          ref: 'B2:B3 B5:B6',
+          rules: [
+            {
+              type: 'dataBar',
+              priority: 2,
+              cfvo: [{ type: 'min' }, { type: 'max' }],
+              color: { argb: 'FF638EC6' },
+              gradient: false,
+              axisPosition: 'none',
+            },
+          ],
+        },
+        {
+          ref: 'B2:B3 B5:B6',
+          rules: [
+            {
+              type: 'iconSet',
+              priority: 3,
+              iconSet: '3TrafficLights1',
+              reverse: true,
+              showValue: true,
+              cfvo: [
+                { type: 'percent', value: 0 },
+                { type: 'percent', value: 33 },
+                { type: 'percent', value: 67 },
+              ],
+            },
+          ],
+        },
+      ]);
     });
   });
 

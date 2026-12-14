@@ -10,18 +10,26 @@ import {
 import type { GridRowId, GridValidRowModel } from '@mui/x-data-grid-pro';
 import type { GridStateColDef } from '@mui/x-data-grid/internals';
 import type {
+  Color,
   ConditionalFormattingOptions,
+  ConditionalFormattingRule,
+  Cvfo,
+  DataBarRuleType,
   Style,
   TimePeriodTypes,
 } from '@mui/x-internal-exceljs-fork';
 import type { GridPrivateApiPremium } from '../../../models/gridApiPremium';
 import { gridConditionalFormattingSelector } from './gridConditionalFormattingSelectors';
 import type {
+  GridConditionalFormattingColorScaleRule,
+  GridConditionalFormattingDataBarRule,
   GridConditionalFormattingHighlightRule,
+  GridConditionalFormattingIconSetRule,
   GridConditionalFormattingModel,
   GridConditionalFormattingRankCondition,
   GridConditionalFormattingStatisticCondition,
   GridConditionalFormattingStyle,
+  GridConditionalFormattingThreshold,
 } from './gridConditionalFormattingInterfaces';
 import {
   getGridCellConditionExcelFormula,
@@ -150,6 +158,88 @@ const sanitizeColor = (color: unknown): string | undefined => {
   return undefined;
 };
 
+export type GridConditionalFormattingScaleRule =
+  | GridConditionalFormattingColorScaleRule
+  | GridConditionalFormattingDataBarRule
+  | GridConditionalFormattingIconSetRule;
+
+export const COLOR_SCALE_STEPS = 40;
+
+const RED = '#d32f2f';
+const YELLOW = '#fbc02d';
+const GREEN = '#2e7d32';
+
+/**
+ * The icons of each set, from the lowest numbers to the highest.
+ * A `circle` icon is drawn on a disc of its color.
+ */
+const ICON_SETS: Record<
+  GridConditionalFormattingIconSetRule['iconSet'],
+  { symbol: string; color: string; circle?: boolean }[]
+> = {
+  '3Arrows': [
+    { symbol: '\u2193', color: RED },
+    { symbol: '\u2192', color: YELLOW },
+    { symbol: '\u2191', color: GREEN },
+  ],
+  '3TrafficLights1': [
+    { symbol: '', color: RED, circle: true },
+    { symbol: '', color: YELLOW, circle: true },
+    { symbol: '', color: GREEN, circle: true },
+  ],
+  '3Symbols': [
+    { symbol: '\u2715', color: RED, circle: true },
+    { symbol: '!', color: YELLOW, circle: true },
+    { symbol: '\u2713', color: GREEN, circle: true },
+  ],
+};
+
+const isThreshold = (threshold: unknown) => {
+  const { type, value } = (threshold ?? {}) as GridConditionalFormattingThreshold;
+  if (type === 'min' || type === 'max') {
+    return true;
+  }
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return false;
+  }
+  return (
+    type === 'number' ||
+    ((type === 'percent' || type === 'percentile') && value >= 0 && value <= 100)
+  );
+};
+
+/**
+ * Color scales, data bars and icon sets. Like highlight rules, they can come from untrusted data.
+ */
+export function isConditionalFormattingScaleRule(
+  rule: unknown,
+): rule is GridConditionalFormattingScaleRule {
+  if (typeof rule !== 'object' || rule === null || !Array.isArray((rule as any).fields)) {
+    return false;
+  }
+  const scaleRule = rule as GridConditionalFormattingScaleRule;
+  switch (scaleRule.type) {
+    case 'colorScale': {
+      const { colors, thresholds } = scaleRule;
+      return (
+        Array.isArray(colors) &&
+        (colors.length === 2 || colors.length === 3) &&
+        colors.every((color) => sanitizeColor(color) !== undefined) &&
+        (thresholds === undefined ||
+          (Array.isArray(thresholds) &&
+            thresholds.length === colors.length &&
+            thresholds.every(isThreshold)))
+      );
+    }
+    case 'dataBar':
+      return typeof scaleRule.color === 'string' && sanitizeColor(scaleRule.color) !== undefined;
+    case 'iconSet':
+      return Object.prototype.hasOwnProperty.call(ICON_SETS, scaleRule.iconSet);
+    default:
+      return false;
+  }
+}
+
 /**
  * Keeps the known properties with a valid value: the style comes from the
  * model, which can be restored from untrusted data, and ends up in a stylesheet.
@@ -203,6 +293,8 @@ const toHexDigits = (color: string) =>
         .join('')
     : color.slice(1);
 
+const toArgb = (color: string) => `FF${toHexDigits(color).toUpperCase()}`;
+
 /**
  * Black or white, whichever has the higher contrast ratio with the background.
  */
@@ -210,6 +302,60 @@ export const getContrastTextColor = (backgroundColor: string) =>
   getContrastRatio(backgroundColor, '#000000') >= getContrastRatio(backgroundColor, '#ffffff')
     ? '#000000'
     : '#ffffff';
+
+// One class per step: the cells of a scale rule have the class of the rule and the class of their step.
+function getScaleStyles(
+  rule: GridConditionalFormattingScaleRule,
+  ruleClassName: string,
+  unselected: (className: string) => string,
+) {
+  const styles: Record<string, Record<string, string | number>> = {};
+  const cell = `.${gridClasses.root} .${gridClasses.cell}.${ruleClassName}`;
+  if (rule.type === 'colorScale') {
+    for (let step = 0; step <= COLOR_SCALE_STEPS; step += 1) {
+      styles[unselected(`${ruleClassName}-${step}`)] = {
+        backgroundColor: getColorScaleColor(rule.colors, step / COLOR_SCALE_STEPS),
+      };
+    }
+  } else if (rule.type === 'dataBar') {
+    styles[unselected(ruleClassName)] = {
+      backgroundRepeat: 'no-repeat',
+      backgroundPosition: 'center',
+      backgroundSize: '100% 70%',
+    };
+    for (let step = 0; step <= 100; step += 1) {
+      styles[unselected(`${ruleClassName}-${step}`)] = {
+        backgroundImage: `linear-gradient(to right, ${rule.color} ${step}%, transparent ${step}%)`,
+      };
+    }
+  } else {
+    styles[`${cell}::before`] = {
+      display: 'inline-block',
+      width: '1.2em',
+      height: '1.2em',
+      lineHeight: '1.2em',
+      marginInlineEnd: '4px',
+      borderRadius: '50%',
+      textAlign: 'center',
+      verticalAlign: 'middle',
+      fontSize: '0.875em',
+      fontWeight: 'bold',
+    };
+    if (rule.showValue === false) {
+      styles[cell] = { color: 'transparent' };
+    }
+    ICON_SETS[rule.iconSet].forEach(({ symbol, color, circle }, icon) => {
+      styles[`${cell}-${icon}::before`] = circle
+        ? {
+            content: JSON.stringify(symbol),
+            color: getContrastTextColor(color),
+            backgroundColor: color,
+          }
+        : { content: JSON.stringify(symbol), color };
+    });
+  }
+  return styles;
+}
 
 /**
  * The global styles of the rules. The first rule is written last so it wins
@@ -229,31 +375,41 @@ export function getConditionalFormattingStyles(
   >;
   const contrastStyles: Styles = {};
   const styles: Styles = {};
+  // The background skips selected cells and rows, so the selection stays visible.
+  const unselected = (className: string) =>
+    `.${gridClasses.root} .${gridClasses.row}:not(.Mui-selected) > .${gridClasses.cell}.${className}:not(.Mui-selected)`;
+  const contrast = (className: string) =>
+    `.${gridClasses.root} .${gridClasses.cell}.${className}:where(.${gridClasses.row}:not(.Mui-selected) > :not(.Mui-selected))`;
   for (let i = model.length - 1; i >= 0; i -= 1) {
     const rule = model[i];
+    const ruleClassName = getConditionalFormattingClassName(instanceId, i);
+    if (isConditionalFormattingScaleRule(rule)) {
+      Object.assign(styles, getScaleStyles(rule, ruleClassName, unselected));
+      if (rule.type === 'colorScale') {
+        for (let step = 0; step <= COLOR_SCALE_STEPS; step += 1) {
+          contrastStyles[contrast(`${ruleClassName}-${step}`)] = {
+            color: getContrastTextColor(getColorScaleColor(rule.colors, step / COLOR_SCALE_STEPS)),
+          };
+        }
+      }
+      continue;
+    }
     if (!isConditionalFormattingHighlightRule(rule)) {
       continue;
     }
     const { backgroundColor, ...textStyle } = sanitizeConditionalFormattingStyle(rule.style);
-    const cell = `.${gridClasses.cell}.${getConditionalFormattingClassName(instanceId, i)}`;
     if (Object.keys(textStyle).length > 0) {
-      styles[`.${gridClasses.root} ${cell}`] = textStyle;
+      styles[`.${gridClasses.root} .${gridClasses.cell}.${ruleClassName}`] = textStyle;
     }
     if (backgroundColor !== undefined) {
-      styles[
-        `.${gridClasses.root} .${gridClasses.row}:not(.Mui-selected) > ${cell}:not(.Mui-selected)`
-      ] = { backgroundColor };
+      styles[unselected(ruleClassName)] = { backgroundColor };
       if (textStyle.color === undefined) {
-        contrastStyles[
-          `.${gridClasses.root} ${cell}:where(.${gridClasses.row}:not(.Mui-selected) > :not(.Mui-selected))`
-        ] = { color: getContrastTextColor(backgroundColor) };
+        contrastStyles[contrast(ruleClassName)] = { color: getContrastTextColor(backgroundColor) };
       }
     }
   }
   return { ...contrastStyles, ...styles };
 }
-
-const toArgb = (color: string) => `FF${toHexDigits(color).toUpperCase()}`;
 
 export function getConditionalFormattingExcelStyle(
   style: GridConditionalFormattingStyle | undefined,
@@ -288,6 +444,132 @@ export function getConditionalFormattingExcelStyle(
   return Object.keys(excelStyle).length > 0 ? excelStyle : null;
 }
 
+const getColorScaleThresholds = (
+  rule: GridConditionalFormattingColorScaleRule,
+): GridConditionalFormattingThreshold[] =>
+  rule.thresholds ??
+  (rule.colors.length === 3
+    ? [{ type: 'min' }, { type: 'percentile', value: 50 }, { type: 'max' }]
+    : [{ type: 'min' }, { type: 'max' }]);
+
+// Excel's default icon set thresholds, in percent of the range.
+const ICON_SET_PERCENTS = [0, 33, 67];
+
+/**
+ * @param {GridConditionalFormattingThreshold} threshold The threshold.
+ * @param {number[]} numbers The numbers of the rule, sorted, at least one.
+ * @returns {number} The number of the threshold.
+ */
+function getThresholdNumber(threshold: GridConditionalFormattingThreshold, numbers: number[]) {
+  const min = numbers[0];
+  const max = numbers[numbers.length - 1];
+  const value = threshold.value!;
+  switch (threshold.type) {
+    case 'min':
+      return min;
+    case 'max':
+      return max;
+    case 'number':
+      return value;
+    case 'percent':
+      return min + ((max - min) * value) / 100;
+    default: {
+      // Like `PERCENTILE.INC`.
+      const rank = (value / 100) * (numbers.length - 1);
+      const lower = Math.floor(rank);
+      const upper = Math.min(lower + 1, numbers.length - 1);
+      return numbers[lower] + (numbers[upper] - numbers[lower]) * (rank - lower);
+    }
+  }
+}
+
+/**
+ * @param {GridConditionalFormattingScaleRule} rule The rule.
+ * @param {unknown[]} values The values of all the cells of the rule.
+ * @returns {Function} The step of a cell value: from 0 to `COLOR_SCALE_STEPS` for color
+ * scales, the length of the bar in percent for data bars, the index of the icon for icon sets.
+ * `null` for cells that are not numbers.
+ */
+export function getConditionalFormattingScale(
+  rule: GridConditionalFormattingScaleRule,
+  values: unknown[],
+): (value: unknown) => number | null {
+  const numbers = values.filter(isFiniteNumber).sort((a, b) => a - b);
+  if (numbers.length === 0) {
+    return () => null;
+  }
+  if (rule.type === 'dataBar') {
+    const min = numbers[0];
+    const range = numbers[numbers.length - 1] - min;
+    return (value) => {
+      if (!isFiniteNumber(value)) {
+        return null;
+      }
+      return range === 0 ? 100 : Math.round((100 * (value - min)) / range);
+    };
+  }
+  if (rule.type === 'iconSet') {
+    const [, middle, high] = ICON_SET_PERCENTS.map((value) =>
+      getThresholdNumber({ type: 'percent', value }, numbers),
+    );
+    return (value) => {
+      if (!isFiniteNumber(value)) {
+        return null;
+      }
+      let icon = 0;
+      if (value >= high) {
+        icon = 2;
+      } else if (value >= middle) {
+        icon = 1;
+      }
+      return rule.reverse === true ? 2 - icon : icon;
+    };
+  }
+  const points = getColorScaleThresholds(rule).map((threshold) =>
+    getThresholdNumber(threshold, numbers),
+  );
+  const segments = points.length - 1;
+  return (value) => {
+    if (!isFiniteNumber(value)) {
+      return null;
+    }
+    // The colors are evenly spaced along the scale, whatever their thresholds.
+    let position = 0;
+    if (value >= points[segments]) {
+      position = 1;
+    } else if (value > points[0]) {
+      let segment = 0;
+      while (segment < segments - 1 && value > points[segment + 1]) {
+        segment += 1;
+      }
+      const span = points[segment + 1] - points[segment];
+      position = (segment + (span > 0 ? (value - points[segment]) / span : 1)) / segments;
+    }
+    return Math.round(position * COLOR_SCALE_STEPS);
+  };
+}
+
+const toRgb = (color: string) =>
+  [0, 2, 4].map((start) => parseInt(toHexDigits(color).slice(start, start + 2), 16));
+
+/**
+ * The color at `position`, from 0 to 1, of colors evenly spaced along a scale.
+ */
+export function getColorScaleColor(colors: string[], position: number) {
+  const segments = colors.length - 1;
+  const segment = Math.min(Math.floor(position * segments), segments - 1);
+  const from = toRgb(colors[segment]);
+  const to = toRgb(colors[segment + 1]);
+  const ratio = position * segments - segment;
+  return `#${from
+    .map((channel, index) =>
+      Math.round(channel + (to[index] - channel) * ratio)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
+}
+
 const isDateColumn = (type: string | undefined) => type === 'date' || type === 'dateTime';
 
 const TIME_PERIODS: TimePeriodTypes[] = [
@@ -304,6 +586,50 @@ const TIME_PERIODS: TimePeriodTypes[] = [
 ];
 
 const EXCEL_MAX_FORMULA_LENGTH = 8192;
+
+const toRef = (areas: [string, number, number][]) =>
+  areas.map(([letter, first, last]) => `${letter}${first}:${letter}${last}`).join(' ');
+
+function getScaleExcelRule(
+  rule: GridConditionalFormattingScaleRule,
+  priority: number,
+): ConditionalFormattingRule {
+  switch (rule.type) {
+    case 'colorScale':
+      return {
+        type: 'colorScale',
+        priority,
+        cfvo: getColorScaleThresholds(rule).map(({ type, value }) =>
+          type === 'min' || type === 'max'
+            ? { type }
+            : { type: type === 'number' ? 'num' : type, value },
+        ),
+        color: rule.colors.map((color) => ({ argb: toArgb(color) })),
+      };
+    case 'dataBar': {
+      // The fork types miss the color of the bar, which it writes.
+      const dataBar: DataBarRuleType & { color: Partial<Color> } = {
+        type: 'dataBar',
+        priority,
+        cfvo: [{ type: 'min' }, { type: 'max' }],
+        color: { argb: toArgb(rule.color) },
+        gradient: false,
+        // Bars grow from the lowest number, negative or not, as in the grid.
+        axisPosition: 'none',
+      };
+      return dataBar;
+    }
+    default:
+      return {
+        type: 'iconSet',
+        priority,
+        iconSet: rule.iconSet,
+        reverse: rule.reverse === true,
+        showValue: rule.showValue !== false,
+        cfvo: ICON_SET_PERCENTS.map((value): Cvfo => ({ type: 'percent', value })),
+      };
+  }
+}
 
 /**
  * Excel computes the statistics over the whole range of the format: one format over every
@@ -323,9 +649,7 @@ function getStatisticExcelOptions(
     if (!isValidRank(condition) || (operator !== 'top' && operator !== 'bottom')) {
       return [];
     }
-    const ref = areas
-      .map(([letter, first, last]) => `${letter}${first}:${letter}${last}`)
-      .join(' ');
+    const ref = toRef(areas);
     return [
       {
         ref,
@@ -343,9 +667,7 @@ function getStatisticExcelOptions(
     ];
   }
   if (type === 'average' && (operator === 'above' || operator === 'below')) {
-    const ref = areas
-      .map(([letter, first, last]) => `${letter}${first}:${letter}${last}`)
-      .join(' ');
+    const ref = toRef(areas);
     return [
       {
         ref,
@@ -406,8 +728,26 @@ export function getConditionalFormattingExcelOptions(
     | undefined,
 ): ConditionalFormattingOptions[] {
   const { fieldToColumnLetter, fieldToColumnType, rowRuns } = layout;
+  // Excel stores dates as numbers: keep them out of number statistics, as in the grid.
+  const getAreas = (fields: string[], withDates: boolean) => {
+    const areas: [string, number, number][] = [];
+    for (const field of fields) {
+      const letter = fieldToColumnLetter.get(field);
+      if (letter !== undefined && (withDates || !isDateColumn(fieldToColumnType.get(field)))) {
+        rowRuns.forEach(([first, last]) => areas.push([letter, first, last]));
+      }
+    }
+    return areas;
+  };
   const options: ConditionalFormattingOptions[] = [];
   model.forEach((rule, index) => {
+    if (isConditionalFormattingScaleRule(rule)) {
+      const areas = getAreas(rule.fields, false);
+      if (areas.length > 0) {
+        options.push({ ref: toRef(areas), rules: [getScaleExcelRule(rule, index + 1)] });
+      }
+      return;
+    }
     if (!isConditionalFormattingHighlightRule(rule)) {
       return;
     }
@@ -417,18 +757,7 @@ export function getConditionalFormattingExcelOptions(
     }
     const { condition } = rule;
     if (isConditionalFormattingStatisticCondition(condition)) {
-      const areas: [string, number, number][] = [];
-      for (const field of rule.fields) {
-        const letter = fieldToColumnLetter.get(field);
-        // Excel stores dates as numbers: keep them out of number statistics, as in the grid.
-        if (
-          letter === undefined ||
-          (condition.type !== 'duplicate' && isDateColumn(fieldToColumnType.get(field)))
-        ) {
-          continue;
-        }
-        rowRuns.forEach(([first, last]) => areas.push([letter, first, last]));
-      }
+      const areas = getAreas(rule.fields, condition.type === 'duplicate');
       options.push(...getStatisticExcelOptions(condition, areas, index + 1, style));
       return;
     }

@@ -36,11 +36,14 @@ import {
   getConditionalFormattingCellValue,
   getConditionalFormattingClassName,
   getConditionalFormattingRuleClassNames,
+  getConditionalFormattingScale,
   getConditionalFormattingStatisticMatcher,
   isConditionalFormattingRow,
   isConditionalFormattingHighlightRule,
+  isConditionalFormattingScaleRule,
   isConditionalFormattingStatisticCondition,
 } from './gridConditionalFormattingUtils';
+import type { GridConditionalFormattingScaleRule } from './gridConditionalFormattingUtils';
 import { matchesGridCellCondition } from '../cellCondition/gridCellConditionUtils';
 
 /**
@@ -57,6 +60,7 @@ export const conditionalFormattingStateInitializer: GridStateInitializer<
     classNames: new WeakMap(),
     inputs: [],
     statisticMatchers: new Map(),
+    scales: new Map(),
   };
 
   return {
@@ -102,35 +106,58 @@ export const useGridConditionalFormatting = (
 
   useGridApiMethod(apiRef, { setConditionalFormatting }, 'public');
 
+  /**
+   * The values of all the cells of a rule: its fields in the filtered and pinned rows.
+   */
+  const getRuleValues = React.useCallback(
+    (fields: string[]) => {
+      const pinnedRows = gridPinnedRowsSelector(apiRef);
+      const ids = [
+        ...(pinnedRows.top ?? []).map((entry) => entry.id),
+        ...gridFilteredSortedRowIdsSelector(apiRef),
+        ...(pinnedRows.bottom ?? []).map((entry) => entry.id),
+      ];
+      const values: unknown[] = [];
+      for (const id of ids) {
+        if (isConditionalFormattingRow(apiRef, id)) {
+          const row = apiRef.current.getRow(id);
+          for (const field of fields) {
+            values.push(getConditionalFormattingCellValue(apiRef, row, id, field));
+          }
+        }
+      }
+      return values;
+    },
+    [apiRef],
+  );
+
   const getStatisticMatcher = React.useCallback(
     (rule: GridConditionalFormattingHighlightRule, index: number) => {
       const { statisticMatchers } = apiRef.current.caches.conditionalFormatting;
       let matcher = statisticMatchers.get(index);
       if (matcher === undefined) {
-        const pinnedRows = gridPinnedRowsSelector(apiRef);
-        const ids = [
-          ...(pinnedRows.top ?? []).map((entry) => entry.id),
-          ...gridFilteredSortedRowIdsSelector(apiRef),
-          ...(pinnedRows.bottom ?? []).map((entry) => entry.id),
-        ];
-        const values: unknown[] = [];
-        for (const id of ids) {
-          if (isConditionalFormattingRow(apiRef, id)) {
-            const row = apiRef.current.getRow(id);
-            for (const field of rule.fields) {
-              values.push(getConditionalFormattingCellValue(apiRef, row, id, field));
-            }
-          }
-        }
         matcher = getConditionalFormattingStatisticMatcher(
           rule.condition as GridConditionalFormattingStatisticCondition,
-          values,
+          getRuleValues(rule.fields),
         );
         statisticMatchers.set(index, matcher);
       }
       return matcher;
     },
-    [apiRef],
+    [apiRef, getRuleValues],
+  );
+
+  const getScale = React.useCallback(
+    (rule: GridConditionalFormattingScaleRule, index: number) => {
+      const { scales } = apiRef.current.caches.conditionalFormatting;
+      let scale = scales.get(index);
+      if (scale === undefined) {
+        scale = getConditionalFormattingScale(rule, getRuleValues(rule.fields));
+        scales.set(index, scale);
+      }
+      return scale;
+    },
+    [apiRef, getRuleValues],
   );
 
   const matchesRule = React.useCallback(
@@ -171,11 +198,12 @@ export const useGridConditionalFormatting = (
       const computedRevision = gridComputedColumnsRevisionSelector(apiRef);
       const columnsLookup = gridColumnLookupSelector(apiRef);
       const aggregationLookup = gridAggregationLookupSelector(apiRef);
-      // Statistic conditions read every row: any row change can change any cell.
-      const hasStatistics = model.some(
+      // Statistic conditions and scales read every row: any row change can change any cell.
+      const readsAllRows = model.some(
         (rule) =>
-          isConditionalFormattingHighlightRule(rule) &&
-          isConditionalFormattingStatisticCondition(rule.condition),
+          isConditionalFormattingScaleRule(rule) ||
+          (isConditionalFormattingHighlightRule(rule) &&
+            isConditionalFormattingStatisticCondition(rule.condition)),
       );
       const newInputs = [
         model,
@@ -183,13 +211,14 @@ export const useGridConditionalFormatting = (
         computedRevision,
         columnsLookup,
         aggregationLookup,
-        hasStatistics && gridRowsLookupSelector(apiRef),
-        hasStatistics && gridFilteredSortedRowIdsSelector(apiRef),
-        hasStatistics && gridPinnedRowsSelector(apiRef),
+        readsAllRows && gridRowsLookupSelector(apiRef),
+        readsAllRows && gridFilteredSortedRowIdsSelector(apiRef),
+        readsAllRows && gridPinnedRowsSelector(apiRef),
       ];
       if (newInputs.some((input, index) => input !== cache.inputs[index])) {
         cache.classNames = new WeakMap();
         cache.statisticMatchers = new Map();
+        cache.scales = new Map();
         cache.inputs = newInputs;
       }
 
@@ -203,7 +232,15 @@ export const useGridConditionalFormatting = (
         cellClassNames = [];
         for (let i = 0; i < model.length; i += 1) {
           const rule = model[i];
-          if (
+          if (isConditionalFormattingScaleRule(rule)) {
+            const step = rule.fields.includes(field)
+              ? getScale(rule, i)(getConditionalFormattingCellValue(apiRef, row, id, field))
+              : null;
+            if (step !== null) {
+              const className = getConditionalFormattingClassName(apiRef.current.instanceId.id, i);
+              cellClassNames.push(className, `${className}-${step}`);
+            }
+          } else if (
             isConditionalFormattingHighlightRule(rule) &&
             rule.fields.includes(field) &&
             matchesRule(rule, i, row, id, field)
@@ -218,7 +255,7 @@ export const useGridConditionalFormatting = (
       }
       return cellClassNames.length === 0 ? classNames : [...classNames, ...cellClassNames];
     },
-    [apiRef, matchesRule],
+    [apiRef, matchesRule, getScale],
   );
 
   const stateExportPreProcessing = React.useCallback<GridPipeProcessor<'exportState'>>(
