@@ -31,9 +31,6 @@ export interface FocusRingStyle {
 
 const PX_LENGTH = /^(-?\d*\.?\d+)px$/;
 
-const BAND_ATTRIBUTE = { 'data-focus-band': '' };
-const RING_ATTRIBUTE = { 'data-focus-ring': '' };
-
 const FocusRingRoot = styled('g')({
   '@media (forced-colors: active)': {
     '& > [data-focus-band]': { stroke: 'Canvas' },
@@ -120,7 +117,7 @@ export function FocusRing(props: FocusRingProps) {
           strokeWidth: 2 * ring.band.spread + itemStrokeWidth,
           strokeLinejoin: 'miter',
           mask: `url(#${id}-item)`,
-          ...BAND_ATTRIBUTE,
+          ...{ 'data-focus-band': '' },
         })}
       {React.cloneElement(shape, {
         ...ringProps,
@@ -129,7 +126,7 @@ export function FocusRing(props: FocusRingProps) {
         strokeWidth: ringStrokeWidth,
         strokeLinejoin: 'miter',
         mask: `url(#${id}-ring)`,
-        ...RING_ATTRIBUTE,
+        ...{ 'data-focus-ring': '' },
       })}
     </FocusRingRoot>
   );

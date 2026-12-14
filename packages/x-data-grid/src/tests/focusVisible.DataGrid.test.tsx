@@ -92,21 +92,23 @@ describe.skipIf(isJSDOM)('<DataGrid /> - theme.focusVisible', () => {
   });
 
   it('leaves the ring to the focused input of an edit cell with several inputs', async () => {
-    const twoInputColumns: GridColDef[] = [
-      {
-        field: 'name',
-        editable: true,
-        renderEditCell: () => (
-          <div>
-            <InputBase defaultValue="500" />
-            <InputBase defaultValue="g" />
-          </div>
-        ),
-      },
-    ];
     const { user } = render(
       <ThemeProvider theme={ringTheme}>
-        <Grid columns={twoInputColumns} checkboxSelection={false} />
+        <Grid
+          columns={[
+            {
+              field: 'name',
+              editable: true,
+              renderEditCell: () => (
+                <div>
+                  <InputBase defaultValue="500" />
+                  <InputBase defaultValue="g" />
+                </div>
+              ),
+            },
+          ]}
+          checkboxSelection={false}
+        />
       </ThemeProvider>,
     );
 

@@ -34,11 +34,6 @@ const focusRingOwner = ':has(.Mui-focusVisible)';
 const keyboardFocus = ':is(:focus-visible, :has(:focus-visible))';
 const notPinned = `:not(.${c['cell--pinnedLeft']}, .${c['cell--pinnedRight']})`;
 const focusedInput = `.${inputBaseClasses.root}.${inputBaseClasses.focused}`;
-const fillingEditorInputs = [
-  `> ${focusedInput}`,
-  `> .${formControlClasses.root} > ${focusedInput}`,
-];
-const nestedEditorInput = `> :not(.${formControlClasses.root}) ${focusedInput}`;
 
 function getFocusVisibleStyles(theme: Theme): CSSObject {
   const ringLayer: CSSObject = {
@@ -51,7 +46,7 @@ function getFocusVisibleStyles(theme: Theme): CSSObject {
   };
   const cell = `.${c.cell}${keyboardFocus}:not(.${c['cell--editing']}, ${focusRingOwner})`;
   const header = `.${c.columnHeader}${keyboardFocus}:not(${focusRingOwner})`;
-  const editingCell = `.${c.cell}.${c['cell--editing']}:focus-within:not(${focusRingOwner}, :has(${nestedEditorInput}))`;
+  const editingCell = `.${c.cell}.${c['cell--editing']}:focus-within:not(${focusRingOwner}, :has(> :not(.${formControlClasses.root}) ${focusedInput}))`;
 
   return {
     [`& ${cell}, & ${header}, & ${editingCell}`]: {
@@ -65,10 +60,11 @@ function getFocusVisibleStyles(theme: Theme): CSSObject {
       {
         outline: 'none',
       },
-    [fillingEditorInputs.map((input) => `& .${c['cell--editing']} ${input}`).join(', ')]: {
-      outline: 'none',
-      boxShadow: 'none',
-    },
+    [`& .${c['cell--editing']} > ${focusedInput}, & .${c['cell--editing']} > .${formControlClasses.root} > ${focusedInput}`]:
+      {
+        outline: 'none',
+        boxShadow: 'none',
+      },
   };
 }
 
