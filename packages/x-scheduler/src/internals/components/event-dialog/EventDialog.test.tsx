@@ -1096,6 +1096,27 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
     });
   });
 
+  describe('read-only description', () => {
+    // The line breaks only show with a real layout.
+    it.skipIf(isJSDOM)('should keep the line breaks of the description', () => {
+      const builder = EventBuilder.new()
+        .span('2025-05-26T07:30:00Z', '2025-05-26T08:15:00Z')
+        .description('Summary\n\nBring a laptop.')
+        .readOnly();
+
+      render(
+        <EventCalendarProvider events={[builder.build()]}>
+          <EventDialogContent open {...defaultProps} occurrence={builder.toOccurrence()} />
+        </EventCalendarProvider>,
+      );
+
+      const description = document.querySelector<HTMLElement>(
+        `.${eventCalendarClasses.eventDialogDescriptionLabel}`,
+      )!;
+      expect(description.innerText).to.equal('Summary\n\nBring a laptop.');
+    });
+  });
+
   describe('eventDialogGeneralTab slot', () => {
     // `defaultProps.occurrence` has no description, and the seeding assertions below need one.
     const occurrenceWithDescription = EventBuilder.new()
