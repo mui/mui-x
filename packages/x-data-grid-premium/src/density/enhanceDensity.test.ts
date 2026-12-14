@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createTheme, unstable_enhanceDensity as enhanceMaterial } from '@mui/material/styles';
+import { unstable_enhanceDensity as enhanceProDensity } from '@mui/x-data-grid-pro/density';
+import { clearWarningsCache } from '@mui/x-internals/warning';
 import { enhanceDensity } from './enhanceDensity';
 
 describe('enhanceDensity (premium)', () => {
@@ -103,7 +105,7 @@ describe('enhanceDensity (premium)', () => {
     expect(styleOverrides?.computedColumnsPanelValidation).toEqual({ paddingLeft: '16px' });
     expect(styleOverrides?.computedColumnsPanelFooter).toEqual({ gap: '8px', padding: '12px' });
     expect(styleOverrides?.columnHeaderFilterInput).toBeDefined();
-    const [, communityRoot] = styleOverrides?.root as Record<string, unknown>[];
+    const [, [, communityRoot]] = styleOverrides?.root as [unknown, Record<string, unknown>[]];
     expect(communityRoot['& .MuiDataGrid-cell']).toEqual({
       paddingInline: '8px',
       '&.MuiDataGrid-cellEmpty': { padding: 0 },
@@ -189,5 +191,34 @@ describe('enhanceDensity (premium)', () => {
       padding: '4px 12px',
     });
     expect(styleOverrides.computedColumnsPanelReferenceNoResults).toEqual({ padding: '8px 12px' });
+  });
+  it('indents one grouping depth by the medium step on a px spacing unit', () => {
+    const premiumRoot = (options = {}) =>
+      (
+        enhanceDensity(enhanceMaterial(createTheme(options))).components.MuiDataGrid!
+          .styleOverrides!.root as Record<string, unknown>[]
+      )[0];
+    expect(premiumRoot()).toEqual({ '--DataGrid-cellOffsetMultiplier': 2 });
+    expect(premiumRoot({ spacing: 4 })).toEqual({ '--DataGrid-cellOffsetMultiplier': 4 });
+    expect(premiumRoot({ cssVariables: true })).toEqual({ '--DataGrid-cellOffsetMultiplier': 2 });
+  });
+
+  it("keeps master's grouping indent when the spacing unit isn't px", () => {
+    const root = enhanceDensity(
+      enhanceMaterial(createTheme({ spacing: (factor: number) => `${0.25 * factor}rem` })),
+    ).components.MuiDataGrid!.styleOverrides!.root as unknown[];
+    root.flat().forEach((entry) => {
+      expect(entry).not.toHaveProperty('--DataGrid-cellOffsetMultiplier');
+    });
+  });
+
+  it('returns the theme unchanged when a lower tier is applied on top', () => {
+    clearWarningsCache();
+    const premium = enhanceDensity(enhanceMaterial(createTheme()));
+    expect(() => {
+      expect(enhanceProDensity(premium)).toBe(premium);
+    }).toErrorDev(
+      'MUI X: The Data Grid `unstable_enhanceDensity` was called on a theme that is already enhanced',
+    );
   });
 });

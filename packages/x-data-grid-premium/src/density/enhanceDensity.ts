@@ -4,7 +4,12 @@ import { unstable_enhanceDensity as enhanceProDensity } from '@mui/x-data-grid-p
 import type { DensityEnhancedTheme } from '@mui/x-data-grid-pro/density';
 import { gridClasses } from '@mui/x-data-grid';
 import { getGridDensityGeometry } from '@mui/x-data-grid/internals';
-import { addStyleOverride, getDensitySizing } from '@mui/x-internals/densityTheme';
+import {
+  addStyleOverride,
+  getDensityScale,
+  getDensitySizing,
+  warnIfDensityEnhanced,
+} from '@mui/x-internals/densityTheme';
 
 type SlotWithoutClassKey =
   | 'chartsPanelHeader'
@@ -46,6 +51,9 @@ type SlotWithoutClassKeyComponents = {
  * this tier writes into it instead of copying the theme again.
  */
 export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<T> {
+  if (warnIfDensityEnhanced(theme, 'Data Grid')) {
+    return theme as DensityEnhancedTheme<T>;
+  }
   const enhanced = enhanceProDensity(theme);
   const { spacing } = theme;
   const { touchTarget, iconSize } = getDensitySizing(theme);
@@ -53,6 +61,13 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   const slotsWithoutClassKey = components as SlotWithoutClassKeyComponents;
 
   const { bar, searchField } = getGridDensityGeometry(theme);
+  const scale = getDensityScale(theme);
+  const spacingUnitPx = Number(/([\d.]+)px/.exec(String(spacing(1)))?.[1]);
+  if (spacingUnitPx > 0) {
+    addStyleOverride(components, 'MuiDataGrid', 'root', {
+      '--DataGrid-cellOffsetMultiplier': scale.spacing.medium / spacingUnitPx,
+    });
+  }
   const fieldLabelGap = {
     [`& .${formControlLabelClasses.root}`]: { gap: spacing('xxSmall') },
   };

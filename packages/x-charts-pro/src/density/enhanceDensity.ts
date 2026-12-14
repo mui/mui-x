@@ -2,7 +2,7 @@ import type { CSSInterpolation, Theme } from '@mui/material/styles';
 import { unstable_enhanceDensity as enhanceCommunityDensity } from '@mui/x-charts/density';
 import type { DensityEnhancedTheme } from '@mui/x-charts/density';
 import type { ChartsDensityComponents } from '@mui/x-charts/internals';
-import { addStyleOverride } from '@mui/x-internals/densityTheme';
+import { addStyleOverride, warnIfDensityEnhanced } from '@mui/x-internals/densityTheme';
 
 // The heatmap tooltip resolves theme overrides by name, but the charts theme
 // augmentation does not list it, so its key is typed loosely here.
@@ -19,6 +19,9 @@ type ChartsProDensityComponents = ChartsDensityComponents & {
  * object, so this tier writes into it instead of copying the theme again.
  */
 export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<T> {
+  if (warnIfDensityEnhanced(theme, 'Charts')) {
+    return theme as DensityEnhancedTheme<T>;
+  }
   const enhanced = enhanceCommunityDensity(theme);
   const { spacing } = theme;
   const components: ChartsProDensityComponents = enhanced.components;

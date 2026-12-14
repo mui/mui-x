@@ -2,7 +2,11 @@ import type { Theme } from '@mui/material/styles';
 import { unstable_enhanceDensity as enhanceProDensity } from '@mui/x-charts-pro/density';
 import type { DensityEnhancedTheme } from '@mui/x-charts-pro/density';
 import type { ChartsDensityComponents } from '@mui/x-charts/internals';
-import { addStyleOverride, getDensitySizing } from '@mui/x-internals/densityTheme';
+import {
+  addStyleOverride,
+  getDensitySizing,
+  warnIfDensityEnhanced,
+} from '@mui/x-internals/densityTheme';
 
 // The palette option renders inside the data grid's charts panel and styles
 // itself under the grid's theme name; that key is not typed in this package.
@@ -18,6 +22,9 @@ type ChartsPremiumDensityComponents = ChartsDensityComponents & {
  * this tier writes into it instead of copying the theme again.
  */
 export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<T> {
+  if (warnIfDensityEnhanced(theme, 'Charts')) {
+    return theme as DensityEnhancedTheme<T>;
+  }
   const enhanced = enhanceProDensity(theme);
   const { spacing } = theme;
   const { iconSize } = getDensitySizing(theme);

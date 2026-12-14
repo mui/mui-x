@@ -12,7 +12,12 @@ import {
   pickersArrowSwitcherClasses,
   pickersToolbarClasses,
 } from '@mui/x-date-pickers/internals';
-import { addDefaultProps, addStyleOverride, getDensitySizing } from '@mui/x-internals/densityTheme';
+import {
+  addDefaultProps,
+  addStyleOverride,
+  getDensitySizing,
+  warnIfDensityEnhanced,
+} from '@mui/x-internals/densityTheme';
 import { dateRangeCalendarClasses } from '../DateRangeCalendar';
 
 /**
@@ -23,6 +28,9 @@ import { dateRangeCalendarClasses } from '../DateRangeCalendar';
  * object, so this tier writes into it instead of copying the theme again.
  */
 export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<T> {
+  if (warnIfDensityEnhanced(theme, 'Date and Time Pickers')) {
+    return theme as DensityEnhancedTheme<T>;
+  }
   const enhanced = enhanceCommunityDensity(theme);
   const { spacing } = theme;
   const { touchTarget } = getDensitySizing(theme);

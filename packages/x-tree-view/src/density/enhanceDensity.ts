@@ -5,6 +5,8 @@ import {
   addStyleOverride,
   getDensityScale,
   getDensitySizing,
+  markDensityEnhanced,
+  warnIfDensityEnhanced,
 } from '@mui/x-internals/densityTheme';
 import type { TreeItemLoaderClassKey } from '../TreeItemLoader/treeItemLoaderClasses';
 import { treeItemLoaderClasses } from '../TreeItemLoader/treeItemLoaderClasses';
@@ -42,6 +44,9 @@ export type DensityEnhancedTheme<T extends Theme> = T & {
  * the Pro tree view owns.
  */
 export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<T> {
+  if (warnIfDensityEnhanced(theme, 'Tree View')) {
+    return theme as DensityEnhancedTheme<T>;
+  }
   const scale = getDensityScale(theme);
   const components: TreeViewDensityComponents = { ...theme.components };
   const { spacing } = theme;
@@ -98,5 +103,5 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     [`& .${treeItemLoaderClasses.iconContainer}`]: { width: iconSize },
   });
 
-  return { ...theme, components };
+  return markDensityEnhanced({ ...theme, components }, 'Tree View');
 }

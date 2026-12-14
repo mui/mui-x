@@ -10,6 +10,7 @@ import {
   addStyleOverride,
   getDensityScale,
   getDensitySizing,
+  warnIfDensityEnhanced,
 } from '@mui/x-internals/densityTheme';
 import type { DataGridProProps } from '../models/dataGridProProps';
 
@@ -33,6 +34,9 @@ type SlotWithoutClassKeyComponents = {
  * object, so this tier writes into it instead of copying the theme again.
  */
 export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<T> {
+  if (warnIfDensityEnhanced(theme, 'Data Grid')) {
+    return theme as DensityEnhancedTheme<T>;
+  }
   const enhanced = enhanceCommunityDensity(theme);
   const scale = getDensityScale(enhanced);
   addDefaultProps(enhanced.components as ProDensityComponents, 'MuiDataGrid', {
@@ -46,7 +50,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   const { touchTarget, iconSize } = getDensitySizing(theme);
   const { components } = enhanced;
   const smallBox = `calc(${touchTarget} - ${spacing('xxSmall')})`;
-  const spacingUnitPx = Number(/([\d.]+)px/.exec(String(spacing(1)))?.[1]);
 
   // `paddingRight` stays physical, as master's, so RTL flips identically.
   // `columnHeader--filter`, `rowReorderIcon`, `multiSelectCell` and
@@ -54,9 +57,6 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   // override list, so their `styleOverrides` keys are dropped; they nest under
   // the root slot instead (all four render inside the root, not in a portal).
   addStyleOverride(components, 'MuiDataGrid', 'root', {
-    ...(spacingUnitPx > 0 && {
-      '--DataGrid-cellOffsetMultiplier': scale.spacing.medium / spacingUnitPx,
-    }),
     [`& .${gridClasses.columnHeader}.${gridClasses['columnHeader--filter']}`]: {
       paddingBlock: spacing('xxSmall'),
       paddingRight: `calc(${spacing('xSmall')} + (${iconSize} - ${smallBox}) / 2)`,

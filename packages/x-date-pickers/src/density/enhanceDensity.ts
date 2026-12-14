@@ -2,7 +2,13 @@ import type { Theme } from '@mui/material/styles';
 import { inputLabelClasses } from '@mui/material/InputLabel';
 import { inputAdornmentClasses } from '@mui/material/InputAdornment';
 import { iconButtonClasses } from '@mui/material/IconButton';
-import { addStyleOverride, getDensityScale, getDensitySizing } from '@mui/x-internals/densityTheme';
+import {
+  addStyleOverride,
+  getDensityScale,
+  getDensitySizing,
+  markDensityEnhanced,
+  warnIfDensityEnhanced,
+} from '@mui/x-internals/densityTheme';
 import { dateCalendarClasses } from '../DateCalendar';
 import { dateTimePickerTabsClasses } from '../DateTimePicker';
 import { digitalClockClasses } from '../DigitalClock';
@@ -25,6 +31,9 @@ export type DensityEnhancedTheme<T extends Theme> = T & {
  * Pro enhancer wraps this one and adds the range components.
  */
 export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<T> {
+  if (warnIfDensityEnhanced(theme, 'Date and Time Pickers')) {
+    return theme as DensityEnhancedTheme<T>;
+  }
   getDensityScale(theme);
   const components: NonNullable<Theme['components']> = { ...theme.components };
   const { spacing } = theme;
@@ -305,5 +314,5 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     ],
   });
 
-  return { ...theme, components };
+  return markDensityEnhanced({ ...theme, components }, 'Date and Time Pickers');
 }

@@ -5,6 +5,8 @@ import {
   addStyleOverride,
   getDensityScale,
   getDensitySizing,
+  markDensityEnhanced,
+  warnIfDensityEnhanced,
 } from '@mui/x-internals/densityTheme';
 import type { ChartsDensityComponents } from './types';
 import { labelMarkClasses } from '../ChartsLabel/labelMarkClasses';
@@ -27,6 +29,9 @@ const MATERIAL_DEFAULT_ICON_SIZE_PX = 16;
  * wrap this one and add what they own.
  */
 export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<T> {
+  if (warnIfDensityEnhanced(theme, 'Charts')) {
+    return theme as DensityEnhancedTheme<T>;
+  }
   const scale = getDensityScale(theme);
   const components: ChartsDensityComponents = { ...theme.components };
   addDefaultProps(components, 'MuiChartsLabelGradient', {
@@ -97,5 +102,5 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     minHeight: `calc(${touchTarget} + 2 * ${spacing('xxSmall')})`,
   });
 
-  return { ...theme, components };
+  return markDensityEnhanced({ ...theme, components }, 'Charts');
 }

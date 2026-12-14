@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createTheme, unstable_enhanceDensity as enhanceMaterial } from '@mui/material/styles';
+import { clearWarningsCache } from '@mui/x-internals/warning';
 import { enhanceDensity } from './enhanceDensity';
 
 const enhancedTheme = (components = {}, options = {}) =>
@@ -33,7 +34,6 @@ describe('enhanceDensity (pro)', () => {
     const { styleOverrides } = enhanceDensity(enhancedTheme()).components.MuiDataGrid!;
     const [proRoot] = styleOverrides?.root as unknown[];
     expect(proRoot).toEqual({
-      '--DataGrid-cellOffsetMultiplier': 2,
       '& .MuiDataGrid-columnHeader.MuiDataGrid-columnHeader--filter': {
         paddingBlock: '4px',
         paddingRight: 'calc(8px + (16px - calc(32px - 4px)) / 2)',
@@ -85,21 +85,20 @@ describe('enhanceDensity (pro)', () => {
     });
   });
 
-  it('indents one grouping depth by the medium step on a px spacing unit', () => {
-    const root = (spacing?: number) =>
-      enhanceDensity(enhancedTheme({}, spacing ? { spacing } : {})).components.MuiDataGrid!
-        .styleOverrides!.root as Record<string, unknown>[];
-    expect(root()[0]['--DataGrid-cellOffsetMultiplier']).toBe(2);
-    expect(root(4)[0]['--DataGrid-cellOffsetMultiplier']).toBe(4);
-    const vars = enhanceDensity(enhancedTheme({}, { cssVariables: true })).components.MuiDataGrid!
-      .styleOverrides!.root as Record<string, unknown>[];
-    expect(vars[0]['--DataGrid-cellOffsetMultiplier']).toBe(2);
+  it('leaves the row grouping indent to the Premium enhancer', () => {
+    const [proRoot] = enhanceDensity(enhancedTheme()).components.MuiDataGrid!.styleOverrides!
+      .root as Record<string, unknown>[];
+    expect(proRoot).not.toHaveProperty('--DataGrid-cellOffsetMultiplier');
   });
 
-  it("keeps master's grouping indent when the spacing unit isn't px", () => {
-    const rem = enhanceDensity(enhancedTheme({}, { spacing: (f: number) => `${0.25 * f}rem` }))
-      .components.MuiDataGrid!.styleOverrides!.root as Record<string, unknown>[];
-    expect(rem[0]).not.toHaveProperty('--DataGrid-cellOffsetMultiplier');
+  it('returns the theme unchanged and logs an error when it is applied twice', () => {
+    clearWarningsCache();
+    const once = enhanceDensity(enhancedTheme());
+    expect(() => {
+      expect(enhanceDensity(once)).toBe(once);
+    }).toErrorDev(
+      'MUI X: The Data Grid `unstable_enhanceDensity` was called on a theme that is already enhanced',
+    );
   });
   it("writes only private variables that material's enhancer reads", () => {
     const material = JSON.stringify(enhancedTheme().components);

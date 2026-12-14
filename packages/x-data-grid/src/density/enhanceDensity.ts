@@ -7,6 +7,8 @@ import {
   addStyleOverride,
   getDensityScale,
   getDensitySizing,
+  markDensityEnhanced,
+  warnIfDensityEnhanced,
 } from '@mui/x-internals/densityTheme';
 import { gridClasses } from '../constants/gridClasses';
 import type { GridClassKey } from '../constants/gridClasses';
@@ -30,6 +32,9 @@ export type DensityEnhancedTheme<T extends Theme> = T & {
  * Pro and Premium enhancers wrap this one and add what they own.
  */
 export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<T> {
+  if (warnIfDensityEnhanced(theme, 'Data Grid')) {
+    return theme as DensityEnhancedTheme<T>;
+  }
   const scale = getDensityScale(theme);
   const components: GridDensityComponents = { ...theme.components };
   const height = scale.touchTarget + 2 * scale.spacing.xxSmall;
@@ -168,5 +173,5 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     marginInline: spacing('medium'),
   });
   addStyleOverride(components, 'MuiDataGrid', 'overlay', { gap: spacing('xSmall') });
-  return { ...theme, components };
+  return markDensityEnhanced({ ...theme, components }, 'Data Grid');
 }
