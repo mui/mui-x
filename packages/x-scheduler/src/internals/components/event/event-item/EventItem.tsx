@@ -244,7 +244,11 @@ export const EventItem = React.forwardRef(function EventItem(
               style={{ '--number-of-lines': 1 } as React.CSSProperties}
             >
               <EventItemCardContent className={classes.eventItemCardContent}>
-                <MultiDayDateLabel occurrence={occurrence} formatTime={formatTime} />
+                <MultiDayDateLabel
+                  occurrence={occurrence}
+                  startsBeforeDay={startsBeforeDay}
+                  formatTime={formatTime}
+                />
                 <EventItemTitle className={classes.eventItemTitle}>
                   {occurrence.title}
                 </EventItemTitle>
@@ -259,7 +263,7 @@ export const EventItem = React.forwardRef(function EventItem(
             'Check the component documentation for supported variants.',
         );
     }
-  }, [variant, formatTime, occurrence, classes]);
+  }, [variant, formatTime, occurrence, startsBeforeDay, classes]);
 
   const cardProps = {
     'data-variant': variant,
@@ -317,9 +321,13 @@ export const EventItem = React.forwardRef(function EventItem(
 
 function MultiDayDateLabel(props: {
   occurrence: SchedulerEventOccurrence;
+  /**
+   * Whether the occurrence starts before the day it is rendered in.
+   */
+  startsBeforeDay: boolean;
   formatTime: ReturnType<typeof useFormatTime>;
 }) {
-  const { occurrence, formatTime } = props;
+  const { occurrence, startsBeforeDay, formatTime } = props;
 
   const store = useEventCalendarStoreContext();
   const locale = useStore(store, schedulerOtherSelectors.dateLocale);
@@ -346,6 +354,14 @@ function MultiDayDateLabel(props: {
     return (
       <EventItemTime className={classes.eventItemTime} as="span">
         {localeText.allDay}
+      </EventItemTime>
+    );
+  }
+  // On the day after its start, the start time would read as a time of that day.
+  if (startsBeforeDay) {
+    return (
+      <EventItemTime className={classes.eventItemTime} as="span">
+        {localeText.eventItemEndTimeLabel(formatTime(occurrence.end))}
       </EventItemTime>
     );
   }

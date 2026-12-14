@@ -128,7 +128,7 @@ describe('<AgendaView />', () => {
     },
   );
 
-  it('should show the times of a timed event shorter than a day on both days when it crosses midnight', () => {
+  it('should show the times of a timed event shorter than a day when it crosses midnight', () => {
     const event = EventBuilder.new()
       .title('Late talk')
       .span('2025-07-03T23:45:00Z', '2025-07-04T00:30:00Z')
@@ -147,7 +147,7 @@ describe('<AgendaView />', () => {
     expect(parts).to.have.length(2);
     const [firstDay, secondDay] = parts;
     expect(firstDay).to.have.text('11:45 PM - 12:30 AMLate talk');
-    expect(secondDay).to.have.text('11:45 PM - 12:30 AMLate talk');
+    expect(secondDay).to.have.text('Until 12:30 AMLate talk');
     expect(firstDay).to.have.attribute('data-ending-after-edge');
     expect(secondDay).to.have.attribute('data-starting-before-edge');
   });
