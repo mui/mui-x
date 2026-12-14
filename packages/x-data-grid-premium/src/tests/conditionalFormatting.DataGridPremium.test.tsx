@@ -393,6 +393,34 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
       expect(worksheet.getCell('B3').value).to.equal(9);
     });
 
+    it('sends the web worker the same conditional formats as the main thread export', async () => {
+      render(
+        <Test
+          conditionalFormatting={expensive}
+          pinnedRows={{ top: [{ id: 'pinned', item: 'Pinned', price: 9, quantity: 1 }] }}
+          columnGroupingModel={[{ groupId: 'Prices', children: [{ field: 'price' }] }]}
+        />,
+      );
+      const workerMock = { postMessage: vi.fn() };
+
+      await act(() =>
+        apiRef.current?.exportDataAsExcel({
+          includeColumnGroupsHeaders: true,
+          worker: () => workerMock as any,
+        }),
+      );
+      const workbook = await act(() =>
+        apiRef.current?.getDataAsExcel({ includeColumnGroupsHeaders: true }),
+      );
+      const worksheet = workbook?.worksheets[0] as unknown as {
+        conditionalFormattings: unknown[];
+      };
+
+      const sent = workerMock.postMessage.mock.lastCall?.[0].conditionalFormatting;
+      expect(sent).to.have.length(1);
+      expect(sent).to.deep.equal(worksheet.conditionalFormattings);
+    });
+
     it('exports the rules as conditional formats', async () => {
       render(
         <Test
