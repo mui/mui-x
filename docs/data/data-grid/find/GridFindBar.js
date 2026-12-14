@@ -1,4 +1,6 @@
 import * as React from 'react';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
 import InputBase from '@mui/material/InputBase';
@@ -7,7 +9,9 @@ import ToggleButton from '@mui/material/ToggleButton';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import CloseIcon from '@mui/icons-material/Close';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import {
@@ -84,42 +88,45 @@ export function GridFindContainer(props) {
   );
 }
 
-function OptionToggle(props) {
-  const { label, title, option, find } = props;
-  return (
-    <Tooltip title={title}>
-      <ToggleButton
-        value={option}
-        size="small"
-        selected={find.options[option]}
-        onChange={() =>
-          find.setOptions({ ...find.options, [option]: !find.options[option] })
-        }
-        sx={{
-          px: 0.75,
-          py: 0,
-          height: 26,
-          minWidth: 28,
-          textTransform: 'none',
-          fontSize: 12,
-        }}
-      >
-        {label}
-      </ToggleButton>
-    </Tooltip>
-  );
-}
+const OPTIONS = [
+  { option: 'matchCase', label: 'Aa', title: 'Match case' },
+  { option: 'wholeCell', label: '[ab]', title: 'Match the whole cell' },
+  { option: 'regex', label: '.*', title: 'Regular expression' },
+];
+
+// The rows of the bar wrap when the grid is narrow
+const barRowSx = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  gap: 0.5,
+  '& > button': { flexShrink: 0, whiteSpace: 'nowrap' },
+};
+const barInputSx = { flexGrow: 1, width: 180, fontSize: 14, px: 0.5 };
+const toggleSx = {
+  px: 0.75,
+  py: 0,
+  height: 26,
+  minWidth: 28,
+  fontSize: 12,
+  textTransform: 'none',
+};
 
 function GridFindBar({ find }) {
+  const [showReplace, setShowReplace] = React.useState(false);
+  const [replacement, setReplacement] = React.useState('');
+
   const handleKeyDown = (event) => {
     // The keys typed in the bar must not reach an ancestor, like a dialog that closes on Escape
     event.stopPropagation();
     if (event.key === 'Escape') {
       event.preventDefault();
       find.close();
-    } else if (event.key === 'Enter' && event.target === find.inputRef.current) {
+    } else if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
       event.preventDefault();
-      if (event.shiftKey) {
+      if (event.target !== find.inputRef.current) {
+        find.replace(replacement);
+      } else if (event.shiftKey) {
         find.previous();
       } else {
         find.next();
@@ -149,51 +156,107 @@ function GridFindBar({ find }) {
         zIndex: 10,
         p: 0.75,
         maxWidth: 'calc(100% - 48px)',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 0.5,
       }}
     >
-      <InputBase
-        inputRef={find.inputRef}
-        autoFocus
-        placeholder="Find in grid"
-        value={find.query}
-        onChange={(event) => find.setQuery(event.target.value)}
-        inputProps={{ 'aria-label': 'Find in grid' }}
-        sx={{ width: 180, fontSize: 14, px: 0.5 }}
-      />
+      <Box sx={barRowSx}>
+        <IconButton
+          size="small"
+          onClick={() => setShowReplace(!showReplace)}
+          aria-label="Toggle replace"
+          aria-expanded={showReplace}
+        >
+          {showReplace ? (
+            <ExpandMoreIcon fontSize="small" />
+          ) : (
+            <ChevronRightIcon fontSize="small" />
+          )}
+        </IconButton>
+        <InputBase
+          inputRef={find.inputRef}
+          autoFocus
+          placeholder="Find in grid"
+          value={find.query}
+          onChange={(event) => find.setQuery(event.target.value)}
+          inputProps={{ 'aria-label': 'Find in grid' }}
+          sx={barInputSx}
+        />
+        <Typography
+          variant="caption"
+          role="status"
+          color={find.query && find.count === 0 ? 'error' : 'text.secondary'}
+          sx={{ minWidth: 92, textAlign: 'right', opacity: find.pending ? 0.5 : 1 }}
+        >
+          {status}
+        </Typography>
+        <Box sx={{ ...barRowSx, flexWrap: 'nowrap' }}>
+          {OPTIONS.map(({ option, label, title }) => (
+            <Tooltip key={option} title={title}>
+              <ToggleButton
+                value={option}
+                size="small"
+                selected={find.options[option]}
+                onChange={() =>
+                  find.setOptions({
+                    ...find.options,
+                    [option]: !find.options[option],
+                  })
+                }
+                sx={toggleSx}
+              >
+                {label}
+              </ToggleButton>
+            </Tooltip>
+          ))}
+          <Divider orientation="vertical" flexItem />
+          <IconButton
+            size="small"
+            onClick={find.previous}
+            aria-label="Previous match"
+          >
+            <KeyboardArrowUpIcon fontSize="small" />
+          </IconButton>
+          <IconButton size="small" onClick={find.next} aria-label="Next match">
+            <KeyboardArrowDownIcon fontSize="small" />
+          </IconButton>
+          <IconButton size="small" onClick={find.close} aria-label="Close find">
+            <CloseIcon fontSize="small" />
+          </IconButton>
+        </Box>
+      </Box>
+      {showReplace && (
+        <Box sx={{ ...barRowSx, mt: 0.5, pl: 4 }}>
+          <InputBase
+            placeholder="Replace with"
+            value={replacement}
+            onChange={(event) => setReplacement(event.target.value)}
+            inputProps={{ 'aria-label': 'Replace with' }}
+            sx={{ ...barInputSx, width: 120 }}
+          />
+          <Button
+            size="small"
+            disabled={find.count === 0}
+            onClick={() => find.replace(replacement)}
+          >
+            Replace
+          </Button>
+          <Button
+            size="small"
+            disabled={find.count === 0}
+            onClick={() => find.replaceAll(replacement)}
+          >
+            Replace all
+          </Button>
+        </Box>
+      )}
+      {/* Always rendered: a live region must exist before its text changes */}
       <Typography
         variant="caption"
         role="status"
-        color={find.query && find.count === 0 ? 'error' : 'text.secondary'}
-        sx={{ minWidth: 92, textAlign: 'right', opacity: find.pending ? 0.5 : 1 }}
+        color="text.secondary"
+        sx={{ display: 'block', px: 0.5, mt: find.message ? 0.5 : 0 }}
       >
-        {status}
+        {find.message}
       </Typography>
-      <OptionToggle label="Aa" title="Match case" option="matchCase" find={find} />
-      <OptionToggle
-        label="[ab]"
-        title="Match the whole cell"
-        option="wholeCell"
-        find={find}
-      />
-      <OptionToggle
-        label=".*"
-        title="Regular expression"
-        option="regex"
-        find={find}
-      />
-      <Divider orientation="vertical" flexItem />
-      <IconButton size="small" onClick={find.previous} aria-label="Previous match">
-        <KeyboardArrowUpIcon fontSize="small" />
-      </IconButton>
-      <IconButton size="small" onClick={find.next} aria-label="Next match">
-        <KeyboardArrowDownIcon fontSize="small" />
-      </IconButton>
-      <IconButton size="small" onClick={find.close} aria-label="Close find">
-        <CloseIcon fontSize="small" />
-      </IconButton>
     </Paper>
   );
 }

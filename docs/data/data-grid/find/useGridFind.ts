@@ -1,8 +1,8 @@
 /**
- * Find (Ctrl+F) for the Data Grid, built on its public API.
+ * Find and replace (Ctrl+F) for the Data Grid, built on its public API.
  *
  * The find of the browser searches the DOM, and a virtualized grid only renders the rows and
- * the columns that are on screen. This hook splits the work in three parts:
+ * the columns that are on screen. This hook splits the find in three parts:
  *
  * 1. SEARCH on the data model: the displayed text of every cell of every filtered row,
  *    rendered or not, inside a collapsed group or not, on the current page or not.
@@ -10,10 +10,15 @@
  * 3. HIGHLIGHT on the DOM, for the rendered cells only: `getCellClassName` marks the matching
  *    cells and the CSS Custom Highlight API paints the matching text without changing the DOM,
  *    so the cells with a custom `renderCell` need no opt-in.
+ *
+ * 4. REPLACE changes the rows like a paste does, and is one step for undo and redo.
  */
 import * as React from 'react';
 import {
   GRID_ROOT_GROUP_ID,
+  createCellEditHistoryHandler,
+  createClipboardPasteHistoryHandler,
+  createRowEditHistoryHandler,
   gridExpandedSortedRowIndexLookupSelector,
   gridFilteredSortedRowEntriesSelector,
   gridFilteredSortedTopLevelRowEntriesSelector,
@@ -23,10 +28,12 @@ import {
   gridVisibleColumnDefinitionsSelector,
 } from '@mui/x-data-grid-premium';
 import type {
+  DataGridPremiumProps,
   GridApiPremium,
   GridCellParams,
   GridColDef,
   GridEvents,
+  GridHistoryEventHandler,
   GridRowId,
   GridValidRowModel,
 } from '@mui/x-data-grid-premium';
@@ -365,8 +372,95 @@ function useFindHighlight(apiRef: GridFindApiRef, query: string, options: GridFi
 }
 
 // ---------------------------------------------------------------------------------------------
+// 4. Replace
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * The row with the matching text of one cell replaced, or `null` when the cell is skipped.
+ * The text is replaced in the raw value, the one that the edit field shows, and the new value
+ * takes the same path as a pasted one: `isCellEditable()`, the parser of the column, `valueSetter()`.
+ */
+function replaceInCell(
+  apiRef: React.RefObject<GridApiPremium>,
+  id: GridRowId,
+  row: GridValidRowModel | null,
+  column: GridColDef,
+  regExp: RegExp,
+  replacement: string,
+): GridValidRowModel | null {
+  const api = apiRef.current;
+  if (!row || !api.isCellEditable(api.getCellParams(id, column.field))) {
+    return null;
+  }
+  const value = api.getRowValue(row, column);
+  if (typeof value !== 'string' && typeof value !== 'number') {
+    return null; // A date, an object, an empty cell
+  }
+  const text = String(value).replace(regExp, replacement);
+  if (text === String(value)) {
+    return null; // The match is in the formatted value only, like the `$` of a price
+  }
+  // The parser of a select column returns `undefined` when the text is not one of its options
+  const parser = column.pastedValueParser ?? column.valueParser;
+  let newValue = parser ? parser(text, row, column, apiRef) : text;
+  if (typeof value === 'number') {
+    newValue = text.trim() === '' ? NaN : Number(newValue);
+  }
+  if (newValue === undefined || Number.isNaN(newValue)) {
+    return null;
+  }
+  return column.valueSetter
+    ? column.valueSetter(newValue as never, row, column, apiRef)
+    : { ...row, [column.field]: newValue };
+}
+
+/** The undo steps that a replace created, by their `newRows`. */
+const replaceSteps = new WeakSet<object>();
+
+/**
+ * Undo and redo (Premium): a replace is stored as one step, with the event of a paste.
+ * The default handler of the paste drops a step, and the older ones with it, as soon as one
+ * of its rows is not on screen. A replace often changes rows in collapsed groups or on other
+ * pages, so for its steps this handler only checks that the rows still have the expected values.
+ * The `historyEventHandlers` prop replaces the default handlers, hence the two for the edits.
+ */
+function createFindHistoryHandlers(findApiRef: GridFindApiRef) {
+  const apiRef = findApiRef as React.RefObject<GridApiPremium>;
+  const pasteHandler = createClipboardPasteHistoryHandler(apiRef);
+  const replaceHandler: typeof pasteHandler = {
+    ...pasteHandler,
+    validate: (step, direction) => {
+      if (!replaceSteps.has(step.newRows)) {
+        return pasteHandler.validate!(step, direction);
+      }
+      const expectedRows = direction === 'undo' ? step.newRows : step.oldRows;
+      for (const [id, expectedRow] of expectedRows) {
+        const row = apiRef.current.getRow(id);
+        if (
+          !row ||
+          Object.keys(expectedRow).some((field) => !Object.is(row[field], expectedRow[field]))
+        ) {
+          return false;
+        }
+      }
+      return true;
+    },
+  };
+  return {
+    cellEditStop: createCellEditHistoryHandler(apiRef),
+    rowEditStop: createRowEditHistoryHandler(apiRef),
+    clipboardPasteEnd: replaceHandler,
+  } as Record<GridEvents, GridHistoryEventHandler>;
+}
+
+// ---------------------------------------------------------------------------------------------
 // The hook
 // ---------------------------------------------------------------------------------------------
+
+export interface GridFindParams {
+  /** The function that the Data Grid gets in its `processRowUpdate` prop, if any. */
+  processRowUpdate?: DataGridPremiumProps['processRowUpdate'];
+}
 
 /** The events after which the displayed text of the cells must be read again. */
 const INDEX_EVENTS: GridEvents[] = [
@@ -377,7 +471,7 @@ const INDEX_EVENTS: GridEvents[] = [
   'columnVisibilityModelChange',
 ];
 
-export function useGridFind(apiRef: GridFindApiRef) {
+export function useGridFind(apiRef: GridFindApiRef, params: GridFindParams = {}) {
   const [isOpen, setIsOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
   const [options, setOptions] = React.useState<GridFindOptions>({
@@ -389,12 +483,14 @@ export function useGridFind(apiRef: GridFindApiRef) {
   const [result, setResult] = React.useState(EMPTY_RESULT);
   const [activeIndex, setActiveIndex] = React.useState(-1);
   const [pending, setPending] = React.useState(false);
+  const [message, setMessage] = React.useState('');
   const inputRef = React.useRef<HTMLInputElement>(null);
   const barRef = React.useRef<HTMLDivElement>(null);
 
   const indexRef = React.useRef<FindIndex | null>(null);
   const activeCellRef = React.useRef<GridFindCell | null>(null);
   const lastSearchRef = React.useRef('');
+  const afterReplaceRef = React.useRef(false);
   // What had the focus before the find bar opened
   const previousFocusRef = React.useRef<{ cell: GridFindCell | null; element: Element | null }>({
     cell: null,
@@ -435,17 +531,22 @@ export function useGridFind(apiRef: GridFindApiRef) {
 
       // Keep the active match if it still matches, otherwise take the next one.
       // The first search starts from the cell that had the focus.
+      // After a replace, take the next one in any case: the cell can still match (`a` → `aa`).
       const anchor = activeCellRef.current ?? previousFocusRef.current.cell;
       const anchorRow = anchor ? index.rowIndexById.get(anchor.id) : undefined;
       const anchorColumn = anchor ? index.columnIndexByField.get(anchor.field) : undefined;
+      const afterReplace = afterReplaceRef.current;
+      afterReplaceRef.current = false;
       const newActiveIndex = firstMatchFrom(
         newResult.matches,
-        anchorRow === undefined ? 0 : anchorRow * index.columns.length + (anchorColumn ?? 0),
+        (anchorRow === undefined ? 0 : anchorRow * index.columns.length + (anchorColumn ?? 0)) +
+          (afterReplace ? 1 : 0),
       );
       const cell = getMatchCell(newResult, newActiveIndex);
 
-      // A new query moves the view to the active match, a data refresh (sort, edit) does not
-      const isNewSearch = String(regExp) !== lastSearchRef.current;
+      // A new query and a replace move the view to the active match,
+      // a data refresh (sort, edit) does not
+      const isNewSearch = String(regExp) !== lastSearchRef.current || afterReplace;
       lastSearchRef.current = String(regExp);
 
       setResult(newResult);
@@ -505,6 +606,84 @@ export function useGridFind(apiRef: GridFindApiRef) {
     setIsOpen(false);
   };
 
+  // The result of a replace is shown until the next search
+  React.useEffect(() => setMessage(''), [isOpen, query, options]);
+
+  /** Replaces the matching text of the cells at these positions of `index.texts`. */
+  const replaceCells = async (positions: ArrayLike<number>, replacement: string) => {
+    const ref = apiRef as React.RefObject<GridApiPremium>;
+    const { index } = result;
+    const regExpAll = buildFindRegExp(query, options, true);
+    if (!ref.current || !index || !regExpAll) {
+      return 0;
+    }
+    // Only a regular expression can use `$1` or `$&` in its replacement
+    const text = options.regex ? replacement : replacement.replace(/\$/g, '$$$$');
+    const oldRows = new Map<GridRowId, GridValidRowModel>();
+    const newRows = new Map<GridRowId, GridValidRowModel>();
+    const cellCounts = new Map<GridRowId, number>();
+
+    for (let i = 0; i < positions.length; i += 1) {
+      const { id } = index.rows[Math.floor(positions[i] / index.columns.length)];
+      const column = index.columns[positions[i] % index.columns.length];
+      // A row can have several matching cells
+      const row = newRows.get(id) ?? ref.current.getRow(id);
+      const newRow = replaceInCell(ref, id, row, column, regExpAll, text);
+      if (newRow) {
+        oldRows.set(id, oldRows.get(id) ?? row!);
+        newRows.set(id, newRow);
+        cellCounts.set(id, (cellCounts.get(id) ?? 0) + 1);
+      }
+    }
+
+    const { processRowUpdate } = params;
+    if (processRowUpdate) {
+      await Promise.all(
+        Array.from(newRows, async ([id, newRow]) => {
+          try {
+            newRows.set(id, await processRowUpdate(newRow, oldRows.get(id)!, { rowId: id }));
+          } catch {
+            // The row is rejected: it keeps its values
+            newRows.delete(id);
+            oldRows.delete(id);
+          }
+        }),
+      );
+    }
+
+    let replaced = 0;
+    newRows.forEach((_, id) => {
+      replaced += cellCounts.get(id)!;
+    });
+    if (replaced > 0) {
+      ref.current.updateRows(Array.from(newRows.values()));
+      // One step for undo and redo (Premium), see `createFindHistoryHandlers()`
+      replaceSteps.add(newRows);
+      ref.current.publishEvent('clipboardPasteEnd', { oldRows, newRows, createdRows: new Map() });
+    }
+    const skipped = positions.length - replaced;
+    const cells = `${replaced.toLocaleString()} ${replaced === 1 ? 'cell' : 'cells'}`;
+    const reasons = '(read-only, not text, or rejected)';
+    setMessage(
+      `Replaced ${cells}${skipped > 0 ? `, skipped ${skipped.toLocaleString()} ${reasons}` : ''}`,
+    );
+    return replaced;
+  };
+
+  const replace = async (replacement: string) => {
+    if (activeIndex < 0) {
+      return;
+    }
+    if ((await replaceCells([result.matches[activeIndex]], replacement)) > 0) {
+      // The search that follows the update of the rows goes to the next match
+      afterReplaceRef.current = true;
+    } else {
+      goTo((activeIndex + 1) % count);
+    }
+  };
+
+  const historyEventHandlers = React.useMemo(() => createFindHistoryHandlers(apiRef), [apiRef]);
+
   const activePosition = activeIndex >= 0 ? result.matches[activeIndex] : -1;
 
   // The grid only reads the class of its rendered cells again when this function changes
@@ -550,8 +729,16 @@ export function useGridFind(apiRef: GridFindApiRef) {
     pending,
     next: () => goTo(count === 0 ? -1 : (activeIndex + 1) % count),
     previous: () => goTo(count === 0 ? -1 : (activeIndex - 1 + count) % count),
+    /** Replaces the matching text of the active match, then goes to the next match. */
+    replace,
+    /** Replaces the matching text of every match. */
+    replaceAll: (replacement: string) => replaceCells(result.matches, replacement),
+    /** The result of the last replace. */
+    message,
     /** Pass it to the `getCellClassName` prop of the Data Grid. */
     getCellClassName,
+    /** Pass it to the `historyEventHandlers` prop of the Data Grid Premium. */
+    historyEventHandlers,
     /** The row of a match, for the scrollbar markers. */
     getMatchRowId: React.useCallback(
       (matchIndex: number) => getMatchCell(result, matchIndex)!.id,

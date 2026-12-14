@@ -63,6 +63,7 @@ export default function FindAndReplace() {
           disableRowSelectionOnClick
           initialState={initialState}
           getCellClassName={find.getCellClassName}
+          historyEventHandlers={find.historyEventHandlers}
         />
       </GridFindContainer>
     </div>
