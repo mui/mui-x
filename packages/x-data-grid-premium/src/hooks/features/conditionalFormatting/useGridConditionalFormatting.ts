@@ -25,6 +25,7 @@ import { gridConditionalFormattingSelector } from './gridConditionalFormattingSe
 import {
   getConditionalFormattingCellValue,
   getConditionalFormattingClassName,
+  getConditionalFormattingRuleClassNames,
   isConditionalFormattingRow,
   isConditionalFormattingHighlightRule,
 } from './gridConditionalFormattingUtils';
@@ -146,7 +147,10 @@ export const useGridConditionalFormatting = (
             rule.fields.includes(field) &&
             matchesRule(rule, row, id, field)
           ) {
-            cellClassNames.push(getConditionalFormattingClassName(apiRef.current.instanceId.id, i));
+            cellClassNames.push(
+              getConditionalFormattingClassName(apiRef.current.instanceId.id, i),
+              ...getConditionalFormattingRuleClassNames(rule.className),
+            );
           }
         }
         rowClassNames.set(field, cellClassNames);

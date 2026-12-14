@@ -86,6 +86,16 @@ export function sanitizeConditionalFormattingStyle(
 export const getConditionalFormattingClassName = (instanceId: number, index: number) =>
   `MuiDataGrid-conditionalFormatting-${instanceId}-${index}`;
 
+const CLASS_NAME_TOKEN = /^[\w-]+$/;
+
+/**
+ * The class names of a rule, as plain tokens: the model can be restored from untrusted data.
+ */
+export const getConditionalFormattingRuleClassNames = (className: unknown): string[] =>
+  typeof className === 'string'
+    ? className.split(/\s+/).filter((token) => CLASS_NAME_TOKEN.test(token))
+    : [];
+
 const toHexDigits = (color: string) =>
   color.length === 4
     ? color
@@ -148,7 +158,7 @@ export function getConditionalFormattingStyles(
 const toArgb = (color: string) => `FF${toHexDigits(color).toUpperCase()}`;
 
 export function getConditionalFormattingExcelStyle(
-  style: GridConditionalFormattingStyle,
+  style: GridConditionalFormattingStyle | undefined,
 ): Partial<Style> | null {
   const { color, backgroundColor, fontWeight, fontStyle, textDecoration } =
     sanitizeConditionalFormattingStyle(style);

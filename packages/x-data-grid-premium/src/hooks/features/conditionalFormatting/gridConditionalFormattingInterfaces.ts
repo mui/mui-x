@@ -23,7 +23,15 @@ export interface GridConditionalFormattingHighlightRule {
    */
   fields: string[];
   condition: GridCellCondition;
-  style: GridConditionalFormattingStyle;
+  /**
+   * The style of the matching cells, in the grid and in the Excel export.
+   */
+  style?: GridConditionalFormattingStyle;
+  /**
+   * Class names added to the matching cells, to style them with your own CSS.
+   * Not exported to Excel: only `style` is.
+   */
+  className?: string;
 }
 
 /**

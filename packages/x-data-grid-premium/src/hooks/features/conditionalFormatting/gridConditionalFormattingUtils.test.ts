@@ -4,6 +4,7 @@ import {
   getConditionalFormattingExcelStyle,
   getConditionalFormattingStyles,
   getContrastTextColor,
+  getConditionalFormattingRuleClassNames,
   sanitizeConditionalFormattingStyle,
 } from './gridConditionalFormattingUtils';
 import type { GridConditionalFormattingModel } from './gridConditionalFormattingInterfaces';
@@ -78,6 +79,15 @@ describe('gridConditionalFormattingUtils', () => {
         ],
       ]);
     });
+  });
+
+  it('keeps only plain class name tokens', () => {
+    expect(getConditionalFormattingRuleClassNames(' low-stock  warn_1 a{b} "x" ')).to.deep.equal([
+      'low-stock',
+      'warn_1',
+    ]);
+    expect(getConditionalFormattingRuleClassNames(undefined)).to.deep.equal([]);
+    expect(getConditionalFormattingRuleClassNames({})).to.deep.equal([]);
   });
 
   it('picks the text color that reads better on a background', () => {

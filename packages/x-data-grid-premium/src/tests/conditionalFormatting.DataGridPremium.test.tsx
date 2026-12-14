@@ -198,6 +198,26 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
     expect(getParentClassName()).to.match(/MuiDataGrid-conditionalFormatting-\d+-0/);
   });
 
+  it('adds the class names of the rules to the matching cells', () => {
+    render(
+      <Test
+        conditionalFormatting={[
+          {
+            type: 'highlight',
+            fields: ['price'],
+            condition: { type: 'cell', operator: 'greaterThan', value: 5 },
+            className: 'low-stock  warn a{b}',
+          },
+        ]}
+      />,
+    );
+
+    expect(getCell(1, 1).classList.contains('low-stock')).to.equal(true);
+    expect(getCell(1, 1).classList.contains('warn')).to.equal(true);
+    expect(getCell(1, 1).className).not.to.include('a{b}');
+    expect(getCell(0, 1).classList.contains('low-stock')).to.equal(false);
+  });
+
   it('exports and restores the rules with the state', () => {
     render(<Test />);
     expect(
@@ -485,6 +505,36 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
       expect(
         worksheet.conditionalFormattings.map(({ ref, rules: [rule] }) => [ref, rule.formulae[0]]),
       ).to.deep.equal([['A2:A2', 'A2="Discontinued"']]);
+    });
+
+    it('does not export class names', async () => {
+      render(
+        <Test
+          conditionalFormatting={[
+            {
+              type: 'highlight',
+              fields: ['price'],
+              condition: { type: 'cell', operator: 'greaterThan', value: 5 },
+              className: 'low-stock',
+            },
+            {
+              type: 'highlight',
+              fields: ['price'],
+              condition: { type: 'cell', operator: 'greaterThan', value: 20 },
+              className: 'high',
+              style: { color: '#ff0000' },
+            },
+          ]}
+        />,
+      );
+
+      const workbook = await act(() => apiRef.current?.getDataAsExcel());
+      const worksheet = workbook?.worksheets[0] as unknown as {
+        conditionalFormattings: { rules: { priority: number }[] }[];
+      };
+      expect(
+        worksheet.conditionalFormattings.map(({ rules: [rule] }) => rule.priority),
+      ).to.deep.equal([2]);
     });
 
     it('exports the rules as conditional formats', async () => {

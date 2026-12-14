@@ -86,6 +86,30 @@ Selected cells and rows keep the selection background.
 
 The rules apply to data rows, including pinned rows and the parent rows of tree data. Row grouping rows and aggregation rows are not formatted.
 
+### Class names
+
+To style the matching cells with your own CSS, like theme colors, borders or icons, give the rule a `className` instead of, or next to, a `style`:
+
+```tsx
+<DataGridPremium
+  conditionalFormatting={[
+    {
+      type: 'highlight',
+      fields: ['stock'],
+      condition: { type: 'cell', operator: 'lessThan', value: 10 },
+      className: 'low-stock',
+    },
+  ]}
+  sx={{ '& .low-stock': { color: 'error.main', fontWeight: 'bold' } }}
+/>
+```
+
+:::warning
+Class names are not exported to Excel: only `style` is. Set a `style` as well when the format must appear in the exported file.
+:::
+
+Your CSS decides how the classes of several matching rules combine: the "first rule wins" order only applies to `style`.
+
 ## Controlled rules
 
 Use `conditionalFormatting` and `onConditionalFormattingChange` to control the rules, or `initialState.conditionalFormatting.model` to set them once.
@@ -95,6 +119,7 @@ The rules are part of the [exported state](/x/react-data-grid/state/#save-and-re
 ## Excel export
 
 The [Excel export](/x/react-data-grid/export/#excel-export) writes each rule as a conditional format on the exported columns, so the styles follow the data when it changes in Excel.
+Only the `style` of a rule is exported: a rule with a `className` and no `style` formats the grid but not the exported file.
 
 Formula conditions are exported when the formula feature is injected and the formula only calls registered functions.
 A rule whose formula references a column that is not exported is skipped.
