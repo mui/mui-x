@@ -26,6 +26,8 @@ describe('<AdapterMomentHijri />', () => {
         weekdays: 'الأحد_الإثنين_الثلاثاء_الأربعاء_الخميس_الجمعة_السبت'.split('_'),
         weekdaysShort: 'أحد_إثنين_ثلاثاء_أربعاء_خميس_جمعة_سبت'.split('_'),
         meridiem: (hour) => (hour < 12 ? 'ص' : 'م'),
+        meridiemParse: /ص|م/,
+        isPM: (input) => input === 'م',
         postformat: (input) =>
           input.replace(/\d/g, (match) => '٠١٢٣٤٥٦٧٨٩'[match]).replace(/,/g, '،'),
       });
@@ -68,6 +70,16 @@ describe('<AdapterMomentHijri />', () => {
       expectDate('minutes', '٤٤');
       expectDate('seconds', '٠٠');
     });
+
+    it('Parsing', () => {
+      const adapter = new AdapterMomentHijri();
+
+      const date = adapter.parse('1441/05/06 11:44 م', adapter.formats.keyboardDateTime12h)!;
+      const partialDate = adapter.parse('1441/05/06 11:44', adapter.formats.keyboardDateTime12h);
+
+      expect(adapter.getHours(date)).to.equal(23);
+      expect(adapter.isValid(partialDate)).to.equal(false);
+    });
   });
 
   describe('Picker localization', () => {
@@ -106,6 +118,14 @@ describe('<AdapterMomentHijri />', () => {
           });
 
           expectFieldValue(view.getSectionsContainer(), localizedTexts[localeKey].value);
+        });
+
+        it('should render a value with a 12-hour format', () => {
+          const view = renderWithProps({ value: adapter.date('2018-05-15T21:35:00'), ampm: true });
+
+          expectFieldValue(view.getSectionsContainer(), '١٤٣٩/٠٨/٢٩ ٠٩:٣٥ م');
+          // The meridiem section reads its `aria-valuenow` from `adapter.parse`.
+          expect(view.getSection(5).getAttribute('aria-valuenow')).to.equal('1');
         });
 
         // The day value is rendered with localized (Arabic-Indic) digits.

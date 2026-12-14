@@ -160,7 +160,15 @@ export class AdapterMomentHijri extends AdapterMoment implements MuiPickersAdapt
       return null;
     }
 
-    return this.moment(value, format, true).locale('ar-SA');
+    // moment-hijri reads the third argument as the locale, so it has no strict mode.
+    const date = this.moment(value, format, 'ar-SA');
+
+    // Parse again in strict mode the Gregorian string that moment-hijri gave to moment.
+    // moment-hijri replaces `moment()` and `moment.utc()`, but not `moment.parseZone()`.
+    const { input, format: momentFormat } = date.creationData();
+    const strictDate = this.moment.parseZone(input, momentFormat, 'ar-SA', true);
+
+    return strictDate.isValid() ? date : this.moment(strictDate);
   };
 
   public formatNumber = (numberToFormat: string) => {
