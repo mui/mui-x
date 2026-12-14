@@ -17,7 +17,8 @@ export type GridCellConditionValue = number | string | Date;
 
 /**
  * Compares the value of the cell with one value, or with two for `between` and `notBetween`.
- * A number only matches a number cell, a date a date cell, and a string a text cell.
+ * A number is compared with number cells, a date with date cells, and a string with text cells.
+ * Other cells only match `notEqual` and `notBetween`.
  * Strings are compared case-insensitively, as in Excel.
  */
 export interface GridCellValueCondition {

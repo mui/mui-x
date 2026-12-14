@@ -1,5 +1,5 @@
 import type { RefObject } from '@mui/x-internals/types';
-import { gridRowIdSelector } from '@mui/x-data-grid-pro';
+import { gridColumnLookupSelector, gridRowIdSelector } from '@mui/x-data-grid-pro';
 import type { GridValidRowModel } from '@mui/x-data-grid-pro';
 import type { GridPrivateApiPremium } from '../../../models/gridApiPremium';
 import {
@@ -12,6 +12,7 @@ import type { FormulaAstNode } from './engine';
 import { getStaticDependencies } from './createFormulaEvaluation';
 import { createSameRowEvaluationContext } from './gridComputedColumnsRuntime';
 import type { GridFormulaInternalCache } from './gridFormulaInterfaces';
+import { RAW_EXPORT_COLUMN_TYPES } from './gridFormulaExcelExport';
 
 /**
  * The AST of a condition formula, or `null` when it does not parse or
@@ -74,8 +75,22 @@ export function getCellFormulaConditionExcelFormula(
   if (ast === null) {
     return null;
   }
-  for (const name of getStaticDependencies(ast).calls) {
+  const { calls, formattedRefs } = getStaticDependencies(ast);
+  for (const name of calls) {
     if (cache.registry.get(name) === undefined) {
+      return null;
+    }
+  }
+  // Excel reads the exported cell: raw values for these types, and the unformatted
+  // result of a formatted formula cell. `FORMATTED()` would compare something else.
+  const columnsLookup = gridColumnLookupSelector(apiRef);
+  for (const ref of formattedRefs) {
+    const colDef = ref.type === 'fieldRef' ? columnsLookup[ref.field] : undefined;
+    if (
+      colDef !== undefined &&
+      ((colDef.type !== undefined && RAW_EXPORT_COLUMN_TYPES.has(colDef.type)) ||
+        (colDef.allowFormulas && colDef.valueFormatter !== undefined))
+    ) {
       return null;
     }
   }

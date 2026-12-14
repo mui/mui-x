@@ -45,7 +45,11 @@ const parseDateString = (value: GridCellConditionValue | undefined) => {
   if (typeof value !== 'string') {
     return value;
   }
-  const date = new Date(value);
+  // `new Date('2024-01-01')` is UTC midnight: a date-only string is a local day, like the cells.
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const date = dateOnly
+    ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+    : new Date(value);
   return Number.isNaN(date.getTime()) ? value : date;
 };
 

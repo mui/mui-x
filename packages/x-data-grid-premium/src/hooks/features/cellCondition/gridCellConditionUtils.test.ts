@@ -89,6 +89,14 @@ describe('gridCellConditionUtils', () => {
       );
     });
 
+    it('reads a date-only string as a local day', () => {
+      const condition = { type: 'cell', operator: 'equal', value: '2024-01-01' } as const;
+      expect(matchesGridCellConditionValue(condition, new Date(2024, 0, 1))).to.equal(true);
+      expect(getGridCellConditionExcelFormula(condition, 'D2', 'date')).to.equal(
+        'AND(ISNUMBER(D2),D2=(DATE(2024,1,1)+TIME(0,0,0)))',
+      );
+    });
+
     it('only tests emptiness on date cells with text conditions', () => {
       const contains = { type: 'text', operator: 'contains', value: 'gmt' } as const;
       expect(matchesGridCellConditionValue(contains, date)).to.equal(false);

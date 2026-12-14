@@ -57,7 +57,7 @@ export interface GridConditionalFormattingApi {
 export interface GridConditionalFormattingInternalCache {
   /**
    * The class names of each cell, by row object then field. Dropped when the
-   * rules, the formula results, the computed columns or the columns change.
+   * rules, the formula results, the computed columns, the columns or the aggregated values change.
    */
   classNames: WeakMap<GridValidRowModel, Map<string, string[]>>;
   /**

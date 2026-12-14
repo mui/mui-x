@@ -15,6 +15,7 @@ import type { DataGridPremiumProcessedProps } from '../../../models/dataGridPrem
 import type { GridPrivateApiPremium } from '../../../models/gridApiPremium';
 import { gridFormulaLookupSelector } from '../formula/gridFormulaSelectors';
 import { gridComputedColumnsRevisionSelector } from '../computedColumns/gridComputedColumnsSelectors';
+import { gridAggregationLookupSelector } from '../aggregation/gridAggregationSelectors';
 import type {
   GridConditionalFormattingApi,
   GridConditionalFormattingModel,
@@ -113,19 +114,21 @@ export const useGridConditionalFormatting = (
       const row = apiRef.current.getRow(id);
 
       const cache = apiRef.current.caches.conditionalFormatting;
-      // Formula, computed and `valueGetter` cells change value without a new row object.
+      // Formula, computed, aggregated and `valueGetter` cells change value without a new row object.
       const formulaLookup = gridFormulaLookupSelector(apiRef);
       const computedRevision = gridComputedColumnsRevisionSelector(apiRef);
       const columnsLookup = gridColumnLookupSelector(apiRef);
+      const aggregationLookup = gridAggregationLookupSelector(apiRef);
       const { inputs } = cache;
       if (
         inputs[0] !== model ||
         inputs[1] !== formulaLookup ||
         inputs[2] !== computedRevision ||
-        inputs[3] !== columnsLookup
+        inputs[3] !== columnsLookup ||
+        inputs[4] !== aggregationLookup
       ) {
         cache.classNames = new WeakMap();
-        cache.inputs = [model, formulaLookup, computedRevision, columnsLookup];
+        cache.inputs = [model, formulaLookup, computedRevision, columnsLookup, aggregationLookup];
       }
 
       let rowClassNames = cache.classNames.get(row);

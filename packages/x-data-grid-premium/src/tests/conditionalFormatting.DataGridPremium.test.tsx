@@ -172,6 +172,32 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
     expect(getPriceCell(1).className).to.match(/MuiDataGrid-conditionalFormatting-\d+-0/);
   });
 
+  it('follows the aggregated value of a tree data parent', async () => {
+    render(
+      <Test
+        treeData
+        getTreeDataPath={(row) => row.path}
+        rows={[
+          { id: 0, path: ['a'] },
+          { id: 1, path: ['a', 'b'], price: 60 },
+          { id: 2, path: ['a', 'c'], price: 30 },
+        ]}
+        columns={[{ field: 'price', type: 'number' }]}
+        aggregationModel={{ price: 'sum' }}
+        defaultGroupingExpansionDepth={-1}
+        conditionalFormatting={[
+          { ...expensive[0], condition: { type: 'cell', operator: 'greaterThan', value: 100 } },
+        ]}
+      />,
+    );
+    const getParentClassName = () =>
+      document.querySelector('[data-id="0"] [data-field="price"]')?.className ?? '';
+    expect(getParentClassName()).not.to.match(/MuiDataGrid-conditionalFormatting/);
+
+    await act(async () => apiRef.current?.updateRows([{ id: 1, price: 80 }]));
+    expect(getParentClassName()).to.match(/MuiDataGrid-conditionalFormatting-\d+-0/);
+  });
+
   it('exports and restores the rules with the state', () => {
     render(<Test />);
     expect(
@@ -419,6 +445,46 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
       const sent = workerMock.postMessage.mock.lastCall?.[0].conditionalFormatting;
       expect(sent).to.have.length(1);
       expect(sent).to.deep.equal(worksheet.conditionalFormattings);
+    });
+
+    it('exports FORMATTED() conditions only where Excel reads the formatted text', async () => {
+      render(
+        <Test
+          featureDependencies={{ formula: formulaFeature }}
+          rows={[{ id: 0, status: 'd', price: 1650 }]}
+          columns={[
+            {
+              field: 'status',
+              type: 'singleSelect',
+              valueOptions: [{ value: 'd', label: 'Discontinued' }],
+            },
+            { field: 'price', type: 'number' },
+          ]}
+          conditionalFormatting={[
+            {
+              type: 'highlight',
+              fields: ['status'],
+              condition: { type: 'formula', formula: '=FORMATTED(status) = "Discontinued"' },
+              style: { color: '#000000' },
+            },
+            {
+              type: 'highlight',
+              fields: ['price'],
+              condition: { type: 'formula', formula: '=FORMATTED(price) = "1,650"' },
+              style: { color: '#000000' },
+            },
+          ]}
+        />,
+      );
+      expect(getRuleIndexes(0, 0)).to.deep.equal([0]);
+
+      const workbook = await act(() => apiRef.current?.getDataAsExcel());
+      const worksheet = workbook?.worksheets[0] as unknown as {
+        conditionalFormattings: { ref: string; rules: { formulae: string[] }[] }[];
+      };
+      expect(
+        worksheet.conditionalFormattings.map(({ ref, rules: [rule] }) => [ref, rule.formulae[0]]),
+      ).to.deep.equal([['A2:A2', 'A2="Discontinued"']]);
     });
 
     it('exports the rules as conditional formats', async () => {
