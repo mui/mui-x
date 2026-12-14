@@ -1786,7 +1786,7 @@ describe('recurring-events/updateRecurringEvent', () => {
 
     describe('daily rule with BYDAY and an interval made all-day in a timezone other than the display one', () => {
       it("should move every date of the series to its displayed day on a scope 'all' change", () => {
-        // Every two days, on Mondays, Wednesdays and Fridays at 23:00 in New York, displayed on the next day in Tokyo,
+        // Mondays, Wednesdays and Fridays at 23:00 in New York, displayed on the next day in Tokyo,
         // without Wednesday July 9th.
         const event = EventBuilder.new()
           .id('sync')
@@ -1974,7 +1974,6 @@ describe('recurring-events/updateRecurringEvent', () => {
   });
 
   describe('daily rule with BYDAY', () => {
-    // The days of January 2025 of a series from its start and its rule.
     const getJanuaryDays = (
       start: string | Date,
       rrule: SchedulerProcessedEventRecurrenceRule | SchedulerEventRecurrenceRule,
@@ -1991,8 +1990,7 @@ describe('recurring-events/updateRecurringEvent', () => {
       ).map((occurrence) => occurrence.start.day);
     };
 
-    // A series from Monday 6th. Every two days on Mondays, Wednesdays and Fridays, it falls on
-    // 6, 8, 10, 20, 22, 24.
+    // A series from Monday 6th.
     const createSeries = (rrule: SchedulerEventRecurrenceRule) =>
       EventBuilder.new().id('series').singleDay('2025-01-06T09:00:00Z').rrule(rrule).toProcessed();
 

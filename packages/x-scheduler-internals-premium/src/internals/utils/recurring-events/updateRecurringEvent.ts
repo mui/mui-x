@@ -216,7 +216,7 @@ export function applyRecurringUpdateAll(
     changes,
     displayTimezone,
   );
-  // A daily series with BYDAY and an interval moves as a whole, by the days its edited occurrence moves.
+  // A daily series with BYDAY and an interval moves as a whole.
   const hasExplicitRRule = Object.prototype.hasOwnProperty.call(changes, 'rrule');
   const movesAsAWhole =
     originalEvent.rrule != null && isDailyMovedAsAWhole(originalEvent.rrule) && !hasExplicitRRule;
@@ -414,8 +414,7 @@ function getAllDayOccurrenceDates(
 }
 
 /**
- * Whether moving an occurrence swaps its weekday in BYDAY: a weekly rule, or a daily one with
- * BYDAY that repeats every day.
+ * Whether moving an occurrence swaps its weekday in BYDAY.
  */
 function swapsWeekDay(rule: SchedulerProcessedEventRecurrenceRule): boolean {
   return (
@@ -425,15 +424,14 @@ function swapsWeekDay(rule: SchedulerProcessedEventRecurrenceRule): boolean {
 }
 
 /**
- * Whether the rule is a daily one with BYDAY and an interval.
- * Its days can't move one weekday at a time, so the series moves as a whole.
+ * Whether moving an occurrence moves the whole series: a daily rule with BYDAY and an interval.
  */
 function isDailyMovedAsAWhole(rule: SchedulerProcessedEventRecurrenceRule): boolean {
   return rule.freq === 'DAILY' && !!rule.byDay?.length && (rule.interval ?? 1) !== 1;
 }
 
 /**
- * Moves the BYDAY of a daily rule by a number of days, like the days it filters.
+ * Moves the BYDAY of a daily rule by a number of days.
  */
 function shiftDailyByDay(
   rule: SchedulerProcessedEventRecurrenceRule,
@@ -686,7 +684,7 @@ export function decideSplitRRule(
       nextDayTimezone,
     );
   }
-  // Freq DAILY with BYDAY and an interval: the new series moves as a whole, like its edited occurrence.
+  // Freq DAILY with BYDAY and an interval: the new series moves as a whole.
   if (isDailyMovedAsAWhole(originalRule) && changes.start) {
     realignedRule = shiftDailyByDay(
       realignedRule,

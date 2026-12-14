@@ -241,8 +241,7 @@ function readRuleObject(
 }
 
 /**
- * Drops the BYDAY of a daily rule when one of its values has an ordinal, with a warning.
- * The rule then repeats every day.
+ * Drops the BYDAY of a daily rule that has an ordinal, with a warning.
  */
 function ignoreUnsupportedDailyByDay(
   rule: SchedulerProcessedEventRecurrenceRule,

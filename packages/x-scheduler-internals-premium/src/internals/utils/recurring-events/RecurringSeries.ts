@@ -114,8 +114,8 @@ function addMonths(monthStart: number, months: number): number | null {
  *
  * A yearly rule has no BY* part, so it matches the day of DTSTART every 12 × INTERVAL months.
  *
- * The days are day numbers. The days of a daily or weekly rule repeat every period, BYDAY
- * included, so they're counted without stepping through them.
+ * The days are day numbers. The days of a daily or weekly rule repeat every period, so they're
+ * counted without stepping through them.
  */
 class RuleDays {
   /**
@@ -130,12 +130,11 @@ class RuleDays {
   declare private readonly maxSearchSteps: number;
 
   // Daily and weekly: the rule matches the same days of each period of `periodLength` days from
-  // `periodStart`, at these sorted offsets. A daily rule whose BYDAY never matches has none.
+  // `periodStart`, at these sorted offsets. Empty for the monthly and yearly rules.
   private periodOffsets: number[] = [];
 
   private periodStart: number = 0;
 
-  // 0 for the monthly and yearly rules.
   private periodLength: number = 0;
 
   // Monthly and yearly: byDay (e.g., "2nd Tuesday") or the day of the month (e.g., "the 15th")
@@ -162,8 +161,7 @@ class RuleDays {
           this.periodLength = this.interval;
           break;
         }
-        // BYDAY keeps the days every INTERVAL days that fall on its weekdays. Their weekdays repeat
-        // every 7 steps, or on every step when INTERVAL is a multiple of 7.
+        // The weekdays repeat every 7 steps, or on every step when INTERVAL is a multiple of 7.
         const weekDays = new Set(
           rule.byDay.map((code) => getDayOfWeekFromCode(code as RecurringEventWeekDayCode)),
         );
