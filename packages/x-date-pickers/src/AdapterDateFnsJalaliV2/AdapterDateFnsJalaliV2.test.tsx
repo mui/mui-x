@@ -28,6 +28,12 @@ describe('<AdapterDateFnsJalaliV2 />', () => {
       expectDate('keyboardDateTime12h', '1398/11/12 11:44 ب.ظ.');
       expectDate('keyboardDateTime24h', '1398/11/12 23:44');
     });
+
+    it('formatNumber: should use the Latin digits of the formatted dates', () => {
+      const adapter = new AdapterDateFnsJalali();
+
+      expect(adapter.formatNumber('12')).to.equal('12');
+    });
   });
 
   describe('Picker localization', () => {
