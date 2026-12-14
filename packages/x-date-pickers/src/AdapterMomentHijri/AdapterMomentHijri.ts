@@ -163,6 +163,10 @@ export class AdapterMomentHijri extends AdapterMoment implements MuiPickersAdapt
     return this.moment(value, format, true).locale('ar-SA');
   };
 
+  // `ar-SA` uses a 24-hour clock. In some bundles (for example Vite), the `ar-sa` locale
+  // on the moment copy of moment-hijri has the 12-hour default `LT`.
+  public is12HourCycleInCurrentLocale = () => false;
+
   public formatNumber = (numberToFormat: string) => {
     return numberToFormat
       .replace(/\d/g, (match) => NUMBER_SYMBOL_MAP[match as keyof typeof NUMBER_SYMBOL_MAP])
