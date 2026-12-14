@@ -140,12 +140,6 @@ export function FormContent(props: FormContentProps) {
     ),
   ).current;
 
-  // Captured once per editing session: the placeholder is cleared when the surface closes,
-  // and a live read would bring the Delete button back during the exit transition.
-  const isCreating = useRefWithInit(() =>
-    schedulerOccurrencePlaceholderSelectors.isCreating(store.state),
-  ).current;
-
   // The display timezone the occurrence was read in, captured once per editing session.
   const initialDisplayTimezone = useRefWithInit(() =>
     schedulerOtherSelectors.displayTimezone(store.state),
@@ -228,18 +222,13 @@ export function FormContent(props: FormContentProps) {
       initialDisplayTimezone={initialDisplayTimezone}
       onValuesChange={pushPlaceholder}
     >
-      <FormContentInner {...props} isCreating={isCreating} />
+      <FormContentInner {...props} />
     </EventDialogFormProvider>
   );
 }
 
-interface FormContentInnerProps extends Omit<FormContentProps, 'occurrence'> {
-  /** Whether the form creates a new event rather than editing a stored one. */
-  isCreating: boolean;
-}
-
-function FormContentInner(props: FormContentInnerProps) {
-  const { onClose, dragHandlerRef, isDraggable, anchor, isCreating } = props;
+function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
+  const { onClose, dragHandlerRef, isDraggable, anchor } = props;
 
   // Context hooks
   const { schedulerId, classes, localeText } = useEventEditingStyledContext();
@@ -615,24 +604,25 @@ function FormContentInner(props: FormContentInnerProps) {
           <RecurrenceTabRenderer occurrence={occurrence} tabValue={tabValue} />
         )}
         <Divider className={classes.eventDialogFormDivider} />
-        <FormActionButtons onDelete={handleDelete} isCreating={isCreating} />
+        <FormActionButtons onDelete={handleDelete} />
       </EventDialogForm>
     </EventDialogContentRoot>
   );
 }
 
 // Subscribes to isSubmitting and the deletion config on its own so a change only re-renders the buttons.
-// A new event has nothing to delete yet: the close button and Escape already discard the draft.
-function FormActionButtons(props: { onDelete: () => void; isCreating: boolean }) {
+function FormActionButtons(props: { onDelete: () => void }) {
   const { classes, localeText } = useEventEditingStyledContext();
   const store = useSchedulerStoreContext();
   const formStore = useEventDialogFormContext();
   const isSubmitting = useStore(formStore, eventDialogFormSelectors.isSubmitting);
   const deletionConfig = useStore(store, schedulerEventSelectors.deletionConfig);
+  const isCreating = useStore(store, schedulerOccurrencePlaceholderSelectors.isCreating);
 
   return (
     <EventDialogFormActions className={classes.eventDialogFormActions}>
-      {deletionConfig !== false && !props.isCreating && (
+      {/* A new event has nothing to delete yet: the close button and Escape already discard the draft. */}
+      {deletionConfig !== false && !isCreating && (
         <Button
           className={classes.eventDialogDeleteButton}
           color="error"

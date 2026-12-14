@@ -347,6 +347,19 @@ describe('CompactDayView - event toolbar', () => {
       expect(screen.queryByRole('button', { name: 'Delete event' })).to.equal(null);
     });
 
+    it('should not render the form Delete event button when creating an event', async () => {
+      const { user } = renderEvent();
+      const column = screen.getAllByRole('gridcell').at(-1)!;
+      act(() => {
+        column.focus();
+      });
+      await user.keyboard('c');
+
+      const drawer = await screen.findByRole('dialog');
+      expect(within(drawer).getByRole('button', { name: 'Save' })).not.to.equal(null);
+      expect(within(drawer).queryByRole('button', { name: 'Delete event' })).to.equal(null);
+    });
+
     it('should return focus to the form Delete event button after Cancel', async () => {
       renderEvent();
       openForm();
@@ -514,19 +527,6 @@ describe('CompactDayView - event toolbar', () => {
     await user.keyboard('c');
 
     expect(await screen.findByRole('dialog')).toHaveAccessibleName('New event, Thursday, July 3');
-  });
-
-  it('should not render the Delete event button in the drawer of a new event', async () => {
-    const { user } = renderEvent();
-    const column = screen.getAllByRole('gridcell').at(-1)!;
-    act(() => {
-      column.focus();
-    });
-    await user.keyboard('c');
-
-    const drawer = await screen.findByRole('dialog');
-    expect(within(drawer).queryByRole('button', { name: 'Delete event' })).to.equal(null);
-    expect(within(drawer).getByRole('button', { name: 'Save' })).not.to.equal(null);
   });
 
   it('should move focus between the armed event and the docked toolbar with Tab', async () => {
