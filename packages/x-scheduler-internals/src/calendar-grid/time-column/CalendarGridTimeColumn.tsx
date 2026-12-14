@@ -87,7 +87,6 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
   };
 
   const eventCreationProps = useEventCreation(getPointerPlaceholderFields);
-  const contextMenuProps = useEventCreationContextMenu(getPointerPlaceholderFields);
 
   const triggerKeyboardCreation = useKeyboardEventCreation(({ creationConfig, timezone }) => {
     const noon = toEpochMs(value.toPlainDateTime({ hour: 12 }), timezone);
@@ -100,6 +99,11 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
       resourceId: null,
     };
   });
+
+  const contextMenuProps = useEventCreationContextMenu(
+    getPointerPlaceholderFields,
+    triggerKeyboardCreation,
+  );
 
   const keyboardProps = useCalendarGridCellKeyboard({
     rowType: 'time-grid',
