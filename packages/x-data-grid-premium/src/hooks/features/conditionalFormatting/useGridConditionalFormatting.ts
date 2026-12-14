@@ -41,7 +41,11 @@ export const conditionalFormattingStateInitializer: GridStateInitializer<
   Pick<DataGridPremiumProcessedProps, 'conditionalFormatting' | 'initialState'>,
   GridPrivateApiPremium
 > = (state, props, apiRef) => {
-  apiRef.current.caches.conditionalFormatting = { classNames: new WeakMap(), inputs: [] };
+  apiRef.current.caches.conditionalFormatting = {
+    classNames: new WeakMap(),
+    formulaResults: new WeakMap(),
+    inputs: [],
+  };
 
   return {
     ...state,
@@ -89,16 +93,28 @@ export const useGridConditionalFormatting = (
   const matchesRule = React.useCallback(
     (
       rule: GridConditionalFormattingHighlightRule,
+      index: number,
       row: GridValidRowModel,
       id: GridRowId,
       field: string,
     ) => {
       const { condition } = rule;
-      const value =
-        condition.type === 'formula'
-          ? undefined
-          : getConditionalFormattingCellValue(apiRef, row, id, field);
-      return matchesGridCellCondition(condition, value, row, apiRef);
+      if (condition.type !== 'formula') {
+        const value = getConditionalFormattingCellValue(apiRef, row, id, field);
+        return matchesGridCellCondition(condition, value, row, apiRef);
+      }
+      const { formulaResults } = apiRef.current.caches.conditionalFormatting;
+      let rowResults = formulaResults.get(row);
+      if (rowResults === undefined) {
+        rowResults = new Map();
+        formulaResults.set(row, rowResults);
+      }
+      let result = rowResults.get(index);
+      if (result === undefined) {
+        result = matchesGridCellCondition(condition, undefined, row, apiRef);
+        rowResults.set(index, result);
+      }
+      return result;
     },
     [apiRef],
   );
@@ -129,6 +145,7 @@ export const useGridConditionalFormatting = (
         inputs[4] !== aggregationLookup
       ) {
         cache.classNames = new WeakMap();
+        cache.formulaResults = new WeakMap();
         cache.inputs = [model, formulaLookup, computedRevision, columnsLookup, aggregationLookup];
       }
 
@@ -144,13 +161,16 @@ export const useGridConditionalFormatting = (
           const rule = model[i];
           if (
             isConditionalFormattingHighlightRule(rule) &&
-            rule.fields.includes(field) &&
-            matchesRule(rule, row, id, field)
+            (rule.fields === undefined || rule.fields.includes(field)) &&
+            matchesRule(rule, i, row, id, field)
           ) {
             cellClassNames.push(
               getConditionalFormattingClassName(apiRef.current.instanceId.id, i),
               ...getConditionalFormattingRuleClassNames(rule.className),
             );
+            if (rule.stopIfTrue === true) {
+              break;
+            }
           }
         }
         rowClassNames.set(field, cellClassNames);

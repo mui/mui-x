@@ -10,7 +10,7 @@ import type {
   GridApi,
   GridConditionalFormattingModel,
 } from '@mui/x-data-grid-premium';
-import { formulaFeature } from '@mui/x-data-grid-premium/formula';
+import { formulaFeature, GRID_FORMULA_FUNCTIONS } from '@mui/x-data-grid-premium/formula';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 
 const rows = [
@@ -85,6 +85,48 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
     expect(getRuleIndexes(1, 0)).to.deep.equal([1]);
     expect(getRuleIndexes(0, 0)).to.deep.equal([]);
     expect(getRuleIndexes(1, 2)).to.deep.equal([]);
+  });
+
+  it('does not apply the next rules to the cells that match a stopIfTrue rule', () => {
+    render(
+      <Test
+        conditionalFormatting={[
+          { ...expensive[0], stopIfTrue: true },
+          {
+            type: 'highlight',
+            fields: ['price'],
+            condition: { type: 'cell', operator: 'greaterThan', value: 1 },
+            style: { color: '#0000ff' },
+          },
+        ]}
+      />,
+    );
+
+    expect(getRuleIndexes(1, 1)).to.deep.equal([0]);
+    expect(getRuleIndexes(0, 1)).to.deep.equal([1]);
+  });
+
+  it('applies a rule without fields to every column, with the value of each cell', () => {
+    const { setProps } = render(
+      <Test
+        conditionalFormatting={[
+          {
+            type: 'highlight',
+            condition: { type: 'cell', operator: 'greaterThan', value: 4 },
+            style: { color: '#0000ff' },
+          },
+        ]}
+      />,
+    );
+
+    expect([0, 1, 2].map((column) => getRuleIndexes(1, column))).to.deep.equal([[], [0], [0]]);
+    expect([0, 1, 2].map((column) => getRuleIndexes(0, column))).to.deep.equal([[], [], []]);
+
+    setProps({
+      columns: [...columns, { field: 'stock', type: 'number' }],
+      rows: rows.map((row) => ({ ...row, stock: 7 })),
+    });
+    expect(getRuleIndexes(0, 3)).to.deep.equal([0]);
   });
 
   it.skipIf(isJSDOM)('styles the matching cells', () => {
@@ -381,6 +423,30 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
       expect(getRuleIndexes(0, 3)).to.deep.equal([]);
     });
 
+    it('evaluates the formula of a rule without fields once per row', () => {
+      const apply = vi.fn(([value]: unknown[]) => String(value));
+      render(
+        <Test
+          featureDependencies={{ formula: formulaFeature }}
+          formulaFunctions={{
+            ...GRID_FORMULA_FUNCTIONS,
+            SAME: { name: 'SAME', minArgs: 1, maxArgs: 1, apply },
+          }}
+          conditionalFormatting={[
+            {
+              type: 'highlight',
+              condition: { type: 'formula', formula: '=SAME(item) = "Banana"' },
+              style: { backgroundColor: '#ffff00' },
+            },
+          ]}
+        />,
+      );
+
+      expect([0, 1, 2].map((column) => getRuleIndexes(1, column))).to.deep.equal([[0], [0], [0]]);
+      expect(getRuleIndexes(0, 0)).to.deep.equal([]);
+      expect(apply).toHaveBeenCalledTimes(rows.length);
+    });
+
     it('does not match formulas that reference other rows', () => {
       render(
         <Test
@@ -505,6 +571,29 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
       expect(
         worksheet.conditionalFormattings.map(({ ref, rules: [rule] }) => [ref, rule.formulae[0]]),
       ).to.deep.equal([['A2:A2', 'A2="Discontinued"']]);
+    });
+
+    it('exports a formula rule without fields as one format across the exported columns', async () => {
+      render(
+        <Test
+          featureDependencies={{ formula: formulaFeature }}
+          conditionalFormatting={[
+            {
+              type: 'highlight',
+              condition: { type: 'formula', formula: '=item = "Banana"' },
+              style: { backgroundColor: '#ffff00' },
+            },
+          ]}
+        />,
+      );
+
+      const workbook = await act(() => apiRef.current?.getDataAsExcel());
+      const worksheet = workbook?.worksheets[0] as unknown as {
+        conditionalFormattings: { ref: string; rules: { formulae: string[] }[] }[];
+      };
+      expect(
+        worksheet.conditionalFormattings.map(({ ref, rules: [rule] }) => [ref, rule.formulae[0]]),
+      ).to.deep.equal([['A2:C4', '$A2="Banana"']]);
     });
 
     it('does not export class names', async () => {

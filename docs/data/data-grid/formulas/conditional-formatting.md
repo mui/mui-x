@@ -21,7 +21,7 @@ Each `highlight` rule names the columns it applies to, a condition, and the styl
 The demo below has three rules:
 
 - **Stock** below 10 is red and bold.
-- **Product** and **Status** of discontinued products are struck through: a formula condition reads the **Status** of the row.
+- Discontinued products are struck through: a formula condition reads the **Status** of the row, and the rule has no `fields`, so it applies to the whole row.
 - **Product** and **Price** get a green background when the price is more than twice the cost.
 
 Edit the values to see the styles update, or export to Excel from the toolbar.
@@ -75,6 +75,21 @@ To compare the formatted text, like the label of a single select option, use [`F
 Formula conditions need the formula feature, injected through the `featureDependencies` prop as described in [Enabling formulas](/x/react-data-grid/formulas/#enabling-formulas).
 Like formulas, they have no effect with `disableFormulas` or a `dataSource`.
 
+## Whole rows
+
+Omit `fields` to apply a rule to every column, including the columns added later.
+With a formula condition, the rule styles whole rows:
+
+```ts
+{
+  type: 'highlight',
+  condition: { type: 'formula', formula: '=status = "Discontinued"' },
+  style: { textDecoration: 'line-through' },
+}
+```
+
+A `cell` or `text` condition without `fields` compares the value of each cell.
+
 ## Styles
 
 A rule sets any of `color`, `backgroundColor`, `fontWeight: 'bold'`, `fontStyle: 'italic'` and `textDecoration` (`'underline'` or `'line-through'`).
@@ -83,6 +98,29 @@ A rule that sets a background and no text color also gets black or white text, w
 
 When several rules match a cell and set the same property, the first rule wins.
 Selected cells and rows keep the selection background.
+
+### Stop if true
+
+Set `stopIfTrue: true` on a rule to skip the next rules on the cells it matches, as in Excel.
+The rule below keeps the low stock style off out-of-stock cells, which only get the first rule:
+
+```ts
+[
+  {
+    type: 'highlight',
+    fields: ['stock'],
+    condition: { type: 'cell', operator: 'equal', value: 0 },
+    style: { backgroundColor: '#e0e0e0' },
+    stopIfTrue: true,
+  },
+  {
+    type: 'highlight',
+    fields: ['stock'],
+    condition: { type: 'cell', operator: 'lessThan', value: 10 },
+    style: { color: '#e53935', fontWeight: 'bold' },
+  },
+];
+```
 
 The rules apply to data rows, including pinned rows and the parent rows of tree data. Row grouping rows and aggregation rows are not formatted.
 
@@ -123,6 +161,8 @@ Only the `style` of a rule is exported: a rule with a `className` and no `style`
 
 Formula conditions are exported when the formula feature is injected and the formula only calls registered functions.
 A rule whose formula references a column that is not exported is skipped.
+A formula rule without `fields` is one conditional format across the exported columns.
+A `stopIfTrue` rule is written into the conditions of the next rules, so it stops them in Excel too, even without a `style`.
 Excel reads the exported cells, which hold the label of a single select option and the formatted text of other text columns. Reference these columns with `FORMATTED()` so the rule matches the same cells in Excel.
 A `FORMATTED()` reference to a number, date or boolean column, or to a formatted column that holds formulas, is not exported: Excel reads the raw value there.
 

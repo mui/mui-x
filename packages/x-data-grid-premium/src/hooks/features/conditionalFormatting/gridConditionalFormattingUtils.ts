@@ -32,7 +32,8 @@ export const isConditionalFormattingHighlightRule = (
   typeof rule === 'object' &&
   rule !== null &&
   (rule as GridConditionalFormattingHighlightRule).type === 'highlight' &&
-  Array.isArray((rule as GridConditionalFormattingHighlightRule).fields) &&
+  ((rule as GridConditionalFormattingHighlightRule).fields === undefined ||
+    Array.isArray((rule as GridConditionalFormattingHighlightRule).fields)) &&
   isGridCellCondition((rule as GridConditionalFormattingHighlightRule).condition);
 
 const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
@@ -201,8 +202,10 @@ export interface ConditionalFormattingExcelLayout {
 
 /**
  * One Excel conditional format per rule, exported column and run of rows, with
- * the formula written for the top-left cell of the range. Rules that cannot be
- * exported are skipped.
+ * the formula written for the top-left cell of the range. A rule without `fields`
+ * whose formula is the same in every exported column gets one format across them.
+ * `stopIfTrue` is written as `NOT()` of the formulas of the earlier stopping rules,
+ * so styleless rules stop too. Rules that cannot be exported are skipped.
  * @param {GridConditionalFormattingModel} model The rules.
  * @param {ConditionalFormattingExcelLayout} layout Where the exported columns and rows are.
  * @param {Function} getFormulaExcelFormula Converts the formula of a `formula` condition.
@@ -220,24 +223,33 @@ export function getConditionalFormattingExcelOptions(
     | undefined,
 ): ConditionalFormattingOptions[] {
   const { fieldToColumnLetter, fieldToColumnType, rowRuns } = layout;
+  const exportedFields = Array.from(fieldToColumnLetter.keys());
+  // `$` columns read the same cells from every column of a multi-column range.
+  const fieldToAbsoluteColumnLetter = new Map(
+    Array.from(fieldToColumnLetter, ([field, letter]) => [field, `$${letter}`]),
+  );
+  // The formulas of the `stopIfTrue` rules, by top-left cell.
+  const stopFormulas = new Map<string, string[]>();
   const options: ConditionalFormattingOptions[] = [];
   model.forEach((rule, index) => {
     if (!isConditionalFormattingHighlightRule(rule)) {
       return;
     }
     const style = getConditionalFormattingExcelStyle(rule.style);
-    if (style === null) {
-      return;
-    }
     const { condition } = rule;
+    const isWholeRow = rule.fields === undefined;
     for (const [firstRowNumber, lastRowNumber] of rowRuns) {
       // Only reads other columns: the same formula for every column.
       const sharedFormula =
         condition.type === 'formula'
-          ? (getFormulaExcelFormula?.(condition.formula, fieldToColumnLetter, firstRowNumber) ??
-            null)
+          ? (getFormulaExcelFormula?.(
+              condition.formula,
+              isWholeRow ? fieldToAbsoluteColumnLetter : fieldToColumnLetter,
+              firstRowNumber,
+            ) ?? null)
           : null;
-      for (const field of rule.fields) {
+      const formulas = new Map<string, string>();
+      for (const field of rule.fields ?? exportedFields) {
         const letter = fieldToColumnLetter.get(field);
         if (letter === undefined) {
           continue;
@@ -250,9 +262,39 @@ export function getConditionalFormattingExcelOptions(
         if (formula === null) {
           continue;
         }
+        const stops = stopFormulas.get(cell) ?? [];
+        formulas.set(
+          letter,
+          stops.length === 0
+            ? formula
+            : `AND(${formula},${stops.map((stop) => `NOT(${stop})`).join(',')})`,
+        );
+        if (rule.stopIfTrue === true) {
+          stopFormulas.set(cell, [...stops, formula]);
+        }
+      }
+      if (style === null) {
+        continue;
+      }
+      const letters = Array.from(formulas.keys());
+      const isSingleRange =
+        isWholeRow &&
+        letters.length === exportedFields.length &&
+        new Set(formulas.values()).size === 1;
+      const ranges: [string, string][] = isSingleRange
+        ? [[letters[0], letters[letters.length - 1]]]
+        : letters.map((letter) => [letter, letter]);
+      for (const [firstLetter, lastLetter] of ranges) {
         options.push({
-          ref: `${cell}:${letter}${lastRowNumber}`,
-          rules: [{ type: 'expression', priority: index + 1, formulae: [formula], style }],
+          ref: `${firstLetter}${firstRowNumber}:${lastLetter}${lastRowNumber}`,
+          rules: [
+            {
+              type: 'expression',
+              priority: index + 1,
+              formulae: [formulas.get(firstLetter)],
+              style,
+            },
+          ],
         });
       }
     }

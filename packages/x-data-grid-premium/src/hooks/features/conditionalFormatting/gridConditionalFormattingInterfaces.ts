@@ -20,8 +20,9 @@ export interface GridConditionalFormattingHighlightRule {
   type: 'highlight';
   /**
    * The fields of the columns the rule applies to.
+   * Omit it to apply the rule to every column, for example to style whole rows with a `formula` condition.
    */
-  fields: string[];
+  fields?: string[];
   condition: GridCellCondition;
   /**
    * The style of the matching cells, in the grid and in the Excel export.
@@ -32,6 +33,11 @@ export interface GridConditionalFormattingHighlightRule {
    * Not exported to Excel: only `style` is.
    */
   className?: string;
+  /**
+   * If `true`, the next rules are not applied to the cells that match this rule.
+   * @default false
+   */
+  stopIfTrue?: boolean;
 }
 
 /**
@@ -68,6 +74,11 @@ export interface GridConditionalFormattingInternalCache {
    * rules, the formula results, the computed columns, the columns or the aggregated values change.
    */
   classNames: WeakMap<GridValidRowModel, Map<string, string[]>>;
+  /**
+   * The result of each `formula` condition, by row object then rule index: it does not depend
+   * on the column. Dropped with `classNames`.
+   */
+  formulaResults: WeakMap<GridValidRowModel, Map<number, boolean>>;
   /**
    * What `classNames` was computed from.
    */

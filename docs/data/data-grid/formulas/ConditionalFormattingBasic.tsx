@@ -81,7 +81,6 @@ const conditionalFormatting: GridConditionalFormattingModel = [
   },
   {
     type: 'highlight',
-    fields: ['product', 'status'],
     condition: { type: 'formula', formula: '=status = "Discontinued"' },
     style: { textDecoration: 'line-through' },
   },

@@ -33,6 +33,15 @@ const getFormula = (condition: GridCellCondition, field = 'price') => {
   return options?.rules[0].type === 'expression' ? options.rules[0].formulae?.[0] : undefined;
 };
 
+const toRefAndFormula = (options: ReturnType<typeof getConditionalFormattingExcelOptions>) =>
+  options.map(({ ref, rules: [rule] }) => [
+    ref,
+    rule.type === 'expression' ? rule.formulae?.[0] : undefined,
+  ]);
+
+const priceAboveOne = (formula: string, letters: Map<string, string>, rowNumber: number) =>
+  `${letters.get('price')}${rowNumber}>1`;
+
 describe('gridConditionalFormattingUtils', () => {
   describe('sanitizeConditionalFormattingStyle', () => {
     it('drops invalid values', () => {
@@ -133,6 +142,12 @@ describe('gridConditionalFormattingUtils', () => {
         getConditionalFormattingExcelOptions(
           [
             { type: 'highlight', fields: 'price' } as any,
+            {
+              type: 'highlight',
+              fields: null,
+              condition: { type: 'text', operator: 'isEmpty' },
+              style: { color: '#000' },
+            } as any,
             null as any,
             // A rule type from a newer version.
             { type: 'colorScale', fields: ['price'] } as any,
@@ -205,6 +220,62 @@ describe('gridConditionalFormattingUtils', () => {
           ],
         })),
       );
+    });
+
+    it('writes rules without fields across the exported columns', () => {
+      expect(
+        toRefAndFormula(
+          getConditionalFormattingExcelOptions(
+            [
+              {
+                type: 'highlight',
+                condition: { type: 'formula', formula: '=price > 1' },
+                style: { color: '#000' },
+              },
+              {
+                type: 'highlight',
+                condition: { type: 'cell', operator: 'greaterThan', value: 10 },
+                style: { color: '#000' },
+              },
+            ],
+            layout,
+            priceAboveOne,
+          ),
+        ),
+      ).to.deep.equal([
+        ['A2:C5', '$B2>1'],
+        // Each cell compares its own value. Number conditions never match date columns.
+        ['A2:A5', 'AND(ISNUMBER(A2),A2>10)'],
+        ['B2:B5', 'AND(ISNUMBER(B2),B2>10)'],
+      ]);
+    });
+
+    it('writes stopIfTrue as NOT() of the stopping rules, also without a style', () => {
+      expect(
+        toRefAndFormula(
+          getConditionalFormattingExcelOptions(
+            [
+              {
+                type: 'highlight',
+                fields: ['price'],
+                condition: { type: 'cell', operator: 'greaterThan', value: 10 },
+                stopIfTrue: true,
+              },
+              {
+                type: 'highlight',
+                condition: { type: 'formula', formula: '=price > 1' },
+                style: { color: '#000' },
+              },
+            ],
+            layout,
+            priceAboveOne,
+          ),
+        ),
+      ).to.deep.equal([
+        ['A2:A5', '$B2>1'],
+        ['B2:B5', 'AND($B2>1,NOT(AND(ISNUMBER(B2),B2>10)))'],
+        ['C2:C5', '$B2>1'],
+      ]);
     });
 
     it('skips formula conditions without the formula feature and empty exports', () => {
