@@ -68,7 +68,7 @@ export function EventContextMenu(props: EventContextMenuProps) {
         list: {
           'aria-label': localeText.eventContextMenuAriaLabel,
           ...(!open && closingMenuHandlers),
-          onFocus: (event) => {
+          onFocus: (event: React.FocusEvent<HTMLElement>) => {
             focusedItemRef.current = event.target;
           },
         },
