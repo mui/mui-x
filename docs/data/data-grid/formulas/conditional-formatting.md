@@ -128,8 +128,6 @@ A `FORMATTED()` reference to a number, date or boolean column, or to a formatted
 
 With `escapeFormulas` on (the default), the export prefixes text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return with an apostrophe, so `text` and string `cell` rules that look at the start of these cells do not match them in Excel.
 
-With a [web worker](/x/react-data-grid/export/#using-a-web-worker), an `exceljsPreProcess` that adds rows before the headers shifts the conditional formats.
-
 ## API
 
 - [`DataGridPremium`](/x/api/data-grid/data-grid-premium/)

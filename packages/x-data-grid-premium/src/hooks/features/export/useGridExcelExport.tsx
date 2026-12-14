@@ -22,7 +22,10 @@ import {
   serializeColumns,
   serializeRowUnsafe,
 } from './serializer/excelSerializer';
-import type { ExcelExportInitEvent } from './serializer/excelSerializer';
+import type {
+  ExcelExportConditionalFormattingEvent,
+  ExcelExportInitEvent,
+} from './serializer/excelSerializer';
 import { GridExcelExportMenuItem } from '../../../components';
 import type { SerializedRow } from './serializer/utils';
 import { getConditionalFormattingExcelExport } from '../conditionalFormatting/gridConditionalFormattingUtils';
@@ -124,12 +127,6 @@ export const useGridExcelExport = (
 
       apiRef.current.publishEvent('excelExportStateChange', 'pending');
 
-      worker.onmessage = async (event) => {
-        sendExcelToUser(event.data);
-        apiRef.current.publishEvent('excelExportStateChange', 'finished');
-        worker.terminate();
-      };
-
       const exportedRowIds = getRowsToExport({ apiRef });
       const exportedColumns = getColumnsToExport({ apiRef, options });
       const valueOptionsData = await getDataForValueOptionsSheet(
@@ -173,17 +170,25 @@ export const useGridExcelExport = (
         return acc;
       }, {});
 
-      // Same header rows as the worker writes. A `exceljsPreProcess` adding rows shifts them.
-      const groupHeaderRows = options.includeColumnGroupsHeaders
-        ? Math.max(0, ...Object.values(columnGroupPaths).map((path) => path.length))
-        : 0;
-      const firstDataRowNumber = groupHeaderRows + 2;
-      const conditionalFormatting = getConditionalFormattingExcelExport(
-        apiRef,
-        exportedColumns,
-        exportedRowIds,
-        firstDataRowNumber,
-      );
+      worker.onmessage = async (event) => {
+        // The worker's `exceljsPreProcess` can add rows: it tells where the data starts.
+        if (typeof event.data?.firstDataRowNumber === 'number') {
+          const message: ExcelExportConditionalFormattingEvent = {
+            namespace: 'mui-x-data-grid-export',
+            conditionalFormatting: getConditionalFormattingExcelExport(
+              apiRef,
+              exportedColumns,
+              exportedRowIds,
+              event.data.firstDataRowNumber,
+            ),
+          };
+          worker.postMessage(message);
+          return;
+        }
+        sendExcelToUser(event.data);
+        apiRef.current.publishEvent('excelExportStateChange', 'finished');
+        worker.terminate();
+      };
 
       const message: ExcelExportInitEvent = {
         // workers share the pub-sub channel namespace. Use this property to filter out messages.
@@ -191,7 +196,6 @@ export const useGridExcelExport = (
         serializedColumns,
         serializedRows,
         valueOptionsData,
-        conditionalFormatting,
         columnGroupPaths,
         columnGroupDetails: apiRef.current.getAllGroupDetails(),
         options: cloneableOptions,

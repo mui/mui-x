@@ -23,7 +23,7 @@ import type { FormulaExcelExportLayout } from '../../formula/gridFormulaExcelExp
 import type { SerializedColumns, SerializedRow, ValueOptionsData } from './utils';
 import { getConditionalFormattingExcelExport } from '../../conditionalFormatting/gridConditionalFormattingUtils';
 
-export type { ExcelExportInitEvent } from './utils';
+export type { ExcelExportConditionalFormattingEvent, ExcelExportInitEvent } from './utils';
 
 const getFormattedValueOptions = (
   colDef: GridSingleSelectColDef,

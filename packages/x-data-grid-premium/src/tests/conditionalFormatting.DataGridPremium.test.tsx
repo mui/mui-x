@@ -9,8 +9,10 @@ import type {
   DataGridPremiumProps,
   GridApi,
   GridConditionalFormattingModel,
+  GridExceljsProcessInput,
 } from '@mui/x-data-grid-premium';
 import { formulaFeature } from '@mui/x-data-grid-premium/formula';
+import { setupExcelExportWebWorker } from '@mui/x-data-grid-premium/setupExcelExportWebWorker';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 
 const rows = [
@@ -439,7 +441,7 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
       expect(worksheet.getCell('B3').value).to.equal(9);
     });
 
-    it('sends the web worker the same conditional formats as the main thread export', async () => {
+    it('exports the same conditional formats from the web worker, below the rows of `exceljsPreProcess`', async () => {
       render(
         <Test
           conditionalFormatting={expensive}
@@ -447,24 +449,48 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
           columnGroupingModel={[{ groupId: 'Prices', children: [{ field: 'price' }] }]}
         />,
       );
-      const workerMock = { postMessage: vi.fn() };
-
-      await act(() =>
+      const exceljsPreProcess = async ({ worksheet }: GridExceljsProcessInput) => {
+        worksheet.addRow(['Title']);
+      };
+      const exported = new Promise<unknown[]>((resolve) => {
+        let listener: (event: { data: unknown }) => void = () => {};
+        const workerMock = {
+          onmessage: null as null | ((event: { data: unknown }) => void),
+          postMessage: (data: unknown) => listener({ data }),
+          terminate: () => {},
+        };
+        vi.stubGlobal('addEventListener', (_: string, callback: typeof listener) => {
+          listener = callback;
+        });
+        // The worker's final message is the file: only forward the protocol messages.
+        vi.stubGlobal('postMessage', (data: unknown) => {
+          if (!(data instanceof ArrayBuffer) && !ArrayBuffer.isView(data)) {
+            workerMock.onmessage?.({ data });
+          }
+        });
+        setupExcelExportWebWorker({
+          exceljsPreProcess,
+          exceljsPostProcess: async ({ worksheet }) => {
+            // Writing the file mutates the rules.
+            resolve(structuredClone((worksheet as any).conditionalFormattings));
+          },
+        });
         apiRef.current?.exportDataAsExcel({
           includeColumnGroupsHeaders: true,
           worker: () => workerMock as any,
-        }),
-      );
+        });
+      });
+      const fromWorker = await act(() => exported);
+      vi.unstubAllGlobals();
+
       const workbook = await act(() =>
-        apiRef.current?.getDataAsExcel({ includeColumnGroupsHeaders: true }),
+        apiRef.current?.getDataAsExcel({ includeColumnGroupsHeaders: true, exceljsPreProcess }),
       );
       const worksheet = workbook?.worksheets[0] as unknown as {
-        conditionalFormattings: unknown[];
+        conditionalFormattings: { ref: string }[];
       };
-
-      const sent = workerMock.postMessage.mock.lastCall?.[0].conditionalFormatting;
-      expect(sent).to.have.length(1);
-      expect(sent).to.deep.equal(worksheet.conditionalFormattings);
+      expect(worksheet.conditionalFormattings.map(({ ref }) => ref)).to.deep.equal(['B4:B7']);
+      expect(fromWorker).to.deep.equal(worksheet.conditionalFormattings);
     });
 
     it('exports FORMATTED() conditions only where Excel reads the formatted text', async () => {

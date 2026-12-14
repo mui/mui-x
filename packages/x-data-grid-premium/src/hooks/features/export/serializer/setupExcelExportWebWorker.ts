@@ -6,62 +6,83 @@ import {
   createValueOptionsSheetIfNeeded,
   getExcelJs,
 } from './utils';
-import type { ExcelExportInitEvent } from './utils';
+import type { ExcelExportConditionalFormattingEvent, ExcelExportInitEvent } from './utils';
 
 export function setupExcelExportWebWorker(
   workerOptions: Pick<GridExcelExportOptions, 'exceljsPostProcess' | 'exceljsPreProcess'> = {},
 ) {
-  globalThis.addEventListener('message', async (event: MessageEvent<ExcelExportInitEvent>) => {
-    const {
-      namespace,
-      serializedColumns,
-      serializedRows,
-      options,
-      valueOptionsSheetName,
-      valueOptionsData,
-      conditionalFormatting,
-      columnGroupDetails,
-      columnGroupPaths,
-    } = event.data;
+  let resolveConditionalFormatting:
+    ((options: Excel.ConditionalFormattingOptions[]) => void) | undefined;
 
-    // workers share the pub-sub channel namespace. Use this property to filter out messages.
-    if (namespace !== 'mui-x-data-grid-export') {
-      return;
-    }
+  globalThis.addEventListener(
+    'message',
+    async (event: MessageEvent<ExcelExportInitEvent | ExcelExportConditionalFormattingEvent>) => {
+      // workers share the pub-sub channel namespace. Use this property to filter out messages.
+      if (event.data.namespace !== 'mui-x-data-grid-export') {
+        return;
+      }
+      if ('conditionalFormatting' in event.data) {
+        resolveConditionalFormatting?.(event.data.conditionalFormatting);
+        return;
+      }
 
-    const { exceljsPostProcess, exceljsPreProcess } = workerOptions;
+      const {
+        serializedColumns,
+        serializedRows,
+        options,
+        valueOptionsSheetName,
+        valueOptionsData,
+        columnGroupDetails,
+        columnGroupPaths,
+      } = event.data;
 
-    const excelJS = await getExcelJs();
-    const workbook: Excel.Workbook = new excelJS.Workbook();
-    const worksheet = workbook.addWorksheet('Sheet1');
+      const { exceljsPostProcess, exceljsPreProcess } = workerOptions;
 
-    worksheet.columns = serializedColumns;
+      const excelJS = await getExcelJs();
+      const workbook: Excel.Workbook = new excelJS.Workbook();
+      const worksheet = workbook.addWorksheet('Sheet1');
 
-    if (exceljsPreProcess) {
-      await exceljsPreProcess({ workbook, worksheet });
-    }
+      worksheet.columns = serializedColumns;
 
-    if (options.includeColumnGroupsHeaders) {
-      addColumnGroupingHeaders(worksheet, serializedColumns, columnGroupPaths, columnGroupDetails);
-    }
+      if (exceljsPreProcess) {
+        await exceljsPreProcess({ workbook, worksheet });
+      }
 
-    const includeHeaders = options.includeHeaders ?? true;
-    if (includeHeaders) {
-      worksheet.addRow(serializedColumns.map((column) => column.headerText));
-    }
+      if (options.includeColumnGroupsHeaders) {
+        addColumnGroupingHeaders(
+          worksheet,
+          serializedColumns,
+          columnGroupPaths,
+          columnGroupDetails,
+        );
+      }
 
-    createValueOptionsSheetIfNeeded(valueOptionsData, valueOptionsSheetName, workbook);
+      const includeHeaders = options.includeHeaders ?? true;
+      if (includeHeaders) {
+        worksheet.addRow(serializedColumns.map((column) => column.headerText));
+      }
 
-    serializedRows.forEach((serializedRow) => {
-      addSerializedRowToWorksheet(serializedRow, worksheet);
-    });
+      // The grid computes the conditional formats once it knows where the data starts.
+      const conditionalFormatting = new Promise<Excel.ConditionalFormattingOptions[]>((resolve) => {
+        resolveConditionalFormatting = resolve;
+      });
+      postMessage({ firstDataRowNumber: worksheet.rowCount + 1 });
 
-    conditionalFormatting?.forEach((options) => worksheet.addConditionalFormatting(options));
+      createValueOptionsSheetIfNeeded(valueOptionsData, valueOptionsSheetName, workbook);
 
-    if (exceljsPostProcess) {
-      await exceljsPostProcess({ workbook, worksheet });
-    }
+      serializedRows.forEach((serializedRow) => {
+        addSerializedRowToWorksheet(serializedRow, worksheet);
+      });
 
-    postMessage(await workbook.xlsx.writeBuffer());
-  });
+      (await conditionalFormatting).forEach((formatting) =>
+        worksheet.addConditionalFormatting(formatting),
+      );
+
+      if (exceljsPostProcess) {
+        await exceljsPostProcess({ workbook, worksheet });
+      }
+
+      postMessage(await workbook.xlsx.writeBuffer());
+    },
+  );
 }

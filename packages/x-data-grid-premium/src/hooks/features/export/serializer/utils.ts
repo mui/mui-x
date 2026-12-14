@@ -139,6 +139,14 @@ export async function createValueOptionsSheetIfNeeded(
   });
 }
 
+/**
+ * The answer to the worker's `{ firstDataRowNumber }` message.
+ */
+export interface ExcelExportConditionalFormattingEvent {
+  namespace?: string;
+  conditionalFormatting: Excel.ConditionalFormattingOptions[];
+}
+
 export interface ExcelExportInitEvent {
   namespace?: string;
   serializedColumns: SerializedColumns;
@@ -147,7 +155,6 @@ export interface ExcelExportInitEvent {
   columnGroupPaths: Record<string, string[]>;
   columnGroupDetails: GridColumnGroupLookup;
   valueOptionsData: ValueOptionsData;
-  conditionalFormatting?: Excel.ConditionalFormattingOptions[];
   options: Omit<
     GridExcelExportOptions,
     'exceljsPreProcess' | 'exceljsPostProcess' | 'columnsStyles' | 'valueOptionsSheetName'
