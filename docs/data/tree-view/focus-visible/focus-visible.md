@@ -32,15 +32,11 @@ Checkboxes don't take keyboard focus.
 If you click a checkbox and then press a key, the ring shows on its item.
 
 :::info
-The focus ring only shows when you use the keyboard.
-Clicking doesn't show it.
-:::
-
-:::info
 The demos on this page turn off the ripple effect, so you only see the focus ring.
 :::
 
-Press <kbd class="key">Tab</kbd> to move into the demo below, then use the arrow keys to move between items.
+Click **Reset focus** in the toolbar below the demo, then press <kbd class="key">Tab</kbd> to see the focus indicator move through the demo.
+Use the arrow keys to move between items.
 Press <kbd class="key">Enter</kbd> on an item to rename it.
 
 {{"demo": "FocusVisibleTreeView.js"}}

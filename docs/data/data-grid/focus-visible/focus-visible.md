@@ -30,15 +30,10 @@ See Material UI's [Focus visible](/material-ui/customization/focus-visible/) pa
 When `focusVisible` is enabled, these elements show the focus ring: cells, column headers, the cell being edited, toolbar buttons, menu items, checkboxes, pagination controls, and the controls inside panels.
 
 :::info
-The focus ring only shows when you use the keyboard.
-Clicking doesn't show it.
-:::
-
-:::info
 The demos on this page turn off the ripple effect, so you only see the focus ring.
 :::
 
-Press <kbd class="key">Tab</kbd> to move through the demo below.
+Click **Reset focus** in the toolbar below the demo, then press <kbd class="key">Tab</kbd> to see the focus indicator move through the demo.
 
 {{"demo": "FocusVisibleDataGrid.js", "bg": "inline"}}
 

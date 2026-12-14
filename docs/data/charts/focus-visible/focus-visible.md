@@ -37,7 +37,8 @@ The focus ring only shows when you use the keyboard.
 Clicking a chart doesn't show it.
 :::
 
-Press <kbd class="key">Tab</kbd> to move into a chart in the demo below, then use the arrow keys to move between items.
+Click **Reset focus** in the toolbar below the demo, then press <kbd class="key">Tab</kbd> to see the focus indicator move through the demo.
+Use the arrow keys to move between the items of a chart.
 
 {{"demo": "FocusVisibleCharts.js"}}
 

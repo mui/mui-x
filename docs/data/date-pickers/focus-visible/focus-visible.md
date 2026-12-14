@@ -34,15 +34,11 @@ A standard or filled field shows the focus ring when its underline is turned off
 An outlined field, or a field that keeps its underline, uses the border or the underline to show focus instead.
 
 :::info
-The focus ring only shows when you use the keyboard.
-Clicking doesn't show it.
-:::
-
-:::info
 The demos on this page turn off the ripple effect, so you only see the focus ring.
 :::
 
-Press <kbd class="key">Tab</kbd> to move into the demo below, then use the arrow keys to move between items.
+Click **Reset focus** in the toolbar below the demo, then press <kbd class="key">Tab</kbd> to see the focus indicator move through the demo.
+Use the arrow keys to move between items.
 To reach the year list, open the month dropdown in the calendar header.
 
 {{"demo": "FocusVisiblePickers.js"}}
