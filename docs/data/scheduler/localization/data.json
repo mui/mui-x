@@ -235,7 +235,7 @@
     "languageTag": "pt-BR",
     "importName": "ptBR",
     "localeName": "Portuguese (Brazil)",
-    "missingKeysCount": 85,
+    "missingKeysCount": 0,
     "totalKeysCount": 173,
     "githubLink": "https://github.com/mui/mui-x/blob/master/packages/x-scheduler/src/locales/ptBR.ts"
   },
