@@ -2,6 +2,7 @@
 import * as React from 'react';
 import { useStableCallback } from '@base-ui/utils/useStableCallback';
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect';
+import type { MaybeBaseUIEvent } from '@base-ui/react/internals/types';
 import { isCoarsePointer, isEventOccurrence } from '@mui/x-scheduler-internals/internals';
 import type { SchedulerRenderableEventOccurrence } from '@mui/x-scheduler-internals/models';
 import { useSchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
@@ -105,9 +106,13 @@ export function EventContextMenuProvider(props: EventContextMenuProviderProps) {
     }
   });
 
+  const isMenuOpenForAnchor = useStableCallback(
+    (anchorEl: HTMLElement) => state.open && state.anchorEl === anchorEl,
+  );
+
   const contextValue = React.useMemo<EventContextMenuContextValue>(
-    () => ({ openMenu, closeMenuForAnchor }),
-    [openMenu, closeMenuForAnchor],
+    () => ({ openMenu, closeMenuForAnchor, isMenuOpenForAnchor }),
+    [openMenu, closeMenuForAnchor, isMenuOpenForAnchor],
   );
 
   return (
@@ -129,17 +134,22 @@ export function EventContextMenuProvider(props: EventContextMenuProviderProps) {
   );
 }
 
+/** Shift+F10 or the Menu key, the keyboard shortcuts for a context menu. */
+function isContextMenuKey(event: React.KeyboardEvent) {
+  return event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey);
+}
+
 /**
  * Wraps an element so it edits its occurrence on click (same as `EventEditingTrigger`) and opens
- * the event context menu on right-click or on `Space` while it is focused. `onEditingCanceled` and
- * `stableAnchor` behave exactly as they do on `EventEditingTrigger` — forwarded to `startEditing`
- * both for the direct click and for Edit chosen from the menu. Unmounting closes the menu opened
- * from it, and moves focus to the event's cell, column or row (or the next agenda event) when it
- * was focused.
+ * the event context menu on right-click, or on Shift+F10 or the Menu key while it is focused.
+ * `onEditingCanceled` and `stableAnchor` behave exactly as they do on `EventEditingTrigger` —
+ * forwarded to `startEditing` both for the direct click and for Edit chosen from the menu.
+ * Unmounting closes the menu opened from it, and moves focus to the event's cell, column or row
+ * (or the next agenda event) when it was focused.
  *
  * On a coarse pointer, activation arms the toolbar instead of opening the dialog directly
  * (`editingModePolicy.ts`), and that toolbar already exposes Edit and Delete — so right-click and
- * Space fall through to their default behavior (arm/re-arm) here instead of also opening a
+ * the keyboard shortcuts fall through to their default behavior here instead of also opening a
  * redundant menu whose own Edit item would otherwise just re-arm a no-op.
  *
  * A link event (a read-only event with an `href`) keeps the native link behavior: it only moves
@@ -207,13 +217,21 @@ function EventButtonTrigger(props: EventTriggerVariantProps) {
   // The item stays listed in the popover, so focus stays on it.
   useKeepFocusOnReplacement(editing.ref, wasFocusedRef, getFocusFallback != null);
 
-  return React.cloneElement(children as React.ReactElement<any>, {
+  const child = children as React.ReactElement<any>;
+  const childProps = child.props as React.HTMLAttributes<HTMLElement>;
+
+  return React.cloneElement(child, {
     ref: editing.ref,
     onClick: (event: React.MouseEvent<HTMLElement>) => {
       onClick?.(event);
       editing.onClick(event);
     },
     onContextMenu: (event: React.MouseEvent<HTMLElement>) => {
+      // The browser can still fire `contextmenu` for the key that just opened the menu.
+      if (menuContext?.isMenuOpenForAnchor(event.currentTarget)) {
+        event.preventDefault();
+        return;
+      }
       if (!menuContext || isCoarsePointer()) {
         return;
       }
@@ -225,19 +243,12 @@ function EventButtonTrigger(props: EventTriggerVariantProps) {
         getFocusFallback,
       });
     },
-    onKeyUp: (event: React.KeyboardEvent<HTMLElement>) => {
-      if (event.key !== ' ' || !menuContext || isCoarsePointer()) {
+    onKeyDown: (event: MaybeBaseUIEvent<React.KeyboardEvent<HTMLElement>>) => {
+      childProps.onKeyDown?.(event);
+      const isCanceled = event.defaultPrevented || event.baseUIHandlerPrevented;
+      if (isCanceled || !isContextMenuKey(event) || !menuContext || isCoarsePointer()) {
         return;
       }
-      // Suppresses Base UI's `useButton` Space->click synthesis (which would open Edit instead) for
-      // this keyup. `useButton`'s own `onKeyUp` calls `makeEventPreventable(event)`, then this
-      // external handler — every render path this trigger wraps merges `elementProps` (what it
-      // clones onto the child) before its own `getButtonProps`, whether that's the calendar-grid
-      // day/time primitives, `EventItem` (agenda view, "+N more" popover) via `@base-ui/react/button`,
-      // or the timeline event — and only afterward checks `event.baseUIHandlerPrevented` before
-      // firing the click. Calling `preventBaseUIHandler` here, before that check runs, is what
-      // suppresses it.
-      (event as unknown as { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
       event.preventDefault();
       menuContext.openMenu(occurrence, event.currentTarget, {
         onEditingCanceled,

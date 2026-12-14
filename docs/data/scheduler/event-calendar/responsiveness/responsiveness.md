@@ -1,6 +1,6 @@
 ---
 productId: x-scheduler
-title: React Scheduler component - Responsiveness
+title: Event Calendar - Responsiveness
 packageName: '@mui/x-scheduler'
 githubLabel: 'scope: scheduler'
 components: StandaloneWeekView

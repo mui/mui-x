@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Vercel AI SDK adapter
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 ---

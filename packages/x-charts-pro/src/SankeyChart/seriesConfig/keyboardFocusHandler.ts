@@ -28,7 +28,7 @@ const getNodeToNode =
   (step: -1 | 1): FocusedItemUpdater<'sankey', 'sankey'> =>
   (currentItem, state) => {
     if (currentItem && currentItem.subType === 'node') {
-      const data = state.series.defaultizedSeries.sankey?.series[currentItem.seriesId].data;
+      const data = state.series.defaultizedSeries.sankey?.series[currentItem.seriesId]?.data;
       const currentNodeIndex = data?.nodes.findIndex((node) => node.id === currentItem.nodeId);
 
       if (currentNodeIndex === undefined || currentNodeIndex < 0 || !data) {
@@ -56,7 +56,7 @@ const getNodeToLink =
   (step: 'source' | 'target'): FocusedItemUpdater<'sankey', 'sankey'> =>
   (currentItem, state) => {
     if (currentItem && currentItem.subType === 'node') {
-      const data = state.series.defaultizedSeries.sankey?.series[currentItem.seriesId].data;
+      const data = state.series.defaultizedSeries.sankey?.series[currentItem.seriesId]?.data;
       const currentNodeIndex = data?.nodes.findIndex((node) => node.id === currentItem.nodeId);
 
       if (currentNodeIndex === undefined || currentNodeIndex < 0 || !data) {
@@ -96,7 +96,7 @@ const getLinkToLink =
   (step: -1 | 1): FocusedItemUpdater<'sankey', 'sankey'> =>
   (currentItem, state) => {
     if (currentItem && currentItem.subType === 'link') {
-      const data = state.series.defaultizedSeries.sankey?.series[currentItem.seriesId].data;
+      const data = state.series.defaultizedSeries.sankey?.series[currentItem.seriesId]?.data;
       const currentLinkIndex = data?.links.findIndex(
         (link) =>
           link.source.id === currentItem.sourceId && link.target.id === currentItem.targetId,
@@ -123,28 +123,27 @@ const getLinkToLink =
     return getFirstNode(null, state);
   };
 
-const keyboardFocusHandler: KeyboardFocusHandler<'sankey', 'sankey'> =
-  (event) => (currentItem, state) => {
-    const isLink = currentItem?.subType === 'link';
+const bySubType =
+  (
+    onLink: FocusedItemUpdater<'sankey', 'sankey'>,
+    onNode: FocusedItemUpdater<'sankey', 'sankey'>,
+  ): FocusedItemUpdater<'sankey', 'sankey'> =>
+  (currentItem, state) =>
+    currentItem?.subType === 'link' ? onLink(currentItem, state) : onNode(currentItem, state);
 
-    switch (event.key) {
-      case 'ArrowDown':
-        return isLink ? getLinkToLink(1)(currentItem, state) : getNodeToNode(1)(currentItem, state);
-      case 'ArrowUp':
-        return isLink
-          ? getLinkToLink(-1)(currentItem, state)
-          : getNodeToNode(-1)(currentItem, state);
-      case 'ArrowRight':
-        return isLink
-          ? getLinkToNode('target')(currentItem, state)
-          : getNodeToLink('source')(currentItem, state);
-      case 'ArrowLeft':
-        return isLink
-          ? getLinkToNode('source')(currentItem, state)
-          : getNodeToLink('target')(currentItem, state);
-      default:
-        return currentItem;
-    }
-  };
+const keyboardFocusHandler: KeyboardFocusHandler<'sankey', 'sankey'> = (event) => {
+  switch (event.key) {
+    case 'ArrowDown':
+      return bySubType(getLinkToLink(1), getNodeToNode(1));
+    case 'ArrowUp':
+      return bySubType(getLinkToLink(-1), getNodeToNode(-1));
+    case 'ArrowRight':
+      return bySubType(getLinkToNode('target'), getNodeToLink('source'));
+    case 'ArrowLeft':
+      return bySubType(getLinkToNode('source'), getNodeToLink('target'));
+    default:
+      return null;
+  }
+};
 
 export default keyboardFocusHandler;
