@@ -175,14 +175,19 @@ export const useGridExcelExport = (
         if (typeof event.data?.firstDataRowNumber === 'number') {
           const message: ExcelExportConditionalFormattingEvent = {
             namespace: 'mui-x-data-grid-export',
-            conditionalFormatting: getConditionalFormattingExcelExport(
+            conditionalFormatting: [],
+          };
+          try {
+            message.conditionalFormatting = getConditionalFormattingExcelExport(
               apiRef,
               exportedColumns,
               exportedRowIds,
               event.data.firstDataRowNumber,
-            ),
-          };
-          worker.postMessage(message);
+            );
+          } finally {
+            // The worker waits for an answer: the export finishes, without formats, on error.
+            worker.postMessage(message);
+          }
           return;
         }
         sendExcelToUser(event.data);

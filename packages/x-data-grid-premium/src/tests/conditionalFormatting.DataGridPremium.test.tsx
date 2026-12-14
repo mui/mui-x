@@ -420,6 +420,45 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
   });
 
   describe('Excel export', () => {
+    // Runs `setupExcelExportWebWorker` in this thread, in place of a worker.
+    // Resolves with the formats of the worker's sheet once it is written.
+    const exportFromWorker = async (
+      exceljsPreProcess?: (input: GridExceljsProcessInput) => Promise<void>,
+    ) => {
+      const errors: unknown[] = [];
+      const exported = new Promise<unknown[]>((resolve) => {
+        let listener: (event: { data: unknown }) => void = () => {};
+        const workerMock = {
+          onmessage: null as null | ((event: { data: unknown }) => Promise<void>),
+          postMessage: (data: unknown) => listener({ data }),
+          terminate: () => {},
+        };
+        vi.stubGlobal('addEventListener', (_: string, callback: typeof listener) => {
+          listener = callback;
+        });
+        // The worker's final message is the file: only forward the protocol messages.
+        vi.stubGlobal('postMessage', (data: unknown) => {
+          if (!(data instanceof ArrayBuffer) && !ArrayBuffer.isView(data)) {
+            workerMock.onmessage?.({ data }).catch((error) => errors.push(error));
+          }
+        });
+        setupExcelExportWebWorker({
+          exceljsPreProcess,
+          exceljsPostProcess: async ({ worksheet }) => {
+            // Writing the file mutates the rules.
+            resolve(structuredClone((worksheet as any).conditionalFormattings));
+          },
+        });
+        apiRef.current?.exportDataAsExcel({
+          includeColumnGroupsHeaders: true,
+          worker: () => workerMock as any,
+        });
+      });
+      const formats = await act(() => exported);
+      vi.unstubAllGlobals();
+      return { formats, errors };
+    };
+
     it('starts the formats below the column group headers and covers pinned rows', async () => {
       render(
         <Test
@@ -452,36 +491,7 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
       const exceljsPreProcess = async ({ worksheet }: GridExceljsProcessInput) => {
         worksheet.addRow(['Title']);
       };
-      const exported = new Promise<unknown[]>((resolve) => {
-        let listener: (event: { data: unknown }) => void = () => {};
-        const workerMock = {
-          onmessage: null as null | ((event: { data: unknown }) => void),
-          postMessage: (data: unknown) => listener({ data }),
-          terminate: () => {},
-        };
-        vi.stubGlobal('addEventListener', (_: string, callback: typeof listener) => {
-          listener = callback;
-        });
-        // The worker's final message is the file: only forward the protocol messages.
-        vi.stubGlobal('postMessage', (data: unknown) => {
-          if (!(data instanceof ArrayBuffer) && !ArrayBuffer.isView(data)) {
-            workerMock.onmessage?.({ data });
-          }
-        });
-        setupExcelExportWebWorker({
-          exceljsPreProcess,
-          exceljsPostProcess: async ({ worksheet }) => {
-            // Writing the file mutates the rules.
-            resolve(structuredClone((worksheet as any).conditionalFormattings));
-          },
-        });
-        apiRef.current?.exportDataAsExcel({
-          includeColumnGroupsHeaders: true,
-          worker: () => workerMock as any,
-        });
-      });
-      const fromWorker = await act(() => exported);
-      vi.unstubAllGlobals();
+      const { formats: fromWorker } = await exportFromWorker(exceljsPreProcess);
 
       const workbook = await act(() =>
         apiRef.current?.getDataAsExcel({ includeColumnGroupsHeaders: true, exceljsPreProcess }),
@@ -491,6 +501,30 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
       };
       expect(worksheet.conditionalFormattings.map(({ ref }) => ref)).to.deep.equal(['B4:B7']);
       expect(fromWorker).to.deep.equal(worksheet.conditionalFormattings);
+    });
+
+    it('finishes the web worker export without formats when they fail', async () => {
+      let shouldThrow = false;
+      render(
+        <Test
+          conditionalFormatting={[
+            {
+              ...expensive[0],
+              get style() {
+                if (shouldThrow) {
+                  throw new Error('style');
+                }
+                return expensive[0].style;
+              },
+            },
+          ]}
+        />,
+      );
+      shouldThrow = true;
+
+      const { formats, errors } = await exportFromWorker();
+      expect(formats).to.deep.equal([]);
+      expect(errors.map((error) => (error as Error).message)).to.deep.equal(['style']);
     });
 
     it('exports FORMATTED() conditions only where Excel reads the formatted text', async () => {
