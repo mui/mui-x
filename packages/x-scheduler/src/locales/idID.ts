@@ -234,7 +234,7 @@ const idIDCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   calendarContentAriaLabel: 'Konten kalender',
-  visibleRangeAnnouncement: (view, range) => `Tampilan ${viewNames[view] ?? view}, ${range}`,
+  visibleRangeAnnouncement: (view, range) => `Tampilan ${view}, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Nama sumber daya',
