@@ -94,6 +94,23 @@ describe('getVisibleCenter', () => {
   });
 
   it.each([
+    { axis: 'x', overflowX: 'clip', overflowY: 'visible', top: 350, left: 400 },
+    { axis: 'y', overflowX: 'visible', overflowY: 'clip', top: 250, left: 600 },
+  ])(
+    'should only clip the element on the $axis axis when its ancestor only clips that axis',
+    ({ overflowX, overflowY, top, left }) => {
+      const { scrollers, element } = setup();
+      scrollers[0].style.overflowX = overflowX;
+      scrollers[0].style.overflowY = overflowY;
+      mockElementBounds(scrollers[0], { top: 100, left: 200, width: 400, height: 300 });
+      // Overflows the ancestor on both axes.
+      mockElementBounds(element, { top: 100, left: 200, width: 1000, height: 500 });
+
+      expect(getVisibleCenter(element)).to.deep.equal({ top, left });
+    },
+  );
+
+  it.each([
     { name: 'above', rect: { top: -300, left: 300, width: 100, height: 50 }, top: 100, left: 350 },
     { name: 'below', rect: { top: 900, left: 300, width: 100, height: 50 }, top: 400, left: 350 },
     { name: 'left of', rect: { top: 200, left: 0, width: 100, height: 50 }, top: 225, left: 200 },

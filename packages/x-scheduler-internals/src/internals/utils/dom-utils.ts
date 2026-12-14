@@ -41,10 +41,15 @@ export function getVisibleCenter(element: Element): { top: number; left: number 
     const { overflowX, overflowY } = win.getComputedStyle(parent);
     if (overflowX !== 'visible' || overflowY !== 'visible') {
       const box = parent.getBoundingClientRect();
-      view.top = Math.max(view.top, box.top);
-      view.bottom = Math.min(view.bottom, box.bottom);
-      view.left = Math.max(view.left, box.left);
-      view.right = Math.min(view.right, box.right);
+      // `clip` is the only value that leaves the other axis `visible`.
+      if (overflowY !== 'visible') {
+        view.top = Math.max(view.top, box.top);
+        view.bottom = Math.min(view.bottom, box.bottom);
+      }
+      if (overflowX !== 'visible') {
+        view.left = Math.max(view.left, box.left);
+        view.right = Math.min(view.right, box.right);
+      }
     }
   }
 
