@@ -39,6 +39,9 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   }
   const enhanced = enhanceCommunityDensity(theme);
   const scale = getDensityScale(enhanced);
+  // TODO v10: let an explicit `columnHeaderHeight` prop size the header filter row again.
+  // This theme default fills `headerFilterHeight`, so the grid's fallback to
+  // `columnHeaderHeight` never runs; fixing it needs a change in the props hooks.
   addDefaultProps(enhanced.components as ProDensityComponents, 'MuiDataGrid', {
     headerFilterHeight: Math.max(
       scale.touchTarget + 2 * scale.spacing.xSmall,
