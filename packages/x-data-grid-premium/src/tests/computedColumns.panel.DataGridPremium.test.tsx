@@ -2593,6 +2593,28 @@ describe('<DataGridPremium /> - Computed columns panel', () => {
       expect(getPreviewText()).to.equal('11');
     });
 
+    it('recovers from a cycle through another row once that row breaks it', async () => {
+      await render(
+        <Test
+          {...cycleProps}
+          rows={[
+            { id: 1, price: 10, qty: '=REF(COLUMN("total"), ROW(2))' },
+            { id: 2, price: 5, qty: '=REF(COLUMN("total"), ROW(1))' },
+          ]}
+          initialState={{ computedColumns: { model: [define('total', '=price * 2')] } }}
+        />,
+      );
+      await openEditor('total', { sampleRowId: 2 });
+      typeFormula('=qty + 1');
+      await advancePreview();
+      expect(getPreviewText()).to.equal('#CYCLE!');
+
+      await act(async () => apiRef.current!.updateRows([{ id: 1, qty: 5 }]));
+      await microtasks();
+      await advancePreview();
+      expect(getPreviewText()).to.equal('7');
+    });
+
     it('previews a new column that a stored computed column already reads', async () => {
       await render(
         <Test

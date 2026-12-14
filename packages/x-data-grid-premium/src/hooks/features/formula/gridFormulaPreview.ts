@@ -283,7 +283,7 @@ function evaluateDraftFormula(
  * @param {object} options The options.
  * @param {string} options.ignoreField The field of the stored definition the draft replaces.
  * @param {GridComputedColumnType} options.type The type the draft cells of the other rows are coerced to, none while it follows the preview. The returned result is not coerced.
- * @param {() => void} options.onOtherRowEvaluated Called when the draft is evaluated on another row, for a cell formula that reads it.
+ * @param {() => void} options.onOtherRowEvaluated Called when the result depends on another row: the draft is evaluated there for a cell formula that reads it, or a cycle goes through it.
  * @returns {GridFormulaResult | null} The would-be result, or `null` without the formula feature.
  */
 export function previewComputedColumnResult(
@@ -331,6 +331,8 @@ export function previewComputedColumnResult(
     const { fieldRefs } = extractFormulaDependencies(parsed.ast);
     const readers = getComputedColumnDraftReaders(apiRef, { field, fieldRefs }, currentCell);
     if (readers === null) {
+      // The cycle goes through other rows: an update there can break it.
+      options.onOtherRowEvaluated?.();
       return CYCLE_RESULT;
     }
     const draftScope: GridComputedColumnValidationScope = {
