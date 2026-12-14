@@ -93,7 +93,7 @@
     "@octokit/rest": "22.0.1",
     "@playwright/test": "catalog:",
     "@sinonjs/fake-timers": "15.5.0",
-    "@types/node": "22.20.7",
+    "@types/node": "22.20.8",
     "@types/picomatch": "4.0.3",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
@@ -154,6 +154,6 @@
   "packageManager": "pnpm@12.29.0",
   "engines": {
     "pnpm": "12.29.0",
-    "node": ">=22.23.5"
+    "node": ">=22.24.0"
   }
 }
