@@ -2593,6 +2593,31 @@ describe('<DataGridPremium /> - Computed columns panel', () => {
       expect(getPreviewText()).to.equal('11');
     });
 
+    it('follows the other rows while they update faster than the preview delay', async () => {
+      await render(
+        <Test
+          {...cycleProps}
+          rows={readerRows}
+          initialState={{ computedColumns: { model: [define('total', '=price * 2')] } }}
+        />,
+      );
+      await openEditor('total', { sampleRowId: 2 });
+      typeFormula('=qty + 1');
+      await advancePreview();
+      expect(getPreviewText()).to.equal('6');
+
+      const updateBeforeTheDelay = (qty: number) =>
+        act(async () => {
+          apiRef.current!.updateRows([{ id: 1, qty }]);
+          await vi.advanceTimersByTimeAsync(PREVIEW_DEBOUNCE_MS - 50);
+        });
+      for (let qty = 10; qty < 14; qty += 1) {
+        // eslint-disable-next-line no-await-in-loop
+        await updateBeforeTheDelay(qty);
+      }
+      expect(getPreviewText()).not.to.equal('6');
+    });
+
     it('recovers from a cycle through another row once that row breaks it', async () => {
       await render(
         <Test

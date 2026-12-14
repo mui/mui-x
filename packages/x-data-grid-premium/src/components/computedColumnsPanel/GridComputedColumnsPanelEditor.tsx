@@ -701,51 +701,85 @@ function GridComputedColumnsPanelEditor(props: GridComputedColumnsPanelEditorPro
   const previewRow = useGridSelector(apiRef, gridRowSelector, previewRowId as GridRowId);
   const readsOtherRowsRef = React.useRef(false);
   const revision = useGridSelector(apiRef, gridComputedColumnsRevisionSelector);
-  const [evaluationTick, setEvaluationTick] = React.useState(0);
+  const previewTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const runPreview = useEventCallback(() => {
+    previewTimerRef.current = null;
+    if (previewRowId === null || expression === '') {
+      return;
+    }
+    let otherRowEvaluated = false;
+    const result = computePreview(previewRowId, previewType, () => {
+      otherRowEvaluated = true;
+    });
+    readsOtherRowsRef.current = otherRowEvaluated;
+    setRawPreview(result);
+    setAppliedPreview(
+      otherRowEvaluated && previewType === undefined
+        ? computePreview(previewRowId, getInferredType(result))
+        : result,
+    );
+  });
+
+  // Edits wait for a pause. Data updates never push back a pending run, so rows
+  // updated faster than the delay cannot stall the preview.
+  const schedulePreview = useEventCallback((reason: 'edit' | 'data') => {
+    if (previewTimerRef.current !== null) {
+      if (reason === 'data') {
+        return;
+      }
+      clearTimeout(previewTimerRef.current);
+    }
+    previewTimerRef.current = setTimeout(runPreview, PREVIEW_DEBOUNCE_MS);
+  });
+
+  React.useEffect(
+    () => () => {
+      if (previewTimerRef.current !== null) {
+        clearTimeout(previewTimerRef.current);
+      }
+    },
+    [],
+  );
+
   const handleFormulaEvaluated: GridEventListener<'formulaEvaluated'> = ({ changedCells }) => {
     if (previewRowId !== null && changedCells.some((cell) => cell.id === previewRowId)) {
-      setEvaluationTick((prev) => prev + 1);
+      schedulePreview('data');
     }
   };
   useGridEvent(apiRef, 'formulaEvaluated', handleFormulaEvaluated);
   const handleRowsSet = () => {
     if (readsOtherRowsRef.current) {
-      setEvaluationTick((prev) => prev + 1);
+      schedulePreview('data');
     }
   };
   useGridEvent(apiRef, 'rowsSet', handleRowsSet);
 
   React.useEffect(() => {
     if (previewRowId === null || expression === '') {
+      if (previewTimerRef.current !== null) {
+        clearTimeout(previewTimerRef.current);
+        previewTimerRef.current = null;
+      }
       readsOtherRowsRef.current = false;
       setRawPreview(null);
       setAppliedPreview(null);
-      return undefined;
+      return;
     }
-    const timer = setTimeout(() => {
-      let otherRowEvaluated = false;
-      const result = computePreview(previewRowId, previewType, () => {
-        otherRowEvaluated = true;
-      });
-      readsOtherRowsRef.current = otherRowEvaluated;
-      setRawPreview(result);
-      setAppliedPreview(
-        otherRowEvaluated && previewType === undefined
-          ? computePreview(previewRowId, getInferredType(result))
-          : result,
-      );
-    }, PREVIEW_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
+    schedulePreview('edit');
   }, [
     previewRowId,
     expression,
     computePreview,
     previewType,
     getInferredType,
-    previewRow,
     revision,
-    evaluationTick,
+    schedulePreview,
   ]);
+
+  React.useEffect(() => {
+    schedulePreview('data');
+  }, [previewRow, schedulePreview]);
 
   React.useEffect(() => {
     if (typeTouched || rawPreview === null || rawPreview.type === 'error') {
