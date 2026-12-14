@@ -151,7 +151,6 @@ describe('CompactDayView - event toolbar', () => {
     // The dialog opens with focus on Cancel: waiting for it flushes the focus ripple of that button.
     await screen.findByRole('dialog', { name: /delete this event/i });
 
-    expect(screen.getByRole('dialog', { name: /delete this event/i })).not.to.equal(null);
     expect(onEventsChange.mock.calls.length).to.equal(0);
   });
 
@@ -296,7 +295,6 @@ describe('CompactDayView - event toolbar', () => {
       // The dialog opens with focus on Cancel: waiting for it flushes the focus ripple of that button.
       await screen.findByRole('dialog', { name: /delete this event/i });
 
-      expect(screen.getByRole('dialog', { name: /delete this event/i })).not.to.equal(null);
       expect(onEventsChange.mock.calls.length).to.equal(0);
     });
 

@@ -209,7 +209,7 @@ describe('EventContextMenu', () => {
   async function openDeleteConfirmation() {
     fireEvent.contextMenu(getEvent());
     fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
-    await screen.findByRole('dialog', { name: /delete this event/i });
+    return screen.findByRole('dialog', { name: /delete this event/i });
   }
 
   it('should open the delete confirmation dialog instead of deleting immediately when Delete is clicked', async () => {
@@ -219,7 +219,6 @@ describe('EventContextMenu', () => {
 
     // The menu itself closes right away; the confirmation dialog takes over.
     expect(screen.queryByRole('menu')).to.equal(null);
-    expect(screen.getByRole('dialog', { name: /delete this event/i })).not.to.equal(null);
     expect(onEventsChange.mock.calls.length).to.equal(0);
     // The dialog leaves the background `aria-hidden`, so the event is read from the DOM's text
     // content directly rather than through a role query (which skips `aria-hidden` subtrees).
@@ -229,9 +228,8 @@ describe('EventContextMenu', () => {
   it('should describe the delete confirmation dialog with its message', async () => {
     renderEvent();
 
-    await openDeleteConfirmation();
+    const dialog = await openDeleteConfirmation();
 
-    const dialog = screen.getByRole('dialog', { name: /delete this event/i });
     expect(screen.getDescriptionOf(dialog).textContent).to.equal(
       'This action is irreversible. Are you sure you want to proceed?',
     );
@@ -320,11 +318,10 @@ describe('EventContextMenu', () => {
       'MUI X Scheduler: Recurring events are not enabled. The `rrule` property will be ignored.',
     ]);
 
-    await openDeleteConfirmation();
-
     // No recurring-events plugin, so there's no scope to ask for: this goes through the same
     // confirmation dialog as any other non-recurring delete, not straight to `deleteEvent`.
-    expect(screen.getByRole('dialog', { name: /delete this event/i })).not.to.equal(null);
+    await openDeleteConfirmation();
+
     expect(onEventsChange.mock.calls.length).to.equal(0);
   });
 

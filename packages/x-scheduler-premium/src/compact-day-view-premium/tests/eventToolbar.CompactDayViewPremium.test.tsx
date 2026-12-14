@@ -51,11 +51,10 @@ describe('CompactDayViewPremium - event toolbar (recurring)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Daily Standup/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete event' }));
     // The dialog opens with focus on Cancel: waiting for it flushes the focus ripple of that button.
-    await screen.findByRole('dialog', { name: /delete this event/i });
+    const dialog = await screen.findByRole('dialog', { name: /delete this event/i });
 
     // The plain delete confirmation is shown, not the recurring scope dialog.
     expect(screen.queryByText(/All events/i)).to.equal(null);
-    const dialog = screen.getByRole('dialog', { name: /delete this event/i });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete event' }));
 
     expect(onEventsChange.mock.calls.length).to.equal(1);
