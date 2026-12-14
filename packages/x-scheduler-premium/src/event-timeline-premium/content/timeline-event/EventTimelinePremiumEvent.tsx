@@ -103,6 +103,10 @@ const EventTimelinePremiumEventRoot = styled('div', {
   },
   ...getArrowEdgeStyles(theme, 8),
   ...getArrowFocusVisibleStyles(theme.shape.borderRadius),
+  // The event is flush with the edge of the visible range there, where a ring outside of it is hidden.
+  '&:is([data-starting-before-edge], [data-ending-after-edge]):focus-visible': {
+    outlineOffset: -2,
+  },
   '&[data-starting-before-edge]::before': {
     display: 'none',
   },
