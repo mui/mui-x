@@ -128,6 +128,52 @@ describe('<AgendaView />', () => {
     },
   );
 
+  it('should show the times of a timed event shorter than a day on both days when it crosses midnight', () => {
+    const event = EventBuilder.new()
+      .title('Late talk')
+      .span('2025-07-03T23:45:00Z', '2025-07-04T00:30:00Z')
+      .build();
+
+    render(
+      <EventCalendar
+        events={[event]}
+        visibleDate={new Date('2025-07-03T12:00:00Z')}
+        displayTimezone="UTC"
+        view="agenda"
+      />,
+    );
+
+    const parts = screen.getAllByRole('button', { name: /^Late talk/ });
+    expect(parts).to.have.length(2);
+    const [firstDay, secondDay] = parts;
+    expect(firstDay).to.have.text('11:45 PM - 12:30 AMLate talk');
+    expect(secondDay).to.have.text('11:45 PM - 12:30 AMLate talk');
+    expect(firstDay).to.have.attribute('data-ending-after-edge');
+    expect(secondDay).to.have.attribute('data-starting-before-edge');
+  });
+
+  it('should show the end date of a timed event that lasts more than a day', () => {
+    const event = EventBuilder.new()
+      .title('Hackathon')
+      .span('2025-07-03T18:00:00Z', '2025-07-05T10:00:00Z')
+      .build();
+
+    render(
+      <EventCalendar
+        events={[event]}
+        visibleDate={new Date('2025-07-03T12:00:00Z')}
+        displayTimezone="UTC"
+        view="agenda"
+      />,
+    );
+
+    const parts = screen.getAllByRole('button', { name: /^Hackathon/ });
+    expect(parts).to.have.length(3);
+    parts.forEach((part) => {
+      expect(part).to.have.text('Ends Jul 5Hackathon');
+    });
+  });
+
   it('should label each day with its month and year', () => {
     render(<EventCalendar events={[]} visibleDate={DEFAULT_TESTING_VISIBLE_DATE} view="agenda" />);
 

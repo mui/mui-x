@@ -27,7 +27,7 @@ import { useEventCalendarStyledContext } from '../../../../event-calendar/EventC
 import type { PaletteName } from '../../../utils/tokens';
 import { getPaletteVariants } from '../../../utils/tokens';
 import { getArrowEdgeStyles, getArrowFocusVisibleStyles } from '../arrowClips';
-import { isOccurrenceMultiDay } from '../../../utils/event-utils';
+import { doesOccurrenceLastAtLeastOneDay, isOccurrenceMultiDay } from '../../../utils/event-utils';
 
 const EventItemCard = styled('div', {
   name: 'MuiEventCalendar',
@@ -325,7 +325,12 @@ function MultiDayDateLabel(props: {
   const locale = useStore(store, schedulerOtherSelectors.dateLocale);
   const { classes, localeText } = useEventCalendarStyledContext();
 
-  if (isOccurrenceMultiDay(occurrence)) {
+  // A timed event shorter than a day keeps its times when it crosses midnight: an end date alone
+  // would not say when it starts or ends.
+  if (
+    isOccurrenceMultiDay(occurrence) &&
+    (occurrence.allDay || doesOccurrenceLastAtLeastOneDay(occurrence))
+  ) {
     return (
       <EventItemTime className={classes.eventItemTime} as="span">
         {localeText.eventItemMultiDayLabel(
