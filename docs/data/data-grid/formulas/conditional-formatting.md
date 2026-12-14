@@ -65,6 +65,11 @@ It uses the [formula syntax](/x/react-data-grid/formula-syntax/) and can only re
 ```
 
 A formula reads the values of the cells, not their formatted text.
+To compare the formatted text, like the label of a single select option, use [`FORMATTED()`](/x/react-data-grid/formula-syntax/#formatted-values):
+
+```ts
+{ type: 'formula', formula: '=FORMATTED(status) = "Discontinued"' }
+```
 
 Formula conditions need the formula feature, injected through the `featureDependencies` prop as described in [Enabling formulas](/x/react-data-grid/formulas/#enabling-formulas).
 Like formulas, they have no effect with `disableFormulas` or a `dataSource`.
@@ -92,6 +97,7 @@ The [Excel export](/x/react-data-grid/export/#excel-export) writes each rule as 
 
 Formula conditions are exported when the formula feature is injected and the formula only calls registered functions.
 A rule whose formula references a column that is not exported is skipped.
+Excel reads the exported cells, which hold the label of a single select option and the formatted text of other text columns. Reference these columns with `FORMATTED()` so the rule matches the same cells in Excel.
 
 With a [web worker](/x/react-data-grid/export/#using-a-web-worker), an `exceljsPreProcess` that adds rows before the headers shifts the conditional formats.
 
