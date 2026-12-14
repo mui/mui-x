@@ -510,6 +510,7 @@ DataGridPremiumRaw.propTypes /* remove-proptypes */ = {
    */
   conditionalFormatting: PropTypes.arrayOf(
     PropTypes.shape({
+      className: PropTypes.string,
       condition: PropTypes.oneOfType([
         PropTypes.shape({
           formula: PropTypes.string.isRequired,
@@ -558,7 +559,7 @@ DataGridPremiumRaw.propTypes /* remove-proptypes */ = {
         fontStyle: PropTypes.oneOf(['italic']),
         fontWeight: PropTypes.oneOf(['bold']),
         textDecoration: PropTypes.oneOf(['line-through', 'underline']),
-      }).isRequired,
+      }),
       type: PropTypes.oneOf(['highlight']).isRequired,
     }),
   ),
