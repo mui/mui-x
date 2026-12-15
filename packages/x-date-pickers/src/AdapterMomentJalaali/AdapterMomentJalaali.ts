@@ -87,6 +87,10 @@ const NUMBER_SYMBOL_MAP = {
   '0': '۰',
 };
 
+// moment-jalaali parses its `j*` tokens with `\d`, so it only reads Latin digits.
+const toLatinDigits = (value: string) =>
+  value.replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0));
+
 declare module '@mui/x-date-pickers/models' {
   interface PickerValidDateLookup {
     'moment-jalaali': Moment;
@@ -157,7 +161,17 @@ export class AdapterMomentJalaali extends AdapterMoment implements MuiPickersAda
       return null;
     }
 
-    return this.moment(value, format, true).locale('fa');
+    const latinValue = toLatinDigits(value);
+    if (latinValue === value) {
+      return this.moment(value, format, true).locale('fa');
+    }
+
+    // The strict mode compares the input with `format()`, which can give Persian digits.
+    // Parse without it, and compare with Latin digits on both sides.
+    const date = this.moment(latinValue, format);
+    const isSameValue = date.isValid() && toLatinDigits(date.format(format)) === latinValue;
+
+    return (isSameValue ? date : this.getInvalidDate()).locale('fa');
   };
 
   public formatNumber = (numberToFormat: string) => {

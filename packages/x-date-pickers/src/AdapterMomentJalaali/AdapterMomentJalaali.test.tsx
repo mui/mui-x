@@ -11,7 +11,7 @@ import {
 } from 'test/utils/pickers';
 import type { AdapterFormats } from '@mui/x-date-pickers/models';
 import 'moment/locale/fa';
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 
 describe('<AdapterMomentJalaali />', () => {
   describeJalaliAdapter(AdapterMomentJalaali, {
@@ -95,6 +95,39 @@ describe('<AdapterMomentJalaali />', () => {
           expectFieldValue(view.getSectionsContainer(), localizedTexts[localeKey].value);
         });
       });
+    });
+  });
+
+  describe('Field editing with Persian digits', () => {
+    beforeAll(() => {
+      jMoment.loadPersian({ dialect: 'persian-modern', usePersianDigits: true });
+    });
+
+    afterAll(() => {
+      moment.locale('en');
+    });
+
+    const { render, adapter } = createPickerRenderer({
+      adapterName: 'moment-jalaali',
+      Adapter: AdapterMomentJalaali,
+    });
+
+    const { renderWithProps } = buildFieldInteractions({ render, Component: DateTimeField });
+
+    // The sections hold Persian digits, but moment-jalaali only parses Latin digits.
+    it('should publish a valid date when a section is edited with the keyboard', async () => {
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        defaultValue: adapter.date('2018-05-15T21:35:00'),
+        ampm: false,
+        onChange,
+      });
+
+      await view.selectSection('day');
+      await view.user.keyboard('{ArrowDown}');
+
+      expectFieldValue(view.getSectionsContainer(), '۱۳۹۷/۰۲/۲۴ ۲۱:۳۵');
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-14T21:35:00');
     });
   });
 });
