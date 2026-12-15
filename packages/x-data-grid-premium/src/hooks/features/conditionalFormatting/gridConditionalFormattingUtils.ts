@@ -58,7 +58,7 @@ const isFiniteNumber = (value: unknown): value is number =>
 
 // The limits of Excel.
 const isValidRank = ({ value, percent }: GridConditionalFormattingRankCondition) =>
-  Number.isInteger(value) && value >= 1 && value <= (percent ? 100 : 1000);
+  Number.isInteger(value) && value >= 1 && value <= (percent === true ? 100 : 1000);
 
 const getDuplicateKey = (value: unknown) => {
   if (typeof value === 'string') {
@@ -111,9 +111,10 @@ export function getConditionalFormattingStatisticMatcher(
       return never;
     }
     numbers.sort((a, b) => (operator === 'top' ? b - a : a - b));
-    const count = condition.percent
-      ? Math.max(1, Math.floor((numbers.length * condition.value) / 100))
-      : condition.value;
+    const count =
+      condition.percent === true
+        ? Math.max(1, Math.floor((numbers.length * condition.value) / 100))
+        : condition.value;
     const threshold = numbers[Math.min(count, numbers.length) - 1];
     return (value) =>
       isFiniteNumber(value) && (operator === 'top' ? value >= threshold : value <= threshold);
@@ -304,6 +305,7 @@ const TIME_PERIODS: TimePeriodTypes[] = [
 ];
 
 const EXCEL_MAX_FORMULA_LENGTH = 8192;
+const EXCEL_MAX_ARGUMENTS = 255;
 
 /**
  * Excel computes the statistics over the whole range of the format: one format over every
@@ -355,6 +357,9 @@ function getStatisticExcelOptions(
   }
   // The fork writes neither `equalAverage` nor `duplicateValues` rules.
   const ranges = areas.map(([letter, first, last]) => `$${letter}$${first}:$${letter}$${last}`);
+  if (type === 'average' && ranges.length > EXCEL_MAX_ARGUMENTS) {
+    return [];
+  }
   const options: ConditionalFormattingOptions[] = [];
   for (const [letter, first, last] of areas) {
     const cell = `${letter}${first}`;
@@ -362,7 +367,10 @@ function getStatisticExcelOptions(
     if (type === 'average' && (operator === 'aboveOrEqual' || operator === 'belowOrEqual')) {
       formula = `AND(ISNUMBER(${cell}),${cell}${operator === 'aboveOrEqual' ? '>=' : '<='}AVERAGE(${ranges.join(',')}))`;
     } else if (type === 'duplicate' && (operator === 'duplicate' || operator === 'unique')) {
-      const count = ranges.map((range) => `SUMPRODUCT(--(${range}=${cell}))`).join('+');
+      // Blank cells equal 0 and FALSE in Excel.
+      const count = ranges
+        .map((range) => `SUMPRODUCT((${range}=${cell})*(LEN(${range})>0))`)
+        .join('+');
       formula = `AND(LEN(${cell})>0,${count}${operator === 'duplicate' ? '>1' : '=1'})`;
     }
     if (formula === null || formula.length > EXCEL_MAX_FORMULA_LENGTH) {
@@ -418,7 +426,7 @@ export function getConditionalFormattingExcelOptions(
     const { condition } = rule;
     if (isConditionalFormattingStatisticCondition(condition)) {
       const areas: [string, number, number][] = [];
-      for (const field of rule.fields) {
+      for (const field of new Set(rule.fields)) {
         const letter = fieldToColumnLetter.get(field);
         // Excel stores dates as numbers: keep them out of number statistics, as in the grid.
         if (
