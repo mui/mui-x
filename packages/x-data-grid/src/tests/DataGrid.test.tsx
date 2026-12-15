@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { createRenderer } from '@mui/internal-test-utils';
 import { DataGrid, DATA_GRID_PROPS_DEFAULT_VALUES } from '@mui/x-data-grid';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, onTestFinished } from 'vitest';
 
 const isJSDOM = /jsdom/.test(window.navigator.userAgent);
 
@@ -159,5 +159,34 @@ describe('<DataGrid />', () => {
         </div>,
       );
     }).not.toErrorDev();
+  });
+
+  it('should remove the listeners added to the document element when unmounted', () => {
+    const addEventListener = vi.spyOn(document.documentElement, 'addEventListener');
+    const removeEventListener = vi.spyOn(document.documentElement, 'removeEventListener');
+    onTestFinished(() => {
+      addEventListener.mockRestore();
+      removeEventListener.mockRestore();
+    });
+    const countCalls = (calls: unknown[][], [type, listener]: unknown[]) =>
+      calls.filter((call) => call[0] === type && call[1] === listener).length;
+    const getAttachedTypes = () =>
+      addEventListener.mock.calls
+        .filter(
+          (call) =>
+            countCalls(addEventListener.mock.calls, call) >
+            countCalls(removeEventListener.mock.calls, call),
+        )
+        .map(([type]) => type);
+
+    const { unmount } = render(
+      <div style={{ width: 300, height: 300 }}>
+        <DataGrid {...baselineProps} columns={[{ field: 'brand' }]} />
+      </div>,
+    );
+    expect(getAttachedTypes()).to.include.members(['keydown', 'pointerdown']);
+
+    unmount();
+    expect(getAttachedTypes()).to.deep.equal([]);
   });
 });
