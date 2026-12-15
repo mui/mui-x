@@ -13,6 +13,8 @@ import type {
 } from '@mui/x-data-grid-premium';
 import { formulaFeature } from '@mui/x-data-grid-premium/formula';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
+import { unwrapPrivateAPI } from '@mui/x-data-grid/internals';
+import type { GridPrivateApiPremium } from '../models/gridApiPremium';
 
 const rows = [
   { id: 0, item: 'Apple', price: 2, quantity: 3 },
@@ -662,6 +664,33 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
       expect([getRuleIndexes(0, 1), getRuleIndexes(1, 1)]).to.deep.equal([[], [0]]);
     });
 
+    it('keeps the statistics when sorting and reads a repeated field once', () => {
+      render(
+        <Test
+          conditionalFormatting={[
+            {
+              type: 'highlight',
+              fields: ['price', 'price'],
+              condition: { type: 'duplicate', operator: 'unique' },
+              style: { color: '#ff0000' },
+            },
+          ]}
+        />,
+      );
+      expect([getRuleIndexes(0, 1), getRuleIndexes(1, 1), getRuleIndexes(2, 1)]).to.deep.equal([
+        [0],
+        [0],
+        [0],
+      ]);
+      const getMatchers = () =>
+        unwrapPrivateAPI<GridPrivateApiPremium, GridApi>(apiRef.current!).caches
+          .conditionalFormatting.statisticMatchers;
+      const matchers = getMatchers();
+      act(() => apiRef.current?.sortColumn('price', 'desc'));
+      expect(getRuleIndexes(0, 1)).to.deep.equal([0]);
+      expect(getMatchers()).to.equal(matchers);
+    });
+
     it('finds duplicates by the text the export writes', () => {
       render(
         <Test
@@ -786,6 +815,35 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
         worksheet.conditionalFormattings,
       );
     });
+  });
+
+  it('follows the day of date period conditions', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date(2026, 2, 10, 23, 0));
+      render(
+        <Test
+          rows={[{ id: 0, day: new Date(2026, 2, 10) }]}
+          columns={[{ field: 'day', type: 'date' }]}
+          conditionalFormatting={[
+            {
+              type: 'highlight',
+              fields: ['day'],
+              condition: { type: 'datePeriod', period: 'today' },
+              style: { color: '#ff0000' },
+            },
+          ]}
+        />,
+      );
+      expect(getRuleIndexes(0, 0)).to.deep.equal([0]);
+
+      vi.setSystemTime(new Date(2026, 2, 11, 1, 0));
+      // Any state change runs the cell class name pipe again.
+      act(() => apiRef.current?.selectRow(0));
+      expect(getRuleIndexes(0, 0)).to.deep.equal([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('matches the date period of date cells', () => {

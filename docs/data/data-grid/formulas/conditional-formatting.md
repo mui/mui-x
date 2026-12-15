@@ -212,6 +212,7 @@ A `FORMATTED()` reference to a number, date or boolean column, or to a formatted
 `rank` and `average` conditions, except `aboveOrEqual` and `belowOrEqual`, are exported as native Excel rules over all the exported cells of the rule, so Excel computes the same statistics.
 `duplicate` conditions and the `aboveOrEqual` and `belowOrEqual` operators are exported as formulas that read all these cells.
 Date columns are left out of the exported `rank` and `average` rules, since Excel stores dates as numbers.
+Excel computes these statistics over the exported rows and columns only, so exporting selected rows, or with columns of the rule left out of the export, can give different results than the grid.
 `datePeriod` conditions are exported as native Excel rules on date columns.
 Color scales, data bars and icon sets are exported as native Excel rules over all the exported number cells of the rule.
 

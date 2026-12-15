@@ -171,13 +171,26 @@ export interface GridConditionalFormattingInternalCache {
   /**
    * The class names of each cell, by row object then field. Dropped when the
    * rules, the formula results, the computed columns, the columns or the aggregated values change,
-   * and with rules that read all their cells, when the rows, the filtering or the pinned rows change.
+   * with rules that read all their cells, when the rows, the filtering or the pinned rows change,
+   * and with `datePeriod` conditions, when the day changes.
    */
   classNames: WeakMap<GridValidRowModel, Map<string, string[]>>;
   /**
    * What `classNames` was computed from.
    */
   inputs: unknown[];
+  /**
+   * The rules of the model, `null` for the ones to ignore. Updated when the model changes.
+   */
+  rules: (GridConditionalFormattingRule | null)[];
+  /**
+   * Whether a rule has a statistic condition or is a scale, which reads every row.
+   */
+  readsAllRows: boolean;
+  /**
+   * Whether a rule has a `datePeriod` condition, which reads the current day.
+   */
+  readsDay: boolean;
   /**
    * The matcher of each rule with a statistic condition, by rule index. Dropped with `classNames`.
    */

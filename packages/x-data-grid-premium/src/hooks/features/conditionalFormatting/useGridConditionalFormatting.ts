@@ -4,6 +4,7 @@ import type { RefObject } from '@mui/x-internals/types';
 import { warnOnce } from '@mui/x-internals/warning';
 import {
   gridColumnLookupSelector,
+  gridFilteredRowsLookupSelector,
   gridFilteredSortedRowIdsSelector,
   gridRowsLookupSelector,
   useGridEvent,
@@ -59,6 +60,9 @@ export const conditionalFormattingStateInitializer: GridStateInitializer<
   apiRef.current.caches.conditionalFormatting = {
     classNames: new WeakMap(),
     inputs: [],
+    rules: [],
+    readsAllRows: false,
+    readsDay: false,
     statisticMatchers: new Map(),
     scales: new Map(),
   };
@@ -121,7 +125,7 @@ export const useGridConditionalFormatting = (
       for (const id of ids) {
         if (isConditionalFormattingRow(apiRef, id)) {
           const row = apiRef.current.getRow(id);
-          for (const field of fields) {
+          for (const field of new Set(fields)) {
             values.push(getConditionalFormattingCellValue(apiRef, row, id, field));
           }
         }
@@ -198,13 +202,24 @@ export const useGridConditionalFormatting = (
       const computedRevision = gridComputedColumnsRevisionSelector(apiRef);
       const columnsLookup = gridColumnLookupSelector(apiRef);
       const aggregationLookup = gridAggregationLookupSelector(apiRef);
+      if (cache.inputs[0] !== model) {
+        cache.rules = model.map((rule) =>
+          isConditionalFormattingHighlightRule(rule) || isConditionalFormattingScaleRule(rule)
+            ? rule
+            : null,
+        );
+        cache.readsAllRows = cache.rules.some(
+          (rule) =>
+            rule !== null &&
+            (rule.type !== 'highlight' ||
+              isConditionalFormattingStatisticCondition(rule.condition)),
+        );
+        cache.readsDay = cache.rules.some(
+          (rule) => rule?.type === 'highlight' && rule.condition.type === 'datePeriod',
+        );
+      }
       // Statistic conditions and scales read every row: any row change can change any cell.
-      const readsAllRows = model.some(
-        (rule) =>
-          isConditionalFormattingScaleRule(rule) ||
-          (isConditionalFormattingHighlightRule(rule) &&
-            isConditionalFormattingStatisticCondition(rule.condition)),
-      );
+      const { readsAllRows } = cache;
       const newInputs = [
         model,
         formulaLookup,
@@ -212,8 +227,10 @@ export const useGridConditionalFormatting = (
         columnsLookup,
         aggregationLookup,
         readsAllRows && gridRowsLookupSelector(apiRef),
-        readsAllRows && gridFilteredSortedRowIdsSelector(apiRef),
+        // Not the sorted ids: sorting does not change the statistics.
+        readsAllRows && gridFilteredRowsLookupSelector(apiRef),
         readsAllRows && gridPinnedRowsSelector(apiRef),
+        cache.readsDay && new Date().toDateString(),
       ];
       if (newInputs.some((input, index) => input !== cache.inputs[index])) {
         cache.classNames = new WeakMap();
@@ -231,8 +248,11 @@ export const useGridConditionalFormatting = (
       if (cellClassNames === undefined) {
         cellClassNames = [];
         for (let i = 0; i < model.length; i += 1) {
-          const rule = model[i];
-          if (isConditionalFormattingScaleRule(rule)) {
+          const rule = cache.rules[i];
+          if (rule === null) {
+            continue;
+          }
+          if (rule.type !== 'highlight') {
             const step = rule.fields.includes(field)
               ? getScale(rule, i)(getConditionalFormattingCellValue(apiRef, row, id, field))
               : null;
@@ -240,11 +260,7 @@ export const useGridConditionalFormatting = (
               const className = getConditionalFormattingClassName(apiRef.current.instanceId.id, i);
               cellClassNames.push(className, `${className}-${step}`);
             }
-          } else if (
-            isConditionalFormattingHighlightRule(rule) &&
-            rule.fields.includes(field) &&
-            matchesRule(rule, i, row, id, field)
-          ) {
+          } else if (rule.fields.includes(field) && matchesRule(rule, i, row, id, field)) {
             cellClassNames.push(
               getConditionalFormattingClassName(apiRef.current.instanceId.id, i),
               ...getConditionalFormattingRuleClassNames(rule.className),

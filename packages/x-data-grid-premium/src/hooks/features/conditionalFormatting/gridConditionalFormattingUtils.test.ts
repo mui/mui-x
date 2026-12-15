@@ -260,6 +260,10 @@ describe('gridConditionalFormattingUtils', () => {
       );
       expect(getMatches({ type: 'rank', operator: 'top', value: 0 })).to.deep.equal([]);
       expect(getMatches({ type: 'rank', operator: 'top', value: 1.5 })).to.deep.equal([]);
+      // A restored `percent` that is not `true` counts items.
+      expect(
+        getMatches({ type: 'rank', operator: 'top', value: 2, percent: 'true' as unknown as true }),
+      ).to.deep.equal([5, 8]);
     });
 
     it('compares numbers with their average', () => {
@@ -281,7 +285,7 @@ describe('gridConditionalFormattingUtils', () => {
     });
 
     it('finds duplicate and unique values, case-insensitively and without empty cells', () => {
-      const texts = ['a', 'A', 'b', '', '', null, null, 1, '1'];
+      const texts = ['a', 'A', 'b', '', '', null, null, 1, '1', 0];
       const duplicate = getConditionalFormattingStatisticMatcher(
         { type: 'duplicate', operator: 'duplicate' },
         texts,
@@ -291,7 +295,7 @@ describe('gridConditionalFormattingUtils', () => {
         texts,
       );
       expect(texts.filter((value) => duplicate(value))).to.deep.equal(['a', 'A']);
-      expect(texts.filter((value) => unique(value))).to.deep.equal(['b', 1, '1']);
+      expect(texts.filter((value) => unique(value))).to.deep.equal(['b', 1, '1', 0]);
     });
   });
 
@@ -329,6 +333,14 @@ describe('gridConditionalFormattingUtils', () => {
         },
       ]);
       expect(getOptions({ type: 'rank', operator: 'top', value: 1001 })).to.deep.equal([]);
+      expect(
+        getOptions({ type: 'rank', operator: 'top', value: 200, percent: 1 as unknown as true }),
+      ).to.deep.equal([
+        {
+          ref: 'A2:A3 A5:A6 B2:B3 B5:B6',
+          rules: [{ type: 'top10', priority: 1, rank: 200, percent: false, bottom: false, style }],
+        },
+      ]);
       expect(getOptions({ type: 'average', operator: 'above' }, ['day'])).to.deep.equal([]);
     });
 
@@ -350,12 +362,37 @@ describe('gridConditionalFormattingUtils', () => {
       const count = (cell: string) =>
         ranges
           .split(',')
-          .map((range) => `SUMPRODUCT(--(${range}=${cell}))`)
+          // Blank cells must not count as 0.
+          .map((range) => `SUMPRODUCT((${range}=${cell})*(LEN(${range})>0))`)
           .join('+');
       expect(getRefsAndFormulas({ type: 'duplicate', operator: 'unique' })[1]).to.deep.equal([
         'A5:A6',
         `AND(LEN(A5)>0,${count('A5')}=1)`,
       ]);
+    });
+
+    it('skips the average expressions over more than 255 areas', () => {
+      const getAreaCount = (runCount: number) =>
+        getConditionalFormattingExcelOptions(
+          [
+            {
+              type: 'highlight',
+              fields: ['price'],
+              condition: { type: 'average', operator: 'aboveOrEqual' },
+              style: { color: '#f00' },
+            },
+          ],
+          {
+            ...layout,
+            rowRuns: Array.from({ length: runCount }, (_, i): [number, number] => [
+              i * 2 + 2,
+              i * 2 + 2,
+            ]),
+          },
+          undefined,
+        ).length;
+      expect(getAreaCount(255)).to.equal(255);
+      expect(getAreaCount(256)).to.equal(0);
     });
 
     it('writes native time period rules on date columns', () => {
