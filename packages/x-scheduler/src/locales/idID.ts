@@ -62,10 +62,13 @@ const idIDDialog: SchedulerDialogTranslations = {
   editEvent: 'Edit acara',
   showEventDetails: 'Tampilkan detail',
   eventContextMenuAriaLabel: 'Tindakan acara',
+  gridContextMenuAriaLabel: 'Tindakan kisi',
+  newEvent: 'Acara baru',
   descriptionLabel: 'Deskripsi',
   endDateLabel: 'Tanggal selesai',
   endTimeLabel: 'Waktu selesai',
   eventTitleAriaLabel: 'Judul acara',
+  newEventDialogLabel: (date) => `Acara baru, ${date}`,
   generalTabLabel: 'Umum',
   labelNoResource: 'Tanpa sumber daya',
   labelInvalidResource: 'Sumber daya tidak valid',
@@ -195,9 +198,23 @@ const idIDCalendar: SchedulerCalendarTranslations = {
   weekdayMonday: 'Senin',
   weekdaySaturday: 'Sabtu',
 
+  // Grid cells
+  calendarGridAriaLabel: (range) => `${range}, kalender acara`,
+  gridCellAriaLabel: (date, eventCount) => {
+    if (eventCount === 0) {
+      return `${date}, tidak ada acara`;
+    }
+    return `${date}, ada ${eventCount} acara`;
+  },
+
   // WeekView
   allDay: 'Sepanjang hari',
   dayGridLabel: 'Acara sepanjang hari dan beberapa hari',
+  timeGridLabel: 'Acara dengan waktu tertentu',
+  gridHeaderRowLabel: 'Hari',
+
+  // MonthView
+  goToDay: (date) => `Pergi ke ${date}`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount} lainnya..`,
   nextTimeSpan: (timeSpan) => `${timeSpanNames[timeSpan] ?? timeSpan} berikutnya`,
   previousTimeSpan: (timeSpan) => `${timeSpanNames[timeSpan] ?? timeSpan} sebelumnya`,
@@ -217,6 +234,7 @@ const idIDCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   calendarContentAriaLabel: 'Konten kalender',
+  visibleRangeAnnouncement: (view, range) => `Tampilan ${view}, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Nama sumber daya',
@@ -225,8 +243,8 @@ const idIDCalendar: SchedulerCalendarTranslations = {
 const idIDTimeline: SchedulerTimelineTranslations = {
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Nama sumber daya',
-  // timelineResourceExpand: 'Expand resource',
-  // timelineResourceCollapse: 'Collapse resource',
+  timelineResourceExpand: 'Perluas sumber daya',
+  timelineResourceCollapse: 'Ciutkan sumber daya',
 
   // Dependency dialog
   dependencyEditTitle: 'Edit dependensi',

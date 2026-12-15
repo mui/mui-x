@@ -18,6 +18,9 @@ describe('<AgendaView />', () => {
   const { render } = createSchedulerRenderer();
 
   describe('empty state', () => {
+    // The calendar has another status region, for its announcements.
+    const getContent = () => within(screen.getByRole('region', { name: 'Calendar content' }));
+
     it('should render the empty state instead of day rows when hiding empty days and no event is in the horizon', () => {
       render(
         <EventCalendar
@@ -29,8 +32,10 @@ describe('<AgendaView />', () => {
       );
 
       expect(document.querySelectorAll(`.${eventCalendarClasses.agendaViewRow}`)).to.have.length(0);
-      expect(screen.getByRole('status')).to.have.class(eventCalendarClasses.agendaViewEmptyState);
-      expect(screen.getByRole('status')).to.have.text('No upcoming events');
+      expect(getContent().getByRole('status')).to.have.class(
+        eventCalendarClasses.agendaViewEmptyState,
+      );
+      expect(getContent().getByRole('status')).to.have.text('No upcoming events');
     });
 
     it('should render the day rows and no empty state when showing empty days and no event is in the horizon', () => {
@@ -41,7 +46,7 @@ describe('<AgendaView />', () => {
       expect(document.querySelectorAll(`.${eventCalendarClasses.agendaViewRow}`)).to.have.length(
         12,
       );
-      expect(screen.queryByRole('status')).to.equal(null);
+      expect(getContent().queryByRole('status')).to.equal(null);
     });
 
     it('should toggle between the empty state and the day rows when changing the preference from the UI', async () => {
@@ -58,13 +63,13 @@ describe('<AgendaView />', () => {
 
       await toggleEmptyDaysFromMenu();
       expect(document.querySelectorAll(`.${eventCalendarClasses.agendaViewRow}`)).to.have.length(0);
-      expect(screen.getByRole('status')).to.have.text('No upcoming events');
+      expect(getContent().getByRole('status')).to.have.text('No upcoming events');
 
       await toggleEmptyDaysFromMenu();
       expect(document.querySelectorAll(`.${eventCalendarClasses.agendaViewRow}`)).to.have.length(
         12,
       );
-      expect(screen.queryByRole('status')).to.equal(null);
+      expect(getContent().queryByRole('status')).to.equal(null);
     });
   });
 

@@ -29,17 +29,9 @@ function getTimeGridColumns(): HTMLElement[] {
  * E.g., `getDayGridCell(3)` returns the cell for the 3rd of the month.
  */
 function getDayGridCell(dayOfMonth: number): HTMLElement {
-  const header = Array.from(
-    document.querySelectorAll<HTMLElement>('[role="columnheader"][aria-label]'),
-  ).find((h) => h.getAttribute('aria-label')?.endsWith(` ${dayOfMonth}`));
-
-  const cell = screen
-    .getAllByRole('gridcell')
-    .find((c) => c.getAttribute('aria-labelledby')?.includes(header!.id));
-  if (!cell) {
-    throw new Error(`Could not find day grid cell for day ${dayOfMonth}`);
-  }
-  return cell;
+  return screen.getByRole('gridcell', {
+    name: new RegExp(`^All-day and multi-day events .* ${dayOfMonth}, has `),
+  });
 }
 
 /**

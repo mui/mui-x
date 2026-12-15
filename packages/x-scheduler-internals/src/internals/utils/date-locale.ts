@@ -363,6 +363,27 @@ export const formatMonthAndYear = /* #__PURE__ */ createDateFormat({
   year: 'numeric',
 });
 
+const getMonthDayOfMonthAndYearFormatter = /* #__PURE__ */ createGetFormatter({
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+});
+
+/**
+ * Formats the range of dates from `startPlainDate` to `endPlainDate`, both included.
+ * @example "July 13 – 19, 2025"
+ */
+export function formatMonthDayOfMonthAndYearRange(
+  locale: string,
+  startPlainDate: BaseTemporal.PlainDate,
+  endPlainDate: BaseTemporal.PlainDate,
+): string {
+  return getMonthDayOfMonthAndYearFormatter(locale).formatRange(
+    toUtcDateOfPlainDate(startPlainDate),
+    toUtcDateOfPlainDate(endPlainDate),
+  );
+}
+
 /**
  * @example "Sunday, July 13, 2025"
  */

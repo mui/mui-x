@@ -2,13 +2,14 @@
 import * as React from 'react';
 import { useChartId } from './useChartId';
 import type { AxisId } from '../models/axis';
+import { cleanId } from '../internals/cleanId';
 
 /**
  * Returns a function that generates a gradient id for the given axis id.
  */
 export function useChartGradientIdBuilder() {
   const chartId = useChartId();
-  return React.useCallback((axisId: AxisId) => `${chartId}-gradient-${axisId}`, [chartId]);
+  return React.useCallback((axisId: AxisId) => cleanId(`${chartId}-gradient-${axisId}`), [chartId]);
 }
 
 /**
@@ -17,7 +18,7 @@ export function useChartGradientIdBuilder() {
 export function useChartGradientIdObjectBoundBuilder() {
   const chartId = useChartId();
   return React.useCallback(
-    (axisId: AxisId) => `${chartId}-gradient-${axisId}-object-bound`,
+    (axisId: AxisId) => cleanId(`${chartId}-gradient-${axisId}-object-bound`),
     [chartId],
   );
 }

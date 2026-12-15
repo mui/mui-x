@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Selectors reference
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 ---
@@ -88,7 +87,7 @@ function FailedMessageBadge() {
 }
 ```
 
-{{"demo": "../../core/examples/advanced-store-access/AdvancedStoreAccessHeadlessChat.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "AdvancedStoreAccessHeadlessChat.js", "bg": "inline", "defaultCodeOpen": false}}
 
 ### Calling parameterized selectors
 
@@ -126,7 +125,7 @@ The design has three benefits:
 
 This is why the `useMessageIds()` + `useMessage(id)` pattern performs well for large threads—the ID list stays stable while individual rows subscribe to their own message record.
 
-{{"demo": "../../core/examples/selector-driven-thread/SelectorDrivenThread.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "SelectorDrivenThread.js", "bg": "inline", "defaultCodeOpen": false}}
 
 ## See also
 

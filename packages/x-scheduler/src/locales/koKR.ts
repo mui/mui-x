@@ -89,10 +89,13 @@ const koKRDialog: SchedulerDialogTranslations = {
   editEvent: '일정 편집',
   showEventDetails: '세부 정보 보기',
   eventContextMenuAriaLabel: '일정 작업',
+  gridContextMenuAriaLabel: '일정표 작업',
+  newEvent: '새 일정',
   descriptionLabel: '설명',
   endDateLabel: '종료 날짜',
   endTimeLabel: '종료 시간',
   eventTitleAriaLabel: '일정 제목',
+  newEventDialogLabel: (date) => `새 일정, ${date}`,
   generalTabLabel: '일반',
   labelNoResource: '리소스 없음',
   labelInvalidResource: '잘못된 리소스',
@@ -221,9 +224,19 @@ const koKRCalendar: SchedulerCalendarTranslations = {
   weekdayMonday: '월요일',
   weekdaySaturday: '토요일',
 
+  // Grid cells
+  calendarGridAriaLabel: (range) => `${range}, 일정 달력`,
+  gridCellAriaLabel: (date, eventCount) =>
+    eventCount === 0 ? `${date}, 일정 없음` : `${date}, 일정 ${eventCount}개`,
+
   // WeekView
   allDay: '종일',
   dayGridLabel: '종일 및 여러 날 일정',
+  timeGridLabel: '시간이 지정된 일정',
+  gridHeaderRowLabel: '날짜',
+
+  // MonthView
+  goToDay: (date) => `${date} 일정 보기`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount}개 더보기`,
   nextTimeSpan: (view) => nextTimeSpanNames[view] ?? `다음 ${view}`,
   previousTimeSpan: (view) => previousTimeSpanNames[view] ?? `이전 ${view}`,
@@ -243,6 +256,7 @@ const koKRCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   calendarContentAriaLabel: '달력 내용',
+  visibleRangeAnnouncement: (view, range) => `${view} 보기, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: '리소스 이름',

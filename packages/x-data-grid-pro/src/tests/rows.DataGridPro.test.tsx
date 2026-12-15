@@ -1151,6 +1151,25 @@ describe('<DataGridPro /> - Rows', () => {
       expect(rowCountElement!.textContent).to.equal(`Total Rows: ${rows.length} of ${rowCount}`);
     });
 
+    it('should format the total row count with `localeText.formatNumber`', () => {
+      const { rows, columns } = getBasicGridData(10, 2);
+      const { setProps } = render(
+        <TestCase
+          rows={rows}
+          columns={columns}
+          rowCount={rows.length}
+          paginationMode="server"
+          localeText={{ formatNumber: new Intl.NumberFormat('ar-EG').format }}
+        />,
+      );
+
+      const rowCountElement = document.querySelector<HTMLElement>(`.${gridClasses.rowCount}`);
+      expect(rowCountElement!.textContent).to.equal('Total Rows: ١٠');
+
+      setProps({ rowCount: 20 });
+      expect(rowCountElement!.textContent).to.equal('Total Rows: ١٠ of ٢٠');
+    });
+
     it('should update total row count in footer on `rowCount` prop change', () => {
       const { rows, columns } = getBasicGridData(10, 2);
       let rowCount = rows.length;
