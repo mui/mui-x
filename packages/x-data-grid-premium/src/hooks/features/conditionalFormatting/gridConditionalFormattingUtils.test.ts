@@ -503,7 +503,10 @@ describe('gridConditionalFormattingUtils', () => {
       const unselected = (className: string) =>
         `.MuiDataGrid-root .MuiDataGrid-row:not(.Mui-selected) > .MuiDataGrid-cell.MuiDataGrid-conditionalFormatting-7-${className}:not(.Mui-selected)`;
       expect(styles[unselected('0-37')]).to.deep.equal({
-        backgroundImage: 'linear-gradient(to right, #638ec6 37%, transparent 37%)',
+        backgroundImage: 'linear-gradient(90deg, #638ec6 37%, transparent 37%)',
+      });
+      expect(styles[`[dir="rtl"] ${unselected('0-37')}`]).to.deep.equal({
+        backgroundImage: 'linear-gradient(270deg, #638ec6 37%, transparent 37%)',
       });
       expect(
         styles[
@@ -515,7 +518,9 @@ describe('gridConditionalFormattingUtils', () => {
         backgroundColor: '#2e7d32',
       });
       expect(
-        styles['.MuiDataGrid-root .MuiDataGrid-cell.MuiDataGrid-conditionalFormatting-7-1'],
+        styles[
+          '.MuiDataGrid-root .MuiDataGrid-cell.MuiDataGrid-conditionalFormatting-7-1.MuiDataGrid-conditionalFormatting-7-1'
+        ],
       ).to.deep.equal({
         color: 'transparent',
       });

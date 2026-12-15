@@ -158,7 +158,7 @@ Your CSS decides how the classes of several matching rules combine: the "first r
 Besides `highlight`, three rule types style the number cells of `fields` by their place among all the numbers of the rule, like the [column statistics](#column-statistics) conditions:
 
 - `colorScale` colors the background along 2 or 3 `colors`, from the lowest number to the highest.
-- `dataBar` draws a bar of `color`, empty for the lowest number and full for the highest.
+- `dataBar` draws a bar of `color`, empty for the lowest number and full for the highest. The bar starts at the left of the cell, or at the right under an ancestor with `dir="rtl"`.
 - `iconSet` shows an icon by third of the range from the lowest to the highest number: `3Arrows`, `3TrafficLights1` or `3Symbols`. `reverse: true` swaps the icons of the highest and lowest numbers, and `showValue: false` hides the value.
 
 ```ts

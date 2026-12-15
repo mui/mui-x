@@ -324,10 +324,13 @@ function getScaleStyles(
       backgroundPosition: 'center',
       backgroundSize: '100% 70%',
     };
+    // Angles, unlike `to right`, are not flipped by the RTL stylis plugin: one rule per direction.
     for (let step = 0; step <= 100; step += 1) {
-      styles[unselected(`${ruleClassName}-${step}`)] = {
-        backgroundImage: `linear-gradient(to right, ${rule.color} ${step}%, transparent ${step}%)`,
-      };
+      const getBar = (angle: number) =>
+        `linear-gradient(${angle}deg, ${rule.color} ${step}%, transparent ${step}%)`;
+      const selector = unselected(`${ruleClassName}-${step}`);
+      styles[selector] = { backgroundImage: getBar(90) };
+      styles[`[dir="rtl"] ${selector}`] = { backgroundImage: getBar(270) };
     }
   } else {
     styles[`${cell}::before`] = {
@@ -343,7 +346,8 @@ function getScaleStyles(
       fontWeight: 'bold',
     };
     if (rule.showValue === false) {
-      styles[cell] = { color: 'transparent' };
+      // The repeated class beats the text color of the highlight rules.
+      styles[`${cell}.${ruleClassName}`] = { color: 'transparent' };
     }
     ICON_SETS[rule.iconSet].forEach(({ symbol, color, circle }, icon) => {
       styles[`${cell}-${icon}::before`] = circle
