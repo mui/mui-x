@@ -15,7 +15,7 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   applyExternalDragOccurrencePlaceholder,
   applyInternalDragOrResizeOccurrencePlaceholder,
-} from './useDropTarget';
+} from './SchedulerDropTarget';
 
 describe('applyInternalDragOrResizeOccurrencePlaceholder - all-day days without midnight', () => {
   it('should drop an all-day predecessor on a day without midnight without pushing its successor', () => {

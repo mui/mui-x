@@ -1,6 +1,8 @@
 'use client';
-import * as React from 'react';
-import { dropTargetForElements } from '@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter';
+import type * as React from 'react';
+import { Draggable } from '@base-ui/react/draggable';
+import { useStableCallback } from '@base-ui/utils/useStableCallback';
+import { schedulerExternalEventKind, schedulerDropTargetKind } from './schedulerDrag';
 import type {
   SchedulerEvent,
   SchedulerEventOccurrence,
@@ -12,9 +14,10 @@ import type {
   SchedulerResourceId,
 } from '../../models';
 import type {
-  EventDropData,
-  EventDropDataLookup,
-} from '../../build-is-valid-drop-target/buildIsValidDropTarget';
+  SchedulerEventDragData,
+  SchedulerEventDragPayload,
+  SchedulerExternalEventDragPayload,
+} from './schedulerDrag';
 import type { SchedulerStoreInContext } from '../../use-scheduler-store-context';
 import { useSchedulerStoreContext } from '../../use-scheduler-store-context';
 import {
@@ -23,8 +26,7 @@ import {
   schedulerOtherSelectors,
 } from '../../scheduler-selectors';
 import { isInternalDragOrResizePlaceholder } from './drag-utils';
-import type { StandaloneEvent } from '../../standalone-event';
-import { getPrimaryResourceId } from './event-utils';
+import { isTimeEventResizeTap } from '../../calendar-grid/time-event-resize-handler/timeEventResizeActivation';
 import { getAllDayDayCount } from './date-utils';
 import { snapAllDayBounds } from './plain-date-utils/date';
 import { addDaysToDayStart, getStartOfDayMs } from './plain-date-utils/timeZone';
@@ -57,132 +59,127 @@ function snapDropBounds(
   return snapAllDayBounds(start, end, timezone);
 }
 
-// Not every drag source exposes `sourceResourceId` (only rows that know which
-// resource they represent, e.g. the Event Timeline Premium, can report it) —
-// it's declared as optional on each drag data contract, so this normalizes
-// `undefined` to `null` rather than narrowing anything.
-function getSourceResourceId(
-  data: Exclude<EventDropData, StandaloneEvent.DragData>,
-): SchedulerResourceId | null {
-  return data.sourceResourceId ?? null;
-}
-
-export function useDropTarget<Targets extends keyof EventDropDataLookup>(
-  parameters: useDropTarget.Parameters<Targets>,
-) {
+export function SchedulerDropTarget(props: SchedulerDropTarget.Props) {
   const {
     surfaceType,
-    ref,
     resourceId = null,
-    getEventDropData,
-    isValidDropTarget,
+    getEventDropDates,
+    accept,
     addPropertiesToDroppedEvent,
-  } = parameters;
+    render,
+  } = props;
 
   const store = useSchedulerStoreContext();
 
-  React.useEffect(() => {
-    if (!ref.current) {
+  const getExternalDropData = (
+    payload: SchedulerExternalEventDragPayload,
+    start: number,
+  ): SchedulerOccurrencePlaceholderExternalDrag | undefined => {
+    const eventCreationConfig = schedulerEventSelectors.creationConfig(store.state);
+    if (eventCreationConfig === false) {
       return undefined;
     }
-    const getDataFromInside: useDropTarget.GetDataFromInside = (data, newStart, newEnd) => {
-      // The source of every resize handler, on every surface, ends with `ResizeHandler`.
-      const type = data.source.endsWith('ResizeHandler') ? 'internal-resize' : 'internal-drag';
-      const allDay =
-        addPropertiesToDroppedEvent?.().allDay ?? data.originalOccurrence.allDay ?? false;
-      const { start, end } = snapDropBounds(
-        type,
-        allDay,
-        newStart,
-        newEnd,
-        schedulerOtherSelectors.displayTimezone(store.state),
-        data.originalOccurrence,
-      );
 
-      return {
-        type,
-        surfaceType,
-        start,
-        end,
-        allDay,
-        eventId: data.eventId,
-        occurrenceKey: data.occurrenceKey,
-        originalOccurrence: data.originalOccurrence,
-        sourceResourceId: getSourceResourceId(data),
-        resourceId:
-          resourceId === undefined
-            ? (getPrimaryResourceId(data.originalOccurrence.resource) ?? null)
-            : resourceId,
-      };
+    const allDay = addPropertiesToDroppedEvent?.().allDay ?? payload.eventData.allDay ?? false;
+    const bounds = snapDropBounds(
+      'external-drag',
+      allDay,
+      start,
+      // TODO: Improve the start and end time of a non all-day event dropped in the Month View.
+      start + (payload.eventData.duration ?? eventCreationConfig.duration) * 60_000,
+      schedulerOtherSelectors.displayTimezone(store.state),
+    );
+
+    return {
+      type: 'external-drag',
+      surfaceType,
+      start: bounds.start,
+      end: bounds.end,
+      eventData: payload.eventData,
+      onEventDrop: payload.onEventDrop,
+      resourceId,
     };
+  };
 
-    const getDataFromOutside: useDropTarget.GetDataFromOutside = (data, start) => {
-      const eventCreationConfig = schedulerEventSelectors.creationConfig(store.state);
-      if (eventCreationConfig === false) {
-        return undefined;
-      }
+  // A stable identity: the engine re-resolves the hovered targets whenever `canDrop` changes.
+  const canDrop = useStableCallback(({ source }: { source: SchedulerDropTarget.Source }) =>
+    schedulerExternalEventKind.matches(source)
+      ? schedulerEventSelectors.canDragEventsFromTheOutside(store.state)
+      : 'scope' in source.payload && source.payload.scope === store.dragScope,
+  );
 
-      const allDay = addPropertiesToDroppedEvent?.().allDay ?? data.eventData.allDay ?? false;
-      const bounds = snapDropBounds(
-        'external-drag',
-        allDay,
-        start,
-        // TODO: Improve the start and end time of a non all-day event dropped in the Month View.
-        start + (data.eventData.duration ?? eventCreationConfig.duration) * 60_000,
-        schedulerOtherSelectors.displayTimezone(store.state),
-      );
+  const getDropData = (
+    source: SchedulerDropTarget.Source,
+    target: Draggable.Target.Record,
+  ): SchedulerOccurrencePlaceholder | undefined => {
+    const timezone = schedulerOtherSelectors.displayTimezone(store.state);
+    const dates = getEventDropDates({ source, target, timezone });
+    if (!dates) {
+      return undefined;
+    }
 
-      return {
-        type: 'external-drag',
-        surfaceType,
-        start: bounds.start,
-        end: bounds.end,
-        eventData: data.eventData,
-        onEventDrop: data.onEventDrop,
-        resourceId:
-          resourceId === undefined
-            ? (getPrimaryResourceId(data.eventData.resource) ?? null)
-            : resourceId,
-      };
+    if (schedulerExternalEventKind.matches(source)) {
+      return getExternalDropData(source.payload, dates.start);
+    }
+
+    const data = source.dragData;
+    if (!data || dates.end === undefined) {
+      return undefined;
+    }
+    const { originalOccurrence } = data;
+    const type = 'side' in data ? 'internal-resize' : 'internal-drag';
+    const allDay = addPropertiesToDroppedEvent?.().allDay ?? originalOccurrence.allDay ?? false;
+    const { start, end } = snapDropBounds(
+      type,
+      allDay,
+      dates.start,
+      dates.end,
+      timezone,
+      originalOccurrence,
+    );
+    return {
+      type,
+      surfaceType,
+      start,
+      end,
+      allDay,
+      eventId: originalOccurrence.id,
+      occurrenceKey: originalOccurrence.key,
+      originalOccurrence,
+      // Not every source reports the resource it was dragged from.
+      sourceResourceId: data.sourceResourceId ?? null,
+      resourceId,
     };
+  };
 
-    return dropTargetForElements({
-      element: ref.current,
-      getData: () => ({ isSchedulerDropTarget: true, surfaceType }),
-      canDrop: ({ source }) => {
-        if (!isValidDropTarget(source.data)) {
-          return false;
+  return (
+    <Draggable.Target
+      accept={accept}
+      kind={schedulerDropTargetKind}
+      render={render}
+      canDrop={canDrop}
+      // Nothing styles the target while a drag is over it.
+      trackDragOver={false}
+      onDraggableMove={({ source, target, location }) => {
+        if (isTimeEventResizeTap(source, location)) {
+          // Back where it started, the resize shows nothing to apply, like its release would.
+          store.setOccurrencePlaceholder(null);
+          return;
         }
-
-        if (
-          source.data.source === 'StandaloneEvent' &&
-          !schedulerEventSelectors.canDragEventsFromTheOutside(store.state)
-        ) {
-          return false;
-        }
-
-        return true;
-      },
-      onDrag: ({ source, location }) => {
-        const newPlaceholder = getEventDropData({
-          data: source.data,
-          getDataFromInside,
-          getDataFromOutside,
-          input: location.current.input,
-          timezone: schedulerOtherSelectors.displayTimezone(store.state),
-        });
+        const newPlaceholder = getDropData(source, target);
         if (newPlaceholder) {
           store.setOccurrencePlaceholder(newPlaceholder);
         }
-      },
-      onDrop: ({ source, location }) => {
-        const dropData = getEventDropData({
-          data: source.data,
-          getDataFromInside,
-          getDataFromOutside,
-          input: location.current.input,
-          timezone: schedulerOtherSelectors.displayTimezone(store.state),
-        });
+      }}
+      onDraggableDrop={({ source, target, location }) => {
+        if (isTimeEventResizeTap(source, location)) {
+          store.setOccurrencePlaceholder(null);
+          // The engine swallows the click that follows a drag, and this tap started one. Forward it
+          // as a programmatic click, which the engine lets through, so the tap reaches the event.
+          source.element.click();
+          return;
+        }
+        const dropData = getDropData(source, target);
 
         const placeholder = dropData ?? schedulerOccurrencePlaceholderSelectors.value(store.state);
 
@@ -195,8 +192,8 @@ export function useDropTarget<Targets extends keyof EventDropDataLookup>(
         } else if (placeholder?.type === 'external-drag') {
           applyExternalDragOccurrencePlaceholder(store, placeholder, addPropertiesToDroppedEvent);
         }
-      },
-      onDragLeave: () => {
+      }}
+      onDraggableLeave={() => {
         const currentPlaceholder = schedulerOccurrencePlaceholderSelectors.value(store.state);
         if (currentPlaceholder?.surfaceType !== surfaceType) {
           return;
@@ -211,66 +208,58 @@ export function useDropTarget<Targets extends keyof EventDropDataLookup>(
         if (shouldHidePlaceholder) {
           store.setOccurrencePlaceholder({ ...currentPlaceholder, isHidden: true });
         }
-      },
-    });
-  }, [
-    ref,
-    surfaceType,
-    resourceId,
-    getEventDropData,
-    isValidDropTarget,
-    addPropertiesToDroppedEvent,
-    store,
-  ]);
+      }}
+    />
+  );
 }
 
-export namespace useDropTarget {
-  export interface Parameters<Targets extends keyof EventDropDataLookup> {
+export namespace SchedulerDropTarget {
+  export interface Props {
+    render: React.ReactElement;
     surfaceType: EventSurfaceType;
-    ref: React.RefObject<HTMLDivElement | null>;
-    isValidDropTarget: (data: any) => data is EventDropDataLookup[Targets];
-    getEventDropData: GetEventDropData;
+    accept: Draggable.Accept<SchedulerDropTarget.Source['payload'], SchedulerEventDragData>;
+    getEventDropDates: GetEventDropDates;
     /**
      * Add properties to the event dropped in the element before storing it in the store.
      */
     addPropertiesToDroppedEvent?: () => Partial<SchedulerEvent>;
     /**
-     * The id of the resource onto which to drop the event.
-     * If null, the event will be dropped outside of any resource.
-     * If not defined, the event will be dropped onto the resource it was originally in (if any).
+     * The resource of the target. An event dropped on it moves to this resource.
+     * With `null`, the event keeps its resources.
+     * @default null
      */
     resourceId?: SchedulerResourceId | null;
   }
 
-  /**
-   * Builds the placeholder of an event moved or resized inside the Scheduler.
-   * `newStart` and `newEnd` are timestamps in milliseconds.
-   */
-  export type GetDataFromInside = (
-    data: Exclude<EventDropData, StandaloneEvent.DragData>,
-    newStart: number,
-    newEnd: number,
-  ) => SchedulerOccurrencePlaceholderInternalDragOrResize;
+  /** The drag source of any kind the target accepts. */
+  export type Source = Draggable.Root.Record<
+    SchedulerEventDragPayload | SchedulerExternalEventDragPayload,
+    SchedulerEventDragData
+  >;
 
   /**
-   * Builds the placeholder of an event dragged from outside the Scheduler.
-   * `start` is a timestamp in milliseconds.
+   * The dates a drag would give the event if it were dropped on the target, from where the
+   * pointer is. The dates of an external event omit `end`, since its duration decides it.
    */
-  export type GetDataFromOutside = (
-    data: StandaloneEvent.DragData,
-    start: number,
-  ) => SchedulerOccurrencePlaceholderExternalDrag | undefined;
+  export interface DropDates {
+    /**
+     * The start of the event, as a timestamp in milliseconds.
+     */
+    start: number;
+    /**
+     * The end of the event, as a timestamp in milliseconds.
+     */
+    end?: number;
+  }
 
-  export type GetEventDropData = (parameters: {
-    data: any;
-    input: { clientX: number; clientY: number };
-    getDataFromInside: GetDataFromInside;
-    getDataFromOutside: GetDataFromOutside;
+  export type GetEventDropDates = (parameters: {
+    source: Source;
+    target: Draggable.Target.Record;
     /**
      * The display timezone, in which the dates of the drop are read.
      */
     timezone: string;
-  }) => SchedulerOccurrencePlaceholder | undefined;
+  }) => DropDates | undefined;
 }
 
 /**
