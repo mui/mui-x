@@ -74,19 +74,6 @@ const defaultFormats: AdapterFormats = {
   keyboardDateTime24h: 'jYYYY/jMM/jDD HH:mm',
 };
 
-const NUMBER_SYMBOL_MAP = {
-  '1': '۱',
-  '2': '۲',
-  '3': '۳',
-  '4': '۴',
-  '5': '۵',
-  '6': '۶',
-  '7': '۷',
-  '8': '۸',
-  '9': '۹',
-  '0': '۰',
-};
-
 // moment-jalaali parses its `j*` tokens with `\d`, so it only reads Latin digits.
 const toLatinDigits = (value: string) =>
   value.replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0));
@@ -172,12 +159,6 @@ export class AdapterMomentJalaali extends AdapterMoment implements MuiPickersAda
     const isSameValue = date.isValid() && toLatinDigits(date.format(format)) === latinValue;
 
     return (isSameValue ? date : this.getInvalidDate()).locale('fa');
-  };
-
-  public formatNumber = (numberToFormat: string) => {
-    return numberToFormat
-      .replace(/\d/g, (match) => NUMBER_SYMBOL_MAP[match as keyof typeof NUMBER_SYMBOL_MAP])
-      .replace(/,/g, '،');
   };
 
   public isSameYear = (value: Moment, comparing: Moment) => {

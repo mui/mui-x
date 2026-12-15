@@ -617,10 +617,12 @@ function FormActionButtons(props: { onDelete: () => void }) {
   const formStore = useEventDialogFormContext();
   const isSubmitting = useStore(formStore, eventDialogFormSelectors.isSubmitting);
   const deletionConfig = useStore(store, schedulerEventSelectors.deletionConfig);
+  const isCreating = useStore(store, schedulerOccurrencePlaceholderSelectors.isCreating);
 
   return (
     <EventDialogFormActions className={classes.eventDialogFormActions}>
-      {deletionConfig !== false && (
+      {/* A new event has nothing to delete yet: the close button and Escape already discard the draft. */}
+      {deletionConfig !== false && !isCreating && (
         <Button
           className={classes.eventDialogDeleteButton}
           color="error"

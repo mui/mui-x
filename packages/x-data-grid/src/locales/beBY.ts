@@ -1,6 +1,8 @@
 import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
-import { getGridLocalization } from '../utils/getGridLocalization';
+import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocalization';
 import type { Localization } from '../utils/getGridLocalization';
+
+const localeFormatNumber = buildLocaleFormat('be-BY');
 
 type PluralForm = {
   one: string;
@@ -8,7 +10,11 @@ type PluralForm = {
   many: string;
 };
 
-const getPluralForm = (count: number, options: PluralForm) => {
+const getPluralForm = (
+  count: number,
+  options: PluralForm,
+  formatNumber: (value: number) => string = String,
+) => {
   let pluralForm = options.many;
   const lastDigit = count % 10;
 
@@ -18,7 +24,7 @@ const getPluralForm = (count: number, options: PluralForm) => {
     pluralForm = options.one;
   }
 
-  return `${count} ${pluralForm}`;
+  return `${formatNumber(count)} ${pluralForm}`;
 };
 
 const beBYGrid: Partial<GridLocaleText> = {
@@ -252,20 +258,27 @@ const beBYGrid: Partial<GridLocaleText> = {
   //   return `Remove sorting from ${columnName}`;
   // },
 
+  // Number format of the footer and pagination texts
+  formatNumber: localeFormatNumber,
+
   // Rows selected footer text
-  footerRowSelected: (count) =>
-    getPluralForm(count, {
-      one: 'абраны радок',
-      few: 'абраных радка',
-      many: 'абраных радкоў',
-    }),
+  footerRowSelected: (count, formatNumber = localeFormatNumber) =>
+    getPluralForm(
+      count,
+      {
+        one: 'абраны радок',
+        few: 'абраных радка',
+        many: 'абраных радкоў',
+      },
+      formatNumber,
+    ),
 
   // Total row amount footer text
   footerTotalRows: 'Усяго радкоў:',
 
   // Total visible row amount footer text
-  footerTotalVisibleRows: (visibleCount, totalCount) =>
-    `${visibleCount.toLocaleString()} з ${totalCount.toLocaleString()}`,
+  footerTotalVisibleRows: (visibleCount, totalCount, formatNumber = localeFormatNumber) =>
+    `${formatNumber(visibleCount)} з ${formatNumber(totalCount)}`,
 
   // Checkbox selection text
   checkboxSelectionHeaderName: 'Выбар сцяжка',
@@ -314,7 +327,8 @@ const beBYGrid: Partial<GridLocaleText> = {
   //   from,
   //   to,
   //   count,
-  //   estimated
+  //   estimated,
+  //   formatNumber = localeFormatNumber
   // }) => {
   //   const unknownRowCount = count == null || count === -1;
   //   if (!estimated) {
@@ -342,7 +356,7 @@ const beBYGrid: Partial<GridLocaleText> = {
   // rowReorderingAnnouncementMoved: ({
   //   position,
   //   total
-  // }) => `Row moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // rowReorderingAnnouncementEdge: ({
   //   direction
   // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
@@ -358,7 +372,7 @@ const beBYGrid: Partial<GridLocaleText> = {
   //   columnName,
   //   position,
   //   total
-  // }) => `Column ${columnName} moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // columnReorderingAnnouncementEdge: ({
   //   columnName,
   //   direction
