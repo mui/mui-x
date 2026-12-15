@@ -229,6 +229,7 @@ function useVirtualization(store: Store<BaseState>, params: ParamsWithDefaults, 
   const hasBottomPinnedRows = pinnedRows.bottom.length > 0;
   const [panels, setPanels] = React.useState(EMPTY_DETAIL_PANELS);
   const isUpdateScheduled = React.useRef(false);
+  const lastComputedInputs = React.useRef<{ rows: unknown; columns: unknown } | null>(null);
 
   const isRenderContextReady = React.useRef(false);
 
@@ -490,6 +491,7 @@ function useVirtualization(store: Store<BaseState>, params: ParamsWithDefaults, 
       layoutMode,
     );
     const nextRenderContext = computeRenderContext(inputs, scrollPosition.current, scrollCache);
+    lastComputedInputs.current = { rows: params.rows, columns: params.columns };
     // Reset the frozen context when the render context changes, see the illustration in https://github.com/mui/mui-x/pull/12353
     frozenContext.current = undefined;
     updateRenderContext(nextRenderContext);
@@ -504,9 +506,17 @@ function useVirtualization(store: Store<BaseState>, params: ParamsWithDefaults, 
   });
 
   useEnhancedEffect(() => {
-    if (isUpdateScheduled.current) {
-      forceUpdateRenderContext();
+    // The render context can be computed from stale `params` when an update is triggered
+    // between a state change and the render that commits it (e.g. a dimensions store update
+    // or a scheduled update consumed by an intermediate render). Recompute whenever the
+    // rows or columns used for the last computation differ from the committed ones.
+    const areInputsStale =
+      lastComputedInputs.current !== null &&
+      (lastComputedInputs.current.rows !== params.rows ||
+        lastComputedInputs.current.columns !== params.columns);
+    if (isUpdateScheduled.current || areInputsStale) {
       isUpdateScheduled.current = false;
+      forceUpdateRenderContext();
     }
   });
 
