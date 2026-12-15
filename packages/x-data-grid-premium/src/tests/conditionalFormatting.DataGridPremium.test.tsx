@@ -726,7 +726,7 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
       ]);
     });
 
-    it('exports one native format over all the cells of the rule', async () => {
+    it('exports expressions that read all the cells of the rule', async () => {
       render(
         <Test
           conditionalFormatting={[
@@ -743,15 +743,20 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
       await act(() => apiRef.current?.exportDataAsExcel({ worker: () => workerMock as any }));
       const workbook = await act(() => apiRef.current?.getDataAsExcel());
       const worksheet = workbook!.worksheets[0] as unknown as {
-        conditionalFormattings: { ref: string; rules: { type: string; rank: number }[] }[];
+        conditionalFormattings: { ref: string; rules: { type: string; formulae: string[] }[] }[];
       };
+      const beyond = (cell: string) =>
+        `SUMPRODUCT(ISNUMBER($B$2:$B$4)*($B$2:$B$4>${cell}))+SUMPRODUCT(ISNUMBER($C$2:$C$4)*($C$2:$C$4>${cell}))`;
       expect(
         worksheet.conditionalFormattings.map(({ ref, rules: [rule] }) => [
           ref,
           rule.type,
-          rule.rank,
+          rule.formulae[0],
         ]),
-      ).to.deep.equal([['B2:B4 C2:C4', 'top10', 2]]);
+      ).to.deep.equal([
+        ['B2:B4', 'expression', `AND(ISNUMBER(B2),${beyond('B2')}<2)`],
+        ['C2:C4', 'expression', `AND(ISNUMBER(C2),${beyond('C2')}<2)`],
+      ]);
       expect(workerMock.postMessage.mock.lastCall?.[0].conditionalFormatting).to.deep.equal(
         worksheet.conditionalFormattings,
       );
