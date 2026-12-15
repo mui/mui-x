@@ -317,40 +317,51 @@ describe('gridConditionalFormattingUtils', () => {
         undefined,
       );
 
-    it('writes native rank and average rules over the whole range, without date columns', () => {
-      expect(
-        getOptions({ type: 'rank', operator: 'bottom', value: 10, percent: true }),
-      ).to.deep.equal([
-        {
-          ref: 'A2:A3 A5:A6 B2:B3 B5:B6',
-          rules: [{ type: 'top10', priority: 1, rank: 10, percent: true, bottom: true, style }],
-        },
+    const getRefsAndFormulas = (condition: GridConditionalFormattingStatisticCondition) =>
+      getOptions(condition, ['name', 'price']).map(({ ref, rules: [rule] }) => [
+        ref,
+        rule.type === 'expression' ? rule.formulae?.[0] : rule.type,
       ]);
-      expect(getOptions({ type: 'average', operator: 'below' })).to.deep.equal([
-        {
-          ref: 'A2:A3 A5:A6 B2:B3 B5:B6',
-          rules: [{ type: 'aboveAverage', priority: 1, aboveAverage: false, style }],
-        },
+    const ranges = '$A$2:$A$3,$A$5:$A$6,$B$2:$B$3,$B$5:$B$6';
+
+    // Google Sheets drops native `top10` and `aboveAverage` rules on import.
+    it('writes rank and average expressions that read the whole range, without date columns', () => {
+      const beyond = (cell: string, comparison: string) =>
+        ranges
+          .split(',')
+          .map((range) => `SUMPRODUCT(ISNUMBER(${range})*(${range}${comparison}${cell}))`)
+          .join('+');
+      expect(
+        getRefsAndFormulas({ type: 'rank', operator: 'bottom', value: 10, percent: true })[1],
+      ).to.deep.equal([
+        'A5:A6',
+        `AND(ISNUMBER(A5),${beyond('A5', '<')}<MAX(1,INT(COUNT(${ranges})*10/100)))`,
+      ]);
+      expect(
+        getRefsAndFormulas({
+          type: 'rank',
+          operator: 'top',
+          value: 200,
+          percent: 1 as unknown as true,
+        }),
+      ).to.deep.equal(
+        [
+          ['A2:A3', 'A2'],
+          ['A5:A6', 'A5'],
+          ['B2:B3', 'B2'],
+          ['B5:B6', 'B5'],
+        ].map(([ref, cell]) => [ref, `AND(ISNUMBER(${cell}),${beyond(cell, '>')}<200)`]),
+      );
+      expect(getRefsAndFormulas({ type: 'average', operator: 'below' })[2]).to.deep.equal([
+        'B2:B3',
+        `AND(ISNUMBER(B2),B2<AVERAGE(${ranges}))`,
       ]);
       expect(getOptions({ type: 'rank', operator: 'top', value: 1001 })).to.deep.equal([]);
-      expect(
-        getOptions({ type: 'rank', operator: 'top', value: 200, percent: 1 as unknown as true }),
-      ).to.deep.equal([
-        {
-          ref: 'A2:A3 A5:A6 B2:B3 B5:B6',
-          rules: [{ type: 'top10', priority: 1, rank: 200, percent: false, bottom: false, style }],
-        },
-      ]);
       expect(getOptions({ type: 'average', operator: 'above' }, ['day'])).to.deep.equal([]);
+      expect(getOptions({ type: 'rank', operator: 'top', value: 1 }, ['day'])).to.deep.equal([]);
     });
 
-    it('writes expressions that read the whole range when there is no native rule', () => {
-      const getRefsAndFormulas = (condition: GridConditionalFormattingStatisticCondition) =>
-        getOptions(condition, ['name', 'price']).map(({ ref, rules: [rule] }) => [
-          ref,
-          rule.type === 'expression' ? rule.formulae?.[0] : rule.type,
-        ]);
-      const ranges = '$A$2:$A$3,$A$5:$A$6,$B$2:$B$3,$B$5:$B$6';
+    it('writes duplicate and equal average expressions that read the whole range', () => {
       expect(getRefsAndFormulas({ type: 'average', operator: 'aboveOrEqual' })).to.deep.equal(
         [
           ['A2:A3', 'A2'],

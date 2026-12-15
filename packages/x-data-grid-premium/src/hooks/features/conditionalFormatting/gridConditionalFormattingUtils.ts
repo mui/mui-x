@@ -637,9 +637,17 @@ function getScaleExcelRule(
   }
 }
 
+const AVERAGE_COMPARISONS = new Map([
+  ['above', '>'],
+  ['below', '<'],
+  ['aboveOrEqual', '>='],
+  ['belowOrEqual', '<='],
+]);
+
 /**
- * Excel computes the statistics over the whole range of the format: one format over every
- * area, or when the exceljs fork cannot write the rule, one expression per area that reads them all.
+ * One expression per area that reads all the areas of the rule, so Excel computes the
+ * statistics over the whole range. Not native `top10` or `aboveAverage` rules: Google Sheets
+ * drops them on import.
  */
 function getStatisticExcelOptions(
   condition: GridConditionalFormattingStatisticCondition,
@@ -651,47 +659,37 @@ function getStatisticExcelOptions(
     return [];
   }
   const { type, operator } = condition;
-  if (type === 'rank') {
-    if (!isValidRank(condition) || (operator !== 'top' && operator !== 'bottom')) {
-      return [];
-    }
-    const ref = toRef(areas);
-    return [
-      {
-        ref,
-        rules: [
-          {
-            type: 'top10',
-            priority,
-            rank: condition.value,
-            percent: condition.percent === true,
-            bottom: operator === 'bottom',
-            style,
-          },
-        ],
-      },
-    ];
+  if (
+    type === 'rank' &&
+    (!isValidRank(condition) || (operator !== 'top' && operator !== 'bottom'))
+  ) {
+    return [];
   }
-  if (type === 'average' && (operator === 'above' || operator === 'below')) {
-    const ref = toRef(areas);
-    return [
-      {
-        ref,
-        rules: [{ type: 'aboveAverage', priority, aboveAverage: operator === 'above', style }],
-      },
-    ];
-  }
-  // The fork writes neither `equalAverage` nor `duplicateValues` rules.
   const ranges = areas.map(([letter, first, last]) => `$${letter}$${first}:$${letter}$${last}`);
-  if (type === 'average' && ranges.length > EXCEL_MAX_ARGUMENTS) {
+  // `AVERAGE` and `COUNT` take at most 255 arguments.
+  const isCounted = type === 'average' || (type === 'rank' && condition.percent === true);
+  if (isCounted && ranges.length > EXCEL_MAX_ARGUMENTS) {
     return [];
   }
   const options: ConditionalFormattingOptions[] = [];
   for (const [letter, first, last] of areas) {
     const cell = `${letter}${first}`;
     let formula: string | null = null;
-    if (type === 'average' && (operator === 'aboveOrEqual' || operator === 'belowOrEqual')) {
-      formula = `AND(ISNUMBER(${cell}),${cell}${operator === 'aboveOrEqual' ? '>=' : '<='}AVERAGE(${ranges.join(',')}))`;
+    if (type === 'rank') {
+      // In the top N when fewer than N numbers are above the cell, so ties match.
+      const beyond = ranges
+        .map(
+          (range) =>
+            `SUMPRODUCT(ISNUMBER(${range})*(${range}${operator === 'top' ? '>' : '<'}${cell}))`,
+        )
+        .join('+');
+      const count =
+        condition.percent === true
+          ? `MAX(1,INT(COUNT(${ranges.join(',')})*${condition.value}/100))`
+          : condition.value;
+      formula = `AND(ISNUMBER(${cell}),${beyond}<${count})`;
+    } else if (type === 'average' && AVERAGE_COMPARISONS.has(operator)) {
+      formula = `AND(ISNUMBER(${cell}),${cell}${AVERAGE_COMPARISONS.get(operator)}AVERAGE(${ranges.join(',')}))`;
     } else if (type === 'duplicate' && (operator === 'duplicate' || operator === 'unique')) {
       // Blank cells equal 0 and FALSE in Excel.
       const count = ranges
