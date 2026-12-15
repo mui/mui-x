@@ -189,6 +189,10 @@ Text, empty and date cells are not styled.
 The cells show the scale in steps: 41 colors for a color scale, and 1% steps for a data bar.
 Selected cells and rows keep the selection background, without the color scale or the bar.
 
+:::info
+Google Sheets has no data bars or icon sets, so it drops these rules when it opens an exported file: the cells show their plain values. Color scales are kept.
+:::
+
 Edit the quarters or the growth in the demo below to see the styles update.
 
 {{"demo": "ConditionalFormattingScales.js", "bg": "inline"}}
@@ -215,6 +219,7 @@ Date columns are left out of the exported `rank` and `average` rules, since Exce
 Excel computes these statistics over the exported rows and columns only, so exporting selected rows, or with columns of the rule left out of the export, can give different results than the grid.
 `datePeriod` conditions are exported as native Excel rules on date columns.
 Color scales, data bars and icon sets are exported as native Excel rules over all the exported number cells of the rule.
+Google Sheets keeps the color scales but drops the data bars and icon sets, which it does not support.
 
 With `escapeFormulas` on (the default), the export prefixes text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return with an apostrophe, so `text` and string `cell` rules that look at the start of these cells do not match them in Excel.
 
