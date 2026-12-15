@@ -41,7 +41,8 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
 
   // The weekday and week-number labels and the weeks container hardcode the same
   // master constants, so all of them move together or the grid tears.
-  const { dayGutter, dayRow, weeksHeight, viewHeight } = getPickersDensityGeometry(theme);
+  const { dayGutter, dayRow, weeksHeight, viewHeight, dayGridInset } =
+    getPickersDensityGeometry(theme);
   addStyleOverride(components, 'MuiPickerDay', 'root', {
     '--PickerDay-size': touchTarget,
     '--PickerDay-horizontalMargin': dayGutter,
@@ -57,6 +58,12 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   addStyleOverride(components, 'MuiDayCalendar', 'weekContainer', { marginBlock: dayGutter });
   addStyleOverride(components, 'MuiDayCalendar', 'slideTransition', { minHeight: weeksHeight });
   addStyleOverride(components, 'MuiDayCalendar', 'loadingContainer', { minHeight: weeksHeight });
+  addStyleOverride(components, 'MuiDayCalendarSkeleton', 'week', { marginBlock: dayGutter });
+  addStyleOverride(components, 'MuiDayCalendarSkeleton', 'daySkeleton', {
+    width: touchTarget,
+    height: touchTarget,
+    marginInline: dayGutter,
+  });
 
   // The calendar view is the header block plus seven rows (weekday labels and
   // six weeks), the sum master hardcodes as its view height (336 = 56 + 7 * 40).
@@ -67,6 +74,13 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     height: viewHeight,
     maxHeight: 'none',
     width: viewWidth,
+    '--DateCalendar-dayGridInset': dayGridInset(7),
+    variants: [
+      {
+        props: { displayWeekNumber: true },
+        style: { '--DateCalendar-dayGridInset': dayGridInset(8) },
+      },
+    ],
   });
 
   addStyleOverride(components, 'MuiPickersCalendarHeader', 'root', {
@@ -74,25 +88,35 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     maxHeight: touchTarget,
     marginTop: spacing('small'),
     marginBottom: spacing('xxSmall'),
-    paddingLeft: spacing('large'),
-    paddingRight: spacing('small'),
+    paddingInline: `var(--DateCalendar-dayGridInset, ${spacing('large')})`,
+  });
+  addStyleOverride(components, 'MuiPickersCalendarHeader', 'labelContainer', {
+    paddingLeft: spacing('xSmall'),
   });
   addStyleOverride(components, 'MuiPickersCalendarHeader', 'label', {
     marginRight: spacing('xSmall'),
   });
+  addStyleOverride(components, 'MuiPickersArrowSwitcher', 'button', {
+    [`&.${iconButtonClasses.edgeEnd}`]: { marginRight: 0 },
+    [`&.${iconButtonClasses.edgeStart}`]: { marginLeft: 0 },
+  });
   addStyleOverride(components, 'MuiPickersArrowSwitcher', 'spacer', {
-    width: `calc(${touchTarget} - ${iconSize})`,
+    width: spacing('xxSmall'),
   });
 
   const pill = {
+    ...theme.typography.body1,
     height: touchTarget,
     width: `calc(${touchTarget} * 2)`,
     borderRadius: `calc(${touchTarget} / 2)`,
   };
+  const headerAlignedInset = `var(--DateCalendar-dayGridInset, ${spacing('medium')})`;
   addStyleOverride(components, 'MuiMonthCalendar', 'root', {
     width: viewWidth,
     rowGap: spacing('medium'),
     paddingBlock: spacing('xSmall'),
+    paddingInline: headerAlignedInset,
+    justifyContent: 'space-between',
     variants: [{ props: { monthsPerRow: 3 }, style: { columnGap: spacing('large') } }],
   });
   addStyleOverride(components, 'MuiMonthCalendar', 'button', pill);
@@ -102,6 +126,8 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     width: viewWidth,
     rowGap: spacing('small'),
     maxHeight: `calc(${dayRow} * 7)`,
+    paddingInline: headerAlignedInset,
+    justifyContent: 'space-between',
     variants: [
       {
         props: { yearsPerRow: 3 },

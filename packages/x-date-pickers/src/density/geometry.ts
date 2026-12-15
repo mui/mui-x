@@ -8,5 +8,7 @@ export function getPickersDensityGeometry(theme: Theme) {
   const dayRow = `calc(${touchTarget} + ${spacing('xxSmall')})`;
   const weeksHeight = `calc(${dayRow} * 6)`;
   const viewHeight = `calc(${spacing('small')} + ${touchTarget} + ${spacing('xxSmall')} + ${dayRow} * 7)`;
-  return { dayGutter, dayRow, weeksHeight, viewHeight };
+  const dayGridInset = (columns: number) =>
+    `calc((100% - ${dayRow} * ${columns}) / 2 + ${dayGutter})`;
+  return { dayGutter, dayRow, weeksHeight, viewHeight, dayGridInset };
 }

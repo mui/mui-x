@@ -27,9 +27,13 @@ describe('enhanceDensity', () => {
   it('nests the internal month header and day calendar under the month column', () => {
     const theme = enhanceDensity(enhancedTheme());
     expect(theme.components.MuiDateRangeCalendar?.styleOverrides?.monthContainer).toEqual({
+      '--DateCalendar-dayGridInset': 'calc((100% - calc(32px + 4px) * 7) / 2 + calc(4px / 2))',
       '& .MuiDayCalendar-root': { minHeight: 'calc(calc(32px + 4px) * 6)' },
       '& .MuiDayCalendar-slideTransition': { minHeight: 'calc(calc(32px + 4px) * 6)' },
-      '& > .MuiPickersArrowSwitcher-root': { padding: '12px 16px 4px' },
+      '& > .MuiPickersArrowSwitcher-root': {
+        paddingBlock: '12px 4px',
+        paddingInline: 'var(--DateCalendar-dayGridInset)',
+      },
     });
     const [rangeLayout] = theme.components.MuiPickersLayout?.styleOverrides?.root as any[];
     expect(rangeLayout).toEqual({

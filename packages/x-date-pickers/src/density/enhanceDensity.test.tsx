@@ -48,7 +48,37 @@ describe('enhanceDensity', () => {
       height: 'calc(12px + 32px + 4px + calc(32px + 4px) * 7)',
       maxHeight: 'none',
       width: 'max(320px, calc(calc(32px + 4px) * 7 + 2 * 24px))',
+      '--DateCalendar-dayGridInset': 'calc((100% - calc(32px + 4px) * 7) / 2 + calc(4px / 2))',
+      variants: [
+        {
+          props: { displayWeekNumber: true },
+          style: {
+            '--DateCalendar-dayGridInset':
+              'calc((100% - calc(32px + 4px) * 8) / 2 + calc(4px / 2))',
+          },
+        },
+      ],
     });
+  });
+
+  it('insets the calendar header like the day grid, and by the large step elsewhere', () => {
+    const theme = enhanceDensity(enhancedTheme());
+    const header = theme.components.MuiPickersCalendarHeader?.styleOverrides?.root as any;
+    expect(header.paddingInline).toBe('var(--DateCalendar-dayGridInset, 24px)');
+    expect(theme.components.MuiPickersCalendarHeader?.styleOverrides?.labelContainer).toEqual({
+      paddingLeft: '8px',
+    });
+  });
+
+  it('sizes the day skeleton like a day', () => {
+    const theme = enhanceDensity(enhancedTheme());
+    const skeleton = theme.components.MuiDayCalendarSkeleton?.styleOverrides;
+    expect(skeleton?.daySkeleton).toEqual({
+      width: '32px',
+      height: '32px',
+      marginInline: 'calc(4px / 2)',
+    });
+    expect(skeleton?.week).toEqual({ marginBlock: 'calc(4px / 2)' });
   });
 
   it('gives the month and year grids the width of the day view', () => {
@@ -58,6 +88,21 @@ describe('enhanceDensity', () => {
     const year = theme.components.MuiYearCalendar?.styleOverrides?.root as any;
     expect(month.width).toBe(width);
     expect(year.width).toBe(width);
+    for (const root of [month, year]) {
+      expect(root.paddingInline).toBe('var(--DateCalendar-dayGridInset, 16px)');
+      expect(root.justifyContent).toBe('space-between');
+    }
+  });
+
+  it('sets the month and year buttons in the theme body text', () => {
+    const theme = enhanceDensity(
+      enhancedTheme({}, { typography: { body1: { fontSize: '0.75rem', lineHeight: '16px' } } }),
+    );
+    for (const name of ['MuiMonthCalendar', 'MuiYearCalendar'] as const) {
+      const button = theme.components[name]?.styleOverrides?.button as any;
+      expect(button.fontSize).toBe('0.75rem');
+      expect(button.lineHeight).toBe('16px');
+    }
   });
 
   it('scopes the year grid block inset to the three-per-row layout', () => {
@@ -119,7 +164,11 @@ describe('enhanceDensity', () => {
       },
     });
     expect(components.MuiPickersArrowSwitcher?.styleOverrides?.spacer).toEqual({
-      width: 'calc(32px - 16px)',
+      width: '4px',
+    });
+    expect(components.MuiPickersArrowSwitcher?.styleOverrides?.button).toEqual({
+      '&.MuiIconButton-edgeEnd': { marginRight: 0 },
+      '&.MuiIconButton-edgeStart': { marginLeft: 0 },
     });
   });
 
