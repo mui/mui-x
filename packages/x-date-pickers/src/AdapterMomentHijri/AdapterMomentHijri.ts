@@ -13,9 +13,9 @@ import type {
 // From https://momentjs.com/docs/#/displaying/format/
 const formatTokenMap: FieldFormatTokenMap = {
   // Year
-  iY: { sectionType: 'year', contentType: 'letter' },
-  iYY: { sectionType: 'year', contentType: 'letter' },
-  iYYYY: { sectionType: 'year', contentType: 'letter' },
+  iY: { sectionType: 'year', contentType: 'digit', maxLength: 4 },
+  iYY: { sectionType: 'year', contentType: 'digit', maxLength: 2 },
+  iYYYY: { sectionType: 'year', contentType: 'digit', maxLength: 4 },
 
   // Month
   iM: 'month',
@@ -160,8 +160,11 @@ export class AdapterMomentHijri extends AdapterMoment implements MuiPickersAdapt
       return null;
     }
 
+    // moment-hijri parses its `i*` tokens with `\d`, so it only reads Latin digits.
+    const latinValue = value.replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660));
+
     // moment-hijri reads the third argument as the locale, so it has no strict mode.
-    const date = this.moment(value, format, 'ar-SA');
+    const date = this.moment(latinValue, format, 'ar-SA');
 
     // Parse again in strict mode the Gregorian string that moment-hijri gave to moment.
     // moment-hijri replaces `moment()` and `moment.utc()`, but not `moment.parseZone()`.

@@ -14,7 +14,7 @@ import {
   buildFieldInteractions,
 } from 'test/utils/pickers';
 import 'moment/locale/ar-sa';
-import { beforeAll, describe, it, expect } from 'vitest';
+import { beforeAll, describe, it, expect, vi } from 'vitest';
 import { isJSDOM } from 'test/utils/skipIf';
 
 describe('<AdapterMomentHijri />', () => {
@@ -141,6 +141,34 @@ describe('<AdapterMomentHijri />', () => {
           const daySection = view.getSection(2);
           expect(daySection.getAttribute('aria-valuenow')).to.equal('29');
           expect(daySection.getAttribute('aria-valuetext')).to.equal('٢٩');
+        });
+
+        // The sections hold localized digits, but moment-hijri only parses Latin digits.
+        it('should publish a valid date when a section is edited with the keyboard', async () => {
+          const onChange = vi.fn();
+          const view = renderWithProps({
+            defaultValue: adapter.date('2018-05-15T21:35:00'),
+            ampm: false,
+            onChange,
+          });
+
+          await view.selectSection('day');
+          await view.user.keyboard('{ArrowDown}');
+
+          expectFieldValue(view.getSectionsContainer(), '١٤٣٩/٠٨/٢٨ ٢١:٣٥');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-14T21:35:00');
+        });
+
+        // Regression test for https://github.com/mui/mui-x/issues/16165.
+        it('should fill an empty field with the keyboard', async () => {
+          const onChange = vi.fn();
+          const view = renderWithProps({ ampm: false, onChange });
+
+          await view.selectSection('year');
+          await view.user.keyboard('143908152135');
+
+          expectFieldValue(view.getSectionsContainer(), '١٤٣٩/٠٨/١٥ ٢١:٣٥');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-01T21:35:00');
         });
 
         // The week numbers must use the same digits as the day numbers.
