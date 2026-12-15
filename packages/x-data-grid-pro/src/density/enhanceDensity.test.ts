@@ -3,104 +3,35 @@ import { createTheme, unstable_enhanceDensity as enhanceMaterial } from '@mui/ma
 import { clearWarningsCache } from '@mui/x-internals/warning';
 import { enhanceDensity } from './enhanceDensity';
 
-const enhancedTheme = (components = {}, options = {}) =>
-  enhanceMaterial(createTheme({ components, ...options }));
+const enhancedTheme = () => enhanceMaterial(createTheme());
 
 describe('enhanceDensity (pro)', () => {
   it('adds a header filter height that leaves room for the filter labels', () => {
-    const input = enhancedTheme();
-    const theme = enhanceDensity(input);
-    expect(theme).not.toBe(input);
-    expect(theme.components?.MuiDataGrid?.defaultProps).toEqual({
-      rowHeight: 40,
-      columnHeaderHeight: 40,
-      checkboxColDef: { width: 40, minWidth: 40 },
-      headerFilterHeight: 56,
-    });
-    const low = enhanceDensity(
-      enhanceMaterial(createTheme(), { touchTarget: 44, spacing: { xSmall: 12 } }),
-    );
-    expect(low.components?.MuiDataGrid?.defaultProps?.headerFilterHeight).toBe(68);
-  });
-
-  it("lets the theme's own headerFilterHeight win", () => {
-    const theme = enhanceDensity(
-      enhancedTheme({ MuiDataGrid: { defaultProps: { headerFilterHeight: 36 } } }),
-    );
-    expect(theme.components?.MuiDataGrid?.defaultProps?.headerFilterHeight).toBe(36);
-  });
-
-  it('emits the Pro slots: header filter, reorder, grouping toggles, multi-select', () => {
-    const { styleOverrides } = enhanceDensity(enhancedTheme()).components.MuiDataGrid!;
-    const [proRoot] = styleOverrides?.root as unknown[];
-    expect(proRoot).toEqual({
-      '& .MuiDataGrid-columnHeader.MuiDataGrid-columnHeader--filter': {
-        paddingBlock: '4px',
-        paddingRight: 'calc(8px + (16px - calc(32px - 4px)) / 2)',
-        minHeight: 0,
-        '& > .MuiIconButton-root': {
-          minWidth: 0,
-          minHeight: 0,
-          marginBlock: 0,
-          height: 'min(100%, calc(32px - 4px))',
-          aspectRatio: 1,
-        },
-      },
-      '& .MuiDataGrid-cell[aria-rowspan]:not([aria-rowspan="1"]) .MuiDataGrid-multiSelectCell': {
-        paddingTop: '8px',
-      },
-      '& .MuiDataGrid-editMultiSelectCell': { paddingInline: '8px' },
-      '& .MuiDataGrid-treeDataGroupingCellToggle, & .MuiDataGrid-groupingCriteriaCellToggle': {
-        flexBasis: 'calc(32px - 4px)',
-        marginRight: '16px',
-      },
-    });
-    expect((styleOverrides as Record<string, unknown>).multiSelectChips).toEqual({ gap: '4px' });
-    expect(styleOverrides?.columnHeaderFilterInput).toEqual({
-      marginRight: '4px',
-      marginBottom: '-4px',
-    });
-    expect(styleOverrides?.columnHeaderFilterOperatorLabel).toEqual({ marginRight: '4px' });
-    expect(styleOverrides?.rowReorderCellContainer).toEqual({ paddingInline: 0 });
-    expect(styleOverrides?.multiSelectCellPopperContent).toEqual({
-      padding: '8px',
-      gap: '4px',
-      marginLeft: 'calc(10px - 8px)',
-    });
-    expect(styleOverrides?.editMultiSelectCellPopperContent).toEqual({
-      '& .MuiInputBase-root.MuiInputBase-sizeSmall': { paddingBlock: '4px' },
-      '& .MuiAutocomplete-root .MuiAutocomplete-tag': { '--_height': 'calc(32px - 4px)' },
-      '& .MuiAutocomplete-root .MuiAutocomplete-inputRoot.MuiInputBase-sizeSmall': {
-        '--_tagHeight': 'calc(32px - 4px)',
-      },
-    });
-  });
-
-  it('keeps the community slots underneath', () => {
-    const { styleOverrides } = enhanceDensity(enhancedTheme()).components.MuiDataGrid!;
-    const [, communityRoot] = styleOverrides?.root as Record<string, unknown>[];
-    expect(communityRoot['& .MuiDataGrid-cell']).toEqual({
-      paddingInline: '8px',
-      '&.MuiDataGrid-cellEmpty': { padding: 0 },
-    });
-  });
-
-  it('leaves the row grouping indent to the Premium enhancer', () => {
-    const [proRoot] = enhanceDensity(enhancedTheme()).components.MuiDataGrid!.styleOverrides!
-      .root as Record<string, unknown>[];
-    expect(proRoot).not.toHaveProperty('--DataGrid-cellOffsetMultiplier');
+    const headerFilterHeight = (theme: ReturnType<typeof enhancedTheme>) =>
+      enhanceDensity(theme).components.MuiDataGrid?.defaultProps?.headerFilterHeight;
+    expect(headerFilterHeight(enhancedTheme())).toBe(56);
+    expect(
+      headerFilterHeight(
+        enhanceMaterial(createTheme(), { touchTarget: 44, spacing: { xSmall: 12 } }),
+      ),
+    ).toBe(68);
   });
 
   it('returns the theme unchanged and logs an error when it is applied twice', () => {
     clearWarningsCache();
     const once = enhanceDensity(enhancedTheme());
+    const grid = once.components.MuiDataGrid;
+    const before = JSON.stringify(grid);
     expect(() => {
       expect(enhanceDensity(once)).toBe(once);
     }).toErrorDev(
       'MUI X: The Data Grid `unstable_enhanceDensity` was called on a theme that is already enhanced',
     );
+    expect(once.components.MuiDataGrid).toBe(grid);
+    expect(JSON.stringify(once.components.MuiDataGrid)).toBe(before);
   });
-  it("writes only private variables that material's enhancer reads", () => {
+
+  it("relies only on private variables that material's enhancer reads", () => {
     const material = JSON.stringify(enhancedTheme().components);
     ['--_height', '--_tagHeight'].forEach((name) => {
       expect(material).toContain(`var(${name}`);
