@@ -99,7 +99,7 @@ Auto-scheduling never moves an event earlier than where it's placed, and never p
 - Moving a successor earlier than its dependencies allow places it at the earliest allowed date instead.
 - A dependency that is already broken in your data stays broken until a change acts on it: the successor's start moves, the predecessor moves later, or the dependency becomes stricter.
 - An [all-day](/x/react-scheduler/event-timeline/events/#all-day) successor moves by whole days and stays all-day.
-- A timed successor keeps its duration in elapsed time. Across a daylight saving time change, it can end at a different time of day: an event from midnight to midnight ends at 11 PM once it no longer spans the day that is one hour shorter. For a plan made of whole days, use all-day events.
+- A timed successor keeps its elapsed duration, so its end can shift by one hour across a daylight saving time change. Use all-day events for whole-day plans.
 - Between an all-day event and a timed event, the dates of the all-day event are read in the [timezone](/x/react-scheduler/timezone/) of the timed event, or in the display timezone when the timed event has no `timezone` or has `timezone: 'default'`.
 
 :::info
