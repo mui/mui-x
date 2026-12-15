@@ -204,5 +204,12 @@ describe('<AdapterMoment />', () => {
       expect(adapter.is12HourCycleInCurrentLocale()).to.equal(false);
       expect(adapter.expandFormat('LT')).to.equal('H:mm');
     });
+
+    it('should read the locale from the moment import when the instance has no locale methods', () => {
+      // The v6 docs passed `moment.utc` as the instance to use UTC dates.
+      const adapter = new AdapterMoment({ instance: moment.utc as unknown as typeof moment });
+      expect(adapter.getCurrentLocaleCode()).to.equal(moment.locale());
+      expect(adapter.expandFormat('LT')).to.equal(moment.localeData().longDateFormat('LT'));
+    });
   });
 });

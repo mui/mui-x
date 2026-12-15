@@ -153,8 +153,12 @@ export class AdapterMoment implements MuiPickersAdapter<string> {
     return value.locale(expectedLocale);
   };
 
+  // `moment.utc` (the v6 UTC setup) and other functions passed as `instance` have no locale methods.
+  private getLocaleInstance = () =>
+    typeof this.moment.localeData === 'undefined' ? defaultMoment : this.moment;
+
   protected getLongDateFormat = (token: LongDateFormatKey) => {
-    return this.moment.localeData(this.getCurrentLocaleCode()).longDateFormat(token);
+    return this.getLocaleInstance().localeData(this.getCurrentLocaleCode()).longDateFormat(token);
   };
 
   private hasTimezonePlugin = () => typeof this.moment.tz !== 'undefined';
@@ -282,7 +286,7 @@ export class AdapterMoment implements MuiPickersAdapter<string> {
   };
 
   public getCurrentLocaleCode = () => {
-    return this.locale || this.moment.locale();
+    return this.locale || this.getLocaleInstance().locale();
   };
 
   public is12HourCycleInCurrentLocale = () => {
