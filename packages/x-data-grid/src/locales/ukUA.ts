@@ -1,6 +1,8 @@
 import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
-import { getGridLocalization, formatNumber } from '../utils/getGridLocalization';
+import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocalization';
 import type { Localization } from '../utils/getGridLocalization';
+
+const localeFormatNumber = buildLocaleFormat('uk-UA');
 
 type PluralForm = {
   one: string;
@@ -8,7 +10,11 @@ type PluralForm = {
   many: string;
 };
 
-function getPluralForm(count: number, options: PluralForm) {
+function getPluralForm(
+  count: number,
+  options: PluralForm,
+  formatNumber: (value: number) => string = String,
+) {
   const penultimateDigit = Math.floor(count / 10) % 10;
   const lastDigit = count % 10;
 
@@ -19,7 +25,7 @@ function getPluralForm(count: number, options: PluralForm) {
     pluralForm = options.one;
   }
 
-  return `${count} ${pluralForm}`;
+  return `${formatNumber(count)} ${pluralForm}`;
 }
 
 const ukUAGrid: Partial<GridLocaleText> = {
@@ -253,20 +259,27 @@ const ukUAGrid: Partial<GridLocaleText> = {
   //   return `Remove sorting from ${columnName}`;
   // },
 
+  // Number format of the footer and pagination texts
+  formatNumber: localeFormatNumber,
+
   // Rows selected footer text
-  footerRowSelected: (count) =>
-    getPluralForm(count, {
-      one: 'вибраний рядок',
-      few: 'вибрані рядки',
-      many: 'вибраних рядків',
-    }),
+  footerRowSelected: (count, formatNumber = localeFormatNumber) =>
+    getPluralForm(
+      count,
+      {
+        one: 'вибраний рядок',
+        few: 'вибрані рядки',
+        many: 'вибраних рядків',
+      },
+      formatNumber,
+    ),
 
   // Total row amount footer text
   footerTotalRows: 'Усього рядків:',
 
   // Total visible row amount footer text
-  footerTotalVisibleRows: (visibleCount, totalCount) =>
-    `${visibleCount.toLocaleString()} з ${totalCount.toLocaleString()}`,
+  footerTotalVisibleRows: (visibleCount, totalCount, formatNumber = localeFormatNumber) =>
+    `${formatNumber(visibleCount)} з ${formatNumber(totalCount)}`,
 
   // Checkbox selection text
   checkboxSelectionHeaderName: 'Вибір прапорця',
@@ -311,7 +324,7 @@ const ukUAGrid: Partial<GridLocaleText> = {
 
   // Pagination
   paginationRowsPerPage: 'Рядків на сторінці:',
-  paginationDisplayedRows: ({ from, to, count, estimated }) => {
+  paginationDisplayedRows: ({ from, to, count, estimated, formatNumber = localeFormatNumber }) => {
     const unknownRowCount = count == null || count === -1;
     if (!estimated) {
       return `${formatNumber(from)}–${formatNumber(to)} з ${!unknownRowCount ? formatNumber(count) : `більше ніж ${formatNumber(to)}`}`;
@@ -341,7 +354,7 @@ const ukUAGrid: Partial<GridLocaleText> = {
   // rowReorderingAnnouncementMoved: ({
   //   position,
   //   total
-  // }) => `Row moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // rowReorderingAnnouncementEdge: ({
   //   direction
   // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
@@ -357,7 +370,7 @@ const ukUAGrid: Partial<GridLocaleText> = {
   //   columnName,
   //   position,
   //   total
-  // }) => `Column ${columnName} moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // columnReorderingAnnouncementEdge: ({
   //   columnName,
   //   direction

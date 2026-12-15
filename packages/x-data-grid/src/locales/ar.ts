@@ -2,15 +2,15 @@ import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
 import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocalization';
 import type { Localization } from '../utils/getGridLocalization';
 
-const formatNumber = buildLocaleFormat('ar');
+const localeFormatNumber = buildLocaleFormat('ar');
 
 // Takes the number format, so that the deprecated `arSD` keeps its Arabic-Indic digits
 function getPaginationDisplayedRows(
-  formatNumber: (value: number | string) => string,
+  defaultFormatNumber: (value: number | string) => string,
 ): GridLocaleText['paginationDisplayedRows'] {
   // RLI isolate + RLM before the hyphen: the range start shows at the right for Latin and
   // Arabic-Indic digits, and screen readers read it first.
-  return ({ from, to, count, estimated }) => {
+  return ({ from, to, count, estimated, formatNumber = defaultFormatNumber }) => {
     if (!estimated) {
       return `\u2067${formatNumber(from)}\u200F-${formatNumber(to)}\u2069 من ${count !== -1 ? formatNumber(count) : `أكثر من ${formatNumber(to)}`}`;
     }
@@ -245,16 +245,19 @@ const arGrid: Partial<GridLocaleText> = {
   //   return `Remove sorting from ${columnName}`;
   // },
 
+  // Number format of the footer and pagination texts
+  formatNumber: localeFormatNumber,
+
   // Rows selected footer text
-  footerRowSelected: (count) =>
-    count !== 1 ? `تم تحديد ${count.toLocaleString()} من الصفوف` : `تم تحديد صف واحد`,
+  footerRowSelected: (count, formatNumber = localeFormatNumber) =>
+    count !== 1 ? `تم تحديد ${formatNumber(count)} من الصفوف` : `تم تحديد صف واحد`,
 
   // Total row amount footer text
   footerTotalRows: 'إجمالي الصفوف:',
 
   // Total visible row amount footer text
-  footerTotalVisibleRows: (visibleCount, totalCount) =>
-    `${visibleCount.toLocaleString()} من ${totalCount.toLocaleString()}`,
+  footerTotalVisibleRows: (visibleCount, totalCount, formatNumber = localeFormatNumber) =>
+    `${formatNumber(visibleCount)} من ${formatNumber(totalCount)}`,
 
   // Checkbox selection text
   checkboxSelectionHeaderName: 'تحديد خانة الاختيار',
@@ -299,7 +302,7 @@ const arGrid: Partial<GridLocaleText> = {
 
   // Pagination
   paginationRowsPerPage: 'عدد الصفوف في الصفحة:',
-  paginationDisplayedRows: getPaginationDisplayedRows(formatNumber),
+  paginationDisplayedRows: getPaginationDisplayedRows(localeFormatNumber),
   paginationItemAriaLabel: (type) => {
     if (type === 'first') {
       return 'انتقل إلى الصفحة الأولى';
@@ -319,7 +322,7 @@ const arGrid: Partial<GridLocaleText> = {
   // rowReorderingAnnouncementMoved: ({
   //   position,
   //   total
-  // }) => `Row moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // rowReorderingAnnouncementEdge: ({
   //   direction
   // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
@@ -335,7 +338,7 @@ const arGrid: Partial<GridLocaleText> = {
   //   columnName,
   //   position,
   //   total
-  // }) => `Column ${columnName} moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // columnReorderingAnnouncementEdge: ({
   //   columnName,
   //   direction
@@ -464,8 +467,11 @@ const arGrid: Partial<GridLocaleText> = {
 export const ar: Localization = getGridLocalization(arGrid);
 
 // TODO v10: Remove, and inline `getPaginationDisplayedRows` into `arGrid`.
+const arSDFormatNumber = buildLocaleFormat('ar-SD');
+
 /** @deprecated Use `ar` instead. */
 export const arSD: Localization = getGridLocalization({
   ...arGrid,
-  paginationDisplayedRows: getPaginationDisplayedRows(buildLocaleFormat('ar-SD')),
+  formatNumber: arSDFormatNumber,
+  paginationDisplayedRows: getPaginationDisplayedRows(arSDFormatNumber),
 });
