@@ -50,13 +50,13 @@ const occurrencesGroupedByResourceListSelector = createSelectorMemoized(
     }
 
     const processResources = (innerResources: readonly SchedulerResource[]) => {
-      const sortedResources = innerResources.toSorted((a, b) => a.title.localeCompare(b.title));
       const result: {
         resource: SchedulerResource;
         occurrences: SchedulerEventOccurrence[];
       }[] = [];
 
-      for (const resource of sortedResources) {
+      // Keep the order of the `resources` prop (and of each `children` array).
+      for (const resource of innerResources) {
         if (visibleResources[resource.id] === false) {
           continue;
         }
