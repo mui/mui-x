@@ -5,7 +5,6 @@ import { DateTimeRangePicker } from '@mui/x-date-pickers-pro/DateTimeRangePicker
 
 export default function FormPropsDateTimeRangePickers() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer
         components={[
@@ -14,11 +13,12 @@ export default function FormPropsDateTimeRangePickers() {
           'DateTimeRangePicker',
         ]}
       >
+        {/* @focus-start */}
         <DateTimeRangePicker label="disabled" disabled />
         <DateTimeRangePicker label="readOnly" readOnly />
         <DateTimeRangePicker label="name" name="startDateTimeRange" />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

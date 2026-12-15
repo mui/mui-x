@@ -94,15 +94,15 @@ function CustomLayout(props: PickersLayoutProps<Dayjs | null>) {
 }
 export default function AddComponent() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <StaticDatePicker
         slots={{
           layout: CustomLayout,
           actionBar: ActionList,
         }}
       />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

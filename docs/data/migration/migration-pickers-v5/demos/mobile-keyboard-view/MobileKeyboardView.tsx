@@ -119,16 +119,16 @@ function LayoutWithKeyboardView(props: PickersLayoutProps<Dayjs | null>) {
 
 export default function MobileKeyboardView() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <MobileDatePicker
         slots={{
           layout: LayoutWithKeyboardView,
           toolbar: ToolbarWithKeyboardViewSwitch,
         }}
       />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }
 

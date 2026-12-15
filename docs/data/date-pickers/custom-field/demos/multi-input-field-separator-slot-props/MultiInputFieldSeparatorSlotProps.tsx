@@ -6,9 +6,9 @@ import { MultiInputDateRangeField } from '@mui/x-date-pickers-pro/MultiInputDate
 
 export default function MultiInputFieldSeparatorSlotProps() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateRangePicker', 'DateRangePicker']}>
+        {/* @focus-start */}
         <MultiInputDateRangeField
           slotProps={{ separator: { sx: { opacity: 0.5 } } }}
         />
@@ -18,8 +18,8 @@ export default function MultiInputFieldSeparatorSlotProps() {
           }}
           slots={{ field: MultiInputDateRangeField }}
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

@@ -4,10 +4,10 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 export default function FirstComponent() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <DatePicker />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

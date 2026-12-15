@@ -7,10 +7,10 @@ const tomorrow = dayjs().add(1, 'day');
 
 export default function ValidationBehaviorInput() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <DateField defaultValue={tomorrow} disableFuture />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

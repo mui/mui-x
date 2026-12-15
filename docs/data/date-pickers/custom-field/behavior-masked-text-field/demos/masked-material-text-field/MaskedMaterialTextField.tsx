@@ -173,10 +173,10 @@ function MaskedFieldDatePicker(props: DatePickerProps) {
 
 export default function MaskedMaterialTextField() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <MaskedFieldDatePicker />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

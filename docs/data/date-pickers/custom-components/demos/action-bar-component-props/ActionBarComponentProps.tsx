@@ -5,8 +5,8 @@ import { StaticDatePicker } from '@mui/x-date-pickers/StaticDatePicker';
 
 export default function ActionBarComponentProps() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <StaticDatePicker
         defaultValue={dayjs('2022-04-17')}
         slotProps={{
@@ -15,7 +15,7 @@ export default function ActionBarComponentProps() {
           },
         }}
       />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

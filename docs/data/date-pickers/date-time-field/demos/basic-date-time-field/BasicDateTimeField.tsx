@@ -5,12 +5,12 @@ import { DateTimeField } from '@mui/x-date-pickers/DateTimeField';
 
 export default function BasicDateTimeField() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateTimeField']}>
+        {/* @focus-start */}
         <DateTimeField label="Basic date time field" />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

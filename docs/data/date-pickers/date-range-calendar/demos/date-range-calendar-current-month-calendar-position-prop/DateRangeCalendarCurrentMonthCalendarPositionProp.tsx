@@ -5,12 +5,12 @@ import { DateRangeCalendar } from '@mui/x-date-pickers-pro/DateRangeCalendar';
 
 export default function DateRangeCalendarCurrentMonthCalendarPositionProp() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateRangeCalendar']}>
+        {/* @focus-start */}
         <DateRangeCalendar currentMonthCalendarPosition={2} disableFuture />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

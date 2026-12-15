@@ -157,10 +157,10 @@ function BrowserDateRangePicker(props: DateRangePickerProps) {
 
 export default function BrowserMultiInputRangeField() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <BrowserDateRangePicker />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

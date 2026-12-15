@@ -5,12 +5,12 @@ import { DateRangePicker } from '@mui/x-date-pickers-pro/DateRangePicker';
 
 export default function BasicDateRangePicker() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateRangePicker']}>
+        {/* @focus-start */}
         <DateRangePicker />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

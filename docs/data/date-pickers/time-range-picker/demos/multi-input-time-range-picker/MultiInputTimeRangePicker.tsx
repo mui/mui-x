@@ -6,12 +6,12 @@ import { DemoContainer } from '@mui/x-date-pickers/internals/demo';
 
 export default function MultiInputTimeRangePicker() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['MultiInputTimeRangeField']}>
+        {/* @focus-start */}
         <TimeRangePicker slots={{ field: MultiInputTimeRangeField }} />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

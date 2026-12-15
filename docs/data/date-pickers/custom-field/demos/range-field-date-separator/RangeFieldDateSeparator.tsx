@@ -6,16 +6,16 @@ import { MultiInputDateRangeField } from '@mui/x-date-pickers-pro/MultiInputDate
 
 export default function RangeFieldDateSeparator() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateRangePicker', 'DateRangePicker']}>
+        {/* @focus-start */}
         <DateRangePicker slotProps={{ field: { dateSeparator: 'to' } }} />
         <DateRangePicker
           slotProps={{ field: { dateSeparator: 'to' } }}
           slots={{ field: MultiInputDateRangeField }}
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

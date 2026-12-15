@@ -7,13 +7,13 @@ import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 
 export default function AdapterBuddhist() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjsBuddhist} adapterLocale="th">
+      {/* @focus-start */}
       <DateTimePicker
         label="AdapterDayjsBuddhist"
         defaultValue={dayjs(new Date(2022, 1, 1, 12))}
       />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

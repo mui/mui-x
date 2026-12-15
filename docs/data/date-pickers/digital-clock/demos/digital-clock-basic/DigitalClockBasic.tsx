@@ -6,17 +6,17 @@ import { MultiSectionDigitalClock } from '@mui/x-date-pickers/MultiSectionDigita
 
 export default function DigitalClockBasic() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DigitalClock', 'MultiSectionDigitalClock']}>
+        {/* @focus-start */}
         <DemoItem label="Digital clock">
           <DigitalClock />
         </DemoItem>
         <DemoItem label="Multi section digital clock">
           <MultiSectionDigitalClock />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

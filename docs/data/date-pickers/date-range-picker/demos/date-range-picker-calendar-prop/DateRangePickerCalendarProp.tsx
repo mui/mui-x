@@ -5,11 +5,11 @@ import { DateRangePicker } from '@mui/x-date-pickers-pro/DateRangePicker';
 
 export default function DateRangePickerCalendarProp() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer
         components={['DateRangePicker', 'DateRangePicker', 'DateRangePicker']}
       >
+        {/* @focus-start */}
         <DemoItem label="1 calendar" component="DateRangePicker">
           <DateRangePicker calendars={1} />
         </DemoItem>
@@ -19,8 +19,8 @@ export default function DateRangePickerCalendarProp() {
         <DemoItem label="3 calendars" component="DateRangePicker">
           <DateRangePicker calendars={3} />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

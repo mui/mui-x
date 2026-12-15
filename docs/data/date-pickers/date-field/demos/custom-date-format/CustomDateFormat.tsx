@@ -6,9 +6,9 @@ import { DateField } from '@mui/x-date-pickers/DateField';
 
 export default function CustomDateFormat() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateField', 'DateField']}>
+        {/* @focus-start */}
         <DateField
           label="Dash separator"
           defaultValue={dayjs('2022-04-17')}
@@ -19,8 +19,8 @@ export default function CustomDateFormat() {
           defaultValue={dayjs('2022-04-17')}
           format="LL"
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

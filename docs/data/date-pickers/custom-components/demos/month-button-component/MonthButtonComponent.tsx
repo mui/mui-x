@@ -11,16 +11,16 @@ const CustomMonthButton = styled('button')({
 
 export default function MonthButtonComponent() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateCalendar']}>
+        {/* @focus-start */}
         <DateCalendar
           slots={{ monthButton: CustomMonthButton }}
           views={['month', 'day']}
           openTo="month"
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

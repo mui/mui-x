@@ -11,8 +11,8 @@ const threePM = dayjs().set('hour', 15).startOf('hour');
 
 export default function ValidationBehaviorView() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <Grid
         container
         columns={{ xs: 1, lg: 2 }}
@@ -26,7 +26,7 @@ export default function ValidationBehaviorView() {
           <TimeClock defaultValue={twoPM} maxTime={threePM} />
         </Grid>
       </Grid>
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

@@ -4,10 +4,10 @@ import { StaticDateTimePicker } from '@mui/x-date-pickers/StaticDateTimePicker';
 
 export default function StaticDateTimePickerLandscape() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <StaticDateTimePicker orientation="landscape" />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

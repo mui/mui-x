@@ -49,8 +49,8 @@ const shortcutsItems: PickersShortcutsItem<DateRange<Dayjs>>[] = [
 
 export default function BasicRangeShortcuts() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <StaticDateRangePicker
         slotProps={{
           shortcuts: {
@@ -58,7 +58,7 @@ export default function BasicRangeShortcuts() {
           },
         }}
       />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

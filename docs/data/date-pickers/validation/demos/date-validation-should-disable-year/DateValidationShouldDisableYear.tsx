@@ -12,17 +12,17 @@ const isInCurrentYear = (date: Dayjs) => date.get('year') === dayjs().get('year'
 
 export default function DateValidationShouldDisableYear() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DatePicker', 'DateTimePicker']}>
+        {/* @focus-start */}
         <DemoItem label="DatePicker">
           <DatePicker defaultValue={today} shouldDisableYear={isInCurrentYear} />
         </DemoItem>
         <DemoItem label="DateTimePicker">
           <DateTimePicker defaultValue={today} shouldDisableYear={isInCurrentYear} />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

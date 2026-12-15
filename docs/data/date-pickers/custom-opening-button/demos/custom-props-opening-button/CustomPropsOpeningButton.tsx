@@ -5,9 +5,9 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 export default function CustomPropsOpeningButton() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DatePicker']}>
+        {/* @focus-start */}
         <DatePicker
           slotProps={{
             // Targets the `IconButton` component.
@@ -20,8 +20,8 @@ export default function CustomPropsOpeningButton() {
             },
           }}
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

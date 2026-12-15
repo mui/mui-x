@@ -6,9 +6,9 @@ import { renderTimeViewClock } from '@mui/x-date-pickers/timeViewRenderers';
 
 export default function TimePickerViewRenderers() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['TimePicker']}>
+        {/* @focus-start */}
         <TimePicker
           label="With Time Clock"
           viewRenderers={{
@@ -17,8 +17,8 @@ export default function TimePickerViewRenderers() {
             seconds: renderTimeViewClock,
           }}
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

@@ -63,10 +63,10 @@ function ReadOnlyFieldDatePicker(props: DatePickerProps) {
 
 export default function MaterialDatePicker() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <ReadOnlyFieldDatePicker />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

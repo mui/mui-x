@@ -6,13 +6,13 @@ import { MobileTimePicker } from '@mui/x-date-pickers/MobileTimePicker';
 
 export default function DateTimePickerOpenTo() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateTimePicker', 'MobileTimePicker']}>
+        {/* @focus-start */}
         <DateTimePicker label={'"year"'} openTo="year" />
         <MobileTimePicker label={'"hours"'} openTo="hours" />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

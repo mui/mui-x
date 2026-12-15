@@ -10,9 +10,9 @@ const todayAt3PM = dayjs().set('hour', 15).startOf('hour');
 
 export default function DateTimeValidationMinDateTime() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateTimePicker', 'DateTimeRangePicker']}>
+        {/* @focus-start */}
         <DemoItem label="DateTimePicker">
           <DateTimePicker defaultValue={todayAtNoon} minDateTime={todayAt3PM} />
         </DemoItem>
@@ -22,8 +22,8 @@ export default function DateTimeValidationMinDateTime() {
             minDateTime={todayAt3PM}
           />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

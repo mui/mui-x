@@ -5,12 +5,12 @@ import { TimeRangePicker } from '@mui/x-date-pickers-pro/TimeRangePicker';
 
 export default function BasicTimeRangePicker() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['TimeRangePicker']}>
+        {/* @focus-start */}
         <TimeRangePicker />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

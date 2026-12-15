@@ -4,10 +4,10 @@ import { TimeClock } from '@mui/x-date-pickers/TimeClock';
 
 export default function BasicTimeClock() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <TimeClock />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

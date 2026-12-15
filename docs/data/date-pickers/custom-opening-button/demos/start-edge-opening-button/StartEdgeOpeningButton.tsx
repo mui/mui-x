@@ -5,16 +5,16 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 export default function StartEdgeOpeningButton() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DatePicker']}>
+        {/* @focus-start */}
         <DatePicker
           slotProps={{
             field: { openPickerButtonPosition: 'start' },
           }}
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

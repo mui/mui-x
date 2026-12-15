@@ -142,14 +142,14 @@ function BrowserSingleInputDateRangePicker(props: DateRangePickerProps) {
 
 export default function BrowserSingleInputRangeField() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <BrowserSingleInputDateRangePicker
         slotProps={{
           field: { clearable: true },
         }}
       />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

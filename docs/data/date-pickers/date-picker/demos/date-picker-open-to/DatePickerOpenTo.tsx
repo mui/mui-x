@@ -5,17 +5,17 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 export default function DatePickerOpenTo() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DatePicker', 'DatePicker']}>
+        {/* @focus-start */}
         <DatePicker label={'"year"'} openTo="year" />
         <DatePicker
           label={'"month"'}
           openTo="month"
           views={['year', 'month', 'day']}
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

@@ -4,10 +4,10 @@ import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
 
 export default function CustomMonthLayout() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <DateCalendar showDaysOutsideCurrentMonth fixedWeekNumber={6} />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

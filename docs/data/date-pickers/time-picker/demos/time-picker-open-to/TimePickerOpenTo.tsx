@@ -5,9 +5,9 @@ import { MobileTimePicker } from '@mui/x-date-pickers/MobileTimePicker';
 
 export default function TimePickerOpenTo() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['MobileTimePicker', 'MobileTimePicker']}>
+        {/* @focus-start */}
         <MobileTimePicker label={'"minutes"'} openTo="minutes" />
         <MobileTimePicker
           label={'"seconds"'}
@@ -15,8 +15,8 @@ export default function TimePickerOpenTo() {
           views={['minutes', 'seconds']}
           format="mm:ss"
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

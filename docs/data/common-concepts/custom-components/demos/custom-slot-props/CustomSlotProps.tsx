@@ -4,8 +4,8 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 export default function CustomSlotProps() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <DatePicker
         slotProps={{
           openPickerIcon: {
@@ -13,7 +13,7 @@ export default function CustomSlotProps() {
           },
         }}
       />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

@@ -13,12 +13,12 @@ WrappedMultiInputDateRangeField.fieldType = 'multi-input';
 
 export default function MultiInputDateRangePickerWrapped() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['MultiInputDateRangeField']}>
+        {/* @focus-start */}
         <DateRangePicker slots={{ field: WrappedMultiInputDateRangeField }} />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

@@ -20,8 +20,8 @@ function CustomTabs(props: DateTimePickerTabsProps) {
 
 export default function Tabs() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <StaticDateTimePicker
         defaultValue={dayjs('2022-04-17')}
         slots={{ tabs: CustomTabs }}
@@ -33,7 +33,7 @@ export default function Tabs() {
           },
         }}
       />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

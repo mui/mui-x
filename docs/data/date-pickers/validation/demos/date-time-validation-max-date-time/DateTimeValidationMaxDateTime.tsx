@@ -10,9 +10,9 @@ const todayAt9AM = dayjs().set('hour', 9).startOf('hour');
 
 export default function DateTimeValidationMaxDateTime() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateTimePicker', 'DateTimeRangePicker']}>
+        {/* @focus-start */}
         <DemoItem label="DateTimePicker">
           <DateTimePicker defaultValue={todayAtNoon} maxDateTime={todayAt9AM} />
         </DemoItem>
@@ -22,8 +22,8 @@ export default function DateTimeValidationMaxDateTime() {
             maxDateTime={todayAt9AM}
           />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

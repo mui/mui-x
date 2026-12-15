@@ -154,8 +154,8 @@ const today = dayjs().startOf('day');
 
 export default function MaterialDatePicker() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <AutocompleteDatePicker
         label="Pick a date"
         options={[
@@ -165,7 +165,7 @@ export default function MaterialDatePicker() {
           today.add(5, 'day'),
         ]}
       />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

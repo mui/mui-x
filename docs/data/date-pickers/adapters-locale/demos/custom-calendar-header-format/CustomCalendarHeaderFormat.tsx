@@ -7,9 +7,9 @@ import { DateRangeCalendar } from '@mui/x-date-pickers-pro/DateRangeCalendar';
 
 export default function CustomCalendarHeaderFormat() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateCalendar', 'DateRangeCalendar']}>
+        {/* @focus-start */}
         <DateCalendar
           defaultValue={dayjs('2022-04-17')}
           slotProps={{ calendarHeader: { format: 'MM/YYYY' } }}
@@ -19,8 +19,8 @@ export default function CustomCalendarHeaderFormat() {
           calendars={2}
           slotProps={{ calendarHeader: { format: 'MM/YYYY' } }}
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

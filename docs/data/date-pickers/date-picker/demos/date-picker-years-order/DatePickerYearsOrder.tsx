@@ -7,8 +7,8 @@ const currentYear = dayjs();
 
 export default function DatePickerYearsOrder() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <DatePicker
         label="Years in descending order"
         maxDate={currentYear}
@@ -17,7 +17,7 @@ export default function DatePickerYearsOrder() {
         yearsOrder="desc"
         sx={{ minWidth: 250 }}
       />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

@@ -8,9 +8,9 @@ import HighlightOffIcon from '@mui/icons-material/HighlightOff';
 
 export default function CustomizeClearIcon() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateField', 'SingleInputDateRangeField']}>
+        {/* @focus-start */}
         <DateField
           label="Date Field"
           clearable
@@ -21,8 +21,8 @@ export default function CustomizeClearIcon() {
           clearable
           slots={{ clearIcon: BackspaceIcon }}
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

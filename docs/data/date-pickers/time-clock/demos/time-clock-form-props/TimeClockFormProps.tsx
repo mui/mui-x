@@ -6,17 +6,17 @@ import { TimeClock } from '@mui/x-date-pickers/TimeClock';
 
 export default function TimeClockFormProps() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['TimeClock', 'TimeClock']}>
+        {/* @focus-start */}
         <DemoItem label="disabled">
           <TimeClock defaultValue={dayjs('2022-04-17T15:30')} disabled />
         </DemoItem>
         <DemoItem label="readOnly">
           <TimeClock defaultValue={dayjs('2022-04-17T15:30')} readOnly />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

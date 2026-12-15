@@ -4,7 +4,6 @@ import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
 
 export default function AddWeekNumber() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider
       dateAdapter={AdapterDayjs}
       localeText={{
@@ -12,8 +11,9 @@ export default function AddWeekNumber() {
         calendarWeekNumberText: (weekNumber) => `${weekNumber}.`,
       }}
     >
+      {/* @focus-start */}
       <DateCalendar displayWeekNumber />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

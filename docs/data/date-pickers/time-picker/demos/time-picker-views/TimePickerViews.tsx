@@ -5,9 +5,9 @@ import { TimePicker } from '@mui/x-date-pickers/TimePicker';
 
 export default function TimePickerViews() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['TimePicker', 'TimePicker', 'TimePicker']}>
+        {/* @focus-start */}
         <DemoItem label={'"hours", "minutes" and "seconds"'}>
           <TimePicker views={['hours', 'minutes', 'seconds']} />
         </DemoItem>
@@ -17,8 +17,8 @@ export default function TimePickerViews() {
         <DemoItem label={'"minutes" and "seconds"'}>
           <TimePicker views={['minutes', 'seconds']} format="mm:ss" />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

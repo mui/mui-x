@@ -6,9 +6,9 @@ import { DateRangeCalendar } from '@mui/x-date-pickers-pro/DateRangeCalendar';
 
 export default function DateRangeCalendarFormProps() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateRangeCalendar', 'DateRangeCalendar']}>
+        {/* @focus-start */}
         <DemoItem label="disabled">
           <DateRangeCalendar
             defaultValue={[dayjs('2022-04-17'), dayjs('2022-04-21')]}
@@ -21,8 +21,8 @@ export default function DateRangeCalendarFormProps() {
             readOnly
           />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

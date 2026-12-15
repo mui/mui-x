@@ -67,8 +67,8 @@ const shouldDisableDate = (date: Dayjs) => {
 
 export default function AdvancedRangeShortcuts() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <StaticDateRangePicker
         shouldDisableDate={shouldDisableDate}
         slotProps={{
@@ -77,7 +77,7 @@ export default function AdvancedRangeShortcuts() {
           },
         }}
       />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

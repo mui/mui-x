@@ -11,12 +11,12 @@ const CustomYearButton = styled('button')({
 
 export default function YearButtonComponent() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateCalendar']}>
+        {/* @focus-start */}
         <DateCalendar slots={{ yearButton: CustomYearButton }} openTo="year" />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

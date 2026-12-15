@@ -8,14 +8,14 @@ const currentYear = dayjs();
 
 export default function YearsOrderDescendingCalendar() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['YearCalendar']}>
+        {/* @focus-start */}
         <DemoItem label="Years in descending order">
           <YearCalendar maxDate={currentYear} yearsOrder="desc" />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

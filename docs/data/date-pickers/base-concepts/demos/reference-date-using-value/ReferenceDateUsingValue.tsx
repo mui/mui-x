@@ -6,15 +6,15 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 export default function ReferenceDateUsingValue() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DatePicker']}>
+        {/* @focus-start */}
         <DatePicker
           defaultValue={dayjs('2022-04-17')}
           views={['year', 'month', 'day']}
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

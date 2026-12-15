@@ -72,10 +72,10 @@ function ButtonFieldDateRangePicker(props: DateRangePickerProps) {
 
 export default function MaterialDateRangePicker() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <ButtonFieldDateRangePicker />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

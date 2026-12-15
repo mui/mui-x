@@ -62,12 +62,12 @@ function CustomCalendarHeader(props: PickersRangeCalendarHeaderProps) {
 
 export default function CalendarHeaderComponentRange() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateRangeCalendar']}>
+        {/* @focus-start */}
         <DateRangeCalendar slots={{ calendarHeader: CustomCalendarHeader }} />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

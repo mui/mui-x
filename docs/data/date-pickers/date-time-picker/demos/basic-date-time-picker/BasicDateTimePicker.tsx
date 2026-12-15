@@ -5,12 +5,12 @@ import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 
 export default function BasicDateTimePicker() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateTimePicker']}>
+        {/* @focus-start */}
         <DateTimePicker label="Basic date time picker" />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

@@ -5,9 +5,9 @@ import { StaticDatePicker } from '@mui/x-date-pickers/StaticDatePicker';
 
 export default function PickerDayDemoCSSVars() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['StaticDatePicker']}>
+        {/* @focus-start */}
         <StaticDatePicker
           slotProps={{
             day: {
@@ -18,8 +18,8 @@ export default function PickerDayDemoCSSVars() {
             },
           }}
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

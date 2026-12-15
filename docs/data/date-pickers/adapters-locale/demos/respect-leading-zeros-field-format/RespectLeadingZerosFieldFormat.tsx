@@ -7,9 +7,9 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 export default function RespectLeadingZerosFieldFormat() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateField', 'DatePicker']}>
+        {/* @focus-start */}
         <DateField
           label="Date Field"
           format="M/D/YYYY"
@@ -22,8 +22,8 @@ export default function RespectLeadingZerosFieldFormat() {
           defaultValue={dayjs('2022-04-17')}
           slotProps={{ field: { shouldRespectLeadingZeros: true } }}
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

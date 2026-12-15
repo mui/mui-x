@@ -10,9 +10,9 @@ const defaultValue = dayjs('2022-04-17T15:30');
 
 export default function SingleDateFieldExamples() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateField', 'TimeField', 'DateTimeField']}>
+        {/* @focus-start */}
         <DemoItem label="DateField">
           <DateField defaultValue={defaultValue} />
         </DemoItem>
@@ -22,8 +22,8 @@ export default function SingleDateFieldExamples() {
         <DemoItem label="DateTimeField">
           <DateTimeField defaultValue={defaultValue} />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

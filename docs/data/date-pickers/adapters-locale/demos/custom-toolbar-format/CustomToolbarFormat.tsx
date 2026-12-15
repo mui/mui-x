@@ -5,8 +5,8 @@ import { StaticDatePicker } from '@mui/x-date-pickers/StaticDatePicker';
 
 export default function CustomToolbarFormat() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <StaticDatePicker
         displayStaticWrapperAs="desktop"
         defaultValue={dayjs('2022-04-17')}
@@ -14,7 +14,7 @@ export default function CustomToolbarFormat() {
           toolbar: { toolbarFormat: 'ddd DD MMMM', hidden: false },
         }}
       />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

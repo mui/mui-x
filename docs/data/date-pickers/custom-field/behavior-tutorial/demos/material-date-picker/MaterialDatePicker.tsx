@@ -90,10 +90,10 @@ function CustomFieldDatePicker(props: DatePickerProps) {
 
 export default function MaterialDatePicker() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <CustomFieldDatePicker />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

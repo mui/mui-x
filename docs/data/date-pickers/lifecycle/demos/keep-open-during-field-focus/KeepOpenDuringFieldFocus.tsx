@@ -7,9 +7,9 @@ import Typography from '@mui/material/Typography';
 
 export default function KeepOpenDuringFieldFocus() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <Stack spacing={4}>
+        {/* @focus-start */}
         <div>
           <Typography variant="body2" gutterBottom>
             Default behavior (closes on click/focus)
@@ -22,8 +22,8 @@ export default function KeepOpenDuringFieldFocus() {
           </Typography>
           <DatePicker keepOpenDuringFieldFocus />
         </div>
+        {/* @focus-end */}
       </Stack>
     </LocalizationProvider>
-    // @focus-end
   );
 }

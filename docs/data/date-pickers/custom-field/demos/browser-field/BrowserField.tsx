@@ -127,14 +127,14 @@ function BrowserDatePicker(props: DatePickerProps) {
 
 export default function BrowserField() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <BrowserDatePicker
         slotProps={{
           field: { clearable: true },
         }}
       />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

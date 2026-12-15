@@ -6,9 +6,9 @@ import { TimeClock } from '@mui/x-date-pickers/TimeClock';
 
 export default function TimeClockAmPm() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['TimeClock', 'TimeClock', 'TimeClock']}>
+        {/* @focus-start */}
         <DemoItem label="Locale default behavior (enabled for enUS)">
           <TimeClock defaultValue={dayjs('2022-04-17T15:30')} />
         </DemoItem>
@@ -18,8 +18,8 @@ export default function TimeClockAmPm() {
         <DemoItem label="AM PM disabled">
           <TimeClock defaultValue={dayjs('2022-04-17T15:30')} ampm={false} />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

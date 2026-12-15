@@ -6,11 +6,11 @@ import { SingleInputDateRangeField } from '@mui/x-date-pickers-pro/SingleInputDa
 
 export default function BasicDateRangeField() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer
         components={['SingleInputDateRangeField', 'MultiInputDateRangeField']}
       >
+        {/* @focus-start */}
         <SingleInputDateRangeField label="Departure - Return" />
         <MultiInputDateRangeField
           slotProps={{
@@ -19,8 +19,8 @@ export default function BasicDateRangeField() {
             }),
           }}
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

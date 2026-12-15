@@ -6,17 +6,17 @@ import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
 
 export default function DateCalendarFormProps() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateCalendar', 'DateCalendar']}>
+        {/* @focus-start */}
         <DemoItem label="disabled">
           <DateCalendar defaultValue={dayjs('2022-04-17')} disabled />
         </DemoItem>
         <DemoItem label="readOnly">
           <DateCalendar defaultValue={dayjs('2022-04-17')} readOnly />
         </DemoItem>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

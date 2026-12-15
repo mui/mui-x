@@ -5,14 +5,14 @@ import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
 
 export default function CalendarHeaderComponentProps() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateCalendar']}>
+        {/* @focus-start */}
         <DateCalendar
           slotProps={{ calendarHeader: { sx: { border: '1px red solid' } } }}
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

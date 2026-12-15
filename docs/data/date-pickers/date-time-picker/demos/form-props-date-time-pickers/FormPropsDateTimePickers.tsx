@@ -5,16 +5,16 @@ import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 
 export default function FormPropsDateTimePickers() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer
         components={['DateTimePicker', 'DateTimePicker', 'DateTimePicker']}
       >
+        {/* @focus-start */}
         <DateTimePicker label="disabled" disabled />
         <DateTimePicker label="readOnly" readOnly />
         <DateTimePicker label="name" name="startDateTime" />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

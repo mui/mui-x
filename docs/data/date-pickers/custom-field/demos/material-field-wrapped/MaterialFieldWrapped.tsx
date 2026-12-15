@@ -15,13 +15,13 @@ const MyPickersTextField = React.forwardRef(
 
 export default function MaterialFieldWrapped() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateField', 'DatePicker']}>
+        {/* @focus-start */}
         <DateField slots={{ textField: MyPickersTextField }} />
         <DatePicker slots={{ textField: MyPickersTextField }} />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

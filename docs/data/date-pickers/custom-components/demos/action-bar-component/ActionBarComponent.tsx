@@ -154,8 +154,8 @@ function CustomActionBar(props: PickersActionBarProps) {
 
 export default function ActionBarComponent() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <StaticDatePicker
         defaultValue={dayjs('2022-04-17')}
         slots={{
@@ -167,7 +167,7 @@ export default function ActionBarComponent() {
           },
         }}
       />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

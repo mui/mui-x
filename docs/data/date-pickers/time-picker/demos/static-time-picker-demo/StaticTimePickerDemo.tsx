@@ -4,10 +4,10 @@ import { StaticTimePicker } from '@mui/x-date-pickers/StaticTimePicker';
 
 export default function StaticTimePickerDemo() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <StaticTimePicker />
+      {/* @focus-end */}
     </LocalizationProvider>
-    // @focus-end
   );
 }

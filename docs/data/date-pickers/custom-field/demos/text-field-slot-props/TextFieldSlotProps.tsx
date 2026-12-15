@@ -5,9 +5,9 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 export default function TextFieldSlotProps() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DatePicker', 'DatePicker', 'DatePicker']}>
+        {/* @focus-start */}
         <DatePicker
           label="Small picker"
           slotProps={{ textField: { size: 'small' } }}
@@ -20,8 +20,8 @@ export default function TextFieldSlotProps() {
           label="Filled picker"
           slotProps={{ textField: { variant: 'filled' } }}
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }

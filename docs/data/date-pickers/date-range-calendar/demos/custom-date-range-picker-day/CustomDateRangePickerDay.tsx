@@ -46,15 +46,15 @@ const DateRangePickerDay = styled(MuiDateRangePickerDay)(({ theme }) => ({
 
 export default function CustomDateRangePickerDay() {
   return (
-    // @focus-start @padding 2
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DateRangeCalendar']}>
+        {/* @focus-start */}
         <DateRangeCalendar
           defaultValue={[dayjs('2022-04-17'), dayjs('2022-04-21')]}
           slots={{ day: DateRangePickerDay }}
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
-    // @focus-end
   );
 }
