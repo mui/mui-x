@@ -153,6 +153,10 @@ export class AdapterMoment implements MuiPickersAdapter<string> {
     return value.locale(expectedLocale);
   };
 
+  protected getLongDateFormat = (token: LongDateFormatKey) => {
+    return this.moment.localeData(this.getCurrentLocaleCode()).longDateFormat(token);
+  };
+
   private hasTimezonePlugin = () => typeof this.moment.tz !== 'undefined';
 
   private createSystemDate = (value: string | undefined): Moment => {
@@ -282,7 +286,7 @@ export class AdapterMoment implements MuiPickersAdapter<string> {
   };
 
   public is12HourCycleInCurrentLocale = () => {
-    return /A|a/.test(this.moment.localeData(this.getCurrentLocaleCode()).longDateFormat('LT'));
+    return /A|a/.test(this.getLongDateFormat('LT'));
   };
 
   public expandFormat = (format: string) => {
@@ -294,9 +298,7 @@ export class AdapterMoment implements MuiPickersAdapter<string> {
       .map((token) => {
         const firstCharacter = token[0];
         if (firstCharacter === 'L' || firstCharacter === ';') {
-          return this.moment
-            .localeData(this.getCurrentLocaleCode())
-            .longDateFormat(token as LongDateFormatKey);
+          return this.getLongDateFormat(token as LongDateFormatKey);
         }
 
         return token;
