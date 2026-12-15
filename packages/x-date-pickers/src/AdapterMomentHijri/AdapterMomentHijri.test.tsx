@@ -159,6 +159,21 @@ describe('<AdapterMomentHijri />', () => {
           expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-14T21:35:00');
         });
 
+        it('should publish a valid date when the meridiem is edited with the keyboard', async () => {
+          const onChange = vi.fn();
+          const view = renderWithProps({
+            defaultValue: adapter.date('2018-05-15T21:35:00'),
+            ampm: true,
+            onChange,
+          });
+
+          await view.selectSection('meridiem');
+          await view.user.keyboard('{ArrowUp}');
+
+          expectFieldValue(view.getSectionsContainer(), '١٤٣٩/٠٨/٢٩ ٠٩:٣٥ ص');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-15T09:35:00');
+        });
+
         // Regression test for https://github.com/mui/mui-x/issues/16165.
         it('should fill an empty field with the keyboard', async () => {
           const onChange = vi.fn();
