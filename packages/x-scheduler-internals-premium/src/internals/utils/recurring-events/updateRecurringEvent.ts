@@ -114,7 +114,19 @@ export function applyRecurringUpdateFollowing(
     getDisplayedDaysShift(originalEvent, occurrenceStart, changes, displayTimezone),
     displayTimezone,
   );
-  const newChanges = shiftedExDates == null ? changes : { ...changes, exDates: shiftedExDates };
+  const exDates =
+    shiftedExDates ??
+    (changes.start == null
+      ? undefined
+      : getExDatesWithoutDay(
+          originalEvent,
+          changes,
+          toPlainDate(
+            changes.start.getTime(),
+            getDayTimezone(originalEvent, displayTimezone, changes.allDay),
+          ),
+        ));
+  const newChanges = exDates == null ? changes : { ...changes, exDates };
   const stringified: Record<string, any> = {
     ...newChanges,
     ...stringifyEventDateChanges(newChanges, originalModel, displayTimezone, {
@@ -232,8 +244,17 @@ export function applyRecurringUpdateAll(
     displayedDaysShift,
     displayTimezone,
   );
-  if (shiftedExDates != null) {
-    eventUpdatedProperties.exDates = shiftedExDates;
+  const exDates =
+    shiftedExDates ??
+    (touchedStartDate
+      ? getExDatesWithoutDay(
+          originalEvent,
+          changes,
+          toPlainDate(changes.start!.getTime(), nextDayTimezone),
+        )
+      : undefined);
+  if (exDates != null) {
+    eventUpdatedProperties.exDates = exDates;
   }
 
   // 3) Decide new start/end: editing the first occurrence keeps the instants of the changes, which
@@ -556,6 +577,27 @@ function getShiftedExDates(
     const day = toPlainDate(resolveEventTimestamp(exDate, timezone), timezone);
     return new Date(toEpochMs(shiftToDisplayedDay(day, shift), displayTimezone));
   });
+}
+
+/**
+ * The exception dates of the series without the one on `day`, the day the edited occurrence moves
+ * to: the user puts an occurrence there, which that exception date would hide.
+ * The other exception dates stay where they are.
+ * @returns `undefined` when no exception date is on that day.
+ */
+function getExDatesWithoutDay(
+  originalEvent: SchedulerProcessedEvent,
+  changes: SchedulerEventUpdatedProperties,
+  day: BaseTemporal.PlainDate,
+): string[] | undefined {
+  const { exDates } = originalEvent.modelInBuiltInFormat;
+  if (exDates == null || originalEvent.exDates == null || changes.exDates != null) {
+    return undefined;
+  }
+  const keptExDates = exDates.filter(
+    (exDate, index) => !originalEvent.exDates![index].toPlainDate().equals(day),
+  );
+  return keptExDates.length === exDates.length ? undefined : keptExDates;
 }
 
 /**

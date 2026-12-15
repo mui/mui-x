@@ -2129,5 +2129,52 @@ describe('recurring-events/updateRecurringEvent', () => {
       expect(result.updated![0]).not.to.have.property('rrule');
       expect(result.updated![0].exDates).to.have.length(1);
     });
+
+    describe('exception date on the day the occurrence moves to', () => {
+      // Friday 10th is excluded, and Monday 13th too.
+      const createSeriesWithExDates = (rrule: SchedulerEventRecurrenceRule) =>
+        EventBuilder.new()
+          .id('series')
+          .singleDay('2025-01-06T09:00:00Z')
+          .rrule(rrule)
+          .exDates(['2025-01-10T09:00:00Z', '2025-01-13T09:00:00Z'])
+          .toProcessed();
+
+      it.each<[string, SchedulerEventRecurrenceRule]>([
+        [
+          'a daily rule with BYDAY and an interval',
+          { freq: 'DAILY', interval: 2, byDay: ['MO', 'WE', 'FR'] },
+        ],
+        ['a daily rule with BYDAY', { freq: 'DAILY', byDay: ['MO', 'WE', 'FR'] }],
+        ['a weekly rule', { freq: 'WEEKLY', byDay: ['MO', 'WE', 'FR'] }],
+      ])('should remove it and keep the others, with the "all" scope on %s', (_name, rrule) => {
+        const event = createSeriesWithExDates(rrule);
+        // The occurrence of Wednesday 8th moves to Friday 10th.
+        const result = moveOccurrence(event, '2025-01-08T09:00:00Z', '2025-01-10T09:00:00Z', 'all');
+
+        expect(result.updated![0].exDates).to.deep.equal(['2025-01-13T09:00:00Z']);
+      });
+
+      it('should remove it and keep the others on the new series, with the "this-and-following" scope', () => {
+        const event = createSeriesWithExDates({ freq: 'WEEKLY', byDay: ['MO', 'WE', 'FR'] });
+        // The occurrence of Wednesday 8th moves to Friday 10th.
+        const result = moveOccurrence(
+          event,
+          '2025-01-08T09:00:00Z',
+          '2025-01-10T09:00:00Z',
+          'this-and-following',
+        );
+
+        expect(result.created![0].exDates).to.deep.equal(['2025-01-13T09:00:00Z']);
+      });
+
+      it('should keep every exception date when the occurrence moves to another day', () => {
+        const event = createSeriesWithExDates({ freq: 'WEEKLY', byDay: ['MO', 'WE', 'FR'] });
+        // The occurrence of Wednesday 8th moves to Thursday 9th.
+        const result = moveOccurrence(event, '2025-01-08T09:00:00Z', '2025-01-09T09:00:00Z', 'all');
+
+        expect(result.updated![0]).not.to.have.property('exDates');
+      });
+    });
   });
 });

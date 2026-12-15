@@ -66,6 +66,13 @@ describe('recurring-events/rRuleString', () => {
       expect(result).to.deep.equal({ freq: 'DAILY' });
     });
 
+    it.each<[string, SchedulerEventRecurrenceRule]>([
+      ['after an ordinal', { freq: 'DAILY', byDay: ['1MO', 'XX' as RecurringEventByDayValue] }],
+      ['before an ordinal', { freq: 'DAILY', byDay: ['XX' as RecurringEventByDayValue, '1MO'] }],
+    ])('should throw on an invalid BYDAY value of a daily rule object, %s', (_name, input) => {
+      expect(() => parseRRule(input, 'default')).to.throw();
+    });
+
     it('should keep the other parts of a daily rule whose BYDAY is ignored', () => {
       clearWarningsCache();
       let result: ReturnType<typeof parseRRule> | undefined;

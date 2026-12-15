@@ -246,11 +246,12 @@ function readRuleObject(
 function ignoreUnsupportedDailyByDay(
   rule: SchedulerProcessedEventRecurrenceRule,
 ): SchedulerProcessedEventRecurrenceRule {
-  if (
-    rule.freq !== 'DAILY' ||
-    !rule.byDay?.length ||
-    rule.byDay.every((value) => tokenizeByDay(value).ord === null)
-  ) {
+  if (rule.freq !== 'DAILY' || !rule.byDay?.length) {
+    return rule;
+  }
+  // Every value is read, so an invalid one throws even after an ordinal.
+  const tokens = rule.byDay.map((value) => tokenizeByDay(value));
+  if (tokens.every((token) => token.ord === null)) {
     return rule;
   }
   if (process.env.NODE_ENV !== 'production') {
