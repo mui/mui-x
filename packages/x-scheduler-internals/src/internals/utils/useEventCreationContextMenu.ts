@@ -17,6 +17,7 @@ import {
   toPlainDate,
 } from './plain-date-utils/timeZone';
 import { isCoarsePointer } from './pointer-utils';
+import { getVisibleCenter, isContextMenuKey } from './dom-utils';
 import { useGridContextMenuContext } from './GridContextMenuContext';
 import { EVENT_CREATION_EXCLUDED_TARGET_SELECTOR } from './useEventCreation';
 import type { CreationPlaceholderFields, GetCreationPlaceholderParams } from './useEventCreation';
@@ -85,12 +86,11 @@ function getPasteChanges(
 }
 
 /**
- * Returns the `onContextMenu` handler that opens the grid context menu when the grid is
- * right-clicked outside any event.
+ * Returns the handlers that open the grid context menu when the grid is right-clicked outside
+ * any event, or when Shift+F10 or the Menu key is pressed while the cell is focused.
  *
- * Takes the same `getCreationPlaceholder` as `useEventCreation`: the placeholder fields are read
- * when the menu opens, so the "New event" action creates the event at the right-clicked date,
- * time and resource, even though it runs later, once the item is clicked.
+ * Both actions use the same destination. Read it when the menu opens so that pointer
+ * coordinates and the focused cell are still available, even when creation is disabled.
  *
  * The menu does not open (and the native browser menu stays) when it would be empty, on a coarse
  * pointer (like the event context menu), or when the right-click targets an event (including a
@@ -98,8 +98,14 @@ function getPasteChanges(
  */
 export function useEventCreationContextMenu(
   getCreationPlaceholder: (params: GetCreationPlaceholderParams) => CreationPlaceholderFields,
+  getKeyboardPlaceholder: (
+    params: Omit<GetCreationPlaceholderParams, 'event'>,
+  ) => CreationPlaceholderFields,
   addPropertiesToDroppedEvent?: () => Partial<SchedulerEvent>,
-): { onContextMenu?: React.MouseEventHandler<HTMLDivElement> } {
+): {
+  onContextMenu?: React.MouseEventHandler<HTMLDivElement>;
+  onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
+} {
   const store = useSchedulerStoreContext();
   const creationConfig = useStore(store, schedulerEventSelectors.creationConfig);
   const menuContext = useGridContextMenuContext();
@@ -108,16 +114,9 @@ export function useEventCreationContextMenu(
     return {};
   }
 
-  const onContextMenu = (event: React.MouseEvent<HTMLDivElement>) => {
-    // An event's own context menu already handled it.
-    if (event.defaultPrevented || isCoarsePointer()) {
-      return;
-    }
-    const target = event.target as HTMLElement;
-    if (target !== event.currentTarget && target.closest(EVENT_CREATION_EXCLUDED_TARGET_SELECTOR)) {
-      return;
-    }
-
+  const openMenu = (
+    event: React.MouseEvent<HTMLDivElement> | React.KeyboardEvent<HTMLDivElement>,
+  ) => {
     const { copiedEvent } = store.state;
     if (creationConfig === false && copiedEvent?.action !== 'cut') {
       return;
@@ -125,11 +124,11 @@ export function useEventCreationContextMenu(
 
     const timezone = schedulerOtherSelectors.displayTimezone(store.state);
     const visibleTimestamp = schedulerOtherSelectors.visibleTimestamp(store.state);
-    const fields = getCreationPlaceholder({
-      event,
-      creationConfig: creationConfig || DEFAULT_EVENT_CREATION_CONFIG,
-      timezone,
-    });
+    const params = { creationConfig: creationConfig || DEFAULT_EVENT_CREATION_CONFIG, timezone };
+    const fields =
+      'key' in event
+        ? getKeyboardPlaceholder(params)
+        : getCreationPlaceholder({ ...params, event });
 
     let createEvent: ((nativeEvent?: Event) => void) | undefined;
     if (creationConfig !== false) {
@@ -181,12 +180,46 @@ export function useEventCreationContextMenu(
 
     event.preventDefault();
     menuContext.openMenu({
-      anchorPosition: { top: event.clientY - 4, left: event.clientX - 2 },
+      anchorPosition:
+        'key' in event
+          ? getVisibleCenter(event.currentTarget)
+          : { top: event.clientY - 4, left: event.clientX - 2 },
       createEvent,
       pasteEvent,
       isValid,
     });
   };
 
-  return { onContextMenu };
+  const onContextMenu = (event: React.MouseEvent<HTMLDivElement>) => {
+    // The browser can still fire `contextmenu` for the key that just opened the menu.
+    if (menuContext.isMenuOpen()) {
+      event.preventDefault();
+      return;
+    }
+    // An event's own context menu already handled it.
+    if (event.defaultPrevented || isCoarsePointer()) {
+      return;
+    }
+    const target = event.target as HTMLElement;
+    if (target !== event.currentTarget && target.closest(EVENT_CREATION_EXCLUDED_TARGET_SELECTOR)) {
+      return;
+    }
+
+    openMenu(event);
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (
+      event.target !== event.currentTarget ||
+      event.defaultPrevented ||
+      !isContextMenuKey(event) ||
+      isCoarsePointer()
+    ) {
+      return;
+    }
+
+    openMenu(event);
+  };
+
+  return { onContextMenu, onKeyDown };
 }

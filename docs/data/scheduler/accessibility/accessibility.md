@@ -165,11 +165,11 @@ The Resources sidebar uses the [MUI X Rich Tree View](/x/react-tree-view/) inte
 
 ### Menus and popovers
 
-|                                                                                   Keys | Description                                                                                                                                |
-| -------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------- |
-|                                                          <kbd class="key">Escape</kbd> | Closes the View Switcher menu, Preferences menu, More Events popover, event context menu, grid context menu, or delete confirmation dialog |
-|                           <kbd class="key">Enter</kbd> or <kbd class="key">Space</kbd> | Activates (opens) a focused event                                                                                                          |
-| <kbd class="key">Shift</kbd>+<kbd class="key">F10</kbd> or <kbd class="key">Menu</kbd> | Opens the [event context menu](#event-context-menu) for a focused event (mouse/trackpad only — see below)                                  |
+|                                                                                   Keys | Description                                                                                                                                                                  |
+| -------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                          <kbd class="key">Escape</kbd> | Closes the View Switcher menu, Preferences menu, More Events popover, event context menu, grid context menu, or delete confirmation dialog                                   |
+|                           <kbd class="key">Enter</kbd> or <kbd class="key">Space</kbd> | Activates (opens) a focused event                                                                                                                                            |
+| <kbd class="key">Shift</kbd>+<kbd class="key">F10</kbd> or <kbd class="key">Menu</kbd> | Opens the [event context menu](#event-context-menu) for a focused event, or the [grid context menu](#grid-context-menu) for a focused cell (mouse/trackpad only — see below) |
 
 ## Live region announcements
 
@@ -236,7 +236,7 @@ On a coarse pointer (touch), activating an event opens its toolbar instead of th
 
 ## Grid context menu
 
-Right-clicking the grid outside any event opens the grid context menu when at least one action is available.
+Right-clicking the grid outside any event, or pressing <kbd class="key">Shift</kbd>+<kbd class="key">F10</kbd> or the <kbd class="key">Menu</kbd> key on a focused cell (or a focused row of events in the Event Timeline), opens a context menu when at least one action is available.
 It's available in the day, week, and month views of the Event Calendar, and in the Event Timeline.
 
 - The menu exposes `role="menu"` (via MUI's `Menu`) with a localized `aria-label` (default: `"Grid actions"`).
@@ -245,7 +245,7 @@ It's available in the day, week, and month views of the Event Calendar, and in t
 - With `eventCreation={false}`, you can still paste a cut event because it moves the original. If no action is available, the browser opens its own context menu.
 - Right-clicking an event still opens the [event context menu](#event-context-menu).
 - Like the event context menu, the menu is suppressed on a coarse pointer (touch).
-- The menu can't be opened from the keyboard yet.
+- From the keyboard, **Paste** targets the same date and resource as **New event**. **New event** creates the same event as <kbd class="key">C</kbd> on the focused cell. In the Event Timeline, the event starts at the start of the visible range, in the focused row.
 
 ## Localization of ARIA labels
 

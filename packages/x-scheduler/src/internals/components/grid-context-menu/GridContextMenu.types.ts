@@ -9,7 +9,7 @@ export interface GridContextMenuProps {
   open: boolean;
   anchorPosition: GridContextMenuAnchorPosition;
   /**
-   * Starts the event creation flow at the right-clicked date (and resource).
+   * Starts the event creation flow at the date (and resource) the menu is opened for.
    * The "New event" item is not rendered when it is not provided.
    */
   createEvent?: (event?: Event) => void;
