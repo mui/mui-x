@@ -2,7 +2,7 @@
  * Find and replace (Ctrl+F) for the Data Grid, built on its public API.
  *
  * The find of the browser searches the DOM, and a virtualized grid only renders the rows and
- * the columns that are on screen. This hook splits the find in three parts:
+ * the columns that are on screen. This hook splits the work in four parts:
  *
  * 1. SEARCH on the data model: the displayed text of every cell of every filtered row,
  *    rendered or not, inside a collapsed group or not, on the current page or not.
@@ -10,7 +10,6 @@
  * 3. HIGHLIGHT on the DOM, for the rendered cells only: `getCellClassName` marks the matching
  *    cells and the CSS Custom Highlight API paints the matching text without changing the DOM,
  *    so the cells with a custom `renderCell` need no opt-in.
- *
  * 4. REPLACE changes the rows like a paste does, and is one step for undo and redo.
  */
 import * as React from 'react';
@@ -19,6 +18,7 @@ import {
   createCellEditHistoryHandler,
   createClipboardPasteHistoryHandler,
   createRowEditHistoryHandler,
+  gridClasses,
   gridExpandedSortedRowIndexLookupSelector,
   gridFilteredSortedRowEntriesSelector,
   gridFilteredSortedTopLevelRowEntriesSelector,
@@ -161,7 +161,7 @@ function firstMatchFrom(matches, position) {
 /**
  * Brings a cell into view, even when it is in a collapsed group, on another page,
  * or outside of the rendered rows and columns.
- * @param {Element | null} obstacle An element that floats over the top right corner of the grid.
+ * @param {Element | null} obstacle An element that floats over a top corner of the grid.
  */
 export function revealCell(apiRef, { id, field }, obstacle) {
   const api = apiRef.current;
@@ -217,22 +217,26 @@ export function revealCell(apiRef, { id, field }, obstacle) {
       }
       return;
     }
-    // Move the cell out from under the obstacle (the find bar)
+    // Move the cell out from under the obstacle (the find bar): down if the grid can scroll
+    // up, otherwise sideways (the bar is on the left when the direction is right-to-left)
     const cellRect = cell.getBoundingClientRect();
     const obstacleRect = obstacle?.getBoundingClientRect();
+    const scroller = cell.closest(`.${gridClasses.virtualScroller}`);
     if (
+      scroller &&
       obstacleRect &&
       cellRect.top < obstacleRect.bottom &&
       cellRect.right > obstacleRect.left &&
       cellRect.left < obstacleRect.right
     ) {
-      const { top, left } = api.getScrollPosition();
       const overlap = obstacleRect.bottom - cellRect.top;
-      api.scroll(
-        top >= overlap
-          ? { top: top - overlap }
-          : { left: left + cellRect.right - obstacleRect.left },
-      );
+      if (scroller.scrollTop >= overlap) {
+        scroller.scrollBy({ top: -overlap });
+      } else if (getComputedStyle(scroller).direction === 'rtl') {
+        scroller.scrollBy({ left: cellRect.left - obstacleRect.right });
+      } else {
+        scroller.scrollBy({ left: cellRect.right - obstacleRect.left });
+      }
     }
   };
   scroll();
@@ -357,7 +361,12 @@ function useFindHighlight(apiRef, query, options) {
  */
 function replaceInCell(apiRef, id, row, column, regExp, replacement) {
   const api = apiRef.current;
-  if (!row || !api.isCellEditable(api.getCellParams(id, column.field))) {
+  if (
+    !row ||
+    !api.isCellEditable(api.getCellParams(id, column.field)) ||
+    // The value of an edit field would overwrite the replaced one when the edit stops
+    api.getCellMode(id, column.field) === 'edit'
+  ) {
     return null;
   }
   const value = api.getRowValue(row, column);
@@ -573,8 +582,14 @@ export function useGridFind(apiRef, params = {}) {
       api.setCellFocus(cell.id, cell.field);
       // `setCellFocus()` does not move the focus when the grid already has this cell as focused
       cellElement.focus({ preventScroll: true });
-    } else if (previous.element instanceof HTMLElement) {
+    } else if (
+      previous.element instanceof HTMLElement &&
+      previous.element.isConnected
+    ) {
       previous.element.focus();
+    } else {
+      // Both are gone (scrolled away): the element of the grid that Tab would reach
+      api?.rootElementRef.current?.querySelector('[tabindex="0"]')?.focus();
     }
     activeCellRef.current = null;
     setIsOpen(false);
@@ -588,7 +603,7 @@ export function useGridFind(apiRef, params = {}) {
     const ref = apiRef;
     const { index } = result;
     const regExpAll = buildFindRegExp(query, options, true);
-    if (!ref.current || !index || !regExpAll) {
+    if (!ref.current || !index || !regExpAll || pending) {
       return 0;
     }
     // Only a regular expression can use `$1` or `$&` in its replacement
@@ -612,6 +627,7 @@ export function useGridFind(apiRef, params = {}) {
 
     const { processRowUpdate } = params;
     if (processRowUpdate) {
+      setPending(true); // No other replace while the rows are saved
       await Promise.all(
         Array.from(newRows, async ([id, newRow]) => {
           try {
@@ -626,6 +642,7 @@ export function useGridFind(apiRef, params = {}) {
           }
         }),
       );
+      setPending(false);
     }
 
     let replaced = 0;
@@ -652,7 +669,7 @@ export function useGridFind(apiRef, params = {}) {
   };
 
   const replace = async (replacement) => {
-    if (activeIndex < 0) {
+    if (activeIndex < 0 || pending) {
       return;
     }
     if ((await replaceCells([result.matches[activeIndex]], replacement)) > 0) {
@@ -709,7 +726,7 @@ export function useGridFind(apiRef, params = {}) {
     activeIndex,
     /** `true` when the regular expression of the user is not valid. */
     invalidQuery: query !== '' && !regExp,
-    /** `true` while a search is scheduled. */
+    /** `true` while a search is scheduled or the rows of a replace are being saved. */
     pending,
     next: () => goTo(count === 0 ? -1 : (activeIndex + 1) % count),
     previous: () => goTo(count === 0 ? -1 : (activeIndex - 1 + count) % count),

@@ -302,15 +302,13 @@ function GridFindMarkers({ find }: { find: GridFind }) {
       }
       const rect = scrollbar.getBoundingClientRect();
       const hostRect = host.getBoundingClientRect();
-      // The overlay scrollbars (macOS, touch) have no width: the ticks then go on the right edge
-      const width = Math.max(rect.width, 8);
       const ratio = window.devicePixelRatio || 1;
       canvas.style.display = 'block';
-      canvas.style.left = `${rect.right - width - hostRect.left}px`;
+      canvas.style.left = `${rect.left - hostRect.left}px`;
       canvas.style.top = `${rect.top - hostRect.top}px`;
-      canvas.style.width = `${width}px`;
+      canvas.style.width = `${rect.width}px`;
       canvas.style.height = `${rect.height}px`;
-      canvas.width = width * ratio;
+      canvas.width = rect.width * ratio;
       canvas.height = rect.height * ratio;
 
       const rowIndexLookup = gridExpandedSortedRowIndexLookupSelector(apiRef);
@@ -348,7 +346,7 @@ function GridFindMarkers({ find }: { find: GridFind }) {
           const y = getY(rowId);
           if (y >= 0 && y !== lastY) {
             lastY = y;
-            context.fillRect(2, y, width - 4, 2);
+            context.fillRect(2, y, rect.width - 4, 2);
           }
         }
       }
@@ -356,7 +354,7 @@ function GridFindMarkers({ find }: { find: GridFind }) {
         const y = getY(getMatchRowId(activeIndex));
         if (y >= 0) {
           context.fillStyle = COLORS.activeTick;
-          context.fillRect(0, y - 1, width, 4);
+          context.fillRect(0, y - 1, rect.width, 4);
         }
       }
     };
