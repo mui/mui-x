@@ -1,4 +1,5 @@
 import type { Theme } from '@mui/material/styles';
+import type {} from '../themeAugmentation';
 import { unstable_enhanceDensity as enhanceCommunityDensity } from '@mui/x-date-pickers/density';
 import type { DensityEnhancedTheme } from '@mui/x-date-pickers/density';
 import { dayCalendarClasses } from '@mui/x-date-pickers/DateCalendar';

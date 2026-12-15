@@ -1,4 +1,5 @@
 import type { Theme } from '@mui/material/styles';
+import type {} from '../themeAugmentation';
 import { inputLabelClasses } from '@mui/material/InputLabel';
 import { inputAdornmentClasses } from '@mui/material/InputAdornment';
 import { iconButtonClasses } from '@mui/material/IconButton';
