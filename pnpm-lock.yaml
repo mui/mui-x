@@ -188,8 +188,8 @@ settings:
 catalogs:
   default:
     '@atlaskit/pragmatic-drag-and-drop':
-      specifier: ^4.0.0
-      version: 4.0.0
+      specifier: ^4.0.1
+      version: 4.0.1
     '@babel/cli':
       specifier: ^8.1.7
       version: 8.1.7
@@ -660,7 +660,7 @@ importers:
     dependencies:
       '@atlaskit/pragmatic-drag-and-drop':
         specifier: 'catalog:'
-        version: 4.0.0
+        version: 4.0.1
       '@babel/core':
         specifier: 'catalog:'
         version: 8.1.7
@@ -1988,7 +1988,7 @@ importers:
     dependencies:
       '@atlaskit/pragmatic-drag-and-drop':
         specifier: 'catalog:'
-        version: 4.0.0
+        version: 4.0.1
       '@atlaskit/pragmatic-drag-and-drop-auto-scroll':
         specifier: ^3.2.1
         version: 3.2.1
@@ -2029,7 +2029,7 @@ importers:
     dependencies:
       '@atlaskit/pragmatic-drag-and-drop':
         specifier: 'catalog:'
-        version: 4.0.0
+        version: 4.0.1
       '@babel/runtime':
         specifier: 'catalog:'
         version: 8.1.5
@@ -2846,8 +2846,8 @@ packages:
   '@atlaskit/pragmatic-drag-and-drop-unit-testing@2.1.0':
     resolution: {integrity: sha512-wgJ6NI5trVtZhtBep9sOBqRbNBdnjFrOc30bWJWitZuZe+H31UB21w2ry1UthpHdFeIesu3Arev8tU3GqDFa3g==}
 
-  '@atlaskit/pragmatic-drag-and-drop@4.0.0':
-    resolution: {integrity: sha512-pyDo2B5NiaExoKGmgeXKGNUL4aR4UzzSZm8QWWjYTEyBLVqSqKyKUwtVxMw2YEkakagOGFONUdHM32LAH2nPug==}
+  '@atlaskit/pragmatic-drag-and-drop@4.0.1':
+    resolution: {integrity: sha512-vDy5GW9XvwE8ponhrGFMgDb1DmsiHlbspmpE9B38uIIrhZ8YKVy6IvwKYgdDNnm8Sh4pMwdTIvBZT0lu0MC3JQ==}
 
   '@babel/cli@8.1.7':
     resolution: {integrity: sha512-8l/STI2p91zACYlva4EudJTgWJkMXU8V24n1qNnksCAjHh34kmPBgm659CH4T889PFKPXXJTiCPQtAHkDFhMZQ==}
@@ -12135,14 +12135,14 @@ snapshots:
 
   '@atlaskit/pragmatic-drag-and-drop-auto-scroll@3.2.1':
     dependencies:
-      '@atlaskit/pragmatic-drag-and-drop': 4.0.0
+      '@atlaskit/pragmatic-drag-and-drop': 4.0.1
       '@babel/runtime': 7.29.17
 
   '@atlaskit/pragmatic-drag-and-drop-unit-testing@2.1.0':
     dependencies:
       '@babel/runtime': 7.29.17
 
-  '@atlaskit/pragmatic-drag-and-drop@4.0.0':
+  '@atlaskit/pragmatic-drag-and-drop@4.0.1':
     dependencies:
       '@babel/runtime': 7.29.17
       bind-event-listener: 3.0.0
