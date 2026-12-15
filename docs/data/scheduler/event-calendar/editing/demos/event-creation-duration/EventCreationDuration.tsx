@@ -8,11 +8,11 @@ import {
 } from '../../../../datasets/personal-agenda';
 
 export default function EventCreationDuration() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState<SchedulerEvent[]>(initialEvents);
 
   return (
     <div style={{ height: '650px', width: '100%' }}>
+      {/* @focus-start */}
       <EventCalendar
         events={events}
         resources={resources}
@@ -21,7 +21,7 @@ export default function EventCreationDuration() {
         defaultPreferences={{ isSidePanelOpen: false }}
         eventCreation={{ duration: 60 }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

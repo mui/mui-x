@@ -30,15 +30,15 @@ function Footer() {
 }
 
 export default function SubscribeToEventsHook() {
-  // @focus-start @padding 1
   const data = useMovieData();
 
   return (
     <Stack spacing={2} sx={{ width: '100%' }}>
+      {/* @focus-start */}
       <Box sx={{ height: 350, width: '100%' }}>
         <DataGrid {...data} slots={{ footer: Footer }} />
       </Box>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

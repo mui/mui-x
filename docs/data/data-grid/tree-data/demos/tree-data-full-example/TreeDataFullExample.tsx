@@ -3,7 +3,6 @@ import { useDemoData } from '@mui/x-data-grid-generator';
 import Button from '@mui/material/Button';
 
 export default function TreeDataFullExample() {
-  // @focus-start @padding 1
   const apiRef = useGridApiRef();
   const { data, loading } = useDemoData({
     dataSet: 'Employee',
@@ -13,12 +12,13 @@ export default function TreeDataFullExample() {
 
   return (
     <div style={{ width: '100%' }}>
+      {/* @focus-start */}
       <Button onClick={() => apiRef.current?.expandAllRows()}>Expand all</Button>
       <Button onClick={() => apiRef.current?.collapseAllRows()}>Collapse all</Button>
       <div style={{ height: 400 }}>
         <DataGridPro loading={loading} {...data} apiRef={apiRef} />
       </div>
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

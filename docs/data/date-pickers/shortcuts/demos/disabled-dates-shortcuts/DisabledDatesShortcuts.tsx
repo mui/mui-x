@@ -89,11 +89,11 @@ const shortcutsItems: PickersShortcutsItem<Dayjs | null>[] = [
 ];
 
 export default function DisabledDatesShortcuts() {
-  // @focus-start @padding 1
   const middleDate = dayjs(new Date().setMonth(6));
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <StaticDatePicker
         slotProps={{
           shortcuts: {
@@ -102,7 +102,7 @@ export default function DisabledDatesShortcuts() {
         }}
         minDate={middleDate}
       />
+      {/* @focus-end */}
     </LocalizationProvider>
   );
-  // @focus-end
 }

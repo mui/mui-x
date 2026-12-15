@@ -4,10 +4,10 @@ import Typography from '@mui/material/Typography';
 import { ComposerDemoShell } from '../../ComposerDemoShell';
 
 export default function ComposerControlledStandalone() {
-  // @focus-start @padding 1
   const [value, setValue] = React.useState('');
 
   return (
+    // @focus-start
     <ComposerDemoShell
       beforeComposer={
         <Typography variant="body2" color="text.secondary">
@@ -18,6 +18,6 @@ export default function ComposerControlledStandalone() {
       onComposerValueChange={setValue}
       helperText="The current draft value is controlled outside the composer."
     />
+    // @focus-end
   );
-  // @focus-end
 }

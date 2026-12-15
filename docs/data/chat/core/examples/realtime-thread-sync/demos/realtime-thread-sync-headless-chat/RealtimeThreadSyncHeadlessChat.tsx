@@ -355,10 +355,10 @@ function RealtimeThreadSyncInner({
 }
 
 export default function RealtimeThreadSyncHeadlessChat() {
-  // @focus-start @padding 1
   const { adapter, emit } = React.useMemo(() => createRealtimeSyncAdapter(), []);
 
   return (
+    // @focus-start
     <ChatProvider
       adapter={adapter}
       initialConversations={cloneConversations(demoConversations.slice(0, 2))}
@@ -370,6 +370,6 @@ export default function RealtimeThreadSyncHeadlessChat() {
     >
       <RealtimeThreadSyncInner emit={emit} />
     </ChatProvider>
+    // @focus-end
   );
-  // @focus-end
 }

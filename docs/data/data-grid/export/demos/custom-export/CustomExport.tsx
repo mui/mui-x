@@ -115,7 +115,6 @@ function CustomToolbar() {
 }
 
 export default function CustomExport() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 4,
@@ -124,13 +123,14 @@ export default function CustomExport() {
 
   return (
     <div style={{ height: 300, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         {...data}
         loading={loading}
         slots={{ toolbar: CustomToolbar }}
         showToolbar
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

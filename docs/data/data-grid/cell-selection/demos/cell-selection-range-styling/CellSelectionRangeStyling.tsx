@@ -37,7 +37,6 @@ const StyledDataGridPremium = styled(DataGridPremium)(({ theme }) => {
 });
 
 export default function CellSelectionRangeStyling() {
-  // @focus-start @padding 1
   const { data } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 10,
@@ -46,8 +45,9 @@ export default function CellSelectionRangeStyling() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <StyledDataGridPremium rowSelection={false} cellSelection {...data} />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

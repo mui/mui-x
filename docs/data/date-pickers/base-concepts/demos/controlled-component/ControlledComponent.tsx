@@ -6,15 +6,15 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 export default function ControlledComponent() {
-  // @focus-start @padding 1
   const [value, setValue] = React.useState<Dayjs | null>(null);
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DatePicker']}>
+        {/* @focus-start */}
         <DatePicker value={value} onChange={(newValue) => setValue(newValue)} />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
   );
-  // @focus-end
 }

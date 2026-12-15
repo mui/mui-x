@@ -11,7 +11,6 @@ import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 dayjs.extend(utc);
 
 export default function DayjsUTC() {
-  // @focus-start @padding 1
   const [value, setValue] = React.useState<Dayjs | null>(
     dayjs.utc('2022-04-17T15:30'),
   );
@@ -19,12 +18,13 @@ export default function DayjsUTC() {
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <Stack spacing={2}>
+        {/* @focus-start */}
         <DateTimePicker value={value} onChange={setValue} />
         <Typography>
           Stored value: {value == null ? 'null' : value.format()}
         </Typography>
+        {/* @focus-end */}
       </Stack>
     </LocalizationProvider>
   );
-  // @focus-end
 }

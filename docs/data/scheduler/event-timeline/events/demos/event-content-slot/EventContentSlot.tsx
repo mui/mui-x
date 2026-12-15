@@ -74,11 +74,11 @@ function getEventAriaLabel({
 }
 
 export default function EventContentSlot() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState<DemoEvent[]>(initialEvents);
 
   return (
     <div style={{ height: '300px', width: '100%', overflow: 'auto' }}>
+      {/* @focus-start */}
       <EventTimelinePremium
         events={events}
         resources={resources}
@@ -88,7 +88,7 @@ export default function EventContentSlot() {
         slots={{ timelineEventContent: EventContent }}
         getEventAriaLabel={getEventAriaLabel}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

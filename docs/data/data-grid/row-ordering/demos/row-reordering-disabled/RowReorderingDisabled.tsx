@@ -8,7 +8,6 @@ const isRowReorderable = (params: IsRowReorderableParams) => {
 };
 
 export default function RowReorderingDisabled() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 20,
@@ -17,13 +16,14 @@ export default function RowReorderingDisabled() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPro
         {...data}
         loading={loading}
         rowReordering
         isRowReorderable={isRowReorderable}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

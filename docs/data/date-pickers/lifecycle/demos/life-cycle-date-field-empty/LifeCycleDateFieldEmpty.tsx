@@ -7,16 +7,16 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { DateField } from '@mui/x-date-pickers/DateField';
 
 export default function LifeCycleDateFieldEmpty() {
-  // @focus-start @padding 1
   const [value, setValue] = React.useState<Dayjs | null>(null);
 
   return (
     <Stack spacing={2}>
+      {/* @focus-start */}
       <LocalizationProvider dateAdapter={AdapterDayjs}>
         <DateField value={value} onChange={setValue} />
       </LocalizationProvider>
       <Typography>Value: {value == null ? 'null' : value.format('L')}</Typography>
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

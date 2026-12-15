@@ -58,11 +58,11 @@ const eventModelStructure: SchedulerEventModelStructure<CustomEvent> = {
 };
 
 export default function TitleProperty() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState(initialEvents);
 
   return (
     <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
+      {/* @focus-start */}
       <EventTimelinePremium
         events={events}
         resources={resources}
@@ -71,7 +71,7 @@ export default function TitleProperty() {
         eventModelStructure={eventModelStructure}
         defaultPreset="dayAndMonth"
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

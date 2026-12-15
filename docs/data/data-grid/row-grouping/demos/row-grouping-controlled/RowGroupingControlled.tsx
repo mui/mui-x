@@ -4,7 +4,6 @@ import { DataGridPremium } from '@mui/x-data-grid-premium';
 import { useMovieData } from '@mui/x-data-grid-generator';
 
 export default function RowGroupingControlled() {
-  // @focus-start @padding 1
   const data = useMovieData();
 
   const [rowGroupingModel, setRowGroupingModel] =
@@ -12,12 +11,13 @@ export default function RowGroupingControlled() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         rowGroupingModel={rowGroupingModel}
         onRowGroupingModelChange={(model) => setRowGroupingModel(model)}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

@@ -8,20 +8,20 @@ import {
 } from '../../../../datasets/calendar-palette-demo';
 
 export default function ColorPalettes() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState<SchedulerEvent[]>(
     initialEventsWithoutResources,
   );
 
   return (
     <div style={{ height: '600px', width: '100%' }}>
+      {/* @focus-start */}
       <EventCalendar
         events={events}
         defaultVisibleDate={defaultVisibleDate}
         onEventsChange={setEvents}
         defaultPreferences={{ showWeekends: false, isSidePanelOpen: false }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

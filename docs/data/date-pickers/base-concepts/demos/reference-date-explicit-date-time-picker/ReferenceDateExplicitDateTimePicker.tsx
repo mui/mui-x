@@ -8,12 +8,12 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 
 export default function ReferenceDateExplicitDateTimePicker() {
-  // @focus-start @padding 1
   const [value, setValue] = React.useState<Dayjs | null>(null);
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <Stack spacing={2} sx={{ minWidth: 305 }}>
+        {/* @focus-start */}
         <DateTimePicker
           value={value}
           onChange={setValue}
@@ -22,8 +22,8 @@ export default function ReferenceDateExplicitDateTimePicker() {
         <Typography>
           Stored value: {value == null ? 'null' : value.format()}
         </Typography>
+        {/* @focus-end */}
       </Stack>
     </LocalizationProvider>
   );
-  // @focus-end
 }

@@ -6,17 +6,17 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
 
 export default function CustomDayOfWeekFormat() {
-  // @focus-start @padding 1
   const [value, setValue] = React.useState<Dayjs | null>(dayjs('2022-04-17'));
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
+      {/* @focus-start */}
       <DateCalendar
         value={value}
         onChange={(newValue) => setValue(newValue)}
         dayOfWeekFormatter={(weekday) => `${weekday.format('dd')}.`}
       />
+      {/* @focus-end */}
     </LocalizationProvider>
   );
-  // @focus-end
 }

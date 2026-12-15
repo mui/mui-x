@@ -13,7 +13,6 @@ dayjs.extend(utc);
 dayjs.extend(timezone);
 
 export default function StoreUTCButDisplaySystemTimezone() {
-  // @focus-start @padding 1
   const [value, setValue] = React.useState<Dayjs | null>(
     dayjs.utc('2022-04-17T15:30'),
   );
@@ -21,12 +20,13 @@ export default function StoreUTCButDisplaySystemTimezone() {
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <Stack spacing={2}>
+        {/* @focus-start */}
         <DateTimePicker value={value} onChange={setValue} timezone="system" />
         <Typography>
           Stored value: {value == null ? 'null' : value.format()}
         </Typography>
+        {/* @focus-end */}
       </Stack>
     </LocalizationProvider>
   );
-  // @focus-end
 }

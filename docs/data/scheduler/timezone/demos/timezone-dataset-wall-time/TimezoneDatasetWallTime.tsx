@@ -7,11 +7,11 @@ import {
 } from '../../../datasets/timezone-wall-time-events';
 
 export default function TimezoneDatasetWallTime() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState(initialEvents);
 
   return (
     <div style={{ height: '600px', width: '100%' }}>
+      {/* @focus-start */}
       <EventCalendar
         events={events}
         resources={resources}
@@ -20,7 +20,7 @@ export default function TimezoneDatasetWallTime() {
         defaultPreferences={{ isSidePanelOpen: false }}
         displayTimezone="Europe/Paris"
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

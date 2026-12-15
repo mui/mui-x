@@ -11,11 +11,11 @@ import {
 const features = { recurringEvents: recurringEventsFeature };
 
 export default function CompactThreeDayView() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState<SchedulerEvent[]>(initialEvents);
 
   return (
     <div style={{ height: '600px', width: '375px', maxWidth: '100%' }}>
+      {/* @focus-start */}
       <StandaloneCompactThreeDayViewPremium
         features={features}
         events={events}
@@ -23,7 +23,7 @@ export default function CompactThreeDayView() {
         defaultVisibleDate={defaultVisibleDate}
         onEventsChange={setEvents}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

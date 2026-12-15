@@ -6,17 +6,17 @@ import { StaticDateRangePicker } from '@mui/x-date-pickers-pro/StaticDateRangePi
 import { getDensePickerTheme } from '../../getDensePickerTheme';
 
 export default function PickerDayDemoCustomTheme() {
-  // @focus-start @padding 1
   const currentTheme = useTheme();
   const theme = createTheme(getDensePickerTheme(currentTheme.palette.mode));
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['StaticDateRangePicker']}>
+        {/* @focus-start */}
         <ThemeProvider theme={theme}>
           <StaticDateRangePicker />
         </ThemeProvider>
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
   );
-  // @focus-end
 }

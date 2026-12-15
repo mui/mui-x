@@ -6,11 +6,11 @@ import { initialEvents, resources } from '../../../../datasets/company-roadmap';
 const defaultVisibleDate = new Date('2025-11-01');
 
 export default function DefaultVisibleDate() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState<SchedulerEvent[]>(initialEvents);
 
   return (
     <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
+      {/* @focus-start */}
       <EventTimelinePremium
         events={events}
         resources={resources}
@@ -18,7 +18,7 @@ export default function DefaultVisibleDate() {
         onEventsChange={setEvents}
         defaultPreset="monthAndYear"
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

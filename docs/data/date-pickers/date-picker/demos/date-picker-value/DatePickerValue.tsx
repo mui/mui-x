@@ -7,20 +7,20 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 export default function DatePickerValue() {
-  // @focus-start @padding 1
   const [value, setValue] = React.useState<Dayjs | null>(dayjs('2022-04-17'));
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DatePicker', 'DatePicker']}>
+        {/* @focus-start */}
         <DatePicker label="Uncontrolled picker" defaultValue={dayjs('2022-04-17')} />
         <DatePicker
           label="Controlled picker"
           value={value}
           onChange={(newValue) => setValue(newValue)}
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
   );
-  // @focus-end
 }

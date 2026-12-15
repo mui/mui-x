@@ -7,11 +7,11 @@ import {
 } from '../../../../datasets/school-calendar';
 
 export default function DefaultCollapsedResources() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState(initialEvents);
 
   return (
     <div style={{ height: '600px', width: '100%' }}>
+      {/* @focus-start */}
       <EventCalendar
         events={events}
         onEventsChange={setEvents}
@@ -19,7 +19,7 @@ export default function DefaultCollapsedResources() {
         resources={resources}
         defaultCollapsedResources={{ academics: true }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

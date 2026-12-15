@@ -2,7 +2,6 @@ import { DataGrid } from '@mui/x-data-grid';
 import { useDemoData } from '@mui/x-data-grid-generator';
 
 export default function DisableClickSelectionGrid() {
-  // @focus-start @padding 1
   const { data } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 10,
@@ -11,8 +10,9 @@ export default function DisableClickSelectionGrid() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid checkboxSelection disableRowSelectionOnClick {...data} />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

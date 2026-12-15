@@ -46,17 +46,17 @@ function useData(rowLength: number, columnLength: number) {
 }
 
 export default function VirtualizeColumnsWithAutoRowHeight() {
-  // @focus-start @padding 1
   const data = useData(100, 100);
 
   return (
     <div style={{ height: 600, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid
         {...data}
         getRowHeight={() => 'auto'}
         virtualizeColumnsWithAutoRowHeight
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

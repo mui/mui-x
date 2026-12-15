@@ -269,10 +269,10 @@ function RealtimeInner({ emit }: { emit: (event: ChatRealtimeEvent) => void }) {
 }
 
 export default function RealtimeHeadlessChat() {
-  // @focus-start @padding 1
   const { adapter, emit } = React.useMemo(() => createRealtimeAdapter(), []);
 
   return (
+    // @focus-start
     <ChatProvider
       adapter={adapter}
       initialConversations={cloneConversations(demoConversations.slice(0, 2))}
@@ -280,6 +280,6 @@ export default function RealtimeHeadlessChat() {
     >
       <RealtimeInner emit={emit} />
     </ChatProvider>
+    // @focus-end
   );
-  // @focus-end
 }

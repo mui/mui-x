@@ -8,11 +8,11 @@ import {
 } from '../../../../datasets/personal-agenda';
 
 export default function WeekViewInitialScrollTime() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState<SchedulerEvent[]>(initialEvents);
 
   return (
     <div style={{ height: '500px', width: '100%' }}>
+      {/* @focus-start */}
       <StandaloneWeekView
         events={events}
         resources={resources}
@@ -20,7 +20,7 @@ export default function WeekViewInitialScrollTime() {
         onEventsChange={setEvents}
         viewConfig={{ week: { startTime: 6, endTime: 22, initialScrollTime: 9 } }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

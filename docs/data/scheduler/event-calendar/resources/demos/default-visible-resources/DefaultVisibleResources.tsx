@@ -7,11 +7,11 @@ import {
 } from '../../../../datasets/personal-agenda';
 
 export default function DefaultVisibleResources() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState(initialEvents);
 
   return (
     <div style={{ height: '600px', width: '100%' }}>
+      {/* @focus-start */}
       <EventCalendar
         events={events}
         onEventsChange={setEvents}
@@ -22,7 +22,7 @@ export default function DefaultVisibleResources() {
           medical: false,
         }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

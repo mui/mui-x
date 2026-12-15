@@ -11,11 +11,11 @@ import {
 const features = { recurringEvents: recurringEventsFeature };
 
 export default function RecurringEventDurations() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState<SchedulerEvent[]>(initialEvents);
 
   return (
     <div style={{ height: '700px', width: '100%' }}>
+      {/* @focus-start */}
       <EventCalendarPremium
         features={features}
         events={events}
@@ -25,7 +25,7 @@ export default function RecurringEventDurations() {
         onEventsChange={setEvents}
         defaultPreferences={{ isSidePanelOpen: false }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

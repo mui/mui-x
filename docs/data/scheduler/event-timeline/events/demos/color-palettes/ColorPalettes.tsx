@@ -8,13 +8,13 @@ import {
 } from '../../../../datasets/timeline-palette-demo';
 
 export default function ColorPalettes() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState<SchedulerEvent[]>(
     initialEventsWithoutResources,
   );
 
   return (
     <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
+      {/* @focus-start */}
       <EventTimelinePremium
         events={events}
         resources={resourcesWithoutColors}
@@ -22,7 +22,7 @@ export default function ColorPalettes() {
         onEventsChange={setEvents}
         defaultPreset="dayAndMonth"
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

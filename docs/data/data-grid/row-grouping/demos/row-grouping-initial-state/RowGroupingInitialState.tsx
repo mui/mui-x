@@ -2,11 +2,11 @@ import { DataGridPremium } from '@mui/x-data-grid-premium';
 import { useMovieData } from '@mui/x-data-grid-generator';
 
 export default function RowGroupingInitialState() {
-  // @focus-start @padding 1
   const data = useMovieData();
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         disableRowSelectionOnClick
@@ -16,7 +16,7 @@ export default function RowGroupingInitialState() {
           },
         }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

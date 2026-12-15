@@ -75,11 +75,11 @@ const resources: SchedulerResource[] = [
 ];
 
 export default function CustomValidation() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState<SchedulerEvent[]>(initialEvents);
 
   return (
     <div style={{ height: '600px', width: '100%' }}>
+      {/* @focus-start */}
       <EventCalendar
         events={events}
         resources={resources}
@@ -88,7 +88,7 @@ export default function CustomValidation() {
         defaultPreferences={{ isSidePanelOpen: false }}
         slots={{ eventDialogGeneralTab: GeneralTabWithMeetingLink }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

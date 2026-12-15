@@ -35,18 +35,18 @@ const resources: SchedulerResource[] = [
 ];
 
 export default function RenderEventTimelinePremium() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState<SchedulerEvent[]>(initialEvents);
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <EventTimelinePremium
         events={events}
         onEventsChange={setEvents}
         resources={resources}
         defaultVisibleDate={new Date(2024, 0, 15)}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

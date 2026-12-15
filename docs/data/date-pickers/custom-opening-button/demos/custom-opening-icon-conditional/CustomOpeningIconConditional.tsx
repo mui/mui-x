@@ -8,12 +8,12 @@ import { DemoContainer } from '@mui/x-date-pickers/internals/demo';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 export default function CustomOpeningIconConditional() {
-  // @focus-start @padding 1
   const [value, setValue] = React.useState<Dayjs | null>(null);
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <DemoContainer components={['DatePicker']}>
+        {/* @focus-start */}
         <DatePicker
           value={value}
           onChange={setValue}
@@ -22,8 +22,8 @@ export default function CustomOpeningIconConditional() {
               value == null || !value.isValid() ? PriorityHighIcon : CheckIcon,
           }}
         />
+        {/* @focus-end */}
       </DemoContainer>
     </LocalizationProvider>
   );
-  // @focus-end
 }

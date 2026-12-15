@@ -7,7 +7,6 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 
 export default function SubscribeToEventsProp() {
-  // @focus-start @padding 1
   const [message, setMessage] = React.useState('');
   const data = useMovieData();
 
@@ -17,11 +16,12 @@ export default function SubscribeToEventsProp() {
 
   return (
     <Stack spacing={2} sx={{ width: '100%' }}>
+      {/* @focus-start */}
       <Box sx={{ height: 300, width: '100%' }}>
         <DataGrid onRowClick={handleRowClick} {...data} />
       </Box>
       {message && <Alert severity="info">{message}</Alert>}
+      {/* @focus-end */}
     </Stack>
   );
-  // @focus-end
 }

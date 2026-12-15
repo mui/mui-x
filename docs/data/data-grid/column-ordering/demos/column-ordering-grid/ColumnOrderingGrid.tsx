@@ -2,7 +2,6 @@ import { DataGridPro } from '@mui/x-data-grid-pro';
 import { useDemoData } from '@mui/x-data-grid-generator';
 
 export default function ColumnOrderingGrid() {
-  // @focus-start @padding 1
   const { data } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 20,
@@ -11,8 +10,9 @@ export default function ColumnOrderingGrid() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPro {...data} />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

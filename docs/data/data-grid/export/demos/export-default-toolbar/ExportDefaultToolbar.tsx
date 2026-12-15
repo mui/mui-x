@@ -2,7 +2,6 @@ import { useDemoData } from '@mui/x-data-grid-generator';
 import { DataGrid } from '@mui/x-data-grid';
 
 export default function ExportDefaultToolbar() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 100,
@@ -11,8 +10,9 @@ export default function ExportDefaultToolbar() {
 
   return (
     <div style={{ height: 300, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid {...data} loading={loading} showToolbar />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

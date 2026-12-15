@@ -4,11 +4,11 @@ import { useRichTreeViewProApiRef } from '@mui/x-tree-view-pro/hooks';
 import { MUI_X_PRODUCTS } from '../../../../datasets/products';
 
 export default function OnlyReorderLeaves() {
-  // @focus-start @padding 1
   const apiRef = useRichTreeViewProApiRef();
 
   return (
     <Box sx={{ minHeight: 352, minWidth: 300 }}>
+      {/* @focus-start */}
       <RichTreeViewPro
         items={MUI_X_PRODUCTS}
         itemsReordering
@@ -18,7 +18,7 @@ export default function OnlyReorderLeaves() {
           apiRef.current!.getItemOrderedChildrenIds(itemId).length === 0
         }
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

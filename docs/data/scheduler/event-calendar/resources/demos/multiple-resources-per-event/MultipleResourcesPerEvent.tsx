@@ -29,11 +29,11 @@ const initialEvents: SchedulerEvent[] = [
 ];
 
 export default function MultipleResourcesPerEvent() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState(initialEvents);
 
   return (
     <div style={{ height: '600px', width: '100%' }}>
+      {/* @focus-start */}
       <EventCalendar
         events={events}
         onEventsChange={setEvents}
@@ -42,7 +42,7 @@ export default function MultipleResourcesPerEvent() {
         // A newly created event also gets the multi-select picker.
         eventCreation={{ canHaveMultipleResources: true }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

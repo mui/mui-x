@@ -29,7 +29,6 @@ const ratingColDef: GridColDef = {
 };
 
 export default function RowGroupingCustomCell() {
-  // @focus-start @padding 1
   const data = useMovieData();
   const columns = React.useMemo(
     () => [...data.columns, ratingColDef],
@@ -38,12 +37,13 @@ export default function RowGroupingCustomCell() {
 
   return (
     <Box sx={{ height: 350, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         {...data}
         columns={columns}
         initialState={{ rowGrouping: { model: ['imdbRating'] } }}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

@@ -29,17 +29,17 @@ const initialEvents: SchedulerEvent[] = [
 const defaultVisibleDate = new Date('2025-07-01T00:00:00');
 
 export default function MonthViewOverflowPersist() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState<SchedulerEvent[]>(initialEvents);
 
   return (
     <div style={{ height: '460px', width: '100%' }}>
+      {/* @focus-start */}
       <StandaloneMonthView
         events={events}
         defaultVisibleDate={defaultVisibleDate}
         onEventsChange={setEvents}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

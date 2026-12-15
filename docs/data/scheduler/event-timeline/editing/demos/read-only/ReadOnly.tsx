@@ -8,11 +8,11 @@ import {
 } from '../../../../datasets/company-roadmap';
 
 export default function ReadOnly() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState<SchedulerEvent[]>(initialEvents);
 
   return (
     <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
+      {/* @focus-start */}
       <EventTimelinePremium
         events={events}
         resources={resources}
@@ -21,7 +21,7 @@ export default function ReadOnly() {
         readOnly
         defaultPreset="monthAndYear"
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

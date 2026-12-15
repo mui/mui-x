@@ -4,10 +4,10 @@ import { useRichTreeViewApiRef } from '@mui/x-tree-view/hooks';
 import { MUI_X_PRODUCTS } from '../../../../datasets/products';
 
 export default function EditLeaves() {
-  // @focus-start @padding 1
   const apiRef = useRichTreeViewApiRef();
   return (
     <Box sx={{ minHeight: 352, minWidth: 260 }}>
+      {/* @focus-start */}
       <RichTreeView
         items={MUI_X_PRODUCTS}
         apiRef={apiRef}
@@ -16,7 +16,7 @@ export default function EditLeaves() {
         }
         defaultExpandedItems={['grid', 'pickers']}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

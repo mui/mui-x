@@ -7,11 +7,11 @@ import { initialEvents, resources } from '../../../../datasets/personal-agenda';
 const defaultVisibleDate = new Date('2025-07-02T00:00:00');
 
 export default function DayViewInitialScrollTime() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState<SchedulerEvent[]>(initialEvents);
 
   return (
     <div style={{ height: '500px', width: '100%' }}>
+      {/* @focus-start */}
       <StandaloneDayView
         events={events}
         resources={resources}
@@ -19,7 +19,7 @@ export default function DayViewInitialScrollTime() {
         onEventsChange={setEvents}
         viewConfig={{ day: { startTime: 6, endTime: 22, initialScrollTime: 9 } }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

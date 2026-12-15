@@ -8,11 +8,11 @@ import {
 } from '../../../../datasets/personal-agenda';
 
 export default function ReadOnly() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState<SchedulerEvent[]>(initialEvents);
 
   return (
     <div style={{ height: '650px', width: '100%' }}>
+      {/* @focus-start */}
       <EventCalendar
         events={events}
         resources={resources}
@@ -21,7 +21,7 @@ export default function ReadOnly() {
         defaultPreferences={{ isSidePanelOpen: false }}
         readOnly
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

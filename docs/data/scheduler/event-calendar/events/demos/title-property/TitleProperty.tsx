@@ -36,11 +36,11 @@ const eventModelStructure: SchedulerEventModelStructure<CustomEvent> = {
 };
 
 export default function TitleProperty() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState(initialEvents);
 
   return (
     <div style={{ height: '600px', width: '100%' }}>
+      {/* @focus-start */}
       <EventCalendar
         events={events}
         defaultVisibleDate={defaultVisibleDate}
@@ -48,7 +48,7 @@ export default function TitleProperty() {
         eventModelStructure={eventModelStructure}
         defaultPreferences={{ isSidePanelOpen: false }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

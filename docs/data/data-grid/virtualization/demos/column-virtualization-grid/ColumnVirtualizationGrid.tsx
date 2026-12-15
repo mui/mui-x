@@ -46,13 +46,13 @@ function useData(rowLength: number, columnLength: number) {
 }
 
 export default function ColumnVirtualizationGrid() {
-  // @focus-start @padding 1
   const data = useData(100, 1000);
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid {...data} columnBufferPx={100} />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

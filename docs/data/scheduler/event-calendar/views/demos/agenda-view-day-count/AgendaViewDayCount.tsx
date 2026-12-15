@@ -8,11 +8,11 @@ import {
 } from '../../../../datasets/personal-agenda';
 
 export default function AgendaViewDayCount() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState<SchedulerEvent[]>(initialEvents);
 
   return (
     <div style={{ height: '500px', width: '100%' }}>
+      {/* @focus-start */}
       <StandaloneAgendaView
         events={events}
         resources={resources}
@@ -20,7 +20,7 @@ export default function AgendaViewDayCount() {
         onEventsChange={setEvents}
         viewConfig={{ agenda: { dayCount: 'month' } }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

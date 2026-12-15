@@ -63,7 +63,6 @@ const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
 }));
 
 export default function StylingRowsGrid() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 100,
@@ -71,12 +70,13 @@ export default function StylingRowsGrid() {
 
   return (
     <Box sx={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <StyledDataGrid
         {...data}
         loading={loading}
         getRowClassName={(params) => `super-app-theme--${params.row.status}`}
       />
+      {/* @focus-end */}
     </Box>
   );
-  // @focus-end
 }

@@ -42,11 +42,11 @@ function useRows(length: number) {
 }
 
 export default function ColumnAutosizingHeaderFilters() {
-  // @focus-start @padding 1
   const rows = useRows(100);
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPremium
         density="compact"
         rows={rows}
@@ -56,7 +56,7 @@ export default function ColumnAutosizingHeaderFilters() {
           includeHeaderFilters: true,
         }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

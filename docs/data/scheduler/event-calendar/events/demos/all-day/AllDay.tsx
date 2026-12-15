@@ -8,11 +8,11 @@ import {
 } from '../../../../datasets/all-day-events';
 
 export default function AllDay() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState<SchedulerEvent[]>(initialEvents);
 
   return (
     <div style={{ height: '600px', width: '100%' }}>
+      {/* @focus-start */}
       <EventCalendar
         events={events}
         resources={resources}
@@ -20,7 +20,7 @@ export default function AllDay() {
         onEventsChange={setEvents}
         defaultPreferences={{ isSidePanelOpen: false }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

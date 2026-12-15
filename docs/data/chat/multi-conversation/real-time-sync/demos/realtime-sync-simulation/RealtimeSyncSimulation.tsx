@@ -264,13 +264,13 @@ function RealtimeSyncInner({ emit }: { emit: (event: ChatRealtimeEvent) => void 
 }
 
 export default function RealtimeSyncSimulation() {
-  // @focus-start @padding 1
   const { adapter, emit } = React.useMemo(
     () => createSimulatedRealtimeAdapter(),
     [],
   );
 
   return (
+    // @focus-start
     <ChatProvider
       adapter={adapter}
       initialConversations={initialConversations}
@@ -279,6 +279,6 @@ export default function RealtimeSyncSimulation() {
     >
       <RealtimeSyncInner emit={emit} />
     </ChatProvider>
+    // @focus-end
   );
-  // @focus-end
 }

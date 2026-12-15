@@ -40,11 +40,11 @@ const resources: SchedulerResource[] = [
 ];
 
 export default function EventDialog() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState<SchedulerEvent[]>(initialEvents);
 
   return (
     <div style={{ height: '600px', width: '100%' }}>
+      {/* @focus-start */}
       <EventCalendarPremium
         features={features}
         events={events}
@@ -54,7 +54,7 @@ export default function EventDialog() {
         defaultPreferences={{ isSidePanelOpen: false }}
         defaultView="month"
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

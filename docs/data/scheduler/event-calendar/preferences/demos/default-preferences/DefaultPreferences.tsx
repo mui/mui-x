@@ -17,11 +17,11 @@ const defaultPreferences: Partial<EventCalendarPreferences> = {
 };
 
 export default function DefaultPreferences() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState<SchedulerEvent[]>(initialEvents);
 
   return (
     <div style={{ height: '600px', width: '100%' }}>
+      {/* @focus-start */}
       <EventCalendar
         events={events}
         resources={resources}
@@ -29,7 +29,7 @@ export default function DefaultPreferences() {
         defaultVisibleDate={defaultVisibleDate}
         onEventsChange={setEvents}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

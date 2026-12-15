@@ -14,7 +14,6 @@ const initialState: DataGridProProps['initialState'] = {
 };
 
 export default function MultiSortingWithoutModifier() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Employee',
     visibleFields: VISIBLE_FIELDS,
@@ -23,13 +22,14 @@ export default function MultiSortingWithoutModifier() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGridPro
         {...data}
         loading={loading}
         initialState={initialState}
         multipleColumnsSortingMode="always"
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

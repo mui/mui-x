@@ -40,7 +40,6 @@ function CustomColumnMenu(props: GridColumnMenuProps) {
 }
 
 export default function AddNewColumnMenuGrid() {
-  // @focus-start @padding 1
   const { data } = useDemoData({
     dataSet: 'Commodity',
     rowLength: 20,
@@ -49,8 +48,9 @@ export default function AddNewColumnMenuGrid() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <DataGrid {...data} slots={{ columnMenu: CustomColumnMenu }} />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

@@ -7,18 +7,18 @@ import {
 } from '../../../../datasets/school-calendar';
 
 export default function NestedResources() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState(initialEvents);
 
   return (
     <div style={{ height: '600px', width: '100%' }}>
+      {/* @focus-start */}
       <EventCalendar
         events={events}
         onEventsChange={setEvents}
         defaultVisibleDate={defaultVisibleDate}
         resources={resources}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

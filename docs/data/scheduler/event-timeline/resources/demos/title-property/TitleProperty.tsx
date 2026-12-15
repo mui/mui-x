@@ -35,11 +35,11 @@ const resourceModelStructure: SchedulerResourceModelStructure<CustomResource> = 
 };
 
 export default function TitleProperty() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState(initialEvents);
 
   return (
     <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
+      {/* @focus-start */}
       <EventTimelinePremium
         events={events}
         onEventsChange={setEvents}
@@ -48,7 +48,7 @@ export default function TitleProperty() {
         resources={resources}
         defaultPreset="monthAndYear"
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

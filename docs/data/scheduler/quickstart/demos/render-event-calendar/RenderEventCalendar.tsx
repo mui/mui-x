@@ -24,17 +24,17 @@ const initialEvents: SchedulerEvent[] = [
 ];
 
 export default function RenderEventCalendar() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState<SchedulerEvent[]>(initialEvents);
 
   return (
     <div style={{ height: 600, width: '100%' }}>
+      {/* @focus-start */}
       <EventCalendar
         events={events}
         onEventsChange={setEvents}
         defaultVisibleDate={new Date(2024, 0, 15)}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

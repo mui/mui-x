@@ -51,11 +51,11 @@ function ResourceTitle({ resource }: TimelineResourceTitleProps) {
 }
 
 export default function ResourceTitleSlot() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState<SchedulerEvent[]>(initialEvents);
 
   return (
     <div style={{ height: '300px', width: '100%', overflow: 'auto' }}>
+      {/* @focus-start */}
       <EventTimelinePremium
         events={events}
         resources={resources}
@@ -64,7 +64,7 @@ export default function ResourceTitleSlot() {
         defaultPreset="dayAndMonth"
         slots={{ timelineResourceTitle: ResourceTitle }}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

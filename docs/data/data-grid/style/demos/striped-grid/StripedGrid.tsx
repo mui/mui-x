@@ -41,7 +41,6 @@ const StripedDataGrid = styled(DataGrid)(({ theme }) => ({
 }));
 
 export default function StripedGrid() {
-  // @focus-start @padding 1
   const { data, loading } = useDemoData({
     dataSet: 'Employee',
     rowLength: 200,
@@ -49,6 +48,7 @@ export default function StripedGrid() {
 
   return (
     <div style={{ height: 400, width: '100%' }}>
+      {/* @focus-start */}
       <StripedDataGrid
         loading={loading}
         {...data}
@@ -56,7 +56,7 @@ export default function StripedGrid() {
           params.indexRelativeToCurrentPage % 2 === 0 ? 'even' : 'odd'
         }
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

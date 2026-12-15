@@ -130,10 +130,10 @@ function createToolApprovalAdapter(): ChatAdapter {
 }
 
 export default function ToolApprovalFlow() {
-  // @focus-start @padding 1
   const adapter = React.useMemo(() => createToolApprovalAdapter(), []);
 
   return (
+    // @focus-start
     <ChatBox
       adapter={adapter}
       initialActiveConversationId={CONVERSATION_ID}
@@ -146,6 +146,6 @@ export default function ToolApprovalFlow() {
         borderRadius: 1,
       }}
     />
+    // @focus-end
   );
-  // @focus-end
 }

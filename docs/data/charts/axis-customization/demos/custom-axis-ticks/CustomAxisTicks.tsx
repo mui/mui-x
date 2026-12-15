@@ -29,20 +29,20 @@ const chartSetting = {
 } satisfies Partial<BarChartProps>;
 
 export default function CustomAxisTicks() {
-  // @focus-start @padding 1
   const theme = useTheme();
   const seriesColor = rainbowSurgePalette(theme.palette.mode)[
     theme.palette.mode === 'dark' ? 0 : 1
   ];
 
   return (
+    // @focus-start
     <BarChart
       {...chartSetting}
       slots={{ yAxis: YAxis }}
       series={[{ data, color: seriesColor }]}
     />
+    // @focus-end
   );
-  // @focus-end
 }
 
 function YAxis(props: ChartsYAxisProps) {

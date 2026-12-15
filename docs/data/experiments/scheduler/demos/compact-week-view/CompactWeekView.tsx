@@ -11,11 +11,11 @@ import {
 const features = { recurringEvents: recurringEventsFeature };
 
 export default function CompactWeekView() {
-  // @focus-start @padding 1
   const [events, setEvents] = React.useState<SchedulerEvent[]>(initialEvents);
 
   return (
     <div style={{ height: '600px', width: '375px', maxWidth: '100%' }}>
+      {/* @focus-start */}
       <StandaloneCompactWeekViewPremium
         features={features}
         events={events}
@@ -23,7 +23,7 @@ export default function CompactWeekView() {
         defaultVisibleDate={defaultVisibleDate}
         onEventsChange={setEvents}
       />
+      {/* @focus-end */}
     </div>
   );
-  // @focus-end
 }

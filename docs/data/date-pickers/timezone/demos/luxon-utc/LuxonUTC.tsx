@@ -7,7 +7,6 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 
 export default function LuxonUTC() {
-  // @focus-start @padding 1
   const [value, setValue] = React.useState<DateTime | null>(
     DateTime.fromISO('2022-04-17T15:30', { zone: 'UTC' }),
   );
@@ -15,12 +14,13 @@ export default function LuxonUTC() {
   return (
     <LocalizationProvider dateAdapter={AdapterLuxon}>
       <Stack spacing={2}>
+        {/* @focus-start */}
         <DateTimePicker value={value} onChange={setValue} />
         <Typography>
           Stored value: {value == null ? 'null' : value.toISO()}
         </Typography>
+        {/* @focus-end */}
       </Stack>
     </LocalizationProvider>
   );
-  // @focus-end
 }
