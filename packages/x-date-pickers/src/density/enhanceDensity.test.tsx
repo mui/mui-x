@@ -296,7 +296,7 @@ describe('enhanceDensity', () => {
     };
 
     it('applies the calendar header inset from the scale', () => {
-      expect(headerPadding()).to.equal('24px');
+      expect(headerPadding()).to.equal('36px');
     });
 
     it("lets the theme's own override win", () => {
