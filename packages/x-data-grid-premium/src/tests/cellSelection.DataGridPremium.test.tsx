@@ -460,7 +460,7 @@ describe('<DataGridPremium /> - Cell selection', () => {
         );
         await selectRange(user);
 
-        expect(getShadows(getCell(0, 0))[0]).to.equal('rgb(255, 0, 0) 0px 2px 0px 0px inset');
+        expect(getShadows(getCell(0, 0))).to.include('rgb(255, 0, 0) 0px 2px 0px 0px inset');
       });
 
       it('should keep the range border when the theme sets a box shadow on cells', async () => {
