@@ -7,32 +7,57 @@ import type {
   SchedulerTimelineTranslations,
 } from '../utils/getSchedulerLocalization';
 
+const colorNames: Record<string, string> = {
+  red: 'vermelho',
+  pink: 'rosa',
+  purple: 'roxo',
+  indigo: 'índigo',
+  blue: 'azul',
+  teal: 'azul-petróleo',
+  green: 'verde',
+  lime: 'verde-limão',
+  amber: 'âmbar',
+  orange: 'laranja',
+  grey: 'cinza',
+};
+
+// Singular and plural of each lag unit.
+const lagUnitNames: Record<string, [string, string]> = {
+  minute: ['minuto', 'minutos'],
+  hour: ['hora', 'horas'],
+  day: ['dia', 'dias'],
+  week: ['semana', 'semanas'],
+};
+
+const withLag = (lag: string | null) => (lag === null ? '' : `${lag} `);
+
 const ptBRDialog: SchedulerDialogTranslations = {
   // EventDialog
   colorPickerLabel: 'Cor do evento',
-  // colorSectionLabel: 'Color',
+  colorSectionLabel: 'Cor',
   dateTimeSectionLabel: 'Data e hora',
   resourceColorSectionLabel: 'Recurso e cor',
   allDayLabel: 'O dia todo',
   closeButtonAriaLabel: 'Fechar',
   closeButtonLabel: 'Fechar',
-  // editEventButtonAriaLabel: 'Edit event',
-  // deleteEventButtonAriaLabel: 'Delete event',
-  // eventActionsToolbarAriaLabel: 'Event actions',
+  editEventButtonAriaLabel: 'Editar evento',
+  deleteEventButtonAriaLabel: 'Excluir evento',
+  eventActionsToolbarAriaLabel: 'Ações do evento',
   deleteEvent: 'Excluir evento',
-  // deleteConfirmationTitle: 'Delete this event?',
-  // deleteConfirmationMessage: 'This action is irreversible. Are you sure you want to proceed?',
+  deleteConfirmationTitle: 'Excluir este evento?',
+  deleteConfirmationMessage:
+    'Esta ação não pode ser desfeita. Tem certeza de que deseja continuar?',
   cancel: 'Cancelar',
-  // editEvent: 'Edit event',
-  // showEventDetails: 'Show details',
-  // eventContextMenuAriaLabel: 'Event actions',
-  // gridContextMenuAriaLabel: 'Grid actions',
-  // newEvent: 'New event',
+  editEvent: 'Editar evento',
+  showEventDetails: 'Mostrar detalhes',
+  eventContextMenuAriaLabel: 'Ações do evento',
+  gridContextMenuAriaLabel: 'Ações da grade',
+  newEvent: 'Novo evento',
   descriptionLabel: 'Descrição',
   endDateLabel: 'Data de término',
   endTimeLabel: 'Hora de término',
   eventTitleAriaLabel: 'Título do evento',
-  // newEventDialogLabel: date => `New event, ${date}`,
+  newEventDialogLabel: (date) => `Novo evento, ${date}`,
   generalTabLabel: 'Geral',
   labelNoResource: 'Sem recurso',
   labelInvalidResource: 'Recurso inválido',
@@ -49,8 +74,8 @@ const ptBRDialog: SchedulerDialogTranslations = {
   recurrenceEveryLabel: 'A cada',
   recurrenceRepeatLabel: 'Repetir',
   recurrenceTabLabel: 'Recorrência',
-  // recurrenceTimezoneLabel: timezone => `Timezone: ${timezone}`,
-  // recurrenceLabelTimezoneSuffix: timezone => `(${timezone})`,
+  recurrenceTimezoneLabel: (timezone) => `Fuso horário: ${timezone}`,
+  recurrenceLabelTimezoneSuffix: (timezone) => `(${timezone})`,
   recurrenceMainSelectCustomLabel: 'Recorrência',
   recurrenceWeeklyFrequencyLabel: 'semanas',
   recurrenceWeeklyPresetLabel: ({ weekdayName }) => `Repete semanalmente (${weekdayName})`,
@@ -65,11 +90,11 @@ const ptBRDialog: SchedulerDialogTranslations = {
   recurrenceYearlyFrequencyLabel: 'anos',
   recurrenceYearlyPresetLabel: (date) => `Repete anualmente em ${date}`,
   noResourceAriaLabel: 'Sem recurso',
-  // selectColorAriaLabel: color => `Select ${color} as event color`,
+  selectColorAriaLabel: (color) => `Selecionar ${colorNames[color] ?? color} como cor do evento`,
   resourceLabel: 'Recurso',
-  // invalidDateError: 'Enter a valid date.',
-  // invalidTimeError: 'Enter a valid time.',
-  // requiredResourceError: 'A resource is required.',
+  invalidDateError: 'Insira uma data válida.',
+  invalidTimeError: 'Insira uma hora válida.',
+  requiredResourceError: 'O recurso é obrigatório.',
   saveChanges: 'Salvar',
   startDateAfterEndDateError: 'A data de término não pode ser anterior à data de início.',
   startDateLabel: 'Data de início',
@@ -85,41 +110,44 @@ const ptBRDialog: SchedulerDialogTranslations = {
   title: 'Aplicar esta alteração a:',
 
   // Errors
-  // somethingWentWrongError: 'Something went wrong. Try again.',
-  // eventNotLoadedError: 'This event is still being saved, so the change was not applied. Try again once it is saved.',
-  // eventChangedWhileConfirmingError: 'This event changed while the delete confirmation was open, so the deletion was not applied. Try deleting it again.',
-  // datesNotWritableError: "This date can't be changed, so the change was not applied.",
-  // eventNotCreatableError: "This can't be saved as a new event, so the change was not applied.",
-  // readOnlyEventMovedError: title => `This change would move the read-only event "${title}", so it was not applied.`,
-  // unwritableEventMovedError: title => `This change would move the event "${title}", whose dates can't be changed, so it was not applied.`,
-  // dependencyCascadeBlockedError: 'This dependency would move a read-only event, so it was not created.',
-  // dependencyDatesNotWritableError: "This dependency would move an event whose dates can't be changed, so it was not created.",
-  // dependencyCycleError: 'This dependency would create a cycle between events.',
-  // dependencyDuplicateError: 'A dependency of this type already exists between these two events.',
-  // dependencyRecurringEventError: 'Dependencies cannot involve recurring events.',
-  // dependencyReadOnlyError: 'Dependencies cannot be changed while the scheduler is read-only.',
-  // dependencyUnknownEventError: 'This dependency cannot be created because one of its events no longer exists.',
+  somethingWentWrongError: 'Algo deu errado. Tente novamente.',
+  eventNotLoadedError:
+    'Este evento ainda está sendo salvo, então a alteração não foi aplicada. Tente novamente quando ele for salvo.',
+  eventChangedWhileConfirmingError:
+    'Este evento mudou enquanto a confirmação de exclusão estava aberta, então ele não foi excluído. Tente excluí-lo novamente.',
+  datesNotWritableError: 'Esta data não pode ser alterada, então a alteração não foi aplicada.',
+  eventNotCreatableError:
+    'Isto não pode ser salvo como um novo evento, então a alteração não foi aplicada.',
+  readOnlyEventMovedError: (title) =>
+    `Esta alteração moveria o evento somente leitura "${title}", então não foi aplicada.`,
+  unwritableEventMovedError: (title) =>
+    `Esta alteração moveria o evento "${title}", cujas datas não podem ser alteradas, então não foi aplicada.`,
+  dependencyCascadeBlockedError:
+    'Esta dependência moveria um evento somente leitura, então não foi criada.',
+  dependencyDatesNotWritableError:
+    'Esta dependência moveria um evento cujas datas não podem ser alteradas, então não foi criada.',
+  dependencyCycleError: 'Esta dependência criaria um ciclo entre eventos.',
+  dependencyDuplicateError: 'Já existe uma dependência deste tipo entre esses dois eventos.',
+  dependencyRecurringEventError: 'Dependências não podem envolver eventos recorrentes.',
+  dependencyReadOnlyError: 'Não é possível alterar dependências no modo somente leitura.',
+  dependencyUnknownEventError:
+    'Esta dependência não pode ser criada porque um de seus eventos não existe mais.',
 };
 
 const ptBREvent: SchedulerEventTranslations = {
   // Event accessible name
-  // eventAriaLabelTimeRange: (start, end) => `${start} to ${end}`,
-  // eventAriaLabelDateRange: (start, end) => `From ${start} to ${end}`,
-  // eventAriaLabelAllDay: 'All day',
-  // eventAriaLabelRecurring: 'Recurring',
+  eventAriaLabelTimeRange: (start, end) => `${start} a ${end}`,
+  eventAriaLabelDateRange: (start, end) => `De ${start} a ${end}`,
+  eventAriaLabelAllDay: 'O dia todo',
+  eventAriaLabelRecurring: 'Recorrente',
   resourceAriaLabel: (resourceName, position) => {
     if (position === 'following') {
       return resourceName;
     }
     return `${position === 'first' ? 'Recursos' : 'Recurso'}: ${resourceName}`;
   },
-  // eventAriaLabel: ({
-  //   title,
-  //   when,
-  //   date,
-  //   resource,
-  //   recurring
-  // }) => [title, when, date, resource, recurring].filter(Boolean).join(', '),
+  eventAriaLabel: ({ title, when, date, resource, recurring }) =>
+    [title, when, date, resource, recurring].filter(Boolean).join(', '),
 };
 
 const ptBRCalendar: SchedulerCalendarTranslations = {
@@ -138,14 +166,14 @@ const ptBRCalendar: SchedulerCalendarTranslations = {
   months: 'Meses',
   weeks: 'Semanas',
   years: 'Anos',
-  // viewSwitcherAriaLabel: 'Views',
+  viewSwitcherAriaLabel: 'Visualizações',
 
   // DateNavigator
   closeSidePanel: 'Fechar painel lateral',
   openSidePanel: 'Abrir painel lateral',
 
   // SidePanelDrawer (small screens)
-  // openMenu: 'Open menu',
+  openMenu: 'Abrir menu',
 
   // Preferences menu
   amPm12h: '12 horas (1:00PM)',
@@ -156,28 +184,28 @@ const ptBRCalendar: SchedulerCalendarTranslations = {
   showWeekNumber: 'Mostrar número da semana',
   timeFormat: 'Formato da hora',
   viewSpecificOptions: (view) => `Opções da visualização ${view}`,
-  // startWeekOn: 'Start week on',
-  // weekdaySunday: 'Sunday',
-  // weekdayMonday: 'Monday',
-  // weekdaySaturday: 'Saturday',
+  startWeekOn: 'Início da semana',
+  weekdaySunday: 'Domingo',
+  weekdayMonday: 'Segunda-feira',
+  weekdaySaturday: 'Sábado',
 
   // Grid cells
-  // calendarGridAriaLabel: range => `${range}, events calendar`,
-  // gridCellAriaLabel: (date, eventCount) => {
-  //   if (eventCount === 0) {
-  //     return `${date}, has no events`;
-  //   }
-  //   return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
-  // },
+  calendarGridAriaLabel: (range) => `${range}, calendário de eventos`,
+  gridCellAriaLabel: (date, eventCount) => {
+    if (eventCount === 0) {
+      return `${date}, nenhum evento`;
+    }
+    return `${date}, ${eventCount === 1 ? '1 evento' : `${eventCount} eventos`}`;
+  },
 
   // WeekView
   allDay: 'O dia todo',
-  // dayGridLabel: 'All-day and multi-day events',
-  // timeGridLabel: 'Timed events',
-  // gridHeaderRowLabel: 'Days',
+  dayGridLabel: 'Eventos de dia inteiro e de vários dias',
+  timeGridLabel: 'Eventos com horário',
+  gridHeaderRowLabel: 'Dias',
 
   // MonthView
-  // goToDay: date => `Go to ${date}`,
+  goToDay: (date) => `Ir para ${date}`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount} mais…`,
   nextTimeSpan: (timeSpan) => `Próximo(a) ${timeSpan}`,
   previousTimeSpan: (timeSpan) => `${timeSpan} anterior`,
@@ -185,7 +213,7 @@ const ptBRCalendar: SchedulerCalendarTranslations = {
   weekNumberAriaLabel: (weekNumber) => `Semana ${weekNumber}`,
 
   // AgendaView
-  // agendaViewEmptyStateLabel: 'No upcoming events',
+  agendaViewEmptyStateLabel: 'Nenhum evento próximo',
 
   // EventItem
   eventItemMultiDayLabel: (endDate) => `Termina em ${endDate}`,
@@ -196,8 +224,8 @@ const ptBRCalendar: SchedulerCalendarTranslations = {
   miniCalendarGoToNextMonth: 'Mostrar próximo mês no calendário',
 
   // Main calendar region
-  // calendarContentAriaLabel: 'Calendar content',
-  // visibleRangeAnnouncement: (view, range) => `${view} view, ${range}`,
+  calendarContentAriaLabel: 'Conteúdo do calendário',
+  visibleRangeAnnouncement: (view, range) => `Visualização: ${view}, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Título do recurso',
@@ -206,57 +234,59 @@ const ptBRCalendar: SchedulerCalendarTranslations = {
 const ptBRTimeline: SchedulerTimelineTranslations = {
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Título do recurso',
-  // timelineResourceExpand: 'Expand resource',
-  // timelineResourceCollapse: 'Collapse resource',
+  timelineResourceExpand: 'Expandir recurso',
+  timelineResourceCollapse: 'Recolher recurso',
 
   // Dependency dialog
-  // dependencyEditTitle: 'Edit dependency',
-  // dependencyDetailsTitle: 'Dependency details',
-  // dependencySourceLabel: 'From',
-  // dependencyTargetLabel: 'To',
-  // dependencyTypeLabel: 'Type',
-  // dependencyLagLabel: 'Lag',
-  // dependencyLagUnitAriaLabel: 'Lag unit',
-  // dependencyNoLag: 'None',
-  // dependencyInvalidLagError: 'Enter a whole number, 0 or more.',
-  // dependencyAllDayLagIgnored: 'An all-day event can only wait whole days, so this lag adds no wait.',
-  // dependencyAllDayLagRounded: lag => `An all-day event can only wait whole days: ${lag}.`,
-  // dependencyUpdateCascadeBlockedError: 'This change would move a read-only event, so it was not applied.',
-  // dependencyUpdateDatesNotWritableError: "This change would move an event whose dates can't be changed, so it was not applied.",
-  // dependencyUpdateNotFoundError: 'This dependency no longer exists.',
-  // dependencyTypeFinishToStart: 'Finish to start',
-  // dependencyTypeStartToStart: 'Start to start',
-  // dependencyTypeFinishToFinish: 'Finish to finish',
-  // dependencyTypeStartToFinish: 'Start to finish',
-  // dependencyLagUnitMinutes: 'minutes',
-  // dependencyLagUnitHours: 'hours',
-  // dependencyLagUnitDays: 'days',
-  // dependencyLagUnitWeeks: 'weeks',
-  // dependencyLag: (amount, unit) => `${amount} ${unit}${amount === 1 ? '' : 's'}`,
+  dependencyEditTitle: 'Editar dependência',
+  dependencyDetailsTitle: 'Detalhes da dependência',
+  dependencySourceLabel: 'De',
+  dependencyTargetLabel: 'Para',
+  dependencyTypeLabel: 'Tipo',
+  dependencyLagLabel: 'Latência',
+  dependencyLagUnitAriaLabel: 'Unidade de latência',
+  dependencyNoLag: 'Nenhuma',
+  dependencyInvalidLagError: 'Insira um número inteiro, 0 ou maior.',
+  dependencyAllDayLagIgnored:
+    'Um evento de dia inteiro só pode esperar dias inteiros, então esta latência não adiciona espera.',
+  dependencyAllDayLagRounded: (lag) =>
+    `Um evento de dia inteiro só pode esperar dias inteiros: ${lag}.`,
+  dependencyUpdateCascadeBlockedError:
+    'Esta alteração moveria um evento somente leitura, então não foi aplicada.',
+  dependencyUpdateDatesNotWritableError:
+    'Esta alteração moveria um evento cujas datas não podem ser alteradas, então não foi aplicada.',
+  dependencyUpdateNotFoundError: 'Esta dependência não existe mais.',
+  dependencyTypeFinishToStart: 'Término a início',
+  dependencyTypeStartToStart: 'Início a início',
+  dependencyTypeFinishToFinish: 'Término a término',
+  dependencyTypeStartToFinish: 'Início a término',
+  dependencyLagUnitMinutes: 'minutos',
+  dependencyLagUnitHours: 'horas',
+  dependencyLagUnitDays: 'dias',
+  dependencyLagUnitWeeks: 'semanas',
+  dependencyLag: (amount, unit) => {
+    const names = lagUnitNames[unit];
+    if (!names) {
+      return `${amount} ${unit}`;
+    }
+    return `${amount} ${amount === 1 ? names[0] : names[1]}`;
+  },
 
   // Dependency context menu and dialog actions
-  // dependencyActionsAriaLabel: 'Dependency actions',
-  // editDependency: 'Edit dependency',
-  // showDependencyDetails: 'Show details',
-  // deleteDependency: 'Delete',
+  dependencyActionsAriaLabel: 'Ações da dependência',
+  editDependency: 'Editar dependência',
+  showDependencyDetails: 'Mostrar detalhes',
+  deleteDependency: 'Excluir',
 
   // Accessible description of an event that waits on dependencies
-  // dependencyFinishToStartDescription: ({
-  //   title,
-  //   lag
-  // }) => `Cannot start until ${lag === null ? '' : `${lag} after `}${title} finishes.`,
-  // dependencyStartToStartDescription: ({
-  //   title,
-  //   lag
-  // }) => `Cannot start until ${lag === null ? '' : `${lag} after `}${title} starts.`,
-  // dependencyFinishToFinishDescription: ({
-  //   title,
-  //   lag
-  // }) => `Cannot finish until ${lag === null ? '' : `${lag} after `}${title} finishes.`,
-  // dependencyStartToFinishDescription: ({
-  //   title,
-  //   lag
-  // }) => `Cannot finish until ${lag === null ? '' : `${lag} after `}${title} starts.`,
+  dependencyFinishToStartDescription: ({ title, lag }) =>
+    `Só pode começar ${withLag(lag)}após o término de ${title}.`,
+  dependencyStartToStartDescription: ({ title, lag }) =>
+    `Só pode começar ${withLag(lag)}após o início de ${title}.`,
+  dependencyFinishToFinishDescription: ({ title, lag }) =>
+    `Só pode terminar ${withLag(lag)}após o término de ${title}.`,
+  dependencyStartToFinishDescription: ({ title, lag }) =>
+    `Só pode terminar ${withLag(lag)}após o início de ${title}.`,
 };
 
 export const ptBR: SchedulerLocalization = getSchedulerLocalization({
