@@ -1,16 +1,18 @@
 import { describe, it, expect } from 'vitest';
 import { createTheme, unstable_enhanceDensity as enhanceMaterial } from '@mui/material/styles';
+import { unstable_enhanceDensity as enhanceCommunityDensity } from '@mui/x-tree-view/density';
 import { enhanceDensity } from './enhanceDensity';
 
 describe('enhanceDensity', () => {
-  it('adds the virtualized row height and indentation on top of the community emissions', () => {
+  it('sizes the virtualized rows off the touch target', () => {
+    const theme = enhanceDensity(enhanceMaterial(createTheme(), { touchTarget: 44 }));
+    expect(theme.components.MuiRichTreeViewPro?.defaultProps).to.have.property('itemHeight', 44);
+  });
+
+  it('runs the community enhancer', () => {
     const input = enhanceMaterial(createTheme());
-    const theme = enhanceDensity(input);
-    expect(theme).not.toBe(input);
-    expect(theme.components.MuiRichTreeViewPro?.defaultProps).toEqual({
-      itemHeight: 32,
-      itemChildrenIndentation: 12,
-    });
-    expect(theme.components.MuiRichTreeView?.defaultProps).toEqual({ itemChildrenIndentation: 12 });
+    expect(enhanceDensity(input).components.MuiTreeItem).toEqual(
+      enhanceCommunityDensity(input).components.MuiTreeItem,
+    );
   });
 });

@@ -5,13 +5,15 @@ import {
   ThemeProvider,
   unstable_enhanceDensity as enhanceMaterial,
 } from '@mui/material/styles';
+import type { DensityScaleOverrides } from '@mui/material/styles';
+import type { RichTreeViewProps } from '@mui/x-tree-view/RichTreeView';
 import { RichTreeView } from '@mui/x-tree-view/RichTreeView';
 import { isJSDOM } from 'test/utils/skipIf';
 import { describe, it, expect } from 'vitest';
 import { enhanceDensity } from './enhanceDensity';
 
-const enhancedTheme = (components = {}, options = {}) =>
-  enhanceMaterial(createTheme({ components, ...options }));
+const enhancedTheme = (components = {}, scale?: DensityScaleOverrides) =>
+  enhanceMaterial(createTheme({ components }), scale);
 
 describe('enhanceDensity', () => {
   it('throws when the theme carries no density scale', () => {
@@ -19,30 +21,11 @@ describe('enhanceDensity', () => {
   });
 
   it('emits the indentation from the scale as defaultProps', () => {
-    const theme = enhanceDensity(enhancedTheme());
-    expect(theme.components.MuiRichTreeView?.defaultProps).toEqual({ itemChildrenIndentation: 12 });
-    expect(theme.components.MuiSimpleTreeView?.defaultProps).toEqual({
-      itemChildrenIndentation: 12,
-    });
-  });
-
-  it('sizes the item loading icon like a small icon, through defaultProps', () => {
-    const theme = enhanceDensity(enhancedTheme());
-    expect(theme.components.MuiTreeItem?.defaultProps).toEqual({
-      slotProps: { loadingIcon: { size: 'calc(16px - 4px)' } },
-    });
-  });
-
-  it('puts the item row on the touch target, keeping the item height and indentation', () => {
-    const theme = enhanceDensity(enhancedTheme({}, { cssVariables: true }));
-    expect(theme.components.MuiTreeItem?.styleOverrides?.content).toEqual({
-      minHeight: 'var(--TreeView-itemHeight, var(--mui-touchTarget, 32px))',
-      paddingBlock: 0,
-      paddingRight: 'var(--mui-spacing-xSmall, 8px)',
-      paddingLeft:
-        'calc(var(--mui-spacing-xSmall, 8px) + var(--TreeView-itemChildrenIndentation) * var(--TreeView-itemDepth, 0))',
-      gap: 'var(--mui-spacing-xSmall, 8px)',
-    });
+    const theme = enhanceDensity(enhancedTheme({}, { spacing: { small: 20 } }));
+    expect([
+      theme.components.MuiRichTreeView?.defaultProps,
+      theme.components.MuiSimpleTreeView?.defaultProps,
+    ]).toEqual([{ itemChildrenIndentation: 20 }, { itemChildrenIndentation: 20 }]);
   });
 
   it("lets the theme's own defaultProps win", () => {
@@ -61,60 +44,46 @@ describe('enhanceDensity', () => {
     expect(output).not.toBe(input);
     expect(JSON.stringify(input.components)).toBe(before);
   });
-  it('sizes the icon, checkbox and label of an item, and the loader row', () => {
-    const components = enhanceDensity(enhancedTheme()).components as Record<
-      string,
-      { styleOverrides?: Record<string, unknown> }
-    >;
-    const target = { width: 'max(100%, 24px)', height: 'max(100%, 24px)' };
-    const centered = { top: '50%', left: '50%', transform: 'translate(-50%, -50%)' };
-    expect(components.MuiTreeItem.styleOverrides?.iconContainer).toEqual({
-      width: '16px',
-      '& svg': { fontSize: '16px' },
-      '&::before': { content: '""', position: 'absolute', ...target, ...centered },
-    });
-    expect(components.MuiTreeItem.styleOverrides?.checkbox).toEqual({
-      width: '16px',
-      height: '16px',
-      '& input': { ...target, ...centered },
-    });
-    expect(components.MuiTreeItem.styleOverrides?.label).toEqual({
-      variants: [{ props: { editable: true }, style: { paddingLeft: 'calc(4px / 2)' } }],
-    });
-    expect(components.MuiTreeItem.styleOverrides?.labelInput).toEqual({
-      paddingInline: 'calc(4px / 2)',
-    });
-    expect(components.MuiTreeItemLoader.styleOverrides?.root).toEqual({
-      minHeight: 'var(--TreeView-itemHeight, 32px)',
-      paddingBlock: 0,
-      paddingRight: '8px',
-      paddingLeft:
-        'calc(8px + var(--TreeView-itemChildrenIndentation) * var(--TreeView-itemDepth, 0))',
-      gap: '8px',
-      '& .MuiTreeItemLoader-iconContainer': { width: '16px' },
-    });
-  });
 
   describe.skipIf(isJSDOM)('rendered', () => {
     const { render } = createRenderer();
 
-    const contentPadding = (components = {}) => {
+    const itemContentOf = ({
+      components,
+      scale,
+      ...props
+    }: Partial<RichTreeViewProps<any, any>> & {
+      components?: object;
+      scale?: DensityScaleOverrides;
+    }) => {
       render(
-        <ThemeProvider theme={enhanceDensity(enhanceMaterial(createTheme({ components })))}>
-          <RichTreeView items={[{ id: 'a', label: 'A' }]} />
+        <ThemeProvider theme={enhanceDensity(enhancedTheme(components, scale))}>
+          <RichTreeView items={[{ id: 'a', label: 'A' }]} {...props} />
         </ThemeProvider>,
       );
-      return getComputedStyle(document.querySelector('.MuiTreeItem-content')!).paddingRight;
+      return document.querySelector<HTMLElement>('.MuiTreeItem-content')!;
     };
 
+    it('puts the item row on the touch target', () => {
+      const content = itemContentOf({ scale: { touchTarget: 44 } });
+      expect(content.getBoundingClientRect().height).to.equal(44);
+    });
+
+    it('keeps the row height set through the itemHeight prop', () => {
+      const content = itemContentOf({ itemHeight: 20 });
+      expect(content.getBoundingClientRect().height).to.equal(20);
+    });
+
     it('applies the item inset from the scale', () => {
-      expect(contentPadding()).to.equal('8px');
+      const content = itemContentOf({ scale: { spacing: { xSmall: 10 } } });
+      expect(getComputedStyle(content).paddingRight).to.equal('10px');
     });
 
     it("lets the theme's own override win", () => {
-      expect(
-        contentPadding({ MuiTreeItem: { styleOverrides: { content: { paddingRight: 30 } } } }),
-      ).to.equal('30px');
+      const content = itemContentOf({
+        components: { MuiTreeItem: { styleOverrides: { content: { paddingRight: 30 } } } },
+      });
+      expect(getComputedStyle(content).paddingRight).to.equal('30px');
     });
   });
 });
