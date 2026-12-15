@@ -16,6 +16,7 @@ import { useEventTimelinePremiumStoreContext } from '@mui/x-scheduler-internals-
 import {
   EventDragPreview,
   getArrowEdgeStyles,
+  getArrowFocusVisibleStyles,
   getPaletteVariants,
   useEventAccessibleName,
   useEventHref,
@@ -63,6 +64,10 @@ const EventTimelinePremiumEventRoot = styled('div', {
   '&:hover': {
     backgroundColor: 'var(--event-surface-subtle-hover)',
   },
+  '&:focus-visible': {
+    outline: '2px solid var(--event-surface-accent)',
+    outlineOffset: 1,
+  },
   '&[data-editing]': {
     backgroundColor: 'var(--event-surface-selected)',
     color: 'var(--event-on-surface-selected)',
@@ -97,6 +102,11 @@ const EventTimelinePremiumEventRoot = styled('div', {
     pointerEvents: 'none',
   },
   ...getArrowEdgeStyles(theme, 8),
+  ...getArrowFocusVisibleStyles(theme.shape.borderRadius),
+  // The event is flush with the edge of the visible range there, where a ring outside of it is hidden.
+  '&:is([data-starting-before-edge], [data-ending-after-edge]):focus-visible': {
+    outlineOffset: -2,
+  },
   '&[data-starting-before-edge]::before': {
     display: 'none',
   },

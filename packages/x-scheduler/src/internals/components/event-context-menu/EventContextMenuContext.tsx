@@ -3,7 +3,11 @@ import * as React from 'react';
 import { useStableCallback } from '@base-ui/utils/useStableCallback';
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect';
 import type { MaybeBaseUIEvent } from '@base-ui/react/internals/types';
-import { isCoarsePointer, isEventOccurrence } from '@mui/x-scheduler-internals/internals';
+import {
+  isContextMenuKey,
+  isCoarsePointer,
+  isEventOccurrence,
+} from '@mui/x-scheduler-internals/internals';
 import type { SchedulerRenderableEventOccurrence } from '@mui/x-scheduler-internals/models';
 import { useSchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
 import { schedulerOtherSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
@@ -132,11 +136,6 @@ export function EventContextMenuProvider(props: EventContextMenuProviderProps) {
       )}
     </EventContextMenuContext.Provider>
   );
-}
-
-/** Shift+F10 or the Menu key, the keyboard shortcuts for a context menu. */
-function isContextMenuKey(event: React.KeyboardEvent) {
-  return event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey);
 }
 
 /**
