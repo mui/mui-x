@@ -188,6 +188,13 @@ export class AdapterMomentHijri extends AdapterMoment implements MuiPickersAdapt
     // moment-hijri reads the third argument as the locale, so it has no strict mode.
     const date = this.moment(latinValue, hijriFormat, 'ar-SA');
 
+    // moment-hijri moves a day past the end of the month to the next month, and sets `_hDiff`.
+    // @ts-expect-error moment-hijri does not declare `_hDiff`.
+    // eslint-disable-next-line no-underscore-dangle
+    if (date._hDiff > 0) {
+      return this.getInvalidDate();
+    }
+
     // Parse again in strict mode the Gregorian string that moment-hijri gave to moment.
     // moment-hijri replaces `moment()` and `moment.utc()`, but not `moment.parseZone()`.
     const { input, format: momentFormat } = date.creationData();

@@ -114,6 +114,21 @@ describe('<AdapterMomentHijri />', () => {
       // "السبت" (Saturday) is not a month name.
       expect(adapter.isValid(adapter.parse('06 السبت 1441', 'iDD iMMMM iYYYY'))).to.equal(false);
     });
+
+    it('should not parse a day past the end of the month', () => {
+      const adapter = new AdapterMomentHijri();
+      const { keyboardDate, keyboardDateTime24h, keyboardDateTime12h } = adapter.formats;
+      const isValid = (value: string, format: string) =>
+        adapter.isValid(adapter.parse(value, format));
+
+      // Safar 1441 has 29 days.
+      expect(isValid('1441/02/29', keyboardDate)).to.equal(true);
+      expect(isValid('1441/02/29 23:44', keyboardDateTime24h)).to.equal(true);
+      expect(isValid('1441/02/29 11:44 م', keyboardDateTime12h)).to.equal(true);
+      expect(isValid('1441/02/30', keyboardDate)).to.equal(false);
+      expect(isValid('1441/02/30 23:44', keyboardDateTime24h)).to.equal(false);
+      expect(isValid('1441/02/30 11:44 م', keyboardDateTime12h)).to.equal(false);
+    });
   });
 
   describe('Picker localization', () => {
