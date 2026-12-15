@@ -80,6 +80,40 @@ describe('<AdapterMomentHijri />', () => {
       expect(adapter.getHours(date)).to.equal(23);
       expect(adapter.isValid(partialDate)).to.equal(false);
     });
+
+    it('should parse the month names', () => {
+      const adapter = new AdapterMomentHijri();
+      // The long (`iMMMM`) and short (`iMMM`) names of the Hijri months, in order.
+      const monthNames = [
+        ['محرم', 'محرم'],
+        ['صفر', 'صفر'],
+        ['ربيع الأول', 'ربيع ١'],
+        ['ربيع الثاني', 'ربيع ٢'],
+        ['جمادى الأولى', 'جمادى ١'],
+        ['جمادى الآخرة', 'جمادى ٢'],
+        ['رجب', 'رجب'],
+        ['شعبان', 'شعبان'],
+        ['رمضان', 'رمضان'],
+        ['شوال', 'شوال'],
+        ['ذو القعدة', 'ذو القعدة'],
+        ['ذو الحجة', 'ذو الحجة'],
+      ];
+      const getHijriDate = (date: Moment) => [
+        adapter.getYear(date),
+        adapter.getMonth(date),
+        adapter.getDate(date),
+      ];
+
+      monthNames.forEach(([name, shortName], month) => {
+        const date = adapter.parse(`06 ${name} 1441`, 'iDD iMMMM iYYYY')!;
+        const shortDate = adapter.parse(`06 ${shortName} 1441`, 'iDD iMMM iYYYY')!;
+
+        expect(getHijriDate(date)).to.deep.equal([1441, month, 6]);
+        expect(getHijriDate(shortDate)).to.deep.equal([1441, month, 6]);
+      });
+      // "السبت" (Saturday) is not a month name.
+      expect(adapter.isValid(adapter.parse('06 السبت 1441', 'iDD iMMMM iYYYY'))).to.equal(false);
+    });
   });
 
   describe('Picker localization', () => {

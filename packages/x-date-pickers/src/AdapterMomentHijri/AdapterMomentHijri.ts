@@ -88,6 +88,12 @@ const NUMBER_SYMBOL_MAP = {
   '0': '٠',
 };
 
+const MONTH_NAME_TOKEN_REGEX = /iMMMM?/;
+
+// moment-hijri parses its `i*` tokens with `\d`, so it only reads Latin digits.
+const toLatinDigits = (value: string) =>
+  value.replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660));
+
 declare module '@mui/x-date-pickers/models' {
   interface PickerValidDateLookup {
     'moment-hijri': Moment;
@@ -160,11 +166,27 @@ export class AdapterMomentHijri extends AdapterMoment implements MuiPickersAdapt
       return null;
     }
 
-    // moment-hijri parses its `i*` tokens with `\d`, so it only reads Latin digits.
-    const latinValue = value.replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660));
+    let latinValue = toLatinDigits(value);
+    let hijriFormat = format;
+
+    // moment-hijri parses a month name as the next month: https://github.com/xsoh/moment-hijri/issues/60
+    // So replace the month name with its number.
+    if (MONTH_NAME_TOKEN_REGEX.test(format)) {
+      // @ts-expect-error moment-hijri does not declare the month names of the locale.
+      const { _iMonths: longNames, _iMonthsShort: shortNames } = this.moment.localeData('ar-SA');
+      const monthNames = [...longNames, ...shortNames].map(toLatinDigits);
+      const nameIndex = monthNames.findIndex((name) => latinValue.includes(name));
+      if (nameIndex === -1) {
+        return this.getInvalidDate();
+      }
+
+      const month = String((nameIndex % 12) + 1).padStart(2, '0');
+      latinValue = latinValue.replace(monthNames[nameIndex], month);
+      hijriFormat = format.replace(MONTH_NAME_TOKEN_REGEX, 'iMM');
+    }
 
     // moment-hijri reads the third argument as the locale, so it has no strict mode.
-    const date = this.moment(latinValue, format, 'ar-SA');
+    const date = this.moment(latinValue, hijriFormat, 'ar-SA');
 
     // Parse again in strict mode the Gregorian string that moment-hijri gave to moment.
     // moment-hijri replaces `moment()` and `moment.utc()`, but not `moment.parseZone()`.
