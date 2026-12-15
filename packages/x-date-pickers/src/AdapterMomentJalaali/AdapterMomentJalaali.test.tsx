@@ -11,7 +11,7 @@ import {
 } from 'test/utils/pickers';
 import type { AdapterFormats } from '@mui/x-date-pickers/models';
 import 'moment/locale/fa';
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { vi, describe, it, expect, beforeAll, afterAll } from 'vitest';
 
 describe('<AdapterMomentJalaali />', () => {
   describeJalaliAdapter(AdapterMomentJalaali, {
@@ -46,6 +46,18 @@ describe('<AdapterMomentJalaali />', () => {
       expectDate('keyboardDate', '۱۳۹۸/۱۱/۱۲');
       expectDate('keyboardDateTime12h', '۱۳۹۸/۱۱/۱۲ ۱۱:۴۴ ب.ظ');
       expectDate('keyboardDateTime24h', '۱۳۹۸/۱۱/۱۲ ۲۳:۴۴');
+    });
+
+    it('should use the 24-hour time formats of fa', () => {
+      // Mimics a moment copy without the full `fa` locale, which has the 12-hour default `LT` and `LTS`.
+      const instance = Object.assign(vi.fn(jMoment), {
+        localeData: () => moment.localeData('en'),
+      }) as unknown as typeof jMoment;
+      const adapter = new AdapterMomentJalaali({ instance });
+
+      expect(adapter.is12HourCycleInCurrentLocale()).to.equal(false);
+      expect(adapter.expandFormat('LT')).to.equal('HH:mm');
+      expect(adapter.expandFormat('LTS')).to.equal('HH:mm:ss');
     });
   });
 
