@@ -112,7 +112,7 @@ const esESGrid: Partial<GridLocaleText> = {
   computedColumnErrorNameRequired: 'Introduzca un nombre.',
   computedColumnErrorFieldRequired: 'Introduzca un nombre de campo.',
   computedColumnErrorFieldInvalid:
-    'Use letras, dígitos y guiones bajos, empezando por una letra o un guion bajo.',
+    'Use solo letras (A-Z, a-z), dígitos y guiones bajos. Empiece por una letra o un guion bajo.',
   computedColumnErrorFieldExists: (field) => `Ya existe una columna con el campo "${field}".`,
   computedColumnErrorFieldA1Like:
     'Este nombre de campo se interpreta como una dirección de celda. Elija un nombre más largo.',
