@@ -325,7 +325,11 @@ function useDimensions(store: Store<BaseState>, params: ParamsWithDefaults, _api
             };
           }
 
-          if (prevDimensions.isReady && hasScrollY !== osc.prevHasScrollY) {
+          if (
+            !params.disableVerticalScroll &&
+            prevDimensions.isReady &&
+            hasScrollY !== osc.prevHasScrollY
+          ) {
             // performance.now is monotonic; Date.now can jump (NTP, clock change).
             const now = performance.now();
             if (now - osc.lastFlipTimestamp > OSCILLATION_FLIP_WINDOW_MS) {
@@ -361,7 +365,6 @@ function useDimensions(store: Store<BaseState>, params: ParamsWithDefaults, _api
 
       if (params.disableVerticalScroll) {
         hasScrollY = false;
-        scrollYOscillation.current.counter = 0;
       }
 
       const rowWidth = Math.max(
