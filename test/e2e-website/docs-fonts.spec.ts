@@ -18,9 +18,13 @@ test('keeps branded body typography before and after hydration', async ({ browse
         const page = await context.newPage();
         await page.goto(DOCS_PATH);
         if (mode === 'hydrated') {
-          await expect(
-            page.getByRole('toolbar', { name: 'demo source' }).first(),
-          ).not.toHaveAttribute('aria-busy', 'true', { timeout: HYDRATION_TIMEOUT_MS });
+          const toolbar = page.getByRole('toolbar', { name: 'demo source' }).first();
+
+          // A demo with no collapsed source loads its live toolbar on intent, not on scroll.
+          await toolbar.hover();
+          await expect(toolbar).not.toHaveAttribute('aria-busy', 'true', {
+            timeout: HYDRATION_TIMEOUT_MS,
+          });
         }
         const body = page.locator('body');
         await expect(body).toHaveCSS('font-family', BODY_FONT);

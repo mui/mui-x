@@ -13,12 +13,18 @@ async function readyDemo(page: Page, name: string) {
   const demo = getDemo(page, name);
   // Hydration can replace the loading container while Playwright is scrolling it.
   // Scroll before waiting for the live toolbar so below-fold demos can load.
+  const toolbar = demo.getByRole('toolbar', { name: 'demo source' });
+
   await expect(async () => {
     await demo.scrollIntoViewIfNeeded();
-    await expect(demo.getByRole('toolbar', { name: 'demo source' })).not.toHaveAttribute(
-      'aria-busy',
-      'true',
-    );
+
+    // A demo with no collapsed source loads its live toolbar on intent, not on scroll.
+    if ((await toolbar.getAttribute('aria-busy')) === 'true') {
+      await page.mouse.move(0, 0);
+      await toolbar.hover();
+    }
+
+    await expect(toolbar).not.toHaveAttribute('aria-busy', 'true');
   }).toPass({ timeout: 15_000 });
   return demo;
 }
