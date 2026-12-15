@@ -503,6 +503,16 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
       expect(fromWorker).to.deep.equal(worksheet.conditionalFormattings);
     });
 
+    it('exports from the web worker the rules of when the export started', async () => {
+      render(<Test initialState={{ conditionalFormatting: { model: expensive } }} />);
+
+      const { formats } = await exportFromWorker(async () => {
+        // Runs while the grid waits for the worker.
+        apiRef.current?.setConditionalFormatting([]);
+      });
+      expect(formats.map((format) => (format as { ref: string }).ref)).to.deep.equal(['B2:B4']);
+    });
+
     it('finishes the web worker export without formats when they fail', async () => {
       let shouldThrow = false;
       render(

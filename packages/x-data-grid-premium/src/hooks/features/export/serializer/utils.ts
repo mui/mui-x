@@ -140,15 +140,26 @@ export async function createValueOptionsSheetIfNeeded(
 }
 
 /**
- * The answer to the worker's `{ firstDataRowNumber }` message.
+ * Sent by the worker once the rows before the data are written.
+ */
+export interface ExcelExportFirstDataRowEvent {
+  namespace?: string;
+  type: 'firstDataRow';
+  firstDataRowNumber: number;
+}
+
+/**
+ * The answer to `ExcelExportFirstDataRowEvent`.
  */
 export interface ExcelExportConditionalFormattingEvent {
   namespace?: string;
+  type: 'conditionalFormatting';
   conditionalFormatting: Excel.ConditionalFormattingOptions[];
 }
 
 export interface ExcelExportInitEvent {
   namespace?: string;
+  type: 'init';
   serializedColumns: SerializedColumns;
   serializedRows: SerializedRow[];
   valueOptionsSheetName: string;

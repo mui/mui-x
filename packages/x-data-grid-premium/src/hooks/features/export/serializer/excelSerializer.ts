@@ -23,7 +23,11 @@ import type { FormulaExcelExportLayout } from '../../formula/gridFormulaExcelExp
 import type { SerializedColumns, SerializedRow, ValueOptionsData } from './utils';
 import { getConditionalFormattingExcelExport } from '../../conditionalFormatting/gridConditionalFormattingUtils';
 
-export type { ExcelExportConditionalFormattingEvent, ExcelExportInitEvent } from './utils';
+export type {
+  ExcelExportConditionalFormattingEvent,
+  ExcelExportFirstDataRowEvent,
+  ExcelExportInitEvent,
+} from './utils';
 
 const getFormattedValueOptions = (
   colDef: GridSingleSelectColDef,
@@ -408,8 +412,12 @@ export async function buildExcel(
   });
   apiRef.current.resetColSpan();
 
-  getConditionalFormattingExcelExport(apiRef, columns, rowIds, firstDataRowNumber).forEach(
-    (conditionalFormatting) => worksheet.addConditionalFormatting(conditionalFormatting),
+  getConditionalFormattingExcelExport(
+    apiRef,
+    columns,
+    rowIds,
+  )(firstDataRowNumber).forEach((conditionalFormatting) =>
+    worksheet.addConditionalFormatting(conditionalFormatting),
   );
 
   if (exceljsPostProcess) {

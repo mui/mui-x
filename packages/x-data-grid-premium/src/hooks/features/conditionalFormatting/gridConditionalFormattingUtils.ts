@@ -318,40 +318,47 @@ const toColumnLetters = (index: number) => {
 };
 
 /**
- * The conditional formats of an export whose rows start at `firstDataRowNumber`.
+ * Reads the rules, columns and rows now, so the formats match the serialized rows.
+ * @returns {Function} The conditional formats of the export, given the Excel row of its first data row.
  */
 export function getConditionalFormattingExcelExport(
   apiRef: RefObject<GridPrivateApiPremium>,
   columns: GridStateColDef[],
   rowIds: GridRowId[],
-  firstDataRowNumber: number,
-): ConditionalFormattingOptions[] {
+): (firstDataRowNumber: number) => ConditionalFormattingOptions[] {
   const model = gridConditionalFormattingSelector(apiRef);
   if (model.length === 0) {
-    return [];
+    return () => [];
   }
-  const rowRuns: [number, number][] = [];
+  // Runs of formatted rows, by index in `rowIds`.
+  const runs: [number, number][] = [];
   rowIds.forEach((id, index) => {
     if (!isConditionalFormattingRow(apiRef, id)) {
       return;
     }
-    const rowNumber = firstDataRowNumber + index;
-    const lastRun = rowRuns[rowRuns.length - 1];
-    if (lastRun !== undefined && lastRun[1] === rowNumber - 1) {
-      lastRun[1] = rowNumber;
+    const lastRun = runs[runs.length - 1];
+    if (lastRun !== undefined && lastRun[1] === index - 1) {
+      lastRun[1] = index;
     } else {
-      rowRuns.push([rowNumber, rowNumber]);
+      runs.push([index, index]);
     }
   });
-  return getConditionalFormattingExcelOptions(
-    model,
-    {
-      fieldToColumnLetter: new Map(
-        columns.map((column, index) => [column.field, toColumnLetters(index)]),
-      ),
-      fieldToColumnType: new Map(columns.map((column) => [column.field, column.type])),
-      rowRuns,
-    },
-    apiRef.current.getCellFormulaConditionExcelFormula,
+  const fieldToColumnLetter = new Map(
+    columns.map((column, index) => [column.field, toColumnLetters(index)]),
   );
+  const fieldToColumnType = new Map(columns.map((column) => [column.field, column.type]));
+  const getFormulaExcelFormula = apiRef.current.getCellFormulaConditionExcelFormula;
+  return (firstDataRowNumber) =>
+    getConditionalFormattingExcelOptions(
+      model,
+      {
+        fieldToColumnLetter,
+        fieldToColumnType,
+        rowRuns: runs.map(([first, last]) => [
+          first + firstDataRowNumber,
+          last + firstDataRowNumber,
+        ]),
+      },
+      getFormulaExcelFormula,
+    );
 }

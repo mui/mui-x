@@ -6,7 +6,11 @@ import {
   createValueOptionsSheetIfNeeded,
   getExcelJs,
 } from './utils';
-import type { ExcelExportConditionalFormattingEvent, ExcelExportInitEvent } from './utils';
+import type {
+  ExcelExportConditionalFormattingEvent,
+  ExcelExportFirstDataRowEvent,
+  ExcelExportInitEvent,
+} from './utils';
 
 export function setupExcelExportWebWorker(
   workerOptions: Pick<GridExcelExportOptions, 'exceljsPostProcess' | 'exceljsPreProcess'> = {},
@@ -21,8 +25,11 @@ export function setupExcelExportWebWorker(
       if (event.data.namespace !== 'mui-x-data-grid-export') {
         return;
       }
-      if ('conditionalFormatting' in event.data) {
+      if (event.data.type === 'conditionalFormatting') {
         resolveConditionalFormatting?.(event.data.conditionalFormatting);
+        return;
+      }
+      if (event.data.type !== 'init') {
         return;
       }
 
@@ -66,7 +73,12 @@ export function setupExcelExportWebWorker(
       const conditionalFormatting = new Promise<Excel.ConditionalFormattingOptions[]>((resolve) => {
         resolveConditionalFormatting = resolve;
       });
-      postMessage({ firstDataRowNumber: worksheet.rowCount + 1 });
+      const firstDataRowEvent: ExcelExportFirstDataRowEvent = {
+        namespace: 'mui-x-data-grid-export',
+        type: 'firstDataRow',
+        firstDataRowNumber: worksheet.rowCount + 1,
+      };
+      postMessage(firstDataRowEvent);
 
       createValueOptionsSheetIfNeeded(valueOptionsData, valueOptionsSheetName, workbook);
 
