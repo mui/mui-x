@@ -163,6 +163,7 @@ Formula conditions are exported when the formula feature is injected and the for
 A rule whose formula references a column that is not exported is skipped.
 A formula rule without `fields` is one conditional format across the exported columns.
 A `stopIfTrue` rule is written into the conditions of the next rules, so it stops them in Excel too, even without a `style`.
+When the formula of a `stopIfTrue` rule cannot be exported, the next rules are not exported on the cells of that rule.
 Excel reads the exported cells, which hold the label of a single select option and the formatted text of other text columns. Reference these columns with `FORMATTED()` so the rule matches the same cells in Excel.
 A `FORMATTED()` reference to a number, date or boolean column, or to a formatted column that holds formulas, is not exported: Excel reads the raw value there.
 

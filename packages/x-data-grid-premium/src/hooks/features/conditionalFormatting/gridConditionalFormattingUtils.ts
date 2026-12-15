@@ -205,7 +205,8 @@ export interface ConditionalFormattingExcelLayout {
  * the formula written for the top-left cell of the range. A rule without `fields`
  * whose formula is the same in every exported column gets one format across them.
  * `stopIfTrue` is written as `NOT()` of the formulas of the earlier stopping rules,
- * so styleless rules stop too. Rules that cannot be exported are skipped.
+ * so styleless rules stop too. A stopping formula rule that cannot be exported drops
+ * the next rules on its cells. Rules that cannot be exported are skipped.
  * @param {GridConditionalFormattingModel} model The rules.
  * @param {ConditionalFormattingExcelLayout} layout Where the exported columns and rows are.
  * @param {Function} getFormulaExcelFormula Converts the formula of a `formula` condition.
@@ -230,6 +231,9 @@ export function getConditionalFormattingExcelOptions(
   );
   // The formulas of the `stopIfTrue` rules, by top-left cell.
   const stopFormulas = new Map<string, string[]>();
+  // Under a stopping rule Excel cannot evaluate: skipping the next rules never shows a
+  // format the grid does not.
+  const stoppedCells = new Set<string>();
   const options: ConditionalFormattingOptions[] = [];
   model.forEach((rule, index) => {
     if (!isConditionalFormattingHighlightRule(rule)) {
@@ -255,11 +259,23 @@ export function getConditionalFormattingExcelOptions(
           continue;
         }
         const cell = `${letter}${firstRowNumber}`;
+        if (stoppedCells.has(cell)) {
+          continue;
+        }
         const formula =
           condition.type === 'formula'
             ? sharedFormula
             : getGridCellConditionExcelFormula(condition, cell, fieldToColumnType.get(field));
         if (formula === null) {
+          // A `null` cell or text formula means the condition never matches the column.
+          // Without the formula feature, formula conditions never match either.
+          if (
+            rule.stopIfTrue === true &&
+            condition.type === 'formula' &&
+            getFormulaExcelFormula !== undefined
+          ) {
+            stoppedCells.add(cell);
+          }
           continue;
         }
         const stops = stopFormulas.get(cell) ?? [];

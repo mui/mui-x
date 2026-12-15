@@ -278,6 +278,32 @@ describe('gridConditionalFormattingUtils', () => {
       ]);
     });
 
+    it('skips the next rules under a stopIfTrue formula rule that cannot be exported', () => {
+      const model: GridConditionalFormattingModel = [
+        {
+          type: 'highlight',
+          fields: ['price'],
+          condition: { type: 'formula', formula: '=missing > 1' },
+          stopIfTrue: true,
+        },
+        {
+          type: 'highlight',
+          condition: { type: 'formula', formula: '=price > 1' },
+          style: { color: '#000' },
+        },
+      ];
+      expect(
+        toRefAndFormula(
+          getConditionalFormattingExcelOptions(model, layout, (formula, letters, rowNumber) =>
+            formula === '=missing > 1' ? null : `${letters.get('price')}${rowNumber}>1`,
+          ),
+        ),
+      ).to.deep.equal([
+        ['A2:A5', '$B2>1'],
+        ['C2:C5', '$B2>1'],
+      ]);
+    });
+
     it('skips formula conditions without the formula feature and empty exports', () => {
       const model: GridConditionalFormattingModel = [
         {
