@@ -143,12 +143,14 @@ function GridFindBar({ find }: { find: GridFind }) {
     }
   };
 
+  // "No results" only once a search has found nothing, not while the first one is pending
+  const noResults = find.query !== '' && find.count === 0 && !find.pending;
   let status = '';
   if (find.invalidQuery) {
     status = 'Invalid';
-  } else if (find.query && find.count === 0) {
+  } else if (noResults) {
     status = 'No results';
-  } else if (find.query) {
+  } else if (find.query && find.count > 0) {
     status = `${(find.activeIndex + 1).toLocaleString()} of ${find.count.toLocaleString()}`;
   }
 
@@ -192,7 +194,7 @@ function GridFindBar({ find }: { find: GridFind }) {
         <Typography
           variant="caption"
           role="status"
-          color={find.query && find.count === 0 ? 'error' : 'text.secondary'}
+          color={find.invalidQuery || noResults ? 'error' : 'text.secondary'}
           sx={{ minWidth: 92, textAlign: 'right', opacity: find.pending ? 0.5 : 1 }}
         >
           {status}
