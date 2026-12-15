@@ -866,6 +866,20 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
         `${DEFAULT_EVENT.title} (renamed)`,
       );
     });
+
+    it('should not render the Delete event button when creating an event', async () => {
+      const { user } = renderDialogProvider({ onEventsChange: vi.fn() });
+      const cell = screen.getByRole('gridcell', { name: /May 27,/ });
+
+      act(() => {
+        cell.focus();
+      });
+      await user.keyboard('c');
+
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByRole('button', { name: 'Save' })).not.to.equal(null);
+      expect(within(dialog).queryByRole('button', { name: 'Delete event' })).to.equal(null);
+    });
   });
 
   it('should not render the recurrence tab when no slot is provided', () => {
@@ -1079,6 +1093,27 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
 
       expect(text).to.equal('Saturday, May 3, 2025 - Monday, May 5, 2025, All Day');
       expect(times).to.deep.equal(['2025-05-03', '2025-05-05']);
+    });
+  });
+
+  describe('read-only description', () => {
+    // The line breaks only show with a real layout.
+    it.skipIf(isJSDOM)('should keep the line breaks of the description', () => {
+      const builder = EventBuilder.new()
+        .span('2025-05-26T07:30:00Z', '2025-05-26T08:15:00Z')
+        .description('Summary\n\nBring a laptop.')
+        .readOnly();
+
+      render(
+        <EventCalendarProvider events={[builder.build()]}>
+          <EventDialogContent open {...defaultProps} occurrence={builder.toOccurrence()} />
+        </EventCalendarProvider>,
+      );
+
+      const description = document.querySelector<HTMLElement>(
+        `.${eventCalendarClasses.eventDialogDescriptionLabel}`,
+      )!;
+      expect(description.innerText).to.equal('Summary\n\nBring a laptop.');
     });
   });
 
