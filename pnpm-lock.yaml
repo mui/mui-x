@@ -664,6 +664,9 @@ importers:
       '@babel/core':
         specifier: 'catalog:'
         version: 8.1.5
+      '@base-ui/react':
+        specifier: 'catalog:'
+        version: 1.9.0(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@docsearch/react':
         specifier: ^5.2.0
         version: 5.2.0(@algolia/client-search@5.65.1)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)
