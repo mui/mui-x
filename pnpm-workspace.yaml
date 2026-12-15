@@ -22,7 +22,7 @@ catalog:
   '@mui/icons-material': 9.6.0
   '@mui/internal-test-utils': 2.1.1-canary.17
   '@mui/internal-core-docs': 10.0.0-canary.5
-  '@mui/internal-docs-infra': 0.13.1-canary.58
+  '@mui/internal-docs-infra': https://pkg.pr.new/mui/mui-public/@mui/internal-docs-infra@da68678
   '@mui/material': 9.6.0
   '@mui/stylis-plugin-rtl': 9.6.0
   '@mui/system': 9.6.0
@@ -85,7 +85,8 @@ catalog:
 engineStrict: true
 updateNotifier: false
 autoDedupe: true
-blockExoticSubdeps: true
+# Allows the pkg.pr.new docs-infra override; restore before merge.
+blockExoticSubdeps: false
 minimumReleaseAge: 4320
 minimumReleaseAgeExclude:
   - '@mui/*'
@@ -120,6 +121,8 @@ allowBuilds:
   msw: false
 
 overrides:
+  # mui/mui-public#2216; back to a canary before merge.
+  '@mui/internal-docs-infra': https://pkg.pr.new/mui/mui-public/@mui/internal-docs-infra@da68678
   # Pin the version otherwise emotion uses its own version resulting in docs build error
   # @TODO: Debug a fix separately and remove the override
   stylis: ^4.4.0
