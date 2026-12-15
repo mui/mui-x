@@ -565,6 +565,7 @@ function useRowsMeta(
       if (!getRowHeightProp) {
         entry.content = baseRowHeight;
         entry.needsFirstMeasurement = false;
+        entry.autoHeight = false;
       } else {
         const rowHeightFromUser = getRowHeightProp(row);
 
