@@ -185,6 +185,13 @@ export class AdapterMomentHijri extends AdapterMoment implements MuiPickersAdapt
       hijriFormat = format.replace(MONTH_NAME_TOKEN_REGEX, 'iMM');
     }
 
+    // moment-hijri uses the year 0 when the format has no year: https://github.com/xsoh/moment-hijri/issues/83
+    // So use the current year, as moment does.
+    if (/i[MD]/.test(hijriFormat) && !/iY/.test(hijriFormat)) {
+      latinValue = `${latinValue} ${this.moment().iYear()}`;
+      hijriFormat = `${hijriFormat} iYYYY`;
+    }
+
     // moment-hijri reads the third argument as the locale, so it has no strict mode.
     const date = this.moment(latinValue, hijriFormat, 'ar-SA');
 

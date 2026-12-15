@@ -115,6 +115,20 @@ describe('<AdapterMomentHijri />', () => {
       expect(adapter.isValid(adapter.parse('06 السبت 1441', 'iDD iMMMM iYYYY'))).to.equal(false);
     });
 
+    it('should use the current year when the format has no year', () => {
+      const adapter = new AdapterMomentHijri();
+      const currentYear = moment().iYear();
+
+      [
+        ['رمضان', 'iMMMM'],
+        ['09', 'iMM'],
+      ].forEach(([value, format]) => {
+        const date = adapter.parse(value, format)!;
+
+        expect([adapter.getYear(date), adapter.getMonth(date)]).to.deep.equal([currentYear, 8]);
+      });
+    });
+
     it('should not parse a day past the end of the month', () => {
       const adapter = new AdapterMomentHijri();
       const { keyboardDate, keyboardDateTime24h, keyboardDateTime12h } = adapter.formats;
