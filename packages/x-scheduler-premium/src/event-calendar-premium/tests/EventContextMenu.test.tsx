@@ -6,6 +6,7 @@ import {
   createSchedulerRenderer,
   DEFAULT_TESTING_VISIBLE_DATE,
   EventBuilder,
+  getMonthViewCell,
   StoreSpy,
   utcJuly4AllDayBuilder,
 } from 'test/utils/scheduler';
@@ -68,6 +69,57 @@ describe('EventContextMenu - recurring events (Premium)', () => {
     expect(duplicate.start).to.equal('2025-07-03T09:00:00.000Z');
     expect(duplicate.end).to.equal('2025-07-03T09:30:00.000Z');
   });
+
+  it.each(['Copy', 'Cut'])(
+    'should render the whole series after %s and Paste beyond its original end date',
+    async (action) => {
+      const dailyEvent = EventBuilder.new()
+        .title('Daily sync')
+        .singleDay('2025-07-01T09:00:00Z', 30)
+        .rrule({ freq: 'DAILY', until: '2025-07-05T09:00:00Z' })
+        .build();
+      const onEventsChange = vi.fn();
+      const { setProps } = render(
+        <EventCalendarPremium
+          features={{ recurringEvents: recurringEventsFeature }}
+          events={[dailyEvent]}
+          resources={[]}
+          defaultView="month"
+          defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+          displayTimezone="UTC"
+          onEventsChange={onEventsChange}
+        />,
+      );
+
+      const occurrence = within(getMonthViewCell(3)).getByRole('button', { name: /^Daily sync,/ });
+      fireEvent.contextMenu(occurrence);
+      fireEvent.click(screen.getByRole('menuitem', { name: action }));
+      await waitFor(() => {
+        expect(screen.queryByRole('menu')).to.equal(null);
+      });
+
+      fireEvent.contextMenu(getMonthViewCell(8));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Paste' }));
+
+      expect(onEventsChange).toHaveBeenCalledOnce();
+      const events = onEventsChange.mock.calls[0][0];
+      expect(events).to.have.length(action === 'Copy' ? 2 : 1);
+      expect(events[0].id).to.equal(dailyEvent.id);
+      expect(events.at(-1).id === dailyEvent.id).to.equal(action === 'Cut');
+
+      setProps({ events });
+      await waitFor(() => {
+        expect(screen.queryByRole('menu')).to.equal(null);
+      });
+
+      const occurrences = screen.getAllByRole('button', { name: /^Daily sync,/ });
+      const days = action === 'Copy' ? [1, 2, 3, 4, 5, 8, 9, 10, 11, 12] : [8, 9, 10, 11, 12];
+      expect(occurrences).to.have.length(days.length);
+      days.forEach((day, index) => {
+        expect(occurrences[index].getAttribute('aria-label')).to.contain(`July ${day}, 2025`);
+      });
+    },
+  );
 
   it('should omit Duplicate when the model cannot clear a custom recurrence rule', () => {
     const { rrule, ...event } = EventBuilder.new()

@@ -405,6 +405,39 @@ export class RecurringSeries {
   }
 
   /**
+   * Returns the day at a zero-based position in the series, counting excluded occurrences.
+   * A pasted series uses the same positions for its last occurrence and its exceptions.
+   */
+  public getOccurrenceDayAt(index: number): BaseTemporal.PlainDate | null {
+    if (index < 0 || index >= this.count) {
+      return null;
+    }
+
+    // Daily and weekly rules can jump to the day directly unless the timezone skipped a day.
+    if (this.ruleDays.countBefore(this.ruleDays.seriesStart) != null) {
+      const day = this.ruleDays.getDayAt(index);
+      if (day > this.untilDay || day > LAST_SUPPORTED_DAY) {
+        return null;
+      }
+      if (this.countBefore(day + 1) === index + 1) {
+        return plainDateFromDayNumber(day);
+      }
+    }
+
+    let result: BaseTemporal.PlainDate | null = null;
+    let position = 0;
+    this.visitOccurrences(this.ruleDays.seriesStart, Infinity, (day) => {
+      if (position === index) {
+        result = plainDateFromDayNumber(day);
+        return false;
+      }
+      position += 1;
+      return true;
+    });
+    return result;
+  }
+
+  /**
    * Returns the number of occurrences before `day` that count toward COUNT, up to COUNT.
    */
   public countOccurrencesBefore(day: BaseTemporal.PlainDate): number {

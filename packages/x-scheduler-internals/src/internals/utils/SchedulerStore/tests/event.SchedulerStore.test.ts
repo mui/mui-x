@@ -2480,6 +2480,187 @@ storeClasses.forEach((storeClass) => {
 premiumStoreClasses.forEach((storeClass) => {
   describe(`Event - ${storeClass.name}`, () => {
     describe('Method: pasteEvent', () => {
+      it('should move the weekday, skipped occurrence and cutoff together across a DST change', () => {
+        const onEventsChange = vi.fn();
+        const event = EventBuilder.new()
+          .id('standup')
+          .withDataTimezone('America/New_York')
+          .singleDay('2025-02-26T09:00:00')
+          .rrule({ freq: 'WEEKLY', byDay: ['WE'], until: '2025-03-12T09:00:00' })
+          .exDates(['2025-03-05T09:00:00'])
+          .build();
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          displayTimezone: 'UTC',
+          onEventsChange,
+        });
+        store.cutEvent('standup');
+
+        // 14:00 in New York, before the clocks move forward on March 9.
+        store.pasteEvent({ start: new Date('2025-03-06T19:00:00Z') });
+
+        const [moved] = onEventsChange.mock.lastCall![0];
+        expect(moved.rrule).to.deep.equal({
+          freq: 'WEEKLY',
+          byDay: ['TH'],
+          until: '2025-03-20T14:00:00',
+        });
+        expect(moved.exDates).to.deep.equal(['2025-03-13T14:00:00']);
+      });
+
+      it('should keep the last occurrence when pasting later in the day', () => {
+        const onEventsChange = vi.fn();
+        const event: SchedulerEvent = {
+          ...EventBuilder.new().id('standup').singleDay('2025-07-01T09:00:00Z').build(),
+          rrule: 'FREQ=DAILY;UNTIL=20250705T090000Z',
+        };
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          displayTimezone: 'UTC',
+          onEventsChange,
+        });
+        store.copyEvent('standup');
+
+        store.pasteEvent({ start: new Date('2025-07-01T14:00:00Z') });
+
+        const pasted: SchedulerEvent = onEventsChange.mock.lastCall![0][1];
+        expect(pasted.rrule).to.equal('FREQ=DAILY;UNTIL=20250705T140000Z');
+      });
+
+      it('should keep a single occurrence when its start has more precision than UNTIL', () => {
+        const onEventsChange = vi.fn();
+        const event: SchedulerEvent = {
+          ...EventBuilder.new().id('standup').singleDay('2025-07-01T09:00:00.500Z').build(),
+          rrule: 'FREQ=DAILY;UNTIL=20250701T100000Z',
+        };
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          displayTimezone: 'UTC',
+          onEventsChange,
+        });
+        store.cutEvent('standup');
+
+        store.pasteEvent({ start: new Date('2025-07-08T09:00:00.500Z') });
+
+        const [moved] = onEventsChange.mock.lastCall![0];
+        expect(moved.rrule).to.equal('FREQ=DAILY;UNTIL=20250708T090001Z');
+      });
+
+      it('should keep the clipboard if rounding UNTIL would move it before the last occurrence', () => {
+        const onEventsChange = vi.fn();
+        const event: SchedulerEvent = {
+          ...EventBuilder.new()
+            .id('standup')
+            .withDataTimezone('America/New_York')
+            .singleDay('2025-07-01T09:00:00Z')
+            .build(),
+          rrule: 'FREQ=DAILY;UNTIL=20250701T100000Z',
+        };
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          onEventsChange,
+        });
+        store.cutEvent('standup');
+
+        // Rounding up in New York would cross the clock change from 01:59 EDT to 01:00 EST.
+        const destination = { start: new Date('2025-11-02T05:59:59.500Z') };
+        expect(store.canPasteEvent(destination)).to.equal(false);
+        expect(store.pasteEvent(destination)).to.equal(null);
+        expect(onEventsChange).not.toHaveBeenCalled();
+        expect(store.state.copiedEvent).to.deep.equal({ id: 'standup', action: 'cut' });
+      });
+
+      it('should skip the same occurrence when the months have different lengths', () => {
+        const onEventsChange = vi.fn();
+        const event = EventBuilder.new()
+          .id('review')
+          .span('2025-01-13', '2025-01-14', { allDay: true })
+          .rrule({ freq: 'MONTHLY', byDay: ['2MO'], count: 3 })
+          .exDates(['2025-02-10'])
+          .build();
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          displayTimezone: 'UTC',
+          onEventsChange,
+        });
+        store.copyEvent('review');
+
+        store.pasteEvent({ start: new Date('2025-02-11T00:00:00Z') });
+
+        const pasted: SchedulerEvent = onEventsChange.mock.lastCall![0][1];
+        expect(pasted.rrule).to.deep.equal({ freq: 'MONTHLY', byDay: ['2TU'], count: 3 });
+        expect(pasted.exDates).to.deep.equal(['2025-03-11']);
+      });
+
+      it('should keep the cut series on the clipboard if two weekdays would collapse into one', () => {
+        const onEventsChange = vi.fn();
+        const event = EventBuilder.new()
+          .id('standup')
+          .singleDay('2025-07-07T09:00:00Z')
+          .rrule({ freq: 'WEEKLY', byDay: ['MO', 'WE'], count: 4 })
+          .exDates(['2025-07-09T09:00:00Z'])
+          .build();
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          displayTimezone: 'UTC',
+          onEventsChange,
+        });
+        store.cutEvent('standup');
+
+        const wednesday = { start: new Date('2025-07-16T09:00:00Z') };
+        expect(store.canPasteEvent(wednesday)).to.equal(false);
+        expect(store.pasteEvent(wednesday)).to.equal(null);
+        expect(onEventsChange).not.toHaveBeenCalled();
+        expect(store.state.copiedEvent).to.deep.equal({ id: 'standup', action: 'cut' });
+
+        const tuesday = { start: new Date('2025-07-15T09:00:00Z') };
+        expect(store.canPasteEvent(tuesday)).to.equal(true);
+        expect(store.pasteEvent(tuesday)).to.equal('standup');
+
+        const [moved] = onEventsChange.mock.lastCall![0];
+        expect(moved.rrule.byDay).to.deep.equal(['TU', 'WE']);
+        expect(moved.exDates).to.deep.equal(['2025-07-16T09:00:00.000Z']);
+      });
+
+      it.each(['rrule', 'exDates'] as const)(
+        'should refuse to paste when the model cannot write the new %s',
+        (property) => {
+          const onEventsChange = vi.fn();
+          const event = EventBuilder.new()
+            .id('standup')
+            .singleDay('2025-07-01T09:00:00Z')
+            .rrule({ freq: 'DAILY', until: '2025-07-05T09:00:00Z' })
+            .exDates(['2025-07-02T09:00:00Z'])
+            .build();
+          const store = new storeClass.Value({
+            resources: TEST_RESOURCES,
+            events: [event],
+            eventModelStructure: {
+              [property]: { getter: (model: SchedulerEvent) => model[property] },
+            },
+            onEventsChange,
+          });
+          store.copyEvent('standup');
+
+          const destination = { start: new Date('2025-07-08T14:00:00Z') };
+          expect(store.canPasteEvent(destination)).to.equal(false);
+          expect(store.pasteEvent(destination)).to.equal(null);
+          expect(onEventsChange).not.toHaveBeenCalled();
+          expect(store.state.copiedEvent).to.deep.equal({ id: 'standup', action: 'copy' });
+
+          // A conversion on the same day writes the rule and exceptions as dates too.
+          expect(store.canPasteEvent({ allDay: true })).to.equal(false);
+          expect(store.pasteEvent({ allDay: true })).to.equal(null);
+          expect(onEventsChange).not.toHaveBeenCalled();
+        },
+      );
+
       it('should paste a copy of a timed series as an all-day series with its exceptions as dates', () => {
         const onEventsChange = vi.fn();
         const event = EventBuilder.new()

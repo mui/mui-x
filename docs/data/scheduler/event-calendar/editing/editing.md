@@ -241,6 +241,8 @@ To move the original event instead, choose **Cut**. You can still move an event 
 
 To create a separate event at the same time, choose **Duplicate** from the [event context menu](/x/react-scheduler/accessibility/#event-context-menu).
 
+For recurring events, **Copy** and **Cut** apply to the whole series. **Duplicate** creates a separate event for the selected occurrence.
+
 ## Undo and redo 🚧
 
 :::warning

@@ -1426,6 +1426,39 @@ export class SchedulerStore<
       return { copiedEvent, reason: datesNotWritableReason(this.state) };
     }
 
+    const { recurringEventsPlugin } = this.state;
+    if (recurringEventsPlugin && original.rrule && cleanChanges.start != null) {
+      const recurrence = recurringEventsPlugin.getPastedRecurrence(
+        original,
+        cleanChanges.start.getTime(),
+        allDay,
+        displayTimezone,
+      );
+      if (recurrence == null) {
+        return null;
+      }
+      Object.assign(cleanChanges, recurrence);
+
+      // Switching between timed and all-day can also rewrite dates in the model.
+      const converted =
+        allDay !== original.allDay
+          ? stringifyEventDateChanges(
+              cleanChanges,
+              original.modelInBuiltInFormat,
+              this.getDisplayTimezoneParameter(),
+            )
+          : {};
+      const writes = { ...cleanChanges, ...converted };
+      for (const property of ['rrule', 'exDates', 'allDay', 'timezone'] as const) {
+        if (
+          property in writes &&
+          !schedulerEventSelectors.canWriteEventProperty(this.state, property)
+        ) {
+          return null;
+        }
+      }
+    }
+
     return { copiedEvent, original, cleanChanges };
   }
 
@@ -1456,10 +1489,9 @@ export class SchedulerStore<
    * An all-day event pasted as timed lasts the default event duration.
    * Returns `null` when nothing was copied, the destination resource is read-only, a cut would
    * move a read-only event's own dates, a date `eventModelStructure` can't write back is
-   * involved, or the scheduling plugin vetoes the paste — the clipboard is kept in every case but
-   * the first. Otherwise returns the pasted event's id, even for a cut that ends up applying no
-   * real change (`updateEvents` still reports it, just not as a change to emit) — the clipboard
-   * clears either way.
+   * involved, the recurrence can't be preserved, or the scheduling plugin vetoes the paste.
+   * A rejected paste keeps the clipboard. A successful paste returns the event id, keeps a copy
+   * available for another paste, and clears a cut even if the dates didn't change.
    */
   public pasteEvent = (changes: SchedulerEventPasteProperties): SchedulerEventId | null => {
     const paste = this.preparePaste(changes);
