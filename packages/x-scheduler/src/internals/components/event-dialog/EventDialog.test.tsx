@@ -866,6 +866,20 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
         `${DEFAULT_EVENT.title} (renamed)`,
       );
     });
+
+    it('should not render the Delete event button when creating an event', async () => {
+      const { user } = renderDialogProvider({ onEventsChange: vi.fn() });
+      const cell = screen.getByRole('gridcell', { name: /May 27,/ });
+
+      act(() => {
+        cell.focus();
+      });
+      await user.keyboard('c');
+
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByRole('button', { name: 'Save' })).not.to.equal(null);
+      expect(within(dialog).queryByRole('button', { name: 'Delete event' })).to.equal(null);
+    });
   });
 
   it('should not render the recurrence tab when no slot is provided', () => {
