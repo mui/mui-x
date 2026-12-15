@@ -1394,6 +1394,21 @@ describe('<DataGrid /> - Rows', () => {
         );
       }
 
+      it('should restore the default row height when getRowHeight is removed', () => {
+        const { setProps } = render(
+          <TestCase getBioContentHeight={() => 100} getRowHeight={() => 'auto'} />,
+        );
+        expect(getRow(0).clientHeight).to.be.greaterThan(52);
+
+        setProps({ getRowHeight: undefined });
+
+        expect(getRow(0).clientHeight).to.equal(52);
+
+        setProps({ getRowHeight: () => 'auto' });
+
+        expect(getRow(0).clientHeight).to.be.greaterThan(52);
+      });
+
       it('should measure all rows and update the content size', async () => {
         const border = 1;
         const contentHeight = 100;

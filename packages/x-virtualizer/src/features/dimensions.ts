@@ -9,6 +9,7 @@ import { isDeepEqual } from '@mui/x-internals/isDeepEqual';
 import { roundToDecimalPlaces } from '@mui/x-internals/math';
 import type { Store } from '@base-ui/utils/store';
 import { useStore } from '@base-ui/utils/store';
+import { useForcedRerendering } from '@base-ui/utils/useForcedRerendering';
 import type {
   ColumnsMetaState,
   ColumnWithWidth,
@@ -553,6 +554,8 @@ function useRowsMeta(
 
   const lastMeasuredRowIndex = React.useRef(-1);
   const hasRowWithAutoHeight = React.useRef(false);
+  const autoHeightChanged = React.useRef(false);
+  const forceRerender = useForcedRerendering();
   const isHeightMetaValid = React.useRef(false);
 
   const pinnedRows = params.pinnedRows;
@@ -584,10 +587,12 @@ function useRowsMeta(
       const baseRowHeight = dimensions.rowHeight;
 
       const entry = getRowHeightEntry(row.id);
+      const wasAutoHeight = entry.autoHeight;
 
       if (!getRowHeightProp) {
         entry.content = baseRowHeight;
         entry.needsFirstMeasurement = false;
+        entry.autoHeight = false;
       } else {
         const rowHeightFromUser = getRowHeightProp(row);
 
@@ -621,6 +626,9 @@ function useRowsMeta(
       }
 
       applyRowHeight?.(entry, row);
+      if (wasAutoHeight !== entry.autoHeight) {
+        autoHeightChanged.current = true;
+      }
 
       return entry;
     },
@@ -636,10 +644,11 @@ function useRowsMeta(
   );
 
   const hydrateRowsMeta = React.useCallback(() => {
-    hasRowWithAutoHeight.current = false;
     // Without per-row heights, every row has the base height and needs no height entry. Entries
     // left from earlier per-row heights no longer apply.
     const hasPerRowHeights = Boolean(getRowHeightProp || getRowSpacing || applyRowHeight);
+    autoHeightChanged.current = !hasPerRowHeights && hasRowWithAutoHeight.current;
+    hasRowWithAutoHeight.current = false;
     if (!hasPerRowHeights) {
       heightCache.clear();
     }
@@ -686,6 +695,11 @@ function useRowsMeta(
     });
 
     store.set('rowsMeta', rowsMeta);
+    // Rows read the cached height during render, before this layout effect.
+    // Switching to or from 'auto' can leave the total height unchanged.
+    if (autoHeightChanged.current) {
+      forceRerender();
+    }
     if (didHeightsChange) {
       updateDimensions();
     }
@@ -700,6 +714,7 @@ function useRowsMeta(
     pinnedRows,
     rows,
     processHeightEntry,
+    forceRerender,
     updateDimensions,
   ]);
   const hydrateRowsMetaLatest = useEventCallback(hydrateRowsMeta);
