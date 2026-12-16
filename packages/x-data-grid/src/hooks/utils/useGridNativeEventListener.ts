@@ -6,6 +6,12 @@ import { useGridLogger } from './useGridLogger';
 import type { GridPrivateApiCommon } from '../../models/api/gridApiCommon';
 import { useGridEventPriority } from './useGridEvent';
 
+/**
+ * Binds `handler` to the element returned by `ref`, and removes it when the hook unmounts.
+ * The listener always calls the latest `handler`.
+ * The target, `eventName` and `options` are read when binding, on mount and on `rootMount`.
+ * Changing `eventName` or `options` later, or a target that changes without a `rootMount`, does not rebind.
+ */
 export const useGridNativeEventListener = <
   PrivateApi extends GridPrivateApiCommon,
   K extends keyof HTMLElementEventMap,
@@ -41,6 +47,7 @@ export const useGridNativeEventListener = <
     };
   });
 
+  // The `rootMount` subscription is made during render, so a render that is thrown away, by React 18 StrictMode for example, keeps it until it is garbage collected. Only a mounted hook binds from it, or the listener would be bound twice.
   useGridEventPriority(apiRef, 'rootMount', () => {
     if (isMountedRef.current) {
       bind();
