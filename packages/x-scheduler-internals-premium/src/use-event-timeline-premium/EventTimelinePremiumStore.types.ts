@@ -22,7 +22,13 @@ import type {
 } from '../internals/features/eventTimelinePremiumStoreFeatures';
 
 export interface EventTimelinePremiumActions extends SchedulerActions {
+  /**
+   * Goes to the next visible date span based on the current preset.
+   */
   goToNextVisibleDate: () => void;
+  /**
+   * Goes to the previous visible date span based on the current preset.
+   */
   goToPreviousVisibleDate: () => void;
 }
 

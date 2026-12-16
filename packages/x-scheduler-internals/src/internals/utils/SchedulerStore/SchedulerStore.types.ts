@@ -569,6 +569,9 @@ export type SchedulerVisibleDateChangeEventDetails = BaseUIChangeEventDetails<
 >;
 
 export interface SchedulerActions {
+  /**
+   * Sets the visible date.
+   */
   setVisibleDate: (visibleDate: Date) => void;
 }
 
