@@ -222,6 +222,7 @@ describe('<AdapterMoment />', () => {
       const adapter = new AdapterMoment({ instance: moment.utc as unknown as typeof moment });
       expect(adapter.getCurrentLocaleCode()).to.equal(moment.locale());
       expect(adapter.expandFormat('LT')).to.equal(moment.localeData().longDateFormat('LT'));
+      expect(adapter.formatNumber('12')).to.equal(moment.localeData().postformat('12'));
     });
   });
 });

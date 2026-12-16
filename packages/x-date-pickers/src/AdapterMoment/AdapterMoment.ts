@@ -330,7 +330,9 @@ export class AdapterMoment implements MuiPickersAdapter<string> {
 
   public formatNumber = (numberToFormat: string) => {
     // Moment applies the locale `postformat` to every formatted date (for example, Arabic-Indic digits for `ar`).
-    return this.moment.localeData(this.getCurrentLocaleCode()).postformat(numberToFormat);
+    return this.getLocaleInstance()
+      .localeData(this.getCurrentLocaleCode())
+      .postformat(numberToFormat);
   };
 
   public isEqual = (value: Moment | null, comparing: Moment | null) => {
