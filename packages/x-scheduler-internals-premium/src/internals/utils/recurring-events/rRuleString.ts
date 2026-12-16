@@ -1,6 +1,7 @@
 import type {
   RecurringEventByDayValue,
   RecurringEventFrequency,
+  SchedulerEvent,
   SchedulerProcessedEventRecurrenceRule,
   SchedulerEventRecurrenceRule,
 } from '@mui/x-scheduler-internals/models';
@@ -12,6 +13,7 @@ import {
   toEpochMs,
   toPlainDate,
   toPlainDateTime,
+  untilToEventString,
 } from '@mui/x-scheduler-internals/internals';
 import { resolveEventTimestamp } from '@mui/x-scheduler-internals/process-event';
 import {
@@ -414,6 +416,35 @@ export function serializeRRule(
   }
 
   return parts.join(';');
+}
+
+/**
+ * Writes a rule in the shape of the model: an object when the event it comes from had an object
+ * (`asObject`), an RRULE string otherwise.
+ */
+export function getRRuleInModelShape(
+  rrule: SchedulerEventRecurrenceRule | SchedulerProcessedEventRecurrenceRule | string,
+  parameters: { asObject: boolean; untilReference: string; timezone: string; allDay: boolean },
+): NonNullable<SchedulerEvent['rrule']> {
+  const { asObject, untilReference, timezone, allDay } = parameters;
+
+  let rule = rrule;
+  if (typeof rule === 'string') {
+    if (!asObject) {
+      return rule;
+    }
+    rule = parseRRule(rule, timezone, allDay);
+  }
+
+  const ruleObject: SchedulerEventRecurrenceRule =
+    rule.until != null && typeof rule.until !== 'string'
+      ? { ...rule, until: untilToEventString(rule.until, untilReference, timezone, allDay) }
+      : (rule as SchedulerEventRecurrenceRule);
+  if (asObject) {
+    return ruleObject;
+  }
+  // Read again, so the `until` has the type of the start of the event.
+  return serializeRRule(parseRRule(ruleObject, timezone, allDay), timezone);
 }
 
 export function isSameRRule(

@@ -1,6 +1,7 @@
 import type {
   RecurringEventPresetKey,
   RecurringEventScope,
+  SchedulerEvent,
   SchedulerEventOccurrence,
   SchedulerEventRecurrenceRule,
   SchedulerEventUpdatedProperties,
@@ -28,9 +29,14 @@ export interface SchedulerRecurringEventsPluginInterface {
   ): SchedulerProcessedEventRecurrenceRule;
 
   /**
-   * Writes a rule as an RRULE string. A timed `until` is a wall-clock time in `timezone`.
+   * Writes a rule in the shape of the model: an object when the event it comes from had an object
+   * (`asObject`), an RRULE string otherwise. Its `until` is written in `timezone`, with the type
+   * of the start of the event (`allDay`) and, in an object, in the format of `untilReference`.
    */
-  serializeRRule(rule: SchedulerProcessedEventRecurrenceRule, timezone: string): string;
+  getRRuleInModelShape(
+    rrule: SchedulerEventRecurrenceRule | SchedulerProcessedEventRecurrenceRule | string,
+    parameters: { asObject: boolean; untilReference: string; timezone: string; allDay: boolean },
+  ): NonNullable<SchedulerEvent['rrule']>;
 
   /**
    * Expands a recurring event into the occurrences that fall within the visible range, from the

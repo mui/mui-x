@@ -12,16 +12,11 @@ import type {
   SchedulerEventCreationProperties,
   SchedulerEventUpdatedProperties,
   SchedulerEventRecurrenceRule,
-  SchedulerProcessedEventRecurrenceRule,
 } from '../../../models';
 import { processEvent } from '../../../process-event';
 import type { SchedulerParameters, SchedulerState } from './SchedulerStore.types';
 import type { SchedulerRecurringEventsPluginInterface } from '../../plugins/SchedulerRecurringEventsPlugin.types';
-import {
-  allDayBoundToEventString,
-  untilToEventString,
-  getUntilReferenceString,
-} from '../date-utils';
+import { allDayBoundToEventString, getUntilReferenceString } from '../date-utils';
 import { stringifyEventDateChanges } from '../event-date-changes';
 import { schedulerEventSelectors } from '../../../scheduler-selectors/schedulerEventSelectors';
 
@@ -171,13 +166,12 @@ export function getUpdatedEventModelFromChanges<TEvent extends object>(
     ...changes,
     ...stringifyEventDateChanges(changes, originalBuiltInModel, displayTimezone),
   };
-  if (stringified.rrule) {
-    stringified.rrule = getRRuleInModelShape(stringified.rrule, {
+  if (stringified.rrule && recurringEventsPlugin != null) {
+    stringified.rrule = recurringEventsPlugin.getRRuleInModelShape(stringified.rrule, {
       asObject: isRuleObject(originalBuiltInModel.rrule),
       untilReference: getUntilReferenceString(originalBuiltInModel),
       timezone: stringified.timezone ?? originalBuiltInModel.timezone ?? 'default',
       allDay: changes.allDay ?? originalBuiltInModel.allDay ?? false,
-      recurringEventsPlugin,
     });
   }
 
@@ -192,44 +186,6 @@ function isRuleObject(
   rrule: SchedulerEvent['rrule'] | null,
 ): rrule is SchedulerEventRecurrenceRule {
   return rrule != null && typeof rrule === 'object';
-}
-
-/**
- * Writes a rule in the shape of the model: an object when the event it comes from had an object
- * (`asObject`), an RRULE string otherwise. Without the recurring events plugin a string can't be
- * read or written, so the rule keeps its shape.
- */
-export function getRRuleInModelShape(
-  rrule: SchedulerEventRecurrenceRule | SchedulerProcessedEventRecurrenceRule | string,
-  parameters: {
-    asObject: boolean;
-    untilReference: string;
-    timezone: string;
-    allDay: boolean;
-    recurringEventsPlugin: SchedulerRecurringEventsPluginInterface | null;
-  },
-): NonNullable<SchedulerEvent['rrule']> {
-  const { asObject, untilReference, timezone, allDay, recurringEventsPlugin } = parameters;
-
-  let rule = rrule;
-  if (typeof rule === 'string') {
-    if (!asObject || recurringEventsPlugin == null) {
-      return rule;
-    }
-    rule = recurringEventsPlugin.parseRRule(rule, timezone, allDay);
-  }
-
-  const ruleObject: SchedulerEventRecurrenceRule =
-    rule.until != null && typeof rule.until !== 'string'
-      ? { ...rule, until: untilToEventString(rule.until, untilReference, timezone, allDay) }
-      : (rule as SchedulerEventRecurrenceRule);
-  if (asObject || recurringEventsPlugin == null) {
-    return ruleObject;
-  }
-  return recurringEventsPlugin.serializeRRule(
-    recurringEventsPlugin.parseRRule(ruleObject, timezone, allDay),
-    timezone,
-  );
 }
 
 /**
@@ -257,16 +213,17 @@ export function createEventModel<TEvent extends object>(
   };
   const start = formatNewDate(event.start);
 
-  const rrule = !event.rrule
-    ? event.rrule
-    : getRRuleInModelShape(event.rrule, {
-        asObject: isRuleObject(sourceBuiltInModel?.rrule),
-        untilReference:
-          sourceBuiltInModel == null ? start : getUntilReferenceString(sourceBuiltInModel),
-        timezone: event.timezone ?? 'default',
-        allDay: !!event.allDay,
-        recurringEventsPlugin,
-      });
+  // Without the recurring events plugin, the store gives no rule to write.
+  const rrule =
+    !event.rrule || recurringEventsPlugin == null
+      ? (event.rrule as SchedulerEvent['rrule'])
+      : recurringEventsPlugin.getRRuleInModelShape(event.rrule, {
+          asObject: isRuleObject(sourceBuiltInModel?.rrule),
+          untilReference:
+            sourceBuiltInModel == null ? start : getUntilReferenceString(sourceBuiltInModel),
+          timezone: event.timezone ?? 'default',
+          allDay: !!event.allDay,
+        });
 
   const builtInEvent: SchedulerEvent = {
     ...event,
