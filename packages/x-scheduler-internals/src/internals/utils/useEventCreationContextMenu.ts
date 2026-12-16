@@ -4,17 +4,20 @@ import { useStore } from '@base-ui/utils/store';
 import { useSchedulerStoreContext } from '../../use-scheduler-store-context';
 import { schedulerEventSelectors, schedulerOtherSelectors } from '../../scheduler-selectors';
 import { isCoarsePointer } from './pointer-utils';
+import { getVisibleCenter, isContextMenuKey } from './dom-utils';
 import { useGridContextMenuContext } from './GridContextMenuContext';
 import { EVENT_CREATION_EXCLUDED_TARGET_SELECTOR } from './useEventCreation';
 import type { CreationPlaceholderFields, GetCreationPlaceholderParams } from './useEventCreation';
 
 /**
- * Returns the `onContextMenu` handler that opens the grid context menu when the grid is
- * right-clicked outside any event.
+ * Returns the handlers that open the grid context menu when the grid is right-clicked outside
+ * any event, or when Shift+F10 or the Menu key is pressed while the cell is focused.
  *
  * Takes the same `getCreationPlaceholder` as `useEventCreation`: the placeholder fields are read
  * when the menu opens, so the "New event" action creates the event at the right-clicked date,
  * time and resource, even though it runs later, once the item is clicked.
+ * From the keyboard there is no pointer to read a time from, so "New event" runs
+ * `createEventFromKeyboard`, the same creation as the cell's keyboard shortcut.
  *
  * The menu does not open (and the native browser menu stays) when it would be empty, on a coarse
  * pointer (like the event context menu), or when the right-click targets an event (including a
@@ -22,7 +25,11 @@ import type { CreationPlaceholderFields, GetCreationPlaceholderParams } from './
  */
 export function useEventCreationContextMenu(
   getCreationPlaceholder: (params: GetCreationPlaceholderParams) => CreationPlaceholderFields,
-): { onContextMenu?: React.MouseEventHandler<HTMLDivElement> } {
+  createEventFromKeyboard?: (event?: Event) => void,
+): {
+  onContextMenu?: React.MouseEventHandler<HTMLDivElement>;
+  onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
+} {
   const store = useSchedulerStoreContext();
   const creationConfig = useStore(store, schedulerEventSelectors.creationConfig);
   const menuContext = useGridContextMenuContext();
@@ -32,6 +39,11 @@ export function useEventCreationContextMenu(
   }
 
   const onContextMenu = (event: React.MouseEvent<HTMLDivElement>) => {
+    // The browser can still fire `contextmenu` for the key that just opened the menu.
+    if (menuContext.isMenuOpen()) {
+      event.preventDefault();
+      return;
+    }
     // An event's own context menu already handled it.
     if (event.defaultPrevented || isCoarsePointer()) {
       return;
@@ -65,5 +77,25 @@ export function useEventCreationContextMenu(
     });
   };
 
-  return { onContextMenu };
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (
+      event.target !== event.currentTarget ||
+      event.defaultPrevented ||
+      !isContextMenuKey(event) ||
+      // Don't open an empty menu.
+      !createEventFromKeyboard ||
+      isCoarsePointer()
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    menuContext.openMenu({
+      // A time column or a timeline row is larger than the part of it in view.
+      anchorPosition: getVisibleCenter(event.currentTarget),
+      createEvent: createEventFromKeyboard,
+    });
+  };
+
+  return { onContextMenu, onKeyDown };
 }
