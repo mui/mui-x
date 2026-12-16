@@ -196,6 +196,7 @@ const hrHRCalendar: SchedulerCalendarTranslations = {
 
   // EventItem
   // eventItemMultiDayLabel: endDate => `Ends ${endDate}`,
+  // eventItemEndTimeLabel: endTime => `Until ${endTime}`,
 
   // MiniCalendar
   // miniCalendarLabel: 'Calendar',

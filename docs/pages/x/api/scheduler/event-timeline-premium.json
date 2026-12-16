@@ -1,9 +1,9 @@
 {
   "props": {
-    "apiRef": {
+    "actionsRef": {
       "type": {
         "name": "shape",
-        "description": "{ current?: { goToNextVisibleDate?: func, goToPreviousVisibleDate?: func, setVisibleDate?: func } }"
+        "description": "{ current?: { goToNextVisibleDate: func, goToPreviousVisibleDate: func, setVisibleDate: func } }"
       }
     },
     "areEventsDraggable": { "type": { "name": "bool" }, "default": "true" },
