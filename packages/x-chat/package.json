@@ -54,7 +54,7 @@
     "clsx": "catalog:",
     "markdown-to-jsx": "^9.11.0",
     "prop-types": "catalog:",
-    "remend": "^1.5.1"
+    "remend": "^1.5.2"
   },
   "peerDependencies": {
     "@emotion/react": "^11.9.0",
