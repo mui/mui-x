@@ -41,6 +41,8 @@ import type {
   SchedulerEditingMode,
   SchedulerEventEditingStartEventDetails,
   RequestEventDeletionParameters,
+  SchedulerVisibleDateChangeEventDetails,
+  SchedulerActions,
 } from './SchedulerStore.types';
 import {
   toZonedDateTime,
@@ -648,16 +650,18 @@ export class SchedulerStore<
   protected setVisibleDate = ({
     visibleDate,
     event,
+    reason = 'none',
   }: {
     visibleDate: Date;
     event?: React.UIEvent | null;
+    reason?: SchedulerVisibleDateChangeEventDetails['reason'];
   }) => {
     const { visibleDate: visibleDateProp, onVisibleDateChange } = this.parameters;
     const hasChange =
       visibleDate.getTime() !== schedulerOtherSelectors.visibleTimestamp(this.state);
 
     if (hasChange) {
-      const eventDetails = createChangeEventDetails('none', event?.nativeEvent);
+      const eventDetails = createChangeEventDetails(reason, event?.nativeEvent);
       onVisibleDateChange?.(visibleDate, eventDetails);
 
       if (!eventDetails.isCanceled && visibleDateProp === undefined) {
@@ -1838,11 +1842,12 @@ export class SchedulerStore<
   };
 
   /**
-   * Builds an object containing the methods that should be exposed publicly by the scheduler components.
+   * Builds the imperative actions exposed through the `actionsRef` prop of the scheduler components.
    */
-  public buildPublicAPI() {
+  public buildActions(): SchedulerActions {
     return {
-      setVisibleDate: this.setVisibleDate,
+      setVisibleDate: (visibleDate) =>
+        this.setVisibleDate({ visibleDate, reason: 'imperative-action' }),
     };
   }
 }
