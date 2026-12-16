@@ -30,6 +30,7 @@ import type {
 import type { BarPlotSlots, BarPlotSlotProps } from '../BarChart/BarPlot';
 import type { ChartMargin } from '../internals/plugins/corePlugins/useChartDimensions/useChartDimensions.types';
 import { FocusedLineMark } from '../LineChart/FocusedLineMark';
+import { FocusedBar } from '../BarChart/FocusedBar';
 
 export interface SparkLineChartSlots
   extends
@@ -312,6 +313,7 @@ const SparkLineChart = React.forwardRef(function SparkLineChart(
             </React.Fragment>
           )}
         </g>
+        {plotType === 'bar' && <FocusedBar />}
         {plotType === 'line' && (
           <React.Fragment>
             <LineHighlightPlot slots={slots} slotProps={slotProps} />

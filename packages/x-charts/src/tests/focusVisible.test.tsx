@@ -8,6 +8,7 @@ import { LineChart, lineClasses } from '@mui/x-charts/LineChart';
 import { ScatterChart, scatterClasses } from '@mui/x-charts/ScatterChart';
 import { PieChart, pieClasses } from '@mui/x-charts/PieChart';
 import { RadarChart, radarClasses } from '@mui/x-charts/RadarChart';
+import { SparkLineChart } from '@mui/x-charts/SparkLineChart';
 import { isJSDOM } from 'test/utils/skipIf';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { userEvent as BrowserUserEvent } from 'vitest/browser';
@@ -152,6 +153,11 @@ describe.skipIf(isJSDOM)('Charts - theme.focusVisible', () => {
         />
       ),
       item: `.${radarClasses.seriesMark}`,
+    },
+    {
+      name: 'bar sparkline',
+      chart: <SparkLineChart {...size} plotType="bar" data={[3, 5, 2]} />,
+      item: `.${barClasses.element}`,
     },
   ])(
     'draws the $name ring in the theme color around the item as drawn',
