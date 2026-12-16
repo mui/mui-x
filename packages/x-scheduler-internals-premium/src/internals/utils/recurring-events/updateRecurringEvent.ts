@@ -232,11 +232,9 @@ export function applyRecurringUpdateAll(
   const hasExplicitRRule = Object.prototype.hasOwnProperty.call(changes, 'rrule');
   const movesAsAWhole =
     originalEvent.rrule != null && isDailyMovedAsAWhole(originalEvent.rrule) && !hasExplicitRRule;
-  let seriesDaysShift =
-    movesAsAWhole && touchedStartDate
-      ? toLocalDayNumber(changes.start!.getTime(), nextDayTimezone) -
-        toLocalDayNumber(toEpochMs(occurrencePlainDate, nextDayTimezone), nextDayTimezone)
-      : 0;
+  const seriesDaysShift = movesAsAWhole
+    ? getWholeSeriesDaysShift(changes, occurrencePlainDate, displayedDaysShift, nextDayTimezone)
+    : 0;
   const firstPlainDate = seriesStartPlainDate.add({ days: seriesDaysShift });
   const shiftedExDates = getShiftedExDates(
     originalEvent,
@@ -278,13 +276,10 @@ export function applyRecurringUpdateAll(
         changes.start == null && changes.end == null
           ? getSnappedDayCount(occurrenceStart, occurrenceEnd, dayTimezone)
           : getSnappedDayCount(changedStart, changedEnd, displayTimezone);
-      if (movesAsAWhole && seriesDaysShift === 0) {
-        seriesDaysShift = displayedDaysShift?.days ?? 0;
-      }
       const startMs = toEpochMs(
-        seriesDaysShift === 0
-          ? shiftToDisplayedDay(seriesStartPlainDate, displayedDaysShift)
-          : firstPlainDate,
+        movesAsAWhole
+          ? firstPlainDate
+          : shiftToDisplayedDay(seriesStartPlainDate, displayedDaysShift),
         displayTimezone,
       );
       eventUpdatedProperties.start = new Date(startMs);
@@ -449,6 +444,25 @@ function swapsWeekDay(rule: SchedulerProcessedEventRecurrenceRule): boolean {
  */
 function isDailyMovedAsAWhole(rule: SchedulerProcessedEventRecurrenceRule): boolean {
   return rule.freq === 'DAILY' && !!rule.byDay?.length && (rule.interval ?? 1) !== 1;
+}
+
+/**
+ * How many days a series that moves as a whole moves: up to the new start of the edited occurrence
+ * or, without one, to its displayed day when it's made all-day.
+ */
+function getWholeSeriesDaysShift(
+  changes: Partial<SchedulerEventUpdatedProperties>,
+  occurrencePlainDate: BaseTemporal.PlainDate,
+  displayedDaysShift: DisplayedDaysShift | null,
+  nextDayTimezone: string,
+): number {
+  if (changes.start == null) {
+    return displayedDaysShift?.days ?? 0;
+  }
+  return (
+    toLocalDayNumber(changes.start.getTime(), nextDayTimezone) -
+    toLocalDayNumber(toEpochMs(occurrencePlainDate, nextDayTimezone), nextDayTimezone)
+  );
 }
 
 /**
@@ -727,11 +741,15 @@ export function decideSplitRRule(
     );
   }
   // Freq DAILY with BYDAY and an interval: the new series moves as a whole.
-  if (isDailyMovedAsAWhole(originalRule) && changes.start) {
+  if (isDailyMovedAsAWhole(originalRule)) {
     realignedRule = shiftDailyByDay(
       realignedRule,
-      toLocalDayNumber(changes.start.getTime(), nextDayTimezone) -
-        toLocalDayNumber(toEpochMs(splitPlainDate, nextDayTimezone), nextDayTimezone),
+      getWholeSeriesDaysShift(
+        changes,
+        splitPlainDate,
+        getDisplayedDaysShift(originalEvent, splitStart, changes, displayTimezone),
+        nextDayTimezone,
+      ),
     );
   }
   // Freq MONTHLY realignment
