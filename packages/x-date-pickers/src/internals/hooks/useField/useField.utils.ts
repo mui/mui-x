@@ -140,8 +140,10 @@ export const applyLocalizedDigits = (valueStr: string, localizedDigits: string[]
     return valueStr;
   }
 
-  // Keep the other characters, for example a digit that is already localized.
-  return valueStr.replace(/[0-9]/g, (digit) => localizedDigits[Number(digit)]);
+  return valueStr
+    .split('')
+    .map((char) => localizedDigits[Number(char)] ?? char)
+    .join('');
 };
 
 /**
