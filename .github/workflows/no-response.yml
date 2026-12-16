@@ -16,4 +16,4 @@ jobs:
       issues: write
       pull-requests: write
     name: Handle stale issues and PRs
-    uses: mui/mui-public/.github/workflows/general_handle-stale-issues-and-prs.yml@fb5f874762cb567411c24e498aceb7609e6d4706 # master
+    uses: mui/mui-public/.github/workflows/general_handle-stale-issues-and-prs.yml@65ebca8214cc33b75c75771a789566dde211b5b8 # master

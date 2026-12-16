@@ -1064,6 +1064,10 @@ const pages: MuiPage[] = [
                 title: 'Message appearance',
               },
               {
+                pathname: '/x/react-chat/basics/variants-and-density',
+                title: 'Variants and density',
+              },
+              {
                 pathname: '/x/react-chat/display/message-parts-group',
                 title: 'Message Parts',
                 children: [

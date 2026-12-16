@@ -48,7 +48,7 @@ Use the `onError` prop on `ChatBox` to handle errors at the application level:
 
 The demo below shows the default error UI surfaced by `ChatBox` when `sendMessage()` fails:
 
-{{"demo": "../../material/examples/error-state/ErrorState.js", "defaultCodeOpen": false, "bg": "inline"}}
+{{"demo": "ErrorState.js", "defaultCodeOpen": false, "bg": "inline"}}
 
 ## Error object structure
 

@@ -38,7 +38,7 @@ def greet(name):
 
 The language specified after the opening backticks (for example, `python`) appears in the header bar, as the demo below shows:
 
-{{"demo": "../../../material/examples/code-block/CodeBlock.js", "defaultCodeOpen": false, "bg": "inline"}}
+{{"demo": "CodeBlock.js", "defaultCodeOpen": false, "bg": "inline"}}
 
 ## Standalone usage
 
@@ -152,7 +152,7 @@ Inside a message list, the copy button follows the drill-in model: it stays out 
 
 The button's accessible name reflects the copy state—"Copy", then "Copied!" or "Copy failed" for two seconds.
 
-See [Message list—Accessibility](/x/react-chat/material/message-list/#accessibility) for the full keyboard navigation model.
+See [Accessibility](/x/react-chat/accessibility/) for the full keyboard navigation model.
 
 ## CSS classes
 

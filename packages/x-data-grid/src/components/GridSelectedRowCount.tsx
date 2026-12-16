@@ -56,7 +56,10 @@ const GridSelectedRowCount = forwardRef<HTMLDivElement, GridSelectedRowCountProp
     const apiRef = useGridApiContext();
     const ownerState = useGridRootProps();
     const classes = useUtilityClasses(ownerState);
-    const rowSelectedText = apiRef.current.getLocaleText('footerRowSelected')(selectedRowCount);
+    const rowSelectedText = apiRef.current.getLocaleText('footerRowSelected')(
+      selectedRowCount,
+      apiRef.current.getLocaleText('formatNumber'),
+    );
 
     return (
       <GridSelectedRowCountRoot
