@@ -301,6 +301,33 @@ describe.skipIf(isJSDOM)('Charts - theme.focusVisible', () => {
     expect(getRing(container)).to.have.attribute('stroke-width', '6');
   });
 
+  it('draws the ring around a scatter point whose size maps to zero', async () => {
+    const { container, user } = renderWithTheme(
+      ringTheme,
+      <ScatterChart
+        {...size}
+        {...withoutOverlays}
+        dataset={[
+          { x: 1, y: 2, count: 0 },
+          { x: 2, y: 5, count: 10 },
+        ]}
+        series={[{ sizeAxisId: 'count', datasetKeys: { x: 'x', y: 'y' } }]}
+        zAxis={[
+          {
+            id: 'count',
+            dataKey: 'count',
+            sizeMap: { type: 'continuous', min: 0, max: 10, size: [0, 20] },
+          },
+        ]}
+      />,
+    );
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+
+    expect(getRing(container)!.getBoundingClientRect().width).to.be.greaterThan(0);
+  });
+
   it('keeps the pie focus indicator selectable by its data index', async () => {
     const { container, user } = renderWithTheme(
       ringTheme,
