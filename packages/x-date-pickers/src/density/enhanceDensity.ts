@@ -109,6 +109,7 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     ...theme.typography.body1,
     height: touchTarget,
     width: `calc(${touchTarget} * 2)`,
+    maxWidth: '100%',
     borderRadius: `calc(${touchTarget} / 2)`,
   };
   const headerAlignedInset = `var(--DateCalendar-dayGridInset, ${spacing('medium')})`;
@@ -117,8 +118,21 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     rowGap: spacing('medium'),
     paddingBlock: spacing('xSmall'),
     paddingInline: headerAlignedInset,
+    display: 'grid',
     justifyContent: 'space-between',
-    variants: [{ props: { monthsPerRow: 3 }, style: { columnGap: spacing('large') } }],
+    variants: [
+      {
+        props: { monthsPerRow: 3 },
+        style: {
+          gridTemplateColumns: 'repeat(3, minmax(0, max-content))',
+          columnGap: spacing('large'),
+        },
+      },
+      {
+        props: { monthsPerRow: 4 },
+        style: { gridTemplateColumns: 'repeat(4, minmax(0, max-content))' },
+      },
+    ],
   });
   addStyleOverride(components, 'MuiMonthCalendar', 'button', pill);
   // The four-per-row variant resets the block padding after the base rule, so
@@ -128,16 +142,24 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     rowGap: spacing('small'),
     maxHeight: `calc(${dayRow} * 7)`,
     paddingInline: headerAlignedInset,
+    display: 'grid',
     justifyContent: 'space-between',
     variants: [
       {
         props: { yearsPerRow: 3 },
-        style: { columnGap: spacing('large'), paddingBlock: spacing('xSmall') },
+        style: {
+          gridTemplateColumns: 'repeat(3, minmax(0, max-content))',
+          columnGap: spacing('large'),
+          paddingBlock: spacing('xSmall'),
+        },
       },
-      { props: { yearsPerRow: 4 }, style: { paddingInline: dayGutter } },
+      {
+        props: { yearsPerRow: 4 },
+        style: { gridTemplateColumns: 'repeat(4, minmax(0, max-content))' },
+      },
     ],
     // The fillers that complete the last row have a slot but no class key.
-    '& > div:empty': { height: pill.height, width: pill.width },
+    '& > div:empty': { height: pill.height, width: pill.width, maxWidth: pill.maxWidth },
   });
   addStyleOverride(components, 'MuiYearCalendar', 'button', pill);
 

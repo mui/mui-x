@@ -1,6 +1,6 @@
 import * as React from 'react';
 import dayjs from 'dayjs';
-import { createRenderer } from '@mui/internal-test-utils';
+import { act, createRenderer, fireEvent } from '@mui/internal-test-utils';
 import {
   createTheme,
   ThemeProvider,
@@ -82,6 +82,43 @@ describe('enhanceDensity', () => {
           MuiPickersCalendarHeader: { styleOverrides: { root: { paddingLeft: 40 } } },
         }),
       ).to.equal('40px');
+    });
+
+    const highScale = {
+      touchTarget: 24,
+      iconSize: 12,
+      spacing: { xxSmall: 2, xSmall: 4, small: 8, medium: 12, large: 16, xLarge: 24, xxLarge: 32 },
+    };
+
+    it.each([
+      [
+        'years at the high scale',
+        { views: ['year', 'day'], openTo: 'year', yearsPerRow: 4 },
+        highScale,
+        '2024',
+      ],
+      [
+        'months at the default scale',
+        { views: ['month', 'day'], openTo: 'month', monthsPerRow: 4 },
+        undefined,
+        'Oct',
+      ],
+    ] as const)('moves ArrowDown to the button directly below: %s', (_, props, scale, to) => {
+      render(
+        <ThemeProvider theme={enhanceDensity(enhanceMaterial(createTheme(), scale))}>
+          <LocalizationProvider dateAdapter={AdapterDayjs}>
+            <DateCalendar defaultValue={dayjs('2020-06-15')} {...props} />
+          </LocalizationProvider>
+        </ThemeProvider>,
+      );
+      const start = document.querySelector('button[aria-checked="true"]') as HTMLElement;
+      act(() => start.focus());
+      fireEvent.keyDown(start, { key: 'ArrowDown' });
+      const next = document.activeElement as HTMLElement;
+      expect(next.textContent).to.equal(to);
+      const center = (el: HTMLElement) => el.getBoundingClientRect().left + el.offsetWidth / 2;
+      expect(center(next)).to.be.closeTo(center(start), 1);
+      expect(next.getBoundingClientRect().top).to.be.greaterThan(start.getBoundingClientRect().top);
     });
   });
 });
