@@ -74,6 +74,27 @@ describe('enhanceDensity', () => {
       expect(content.getBoundingClientRect().height).to.equal(20);
     });
 
+    it('lets a custom item use less of the row than the touch target', () => {
+      const content = itemContentOf({
+        itemHeight: 36,
+        scale: { touchTarget: 44 },
+        components: {
+          MuiTreeItem: {
+            styleOverrides: { content: { height: 'calc(var(--TreeView-itemHeight) - 4px)' } },
+          },
+        },
+      });
+      expect(content.getBoundingClientRect().height).to.equal(32);
+    });
+
+    it("lets the theme's own min height win when the row height is set", () => {
+      const content = itemContentOf({
+        itemHeight: 36,
+        components: { MuiTreeItem: { styleOverrides: { content: { minHeight: 50 } } } },
+      });
+      expect(content.getBoundingClientRect().height).to.equal(50);
+    });
+
     it('applies the item inset from the scale', () => {
       const content = itemContentOf({ scale: { spacing: { xSmall: 10 } } });
       expect(getComputedStyle(content).paddingRight).to.equal('10px');

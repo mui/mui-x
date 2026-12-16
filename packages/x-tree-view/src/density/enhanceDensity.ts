@@ -58,12 +58,13 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   addDefaultProps(components, 'MuiSimpleTreeView', indentation);
   addDefaultProps(components, 'MuiRichTreeView', indentation);
 
-  // A row height set through `itemHeight` (the tree writes it to
+  // A row height set through `itemHeight` (the tree writes it inline as
   // `--TreeView-itemHeight`, and the Pro virtualizer positions rows with it)
-  // stays the floor, so CSS and JS never disagree.
+  // replaces the touch-target floor, so a custom item can use less of the row.
   const minTarget = '24px';
   const row = {
-    minHeight: `var(--TreeView-itemHeight, ${touchTarget})`,
+    '*:where(&)': { minHeight: touchTarget },
+    '*:where([style*="--TreeView-itemHeight"] &)': { minHeight: 'auto' },
     paddingBlock: 0,
     paddingRight: spacing('xSmall'),
     paddingLeft: `calc(${spacing('xSmall')} + var(--TreeView-itemChildrenIndentation) * var(--TreeView-itemDepth, 0))`,
