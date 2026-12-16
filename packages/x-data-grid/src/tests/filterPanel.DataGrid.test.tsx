@@ -636,6 +636,43 @@ describe('<DataGrid /> - Filter panel', () => {
       expect(input.value).to.equal('Puma');
     });
 
+    it('should keep the value typed after two clears when the models come back late', async () => {
+      const onFilterModelChange = vi.fn();
+      const { setProps } = render(
+        <TestCase {...controlledProps} onFilterModelChange={onFilterModelChange} />,
+      );
+      const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Value' });
+
+      fireEvent.change(input, { target: { value: '' } });
+      await waitFor(() => {
+        expect(onFilterModelChange.mock.calls.length).to.equal(1);
+      });
+      fireEvent.change(input, { target: { value: 'P' } });
+      await waitFor(() => {
+        expect(onFilterModelChange.mock.calls.length).to.equal(2);
+      });
+      fireEvent.change(input, { target: { value: '' } });
+      await waitFor(() => {
+        expect(onFilterModelChange.mock.calls.length).to.equal(3);
+      });
+      const [firstClearModel, typedModel, secondClearModel] = onFilterModelChange.mock.calls.map(
+        (call) => call[0],
+      );
+
+      // Typed before any of the models is passed back to the grid
+      fireEvent.change(input, { target: { value: 'Puma' } });
+      setProps({ filterModel: firstClearModel });
+      expect(input.value).to.equal('Puma');
+      setProps({ filterModel: typedModel });
+      expect(input.value).to.equal('Puma');
+      setProps({ filterModel: secondClearModel });
+      expect(input.value).to.equal('Puma');
+
+      await waitFor(() => {
+        expect(onFilterModelChange.mock.lastCall?.[0].items[0].value).to.equal('Puma');
+      });
+    });
+
     it('should clear the input when the value is removed from outside', async () => {
       const onFilterModelChange = vi.fn();
       const { setProps } = render(
