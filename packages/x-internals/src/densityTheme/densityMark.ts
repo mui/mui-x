@@ -17,7 +17,8 @@ export function warnIfDensityEnhanced(theme: object, product: string): boolean {
   }
   errorOnce(
     `MUI X: The ${product} \`unstable_enhanceDensity\` was called on a theme that is already enhanced for the ${product}.\n` +
-      'Apply one enhancer per product, from the package of your plan. The theme is returned unchanged.',
+      'Apply one enhancer per product, from the package of your plan. The theme is returned unchanged.\n' +
+      'See https://mui.com/x/common-concepts/density/#apply-density.',
   );
   return true;
 }

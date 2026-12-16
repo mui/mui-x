@@ -22,7 +22,8 @@ export function getDensityScale(theme: object): DensityScale {
     throw new Error(
       'MUI X: `unstable_enhanceDensity` received a theme without `theme.unstable_densityScale`.\n' +
         'The MUI X enhancers read every size from that scale, so they cannot make the components follow the density.\n' +
-        'Apply `unstable_enhanceDensity` from `@mui/material/styles` to the theme first, then the MUI X enhancer.',
+        'Apply `unstable_enhanceDensity` from `@mui/material/styles` to the theme first, then the MUI X enhancer.\n' +
+        'See https://mui.com/x/common-concepts/density/#apply-density.',
     );
   }
   return scale;
@@ -41,7 +42,8 @@ export function getDensitySizing(theme: object): DensitySizing {
     throw new Error(
       'MUI X: `unstable_enhanceDensity` received a theme without `theme.touchTarget` or `theme.iconSize`.\n' +
         'The MUI X enhancers size boxes and icons from these two values, so they cannot make the components follow the density.\n' +
-        'Apply `unstable_enhanceDensity` from `@mui/material/styles` to the theme first, then the MUI X enhancer.',
+        'Apply `unstable_enhanceDensity` from `@mui/material/styles` to the theme first, then the MUI X enhancer.\n' +
+        'See https://mui.com/x/common-concepts/density/#apply-density.',
     );
   }
   return { touchTarget, iconSize };
