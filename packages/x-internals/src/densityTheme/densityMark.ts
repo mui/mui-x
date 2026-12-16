@@ -2,11 +2,13 @@ import { errorOnce } from '../warning';
 
 const enhancedProducts = new WeakMap<object, Set<string>>();
 
-export function markDensityEnhanced<T extends object>(theme: T, product: string): T {
-  const products = enhancedProducts.get(theme) ?? new Set<string>();
-  products.add(product);
-  enhancedProducts.set(theme, products);
-  return theme;
+export function markDensityEnhanced<T extends object>(
+  input: object,
+  enhanced: T,
+  product: string,
+): T {
+  enhancedProducts.set(enhanced, new Set([...(enhancedProducts.get(input) ?? []), product]));
+  return enhanced;
 }
 
 export function warnIfDensityEnhanced(theme: object, product: string): boolean {

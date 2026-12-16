@@ -383,5 +383,5 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     ],
   });
 
-  return markDensityEnhanced({ ...theme, components }, 'Date and Time Pickers');
+  return markDensityEnhanced(theme, { ...theme, components }, 'Date and Time Pickers');
 }

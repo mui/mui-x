@@ -105,5 +105,5 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     [`& .${treeItemLoaderClasses.iconContainer}`]: { width: iconSize },
   });
 
-  return markDensityEnhanced({ ...theme, components }, 'Tree View');
+  return markDensityEnhanced(theme, { ...theme, components }, 'Tree View');
 }

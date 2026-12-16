@@ -171,5 +171,5 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     marginInline: spacing('medium'),
   });
   addStyleOverride(components, 'MuiDataGrid', 'overlay', { gap: spacing('xSmall') });
-  return markDensityEnhanced({ ...theme, components }, 'Data Grid');
+  return markDensityEnhanced(theme, { ...theme, components }, 'Data Grid');
 }
