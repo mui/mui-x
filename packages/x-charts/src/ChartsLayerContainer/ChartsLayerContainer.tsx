@@ -8,6 +8,7 @@ import type { SxProps, Theme } from '@mui/material/styles';
 import useForkRef from '@mui/utils/useForkRef';
 import useId from '@mui/utils/useId';
 import { useUtilityClasses } from '../ChartsSurface/chartsSurfaceClasses';
+import { chartsLayerContainerClasses } from './chartsLayerContainerClasses';
 import {
   selectorChartPropsHeight,
   selectorChartPropsWidth,
@@ -39,7 +40,10 @@ const ChartsLayerContainerDiv = styled('div', {
   '&:focus': {
     outline: 'none', // By default, don't show focus outline
   },
-  ...(theme.focusVisible && { '&:has(> [role="none"]:focus-visible)': theme.focusVisible }),
+  ...(theme.focusVisible && {
+    [`&:has(> .${chartsLayerContainerClasses.accessibilityProxy}:focus-visible)`]:
+      theme.focusVisible,
+  }),
 }));
 
 export interface ChartsLayerContainerProps extends React.ComponentProps<'div'> {

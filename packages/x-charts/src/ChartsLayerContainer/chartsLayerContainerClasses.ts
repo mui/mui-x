@@ -5,6 +5,8 @@ import composeClasses from '@mui/utils/composeClasses';
 export interface ChartsLayerContainerClasses {
   /** Styles applied to the root element. */
   root: string;
+  /** Styles applied to the element that holds the keyboard focus of the chart. */
+  accessibilityProxy: string;
 }
 
 function getLayerContainerUtilityClass(slot: string) {
@@ -19,5 +21,5 @@ export const useUtilityClasses = () => {
 
 export const chartsLayerContainerClasses: ChartsLayerContainerClasses = generateUtilityClasses(
   'MuiChartsLayerContainer',
-  ['root'],
+  ['root', 'accessibilityProxy'],
 );
