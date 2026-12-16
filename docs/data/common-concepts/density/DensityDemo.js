@@ -243,7 +243,10 @@ export default function DensityDemo() {
       <Divider />
       <ThemeProvider theme={themes[density]}>
         <LocalizationProvider dateAdapter={AdapterDayjs}>
-          <Box sx={{ py: 3, display: 'flex', justifyContent: 'center' }}>
+          <Box
+            key={density}
+            sx={{ py: 3, display: 'flex', justifyContent: 'center' }}
+          >
             {instance === 'data-grid' && (
               <Box sx={{ width: '100%', height: 400 }}>
                 <DataGrid

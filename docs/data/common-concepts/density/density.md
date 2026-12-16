@@ -128,3 +128,6 @@ These parts keep their default size with an enhanced theme:
 - Sizes that a component sets as inline styles: the AI assistant pending spinner, the tree data indentation, the chart type icons in the charts panel, and the Tree View loading checkbox placeholder.
 - The Data Grid row reorder column, which stays 50px wide.
 - The Data Grid row grouping indentation when the theme spacing unit is not px, such as rem.
+
+When the scale changes at runtime, the Data Grid checkbox column keeps the width it had on mount ([#24558](https://github.com/mui/mui-x/issues/24558)).
+Remount the grid, for example with a `key`, to apply the new width.
