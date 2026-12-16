@@ -2,7 +2,7 @@ import { DateField } from '@mui/x-date-pickers/DateField';
 import { act, fireEvent, waitFor } from '@mui/internal-test-utils';
 import { expectFieldValue, getCleanedSelectedContent } from 'test/utils/pickers';
 import { describeAdapters } from 'test/utils/pickers/describeAdapters';
-import { vi, describe, it, expect } from 'vitest';
+import { vi, describe, it, expect, beforeEach } from 'vitest';
 
 describe('<DateField /> - Editing', () => {
   describeAdapters(
@@ -669,6 +669,26 @@ describe('<DateField /> - Editing', () => {
       expect(onChange.mock.calls.length).to.equal(0);
     });
 
+    it('should not set the date when all sections are selected and the pasted day does not exist in the year of the value', async () => {
+      // The field parses a format without a year in the current year: 2028 is a leap year.
+      vi.setSystemTime(new Date(2028, 0, 15));
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        format: adapter.formats.shortDate,
+        defaultValue: adapter.date('2027-02-28'),
+        onChange,
+      });
+
+      await view.selectSection('month');
+
+      // Select all sections
+      await view.user.keyboard('{Control>}a{/Control}');
+
+      await firePasteEvent(view.getSectionsContainer(), 'Feb 29');
+      expect(onChange.mock.calls.length).to.equal(1);
+      expect(onChange.mock.lastCall?.[0]).to.equal(null);
+    });
+
     it('should set the section when one section is selected, the pasted value has the correct type and no value is provided', async () => {
       const onChange = vi.fn();
 
@@ -849,6 +869,43 @@ describe('<DateField /> - Editing', () => {
       });
     },
   );
+
+  describeAdapters('Format without a year', DateField, ({ adapter, renderWithProps }) => {
+    beforeEach(() => {
+      // The field parses a format without a year in the current year: 2028 is a leap year.
+      vi.setSystemTime(new Date(2028, 0, 15));
+    });
+
+    it('should publish an invalid date when the typed day does not exist in the year of the value', async () => {
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        format: adapter.formats.shortDate,
+        defaultValue: adapter.date('2027-02-28'),
+        onChange,
+      });
+
+      await view.selectSection('day');
+      await view.user.keyboard('29');
+
+      expectFieldValue(view.getSectionsContainer(), 'Feb 29');
+      expect(adapter.isValid(onChange.mock.lastCall?.[0])).to.equal(false);
+    });
+
+    it('should publish an invalid date when the new month does not have the day in the year of the value', async () => {
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        format: adapter.formats.shortDate,
+        defaultValue: adapter.date('2027-03-29'),
+        onChange,
+      });
+
+      await view.selectSection('month');
+      await view.user.keyboard('{ArrowDown}');
+
+      expectFieldValue(view.getSectionsContainer(), 'Feb 29');
+      expect(adapter.isValid(onChange.mock.lastCall?.[0])).to.equal(false);
+    });
+  });
 
   describeAdapters(
     'Imperative change (without any section selected)',

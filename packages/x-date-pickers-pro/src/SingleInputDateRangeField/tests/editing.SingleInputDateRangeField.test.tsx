@@ -2,7 +2,7 @@ import { SingleInputDateRangeField } from '@mui/x-date-pickers-pro/SingleInputDa
 import { waitFor } from '@mui/internal-test-utils';
 import { expectFieldValue } from 'test/utils/pickers';
 import { describeAdapters } from 'test/utils/pickers/describeAdapters';
-import { vi, describe, it, expect } from 'vitest';
+import { vi, describe, it, expect, beforeEach } from 'vitest';
 
 describe('<SingleInputDateRangeField /> - Editing', () => {
   describeAdapters(
@@ -360,6 +360,33 @@ describe('<SingleInputDateRangeField /> - Editing', () => {
 
         await view.user.keyboard('{Backspace}');
         expect(onChange.mock.calls.length).to.equal(1);
+      });
+    },
+  );
+
+  describeAdapters(
+    'Format without a year',
+    SingleInputDateRangeField,
+    ({ adapter, renderWithProps }) => {
+      beforeEach(() => {
+        // The field parses a format without a year in the current year: 2028 is a leap year.
+        vi.setSystemTime(new Date(2028, 0, 15));
+      });
+
+      it('should publish an invalid end date when the typed day does not exist in the year of the value', async () => {
+        const onChange = vi.fn();
+        const view = renderWithProps({
+          format: adapter.formats.shortDate,
+          defaultValue: [adapter.date('2027-02-10'), adapter.date('2027-02-28')],
+          onChange,
+        });
+
+        await view.selectSection('day', 'last');
+        await view.user.keyboard('29');
+
+        expectFieldValue(view.getSectionsContainer(), 'Feb 10 – Feb 29');
+        expect(onChange.mock.lastCall?.[0][0]).toEqualDateTime(new Date(2027, 1, 10));
+        expect(adapter.isValid(onChange.mock.lastCall?.[0][1])).to.equal(false);
       });
     },
   );
