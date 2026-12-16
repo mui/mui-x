@@ -168,8 +168,13 @@ describe('<DataGrid />', () => {
       addEventListener.mockRestore();
       removeEventListener.mockRestore();
     });
-    const countCalls = (calls: unknown[][], [type, listener]: unknown[]) =>
-      calls.filter((call) => call[0] === type && call[1] === listener).length;
+    const getCapture = (options: unknown) =>
+      typeof options === 'boolean' ? options : !!(options as EventListenerOptions)?.capture;
+    const countCalls = (calls: unknown[][], [type, listener, options]: unknown[]) =>
+      calls.filter(
+        (call) =>
+          call[0] === type && call[1] === listener && getCapture(call[2]) === getCapture(options),
+      ).length;
     const getAttachedTypes = () =>
       addEventListener.mock.calls
         .filter(
