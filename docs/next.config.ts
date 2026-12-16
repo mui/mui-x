@@ -136,8 +136,6 @@ export default withDeploymentConfig({
     tsconfigPath: './tsconfig.json',
   },
   transpilePackages: [
-    // DocSearch's CJS autocomplete dependency needs bundler interop for SSR.
-    '@docsearch/react',
     // This is needed because the package has next.js imports like `next/script` that need to be transpiled.
     '@mui/internal-core-docs',
     // ESM-only, and its CJS `@algolia/autocomplete-core` dependency breaks

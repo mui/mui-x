@@ -76,7 +76,8 @@ export default function ErrorDecoder() {
   const errorMessage = React.useMemo(() => {
     const rawMessage =
       typeof code === 'string' ? data.errorCodes?.[code] : undefined;
-    if (rawMessage === undefined) {
+
+    if (typeof rawMessage !== 'string') {
       return undefined;
     }
 

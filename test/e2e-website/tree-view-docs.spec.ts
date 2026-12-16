@@ -42,13 +42,6 @@ async function editor(demo: Locator) {
   return textarea;
 }
 
-async function clickForEffect(target: Locator, expectation: () => Promise<void>) {
-  await expect(async () => {
-    await target.click();
-    await expectation();
-  }).toPass({ timeout: 15_000 });
-}
-
 test.describe('Tree View docs-infra migration', () => {
   // These checks require an explicitly supplied migrated docs build URL.
   test.skip(!process.env.PLAYWRIGHT_TEST_BASE_URL, 'Set the migrated docs build URL explicitly.');
@@ -152,16 +145,17 @@ test.describe('Tree View docs-infra migration', () => {
   test('mounts the editor on the first click with the caret on the clicked line', async ({
     page,
   }) => {
-    await page.goto(QUICKSTART_PATH);
+    await page.goto(`${QUICKSTART_PATH}#BasicRichTreeView.tsx`);
     const demo = await readyDemo(page, 'BasicRichTreeView');
-    await expect(demo.locator('textarea')).toHaveCount(0);
-
-    const line = demo.locator('pre code .line').filter({ hasText: '<RichTreeView' }).first();
-    const lineText = await line.innerText();
-    const box = (await line.boundingBox())!;
-    await page.mouse.click(box.x + box.width - 1, box.y + box.height / 2);
-
+    const code = demo.locator('pre code');
+    await expect(code).toContainText('export default function BasicRichTreeView');
     const editor = demo.locator('textarea');
+    await expect(editor).toHaveCount(0);
+
+    const line = code.getByText('<RichTreeView');
+    const lineText = await line.innerText();
+    await line.click();
+
     await expect(editor).toBeFocused();
 
     const caretLine = await editor.evaluate((input: HTMLTextAreaElement) => {

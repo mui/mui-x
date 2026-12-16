@@ -39,6 +39,16 @@ async function readyDemo(page: Page, name = DEMO_NAME) {
   return demo;
 }
 
+async function coldToolbar(demo: Locator) {
+  const toolbar = demo.getByRole('toolbar', { name: 'demo source' });
+  await expect(demo.getByRole('columnheader', { name: 'First name' })).toBeVisible();
+  await toolbar.scrollIntoViewIfNeeded();
+  await expect(demo.locator('.demo-preview[data-visible]')).toHaveCount(1);
+  await expect(toolbar).toHaveAttribute('aria-busy', 'true');
+
+  return toolbar;
+}
+
 async function editor(demo: Locator) {
   const textarea = demo.locator('textarea:visible');
 
@@ -74,6 +84,11 @@ test.describe('Migrated demo docs', () => {
     await context.addCookies([
       { name: 'codeVariant', value: 'TS', url: process.env.PLAYWRIGHT_TEST_BASE_URL! },
     ]);
+  });
+
+  test('shows the fallback for an inherited error code', async ({ page }) => {
+    await page.goto('/x/production-error/?code=constructor');
+    await expect(page.getByText(/When you encounter an error/)).toBeVisible();
   });
 
   test('renders the bundled grid and highlighted editable source', async ({ page }) => {
@@ -322,10 +337,21 @@ test.describe('Migrated demo docs', () => {
     expect(submissions[1].fields.query).toBe('file=src/Demo.tsx');
   });
 
-  test('supports toolbar keyboard navigation', async ({ page }) => {
+  test('loads the toolbar on hover after scrolling', async ({ page }) => {
     await page.goto(GRID_PATH);
-    const demo = await readyDemo(page);
-    await demo.getByRole('button', { name: 'Show code', exact: true }).focus();
+    const toolbar = await coldToolbar(getDemo(page));
+    await toolbar.hover();
+    await expect(toolbar).not.toHaveAttribute('aria-busy', 'true');
+  });
+
+  test('loads the toolbar on focus and supports keyboard navigation', async ({ page }) => {
+    await page.goto(GRID_PATH);
+    const demo = getDemo(page);
+    const toolbar = await coldToolbar(demo);
+    const showCode = toolbar.getByRole('button', { name: 'Show code', exact: true });
+    await showCode.focus();
+    await expect(toolbar).not.toHaveAttribute('aria-busy', 'true');
+    await expect(showCode).toBeFocused();
     await page.keyboard.press('ArrowRight');
     await expect(
       demo.getByRole('button', { name: 'Edit in StackBlitz', exact: true }),

@@ -32,7 +32,8 @@ test.describe('Demo source variants', () => {
       await expect(demo).toBeVisible();
       await expect(demo.getByRole('toolbar', { name: 'demo source' })).toHaveCount(0);
       await expect(demo.locator('textarea')).toHaveCount(0);
-      await expect(demo.locator('[id^="demoSource-"]')).toHaveCount(0);
+      await expect(demo.locator('[id^="demo-source-"]')).toHaveCount(0);
+      await expect(demo.getByRole('group', { name: 'Editable code' })).toHaveCount(0);
     });
   }
 
