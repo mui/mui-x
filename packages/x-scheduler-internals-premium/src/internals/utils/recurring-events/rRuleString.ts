@@ -407,7 +407,7 @@ export function serializeRRule(
 
   if (rule.until instanceof BaseTemporal.PlainDateTime) {
     // A rule runs on the wall clock: a time that a DST transition repeats covers both instants.
-    const isoString = new Date(toEpochMs(rule.until, timezone, 'last')).toISOString();
+    const isoString = new Date(toEpochMs(rule.until, timezone, 'later')).toISOString();
     parts.push(`UNTIL=${isoString.slice(0, 19).replace(/[-:]/g, '')}Z`);
   } else if (rule.until) {
     parts.push(`UNTIL=${rule.until.toString().replace(/-/g, '')}`);

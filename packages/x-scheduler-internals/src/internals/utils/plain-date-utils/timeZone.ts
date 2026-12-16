@@ -179,12 +179,12 @@ export function toMsInDay(epochMs: number, timezone: string): number {
  * Resolves the wall-clock times a DST transition skips or repeats like RFC 5545 §3.3.5, whatever
  * the timezone of the system: a skipped time moves forward by the length of the gap, and a
  * repeated time resolves to its first instant, like the `'compatible'` disambiguation of Temporal,
- * or to its last instant with `repeatedTime: 'last'`.
+ * or to its last instant with the `'later'` disambiguation.
  */
 export function localToEpochMs(
   localMs: number,
   timezone: string,
-  repeatedTime: 'first' | 'last' = 'first',
+  disambiguation: 'compatible' | 'later' = 'compatible',
 ): number {
   // Offsets are below a day, so the instant lies between these two.
   const offsetBefore = getTimezoneOffsetMs(timezone, localMs - MS_PER_DAY);
@@ -200,7 +200,7 @@ export function localToEpochMs(
   const isValidAfter = getTimezoneOffsetMs(timezone, instantAfter) === offsetAfter;
   if (isValidBefore && isValidAfter) {
     // Repeated time: both instants show it.
-    return repeatedTime === 'last'
+    return disambiguation === 'later'
       ? Math.max(instantBefore, instantAfter)
       : Math.min(instantBefore, instantAfter);
   }
@@ -218,16 +218,16 @@ export function localToEpochMs(
 export function toEpochMs(
   value: BaseTemporal.PlainDate | BaseTemporal.PlainDateTime,
   timezone: string,
-  repeatedTime?: 'first' | 'last',
+  disambiguation?: 'compatible' | 'later',
 ): number {
   if (isPlainDateTime(value)) {
     return localToEpochMs(
       getDayNumber(value.toPlainDate()) * MS_PER_DAY + getMsInDay(value),
       timezone,
-      repeatedTime,
+      disambiguation,
     );
   }
-  return localToEpochMs(getDayNumber(value) * MS_PER_DAY, timezone, repeatedTime);
+  return localToEpochMs(getDayNumber(value) * MS_PER_DAY, timezone, disambiguation);
 }
 
 function isPlainDateTime(
