@@ -98,13 +98,13 @@ const OPERATIONS: {
         run: (store: TestStore) => updateSeries(store, { allDay: true }, scope),
         expectedRuleCount,
       },
-      {
-        name: `delete with scope '${scope}'`,
-        run: (store: TestStore) => deleteFromSeries(store, scope),
-        expectedRuleCount: scope === 'all' ? 0 : 1,
-      },
     ];
   }),
+  ...(['this-and-following', 'only-this'] as const).map((scope) => ({
+    name: `delete with scope '${scope}'`,
+    run: (store: TestStore) => deleteFromSeries(store, scope),
+    expectedRuleCount: 1,
+  })),
   ...(['all', 'this-and-following'] as const).flatMap((scope) => [
     {
       name: `give a new rule with scope '${scope}'`,
@@ -156,6 +156,8 @@ premiumStoreClasses.forEach((storeClass) => {
               rules.map(() => shape),
               JSON.stringify(rules),
             );
+            // No date object in a rule.
+            expect(JSON.parse(JSON.stringify(rules))).to.deep.equal(rules);
           });
         });
       });
@@ -205,7 +207,7 @@ premiumStoreClasses.forEach((storeClass) => {
       });
     });
 
-    describe('written values of other kinds of series', () => {
+    describe('other written values', () => {
       it('should return the string of a daily rule moved to another day as it was given', () => {
         const givenRule = 'freq=daily;interval=1';
         const { store, getEvents } = createStore([{ ...SERIES, rrule: givenRule }]);
@@ -213,6 +215,19 @@ premiumStoreClasses.forEach((storeClass) => {
         updateSeries(
           store,
           { start: new Date('2027-01-20T08:00:00Z'), end: new Date('2027-01-20T08:45:00Z') },
+          'all',
+        );
+
+        expect(getEvents()[0].rrule).to.equal(givenRule);
+      });
+
+      it('should return the string of a weekly rule moved by a week as it was given', () => {
+        const givenRule = 'freq=weekly;interval=1;byday=TU';
+        const { store, getEvents } = createStore([{ ...SERIES, rrule: givenRule }]);
+
+        updateSeries(
+          store,
+          { start: new Date('2027-01-26T08:00:00Z'), end: new Date('2027-01-26T08:45:00Z') },
           'all',
         );
 

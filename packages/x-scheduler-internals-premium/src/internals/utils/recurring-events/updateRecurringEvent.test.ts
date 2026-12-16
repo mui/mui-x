@@ -580,7 +580,20 @@ describe('recurring-events/updateRecurringEvent', () => {
         'default',
       );
 
-      expect(next).to.deep.equal(rrule);
+      expect(next).to.equal(rrule);
+    });
+
+    it('should return the same rule when a weekly series moves to the same weekday', () => {
+      const rrule = { freq: 'WEEKLY' as const, byDay: ['SU' as const] };
+
+      const next = adjustRRuleForAllMove(
+        rrule,
+        createDate('2025-01-05T09:00:00Z').getTime(),
+        createDate('2025-01-12T11:00:00Z').getTime(),
+        'default',
+      );
+
+      expect(next).to.equal(rrule);
     });
   });
 

@@ -11,7 +11,6 @@ import type {
   SchedulerEvent,
   SchedulerEventCreationProperties,
   SchedulerEventUpdatedProperties,
-  SchedulerEventRecurrenceRule,
 } from '../../../models';
 import { processEvent } from '../../../process-event';
 import type { SchedulerParameters, SchedulerState } from './SchedulerStore.types';
@@ -182,9 +181,7 @@ export function getUpdatedEventModelFromChanges<TEvent extends object>(
   );
 }
 
-function isRuleObject(
-  rrule: SchedulerEvent['rrule'] | null,
-): rrule is SchedulerEventRecurrenceRule {
+function isRuleObject(rrule: SchedulerEvent['rrule'] | null): boolean {
   return rrule != null && typeof rrule === 'object';
 }
 
@@ -213,7 +210,6 @@ export function createEventModel<TEvent extends object>(
   };
   const start = formatNewDate(event.start);
 
-  // Without the recurring events plugin, the store gives no rule to write.
   const rrule =
     !event.rrule || recurringEventsPlugin == null
       ? (event.rrule as SchedulerEvent['rrule'])

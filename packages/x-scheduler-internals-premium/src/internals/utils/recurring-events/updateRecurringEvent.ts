@@ -43,6 +43,7 @@ import {
   applyRecurringDeleteOnlyThis,
 } from './deleteRecurringEvent';
 import { RecurringSeries } from './RecurringSeries';
+import { isSameRRule } from './rRuleString';
 
 export function updateRecurringEvent(
   originalEvent: SchedulerProcessedEvent,
@@ -499,20 +500,21 @@ export function adjustRRuleForAllMove(
   newStart: number,
   timezone: string,
 ): SchedulerProcessedEventRecurrenceRule {
+  let nextRRule = rrule;
   if (rrule.freq === 'WEEKLY') {
     const normalized = parsesByDayForWeeklyFrequency(rrule.byDay) ?? [
       getWeekDayCode(occurrenceStart, timezone),
     ];
-    return {
+    nextRRule = {
       ...rrule,
       byDay: realignWeeklyByDay(normalized, occurrenceStart, newStart, timezone),
     };
-  }
-  if (rrule.freq === 'MONTHLY') {
-    return realignMonthlyRule(rrule, toPlainDate(newStart, timezone));
+  } else if (rrule.freq === 'MONTHLY') {
+    nextRRule = realignMonthlyRule(rrule, toPlainDate(newStart, timezone));
   }
 
-  return rrule;
+  // The same object tells the caller that the rule is not rewritten.
+  return isSameRRule(nextRRule, rrule) ? rrule : nextRRule;
 }
 
 /**

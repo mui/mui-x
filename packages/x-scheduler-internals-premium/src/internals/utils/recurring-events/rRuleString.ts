@@ -436,14 +436,21 @@ export function getRRuleInModelShape(
     rule = parseRRule(rule, timezone, allDay);
   }
 
+  let until = rule.until;
+  if (typeof until === 'string' && isDateOnlyString(until) !== allDay) {
+    // A string of the other type than the start of the event: read it to write it with that type.
+    until = isDateOnlyString(until)
+      ? BaseTemporal.PlainDate.from(until)
+      : toPlainDateTime(resolveEventTimestamp(until, timezone), timezone);
+  }
   const ruleObject: SchedulerEventRecurrenceRule =
-    rule.until != null && typeof rule.until !== 'string'
-      ? { ...rule, until: untilToEventString(rule.until, untilReference, timezone, allDay) }
+    until != null && typeof until !== 'string'
+      ? { ...rule, until: untilToEventString(until, untilReference, timezone, allDay) }
       : (rule as SchedulerEventRecurrenceRule);
   if (asObject) {
     return ruleObject;
   }
-  // Read again, so the `until` has the type of the start of the event.
+  // `serializeRRule()` takes a processed rule.
   return serializeRRule(parseRRule(ruleObject, timezone, allDay), timezone);
 }
 
