@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { createRenderer, screen } from '@mui/internal-test-utils';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
 import {
   ChartsLayerContainer,
   chartsLayerContainerClasses,
@@ -49,6 +50,28 @@ describe('<ChartsLayerContainer />', () => {
     const descElement = document.getElementById(descId!);
     expect(descElement).to.not.equal(null);
     expect(descElement!.textContent).to.equal('A detailed chart description');
+  });
+
+  it('should pass the props as ownerState to the style overrides', () => {
+    const theme = createTheme({
+      components: {
+        MuiChartsLayerContainer: {
+          styleOverrides: {
+            root: ({ ownerState }) => ({ opacity: ownerState.title === 'Chart' ? 0.5 : 1 }),
+          },
+        },
+      },
+    });
+
+    render(
+      <ThemeProvider theme={theme}>
+        <ChartsProvider pluginParams={{ width: 100, height: 100, series: [] }}>
+          <ChartsLayerContainer title="Chart" />
+        </ChartsProvider>
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByLabelText('Chart')).toHaveComputedStyle({ opacity: '0.5' });
   });
 
   it('should apply its own root class', () => {

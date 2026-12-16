@@ -2,37 +2,35 @@ import * as React from 'react';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import type { SchedulerEvent } from '@mui/x-scheduler/models';
-import { EventCalendar } from '@mui/x-scheduler/event-calendar';
-import { useEventCalendarApiRef } from '@mui/x-scheduler/use-event-calendar-api-ref';
+import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
+import type { EventTimelinePremiumActions } from '@mui/x-scheduler-premium/event-timeline-premium';
 import {
   initialEvents,
   resources,
   defaultVisibleDate,
-} from '../../../../datasets/personal-agenda';
+} from '../../../../datasets/company-roadmap';
 
-export default function ApiMethodSetVisibleDate() {
+export default function ActionSetVisibleDate() {
   // @focus-start @padding 1
   const [events, setEvents] = React.useState<SchedulerEvent[]>(initialEvents);
-  const apiRef = useEventCalendarApiRef();
+  const actionsRef = React.useRef<EventTimelinePremiumActions>(null);
 
   return (
     <Stack spacing={2} sx={{ width: '100%', alignItems: 'flex-start' }}>
       <Button
         variant="contained"
-        onClick={(event) =>
-          apiRef.current?.setVisibleDate({ visibleDate: new Date(), event })
-        }
+        onClick={() => actionsRef.current?.setVisibleDate(new Date())}
       >
         Navigate to today
       </Button>
-      <div style={{ height: '600px', width: '100%' }}>
-        <EventCalendar
-          apiRef={apiRef}
+      <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
+        <EventTimelinePremium
+          actionsRef={actionsRef}
           events={events}
           resources={resources}
           defaultVisibleDate={defaultVisibleDate}
           onEventsChange={setEvents}
-          defaultPreferences={{ isSidePanelOpen: false }}
+          defaultPreset="monthAndYear"
         />
       </div>
     </Stack>

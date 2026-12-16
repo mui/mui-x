@@ -578,9 +578,6 @@ importers:
       execa:
         specifier: 'catalog:'
         version: 10.2.1
-      globby:
-        specifier: 16.2.4
-        version: 16.2.4
       jsdom:
         specifier: 'catalog:'
         version: 31.2.0

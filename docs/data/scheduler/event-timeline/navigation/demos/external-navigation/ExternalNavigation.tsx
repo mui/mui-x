@@ -8,7 +8,7 @@ import MenuItem from '@mui/material/MenuItem';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
-import { useEventTimelinePremiumApiRef } from '@mui/x-scheduler-premium/use-event-timeline-premium-api-ref';
+import type { EventTimelinePremiumActions } from '@mui/x-scheduler-premium/event-timeline-premium';
 import type { EventTimelinePremiumPreset } from '@mui/x-scheduler-internals-premium/models';
 import {
   initialEvents,
@@ -32,7 +32,7 @@ export default function ExternalNavigation() {
   const [preset, setPreset] =
     React.useState<EventTimelinePremiumPreset>('monthAndYear');
   const [visibleDate, setVisibleDate] = React.useState<Date>(defaultVisibleDate);
-  const apiRef = useEventTimelinePremiumApiRef();
+  const actionsRef = React.useRef<EventTimelinePremiumActions>(null);
 
   const handlePresetChange = (event: SelectChangeEvent) => {
     setPreset(event.target.value as EventTimelinePremiumPreset);
@@ -41,20 +41,16 @@ export default function ExternalNavigation() {
   return (
     <Stack spacing={2} sx={{ width: '100%' }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <IconButton
-          onClick={(event) => apiRef.current?.goToPreviousVisibleDate(event)}
-        >
+        <IconButton onClick={() => actionsRef.current?.goToPreviousVisibleDate()}>
           <ChevronLeftIcon />
         </IconButton>
         <Button
           variant="outlined"
-          onClick={(event) =>
-            apiRef.current?.setVisibleDate({ visibleDate: new Date(), event })
-          }
+          onClick={() => actionsRef.current?.setVisibleDate(new Date())}
         >
           Today
         </Button>
-        <IconButton onClick={(event) => apiRef.current?.goToNextVisibleDate(event)}>
+        <IconButton onClick={() => actionsRef.current?.goToNextVisibleDate()}>
           <ChevronRightIcon />
         </IconButton>
         <Select value={preset} onChange={handlePresetChange} size="small">
@@ -67,7 +63,7 @@ export default function ExternalNavigation() {
       </Stack>
       <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
         <EventTimelinePremium
-          apiRef={apiRef}
+          actionsRef={actionsRef}
           events={events}
           resources={resources}
           preset={preset}
