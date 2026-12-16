@@ -46,9 +46,6 @@ You can use the `AdapterMomentHijri` adapter, which is based on [moment-hijri](h
 {{"demo": "AdapterHijri.js"}}
 
 :::warning
-In a month name section (`iMMM` and `iMMMM`), the fields support only the arrow keys.
-To type the month, use a format with the month number, for example `iMM`.
-
 With a two-digit year (`iYY`), `moment-hijri` reads `48` to `99` as the years 1348 to 1399.
 So for the years 1448 and later, use a four-digit year (`iYYYY`).
 :::

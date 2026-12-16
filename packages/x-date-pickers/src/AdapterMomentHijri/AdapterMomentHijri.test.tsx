@@ -296,6 +296,43 @@ describe('<AdapterMomentHijri />', () => {
           expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-01T00:00:00');
         });
 
+        it('should select a month name when its number or its first letter is typed', async () => {
+          const onChange = vi.fn();
+          const view = renderWithProps({
+            defaultValue: adapter.date(testDate),
+            format: 'iDD iMMMM iYYYY',
+            onChange,
+          });
+
+          await view.selectSection('month');
+          await view.user.keyboard('5');
+
+          expect(view.getSection(1)).to.have.text('جمادى الأولى');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-02-15T09:35:00');
+
+          await view.selectSection('month');
+          // "صفر" (Safar) is the only month name that starts with "ص".
+          await view.user.keyboard('ص');
+
+          expect(view.getSection(1)).to.have.text('صفر');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2017-11-18T09:35:00');
+        });
+
+        it('should paste a month name that has a space', async () => {
+          const onChange = vi.fn();
+          const view = renderWithProps({
+            defaultValue: adapter.date(testDate),
+            format: 'iDD iMMMM iYYYY',
+            onChange,
+          });
+
+          await view.selectSection('month');
+          await view.user.paste('ربيع الأول');
+
+          expect(view.getSection(1)).to.have.text('ربيع الأول');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2017-12-17T09:35:00');
+        });
+
         // The week numbers must use the same digits as the day numbers.
         it('should render the week numbers with localized digits', () => {
           render(<DateCalendar displayWeekNumber referenceDate={adapter.date(testDate)} />);

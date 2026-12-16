@@ -322,7 +322,7 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
         }
 
         const formattedValue = getDaysInWeekStr(adapter, activeSection.format)[
-          Number(response.sectionValue) - 1
+          Number(removeLocalizedDigits(response.sectionValue, localizedDigits)) - 1
         ];
         return {
           ...response,
