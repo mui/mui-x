@@ -4,6 +4,7 @@ import moment from 'moment-hijri';
 import { screen } from '@mui/internal-test-utils';
 import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { DateField } from '@mui/x-date-pickers/DateField';
 import { DateTimeField } from '@mui/x-date-pickers/DateTimeField';
 import { AdapterMomentHijri } from '@mui/x-date-pickers/AdapterMomentHijri';
 import type { AdapterFormats } from '@mui/x-date-pickers/models';
@@ -155,6 +156,17 @@ describe('<AdapterMomentHijri />', () => {
       expect(isValid('1441/02/30 23:44', keyboardDateTime24h)).to.equal(false);
       expect(isValid('1441/02/30 11:44 م', keyboardDateTime12h)).to.equal(false);
     });
+
+    it('should not parse a partial date or a zero day', () => {
+      const adapter = new AdapterMomentHijri();
+      const isValid = (value: string) =>
+        adapter.isValid(adapter.parse(value, adapter.formats.keyboardDate));
+
+      // moment-hijri uses Muharram for a missing month, and the day 1 for a missing or zero day.
+      expect(isValid('1441/MM/DD')).to.equal(false);
+      expect(isValid('1441/02/DD')).to.equal(false);
+      expect(isValid('1441/02/00')).to.equal(false);
+    });
   });
 
   describe('Picker localization', () => {
@@ -174,6 +186,11 @@ describe('<AdapterMomentHijri />', () => {
           adapterName: 'moment-hijri',
           Adapter: AdapterMomentHijri,
           locale: localeObject,
+        });
+
+        const { renderWithProps: renderDateFieldWithProps } = buildFieldInteractions({
+          render,
+          Component: DateField,
         });
 
         const { renderWithProps } = buildFieldInteractions({
@@ -259,6 +276,24 @@ describe('<AdapterMomentHijri />', () => {
 
           expectFieldValue(view.getSectionsContainer(), '١٤٣٩/٠٨/١٥ ٢١:٣٥');
           expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-01T21:35:00');
+        });
+
+        it('should publish a value only when all the sections are filled', async () => {
+          const onChange = vi.fn();
+          const view = renderDateFieldWithProps({
+            referenceDate: adapter.date('2020-01-01T00:00:00'),
+            onChange,
+          });
+
+          await view.selectSection('year');
+          await view.user.keyboard('143908');
+
+          expect(onChange.mock.calls.length).to.equal(0);
+          expectFieldValue(view.getSectionsContainer(), '١٤٣٩/٠٨/DD');
+
+          await view.user.keyboard('15');
+
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-01T00:00:00');
         });
 
         // The week numbers must use the same digits as the day numbers.

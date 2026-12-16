@@ -95,6 +95,12 @@ const MONTH_NAME_TOKEN_REGEX = /iMMMM?/;
 const toLatinDigits = (value: string) =>
   value.replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660));
 
+// The `ar-SA` locale formats `,` as `،`, and moment-hijri reads `1441/2/9` with `iYYYY/iMM/iDD`.
+const toComparableText = (value: string) =>
+  toLatinDigits(value)
+    .replace(/،/g, ',')
+    .replace(/\d+/g, (digits) => String(Number(digits)));
+
 declare module '@mui/x-date-pickers/models' {
   interface PickerValidDateLookup {
     'moment-hijri': Moment;
@@ -196,10 +202,9 @@ export class AdapterMomentHijri extends AdapterMoment implements MuiPickersAdapt
     // moment-hijri reads the third argument as the locale, so it has no strict mode.
     const date = this.moment(latinValue, hijriFormat, 'ar-SA');
 
-    // moment-hijri moves a day past the end of the month to the next month, and sets `_hDiff`.
-    // @ts-expect-error moment-hijri does not declare `_hDiff`.
-    // eslint-disable-next-line no-underscore-dangle
-    if (date._hDiff > 0) {
+    // moment-hijri fills a missing month or day, and moves a day past the end of the month to the next month.
+    // So the date must format back to the input.
+    if (toComparableText(date.format(hijriFormat)) !== toComparableText(latinValue)) {
       return this.getInvalidDate();
     }
 
