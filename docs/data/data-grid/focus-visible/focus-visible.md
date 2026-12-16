@@ -44,7 +44,8 @@ When `focusVisible` is enabled, the Data Grid changes how cells and column heade
 - The focus ring replaces the thin outline of the focused cell or column header.
 - Cells and column headers draw the focus ring inside their edges, so neighboring cells don't cover it.
 - A checkbox or a button inside a cell draws its own focus ring, and the cell doesn't draw one.
-- The cell being edited draws the focus ring, and its input doesn't, because the cell would cut off the ring of the input.
+- When the input of the cell being edited fills the cell, the cell draws the focus ring and the input doesn't, because the cell would cut off the ring of the input.
+  An edit cell with several inputs lets each input draw its own ring, and the long text editor draws the ring on its popup.
 
 :::info
 A click on a cell keeps the thin outline, so you can still see which cell is active.
