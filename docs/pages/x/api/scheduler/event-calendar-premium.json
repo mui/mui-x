@@ -1,7 +1,7 @@
 {
   "props": {
-    "apiRef": {
-      "type": { "name": "shape", "description": "{ current?: { setVisibleDate?: func } }" }
+    "actionsRef": {
+      "type": { "name": "shape", "description": "{ current?: { setVisibleDate: func } }" }
     },
     "areEventsDraggable": { "type": { "name": "bool" }, "default": "true" },
     "areEventsResizable": {

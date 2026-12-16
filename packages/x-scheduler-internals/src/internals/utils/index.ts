@@ -23,7 +23,6 @@ export * from './event-date-changes';
 export * from './plain-date-utils';
 export * from './base-temporal';
 export * from './extractStandaloneEvent';
-export * from './useInitializeApiRef';
 export * from './useEventCreation';
 export * from './useKeyboardEventCreation';
 export * from './useEventCreationContextMenu';

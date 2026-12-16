@@ -9,7 +9,7 @@ import Switch from '@mui/material/Switch';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
-import { useEventTimelinePremiumApiRef } from '@mui/x-scheduler-premium/use-event-timeline-premium-api-ref';
+import type { EventTimelinePremiumActions } from '@mui/x-scheduler-premium/event-timeline-premium';
 import type { EventTimelinePremiumPreset } from '@mui/x-scheduler-internals-premium/models';
 import type { SchedulerEvent } from '@mui/x-scheduler-internals/models';
 import {
@@ -33,7 +33,7 @@ export default function ErrorHandling() {
   const [preset, setPreset] =
     React.useState<EventTimelinePremiumPreset>('dayAndMonth');
   const [visibleDate, setVisibleDate] = React.useState<Date>(defaultVisibleDate);
-  const apiRef = useEventTimelinePremiumApiRef();
+  const actionsRef = React.useRef<EventTimelinePremiumActions>(null);
 
   const fetchData = React.useCallback(
     async (start: Date, end: Date): Promise<SchedulerEvent[]> => {
@@ -64,14 +64,10 @@ export default function ErrorHandling() {
           label="Fail requests"
         />
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <IconButton
-            onClick={(event) => apiRef.current?.goToPreviousVisibleDate(event)}
-          >
+          <IconButton onClick={() => actionsRef.current?.goToPreviousVisibleDate()}>
             <ChevronLeftIcon />
           </IconButton>
-          <IconButton
-            onClick={(event) => apiRef.current?.goToNextVisibleDate(event)}
-          >
+          <IconButton onClick={() => actionsRef.current?.goToNextVisibleDate()}>
             <ChevronRightIcon />
           </IconButton>
           <Select value={preset} onChange={handlePresetChange} size="small">
@@ -85,7 +81,7 @@ export default function ErrorHandling() {
       </Stack>
       <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
         <EventTimelinePremium
-          apiRef={apiRef}
+          actionsRef={actionsRef}
           dataSource={{ getEvents: fetchData, persistEvents }}
           resources={resources}
           resourceColumnLabel="Theater"
