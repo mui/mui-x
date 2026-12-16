@@ -129,5 +129,9 @@ These parts keep their default size with an enhanced theme:
 - The Data Grid row reorder column, which stays 50px wide.
 - The Data Grid row grouping indentation when the theme spacing unit is not px, such as rem.
 
-When the scale changes at runtime, the Data Grid checkbox column keeps the width it had on mount ([#24558](https://github.com/mui/mui-x/issues/24558)).
-Remount the grid, for example with a `key`, to apply the new width.
+When the scale changes at runtime, two Data Grid measurements keep their values from mount:
+
+- The checkbox column width ([#24558](https://github.com/mui/mui-x/issues/24558)).
+- The chip widths in `multiSelect` cells, so the cell can show too many chips and cut off the `+N` chip ([#24560](https://github.com/mui/mui-x/issues/24560)).
+
+Remount the grid, for example with a `key`, to apply the new scale to both.
