@@ -46,11 +46,8 @@ You can use the `AdapterMomentHijri` adapter, which is based on [moment-hijri](h
 {{"demo": "AdapterHijri.js"}}
 
 :::warning
-The fields do not support month names (`iMMM` and `iMMMM`) or date formats without a year (for example `iMM/iDD`), because `moment-hijri` does not parse them correctly.
-See the `moment-hijri` issues [#60](https://github.com/xsoh/moment-hijri/issues/60) and [#83](https://github.com/xsoh/moment-hijri/issues/83).
-
-If you need these formats, use a custom field.
-See the [Custom Field—With a custom editing experience](/x/react-date-pickers/custom-field/#with-a-custom-editing-experience) section.
+In a month name section (`iMMM` and `iMMMM`), the fields support only the arrow keys.
+To type the month, use a format with the month number, for example `iMM`.
 :::
 
 ## Buddhist
