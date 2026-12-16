@@ -31,7 +31,6 @@ The following team members contributed to this release:
 - [DataGrid] Keep the row reorder drop target when React's root is the document (#24457) @Ultranmus
 - [DataGrid] Preserve indeterminate selection in collapsed server-side groups (#24171) @Roman178
 - [DataGrid] Remove native event listeners when the grid unmounts (#24474) @Anexus5919
-- [DataGrid] Use useGridNativeEventListener in Pro now that it cleans up (#24559) @Anexus5919
 - [l10n] Add Standard Arabic (ar) locale (#24453) @LukasTy
 - [l10n] Fix the range order in the Arabic (ar-SD) pagination label (#24472) @LukasTy
 - [l10n] Improve Brazilian Portuguese (pt-BR) locale (#24525) @filipelinemburger
@@ -41,7 +40,9 @@ The following team members contributed to this release:
 
 #### `@mui/x-data-grid-pro@9.20.0` [![pro](https://mui.com/r/x-pro-svg)](https://mui.com/r/x-pro-svg-link 'Pro plan')
 
-Same changes as in `@mui/x-data-grid@9.20.0`.
+Same changes as in `@mui/x-data-grid@9.20.0`, plus:
+
+- [DataGridPro] Use fixed `useGridNativeEventListener` (#24559) @Anexus5919
 
 #### `@mui/x-data-grid-premium@9.20.0` [![premium](https://mui.com/r/x-premium-svg)](https://mui.com/r/x-premium-svg-link 'Premium plan')
 
