@@ -1,7 +1,6 @@
 'use client';
 import * as React from 'react';
 import type { RefObject } from '@mui/x-internals/types';
-import useEventCallback from '@mui/utils/useEventCallback';
 import { gridClasses, gridDimensionsSelector } from '@mui/x-data-grid-pro';
 import type { GridCellCoordinates } from '@mui/x-data-grid-pro';
 import {
@@ -13,7 +12,7 @@ import {
   isElementInGrid,
   isPointerDownOnHandleControl,
   isPointerDragType,
-  useGridRootNativeEventListener,
+  useGridNativeEventListener,
   usePointerDrag,
 } from '@mui/x-data-grid-pro/internals';
 import type { PointerDragFrame, PointerDragPosition } from '@mui/x-data-grid-pro/internals';
@@ -290,7 +289,7 @@ export const useGridFillHandlePointer = (
     );
   };
 
-  const handlePointerDown = useEventCallback((event: PointerEvent) => {
+  const handlePointerDown = (event: PointerEvent) => {
     const root = apiRef.current.rootElementRef?.current;
     if (!isPointerDragType(event.pointerType) || !isEnabled || !root) {
       return;
@@ -306,9 +305,14 @@ export const useGridFillHandlePointer = (
     if (cell) {
       pointerDrag.onPointerDown(event, { cell });
     }
-  });
+  };
 
-  useGridRootNativeEventListener(apiRef, 'pointerdown', handlePointerDown);
+  useGridNativeEventListener(
+    apiRef,
+    () => apiRef.current.rootElementRef?.current,
+    'pointerdown',
+    handlePointerDown,
+  );
 
   const { cancel: cancelPointerDrag } = pointerDrag;
   React.useEffect(() => {

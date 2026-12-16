@@ -13,7 +13,6 @@ export { useGridColumnHeadersPro } from '../hooks/features/columnHeaders/useGrid
 export { useGridAriaAttributesPro } from '../hooks/utils/useGridAriaAttributes';
 export {
   useGridPointerDragRouting,
-  useGridRootNativeEventListener,
   isElementInGrid,
   isPointerDownOnHandleControl,
   isPointerDragType,

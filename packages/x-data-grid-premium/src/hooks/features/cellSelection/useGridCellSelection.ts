@@ -14,8 +14,8 @@ import {
   isNavigationKey,
   isPointerDragType,
   isSelectAllShortcut,
+  useGridNativeEventListener,
   useGridRegisterPipeProcessor,
-  useGridRootNativeEventListener,
 } from '@mui/x-data-grid-pro/internals';
 import type { GridPipeProcessor, GridStateInitializer } from '@mui/x-data-grid-pro/internals';
 import {
@@ -1264,7 +1264,7 @@ export const useGridCellSelection = (
     cellUpdater?.applyUpdates();
   });
 
-  const handlePointerDown = useEventCallback((event: PointerEvent) => {
+  const handlePointerDown = (event: PointerEvent) => {
     lastPressPointerType.current = event.pointerType;
     // Checked at the press: a tap can focus its cell, which then shows a handle at the click
     isLastPressOnFillHandle.current = isPointerOnFillHandle(
@@ -1272,10 +1272,16 @@ export const useGridCellSelection = (
       event,
       apiRef.current.state.isRtl,
     );
-  });
+  };
 
   // Capture phase: the compatibility `mousedown` of the press must see its pointer type
-  useGridRootNativeEventListener(apiRef, 'pointerdown', handlePointerDown, true);
+  useGridNativeEventListener(
+    apiRef,
+    () => apiRef.current.rootElementRef?.current,
+    'pointerdown',
+    handlePointerDown,
+    { capture: true },
+  );
   useGridEvent(apiRef, 'cellMouseDown', runIfCellSelectionIsEnabled(handleFillHandleMouseDown));
   useGridEvent(apiRef, 'cellClick', runIfCellSelectionIsEnabled(handleCellClick));
   useGridEvent(apiRef, 'cellFocusIn', runIfCellSelectionIsEnabled(handleCellFocusIn));
