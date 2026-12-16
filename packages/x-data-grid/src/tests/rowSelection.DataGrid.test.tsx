@@ -10,6 +10,7 @@ import {
 } from '@mui/internal-test-utils';
 import {
   DataGrid,
+  GRID_CHECKBOX_SELECTION_COL_DEF,
   GridEditModes,
   useGridApiRef,
   gridRowSelectionIdsSelector,
@@ -833,6 +834,73 @@ describe('<DataGrid /> - Row selection', () => {
           expect(document.querySelectorAll('.MuiTouchRipple-rippleVisible')).to.have.length(1);
         },
       );
+    });
+  });
+
+  describe('prop: checkboxColDef', () => {
+    it('should update the checkbox column when the prop changes', () => {
+      const { setProps } = render(
+        <TestDataGridSelection checkboxSelection checkboxColDef={{ width: 60, minWidth: 60 }} />,
+      );
+      expect(getColumnHeaderCell(0)).toHaveInlineStyle({ width: '60px' });
+
+      setProps({ checkboxColDef: { width: 90, minWidth: 90 } });
+      expect(getColumnHeaderCell(0)).toHaveInlineStyle({ width: '90px' });
+    });
+
+    it('should restore the default value of a property removed from the prop', () => {
+      const { setProps } = render(
+        <TestDataGridSelection checkboxSelection checkboxColDef={{ width: 90, flex: 1 }} />,
+      );
+
+      setProps({ checkboxColDef: {} });
+      expect(getColumnHeaderCell(0)).toHaveInlineStyle({ width: '50px' });
+    });
+
+    it('should keep the width set with the API when the prop receives the same values', () => {
+      let apiRef: RefObject<GridApi | null>;
+      function TestCase(props: Partial<DataGridProps>) {
+        apiRef = useGridApiRef();
+        return <TestDataGridSelection apiRef={apiRef} checkboxSelection {...props} />;
+      }
+      const { setProps } = render(<TestCase checkboxColDef={{ width: 60 }} />);
+      act(() => apiRef.current?.setColumnWidth('__check__', 120));
+      expect(getColumnHeaderCell(0)).toHaveInlineStyle({ width: '120px' });
+
+      setProps({ checkboxColDef: { width: 60 } });
+      expect(getColumnHeaderCell(0)).toHaveInlineStyle({ width: '120px' });
+    });
+
+    it('should keep the width set with the API when another property changes', () => {
+      let apiRef: RefObject<GridApi | null>;
+      function TestCase(props: Partial<DataGridProps>) {
+        apiRef = useGridApiRef();
+        return <TestDataGridSelection apiRef={apiRef} checkboxSelection {...props} />;
+      }
+      const { setProps } = render(
+        <TestCase checkboxColDef={{ width: 60, headerClassName: 'before' }} />,
+      );
+      act(() => apiRef.current?.setColumnWidth('__check__', 120));
+
+      setProps({ checkboxColDef: { width: 60, headerClassName: 'after' } });
+      expect(getColumnHeaderCell(0)).to.have.class('after');
+      expect(getColumnHeaderCell(0)).toHaveInlineStyle({ width: '120px' });
+    });
+
+    it('should not override a custom checkbox column when the prop changes', () => {
+      const columns = [...defaultData.columns, { ...GRID_CHECKBOX_SELECTION_COL_DEF, width: 100 }];
+      const { setProps } = render(
+        <TestDataGridSelection
+          columns={columns}
+          checkboxSelection
+          checkboxColDef={{ width: 60 }}
+          disableVirtualization
+        />,
+      );
+      expect(getColumnHeaderCell(2)).toHaveInlineStyle({ width: '100px' });
+
+      setProps({ checkboxColDef: { width: 90 } });
+      expect(getColumnHeaderCell(2)).toHaveInlineStyle({ width: '100px' });
     });
   });
 
