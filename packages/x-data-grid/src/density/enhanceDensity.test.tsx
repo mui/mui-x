@@ -1,11 +1,11 @@
 import * as React from 'react';
-import { createRenderer } from '@mui/internal-test-utils';
+import { createRenderer, screen } from '@mui/internal-test-utils';
 import {
   createTheme,
   ThemeProvider,
   unstable_enhanceDensity as enhanceMaterial,
 } from '@mui/material/styles';
-import { DataGrid } from '@mui/x-data-grid';
+import { DataGrid, GridPreferencePanelsValue } from '@mui/x-data-grid';
 import { isJSDOM } from 'test/utils/skipIf';
 import { describe, it, expect } from 'vitest';
 import { enhanceDensity } from './enhanceDensity';
@@ -98,6 +98,43 @@ describe('enhanceDensity', () => {
       expect(
         cellPadding({ MuiDataGrid: { styleOverrides: { cell: { paddingInline: 24 } } } }),
       ).to.equal('24px');
+    });
+
+    it("lets the theme's own filter panel override win and keeps the panel paper unpadded", async () => {
+      render(
+        <ThemeProvider
+          theme={enhanceDensity(
+            enhanceMaterial(
+              createTheme({
+                components: {
+                  MuiDataGrid: { styleOverrides: { panelContent: { padding: 8, gap: 4 } } },
+                },
+              }),
+            ),
+          )}
+        >
+          <div style={{ width: 600, height: 400 }}>
+            <DataGrid
+              columns={[{ field: 'name' }]}
+              rows={[{ id: 1, name: 'a' }]}
+              initialState={{
+                preferencePanel: {
+                  open: true,
+                  openedPanelValue: GridPreferencePanelsValue.filters,
+                },
+              }}
+            />
+          </div>
+        </ThemeProvider>,
+      );
+      const content = (await screen.findByRole('dialog')).querySelector(
+        '.MuiDataGrid-panelContent',
+      )!;
+      expect(getComputedStyle(content).padding).to.equal('8px');
+      expect(getComputedStyle(content).rowGap).to.equal('4px');
+      expect(getComputedStyle(document.querySelector('.MuiDataGrid-paper')!).padding).to.equal(
+        '0px',
+      );
     });
 
     it('lets a theme override nested under root win', () => {
