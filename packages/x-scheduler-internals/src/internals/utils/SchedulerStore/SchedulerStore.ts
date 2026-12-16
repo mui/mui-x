@@ -47,6 +47,7 @@ import type {
 import {
   toZonedDateTime,
   addDaysToDayStart,
+  addDuration,
   getStartOfDayMs,
   toEpochMs,
   toLocalDayNumber,
@@ -1383,8 +1384,9 @@ export class SchedulerStore<
       // its first day, and lasts the default event duration.
       const start = cleanChanges.start?.getTime() ?? original.start.epochMilliseconds;
       cleanChanges.start = new Date(start);
+      const duration = schedulerEventSelectors.defaultEventDuration(this.state);
       cleanChanges.end = new Date(
-        start + schedulerEventSelectors.defaultEventDuration(this.state) * MS_PER_MINUTE,
+        addDuration(start, duration.amount, duration.unit, displayTimezone),
       );
     } else if (cleanChanges.start != null) {
       // A timed source pasted as timed keeps its duration.

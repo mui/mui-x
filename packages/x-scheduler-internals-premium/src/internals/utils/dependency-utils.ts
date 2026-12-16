@@ -5,7 +5,12 @@ import type {
   SchedulerEventSide,
   SchedulerProcessedEvent,
 } from '@mui/x-scheduler-internals/models';
-import { addDaysOnWallClock, MS_PER_DAY } from '@mui/x-scheduler-internals/internals';
+import {
+  addDaysOnWallClock,
+  addDuration,
+  isDurationUnit,
+  MS_PER_DAY,
+} from '@mui/x-scheduler-internals/internals';
 import type {
   SchedulerDependency,
   SchedulerDependenciesState,
@@ -62,21 +67,6 @@ function addDaysInDateRange(epochMs: number, dayCount: number, timezone: string)
     : addDaysOnWallClock(epochMs, dayCount, timezone);
 }
 
-// Minutes and hours are elapsed time. Days and weeks keep the time of day on the wall clock.
-const DEPENDENCY_LAG_ADDERS: Record<
-  SchedulerDependencyLagUnit,
-  (epochMs: number, amount: number, timezone: string) => number
-> = {
-  minute: (epochMs, amount) => epochMs + amount * 60_000,
-  hour: (epochMs, amount) => epochMs + amount * 3_600_000,
-  day: addDaysInDateRange,
-  week: (epochMs, amount, timezone) => addDaysInDateRange(epochMs, amount * 7, timezone),
-};
-
-function isDependencyLagUnit(unit: unknown): unit is SchedulerDependencyLagUnit {
-  return typeof unit === 'string' && Object.hasOwn(DEPENDENCY_LAG_ADDERS, unit);
-}
-
 export type SchedulerDependencyLagIssue = 'negative' | 'notAWholeNumber' | 'unknownUnit';
 
 /**
@@ -97,7 +87,7 @@ export function getDependencyLagIssue(
   if (lag < 0) {
     return 'negative';
   }
-  return lagUnit != null && !isDependencyLagUnit(lagUnit) ? 'unknownUnit' : null;
+  return lagUnit != null && !isDurationUnit(lagUnit) ? 'unknownUnit' : null;
 }
 
 /**
@@ -158,7 +148,10 @@ export function addDependencyLag(
   if (lag === null) {
     return epochMs;
   }
-  return DEPENDENCY_LAG_ADDERS[lag.unit](epochMs, lag.amount, timezone);
+  if (lag.unit === 'day' || lag.unit === 'week') {
+    return addDaysInDateRange(epochMs, lag.unit === 'week' ? lag.amount * 7 : lag.amount, timezone);
+  }
+  return addDuration(epochMs, lag.amount, lag.unit, timezone);
 }
 
 /**

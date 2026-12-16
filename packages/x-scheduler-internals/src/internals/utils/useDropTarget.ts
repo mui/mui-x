@@ -27,7 +27,7 @@ import type { StandaloneEvent } from '../../standalone-event';
 import { getPrimaryResourceId } from './event-utils';
 import { getAllDayDayCount } from './date-utils';
 import { snapAllDayBounds } from './plain-date-utils/date';
-import { addDaysToDayStart, getStartOfDayMs } from './plain-date-utils/timeZone';
+import { addDaysToDayStart, addDuration, getStartOfDayMs } from './plain-date-utils/timeZone';
 
 /**
  * The bounds of a drop as whole days of the display timezone when its result is all-day: a move
@@ -123,13 +123,20 @@ export function useDropTarget<Targets extends keyof EventDropDataLookup>(
       }
 
       const allDay = addPropertiesToDroppedEvent?.().allDay ?? data.eventData.allDay ?? false;
+      const timezone = schedulerOtherSelectors.displayTimezone(store.state);
+      // The unit belongs to the amount it comes with: the one of the event is not read with the
+      // amount of `eventCreation`.
+      const { duration, durationUnit } =
+        data.eventData.duration == null
+          ? eventCreationConfig
+          : { duration: data.eventData.duration, durationUnit: data.eventData.durationUnit };
       const bounds = snapDropBounds(
         'external-drag',
         allDay,
         start,
         // TODO: Improve the start and end time of a non all-day event dropped in the Month View.
-        start + (data.eventData.duration ?? eventCreationConfig.duration) * 60_000,
-        schedulerOtherSelectors.displayTimezone(store.state),
+        addDuration(start, duration, durationUnit ?? 'minute', timezone),
+        timezone,
       );
 
       return {

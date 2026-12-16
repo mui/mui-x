@@ -4,6 +4,8 @@ import { isJSDOM } from 'test/utils/skipIf';
 import { BaseTemporal } from '../base-temporal';
 import {
   addDaysOnWallClock,
+  addDuration,
+  getDurationMinutes,
   getEndOfDayMs,
   getPlainDateRangeMs,
   getStartOfDayMs,
@@ -249,6 +251,45 @@ describe('timeZone', () => {
       // Europe/Paris falls back from 03:00 to 02:00 on October 25th, 2026.
       const secondOccurrence = Date.UTC(2026, 9, 25, 1, 30); // the second 02:30, CET
       expect(addDaysOnWallClock(secondOccurrence, 0, 'Europe/Paris')).to.equal(secondOccurrence);
+    });
+  });
+
+  describe('addDuration', () => {
+    it.each([
+      [30, 'minute', '2026-06-10T09:30:00.000Z'],
+      [2, 'hour', '2026-06-10T11:00:00.000Z'],
+      [3, 'day', '2026-06-13T09:00:00.000Z'],
+      [2, 'week', '2026-06-24T09:00:00.000Z'],
+    ] as const)('should add %i %s', (amount, unit, expected) => {
+      const start = Date.UTC(2026, 5, 10, 9);
+      expect(new Date(addDuration(start, amount, unit, 'UTC')).toISOString()).to.equal(expected);
+    });
+
+    it('should keep the time of day when days cross a DST transition', () => {
+      // Europe/Paris falls back from 03:00 to 02:00 on October 25th, 2026.
+      const start = Date.UTC(2026, 9, 24, 7); // 09:00 CEST
+      expect(new Date(addDuration(start, 2, 'day', 'Europe/Paris')).toISOString()).to.equal(
+        '2026-10-26T08:00:00.000Z', // 09:00 CET
+      );
+      expect(new Date(addDuration(start, 1, 'week', 'Europe/Paris')).toISOString()).to.equal(
+        '2026-10-31T08:00:00.000Z',
+      );
+    });
+
+    it('should add hours as elapsed time across a DST transition', () => {
+      const start = Date.UTC(2026, 9, 24, 7);
+      expect(addDuration(start, 48, 'hour', 'Europe/Paris')).to.equal(start + 48 * HOUR);
+    });
+  });
+
+  describe('getDurationMinutes', () => {
+    it.each([
+      [45, 'minute', 45],
+      [2, 'hour', 120],
+      [1, 'day', 1440],
+      [1, 'week', 10080],
+    ] as const)('should convert %i %s to minutes', (amount, unit, expected) => {
+      expect(getDurationMinutes(amount, unit)).to.equal(expected);
     });
   });
 });

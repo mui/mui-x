@@ -2347,6 +2347,27 @@ storeClasses.forEach((storeClass) => {
         expect(pasted).not.to.have.property('timezone');
       });
 
+      it('should paste an all-day event as a timed event with the default duration in its unit', () => {
+        const onEventsChange = vi.fn();
+        const event = EventBuilder.new()
+          .id('trip')
+          .span('2025-07-04', '2025-07-07', { allDay: true })
+          .build();
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          eventCreation: { duration: 2, durationUnit: 'day' },
+          onEventsChange,
+        });
+        store.copyEvent('trip');
+
+        store.pasteEvent({ start: createDate('2025-07-20T14:00:00'), allDay: false });
+
+        const pasted: SchedulerEvent = onEventsChange.mock.lastCall![0][1];
+        expect(pasted.start).to.equal('2025-07-20T14:00:00');
+        expect(pasted.end).to.equal('2025-07-22T14:00:00');
+      });
+
       it('should paste an all-day event as a timed event on its first day of the display timezone when no start is given', () => {
         const onEventsChange = vi.fn();
         const event = EventBuilder.new()

@@ -9,6 +9,7 @@ import type { SchedulerEvent } from '../../models';
 import { schedulerNowSelectors, schedulerOtherSelectors } from '../../scheduler-selectors';
 import { EVENT_CREATION_PRECISION_MINUTE } from '../../constants';
 import {
+  addDuration,
   floorToWallClockMinutes,
   toEpochMs,
 } from '../../internals/utils/plain-date-utils/timeZone';
@@ -81,7 +82,12 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
     return {
       surfaceType: 'time-grid' as const,
       start: startTimestamp,
-      end: startTimestamp + creationConfig.duration * 60_000,
+      end: addDuration(
+        startTimestamp,
+        creationConfig.duration,
+        creationConfig.durationUnit,
+        timezone,
+      ),
       resourceId: null,
     };
   };
@@ -95,7 +101,7 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
     return {
       surfaceType: 'time-grid' as const,
       start: anchor,
-      end: anchor + creationConfig.duration * 60_000,
+      end: addDuration(anchor, creationConfig.duration, creationConfig.durationUnit, timezone),
       resourceId: null,
     };
   });

@@ -151,6 +151,54 @@ describe('schedulerEventSelectors', () => {
     });
   });
 
+  describe('defaultEventDuration', () => {
+    it('should return 30 minutes by default', () => {
+      const state = getEventCalendarStateFromParameters({ events: [] });
+      expect(schedulerEventSelectors.defaultEventDuration(state)).to.deep.equal({
+        amount: 30,
+        unit: 'minute',
+      });
+    });
+
+    it('should read a duration without unit in minutes', () => {
+      const state = getEventCalendarStateFromParameters({
+        events: [],
+        eventCreation: { duration: 60 },
+      });
+      expect(schedulerEventSelectors.defaultEventDuration(state)).to.deep.equal({
+        amount: 60,
+        unit: 'minute',
+      });
+    });
+
+    it('should ignore a unit that comes without a duration', () => {
+      const state = getEventCalendarStateFromParameters({
+        events: [],
+        eventCreation: { durationUnit: 'day' },
+      });
+      expect(schedulerEventSelectors.defaultEventDuration(state)).to.deep.equal({
+        amount: 30,
+        unit: 'minute',
+      });
+      expect(schedulerEventSelectors.creationConfig(state)).to.include({
+        duration: 30,
+        durationUnit: 'minute',
+      });
+    });
+
+    it('should return the duration of the `eventCreation` prop with its unit', () => {
+      const state = getEventCalendarStateFromParameters({
+        events: [],
+        readOnly: true,
+        eventCreation: { duration: 2, durationUnit: 'hour' },
+      });
+      expect(schedulerEventSelectors.defaultEventDuration(state)).to.deep.equal({
+        amount: 2,
+        unit: 'hour',
+      });
+    });
+  });
+
   describe('deletionConfig', () => {
     it('should return false when the scheduler is read-only', () => {
       const state = getEventCalendarStateFromParameters({

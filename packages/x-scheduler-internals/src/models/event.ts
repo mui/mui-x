@@ -472,6 +472,12 @@ export type SchedulerEventModelStructure<TEvent extends object> = {
   };
 };
 
+/**
+ * The units an amount of time can be expressed in.
+ * Minutes and hours are elapsed time. Days and weeks keep the time of day on the wall clock.
+ */
+export type SchedulerDurationUnit = 'minute' | 'hour' | 'day' | 'week';
+
 export interface SchedulerEventCreationConfig {
   /**
    * The interaction required to create an event.
@@ -479,10 +485,15 @@ export interface SchedulerEventCreationConfig {
    */
   interaction: 'click' | 'double-click';
   /**
-   * The default duration (in minutes) of the created event.
+   * The default duration of the created event, in `durationUnit`.
    * @default 30
    */
   duration: number;
+  /**
+   * The unit of `duration`. It is only read when `duration` is set.
+   * @default 'minute'
+   */
+  durationUnit: SchedulerDurationUnit;
   /**
    * Whether newly created events can be assigned more than one resource.
    * Decides the picker for every newly created event — even one whose creation placeholder

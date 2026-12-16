@@ -1,6 +1,8 @@
 import { createSelectorMemoized } from '@base-ui/utils/store';
 import type {
+  SchedulerDurationUnit,
   SchedulerEvent,
+  SchedulerEventCreationConfig,
   SchedulerEventId,
   SchedulerEventSide,
   SchedulerResource,
@@ -82,6 +84,21 @@ const canWriteEventDatesSelector = (eventModelStructure: State['eventModelStruct
 const canMoveDatesSelector = (state: State, eventId: SchedulerEventId) =>
   !isEventReadOnlySelector(state, eventId) && canWriteEventDatesSelector(state.eventModelStructure);
 
+// The unit belongs to the amount it comes with: without a `duration`, `durationUnit` is not read
+// with the default amount.
+const getCreationDuration = (
+  config: Partial<SchedulerEventCreationConfig> | undefined,
+): Pick<SchedulerEventCreationConfig, 'duration' | 'durationUnit'> =>
+  config?.duration == null
+    ? {
+        duration: DEFAULT_EVENT_CREATION_CONFIG.duration,
+        durationUnit: DEFAULT_EVENT_CREATION_CONFIG.durationUnit,
+      }
+    : {
+        duration: config.duration,
+        durationUnit: config.durationUnit ?? DEFAULT_EVENT_CREATION_CONFIG.durationUnit,
+      };
+
 export const schedulerEventSelectors = {
   creationConfig: createSelectorMemoized(
     (state: State) => state.readOnly,
@@ -106,21 +123,23 @@ export const schedulerEventSelectors = {
       return {
         ...DEFAULT_EVENT_CREATION_CONFIG,
         ...creationConfig,
+        ...getCreationDuration(creationConfig),
       };
     },
   ),
   /**
-   * Gets the default duration (in minutes) for newly created events.
+   * Gets the default duration for newly created events.
    * This can be used when you need the value event on read-only calendar.
    */
-  defaultEventDuration: (state: State) => {
-    const eventCreation = state.eventCreation;
-    if (typeof eventCreation === 'boolean') {
-      return DEFAULT_EVENT_CREATION_CONFIG.duration;
-    }
-
-    return eventCreation?.duration ?? DEFAULT_EVENT_CREATION_CONFIG.duration;
-  },
+  defaultEventDuration: createSelectorMemoized(
+    (state: State) => state.eventCreation,
+    (eventCreation): { amount: number; unit: SchedulerDurationUnit } => {
+      const { duration, durationUnit } = getCreationDuration(
+        typeof eventCreation === 'boolean' ? undefined : eventCreation,
+      );
+      return { amount: duration, unit: durationUnit };
+    },
+  ),
   /**
    * The deletion config, or `false` when deleting from the UI is disabled (`eventDeletion={false}`
    * or a read-only scheduler). Programmatic deletion through the store ignores it.
