@@ -186,6 +186,7 @@ const frFRCalendar: SchedulerCalendarTranslations = {
 
   // EventItem
   eventItemMultiDayLabel: (endDate) => `Se termine le ${endDate}`,
+  // eventItemEndTimeLabel: endTime => `Until ${endTime}`,
 
   // MiniCalendar
   miniCalendarLabel: 'Calendrier',

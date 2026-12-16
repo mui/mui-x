@@ -1,6 +1,8 @@
 import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
-import { getGridLocalization } from '../utils/getGridLocalization';
+import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocalization';
 import type { Localization } from '../utils/getGridLocalization';
+
+const localeFormatNumber = buildLocaleFormat('el-GR');
 
 const elGRGrid: Partial<GridLocaleText> = {
   // Root
@@ -225,18 +227,21 @@ const elGRGrid: Partial<GridLocaleText> = {
   //   return `Remove sorting from ${columnName}`;
   // },
 
+  // Number format of the footer and pagination texts
+  formatNumber: localeFormatNumber,
+
   // Rows selected footer text
-  footerRowSelected: (count) =>
+  footerRowSelected: (count, formatNumber = localeFormatNumber) =>
     count !== 1
-      ? `${count.toLocaleString()} επιλεγμένες γραμμές`
-      : `${count.toLocaleString()} επιλεγμένη γραμμή`,
+      ? `${formatNumber(count)} επιλεγμένες γραμμές`
+      : `${formatNumber(count)} επιλεγμένη γραμμή`,
 
   // Total row amount footer text
   footerTotalRows: 'Σύνολο Γραμμών:',
 
   // Total visible row amount footer text
-  footerTotalVisibleRows: (visibleCount, totalCount) =>
-    `${visibleCount.toLocaleString()} από ${totalCount.toLocaleString()}`,
+  footerTotalVisibleRows: (visibleCount, totalCount, formatNumber = localeFormatNumber) =>
+    `${formatNumber(visibleCount)} από ${formatNumber(totalCount)}`,
 
   // Checkbox selection text
   checkboxSelectionHeaderName: 'Επιλογή πλαισίου ελέγχου',
@@ -285,7 +290,8 @@ const elGRGrid: Partial<GridLocaleText> = {
   //   from,
   //   to,
   //   count,
-  //   estimated
+  //   estimated,
+  //   formatNumber = localeFormatNumber
   // }) => {
   //   const unknownRowCount = count == null || count === -1;
   //   if (!estimated) {
@@ -314,7 +320,7 @@ const elGRGrid: Partial<GridLocaleText> = {
   // rowReorderingAnnouncementMoved: ({
   //   position,
   //   total
-  // }) => `Row moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // rowReorderingAnnouncementEdge: ({
   //   direction
   // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
@@ -330,7 +336,7 @@ const elGRGrid: Partial<GridLocaleText> = {
   //   columnName,
   //   position,
   //   total
-  // }) => `Column ${columnName} moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // columnReorderingAnnouncementEdge: ({
   //   columnName,
   //   direction
