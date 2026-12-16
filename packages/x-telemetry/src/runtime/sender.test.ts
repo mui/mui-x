@@ -44,6 +44,8 @@ describe.runIf(isJSDOM)('Telemetry: sendMuiXTelemetryEvent', () => {
     vi.stubEnv('NODE_ENV', 'development');
     fetchSpy = vi.fn().mockResolvedValue(new Response('ok', { status: 200 }));
     vi.stubGlobal('fetch', fetchSpy);
+    // The shared test setup disables telemetry.
+    vi.stubGlobal('__MUI_X_TELEMETRY_DISABLED__', undefined);
     telemetryContext.traits.isCI = false;
     telemetryContext.traits.runtimePackageNameHash = 'test-runtime-hash';
     telemetryContext.config.runtimePackageNameHashResolved = true;
