@@ -312,36 +312,26 @@ export const idIDGrid: Partial<GridLocaleText> = {
 
   // Row reordering text
   rowReorderingHeaderName: 'Pengurutan ulang baris',
-  // rowReorderingAnnouncementMoved: ({
-  //   position,
-  //   total
-  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
-  // rowReorderingAnnouncementEdge: ({
-  //   direction
-  // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
-  // rowReorderingAnnouncementSorted: () => "Rows can't be reordered while the grid is sorted.",
-  // rowReorderingAnnouncementInvalid: () => "The row can't be moved there.",
-  // rowReorderingAnnouncementDisabled: () => "This row can't be reordered.",
-  // rowReorderingKeyboardDescription: ({
-  //   modifierKey
-  // }) => `Press ${modifierKey}+Up Arrow or ${modifierKey}+Down Arrow to move the row.`,
+  rowReorderingAnnouncementMoved: ({ position, total }) =>
+    `Baris dipindahkan ke posisi ${localeFormatNumber(position)} dari ${localeFormatNumber(total)}.`,
+  rowReorderingAnnouncementEdge: ({ direction }) =>
+    `Baris tidak dapat dipindahkan lebih jauh ke ${direction === 'up' ? 'atas' : 'bawah'}.`,
+  rowReorderingAnnouncementSorted: () =>
+    'Urutan baris tidak dapat diubah saat data sedang diurutkan.',
+  rowReorderingAnnouncementInvalid: () => 'Baris tidak dapat dipindahkan ke sana.',
+  rowReorderingAnnouncementDisabled: () => 'Urutan baris ini tidak dapat diubah.',
+  rowReorderingKeyboardDescription: ({ modifierKey }) =>
+    `Tekan ${modifierKey}+Panah Atas atau ${modifierKey}+Panah Bawah untuk memindahkan baris.`,
 
   // Column reordering text
-  // columnReorderingAnnouncementMoved: ({
-  //   columnName,
-  //   position,
-  //   total
-  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
-  // columnReorderingAnnouncementEdge: ({
-  //   columnName,
-  //   direction
-  // }) => `Can't move column ${columnName} further ${direction === 'left' ? 'left' : 'right'}.`,
-  // columnReorderingAnnouncementDisabled: ({
-  //   columnName
-  // }) => `Column ${columnName} can't be reordered.`,
-  // columnReorderingKeyboardDescription: ({
-  //   modifierKey
-  // }) => `Press ${modifierKey}+Left Arrow or ${modifierKey}+Right Arrow to move the column.`,
+  columnReorderingAnnouncementMoved: ({ columnName, position, total }) =>
+    `Kolom ${columnName} dipindahkan ke posisi ${localeFormatNumber(position)} dari ${localeFormatNumber(total)}.`,
+  columnReorderingAnnouncementEdge: ({ columnName, direction }) =>
+    `Kolom ${columnName} tidak dapat dipindahkan lebih jauh ke ${direction === 'left' ? 'kiri' : 'kanan'}.`,
+  columnReorderingAnnouncementDisabled: ({ columnName }) =>
+    `Urutan kolom ${columnName} tidak dapat diubah.`,
+  columnReorderingKeyboardDescription: ({ modifierKey }) =>
+    `Tekan ${modifierKey}+Panah Kiri atau ${modifierKey}+Panah Kanan untuk memindahkan kolom.`,
 
   // Aggregation
   aggregationMenuItemHeader: 'Agregasi',
