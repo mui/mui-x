@@ -31,8 +31,6 @@ const resources = [
 
 On the Event Timeline, events without resource are not rendered at all.
 
-The rows follow the order of the `resources` prop, and the children of a resource follow the order of its `children` array.
-
 ## Nested resources
 
 Use the `children` property to create hierarchical resource structures:
