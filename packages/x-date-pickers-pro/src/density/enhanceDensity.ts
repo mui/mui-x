@@ -37,7 +37,7 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   const { touchTarget } = getDensitySizing(theme);
   const { components } = enhanced;
 
-  const { dayGutter, weeksHeight, viewHeight, dayGridInset } = getPickersDensityGeometry(theme);
+  const { dayGutter, weeksHeight, viewHeight, dayCellsWidth } = getPickersDensityGeometry(theme);
   addStyleOverride(components, 'MuiPickersLayout', 'root', {
     [`&:has(.${dateRangeCalendarClasses.root})`]: {
       [`& .${multiSectionDigitalClockClasses.root}, & .${multiSectionDigitalClockSectionClasses.root}, & .${digitalClockClasses.root}`]:
@@ -54,12 +54,13 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   // key of its own, so both nest under the column; the child combinator
   // outranks the switcher's own class, which is injected later.
   addStyleOverride(components, 'MuiDateRangeCalendar', 'monthContainer', {
-    '--DateCalendar-dayGridInset': dayGridInset(7),
     [`& .${dayCalendarClasses.root}`]: { minHeight: weeksHeight },
     [`& .${dayCalendarClasses.slideTransition}`]: { minHeight: weeksHeight },
     [`& > .${pickersArrowSwitcherClasses.root}`]: {
       paddingBlock: `${spacing('small')} ${spacing('xxSmall')}`,
-      paddingInline: 'var(--DateCalendar-dayGridInset)',
+      paddingInline: 0,
+      width: dayCellsWidth(7),
+      marginInline: 'auto',
     },
   });
 

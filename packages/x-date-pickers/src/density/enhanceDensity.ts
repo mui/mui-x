@@ -42,46 +42,54 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
 
   // The weekday and week-number labels and the weeks container hardcode the same
   // master constants, so all of them move together or the grid tears.
-  const { dayGutter, dayRow, weeksHeight, viewHeight, dayGridInset } =
+  const { dayGutter, dayRow, weeksHeight, viewHeight, dayGridWidth, dayCellsWidth } =
     getPickersDensityGeometry(theme);
+  const dayColumns = 'var(--DateCalendar-dayColumns, 7)';
+  const gridWidth = dayGridWidth(dayColumns);
+  const cellsWidth = dayCellsWidth(dayColumns);
+  const dayGridRow = { width: gridWidth, marginInline: 'auto', justifyContent: 'space-around' };
   addStyleOverride(components, 'MuiPickerDay', 'root', {
     '--PickerDay-size': touchTarget,
-    '--PickerDay-horizontalMargin': dayGutter,
+    '--PickerDay-horizontalMargin': 0,
   });
-  const dayLabel = { width: touchTarget, height: dayRow, marginInline: dayGutter };
+  const dayLabel = { width: touchTarget, height: dayRow, marginInline: 0 };
   addStyleOverride(components, 'MuiDayCalendar', 'weekDayLabel', dayLabel);
   addStyleOverride(components, 'MuiDayCalendar', 'weekNumberLabel', dayLabel);
   addStyleOverride(components, 'MuiDayCalendar', 'weekNumber', {
     width: touchTarget,
     height: touchTarget,
-    marginInline: dayGutter,
+    marginInline: 0,
   });
-  addStyleOverride(components, 'MuiDayCalendar', 'weekContainer', { marginBlock: dayGutter });
+  addStyleOverride(components, 'MuiDayCalendar', 'header', dayGridRow);
+  addStyleOverride(components, 'MuiDayCalendar', 'weekContainer', {
+    marginBlock: dayGutter,
+    ...dayGridRow,
+  });
   addStyleOverride(components, 'MuiDayCalendar', 'slideTransition', { minHeight: weeksHeight });
   addStyleOverride(components, 'MuiDayCalendar', 'loadingContainer', { minHeight: weeksHeight });
-  addStyleOverride(components, 'MuiDayCalendarSkeleton', 'week', { marginBlock: dayGutter });
+  addStyleOverride(components, 'MuiDayCalendarSkeleton', 'root', { width: '100%' });
+  addStyleOverride(components, 'MuiDayCalendarSkeleton', 'week', {
+    marginBlock: dayGutter,
+    ...dayGridRow,
+  });
   addStyleOverride(components, 'MuiDayCalendarSkeleton', 'daySkeleton', {
     width: touchTarget,
     height: touchTarget,
-    marginInline: dayGutter,
+    marginInline: 0,
   });
 
   // The calendar view is the header block plus seven rows (weekday labels and
   // six weeks), the sum master hardcodes as its view height (336 = 56 + 7 * 40).
   // The date time picker caps its clock columns at that constant with
   // `maxHeight`, so a shorter calendar leaves that row at the clock height.
-  const viewWidth = `max(320px, calc(${dayRow} * 7 + 2 * ${spacing('large')}))`;
+  const viewWidth = `max(calc(${touchTarget} * 10), calc(${dayRow} * 7 + 2 * ${spacing('large')}))`;
   addStyleOverride(components, 'MuiDateCalendar', 'root', {
     height: viewHeight,
     maxHeight: 'none',
     width: viewWidth,
-    '--DateCalendar-dayGridInset': dayGridInset(7),
-    variants: [
-      {
-        props: { displayWeekNumber: true },
-        style: { '--DateCalendar-dayGridInset': dayGridInset(8) },
-      },
-    ],
+    maxWidth: '100%',
+    '--DateCalendar-dayColumns': 7,
+    variants: [{ props: { displayWeekNumber: true }, style: { '--DateCalendar-dayColumns': 8 } }],
   });
 
   addStyleOverride(components, 'MuiPickersCalendarHeader', 'root', {
@@ -89,7 +97,10 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     maxHeight: touchTarget,
     marginTop: spacing('small'),
     marginBottom: spacing('xxSmall'),
-    paddingInline: `var(--DateCalendar-dayGridInset, ${spacing('large')})`,
+    paddingInline: 0,
+    width: cellsWidth,
+    minWidth: 'fit-content',
+    marginInline: 'auto',
   });
   addStyleOverride(components, 'MuiPickersCalendarHeader', 'labelContainer', {
     paddingLeft: spacing('xSmall'),
@@ -113,12 +124,12 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     maxWidth: '100%',
     borderRadius: `calc(${touchTarget} / 2)`,
   };
-  const headerAlignedInset = `var(--DateCalendar-dayGridInset, ${spacing('medium')})`;
   addStyleOverride(components, 'MuiMonthCalendar', 'root', {
-    width: viewWidth,
+    width: cellsWidth,
+    marginInline: 'auto',
     rowGap: spacing('medium'),
     paddingBlock: spacing('xSmall'),
-    paddingInline: headerAlignedInset,
+    paddingInline: 0,
     display: 'grid',
     justifyContent: 'space-between',
     variants: [
@@ -139,10 +150,11 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   // The four-per-row variant resets the block padding after the base rule, so
   // the block inset is scoped to the three-per-row layout.
   addStyleOverride(components, 'MuiYearCalendar', 'root', {
-    width: viewWidth,
+    width: cellsWidth,
+    marginInline: 'auto',
     rowGap: spacing('small'),
     maxHeight: `calc(${dayRow} * 7)`,
-    paddingInline: headerAlignedInset,
+    paddingInline: 0,
     display: 'grid',
     justifyContent: 'space-between',
     variants: [
@@ -189,6 +201,12 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   addStyleOverride(components, 'MuiClock', 'amButton', meridiemButton);
   addStyleOverride(components, 'MuiClock', 'pmButton', meridiemButton);
   addStyleOverride(components, 'MuiPickersLayout', 'root', {
+    variants: [
+      {
+        props: { pickerOrientation: 'portrait', hasShortcuts: false },
+        style: { gridAutoColumns: 'max-content minmax(0, auto) minmax(0, max-content)' },
+      },
+    ],
     [`&:has(.${dateCalendarClasses.root})`]: {
       [`& .${multiSectionDigitalClockClasses.root}, & .${multiSectionDigitalClockSectionClasses.root}, & .${digitalClockClasses.root}`]:
         { maxHeight: viewHeight },
@@ -201,6 +219,7 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
       },
     },
   });
+  addStyleOverride(components, 'MuiPickersLayout', 'contentWrapper', { minWidth: 0 });
   addStyleOverride(components, 'MuiPickersLayout', 'actionBar', {
     padding: spacing('xSmall'),
     gap: spacing('xSmall'),

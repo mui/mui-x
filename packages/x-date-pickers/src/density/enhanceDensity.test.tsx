@@ -8,6 +8,7 @@ import {
 } from '@mui/material/styles';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
+import { DayCalendarSkeleton } from '@mui/x-date-pickers/DayCalendarSkeleton';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { isJSDOM } from 'test/utils/skipIf';
 import { describe, it, expect } from 'vitest';
@@ -72,8 +73,19 @@ describe('enhanceDensity', () => {
         .paddingLeft;
     };
 
-    it('applies the calendar header inset from the scale', () => {
-      expect(headerPadding()).to.equal('36px');
+    it('lines the calendar header up with the day grid', () => {
+      headerPadding();
+      const label = document
+        .querySelector('.MuiPickersCalendarHeader-labelContainer')!
+        .getBoundingClientRect();
+      const next = document
+        .querySelector('.MuiPickersArrowSwitcher-nextIconButton')!
+        .getBoundingClientRect();
+      const weekdays = Array.from(document.querySelectorAll('.MuiDayCalendar-weekDayLabel')).map(
+        (weekday) => weekday.getBoundingClientRect(),
+      );
+      expect(label.left).to.equal(weekdays[0].left);
+      expect(next.right).to.equal(weekdays[weekdays.length - 1].right);
     });
 
     it("lets the theme's own override win", () => {
@@ -106,6 +118,48 @@ describe('enhanceDensity', () => {
       iconSize: 12,
       spacing: { xxSmall: 2, xSmall: 4, small: 8, medium: 12, large: 16, xLarge: 24, xxLarge: 32 },
     };
+
+    it('puts the loading skeleton cells under the weekday labels', () => {
+      render(
+        <ThemeProvider theme={enhanceDensity(enhanceMaterial(createTheme()))}>
+          <LocalizationProvider dateAdapter={AdapterDayjs}>
+            <DateCalendar loading renderLoading={() => <DayCalendarSkeleton />} />
+          </LocalizationProvider>
+        </ThemeProvider>,
+      );
+      const centers = (selector: string) =>
+        Array.from(document.querySelectorAll(selector))
+          .slice(0, 7)
+          .map((element) => {
+            const { left, width } = element.getBoundingClientRect();
+            return left + width / 2;
+          });
+      expect(centers('.MuiDayCalendarSkeleton-week:nth-child(2) > *')).to.deep.equal(
+        centers('.MuiDayCalendar-weekDayLabel'),
+      );
+    });
+
+    it('fits a long month label in the header at a dense scale', () => {
+      render(
+        <ThemeProvider theme={enhanceDensity(enhanceMaterial(createTheme(), highScale))}>
+          <LocalizationProvider dateAdapter={AdapterDayjs}>
+            <DateCalendar defaultValue={dayjs('2020-09-15')} />
+          </LocalizationProvider>
+        </ThemeProvider>,
+      );
+      const label = document.querySelector('.MuiPickersCalendarHeader-label') as HTMLElement;
+      const switchView = document
+        .querySelector('.MuiPickersCalendarHeader-switchViewButton')!
+        .getBoundingClientRect();
+      const previous = document
+        .querySelector('.MuiPickersArrowSwitcher-previousIconButton')!
+        .getBoundingClientRect();
+      expect(label.getBoundingClientRect().height).to.be.below(
+        parseFloat(getComputedStyle(label).lineHeight) * 1.5,
+      );
+      expect(switchView.width).to.be.greaterThan(0);
+      expect(switchView.right).to.be.at.most(previous.left);
+    });
 
     it.each([
       [
