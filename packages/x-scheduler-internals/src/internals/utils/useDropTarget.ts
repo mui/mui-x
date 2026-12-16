@@ -27,7 +27,8 @@ import type { StandaloneEvent } from '../../standalone-event';
 import { getPrimaryResourceId } from './event-utils';
 import { getAllDayDayCount } from './date-utils';
 import { snapAllDayBounds } from './plain-date-utils/date';
-import { addDaysToDayStart, addDuration, getStartOfDayMs } from './plain-date-utils/timeZone';
+import { addDaysToDayStart, getStartOfDayMs } from './plain-date-utils/timeZone';
+import { addDuration, resolveDuration } from './duration-utils';
 
 /**
  * The bounds of a drop as whole days of the display timezone when its result is all-day: a move
@@ -124,18 +125,19 @@ export function useDropTarget<Targets extends keyof EventDropDataLookup>(
 
       const allDay = addPropertiesToDroppedEvent?.().allDay ?? data.eventData.allDay ?? false;
       const timezone = schedulerOtherSelectors.displayTimezone(store.state);
-      // The unit belongs to the amount it comes with: the one of the event is not read with the
-      // amount of `eventCreation`.
-      const { duration, durationUnit } =
-        data.eventData.duration == null
-          ? eventCreationConfig
-          : { duration: data.eventData.duration, durationUnit: data.eventData.durationUnit };
+      const { duration, durationUnit } = resolveDuration(data.eventData, eventCreationConfig);
       const bounds = snapDropBounds(
         'external-drag',
         allDay,
         start,
         // TODO: Improve the start and end time of a non all-day event dropped in the Month View.
-        addDuration(start, duration, durationUnit ?? 'minute', timezone),
+        // An all-day event lasts from the start of its first day.
+        addDuration(
+          allDay ? getStartOfDayMs(start, timezone) : start,
+          duration,
+          durationUnit,
+          timezone,
+        ),
         timezone,
       );
 
@@ -401,10 +403,11 @@ export function applyExternalDragOccurrencePlaceholder(
     placeholder.end,
     schedulerOtherSelectors.displayTimezone(store.state),
   );
+  const { duration, durationUnit, ...eventData } = placeholder.eventData;
   const event = {
     start: new Date(start),
     end: new Date(end),
-    ...placeholder.eventData,
+    ...eventData,
   };
 
   // If `undefined`, we want to set the event resource to `undefined` (no resource).

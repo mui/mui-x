@@ -424,6 +424,36 @@ describe('EventTimelinePremium - Drag and Drop', () => {
       return view;
     }
 
+    async function renderTimelineWithStandaloneEvent(
+      data: Partial<React.ComponentProps<typeof StandaloneEvent>['data']>,
+      spyFn: any,
+      eventCreation?: React.ComponentProps<typeof EventTimelinePremium>['eventCreation'],
+    ) {
+      const view = await renderSettled(
+        <div>
+          <StandaloneEvent
+            data={{ id: 'external-1', title: 'External Job', ...data }}
+            renderDragPreview={() => null}
+          >
+            External Job
+          </StandaloneEvent>
+          <EventTimelinePremium
+            resources={resources}
+            events={[]}
+            visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+            preset="dayAndHour"
+            presets={['dayAndHour']}
+            presetConfig={{ dayAndHour: { startTime: 8, endTime: 20 } }}
+            canDragEventsFromTheOutside
+            eventCreation={eventCreation}
+            onEventsChange={spyFn}
+          />
+        </div>,
+      );
+      mockAllEventRowBounds(AXIS_WIDTH);
+      return view;
+    }
+
     it('should resize the end of an event spanning the hidden gap without jumping', async () => {
       const handleEventsChange = vi.fn();
       const event = EventBuilder.new()
@@ -740,27 +770,7 @@ describe('EventTimelinePremium - Drag and Drop', () => {
 
     it('should drop a standalone event into a trimmed row through the axis', async () => {
       const handleEventsChange = vi.fn();
-      await renderSettled(
-        <div>
-          <StandaloneEvent
-            data={{ id: 'external-1', title: 'External Job', duration: 60 }}
-            renderDragPreview={() => null}
-          >
-            External Job
-          </StandaloneEvent>
-          <EventTimelinePremium
-            resources={resources}
-            events={[]}
-            visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
-            preset="dayAndHour"
-            presets={['dayAndHour']}
-            presetConfig={{ dayAndHour: { startTime: 8, endTime: 20 } }}
-            canDragEventsFromTheOutside
-            onEventsChange={handleEventsChange}
-          />
-        </div>,
-      );
-      mockAllEventRowBounds(AXIS_WIDTH);
+      await renderTimelineWithStandaloneEvent({ duration: 60 }, handleEventsChange);
 
       const standaloneElement = screen.getByText('External Job');
       const row = getEventRow(engineering.id);
@@ -781,116 +791,68 @@ describe('EventTimelinePremium - Drag and Drop', () => {
       expect(updatedEvents[0].end).to.equal('2025-07-04T11:00:00.000Z');
     });
 
-    it('should read the duration of a standalone event in its unit', async () => {
+    it.each([
+      ['its own duration in its unit', { duration: 2, durationUnit: 'hour' }, undefined, '12:00'],
+      [
+        'its own duration in minutes, whatever the unit of the `eventCreation` prop',
+        { duration: 90 },
+        { duration: 2, durationUnit: 'day' },
+        '11:30',
+      ],
+      [
+        'the duration of the `eventCreation` prop when it has none',
+        { durationUnit: 'day' },
+        { duration: 45 },
+        '10:45',
+      ],
+    ] as const)(
+      'should give a dropped standalone event %s',
+      async (_, data, eventCreation, expectedEndTime) => {
+        const handleEventsChange = vi.fn();
+        await renderTimelineWithStandaloneEvent(data, handleEventsChange, eventCreation);
+
+        // Axis minute 840 → July 4, 10:00.
+        await act(async () => {
+          simulateDragAndDrop({
+            source: screen.getByText('External Job'),
+            target: getEventRow(engineering.id),
+            targetClientX: 840,
+          });
+        });
+
+        const created = handleEventsChange.mock.calls[0][0][0];
+        expect(created.start).to.equal('2025-07-04T10:00:00.000Z');
+        expect(created.end).to.equal(`2025-07-04T${expectedEndTime}:00.000Z`);
+        // The duration is not a property of the event.
+        expect(created).not.to.have.property('duration');
+        expect(created).not.to.have.property('durationUnit');
+      },
+    );
+
+    it('should make a dropped all-day standalone event last its duration in days from the day it is dropped on', async () => {
       const handleEventsChange = vi.fn();
-      await renderSettled(
-        <div>
-          <StandaloneEvent
-            data={{ id: 'external-1', title: 'External Job', duration: 2, durationUnit: 'hour' }}
-            renderDragPreview={() => null}
-          >
-            External Job
-          </StandaloneEvent>
-          <EventTimelinePremium
-            resources={resources}
-            events={[]}
-            visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
-            preset="dayAndHour"
-            presets={['dayAndHour']}
-            presetConfig={{ dayAndHour: { startTime: 8, endTime: 20 } }}
-            canDragEventsFromTheOutside
-            onEventsChange={handleEventsChange}
-          />
-        </div>,
+      await renderTimelineWithStandaloneEvent(
+        { allDay: true, duration: 1, durationUnit: 'day' },
+        handleEventsChange,
       );
-      mockAllEventRowBounds(AXIS_WIDTH);
 
-      const standaloneElement = screen.getByText('External Job');
-      const row = getEventRow(engineering.id);
-
-      // Axis minute 840 = one full visible day (720) + 120 → July 4, 10:00.
+      // Axis minute 840 → July 4, 10:00.
       await act(async () => {
         simulateDragAndDrop({
-          source: standaloneElement,
-          target: row,
+          source: screen.getByText('External Job'),
+          target: getEventRow(engineering.id),
           targetClientX: 840,
         });
       });
 
-      expect(handleEventsChange.mock.calls.length).to.equal(1);
-      const updatedEvents = handleEventsChange.mock.calls[0][0];
-      expect(updatedEvents.length).to.equal(1);
-      expect(updatedEvents[0].start).to.equal('2025-07-04T10:00:00.000Z');
-      expect(updatedEvents[0].end).to.equal('2025-07-04T12:00:00.000Z');
-    });
-
-    it('should give a standalone event without duration the one of the `eventCreation` prop', async () => {
-      const handleEventsChange = vi.fn();
-      await renderSettled(
-        <div>
-          <StandaloneEvent
-            data={{ id: 'external-1', title: 'External Job' }}
-            renderDragPreview={() => null}
-          >
-            External Job
-          </StandaloneEvent>
-          <EventTimelinePremium
-            resources={resources}
-            events={[]}
-            visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
-            preset="dayAndHour"
-            presets={['dayAndHour']}
-            presetConfig={{ dayAndHour: { startTime: 8, endTime: 20 } }}
-            canDragEventsFromTheOutside
-            eventCreation={{ duration: 2, durationUnit: 'day' }}
-            onEventsChange={handleEventsChange}
-          />
-        </div>,
-      );
-      mockAllEventRowBounds(AXIS_WIDTH);
-
-      const standaloneElement = screen.getByText('External Job');
-      const row = getEventRow(engineering.id);
-
-      // Axis minute 840 = one full visible day (720) + 120 → July 4, 10:00.
-      await act(async () => {
-        simulateDragAndDrop({
-          source: standaloneElement,
-          target: row,
-          targetClientX: 840,
-        });
-      });
-
-      expect(handleEventsChange.mock.calls.length).to.equal(1);
-      const updatedEvents = handleEventsChange.mock.calls[0][0];
-      expect(updatedEvents.length).to.equal(1);
-      expect(updatedEvents[0].start).to.equal('2025-07-04T10:00:00.000Z');
-      expect(updatedEvents[0].end).to.equal('2025-07-06T10:00:00.000Z');
+      const created = handleEventsChange.mock.calls[0][0][0];
+      expect(created.start).to.equal('2025-07-04');
+      expect(created.end).to.equal('2025-07-05');
     });
 
     it('should keep a drop on the exact right edge of the axis inside the collection', async () => {
       const handleEventsChange = vi.fn();
-      await renderSettled(
-        <div>
-          <StandaloneEvent
-            data={{ id: 'external-1', title: 'External Job', duration: 60 }}
-            renderDragPreview={() => null}
-          >
-            External Job
-          </StandaloneEvent>
-          <EventTimelinePremium
-            resources={resources}
-            events={[]}
-            visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
-            preset="dayAndHour"
-            presets={['dayAndHour']}
-            presetConfig={{ dayAndHour: { startTime: 8, endTime: 20 } }}
-            canDragEventsFromTheOutside
-            onEventsChange={handleEventsChange}
-          />
-        </div>,
-      );
-      mockAllEventRowBounds(AXIS_WIDTH);
+      await renderTimelineWithStandaloneEvent({ duration: 60 }, handleEventsChange);
 
       const standaloneElement = screen.getByText('External Job');
       const row = getEventRow(engineering.id);
@@ -912,27 +874,7 @@ describe('EventTimelinePremium - Drag and Drop', () => {
 
     it('should keep a drop past the left edge of the axis inside the collection', async () => {
       const handleEventsChange = vi.fn();
-      await renderSettled(
-        <div>
-          <StandaloneEvent
-            data={{ id: 'external-1', title: 'External Job', duration: 60 }}
-            renderDragPreview={() => null}
-          >
-            External Job
-          </StandaloneEvent>
-          <EventTimelinePremium
-            resources={resources}
-            events={[]}
-            visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
-            preset="dayAndHour"
-            presets={['dayAndHour']}
-            presetConfig={{ dayAndHour: { startTime: 8, endTime: 20 } }}
-            canDragEventsFromTheOutside
-            onEventsChange={handleEventsChange}
-          />
-        </div>,
-      );
-      mockAllEventRowBounds(AXIS_WIDTH);
+      await renderTimelineWithStandaloneEvent({ duration: 60 }, handleEventsChange);
 
       const standaloneElement = screen.getByText('External Job');
       const row = getEventRow(engineering.id);

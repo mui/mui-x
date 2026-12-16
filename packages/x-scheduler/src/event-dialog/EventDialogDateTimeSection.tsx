@@ -116,12 +116,12 @@ export function EventDialogDateTimeSection() {
       allDay.setValue(event.target.checked);
       return;
     }
-    const duration = schedulerEventSelectors.defaultEventDuration(store.state);
+    const { duration, durationUnit } = schedulerEventSelectors.defaultEventDuration(store.state);
     formStore.setValues({
       allDay: false,
       ...getDefaultTimedFields(
         Date.now(),
-        getDurationMinutes(duration.amount, duration.unit),
+        getDurationMinutes(duration, durationUnit),
         displayTimezone,
       ),
     });

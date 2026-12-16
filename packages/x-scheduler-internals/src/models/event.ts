@@ -473,8 +473,7 @@ export type SchedulerEventModelStructure<TEvent extends object> = {
 };
 
 /**
- * The units an amount of time can be expressed in.
- * Minutes and hours are elapsed time. Days and weeks keep the time of day on the wall clock.
+ * The unit of a duration.
  */
 export type SchedulerDurationUnit = 'minute' | 'hour' | 'day' | 'week';
 
@@ -486,6 +485,8 @@ export interface SchedulerEventCreationConfig {
   interaction: 'click' | 'double-click';
   /**
    * The default duration of the created event, in `durationUnit`.
+   * An all-day event created in a day cell lasts the duration when it is in days or weeks, and
+   * one day otherwise.
    * @default 30
    */
   duration: number;

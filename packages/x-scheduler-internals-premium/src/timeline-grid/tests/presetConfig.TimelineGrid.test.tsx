@@ -30,10 +30,12 @@ describe('TimelineGrid - presetConfig (startTime / endTime)', () => {
   function Grid({
     events,
     presetConfig,
+    eventCreation,
     onStoreMount,
   }: {
     events: ReturnType<typeof EventBuilder.prototype.build>[];
     presetConfig?: typeof PRESET_CONFIG;
+    eventCreation?: React.ComponentProps<typeof EventTimelinePremiumProvider>['eventCreation'];
     onStoreMount?: (store: AnyEventCalendarStore) => void;
   }) {
     return (
@@ -42,6 +44,7 @@ describe('TimelineGrid - presetConfig (startTime / endTime)', () => {
         resources={[resource]}
         visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
         presetConfig={presetConfig}
+        eventCreation={eventCreation}
       >
         <TimelineGrid.Root>
           <TimelineGrid.BodyRow index={0}>
@@ -384,6 +387,52 @@ describe('TimelineGrid - presetConfig (startTime / endTime)', () => {
       expect(store!.state.occurrencePlaceholder?.type).to.equal('creation');
       expect(store!.state.occurrencePlaceholder?.start).to.equal(
         addHours(DEFAULT_TESTING_VISIBLE_DATE, 8).getTime(),
+      );
+    });
+
+    it('should end a pointer creation after the duration of the `eventCreation` prop in its unit', () => {
+      let store: AnyEventCalendarStore | null = null;
+      render(
+        <Grid
+          events={[]}
+          presetConfig={PRESET_CONFIG}
+          eventCreation={{ duration: 2, durationUnit: 'day' }}
+          onStoreMount={(s) => {
+            store = s;
+          }}
+        />,
+      );
+
+      const row = screen.getByTestId('events-row');
+      mockElementBounds(row, { left: 0, width: AXIS_MINUTES, height: 40 });
+      fireEvent.click(row, { clientX: 120 });
+
+      const placeholder = store!.state.occurrencePlaceholder!;
+      expect(placeholder.start).to.equal(addHours(DEFAULT_TESTING_VISIBLE_DATE, 10).getTime());
+      expect(placeholder.end).to.equal(addDays(new Date(placeholder.start), 2).getTime());
+    });
+
+    it('should end the keyboard event creation after the duration of the `eventCreation` prop in its unit', async () => {
+      let store: AnyEventCalendarStore | null = null;
+      const { user } = render(
+        <Grid
+          events={[]}
+          presetConfig={PRESET_CONFIG}
+          eventCreation={{ duration: 3, durationUnit: 'hour' }}
+          onStoreMount={(s) => {
+            store = s;
+          }}
+        />,
+      );
+
+      const row = screen.getByTestId('events-row');
+      act(() => {
+        row.focus();
+      });
+      await user.keyboard('{Enter}');
+
+      expect(store!.state.occurrencePlaceholder?.end).to.equal(
+        addHours(DEFAULT_TESTING_VISIBLE_DATE, 11).getTime(),
       );
     });
   });

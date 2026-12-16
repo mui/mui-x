@@ -15,7 +15,8 @@ import {
 } from '../../internals/utils/timeline-axis';
 import type { TimelineAxis } from '../../internals/utils/timeline-axis';
 import { schedulerEventSelectors, schedulerOtherSelectors } from '../../scheduler-selectors';
-import { addDuration, toLocalDayNumber } from '../../internals/utils/plain-date-utils/timeZone';
+import { toLocalDayNumber } from '../../internals/utils/plain-date-utils/timeZone';
+import { addDuration } from '../../internals/utils/duration-utils';
 import { useEventCalendarStoreContext } from '../../use-event-calendar-store-context';
 
 const isValidDropTarget = buildIsValidDropTarget([
@@ -153,8 +154,10 @@ export function useTimeDropTarget(parameters: useTimeDropTarget.Parameters) {
       // Move a Day Grid Event into the Time Grid
       if (data.source === 'CalendarGridDayEvent') {
         const newStart = offsetToTimestamp(cursorOffsetMs);
-        const duration = schedulerEventSelectors.defaultEventDuration(store.state);
-        const newEnd = addDuration(newStart, duration.amount, duration.unit, timezone);
+        const { duration, durationUnit } = schedulerEventSelectors.defaultEventDuration(
+          store.state,
+        );
+        const newEnd = addDuration(newStart, duration, durationUnit, timezone);
 
         return getDataFromInside(data, newStart, newEnd);
       }

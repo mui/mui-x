@@ -1,6 +1,5 @@
 import { BaseTemporal } from '../base-temporal';
-import type { SchedulerDurationUnit } from '../../../models';
-import { isoDateToDayNumber, MS_PER_DAY, MS_PER_MINUTE } from './dayNumber';
+import { isoDateToDayNumber, MS_PER_DAY } from './dayNumber';
 import {
   getDayNumber,
   getMsInDay,
@@ -269,43 +268,6 @@ export function addDaysOnWallClock(epochMs: number, dayCount: number, timezone: 
     return epochMs;
   }
   return localToEpochMs(toLocalMs(epochMs, timezone) + dayCount * MS_PER_DAY, timezone);
-}
-
-const MINUTES_PER_DURATION_UNIT: Record<SchedulerDurationUnit, number> = {
-  minute: 1,
-  hour: 60,
-  day: 24 * 60,
-  week: 7 * 24 * 60,
-};
-
-/**
- * Whether the value is one of the units of a duration.
- */
-export function isDurationUnit(unit: unknown): unit is SchedulerDurationUnit {
-  return typeof unit === 'string' && Object.hasOwn(MINUTES_PER_DURATION_UNIT, unit);
-}
-
-/**
- * The minutes of a duration, with 24 hours for a day.
- */
-export function getDurationMinutes(amount: number, unit: SchedulerDurationUnit): number {
-  return amount * MINUTES_PER_DURATION_UNIT[unit];
-}
-
-/**
- * Adds a duration to an instant, in `timezone`. Minutes and hours are elapsed time. Days and
- * weeks keep the time of day on the wall clock, like `addDaysOnWallClock()`.
- */
-export function addDuration(
-  epochMs: number,
-  amount: number,
-  unit: SchedulerDurationUnit,
-  timezone: string,
-): number {
-  if (unit === 'day' || unit === 'week') {
-    return addDaysOnWallClock(epochMs, unit === 'week' ? amount * 7 : amount, timezone);
-  }
-  return epochMs + getDurationMinutes(amount, unit) * MS_PER_MINUTE;
 }
 
 /**

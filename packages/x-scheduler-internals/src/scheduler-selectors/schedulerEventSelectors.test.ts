@@ -106,6 +106,28 @@ describe('schedulerEventSelectors', () => {
       });
     });
 
+    it('should keep the unit of the `eventCreation` prop with its duration', () => {
+      const state = getEventCalendarStateFromParameters({
+        events: [],
+        eventCreation: { duration: 2, durationUnit: 'hour', interaction: 'double-click' },
+      });
+      expect(schedulerEventSelectors.creationConfig(state)).to.deep.equal({
+        interaction: 'double-click',
+        duration: 2,
+        durationUnit: 'hour',
+      });
+    });
+
+    it('should ignore a unit that comes without a duration', () => {
+      const state = getEventCalendarStateFromParameters({
+        events: [],
+        eventCreation: { durationUnit: 'day' },
+      });
+      expect(schedulerEventSelectors.creationConfig(state)).to.deep.equal(
+        DEFAULT_EVENT_CREATION_CONFIG,
+      );
+    });
+
     it('should return false when the scheduler is read-only', () => {
       const state = getEventCalendarStateFromParameters({
         events: [],
@@ -155,8 +177,8 @@ describe('schedulerEventSelectors', () => {
     it('should return 30 minutes by default', () => {
       const state = getEventCalendarStateFromParameters({ events: [] });
       expect(schedulerEventSelectors.defaultEventDuration(state)).to.deep.equal({
-        amount: 30,
-        unit: 'minute',
+        duration: 30,
+        durationUnit: 'minute',
       });
     });
 
@@ -166,8 +188,8 @@ describe('schedulerEventSelectors', () => {
         eventCreation: { duration: 60 },
       });
       expect(schedulerEventSelectors.defaultEventDuration(state)).to.deep.equal({
-        amount: 60,
-        unit: 'minute',
+        duration: 60,
+        durationUnit: 'minute',
       });
     });
 
@@ -177,10 +199,6 @@ describe('schedulerEventSelectors', () => {
         eventCreation: { durationUnit: 'day' },
       });
       expect(schedulerEventSelectors.defaultEventDuration(state)).to.deep.equal({
-        amount: 30,
-        unit: 'minute',
-      });
-      expect(schedulerEventSelectors.creationConfig(state)).to.include({
         duration: 30,
         durationUnit: 'minute',
       });
@@ -193,8 +211,8 @@ describe('schedulerEventSelectors', () => {
         eventCreation: { duration: 2, durationUnit: 'hour' },
       });
       expect(schedulerEventSelectors.defaultEventDuration(state)).to.deep.equal({
-        amount: 2,
-        unit: 'hour',
+        duration: 2,
+        durationUnit: 'hour',
       });
     });
   });

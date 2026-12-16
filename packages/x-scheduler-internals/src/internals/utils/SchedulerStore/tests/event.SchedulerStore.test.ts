@@ -2351,21 +2351,24 @@ storeClasses.forEach((storeClass) => {
         const onEventsChange = vi.fn();
         const event = EventBuilder.new()
           .id('trip')
-          .span('2025-07-04', '2025-07-07', { allDay: true })
+          .span('2026-10-04', '2026-10-07', { allDay: true })
           .build();
         const store = new storeClass.Value({
           resources: TEST_RESOURCES,
           events: [event],
+          displayTimezone: 'Europe/Paris',
           eventCreation: { duration: 2, durationUnit: 'day' },
           onEventsChange,
         });
         store.copyEvent('trip');
 
-        store.pasteEvent({ start: createDate('2025-07-20T14:00:00'), allDay: false });
+        // Europe/Paris falls back from 03:00 to 02:00 on October 25th, 2026.
+        store.pasteEvent({ start: createDate('2026-10-24T07:00:00Z'), allDay: false });
 
         const pasted: SchedulerEvent = onEventsChange.mock.lastCall![0][1];
-        expect(pasted.start).to.equal('2025-07-20T14:00:00');
-        expect(pasted.end).to.equal('2025-07-22T14:00:00');
+        // The same time of day in Paris, 49 hours later.
+        expect(pasted.start).to.equal('2026-10-24T09:00:00');
+        expect(pasted.end).to.equal('2026-10-26T09:00:00');
       });
 
       it('should paste an all-day event as a timed event on its first day of the display timezone when no start is given', () => {

@@ -6,10 +6,9 @@ import type {
   SchedulerProcessedEvent,
 } from '@mui/x-scheduler-internals/models';
 import {
-  addDaysOnWallClock,
   addDuration,
+  getDurationMinutes,
   isDurationUnit,
-  MS_PER_DAY,
 } from '@mui/x-scheduler-internals/internals';
 import type {
   SchedulerDependency,
@@ -17,7 +16,6 @@ import type {
   SchedulerResolvedDependencyLag,
   SchedulerDependencyId,
   SchedulerDependencyEventRejectionReason,
-  SchedulerDependencyLagUnit,
   SchedulerDependencyType,
 } from '../../models';
 
@@ -51,20 +49,6 @@ export function getDependencyEdges(type: SchedulerDependencyType): SchedulerDepe
  */
 export function isDependencyType(type: unknown): type is SchedulerDependencyType {
   return typeof type === 'string' && Object.hasOwn(DEPENDENCY_EDGES, type);
-}
-
-// The range of `Date`, minus a margin for the offsets of the timezone read around the result.
-const MAX_EPOCH_MS = 8.64e15 - 2 * MS_PER_DAY;
-
-/**
- * Adds days to an instant on the wall clock of `timezone` with `addDaysOnWallClock()`, or returns
- * `NaN` past the range of `Date`, where `Intl` throws instead of giving the offsets of an IANA
- * timezone.
- */
-function addDaysInDateRange(epochMs: number, dayCount: number, timezone: string) {
-  return Math.abs(epochMs + dayCount * MS_PER_DAY) > MAX_EPOCH_MS
-    ? NaN
-    : addDaysOnWallClock(epochMs, dayCount, timezone);
 }
 
 export type SchedulerDependencyLagIssue = 'negative' | 'notAWholeNumber' | 'unknownUnit';
@@ -104,13 +88,6 @@ export function getDependencyLag(
   return { amount, unit: dependency.lagUnit ?? 'day' };
 }
 
-const DEPENDENCY_LAG_UNIT_IN_DAYS: Record<SchedulerDependencyLagUnit, number> = {
-  minute: 1 / (24 * 60),
-  hour: 1 / 24,
-  day: 1,
-  week: 7,
-};
-
 // The lag as an all-day event can carry it: whole days, rounded down. An all-day event
 // has no time of day, so a lag shorter than a day cannot be honored and adds nothing.
 function getWholeDayDependencyLag(
@@ -119,7 +96,7 @@ function getWholeDayDependencyLag(
   if (lag === null) {
     return null;
   }
-  const days = Math.floor(lag.amount * DEPENDENCY_LAG_UNIT_IN_DAYS[lag.unit]);
+  const days = Math.floor(getDurationMinutes(lag.amount, lag.unit) / (24 * 60));
   return days === 0 ? null : { amount: days, unit: 'day' };
 }
 
@@ -147,9 +124,6 @@ export function addDependencyLag(
 ): number {
   if (lag === null) {
     return epochMs;
-  }
-  if (lag.unit === 'day' || lag.unit === 'week') {
-    return addDaysInDateRange(epochMs, lag.unit === 'week' ? lag.amount * 7 : lag.amount, timezone);
   }
   return addDuration(epochMs, lag.amount, lag.unit, timezone);
 }
