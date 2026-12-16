@@ -148,17 +148,23 @@ export class AdapterMomentJalaali extends AdapterMoment implements MuiPickersAda
       return null;
     }
 
-    const latinValue = toLatinDigits(value);
-    if (latinValue === value) {
-      return this.moment(value, format, true).locale('fa');
+    try {
+      const latinValue = toLatinDigits(value);
+      const isLatinDigitLocale = this.moment.localeData().postformat('0') === '0';
+      if (latinValue === value && isLatinDigitLocale) {
+        return this.moment(value, format, true).locale('fa');
+      }
+
+      // The strict mode compares the input with `format()`, which can give Persian digits.
+      // Parse without it, and compare with Latin digits on both sides.
+      const date = this.moment(latinValue, format);
+      const isSameValue = date.isValid() && toLatinDigits(date.format(format)) === latinValue;
+
+      return (isSameValue ? date : this.getInvalidDate()).locale('fa');
+    } catch {
+      // moment-jalaali throws in the leap-year check of Esfand when the year is out of its range.
+      return this.getInvalidDate().locale('fa');
     }
-
-    // The strict mode compares the input with `format()`, which can give Persian digits.
-    // Parse without it, and compare with Latin digits on both sides.
-    const date = this.moment(latinValue, format);
-    const isSameValue = date.isValid() && toLatinDigits(date.format(format)) === latinValue;
-
-    return (isSameValue ? date : this.getInvalidDate()).locale('fa');
   };
 
   public isSameYear = (value: Moment, comparing: Moment) => {

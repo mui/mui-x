@@ -142,7 +142,7 @@ export const applyLocalizedDigits = (valueStr: string, localizedDigits: string[]
 
   return valueStr
     .split('')
-    .map((char) => localizedDigits[Number(char)])
+    .map((char) => localizedDigits[Number(char)] ?? char)
     .join('');
 };
 
