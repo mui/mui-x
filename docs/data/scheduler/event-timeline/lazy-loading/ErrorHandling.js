@@ -8,7 +8,6 @@ import Switch from '@mui/material/Switch';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
-import { useEventTimelinePremiumApiRef } from '@mui/x-scheduler-premium/use-event-timeline-premium-api-ref';
 import {
   resources as allResources,
   defaultVisibleDate,
@@ -29,7 +28,7 @@ export default function ErrorHandling() {
   const [failRequests, setFailRequests] = React.useState(false);
   const [preset, setPreset] = React.useState('dayAndMonth');
   const [visibleDate, setVisibleDate] = React.useState(defaultVisibleDate);
-  const apiRef = useEventTimelinePremiumApiRef();
+  const actionsRef = React.useRef(null);
 
   const fetchData = React.useCallback(
     async (start, end) => {
@@ -60,14 +59,10 @@ export default function ErrorHandling() {
           label="Fail requests"
         />
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <IconButton
-            onClick={(event) => apiRef.current?.goToPreviousVisibleDate(event)}
-          >
+          <IconButton onClick={() => actionsRef.current?.goToPreviousVisibleDate()}>
             <ChevronLeftIcon />
           </IconButton>
-          <IconButton
-            onClick={(event) => apiRef.current?.goToNextVisibleDate(event)}
-          >
+          <IconButton onClick={() => actionsRef.current?.goToNextVisibleDate()}>
             <ChevronRightIcon />
           </IconButton>
           <Select value={preset} onChange={handlePresetChange} size="small">
@@ -81,7 +76,7 @@ export default function ErrorHandling() {
       </Stack>
       <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
         <EventTimelinePremium
-          apiRef={apiRef}
+          actionsRef={actionsRef}
           dataSource={{ getEvents: fetchData, persistEvents }}
           resources={resources}
           resourceColumnLabel="Theater"

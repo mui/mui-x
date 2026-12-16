@@ -356,7 +356,10 @@ export interface SchedulerParameters<TEvent extends object, TResource extends ob
   /**
    * Event handler called when the visible date changes.
    */
-  onVisibleDateChange?: (visibleDate: Date, eventDetails: SchedulerChangeEventDetails) => void;
+  onVisibleDateChange?: (
+    visibleDate: Date,
+    eventDetails: SchedulerVisibleDateChangeEventDetails,
+  ) => void;
   /**
    * Whether the event can be dragged to change its start and end dates without changing the duration.
    * @default true
@@ -560,6 +563,17 @@ export type SchedulerUpdateEventResult =
   | { applied: false; rejection: SchedulerUserFacingErrorDescriptor };
 
 export type SchedulerChangeEventDetails = BaseUIChangeEventDetails<'none'>;
+
+export type SchedulerVisibleDateChangeEventDetails = BaseUIChangeEventDetails<
+  'none' | 'imperative-action'
+>;
+
+export interface SchedulerActions {
+  /**
+   * Sets the visible date.
+   */
+  setVisibleDate: (visibleDate: Date) => void;
+}
 
 /**
  * Properties shared by every `onEventEditingStart` reason on top of the Base UI change details.
