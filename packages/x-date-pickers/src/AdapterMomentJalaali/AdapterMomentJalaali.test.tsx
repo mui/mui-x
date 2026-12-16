@@ -1,6 +1,7 @@
 import moment from 'moment';
 import type { Moment } from 'moment-jalaali';
 import jMoment from 'moment-jalaali';
+import { DateField } from '@mui/x-date-pickers/DateField';
 import { DateTimeField } from '@mui/x-date-pickers/DateTimeField';
 import { AdapterMomentJalaali } from '@mui/x-date-pickers/AdapterMomentJalaali';
 import {
@@ -83,6 +84,13 @@ describe('<AdapterMomentJalaali />', () => {
       expect(adapter.format(date, 'dayOfMonth')).to.equal('12');
       expect(adapter.formatNumber('12')).to.equal('12');
     });
+
+    // moment-jalaali throws in the leap-year check of Esfand when the year is out of its range.
+    it('parse: should return an invalid date when the year is out of the moment-jalaali range', () => {
+      const adapter = new AdapterMomentJalaali();
+
+      expect(adapter.isValid(adapter.parse('9999/12/14', 'jYYYY/jMM/jDD'))).to.equal(false);
+    });
   });
 
   describe('Picker localization', () => {
@@ -147,6 +155,103 @@ describe('<AdapterMomentJalaali />', () => {
           expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2018, 7, 16, 9, 35));
         });
       });
+    });
+  });
+
+  describe('Field editing with Persian digits', () => {
+    beforeAll(() => {
+      jMoment.loadPersian({ dialect: 'persian-modern', usePersianDigits: true });
+    });
+
+    afterAll(() => {
+      moment.locale('en');
+    });
+
+    const { render, adapter } = createPickerRenderer({
+      adapterName: 'moment-jalaali',
+      Adapter: AdapterMomentJalaali,
+    });
+
+    const { renderWithProps } = buildFieldInteractions({ render, Component: DateTimeField });
+    const { renderWithProps: renderDateField } = buildFieldInteractions({
+      render,
+      Component: DateField,
+    });
+
+    // The sections hold Persian digits, but moment-jalaali only parses Latin digits.
+    it('should publish a valid date when a section is edited with the keyboard', async () => {
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        defaultValue: adapter.date('2018-05-15T21:35:00'),
+        ampm: false,
+        onChange,
+      });
+
+      await view.selectSection('day');
+      await view.user.keyboard('{ArrowDown}');
+
+      expectFieldValue(view.getSectionsContainer(), '۱۳۹۷/۰۲/۲۴ ۲۱:۳۵');
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-14T21:35:00');
+    });
+
+    it('should publish the typed Persian digits', async () => {
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        defaultValue: adapter.date('2018-05-15T21:35:00'),
+        ampm: false,
+        onChange,
+      });
+
+      await view.selectSection('minutes');
+      await view.user.keyboard('۴۲');
+
+      expectFieldValue(view.getSectionsContainer(), '۱۳۹۷/۰۲/۲۵ ۲۱:۴۲');
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-15T21:42:00');
+    });
+
+    // The field gives `parse` Latin digits for the year and for the sections without leading zeros in the format.
+    it('should publish a valid date in a year-only field', async () => {
+      const onChange = vi.fn();
+      const view = renderDateField({
+        defaultValue: adapter.date('2018-05-15T00:00:00'),
+        format: 'jYYYY',
+        onChange,
+      });
+
+      await view.selectSection('year');
+      await view.user.keyboard('{ArrowUp}');
+
+      expectFieldValue(view.getSectionsContainer(), '۱۳۹۸');
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2019-05-15T00:00:00');
+    });
+
+    it('should publish a valid date in a field without leading zeros', async () => {
+      const onChange = vi.fn();
+      const view = renderDateField({
+        defaultValue: adapter.date('2018-05-15T00:00:00'),
+        format: 'jYYYY/jM/jD',
+        onChange,
+      });
+
+      await view.selectSection('day');
+      await view.user.keyboard('{ArrowDown}');
+
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-14T00:00:00');
+    });
+
+    it('should publish an invalid date when the year is out of the moment-jalaali range', async () => {
+      const onChange = vi.fn();
+      // 1402/12/14, an Esfand date.
+      const view = renderDateField({
+        defaultValue: adapter.date('2024-03-04T00:00:00'),
+        onChange,
+      });
+
+      await view.selectSection('year');
+      await view.user.keyboard('{End}');
+
+      expectFieldValue(view.getSectionsContainer(), '۹۹۹۹/۱۲/۱۴');
+      expect(onChange.mock.lastCall?.[1].validationError).to.equal('invalidDate');
     });
   });
 });
