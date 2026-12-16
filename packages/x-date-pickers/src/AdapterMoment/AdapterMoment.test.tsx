@@ -189,6 +189,65 @@ describe('<AdapterMoment />', () => {
         });
       });
     });
+
+    describe('test with the localized digits of the locale "ar"', () => {
+      const { render, adapter } = createPickerRenderer({
+        adapterName: 'moment',
+        locale: { code: 'ar' },
+      });
+
+      const { renderWithProps } = buildFieldInteractions({
+        render,
+        Component: DateTimeField,
+      });
+
+      it('should keep a typed localized digit', async () => {
+        const onChange = vi.fn();
+        const view = renderWithProps({
+          defaultValue: adapter.date('2018-05-15T21:35'),
+          ampm: false,
+          onChange,
+        });
+
+        await view.selectSection('minutes');
+        await view.user.keyboard('٥');
+
+        expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2018, 4, 15, 21, 5));
+      });
+
+      it('should select a month when the first letter of its name is typed', async () => {
+        const onChange = vi.fn();
+        const view = renderWithProps({
+          defaultValue: adapter.date('2018-05-15T21:35'),
+          format: 'DD MMMM YYYY',
+          onChange,
+        });
+
+        await view.selectSection('month');
+        // "سبتمبر" (September) is the only month name that starts with "س".
+        await view.user.keyboard('س');
+
+        expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2018, 8, 15, 21, 35));
+      });
+
+      it('should paste Latin and localized digits in a digit section', async () => {
+        const onChange = vi.fn();
+        const view = renderWithProps({
+          defaultValue: adapter.date('2018-05-15T21:35'),
+          ampm: false,
+          onChange,
+        });
+
+        await view.selectSection('year');
+        await view.user.paste('٢٠٢٠');
+        expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2020, 4, 15, 21, 35));
+
+        await view.selectSection('year');
+        await view.user.paste('2021');
+        expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2021, 4, 15, 21, 35));
+        expect(view.getSection(2)).to.have.text('٢٠٢١');
+      });
+    });
   });
 
   it('should use moment custom instance if provided', () => {

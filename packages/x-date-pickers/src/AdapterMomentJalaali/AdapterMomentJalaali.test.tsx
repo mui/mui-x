@@ -130,6 +130,22 @@ describe('<AdapterMomentJalaali />', () => {
 
           expectFieldValue(view.getSectionsContainer(), localizedTexts[localeKey].value);
         });
+
+        it('should select a month name when the month number is typed', async () => {
+          const onChange = vi.fn();
+          const view = renderWithProps({
+            defaultValue: adapter.date(testDate),
+            format: 'jDD jMMMM jYYYY',
+            onChange,
+          });
+
+          await view.selectSection('month');
+          await view.user.keyboard('5');
+
+          // "امرداد" is the fifth Jalaali month.
+          expect(view.getSection(1)).to.have.text('امرداد');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2018, 7, 16, 9, 35));
+        });
       });
     });
   });

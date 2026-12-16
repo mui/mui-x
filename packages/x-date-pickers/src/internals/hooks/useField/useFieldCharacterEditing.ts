@@ -293,12 +293,15 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
           return response;
         }
 
-        const formattedValue = changeSectionValueFormat(
+        // Jalaali and Hijri have no `MM` token to parse, so use the month names of the adapter.
+        const monthIndex =
+          Number(removeLocalizedDigits(response.sectionValue, localizedDigits)) - 1;
+        const formattedValue = getLetterEditingOptions(
           adapter,
-          response.sectionValue,
-          'MM',
+          timezone,
+          activeSection.type,
           activeSection.format,
-        );
+        )[monthIndex];
 
         return {
           ...response,
