@@ -17,7 +17,7 @@ import { GEO_PREMIUM_PLUGINS } from './ChartsGeoDataProviderPremium.plugins';
 import type { GeoPremiumPluginSignatures } from './ChartsGeoDataProviderPremium.plugins';
 
 const packageInfo = {
-  releaseDate: '__RELEASE_INFO__',
+  releaseDate: process.env.MUI_RELEASE_DATE!,
   version: process.env.MUI_VERSION!,
   name: 'x-charts-premium' as const,
 };

@@ -48,6 +48,52 @@ describe.skipIf(!isJSDOM)('License: verifyLicense', () => {
   });
 
   describe('verifyLicense', () => {
+    describe('test license keys', () => {
+      afterEach(() => {
+        vi.doUnmock('./allowTestLicenses');
+        vi.resetModules();
+      });
+
+      it('should be rejected with the module that gets published', async () => {
+        vi.resetModules();
+        // `vitest.shared.mts` swaps the extensionless import, so load the published module explicitly.
+        vi.doMock('./allowTestLicenses', () => vi.importActual('./allowTestLicenses.ts'));
+        const { verifyLicense: publishedVerifyLicense } = await import('./verifyLicense');
+
+        let status;
+        expect(() => {
+          status = publishedVerifyLicense({
+            packageInfo: { releaseDate: RELEASE_INFO, version: '', name: 'x-data-grid-pro' },
+            licenseKey: TEST_KEY_PRO_PERPETUAL,
+          }).status;
+        }).toErrorDev([
+          'MUI X: Error checking license. Test license key used in a non-test environment!',
+        ]);
+        expect(status).to.equal(LICENSE_STATUS.Invalid);
+      });
+    });
+
+    describe('release date of packages published up to v9.19', () => {
+      // 2018-01-01T00:00:00.000Z in base64
+      const packageInfo = {
+        releaseDate: 'MTUxNDc2NDgwMDAwMA==',
+        version: '',
+        name: 'x-data-grid-pro',
+      } as const;
+
+      it('should accept a perpetual license that expires after the release', () => {
+        expect(verifyLicense({ packageInfo, licenseKey: TEST_KEY_V1 }).status).to.equal(
+          LICENSE_STATUS.Valid,
+        );
+      });
+
+      it('should reject a perpetual license that expired before the release', () => {
+        expect(
+          verifyLicense({ packageInfo, licenseKey: TEST_KEY_PRO_PERPETUAL_EXPIRED }).status,
+        ).to.equal(LICENSE_STATUS.ExpiredVersion);
+      });
+    });
+
     describe('key version: 1', () => {
       it('should log an error when ReleaseInfo is not valid', () => {
         process.env.NODE_ENV = 'production';

@@ -6,8 +6,20 @@
  *   throw new Error(`My message: ${foo}`);
  *   throw new Error(`My message: ${foo}` + 'another string');
  *   ...
+ *
+ * In development, the last argument is the message template. The other ones replace its `%s`.
  */
 export default function formatErrorMessage(code: number, ...args: string[]): string {
+  if (process.env.NODE_ENV !== 'production') {
+    const template = args[args.length - 1];
+    let index = 0;
+    return template.replace(/%s/g, () => {
+      const value = String(args[index]);
+      index += 1;
+      return value;
+    });
+  }
+
   const url = new URL('https://mui.com/x/production-error');
   url.searchParams.set('code', code.toString());
   args.forEach((arg) => url.searchParams.append('args[]', arg));

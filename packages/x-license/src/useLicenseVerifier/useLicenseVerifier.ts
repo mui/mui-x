@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
 import { sendMuiXTelemetryEvent, muiXTelemetryEvents } from '@mui/x-telemetry';
+import { base64Encode } from '../encoding/base64';
 import { verifyLicense } from '../verifyLicense/verifyLicense';
 import { LicenseInfo } from '../utils/licenseInfo';
 import {
@@ -17,6 +18,7 @@ import type { LicenseStatus } from '../utils/licenseStatus';
 import { LICENSE_STATUS } from '../utils/licenseStatus';
 import MuiLicenseInfoContext from '../Unstable_LicenseInfoProvider/MuiLicenseInfoContext';
 import type { MuiCommercialPackageName, CommercialPackageInfo } from '../utils/commercialPackages';
+import { parseReleaseDate } from '../utils/releaseDate';
 
 export const sharedLicenseStatuses: {
   [packageName in MuiCommercialPackageName]?: {
@@ -68,7 +70,8 @@ export function useLicenseVerifier(packageInfo: CommercialPackageInfo): {
         { licenseKey, xLicenseClientVersion: packageVersion },
         {
           packageName,
-          packageReleaseInfo: releaseDate,
+          // The telemetry payload keeps the base64 format that earlier releases send.
+          packageReleaseInfo: base64Encode(String(parseReleaseDate(releaseDate))),
           licenseStatus: licenseStatus?.status,
         },
       ),

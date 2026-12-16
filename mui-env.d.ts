@@ -4,6 +4,7 @@ declare global {
   interface MUIEnv {
     NODE_ENV?: string;
     MUI_VERSION?: string;
+    MUI_RELEASE_DATE?: string;
   }
 
   interface Process {

@@ -45,6 +45,11 @@ export const alias = [
     find: /^@mui\/x-charts-vendor\/(.+)$/,
     replacement: resolve(WORKSPACE_ROOT, './packages/x-charts-vendor/build/$1'),
   },
+  // Accept the test license keys from `test/utils/licenseKeys.ts`, which published packages reject.
+  {
+    find: /^\.\/allowTestLicenses$/,
+    replacement: resolve(WORKSPACE_ROOT, './test/utils/allowTestLicenses.ts'),
+  },
   {
     find: 'test/utils',
     replacement: fileURLToPath(new URL('./test/utils', import.meta.url)),
@@ -58,7 +63,7 @@ export default defineConfig({
   // We seem to need both this and the `env` property below to make it work.
   define: {
     'process.env.NODE_ENV': '"test"',
-    __ALLOW_TEST_LICENSES__: 'true',
+    'process.env.MUI_RELEASE_DATE': JSON.stringify('1577836800000'), // 2020-01-01T00:00:00.000Z
   },
   resolve: {
     alias,

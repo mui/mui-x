@@ -216,6 +216,19 @@ export default defineConfig(
       // existing code that needs to be addressed separately.
       'react-hooks/set-state-in-effect': 'off',
 
+      // TODO: drop. Same options as @mui/internal-code-infra plus `caughtErrors: 'none'`, which
+      // https://github.com/mui/mui-public/pull/2184 removed. Existing catch clauses need an update.
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          vars: 'all',
+          args: 'after-used',
+          ignoreRestSiblings: true,
+          argsIgnorePattern: '^_',
+          caughtErrors: 'none',
+        },
+      ],
+
       // Modern browsers imply rel="noopener" for target="_blank", so no rel is required.
       // See https://github.com/mui/material-ui/pull/40447
       // TODO move to mui/mui-public.

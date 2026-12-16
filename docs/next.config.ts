@@ -83,13 +83,8 @@ const markdownLoaderOptions = {
 // for turbopack.
 const stringReplaceRules = [
   {
-    search: '__RELEASE_INFO__',
-    replace: releaseInfo,
-    flags: 'g',
-  },
-  {
-    search: '__ALLOW_TEST_LICENSES__',
-    replace: 'false',
+    search: 'process.env.MUI_RELEASE_DATE',
+    replace: JSON.stringify(releaseInfo),
     flags: 'g',
   },
   {

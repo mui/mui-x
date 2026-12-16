@@ -433,7 +433,7 @@ const DateRangePickerDayRaw = React.forwardRef(function DateRangePickerDay(
   });
 
   useLicenseVerifier({
-    releaseDate: '__RELEASE_INFO__',
+    releaseDate: process.env.MUI_RELEASE_DATE!,
     version: process.env.MUI_VERSION!,
     name: 'x-date-pickers-pro',
   });

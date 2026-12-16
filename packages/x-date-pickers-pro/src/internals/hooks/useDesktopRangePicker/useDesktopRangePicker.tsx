@@ -27,7 +27,7 @@ export const useDesktopRangePicker = <
   ...pickerParams
 }: UseDesktopRangePickerParams<TView, TExternalProps>) => {
   useLicenseVerifier({
-    releaseDate: '__RELEASE_INFO__',
+    releaseDate: process.env.MUI_RELEASE_DATE!,
     version: process.env.MUI_VERSION!,
     name: 'x-date-pickers-pro',
   });

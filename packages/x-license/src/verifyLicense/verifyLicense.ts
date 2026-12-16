@@ -9,6 +9,8 @@ import type { LicenseModel } from '../utils/licenseModel';
 import { LICENSE_MODELS } from '../utils/licenseModel';
 import type { NullableLicenseDetails } from '../utils/licenseDetails';
 import type { MuiCommercialPackageName, CommercialPackageInfo } from '../utils/commercialPackages';
+import { parseReleaseDate } from '../utils/releaseDate';
+import { ALLOW_TEST_LICENSES } from './allowTestLicenses';
 
 function isPlanScopeSufficient(packageName: MuiCommercialPackageName, planScope: PlanScope) {
   let acceptedScopes: PlanScope[];
@@ -218,10 +220,7 @@ export function verifyLicense({
   }
 
   // Reject test license keys outside of test environments.
-  // Gets replaced with `false` during production builds, making it impossible
-  // for users of published packages to use test licenses.
-  // @ts-expect-error The build injects __ALLOW_TEST_LICENSES__; it is not a runtime global declaration.
-  if (license.isTestKey && !__ALLOW_TEST_LICENSES__) {
+  if (license.isTestKey && !ALLOW_TEST_LICENSES) {
     console.error(
       'MUI X: Error checking license. Test license key used in a non-test environment!',
     );
@@ -239,7 +238,7 @@ export function verifyLicense({
   }
 
   if (license.licenseModel === 'perpetual' || process.env.NODE_ENV === 'production') {
-    const pkgTimestamp = parseInt(base64Decode(releaseDate), 10);
+    const pkgTimestamp = parseReleaseDate(releaseDate);
     if (Number.isNaN(pkgTimestamp)) {
       // TODO: fix mui/no-guarded-throw
       // eslint-disable-next-line mui/no-guarded-throw

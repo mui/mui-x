@@ -23,7 +23,7 @@ import { useChartsDataProviderPremiumProps } from './useChartsDataProviderPremiu
 import { ohlcSeriesConfig } from '../CandlestickChart/seriesConfig';
 
 const packageInfo = {
-  releaseDate: '__RELEASE_INFO__',
+  releaseDate: process.env.MUI_RELEASE_DATE!,
   version: process.env.MUI_VERSION!,
   name: 'x-charts-premium' as const,
 };

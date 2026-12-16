@@ -16,7 +16,7 @@ import { useFrozenEventCalendarPremiumFeatures } from '../event-calendar-premium
 import type { StandaloneCompactThreeDayViewPremiumProps } from './CompactThreeDayViewPremium.types';
 
 const packageInfo = {
-  releaseDate: '__RELEASE_INFO__',
+  releaseDate: process.env.MUI_RELEASE_DATE!,
   version: process.env.MUI_VERSION!,
   name: 'x-scheduler-premium' as const,
 };

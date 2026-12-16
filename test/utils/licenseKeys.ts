@@ -1,7 +1,7 @@
 // =============================================================================
 // Test license keys for use in test suites.
 // All keys contain T=true in their payload and are rejected outside test
-// environments (published builds compile `__ALLOW_TEST_LICENSES__` to `false`).
+// environments (`ALLOW_TEST_LICENSES` is `false` in published builds).
 // These keys live under `test/` on purpose: they are test setup helpers and must
 // never be published to npm. Import via 'test/utils/licenseKeys' (or a relative
 // path from within `test/`).

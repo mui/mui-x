@@ -70,7 +70,7 @@ type RichTreeViewProComponent = (<R extends {}, Multiple extends boolean | undef
 ) => React.JSX.Element) & { propTypes?: any };
 
 const packageInfo = {
-  releaseDate: '__RELEASE_INFO__',
+  releaseDate: process.env.MUI_RELEASE_DATE!,
   version: process.env.MUI_VERSION!,
   name: 'x-tree-view-pro' as const,
 };

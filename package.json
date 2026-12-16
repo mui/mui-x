@@ -21,7 +21,7 @@
     "docs:deploy": "pnpm --filter docs run deploy",
     "deduplicate": "pnpm dedupe",
     "dataset:file-tree": "tsx ./scripts/treeDataFromFileTree.ts",
-    "extract-error-codes": "code-infra extract-error-codes --detection opt-out --errorCodesPath docs/public/static/error-codes.json --skip @mui/x-codemod eslint-plugin-mui-x @mui/x-telemetry @mui/x-charts-vendor @mui/mcp @mui/x-agent-tools",
+    "extract-error-codes": "code-infra extract-error-codes --skip @mui/x-codemod eslint-plugin-mui-x @mui/x-telemetry @mui/x-charts-vendor @mui/mcp @mui/x-agent-tools",
     "l10n": "tsx ./scripts/l10n.ts",
     "l10n:llm": "tsx ./scripts/translateWithLLMs/cli.ts",
     "eslint": "eslint . --cache --report-unused-disable-directives --max-warnings 0",
@@ -68,7 +68,6 @@
     "@atlaskit/pragmatic-drag-and-drop-unit-testing": "2.1.0",
     "@babel/core": "catalog:",
     "@babel/plugin-syntax-typescript": "8.1.5",
-    "@babel/plugin-transform-object-rest-spread": "8.1.5",
     "@babel/traverse": "catalog:",
     "@babel/types": "8.1.6",
     "@base-ui/utils": "catalog:",
@@ -76,10 +75,8 @@
     "@eslint/compat": "2.1.1",
     "@inquirer/prompts": "8.8.2",
     "@mui/internal-api-docs-builder": "2.0.1-canary.3",
-    "@mui/internal-babel-plugin-display-name": "2.0.1-canary.6",
-    "@mui/internal-babel-plugin-minify-errors": "3.0.1-canary.7",
     "@mui/internal-bundle-size-checker": "1.1.1-canary.11",
-    "@mui/internal-code-infra": "0.1.1-canary.49",
+    "@mui/internal-code-infra": "https://pkg.pr.new/mui/mui-public/@mui/internal-code-infra@bc483bc",
     "@mui/internal-core-docs": "catalog:",
     "@mui/internal-markdown": "4.0.1-canary.3",
     "@mui/internal-netlify-cache": "0.1.1-canary.3",
@@ -106,9 +103,6 @@
     "@vitest/browser-playwright": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "axe-core": "4.14.1",
-    "babel-plugin-react-remove-properties": "catalog:",
-    "babel-plugin-search-and-replace": "1.1.1",
-    "babel-plugin-transform-replace-expressions": "0.2.0",
     "concurrently": "10.1.0",
     "cross-env": "catalog:",
     "date-fns": "catalog:",
@@ -146,6 +140,14 @@
     "vitest": "catalog:",
     "yargs": "catalog:",
     "zod": "4.6.7"
+  },
+  "code-infra": {
+    "build": {
+      "error-codes": {
+        "path": "docs/public/static/error-codes.json",
+        "detection": "opt-out"
+      }
+    }
   },
   "config": {
     "valeVersion": "3.31.0"
