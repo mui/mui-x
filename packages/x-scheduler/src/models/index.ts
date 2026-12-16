@@ -21,5 +21,6 @@ export type {
 } from '@mui/x-scheduler-internals/models';
 export type {
   SchedulerChangeEventDetails,
+  SchedulerVisibleDateChangeEventDetails,
   SchedulerEventEditingStartEventDetails,
 } from '@mui/x-scheduler-internals/internals';
