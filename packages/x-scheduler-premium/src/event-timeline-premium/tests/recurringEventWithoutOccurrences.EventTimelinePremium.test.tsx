@@ -15,7 +15,7 @@ import { describe, it, expect } from 'vitest';
 
 const resource = ResourceBuilder.new().build();
 
-const START = '2025-07-01T09:00:00Z';
+const START = '2025-07-03T09:00:00Z';
 
 const regularEvent = EventBuilder.new()
   .title('Regular')
@@ -37,7 +37,7 @@ const eventsWithoutOccurrences: Record<string, SchedulerEvent> = {
     .singleDay(START, 60)
     .resource(resource)
     .recurrent('DAILY', { count: 3 })
-    .exDates([START, '2025-07-02T09:00:00Z', '2025-07-03T09:00:00Z'])
+    .exDates([START, '2025-07-04T09:00:00Z', '2025-07-05T09:00:00Z'])
     .build(),
   'its rule ends before it starts': EventBuilder.new()
     .title('Ghost')
