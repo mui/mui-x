@@ -106,8 +106,9 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   });
 
   const pill = {
-    ...theme.typography.body1,
     height: touchTarget,
+    lineHeight: touchTarget,
+    paddingBlock: 0,
     width: `calc(${touchTarget} * 2)`,
     maxWidth: '100%',
     borderRadius: `calc(${touchTarget} / 2)`,

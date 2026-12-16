@@ -84,6 +84,23 @@ describe('enhanceDensity', () => {
       ).to.equal('40px');
     });
 
+    it.each([
+      ['month', '.MuiMonthCalendar-button'],
+      ['year', '.MuiYearCalendar-button'],
+    ] as const)("keeps the theme's subtitle1 on the %s buttons", (view, selector) => {
+      const typography = { subtitle1: { fontWeight: 700, fontFamily: 'monospace' } };
+      render(
+        <ThemeProvider theme={enhanceDensity(enhanceMaterial(createTheme({ typography })))}>
+          <LocalizationProvider dateAdapter={AdapterDayjs}>
+            <DateCalendar defaultValue={dayjs('2020-06-15')} views={[view, 'day']} openTo={view} />
+          </LocalizationProvider>
+        </ThemeProvider>,
+      );
+      const button = getComputedStyle(document.querySelector(selector)!);
+      expect(button.fontWeight).to.equal('700');
+      expect(button.fontFamily).to.equal('monospace');
+    });
+
     const highScale = {
       touchTarget: 24,
       iconSize: 12,
