@@ -38,13 +38,14 @@ const focusedInput = `.${inputBaseClasses.root}.${inputBaseClasses.focused}`;
 
 function getFocusVisibleStyles(theme: Theme): CSSObject {
   const ringReach = getFocusVisibleReach(theme.focusVisible || {});
+  const insetRing = (theme.applyFocusVisible?.('inset') ?? theme.focusVisible) as CSSObject;
   const ringLayer: CSSObject = {
     content: '""',
     position: 'absolute',
     inset: 0,
     pointerEvents: 'none',
     zIndex: 1,
-    ...((theme.applyFocusVisible?.('inset') ?? theme.focusVisible) as CSSObject),
+    ...insetRing,
   };
   const cell = `.${c.cell}${keyboardFocus}:not(.${c['cell--editing']}, ${focusRingOwner})`;
   const header = `.${c.columnHeader}${keyboardFocus}:not(${focusRingOwner})`;
@@ -67,6 +68,12 @@ function getFocusVisibleStyles(theme: Theme): CSSObject {
         outline: 'none',
         boxShadow: 'none',
       },
+    [`& .${c.editLongTextCellPopperContent}:focus-within`]: {
+      ...insetRing,
+      ...(insetRing.boxShadow && {
+        boxShadow: `${insetRing.boxShadow}, ${(theme.vars || theme).shadows[4]}`,
+      }),
+    },
     [`& .${c.columnHeader} .${c.columnHeaderTitleContainer}`]: {
       paddingInline: ringReach,
       marginInline: `calc(-1 * ${ringReach})`,

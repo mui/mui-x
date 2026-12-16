@@ -155,6 +155,27 @@ describe.skipIf(isJSDOM)('<DataGrid /> - theme.focusVisible', () => {
     expect(container.right - button.right).to.be.at.least(4);
   });
 
+  it('draws the theme ring on the long text editor and keeps its elevation', async () => {
+    const { user } = render(
+      <ThemeProvider theme={ringTheme}>
+        <Grid
+          columns={[{ field: 'name', type: 'longText', editable: true }]}
+          checkboxSelection={false}
+        />
+      </ThemeProvider>,
+    );
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('{ArrowDown}');
+    await user.keyboard('{Enter}');
+
+    const editor = document.querySelector(`.${gridClasses.editLongTextCellPopperContent}`)!;
+    expect(editor.contains(document.activeElement)).to.equal(true);
+    expect(editor).to.have.style('outline-style', 'solid');
+    expect(editor).to.have.style('outline-color', 'rgb(1, 2, 3)');
+    expect(getComputedStyle(editor).boxShadow).to.match(/0px 2px 4px -1px/);
+  });
+
   it('keeps the default cell outline without the option', async () => {
     const { user } = render(<Grid />);
 
