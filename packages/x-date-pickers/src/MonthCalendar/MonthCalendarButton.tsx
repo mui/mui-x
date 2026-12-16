@@ -69,7 +69,7 @@ const DefaultMonthButton = styled('button', {
   cursor: 'pointer',
   ...(theme.focusVisible
     ? {
-        [`&:focus:not(:focus-visible, .${monthCalendarClasses.selected})`]: {
+        [`&:focus:where(:not(:focus-visible, .${monthCalendarClasses.selected}))`]: {
           backgroundColor: theme.alpha(
             (theme.vars || theme).palette.action.active,
             (theme.vars || theme).palette.action.hoverOpacity,
@@ -110,7 +110,7 @@ const DefaultMonthButton = styled('button', {
             theme,
             (theme.vars || theme).palette.primary.contrastText,
           ),
-          '&:focus:not(:focus-visible)': {
+          '&:focus:where(:not(:focus-visible))': {
             backgroundColor: (theme.vars || theme).palette.primary.dark,
           },
         }
