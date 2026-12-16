@@ -469,6 +469,19 @@ describe('recurring-events/rRuleString', () => {
       expect(serializeRRule(rule, 'Europe/Paris')).to.equal('FREQ=DAILY;UNTIL=20250315T093000Z');
     });
 
+    it.each([
+      // 01:30 happens twice on November 7th, 2027 in New York.
+      { until: '2027-11-07T01:30', expected: '20271107T063000Z' },
+      { until: '2027-11-07T00:30', expected: '20271107T043000Z' },
+      { until: '2027-11-07T03:00', expected: '20271107T080000Z' },
+    ])(
+      'should serialize the timed UNTIL $until of a day with a repeated hour as its last instant',
+      ({ until, expected }) => {
+        const rule = { freq: 'DAILY' as const, until: BaseTemporal.PlainDateTime.from(until) };
+        expect(serializeRRule(rule, 'America/New_York')).to.equal(`FREQ=DAILY;UNTIL=${expected}`);
+      },
+    );
+
     it('should combine multiple properties correctly', () => {
       const until = BaseTemporal.PlainDate.from('2025-03-15');
       const rule = {

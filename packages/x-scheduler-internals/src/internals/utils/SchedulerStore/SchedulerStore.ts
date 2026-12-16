@@ -857,18 +857,16 @@ export class SchedulerStore<
     const createdEvents: TEvent[] = [];
     for (const createdEvent of created) {
       // Events created from an existing one (split, duplicate, paste) inherit its custom fields.
-      const source =
-        createdEvent.extractedFromId == null
-          ? undefined
-          : originalEventModelLookup.get(createdEvent.extractedFromId);
+      const sourceId = createdEvent.extractedFromId;
+      const source = sourceId == null ? undefined : originalEventModelLookup.get(sourceId);
       const response = createEventModel(
         source ? { ...getCustomEventProperties(source), ...createdEvent } : createdEvent,
         this.state.eventModelStructure,
         this.state.displayTimezone,
         this.state.recurringEventsPlugin,
-        createdEvent.extractedFromId == null
+        sourceId == null
           ? undefined
-          : this.state.processedEventLookup.get(createdEvent.extractedFromId)?.modelInBuiltInFormat,
+          : this.state.processedEventLookup.get(sourceId)?.modelInBuiltInFormat,
       );
       newEvents.push(response.model);
       createdEvents.push(response.model);

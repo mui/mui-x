@@ -3858,7 +3858,7 @@ describe('<EventDialogContent open />', () => {
 
           await user.click(screen.getByRole('button', { name: /save/i }));
 
-          // The end of July 20 in New York, serialized as wall time in the event's timezone.
+          // The end of July 20 in New York.
           const updated = onEventsChange.mock.calls[0][0][0];
           expect(updated.rrule).to.equal('FREQ=WEEKLY;UNTIL=20250721T035959Z');
         });

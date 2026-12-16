@@ -13,7 +13,7 @@ type TestStore = InstanceType<(typeof premiumStoreClasses)[number]['Value']>;
 const RESOURCES = [ResourceBuilder.new().build()];
 
 const SERIES_ID = 'site-meeting';
-// Tuesdays at 08:00 UTC, until September 3rd, 2027.
+// A Tuesday at 08:00 UTC.
 const SERIES: SchedulerEvent = {
   id: SERIES_ID,
   title: 'Weekly site meeting',
@@ -36,9 +36,10 @@ function updateSeries(
   store: TestStore,
   changes: Omit<SchedulerEventUpdatedProperties, 'id'>,
   scope: RecurringEventScope,
+  occurrenceStart = OCCURRENCE_START,
 ) {
   store.updateRecurringEvent({
-    occurrence: createStoreOccurrence(store, SERIES_ID, OCCURRENCE_START),
+    occurrence: createStoreOccurrence(store, SERIES_ID, occurrenceStart),
     changes: { id: SERIES_ID, ...changes },
   });
   store.selectRecurringEventScope(scope);
@@ -204,6 +205,100 @@ premiumStoreClasses.forEach((storeClass) => {
       });
     });
 
+    describe('written values of other kinds of series', () => {
+      it('should return the string of a daily rule moved to another day as it was given', () => {
+        const givenRule = 'freq=daily;interval=1';
+        const { store, getEvents } = createStore([{ ...SERIES, rrule: givenRule }]);
+
+        updateSeries(
+          store,
+          { start: new Date('2027-01-20T08:00:00Z'), end: new Date('2027-01-20T08:45:00Z') },
+          'all',
+        );
+
+        expect(getEvents()[0].rrule).to.equal(givenRule);
+      });
+
+      it('should write a string given to a series whose rule is an object as an object', () => {
+        const { store, getEvents } = createStore([{ ...SERIES, rrule: RULES[1].rrule }]);
+
+        updateSeries(store, { rrule: 'FREQ=WEEKLY;BYDAY=TU;COUNT=3' }, 'all');
+
+        expect(getEvents()[0].rrule).to.deep.equal({ freq: 'WEEKLY', byDay: ['TU'], count: 3 });
+      });
+
+      it('should write the new end date of a string rule in the timezone of the event', () => {
+        const { store, getEvents } = createStore([
+          {
+            ...SERIES,
+            start: '2027-01-05T08:00:00',
+            end: '2027-01-05T08:45:00',
+            timezone: 'America/New_York',
+            rrule: 'FREQ=WEEKLY;BYDAY=TU',
+          },
+        ]);
+
+        updateSeries(
+          store,
+          { rrule: NEW_RULE_WITH_UNTIL },
+          'all',
+          new Date('2027-01-19T13:00:00Z'),
+        );
+
+        // The whole of March 2nd in New York.
+        expect(getEvents()[0].rrule).to.equal('FREQ=WEEKLY;BYDAY=TU;UNTIL=20270303T045959Z');
+      });
+
+      it("should write both series of an all-day string rule split with scope 'this-and-following'", () => {
+        const { store, getEvents } = createStore([
+          {
+            ...SERIES,
+            start: '2027-01-05',
+            end: '2027-01-06',
+            allDay: true,
+            rrule: 'FREQ=WEEKLY;BYDAY=TU;UNTIL=20270903',
+          },
+        ]);
+
+        updateSeries(
+          store,
+          { title: 'Renamed' },
+          'this-and-following',
+          new Date('2027-01-19T00:00:00'),
+        );
+
+        expect(getEvents().map((event) => event.rrule)).to.deep.equal([
+          'FREQ=WEEKLY;BYDAY=TU;UNTIL=20270118',
+          'FREQ=WEEKLY;BYDAY=TU;UNTIL=20270903',
+        ]);
+      });
+
+      it("should write the until of an object rule with offsets as instants when split with scope 'this-and-following'", () => {
+        const { store, getEvents } = createStore([
+          {
+            ...SERIES,
+            start: '2025-01-01T09:00:00+01:00',
+            end: '2025-01-01T10:00:00+01:00',
+            timezone: 'Europe/Paris',
+            rrule: { freq: 'DAILY', until: '2025-01-10T09:00:00+01:00' },
+          },
+        ]);
+
+        updateSeries(
+          store,
+          { title: 'Renamed' },
+          'this-and-following',
+          new Date('2025-01-05T08:00:00Z'),
+        );
+
+        expect(getEvents().map((event) => event.rrule)).to.deep.equal([
+          // The day before the edited occurrence, in Paris.
+          { freq: 'DAILY', until: '2025-01-04T22:59:59.999Z' },
+          { freq: 'DAILY', until: '2025-01-10T08:00:00.000Z' },
+        ]);
+      });
+    });
+
     describe('event without a rule', () => {
       it('should return the rule of a new event as a string', () => {
         const { store, getEvents } = createStore([]);
@@ -217,6 +312,16 @@ premiumStoreClasses.forEach((storeClass) => {
         });
 
         expect(getEvents()[0].rrule).to.equal('FREQ=WEEKLY;BYDAY=TU;UNTIL=20270302T235959Z');
+      });
+
+      it('should return the rule added to an event whose rule is null as a string', () => {
+        const { store, getEvents } = createStore([
+          { ...SERIES, rrule: null } as unknown as SchedulerEvent,
+        ]);
+
+        store.updateEvent({ id: SERIES_ID, rrule: NEW_RULE });
+
+        expect(getEvents()[0].rrule).to.equal('FREQ=WEEKLY;BYDAY=TU;COUNT=10');
       });
 
       it('should return the rule added to an event as a string', () => {

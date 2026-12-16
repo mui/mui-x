@@ -499,18 +499,20 @@ export function adjustRRuleForAllMove(
   newStart: number,
   timezone: string,
 ): SchedulerProcessedEventRecurrenceRule {
-  const nextRRule: SchedulerProcessedEventRecurrenceRule = { ...rrule };
-
   if (rrule.freq === 'WEEKLY') {
     const normalized = parsesByDayForWeeklyFrequency(rrule.byDay) ?? [
       getWeekDayCode(occurrenceStart, timezone),
     ];
-    nextRRule.byDay = realignWeeklyByDay(normalized, occurrenceStart, newStart, timezone);
-  } else if (rrule.freq === 'MONTHLY') {
+    return {
+      ...rrule,
+      byDay: realignWeeklyByDay(normalized, occurrenceStart, newStart, timezone),
+    };
+  }
+  if (rrule.freq === 'MONTHLY') {
     return realignMonthlyRule(rrule, toPlainDate(newStart, timezone));
   }
 
-  return nextRRule;
+  return rrule;
 }
 
 /**
