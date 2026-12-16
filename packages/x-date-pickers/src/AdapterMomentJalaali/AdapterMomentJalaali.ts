@@ -1,6 +1,7 @@
 /* v8 ignore next */
 import type { Moment } from 'moment-jalaali';
 import defaultJMoment from 'moment-jalaali';
+import type { LongDateFormatKey } from 'moment';
 import { AdapterMoment } from '../AdapterMoment';
 import type {
   AdapterFormats,
@@ -145,6 +146,18 @@ export class AdapterMomentJalaali extends AdapterMoment implements MuiPickersAda
     }
 
     return this.moment(value, format, true).locale('fa');
+  };
+
+  // `fa` uses a 24-hour clock. `loadPersian` of moment-jalaali does not set `LTS`, and in some
+  // bundles (for example Vite), the full `fa` locale is on another moment copy.
+  protected getLongDateFormat = (token: LongDateFormatKey) => {
+    if (token === 'LT') {
+      return 'HH:mm';
+    }
+    if (token === 'LTS') {
+      return 'HH:mm:ss';
+    }
+    return this.moment.localeData('fa').longDateFormat(token);
   };
 
   public isSameYear = (value: Moment, comparing: Moment) => {
