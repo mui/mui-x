@@ -7,6 +7,7 @@ import { useChartId } from '../../../hooks/useChartId';
 import { useChartsContext } from '../../../context/ChartsProvider';
 import { useDescription } from './useDescription';
 import { useZoomAnnouncement } from './useZoomAnnouncement';
+import { chartsLayerContainerClasses } from '../../../ChartsLayerContainer/chartsLayerContainerClasses';
 
 /**
  * Make the proxy looks like a layer.
@@ -137,6 +138,7 @@ export function ChartsAccessibilityProxy() {
   return (
     <React.Fragment>
       <div
+        className={chartsLayerContainerClasses.accessibilityProxy}
         role="none"
         // Stays focusable once an announcer child owns the tab stop, otherwise the browser would
         // blur the root mid hand-off and the chart would look like it lost the focus.
