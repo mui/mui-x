@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { createRenderer } from '@mui/internal-test-utils';
+import { createRenderer, fireEvent } from '@mui/internal-test-utils';
 import {
   createTheme,
   ThemeProvider,
@@ -84,6 +84,30 @@ describe('enhanceDensity', () => {
         components: { MuiTreeItem: { styleOverrides: { content: { paddingRight: 30 } } } },
       });
       expect(getComputedStyle(content).paddingRight).to.equal('30px');
+    });
+
+    it('keeps the expand and checkbox targets apart with small icons', () => {
+      const content = itemContentOf({
+        scale: { iconSize: 12, spacing: { xSmall: 4 } },
+        items: [{ id: 'a', label: 'A', children: [{ id: 'a1', label: 'A1' }] }],
+        checkboxSelection: true,
+        expansionTrigger: 'iconContainer',
+      });
+      const icon = content.querySelector('.MuiTreeItem-iconContainer')!.getBoundingClientRect();
+      const target = parseFloat(
+        getComputedStyle(content.querySelector('.MuiTreeItem-iconContainer')!, '::before').width,
+      );
+      const edge = document.elementFromPoint(
+        icon.left + icon.width / 2 + target / 2 - 1,
+        icon.top + icon.height / 2,
+      )!;
+      fireEvent.click(edge);
+      expect(document.querySelector('.MuiTreeItem-root')!.getAttribute('aria-expanded')).to.equal(
+        'true',
+      );
+      expect(
+        content.querySelector<HTMLInputElement>('.MuiTreeItem-checkbox input')!.checked,
+      ).to.equal(false);
     });
   });
 });

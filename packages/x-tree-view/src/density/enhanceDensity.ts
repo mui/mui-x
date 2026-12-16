@@ -61,15 +61,16 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   // A row height set through `itemHeight` (the tree writes it to
   // `--TreeView-itemHeight`, and the Pro virtualizer positions rows with it)
   // stays the floor, so CSS and JS never disagree.
+  const minTarget = '24px';
   const row = {
     minHeight: `var(--TreeView-itemHeight, ${touchTarget})`,
     paddingBlock: 0,
     paddingRight: spacing('xSmall'),
     paddingLeft: `calc(${spacing('xSmall')} + var(--TreeView-itemChildrenIndentation) * var(--TreeView-itemDepth, 0))`,
-    gap: spacing('xSmall'),
+    gap: `max(${spacing('xSmall')}, calc(${minTarget} - ${iconSize}))`,
   };
   addStyleOverride(components, 'MuiTreeItem', 'content', row);
-  const targetSize = 'max(100%, 24px)';
+  const targetSize = `max(100%, ${minTarget})`;
   const centered = { top: '50%', left: '50%', transform: 'translate(-50%, -50%)' };
   addStyleOverride(components, 'MuiTreeItem', 'iconContainer', {
     width: iconSize,
