@@ -55,7 +55,6 @@ const occurrencesGroupedByResourceListSelector = createSelectorMemoized(
         occurrences: SchedulerEventOccurrence[];
       }[] = [];
 
-      // Keep the order of the `resources` prop (and of each `children` array).
       for (const resource of innerResources) {
         if (visibleResources[resource.id] === false) {
           continue;
