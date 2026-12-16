@@ -135,15 +135,17 @@ export const TreeItemLabel = styled('div', {
   position: 'relative',
   overflow: 'hidden',
   ...(theme.focusVisible && {
-    overflow: 'clip',
-    overflowClipMargin: getFocusVisibleReach(theme.focusVisible),
+    padding: getFocusVisibleReach(theme.focusVisible),
+    margin: `calc(-1 * ${getFocusVisibleReach(theme.focusVisible)})`,
   }),
   ...theme.typography.body1,
   variants: [
     {
       props: ({ editable }: UseTreeItemLabelSlotOwnProps) => editable,
       style: {
-        paddingLeft: theme.focusVisible ? 4 : '2px',
+        paddingLeft: theme.focusVisible
+          ? `calc(${getFocusVisibleReach(theme.focusVisible)} + 4px)`
+          : '2px',
       },
     },
   ],

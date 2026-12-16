@@ -32,7 +32,11 @@ export function FocusedScatterMark({ className, ...props }: React.SVGAttributes<
         ring={focusRing}
         className={clsx(classes.focusedMark, className)}
         shape={
-          <circle cx={cx} cy={cy} r={(isHighlighted ? HIGHLIGHTED_MARKER_SCALE : 1) * markerSize} />
+          <circle
+            cx={cx}
+            cy={cy}
+            r={Math.max((isHighlighted ? HIGHLIGHTED_MARKER_SCALE : 1) * markerSize, 3)}
+          />
         }
         ringProps={props}
       />

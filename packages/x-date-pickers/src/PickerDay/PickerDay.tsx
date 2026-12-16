@@ -90,7 +90,7 @@ const PickerDayRoot = styled(ButtonBase, {
   ...(theme.focusVisible
     ? {
         [`&.${buttonBaseClasses.focusVisible}`]: theme.applyFocusVisible?.('inset'),
-        [`&:focus:not(.${buttonBaseClasses.focusVisible}, .${pickerDayClasses.selected})`]:
+        [`&:focus:where(:not(.${buttonBaseClasses.focusVisible}, .${pickerDayClasses.selected}))`]:
           getDayFocusTint(theme),
       }
     : {
@@ -115,6 +115,10 @@ const PickerDayRoot = styled(ButtonBase, {
                 theme,
                 (theme.vars || theme).palette.primary.contrastText,
               ),
+              [`&:focus:where(:not(.${buttonBaseClasses.focusVisible}))`]: {
+                willChange: 'background-color',
+                backgroundColor: (theme.vars || theme).palette.primary.dark,
+              },
             }
           : {
               '&:focus': {

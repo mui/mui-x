@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { act, screen, waitFor } from '@mui/internal-test-utils';
 import ButtonBase, { buttonBaseClasses } from '@mui/material/ButtonBase';
-import { createTheme, ThemeProvider } from '@mui/material/styles';
+import { createTheme, styled, ThemeProvider } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
 import { PickerDay, pickerDayClasses as classes } from '@mui/x-date-pickers/PickerDay';
 import type { PickerDayProps } from '@mui/x-date-pickers/PickerDay';
@@ -263,6 +263,47 @@ describe('<PickerDay />', () => {
       };
 
       afterEach(() => sendRealInput((input) => input.keyboard('{Tab}')));
+
+      it('marks a focused selected day with the dark fill when the ring does not show', async () => {
+        renderDay(
+          createTheme({
+            focusVisible: true,
+            palette: { primary: { main: '#1976d2', dark: 'rgb(4, 5, 6)' } },
+          }),
+          { selected: true },
+        );
+
+        await sendRealInput((input) => input.click(screen.getByRole('button')));
+        await sendRealInput((input) => input.unhover(screen.getByRole('button')));
+
+        expect(screen.getByRole('button')).not.to.have.class(buttonBaseClasses.focusVisible);
+        await waitFor(() => {
+          expect(screen.getByRole('button')).to.have.style('background-color', 'rgb(4, 5, 6)');
+        });
+      });
+
+      it('lets a style override of :focus win over the focus tint', async () => {
+        const StyledDay = styled(PickerDay)({ '&:focus': { backgroundColor: 'rgb(7, 8, 9)' } });
+        render(
+          <ThemeProvider theme={createTheme({ focusVisible: true })}>
+            <StyledDay
+              day={adapterToUse.date('2020-02-02')}
+              outsideCurrentMonth={false}
+              isFirstVisibleCell={false}
+              isLastVisibleCell={false}
+              onDaySelect={() => {}}
+              tabIndex={0}
+            />
+          </ThemeProvider>,
+        );
+
+        await sendRealInput((input) => input.click(screen.getByRole('button')));
+        await sendRealInput((input) => input.unhover(screen.getByRole('button')));
+
+        await waitFor(() => {
+          expect(screen.getByRole('button')).to.have.style('background-color', 'rgb(7, 8, 9)');
+        });
+      });
 
       it('keeps the focus tint on a day focused without the ring', async () => {
         renderDay(

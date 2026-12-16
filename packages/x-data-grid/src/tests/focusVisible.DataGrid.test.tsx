@@ -1,8 +1,8 @@
 import * as React from 'react';
-import { act, createRenderer } from '@mui/internal-test-utils';
+import { act, createRenderer, screen } from '@mui/internal-test-utils';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import InputBase from '@mui/material/InputBase';
-import { DataGrid } from '@mui/x-data-grid';
+import { DataGrid, gridClasses } from '@mui/x-data-grid';
 import type { DataGridProps, GridColDef } from '@mui/x-data-grid';
 import { getCell, getColumnHeaderCell } from 'test/utils/helperFn';
 import { isJSDOM } from 'test/utils/skipIf';
@@ -91,22 +91,86 @@ describe.skipIf(isJSDOM)('<DataGrid /> - theme.focusVisible', () => {
     expect(cell.querySelector('.MuiInputBase-root')).to.have.style('outline-style', 'none');
   });
 
-  it('leaves the ring to the focused input of an edit cell with several inputs', async () => {
-    const { user } = render(
+  it.each([
+    {
+      layout: 'a wrapper',
+      editCell: () => (
+        <div>
+          <InputBase defaultValue="500" />
+          <InputBase defaultValue="g" />
+        </div>
+      ),
+    },
+    {
+      layout: 'a fragment',
+      editCell: () => (
+        <React.Fragment>
+          <InputBase defaultValue="500" />
+          <InputBase defaultValue="g" />
+        </React.Fragment>
+      ),
+    },
+  ])(
+    'leaves the ring to the focused input of an edit cell with several inputs in $layout',
+    async ({ editCell }) => {
+      const { user } = render(
+        <ThemeProvider theme={ringTheme}>
+          <Grid
+            columns={[{ field: 'name', editable: true, renderEditCell: editCell }]}
+            checkboxSelection={false}
+          />
+        </ThemeProvider>,
+      );
+
+      await user.keyboard('{Tab}');
+      await user.keyboard('{ArrowDown}');
+      await user.keyboard('{Enter}');
+      const cell = getCell(0, 0);
+      const [, unitInput] = cell.querySelectorAll('input');
+      await act(async () => unitInput.focus());
+
+      expect(ringOf(cell).style).to.equal('none');
+      expect(unitInput.closest('.MuiInputBase-root')).to.have.style('outline-style', 'solid');
+    },
+  );
+
+  it('leaves room for the ring of a control in a custom header', () => {
+    render(
       <ThemeProvider theme={ringTheme}>
         <Grid
           columns={[
             {
               field: 'name',
-              editable: true,
-              renderEditCell: () => (
-                <div>
-                  <InputBase defaultValue="500" />
-                  <InputBase defaultValue="g" />
-                </div>
-              ),
+              sortable: false,
+              disableColumnMenu: true,
+              renderHeader: () => <button type="button">Expand all</button>,
             },
           ]}
+          checkboxSelection={false}
+        />
+      </ThemeProvider>,
+    );
+
+    const button = screen.getByRole('button', { name: 'Expand all' }).getBoundingClientRect();
+    const content = document
+      .querySelector(`.${gridClasses.columnHeaderTitleContainerContent}`)!
+      .getBoundingClientRect();
+    const container = document
+      .querySelector(`.${gridClasses.columnHeaderTitleContainer}`)!
+      .getBoundingClientRect();
+    expect(button.left - content.left).to.be.at.least(4);
+    expect(content.right - button.right).to.be.at.least(4);
+    expect(button.top - content.top).to.be.at.least(4);
+    expect(content.bottom - button.bottom).to.be.at.least(4);
+    expect(button.left - container.left).to.be.at.least(4);
+    expect(container.right - button.right).to.be.at.least(4);
+  });
+
+  it('draws the theme ring on the long text editor and keeps its elevation', async () => {
+    const { user } = render(
+      <ThemeProvider theme={ringTheme}>
+        <Grid
+          columns={[{ field: 'name', type: 'longText', editable: true }]}
           checkboxSelection={false}
         />
       </ThemeProvider>,
@@ -115,12 +179,12 @@ describe.skipIf(isJSDOM)('<DataGrid /> - theme.focusVisible', () => {
     await user.keyboard('{Tab}');
     await user.keyboard('{ArrowDown}');
     await user.keyboard('{Enter}');
-    const cell = getCell(0, 0);
-    const [, unitInput] = cell.querySelectorAll('input');
-    await act(async () => unitInput.focus());
 
-    expect(ringOf(cell).style).to.equal('none');
-    expect(unitInput.closest('.MuiInputBase-root')).to.have.style('outline-style', 'solid');
+    const editor = document.querySelector(`.${gridClasses.editLongTextCellPopperContent}`)!;
+    expect(editor.contains(document.activeElement)).to.equal(true);
+    expect(editor).to.have.style('outline-style', 'solid');
+    expect(editor).to.have.style('outline-color', 'rgb(1, 2, 3)');
+    expect(getComputedStyle(editor).boxShadow).to.match(/0px 2px 4px -1px/);
   });
 
   it('keeps the default cell outline without the option', async () => {

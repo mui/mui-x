@@ -6,6 +6,7 @@ import { useRadialLinePlotData } from './useRadialLinePlotData';
 import { useUtilityClasses } from './radialLineClasses';
 import type { RadialLineClasses } from './radialLineClasses';
 import { useItemHighlightStateGetter } from '../hooks';
+import { MARK_RADIUS } from './radialLineMark';
 
 const RadialMarkPlotRoot = styled('g', {
   name: 'MuiRadialMarkPlot',
@@ -49,7 +50,7 @@ function RadialMarkPlot(props: RadialMarkPlotProps) {
                   key={dataIndex}
                   cx={x}
                   cy={y}
-                  r={4}
+                  r={MARK_RADIUS}
                   fill={color}
                   data-highlighted={isHighlighted || undefined}
                   data-faded={isFaded || undefined}

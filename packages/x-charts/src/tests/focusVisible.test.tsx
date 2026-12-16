@@ -8,6 +8,7 @@ import { LineChart, lineClasses } from '@mui/x-charts/LineChart';
 import { ScatterChart, scatterClasses } from '@mui/x-charts/ScatterChart';
 import { PieChart, pieClasses } from '@mui/x-charts/PieChart';
 import { RadarChart, radarClasses } from '@mui/x-charts/RadarChart';
+import { SparkLineChart } from '@mui/x-charts/SparkLineChart';
 import { isJSDOM } from 'test/utils/skipIf';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { userEvent as BrowserUserEvent } from 'vitest/browser';
@@ -153,6 +154,11 @@ describe.skipIf(isJSDOM)('Charts - theme.focusVisible', () => {
       ),
       item: `.${radarClasses.seriesMark}`,
     },
+    {
+      name: 'bar sparkline',
+      chart: <SparkLineChart {...size} plotType="bar" data={[3, 5, 2]} />,
+      item: `.${barClasses.element}`,
+    },
   ])(
     'draws the $name ring in the theme color around the item as drawn',
     async ({ chart, item }) => {
@@ -293,6 +299,33 @@ describe.skipIf(isJSDOM)('Charts - theme.focusVisible', () => {
     await user.keyboard('[ArrowRight]');
 
     expect(getRing(container)).to.have.attribute('stroke-width', '6');
+  });
+
+  it('draws the ring around a scatter point whose size maps to zero', async () => {
+    const { container, user } = renderWithTheme(
+      ringTheme,
+      <ScatterChart
+        {...size}
+        {...withoutOverlays}
+        dataset={[
+          { x: 1, y: 2, count: 0 },
+          { x: 2, y: 5, count: 10 },
+        ]}
+        series={[{ sizeAxisId: 'count', datasetKeys: { x: 'x', y: 'y' } }]}
+        zAxis={[
+          {
+            id: 'count',
+            dataKey: 'count',
+            sizeMap: { type: 'continuous', min: 0, max: 10, size: [0, 20] },
+          },
+        ]}
+      />,
+    );
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+
+    expect(getRing(container)!.getBoundingClientRect().width).to.be.greaterThan(0);
   });
 
   it('keeps the pie focus indicator selectable by its data index', async () => {

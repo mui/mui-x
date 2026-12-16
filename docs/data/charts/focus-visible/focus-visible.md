@@ -30,8 +30,6 @@ See Material UI's [Focus visible](/material-ui/customization/focus-visible/) pa
 When `focusVisible` is enabled, the chart shows the focus ring around its edge when it gets focus.
 The first arrow key moves the focus ring to an item: a bar, a line or scatter mark, a pie slice, or a radar mark.
 
-The radial bar and radial line charts show the focus ring around the chart, but not on their items.
-
 :::info
 The focus ring only shows when you use the keyboard.
 Clicking a chart doesn't show it.
@@ -44,7 +42,7 @@ Use the arrow keys to move between the items of a chart.
 
 ### Pro and Premium charts
 
-The heatmap, funnel, and sankey charts, and the range bars and map shapes of the Premium charts, show the focus ring the same way.
+The heatmap, funnel, and sankey charts, and the range bars, map shapes, radial bars, and radial line marks of the Premium charts, show the focus ring the same way.
 The Pro and Premium versions of the bar, line, scatter, pie, and radar charts use the same focus ring as the community charts.
 
 {{"demo": "FocusVisibleProCharts.js"}}

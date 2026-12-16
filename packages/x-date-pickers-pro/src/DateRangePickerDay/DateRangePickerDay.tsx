@@ -149,6 +149,10 @@ const selectedDayStyles = (theme: Theme) => ({
           theme,
           (theme.vars || theme).palette.primary.contrastText,
         ),
+        [`&:focus:where(:not(.${buttonBaseClasses.focusVisible}))`]: {
+          willChange: 'background-color',
+          backgroundColor: (theme.vars || theme).palette.primary.dark,
+        },
       }
     : {
         '&:focus': {
@@ -220,7 +224,7 @@ const DateRangePickerDayRoot = styled(ButtonBase, {
   ...(theme.focusVisible
     ? {
         [`&.${buttonBaseClasses.focusVisible}`]: theme.applyFocusVisible?.('inset'),
-        [`&:focus:not(.${buttonBaseClasses.focusVisible}, .${dateRangePickerDayClasses.selected})`]:
+        [`&:focus:where(:not(.${buttonBaseClasses.focusVisible}, .${dateRangePickerDayClasses.selected}))`]:
           getDayFocusTint(theme),
       }
     : {

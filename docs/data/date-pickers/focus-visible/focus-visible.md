@@ -48,8 +48,10 @@ To reach the year list, open the month dropdown in the calendar header.
 When `focusVisible` is enabled, the Pickers change how days, months, years, and clock items show focus:
 
 - The focus ring replaces the background color that these elements show on focus.
+  An element that has the focus without the ring, for example after a click, keeps that background color.
 - A selected item with focus shows a band in the contrast color between its fill and the focus ring, so the ring stays visible next to the fill.
   When `theme.focusVisible` sets its own `boxShadow`, the selected item shows that `boxShadow` instead of the band, the same as the other items.
+  If that `boxShadow` has the color of the selected fill, add a contrasting layer before it, for example `boxShadow: '0 0 0 2px #fff, 0 0 0 4px #1976d2'`.
 - While today's date has focus, it draws its circle with `box-shadow` instead of `outline`, so you see both the circle and the focus ring.
 
 :::warning

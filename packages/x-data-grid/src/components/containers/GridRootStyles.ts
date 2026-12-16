@@ -4,6 +4,7 @@ import type { CSSObject, Theme } from '@mui/material/styles';
 import { styled, css } from '@mui/material/styles';
 import { inputBaseClasses } from '@mui/material/InputBase';
 import { formControlClasses } from '@mui/material/FormControl';
+import { getFocusVisibleReach } from '@mui/x-internals/focusVisible';
 import type {} from '../../themeAugmentation/overrides';
 import { gridClasses as c, gridClassesOverrides } from '../../constants/gridClasses';
 import { vars } from '../../constants/cssVariables';
@@ -36,17 +37,19 @@ const notPinned = `:not(.${c['cell--pinnedLeft']}, .${c['cell--pinnedRight']})`;
 const focusedInput = `.${inputBaseClasses.root}.${inputBaseClasses.focused}`;
 
 function getFocusVisibleStyles(theme: Theme): CSSObject {
+  const ringReach = getFocusVisibleReach(theme.focusVisible || {});
+  const insetRing = (theme.applyFocusVisible?.('inset') ?? theme.focusVisible) as CSSObject;
   const ringLayer: CSSObject = {
     content: '""',
     position: 'absolute',
     inset: 0,
     pointerEvents: 'none',
     zIndex: 1,
-    ...((theme.applyFocusVisible?.('inset') ?? theme.focusVisible) as CSSObject),
+    ...insetRing,
   };
   const cell = `.${c.cell}${keyboardFocus}:not(.${c['cell--editing']}, ${focusRingOwner})`;
   const header = `.${c.columnHeader}${keyboardFocus}:not(${focusRingOwner})`;
-  const editingCell = `.${c.cell}.${c['cell--editing']}:focus-within:not(${focusRingOwner}, :has(> :not(.${formControlClasses.root}) ${focusedInput}))`;
+  const editingCell = `.${c.cell}.${c['cell--editing']}:focus-within:not(${focusRingOwner}, :has(> :not(.${formControlClasses.root}) ${focusedInput}, > ${focusedInput}:not(:only-child), > .${formControlClasses.root}:not(:only-child) > ${focusedInput}))`;
 
   return {
     [`& ${cell}, & ${header}, & ${editingCell}`]: {
@@ -60,11 +63,25 @@ function getFocusVisibleStyles(theme: Theme): CSSObject {
       {
         outline: 'none',
       },
-    [`& .${c['cell--editing']} > ${focusedInput}, & .${c['cell--editing']} > .${formControlClasses.root} > ${focusedInput}`]:
+    [`& .${c['cell--editing']} > ${focusedInput}:only-child, & .${c['cell--editing']} > .${formControlClasses.root}:only-child > ${focusedInput}`]:
       {
         outline: 'none',
         boxShadow: 'none',
       },
+    [`& .${c.editLongTextCellPopperContent}:focus-within`]: {
+      ...insetRing,
+      ...(insetRing.boxShadow && {
+        boxShadow: `${insetRing.boxShadow}, ${(theme.vars || theme).shadows[4]}`,
+      }),
+    },
+    [`& .${c.columnHeader} .${c.columnHeaderTitleContainer}`]: {
+      paddingInline: ringReach,
+      marginInline: `calc(-1 * ${ringReach})`,
+    },
+    [`& .${c.columnHeader} .${c.columnHeaderTitleContainerContent}`]: {
+      padding: ringReach,
+      margin: `calc(-1 * ${ringReach})`,
+    },
   };
 }
 
