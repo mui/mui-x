@@ -110,6 +110,9 @@ const DefaultMonthButton = styled('button', {
             theme,
             (theme.vars || theme).palette.primary.contrastText,
           ),
+          '&:focus:not(:focus-visible)': {
+            backgroundColor: (theme.vars || theme).palette.primary.dark,
+          },
         }
       : {
           '&:focus': {

@@ -264,6 +264,24 @@ describe('<PickerDay />', () => {
 
       afterEach(() => sendRealInput((input) => input.keyboard('{Tab}')));
 
+      it('marks a focused selected day with the dark fill when the ring does not show', async () => {
+        renderDay(
+          createTheme({
+            focusVisible: true,
+            palette: { primary: { main: '#1976d2', dark: 'rgb(4, 5, 6)' } },
+          }),
+          { selected: true },
+        );
+
+        await sendRealInput((input) => input.click(screen.getByRole('button')));
+        await sendRealInput((input) => input.unhover(screen.getByRole('button')));
+
+        expect(screen.getByRole('button')).not.to.have.class(buttonBaseClasses.focusVisible);
+        await waitFor(() => {
+          expect(screen.getByRole('button')).to.have.style('background-color', 'rgb(4, 5, 6)');
+        });
+      });
+
       it('keeps the focus tint on a day focused without the ring', async () => {
         renderDay(
           createTheme({ focusVisible: true, palette: { primary: { main: 'rgb(10, 20, 30)' } } }),

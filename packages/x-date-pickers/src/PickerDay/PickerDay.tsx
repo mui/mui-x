@@ -115,6 +115,10 @@ const PickerDayRoot = styled(ButtonBase, {
                 theme,
                 (theme.vars || theme).palette.primary.contrastText,
               ),
+              [`&:focus:not(.${buttonBaseClasses.focusVisible})`]: {
+                willChange: 'background-color',
+                backgroundColor: (theme.vars || theme).palette.primary.dark,
+              },
             }
           : {
               '&:focus': {
