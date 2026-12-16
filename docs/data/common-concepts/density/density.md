@@ -103,12 +103,11 @@ With the enhancers, these render at the Material UI small icon size, which is 1
 To render them at the regular icon size, scope an override to the MUI X component:
 
 ```js
-const largerIcons = {
-  '& .MuiSvgIcon-fontSizeSmall': { fontSize: 'var(--mui-iconSize)' },
-};
+const largerIcons = ({ theme }) => ({
+  '& .MuiSvgIcon-fontSizeSmall': { fontSize: (theme.vars || theme).iconSize },
+});
 
 const baseTheme = createTheme({
-  cssVariables: true,
   components: {
     MuiDataGrid: {
       styleOverrides: { root: largerIcons, menu: largerIcons, panel: largerIcons },
