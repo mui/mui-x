@@ -26,8 +26,8 @@ const arGrid: Partial<GridLocaleText> = {
   // Root
   noRowsLabel: 'لا توجد صفوف',
   noResultsOverlayLabel: 'لم يتم العثور على نتائج.',
-  // noColumnsOverlayLabel: 'No columns',
-  // noColumnsOverlayManageColumns: 'Manage columns',
+  noColumnsOverlayLabel: 'لا توجد أعمدة',
+  noColumnsOverlayManageColumns: 'إدارة الأعمدة',
   // emptyPivotOverlayLabel: 'Add fields to rows, columns, and values to create a pivot table',
 
   // Density selector toolbar button text
@@ -49,14 +49,14 @@ const arGrid: Partial<GridLocaleText> = {
   toolbarFilters: 'المُرشِحات',
   toolbarFiltersLabel: 'إظهار المرشِحات',
   toolbarFiltersTooltipHide: 'إخفاء المرشِحات',
-  toolbarFiltersTooltipShow: 'اظهر المرشِحات',
+  toolbarFiltersTooltipShow: 'إظهار المرشِحات',
   toolbarFiltersTooltipActive: (count) =>
     count !== 1 ? `${count} من المرشِحات النشطة` : `مرشِح نشط`,
 
   // Quick filter toolbar field
   toolbarQuickFilterPlaceholder: 'بحث…',
   toolbarQuickFilterLabel: 'بحث',
-  toolbarQuickFilterDeleteIconLabel: 'أزال',
+  toolbarQuickFilterDeleteIconLabel: 'مسح',
 
   // Export selector toolbar button text
   toolbarExport: 'تصدير',
@@ -167,9 +167,9 @@ const arGrid: Partial<GridLocaleText> = {
 
   // Filter operators text
   filterOperatorContains: 'يحتوي',
-  // filterOperatorDoesNotContain: 'does not contain',
+  filterOperatorDoesNotContain: 'لا يحتوي',
   filterOperatorEquals: 'يساوي',
-  // filterOperatorDoesNotEqual: 'does not equal',
+  filterOperatorDoesNotEqual: 'لا يساوي',
   filterOperatorStartsWith: 'يبدأ بـ',
   filterOperatorEndsWith: 'ينتهي بـ',
   filterOperatorIs: 'يكون',
@@ -190,27 +190,27 @@ const arGrid: Partial<GridLocaleText> = {
 
   // Header filter operators text
   headerFilterOperatorContains: 'يحتوي على',
-  // headerFilterOperatorDoesNotContain: 'Does not contain',
+  headerFilterOperatorDoesNotContain: 'لا يحتوي على',
   headerFilterOperatorEquals: 'يساوي',
-  // headerFilterOperatorDoesNotEqual: 'Does not equal',
+  headerFilterOperatorDoesNotEqual: 'لا يساوي',
   headerFilterOperatorStartsWith: 'يبدأ ب',
   headerFilterOperatorEndsWith: 'ينتهي ب',
   headerFilterOperatorIs: 'هو',
   headerFilterOperatorNot: 'هو ليس',
   headerFilterOperatorAfter: 'يقع بعد',
-  headerFilterOperatorOnOrAfter: 'هو على او بعد',
+  headerFilterOperatorOnOrAfter: 'يقع عند أو بعد',
   headerFilterOperatorBefore: 'يقع قبل',
-  headerFilterOperatorOnOrBefore: 'هو على او بعد',
+  headerFilterOperatorOnOrBefore: 'يقع عند أو قبل',
   headerFilterOperatorIsEmpty: 'هو فارغ',
-  headerFilterOperatorIsNotEmpty: 'هو ليس فارغ',
+  headerFilterOperatorIsNotEmpty: 'ليس فارغًا',
   headerFilterOperatorIsAnyOf: 'هو أي من',
   'headerFilterOperator=': 'يساوي',
   'headerFilterOperator!=': 'لا يساوي',
   'headerFilterOperator>': 'أكبر من',
-  'headerFilterOperator>=': 'أكبر من او يساوي',
-  'headerFilterOperator<': 'اصغر من',
-  'headerFilterOperator<=': 'اصغر من او يساوي',
-  // headerFilterClear: 'Clear filter',
+  'headerFilterOperator>=': 'أكبر من أو يساوي',
+  'headerFilterOperator<': 'أصغر من',
+  'headerFilterOperator<=': 'أصغر من أو يساوي',
+  headerFilterClear: 'إزالة المرشِح',
 
   // Filter values text
   filterValueAny: 'أي',
@@ -219,14 +219,14 @@ const arGrid: Partial<GridLocaleText> = {
 
   // Column menu text
   columnMenuLabel: 'القائمة',
-  // columnMenuAriaLabel: (columnName: string) => `${columnName} column menu`,
+  columnMenuAriaLabel: (columnName: string) => `قائمة عمود ${columnName}`,
   columnMenuShowColumns: 'إظهار الأعمدة',
   columnMenuManageColumns: 'إدارة الأعمدة',
   columnMenuFilter: 'المرشِح',
   columnMenuHideColumn: 'إخفاء',
-  columnMenuUnsort: 'الغاء الفرز',
-  columnMenuSortAsc: 'الفرز تصاعدياً',
-  columnMenuSortDesc: 'الفرز تنازلياً',
+  columnMenuUnsort: 'إلغاء الترتيب',
+  columnMenuSortAsc: 'ترتيب تصاعدي',
+  columnMenuSortDesc: 'ترتيب تنازلي',
   // columnMenuManagePivot: 'Manage pivot',
   // columnMenuManageCharts: 'Manage charts',
 
@@ -234,16 +234,16 @@ const arGrid: Partial<GridLocaleText> = {
   columnHeaderFiltersTooltipActive: (count) =>
     count !== 1 ? `${count} من المرشِحات النشطة` : `مرشِح نشط`,
   columnHeaderFiltersLabel: 'إظهار المرشحات',
-  columnHeaderSortIconLabel: 'فرز',
-  // columnHeaderSortIconAriaLabel: (columnName, direction) => {
-  //   if (direction === 'asc') {
-  //     return `Sort ${columnName} in ascending order`;
-  //   }
-  //   if (direction === 'desc') {
-  //     return `Sort ${columnName} in descending order`;
-  //   }
-  //   return `Remove sorting from ${columnName}`;
-  // },
+  columnHeaderSortIconLabel: 'ترتيب',
+  columnHeaderSortIconAriaLabel: (columnName, direction) => {
+    if (direction === 'asc') {
+      return `ترتيب ${columnName} تصاعديًا`;
+    }
+    if (direction === 'desc') {
+      return `ترتيب ${columnName} تنازليًا`;
+    }
+    return `إلغاء ترتيب ${columnName}`;
+  },
 
   // Number format of the footer and pagination texts
   formatNumber: localeFormatNumber,
@@ -262,16 +262,16 @@ const arGrid: Partial<GridLocaleText> = {
   // Checkbox selection text
   checkboxSelectionHeaderName: 'تحديد خانة الاختيار',
   checkboxSelectionSelectAllRows: 'تحديد كل الصفوف',
-  checkboxSelectionUnselectAllRows: 'الغاء تحديد كل الصفوف',
+  checkboxSelectionUnselectAllRows: 'إلغاء تحديد كل الصفوف',
   checkboxSelectionSelectRow: 'تحديد صف',
-  checkboxSelectionUnselectRow: 'الغاء تحديد الصف',
+  checkboxSelectionUnselectRow: 'إلغاء تحديد الصف',
 
   // Boolean cell text
   booleanCellTrueLabel: 'نعم',
   booleanCellFalseLabel: 'لا',
 
   // Cell editor text
-  // emptyCellLabel: 'Empty',
+  emptyCellLabel: 'خلية فارغة',
 
   // Long text cell
   longTextCellExpandLabel: 'توسيع',
@@ -281,9 +281,9 @@ const arGrid: Partial<GridLocaleText> = {
   actionsCellMore: 'المزيد',
 
   // Column pinning text
-  pinToLeft: 'التدبيس يميناً',
-  pinToRight: 'التدبيس يساراً',
-  unpin: 'الغاء التدبيس',
+  pinToLeft: 'تثبيت على اليمين',
+  pinToRight: 'تثبيت على اليسار',
+  unpin: 'إلغاء التثبيت',
 
   // Tree Data
   treeDataGroupingHeaderName: 'تجميع',
@@ -296,7 +296,7 @@ const arGrid: Partial<GridLocaleText> = {
   unGroupColumn: (name) => `إيقاف التجميع حسب ${name}`,
 
   // Master/detail
-  detailPanelToggle: 'اظهار/اخفاء لوحة التفاصيل',
+  detailPanelToggle: 'إظهار/إخفاء لوحة التفاصيل',
   expandDetailPanel: 'توسيع',
   collapseDetailPanel: 'طوي',
 
@@ -318,45 +318,34 @@ const arGrid: Partial<GridLocaleText> = {
   },
 
   // Row reordering text
-  rowReorderingHeaderName: 'أعادة ترتيب الصفوف',
-  // rowReorderingAnnouncementMoved: ({
-  //   position,
-  //   total
-  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
-  // rowReorderingAnnouncementEdge: ({
-  //   direction
-  // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
-  // rowReorderingAnnouncementSorted: () => "Rows can't be reordered while the grid is sorted.",
-  // rowReorderingAnnouncementInvalid: () => "The row can't be moved there.",
-  // rowReorderingAnnouncementDisabled: () => "This row can't be reordered.",
-  // rowReorderingKeyboardDescription: ({
-  //   modifierKey
-  // }) => `Press ${modifierKey}+Up Arrow or ${modifierKey}+Down Arrow to move the row.`,
+  rowReorderingHeaderName: 'إعادة ترتيب الصفوف',
+  rowReorderingAnnouncementMoved: ({ position, total }) =>
+    `تم نقل الصف إلى الموضع ${localeFormatNumber(position)} من ${localeFormatNumber(total)}.`,
+  rowReorderingAnnouncementEdge: ({ direction }) =>
+    `لا يمكن نقل الصف إلى ${direction === 'up' ? 'أعلى' : 'أسفل'} أكثر من ذلك.`,
+  rowReorderingAnnouncementSorted: () => 'لا يمكن نقل الصفوف والجدول مرتب حسب أحد الأعمدة.',
+  rowReorderingAnnouncementInvalid: () => 'لا يمكن نقل الصف إلى هذا الموضع.',
+  rowReorderingAnnouncementDisabled: () => 'لا يمكن إعادة ترتيب هذا الصف.',
+  rowReorderingKeyboardDescription: ({ modifierKey }) =>
+    `اضغط على ${modifierKey}+السهم لأعلى أو ${modifierKey}+السهم لأسفل لنقل الصف.`,
 
   // Column reordering text
-  // columnReorderingAnnouncementMoved: ({
-  //   columnName,
-  //   position,
-  //   total
-  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
-  // columnReorderingAnnouncementEdge: ({
-  //   columnName,
-  //   direction
-  // }) => `Can't move column ${columnName} further ${direction === 'left' ? 'left' : 'right'}.`,
-  // columnReorderingAnnouncementDisabled: ({
-  //   columnName
-  // }) => `Column ${columnName} can't be reordered.`,
-  // columnReorderingKeyboardDescription: ({
-  //   modifierKey
-  // }) => `Press ${modifierKey}+Left Arrow or ${modifierKey}+Right Arrow to move the column.`,
+  columnReorderingAnnouncementMoved: ({ columnName, position, total }) =>
+    `تم نقل العمود ${columnName} إلى الموضع ${localeFormatNumber(position)} من ${localeFormatNumber(total)}.`,
+  columnReorderingAnnouncementEdge: ({ columnName, direction }) =>
+    `لا يمكن نقل العمود ${columnName} إلى ${direction === 'left' ? 'اليسار' : 'اليمين'} أكثر من ذلك.`,
+  columnReorderingAnnouncementDisabled: ({ columnName }) =>
+    `لا يمكن إعادة ترتيب العمود ${columnName}.`,
+  columnReorderingKeyboardDescription: ({ modifierKey }) =>
+    `اضغط على ${modifierKey}+السهم الأيسر أو ${modifierKey}+السهم الأيمن لنقل العمود.`,
 
   // Aggregation
   aggregationMenuItemHeader: 'الدلالات الحسابية',
-  // aggregationFunctionLabelNone: 'none',
+  aggregationFunctionLabelNone: 'بدون',
   aggregationFunctionLabelSum: 'مجموع',
   aggregationFunctionLabelAvg: 'معدل',
-  aggregationFunctionLabelMin: 'الحد الادنى',
-  aggregationFunctionLabelMax: 'الحد الاقصى',
+  aggregationFunctionLabelMin: 'الحد الأدنى',
+  aggregationFunctionLabelMax: 'الحد الأقصى',
   aggregationFunctionLabelSize: 'الحجم',
 
   // Pivot panel
