@@ -115,19 +115,40 @@ describe('<TreeItem />', () => {
       },
     );
 
-    it.skipIf(isJSDOM)('lets the ring of a control inside the label draw past its edge', () => {
-      render(
-        <ThemeProvider theme={theme}>
-          <SimpleTreeView>
-            <TreeItem itemId="one" label="one" />
-          </SimpleTreeView>
-        </ThemeProvider>,
-      );
+    it.skipIf(isJSDOM)(
+      'scrolls a focused control of a long label into view with room for its ring',
+      async () => {
+        const { user } = render(
+          <ThemeProvider theme={theme}>
+            <div style={{ width: 160 }}>
+              <SimpleTreeView>
+                <TreeItem
+                  itemId="one"
+                  label={
+                    <React.Fragment>
+                      JanuaryQuarterlyReportFinal.pdf
+                      <button type="button">Edit</button>
+                    </React.Fragment>
+                  }
+                  slotProps={{ label: { style: { display: 'flex', gap: 8 } } }}
+                />
+              </SimpleTreeView>
+            </div>
+          </ThemeProvider>,
+        );
 
-      const label = document.querySelector(`.${classes.label}`);
-      expect(label).to.have.style('overflow-x', 'clip');
-      expect(label).to.have.style('overflow-clip-margin', '4px');
-    });
+        await user.keyboard('{Tab}');
+        await user.keyboard('{Tab}');
+
+        const label = document.querySelector(`.${classes.label}`)!;
+        const button = screen.getByRole('button', { name: 'Edit' });
+        expect(button).toHaveFocus();
+        expect(label.scrollLeft).to.be.greaterThan(0);
+        expect(
+          label.getBoundingClientRect().right - button.getBoundingClientRect().right,
+        ).to.be.at.least(4);
+      },
+    );
 
     it.skipIf(isJSDOM)('keeps the label clipping at its edge without the option', () => {
       render(
@@ -148,17 +169,17 @@ describe('<TreeItem />', () => {
           </ThemeProvider>,
         );
 
-        const labelPadding = getComputedStyle(
-          document.querySelector(`.${classes.label}`)!,
-        ).paddingLeft;
+        const textStart = (element: Element) =>
+          element.getBoundingClientRect().left + parseFloat(getComputedStyle(element).paddingLeft);
+        const labelTextStart = textStart(document.querySelector(`.${classes.label}`)!);
         await user.keyboard('{Tab}');
         await user.keyboard('{Enter}');
 
         const input = screen.getByRole('textbox');
         expect(input).to.have.style('outline-style', 'solid');
         expect(input).to.have.style('outline-offset', '-2px');
-        expect(input).to.have.style('padding-left', labelPadding);
-        expect(labelPadding).to.equal('4px');
+        expect(input).to.have.style('padding-left', '4px');
+        expect(textStart(input)).to.be.closeTo(labelTextStart, 0.5);
       },
     );
 
