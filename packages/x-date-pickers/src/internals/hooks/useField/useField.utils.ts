@@ -142,15 +142,18 @@ export const applyLocalizedDigits = (valueStr: string, localizedDigits: string[]
 
   return valueStr
     .split('')
-    .map((char) => localizedDigits[Number(char)])
+    .map((char) => localizedDigits[Number(char)] ?? char)
     .join('');
 };
 
-export const isStringNumber = (valueStr: string, localizedDigits: string[]) => {
-  const nonLocalizedValueStr = removeLocalizedDigits(valueStr, localizedDigits);
-  // `Number(' ')` returns `0` even if ' ' is not a valid number.
-  return nonLocalizedValueStr !== ' ' && !Number.isNaN(Number(nonLocalizedValueStr));
-};
+/**
+ * Returns `true` when each character is a Latin digit or a localized digit.
+ */
+export const isStringNumber = (valueStr: string, localizedDigits: string[]) =>
+  valueStr !== '' &&
+  Array.from(valueStr).every(
+    (char) => NON_LOCALIZED_DIGITS.includes(char) || localizedDigits.includes(char),
+  );
 
 /**
  * Make sure the value of a digit section have the right amount of leading zeros.
