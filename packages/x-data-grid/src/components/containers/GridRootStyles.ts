@@ -49,7 +49,7 @@ function getFocusVisibleStyles(theme: Theme): CSSObject {
   };
   const cell = `.${c.cell}${keyboardFocus}:not(.${c['cell--editing']}, ${focusRingOwner})`;
   const header = `.${c.columnHeader}${keyboardFocus}:not(${focusRingOwner})`;
-  const editingCell = `.${c.cell}.${c['cell--editing']}:focus-within:not(${focusRingOwner}, :has(> :not(.${formControlClasses.root}) ${focusedInput}))`;
+  const editingCell = `.${c.cell}.${c['cell--editing']}:focus-within:not(${focusRingOwner}, :has(> :not(.${formControlClasses.root}) ${focusedInput}, > ${focusedInput}:not(:only-child), > .${formControlClasses.root}:not(:only-child) > ${focusedInput}))`;
 
   return {
     [`& ${cell}, & ${header}, & ${editingCell}`]: {
@@ -63,7 +63,7 @@ function getFocusVisibleStyles(theme: Theme): CSSObject {
       {
         outline: 'none',
       },
-    [`& .${c['cell--editing']} > ${focusedInput}, & .${c['cell--editing']} > .${formControlClasses.root} > ${focusedInput}`]:
+    [`& .${c['cell--editing']} > ${focusedInput}:only-child, & .${c['cell--editing']} > .${formControlClasses.root}:only-child > ${focusedInput}`]:
       {
         outline: 'none',
         boxShadow: 'none',

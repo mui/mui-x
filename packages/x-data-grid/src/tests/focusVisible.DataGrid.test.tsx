@@ -91,37 +91,48 @@ describe.skipIf(isJSDOM)('<DataGrid /> - theme.focusVisible', () => {
     expect(cell.querySelector('.MuiInputBase-root')).to.have.style('outline-style', 'none');
   });
 
-  it('leaves the ring to the focused input of an edit cell with several inputs', async () => {
-    const { user } = render(
-      <ThemeProvider theme={ringTheme}>
-        <Grid
-          columns={[
-            {
-              field: 'name',
-              editable: true,
-              renderEditCell: () => (
-                <div>
-                  <InputBase defaultValue="500" />
-                  <InputBase defaultValue="g" />
-                </div>
-              ),
-            },
-          ]}
-          checkboxSelection={false}
-        />
-      </ThemeProvider>,
-    );
+  it.each([
+    {
+      layout: 'a wrapper',
+      editCell: () => (
+        <div>
+          <InputBase defaultValue="500" />
+          <InputBase defaultValue="g" />
+        </div>
+      ),
+    },
+    {
+      layout: 'a fragment',
+      editCell: () => (
+        <React.Fragment>
+          <InputBase defaultValue="500" />
+          <InputBase defaultValue="g" />
+        </React.Fragment>
+      ),
+    },
+  ])(
+    'leaves the ring to the focused input of an edit cell with several inputs in $layout',
+    async ({ editCell }) => {
+      const { user } = render(
+        <ThemeProvider theme={ringTheme}>
+          <Grid
+            columns={[{ field: 'name', editable: true, renderEditCell: editCell }]}
+            checkboxSelection={false}
+          />
+        </ThemeProvider>,
+      );
 
-    await user.keyboard('{Tab}');
-    await user.keyboard('{ArrowDown}');
-    await user.keyboard('{Enter}');
-    const cell = getCell(0, 0);
-    const [, unitInput] = cell.querySelectorAll('input');
-    await act(async () => unitInput.focus());
+      await user.keyboard('{Tab}');
+      await user.keyboard('{ArrowDown}');
+      await user.keyboard('{Enter}');
+      const cell = getCell(0, 0);
+      const [, unitInput] = cell.querySelectorAll('input');
+      await act(async () => unitInput.focus());
 
-    expect(ringOf(cell).style).to.equal('none');
-    expect(unitInput.closest('.MuiInputBase-root')).to.have.style('outline-style', 'solid');
-  });
+      expect(ringOf(cell).style).to.equal('none');
+      expect(unitInput.closest('.MuiInputBase-root')).to.have.style('outline-style', 'solid');
+    },
+  );
 
   it('leaves room for the ring of a control in a custom header', () => {
     render(
