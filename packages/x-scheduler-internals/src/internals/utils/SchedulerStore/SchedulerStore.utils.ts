@@ -11,6 +11,8 @@ import type {
   SchedulerEvent,
   SchedulerEventCreationProperties,
   SchedulerEventUpdatedProperties,
+  SchedulerEventRecurrenceRule,
+  SchedulerProcessedEventRecurrenceRule,
 } from '../../../models';
 import { processEvent } from '../../../process-event';
 import type { SchedulerParameters, SchedulerState } from './SchedulerStore.types';
@@ -163,22 +165,20 @@ export function getUpdatedEventModelFromChanges<TEvent extends object>(
   eventModelStructure: SchedulerEventModelStructure<TEvent> | undefined,
   originalBuiltInModel: SchedulerEvent,
   displayTimezone: string,
+  recurringEventsPlugin: SchedulerRecurringEventsPluginInterface | null = null,
 ): TEvent {
   const stringified: Record<string, any> = {
     ...changes,
     ...stringifyEventDateChanges(changes, originalBuiltInModel, displayTimezone),
   };
-  const dataTimezone = stringified.timezone ?? originalBuiltInModel.timezone ?? 'default';
-  if (changes.rrule != null && typeof changes.rrule === 'object' && changes.rrule.until != null) {
-    stringified.rrule = {
-      ...changes.rrule,
-      until: untilToEventString(
-        changes.rrule.until,
-        getUntilReferenceString(originalBuiltInModel),
-        dataTimezone,
-        changes.allDay ?? originalBuiltInModel.allDay ?? false,
-      ),
-    };
+  if (stringified.rrule != null) {
+    stringified.rrule = getRRuleInModelShape(stringified.rrule, {
+      asObject: typeof originalBuiltInModel.rrule === 'object',
+      untilReference: getUntilReferenceString(originalBuiltInModel),
+      timezone: stringified.timezone ?? originalBuiltInModel.timezone ?? 'default',
+      allDay: changes.allDay ?? originalBuiltInModel.allDay ?? false,
+      recurringEventsPlugin,
+    });
   }
 
   return createOrUpdateEventModelFromBuiltInEventModel<TEvent, false>(
@@ -189,13 +189,59 @@ export function getUpdatedEventModelFromChanges<TEvent extends object>(
 }
 
 /**
+ * Writes a recurrence rule the way the model of its event stores it. Every rule that leaves the
+ * store goes through here.
+ * The rule is an object when the event it comes from had an object (`asObject`), and an RRULE
+ * string otherwise. Its `until` gets the type of the start of the event, in the format of
+ * `untilReference`.
+ * Without the recurring events plugin the rule can't be read or serialized: only the `until` of a
+ * processed rule is converted.
+ */
+export function getRRuleInModelShape(
+  rrule: SchedulerEventRecurrenceRule | SchedulerProcessedEventRecurrenceRule | string,
+  parameters: {
+    asObject: boolean;
+    untilReference: string;
+    timezone: string;
+    allDay: boolean;
+    recurringEventsPlugin: SchedulerRecurringEventsPluginInterface | null;
+  },
+): NonNullable<SchedulerEvent['rrule']> {
+  const { asObject, untilReference, timezone, allDay, recurringEventsPlugin } = parameters;
+
+  let rule = rrule;
+  if (typeof rule === 'string') {
+    if (!asObject || recurringEventsPlugin == null) {
+      return rule;
+    }
+    rule = recurringEventsPlugin.parseRRule(rule, timezone, allDay);
+  }
+
+  const ruleObject: SchedulerEventRecurrenceRule =
+    rule.until != null && typeof rule.until !== 'string'
+      ? { ...rule, until: untilToEventString(rule.until, untilReference, timezone, allDay) }
+      : (rule as SchedulerEventRecurrenceRule);
+  if (asObject || recurringEventsPlugin == null) {
+    return ruleObject;
+  }
+  return recurringEventsPlugin.serializeRRule(
+    recurringEventsPlugin.parseRRule(ruleObject, timezone, allDay),
+    timezone,
+  );
+}
+
+/**
  * Creates an event model from the creation properties using the provided model structure.
  * The dates of an all-day event are the days of its instants in the display timezone.
+ * `sourceBuiltInModel` is the event the new one is extracted from, if any: the rule of the new
+ * event is written like its rule.
  */
 export function createEventModel<TEvent extends object>(
   event: SchedulerEventCreationProperties,
   eventModelStructure: SchedulerEventModelStructure<TEvent> | undefined,
   displayTimezone: string,
+  recurringEventsPlugin: SchedulerRecurringEventsPluginInterface | null = null,
+  sourceBuiltInModel?: SchedulerEvent,
 ) {
   const id = generateId('event');
 
@@ -209,23 +255,17 @@ export function createEventModel<TEvent extends object>(
   };
   const start = formatNewDate(event.start);
 
-  // Internal callers (e.g. FormContent) may pass a processed rule, whose `until` is a plain date or date-time.
-  // Convert it to a string in the format of `start`, so the built-in model stays in SchedulerEvent
-  // format.
-  const rrule: SchedulerEvent['rrule'] =
-    typeof event.rrule === 'object' &&
-    event.rrule.until != null &&
-    typeof event.rrule.until !== 'string'
-      ? {
-          ...event.rrule,
-          until: untilToEventString(
-            event.rrule.until,
-            start,
-            event.timezone ?? 'default',
-            !!event.allDay,
-          ),
-        }
-      : (event.rrule as SchedulerEvent['rrule']);
+  const rrule =
+    event.rrule == null
+      ? undefined
+      : getRRuleInModelShape(event.rrule, {
+          asObject: typeof sourceBuiltInModel?.rrule === 'object',
+          untilReference:
+            sourceBuiltInModel == null ? start : getUntilReferenceString(sourceBuiltInModel),
+          timezone: event.timezone ?? 'default',
+          allDay: !!event.allDay,
+          recurringEventsPlugin,
+        });
 
   const builtInEvent: SchedulerEvent = {
     ...event,

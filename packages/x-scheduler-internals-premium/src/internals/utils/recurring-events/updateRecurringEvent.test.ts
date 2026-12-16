@@ -386,9 +386,9 @@ describe('recurring-events/updateRecurringEvent', () => {
           { id: event.id, title: 'Updated' },
           'default',
         );
-        expect((result.created![0].rrule as SchedulerEventRecurrenceRule).until).to.equal(
-          '2025-01-10',
-        );
+        const createdRRule = result.created![0].rrule as SchedulerProcessedEventRecurrenceRule;
+        expect(createdRRule.until).to.be.instanceOf(BaseTemporal.PlainDate);
+        expect(createdRRule.until!.toString()).to.equal('2025-01-10');
       },
     );
 
@@ -416,10 +416,10 @@ describe('recurring-events/updateRecurringEvent', () => {
       expect(createdEvent.start).to.equal('2025-01-05T10:00:00.000Z');
       expect(createdEvent.end).to.equal('2025-01-05T11:00:00.000Z');
       expect(createdEvent.exDates).to.deep.equal(['2025-01-08T10:00:00.000Z']);
-      // The exact cutoff in Paris is preserved as a UTC instant.
-      expect((createdEvent.rrule as SchedulerEventRecurrenceRule).until).to.equal(
-        '2025-01-10T08:00:00.000Z',
-      );
+      // The exact cutoff, on the wall clock of Paris. The store writes it in the format of the model.
+      expect(
+        (createdEvent.rrule as SchedulerProcessedEventRecurrenceRule).until!.toString(),
+      ).to.equal('2025-01-10T09:00:00');
     });
 
     it('should start the new series at the occurrence date, not DTSTART, when changes.start is not provided', () => {

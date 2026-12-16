@@ -406,13 +406,34 @@ export function serializeRRule(
   }
 
   if (rule.until instanceof BaseTemporal.PlainDateTime) {
-    const isoString = new Date(toEpochMs(rule.until, timezone)).toISOString();
+    const isoString = new Date(getLastInstant(rule.until, timezone)).toISOString();
     parts.push(`UNTIL=${isoString.slice(0, 19).replace(/[-:]/g, '')}Z`);
   } else if (rule.until) {
     parts.push(`UNTIL=${rule.until.toString().replace(/-/g, '')}`);
   }
 
   return parts.join(';');
+}
+
+/**
+ * The last instant that shows a wall-clock time in `timezone`. A rule runs on the wall clock, so a
+ * time that a DST transition repeats covers both of its instants.
+ */
+function getLastInstant(dateTime: BaseTemporal.PlainDateTime, timezone: string): number {
+  const firstInstant = toEpochMs(dateTime, timezone);
+  // The time the days around it last beyond 24 hours each: the length of a repeated period.
+  const day = dateTime.toPlainDate();
+  const repeatedMs =
+    toEpochMs(day.add({ days: 2 }), timezone) -
+    toEpochMs(day.add({ days: -1 }), timezone) -
+    3 * 24 * 60 * 60 * 1000;
+  if (repeatedMs <= 0) {
+    return firstInstant;
+  }
+  const lastInstant = firstInstant + repeatedMs;
+  return toPlainDateTime(lastInstant, timezone).toString() === dateTime.toString()
+    ? lastInstant
+    : firstInstant;
 }
 
 export function isSameRRule(

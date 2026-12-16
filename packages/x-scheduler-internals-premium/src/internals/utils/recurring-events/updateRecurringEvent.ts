@@ -4,7 +4,6 @@ import type {
   RecurringEventScope,
   RecurringEventWeekDayCode,
   SchedulerEventCreationProperties,
-  SchedulerEventRecurrenceRule,
   SchedulerEventUpdatedProperties,
   SchedulerProcessedEvent,
   SchedulerEventOccurrence,
@@ -29,8 +28,6 @@ import {
   toLocalDayNumber,
   toPlainDate,
   toPlainDateTime,
-  untilToEventString,
-  getUntilReferenceString,
 } from '@mui/x-scheduler-internals/internals';
 import { resolveEventTimestamp } from '@mui/x-scheduler-internals/process-event';
 import {
@@ -123,33 +120,11 @@ export function applyRecurringUpdateFollowing(
     }),
     ...getAllDayOccurrenceDates(originalEvent, occurrence, changes),
   };
-  const dataTimezone = stringified.timezone ?? originalModel.timezone ?? 'default';
-
-  let newEventRRule: SchedulerEventRecurrenceRule | string | undefined;
-  if (typeof newRRule === 'string') {
-    newEventRRule = newRRule;
-  } else if (newRRule != null) {
-    if (newRRule.until != null) {
-      newEventRRule = {
-        ...newRRule,
-        until: untilToEventString(
-          newRRule.until,
-          getUntilReferenceString(originalModel),
-          dataTimezone,
-          newChanges.allDay ?? originalModel.allDay ?? false,
-        ),
-      };
-    } else {
-      const { until: unusedUntil, ...rest } = newRRule;
-      newEventRRule = rest;
-    }
-  }
-
   // The store gives the new series its own id when it creates it.
   const { id: unusedId, ...newEvent } = {
     ...originalModel,
     ...stringified,
-    rrule: newEventRRule,
+    rrule: newRRule,
     extractedFromId: originalModel.id,
   };
 

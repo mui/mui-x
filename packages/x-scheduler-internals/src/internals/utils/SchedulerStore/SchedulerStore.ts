@@ -829,6 +829,7 @@ export class SchedulerStore<
             this.state.eventModelStructure,
             processedEvent.modelInBuiltInFormat,
             this.getDisplayTimezoneParameter(),
+            this.state.recurringEventsPlugin,
           );
           newEvents.push(newEvent);
           updatedEvents.push(newEvent);
@@ -864,6 +865,10 @@ export class SchedulerStore<
         source ? { ...getCustomEventProperties(source), ...createdEvent } : createdEvent,
         this.state.eventModelStructure,
         this.state.displayTimezone,
+        this.state.recurringEventsPlugin,
+        createdEvent.extractedFromId == null
+          ? undefined
+          : this.state.processedEventLookup.get(createdEvent.extractedFromId)?.modelInBuiltInFormat,
       );
       newEvents.push(response.model);
       createdEvents.push(response.model);

@@ -28,6 +28,11 @@ export interface SchedulerRecurringEventsPluginInterface {
   ): SchedulerProcessedEventRecurrenceRule;
 
   /**
+   * Writes a rule as an RRULE string. A timed `until` is a wall-clock time in `timezone`.
+   */
+  serializeRRule(rule: SchedulerProcessedEventRecurrenceRule, timezone: string): string;
+
+  /**
    * Expands a recurring event into the occurrences that fall within the visible range, from the
    * timestamp `start` to the timestamp `end`, both included, honoring COUNT/UNTIL boundaries and
    * EXDATE exclusions. When `visibleRanges`, the sorted and disjoint ranges of the visible days, is
