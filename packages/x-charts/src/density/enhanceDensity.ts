@@ -102,5 +102,5 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     minHeight: `calc(${touchTarget} + 2 * ${spacing('xxSmall')})`,
   });
 
-  return markDensityEnhanced({ ...theme, components }, 'Charts');
+  return markDensityEnhanced(theme, { ...theme, components }, 'Charts');
 }

@@ -103,12 +103,11 @@ With the enhancers, these render at the Material UI small icon size, which is 1
 To render them at the regular icon size, scope an override to the MUI X component:
 
 ```js
-const largerIcons = {
-  '& .MuiSvgIcon-fontSizeSmall': { fontSize: 'var(--mui-iconSize)' },
-};
+const largerIcons = ({ theme }) => ({
+  '& .MuiSvgIcon-fontSizeSmall': { fontSize: (theme.vars || theme).iconSize },
+});
 
 const baseTheme = createTheme({
-  cssVariables: true,
   components: {
     MuiDataGrid: {
       styleOverrides: { root: largerIcons, menu: largerIcons, panel: largerIcons },
@@ -128,3 +127,10 @@ These parts keep their default size with an enhanced theme:
 - Sizes that a component sets as inline styles: the AI assistant pending spinner, the tree data indentation, the chart type icons in the charts panel, and the Tree View loading checkbox placeholder.
 - The Data Grid row reorder column, which stays 50px wide.
 - The Data Grid row grouping indentation when the theme spacing unit is not px, such as rem.
+
+When the scale changes at runtime, two Data Grid measurements keep their values from mount:
+
+- The checkbox column width ([#24558](https://github.com/mui/mui-x/issues/24558)).
+- The chip widths in `multiSelect` cells, so the cell can show too many chips and cut off the `+N` chip ([#24560](https://github.com/mui/mui-x/issues/24560)).
+
+Remount the grid, for example with a `key`, to apply the new scale to both.
