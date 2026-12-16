@@ -4,6 +4,7 @@ import type { CSSObject, Theme } from '@mui/material/styles';
 import { styled, css } from '@mui/material/styles';
 import { inputBaseClasses } from '@mui/material/InputBase';
 import { formControlClasses } from '@mui/material/FormControl';
+import { getFocusVisibleReach } from '@mui/x-internals/focusVisible';
 import type {} from '../../themeAugmentation/overrides';
 import { gridClasses as c, gridClassesOverrides } from '../../constants/gridClasses';
 import { vars } from '../../constants/cssVariables';
@@ -36,6 +37,7 @@ const notPinned = `:not(.${c['cell--pinnedLeft']}, .${c['cell--pinnedRight']})`;
 const focusedInput = `.${inputBaseClasses.root}.${inputBaseClasses.focused}`;
 
 function getFocusVisibleStyles(theme: Theme): CSSObject {
+  const ringReach = getFocusVisibleReach(theme.focusVisible || {});
   const ringLayer: CSSObject = {
     content: '""',
     position: 'absolute',
@@ -65,6 +67,14 @@ function getFocusVisibleStyles(theme: Theme): CSSObject {
         outline: 'none',
         boxShadow: 'none',
       },
+    [`& .${c.columnHeader} .${c.columnHeaderTitleContainer}`]: {
+      paddingInline: ringReach,
+      marginInline: `calc(-1 * ${ringReach})`,
+    },
+    [`& .${c.columnHeader} .${c.columnHeaderTitleContainerContent}`]: {
+      padding: ringReach,
+      margin: `calc(-1 * ${ringReach})`,
+    },
   };
 }
 

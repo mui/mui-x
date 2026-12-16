@@ -1,8 +1,8 @@
 import * as React from 'react';
-import { act, createRenderer } from '@mui/internal-test-utils';
+import { act, createRenderer, screen } from '@mui/internal-test-utils';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import InputBase from '@mui/material/InputBase';
-import { DataGrid } from '@mui/x-data-grid';
+import { DataGrid, gridClasses } from '@mui/x-data-grid';
 import type { DataGridProps, GridColDef } from '@mui/x-data-grid';
 import { getCell, getColumnHeaderCell } from 'test/utils/helperFn';
 import { isJSDOM } from 'test/utils/skipIf';
@@ -121,6 +121,38 @@ describe.skipIf(isJSDOM)('<DataGrid /> - theme.focusVisible', () => {
 
     expect(ringOf(cell).style).to.equal('none');
     expect(unitInput.closest('.MuiInputBase-root')).to.have.style('outline-style', 'solid');
+  });
+
+  it('leaves room for the ring of a control in a custom header', () => {
+    render(
+      <ThemeProvider theme={ringTheme}>
+        <Grid
+          columns={[
+            {
+              field: 'name',
+              sortable: false,
+              disableColumnMenu: true,
+              renderHeader: () => <button type="button">Expand all</button>,
+            },
+          ]}
+          checkboxSelection={false}
+        />
+      </ThemeProvider>,
+    );
+
+    const button = screen.getByRole('button', { name: 'Expand all' }).getBoundingClientRect();
+    const content = document
+      .querySelector(`.${gridClasses.columnHeaderTitleContainerContent}`)!
+      .getBoundingClientRect();
+    const container = document
+      .querySelector(`.${gridClasses.columnHeaderTitleContainer}`)!
+      .getBoundingClientRect();
+    expect(button.left - content.left).to.be.at.least(4);
+    expect(content.right - button.right).to.be.at.least(4);
+    expect(button.top - content.top).to.be.at.least(4);
+    expect(content.bottom - button.bottom).to.be.at.least(4);
+    expect(button.left - container.left).to.be.at.least(4);
+    expect(container.right - button.right).to.be.at.least(4);
   });
 
   it('keeps the default cell outline without the option', async () => {
