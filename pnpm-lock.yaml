@@ -434,8 +434,8 @@ importers:
         specifier: 8.8.2
         version: 8.8.2(@types/node@22.20.8)
       '@mui/internal-api-docs-builder':
-        specifier: 2.0.1-canary.3
-        version: 2.0.1-canary.3(supports-color@11.0.0)
+        specifier: https://pkg.pr.new/mui/material-ui/@mui/internal-api-docs-builder@e533ae3
+        version: https://pkg.pr.new/mui/material-ui/@mui/internal-api-docs-builder@e533ae3(supports-color@11.0.0)
       '@mui/internal-bundle-size-checker':
         specifier: 1.1.1-canary.11
         version: 1.1.1-canary.11(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(rolldown@1.2.16)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
@@ -4565,9 +4565,10 @@ packages:
       '@types/react':
         optional: true
 
-  '@mui/internal-api-docs-builder@2.0.1-canary.3':
-    resolution: {integrity: sha512-91M9/kaOkjcj/zZMFVmlnjm0TBOg6AiZyiAWxMLuwiY7b2bwgoj42nv/zx00drMQWh6pWFYTE/a4ta+PNt74cw==}
-    engines: {node: '>=22.23.5'}
+  '@mui/internal-api-docs-builder@https://pkg.pr.new/mui/material-ui/@mui/internal-api-docs-builder@e533ae3':
+    resolution: {integrity: sha512-dXVd1QrQ1ahoepngZuvY5ivPq3RviwDEDuMFHfqowXPU6v3X9gJiyybefsGEmYhpen5Wpiu+4ZP+YyUfAzVrDA==, tarball: https://pkg.pr.new/mui/material-ui/@mui/internal-api-docs-builder@e533ae3}
+    version: 2.0.0
+    engines: {node: '>=22.24.0'}
 
   '@mui/internal-babel-plugin-display-name@https://pkg.pr.new/mui/mui-public/@mui/internal-babel-plugin-display-name@bc483bc9837f2c4a0b20881523c5e6edd11029b5':
     resolution: {integrity: sha512-dZrojD3jH7yYaYqfKym849Q9KT9FSzODvPc3mLV+gZCdyHg1Vb6q3Vn1p81IkFtgLi71d67Ncf6gO27mL1yWVA==, tarball: https://pkg.pr.new/mui/mui-public/@mui/internal-babel-plugin-display-name@bc483bc9837f2c4a0b20881523c5e6edd11029b5}
@@ -4724,8 +4725,16 @@ packages:
   '@mui/internal-docs-utils@4.0.1-canary.2':
     resolution: {integrity: sha512-8HBGAs67+Ykbdu21/2g3fVqNfqgH3wolV+allcmkNdTJUIu/anfDV6F+XFU7B3fy04S/fO2iw3KEmpyO+jtM8A==}
 
+  '@mui/internal-docs-utils@https://pkg.pr.new/mui/material-ui/@mui/internal-docs-utils@e533ae33a6298f765b648440e776b4a33d098021':
+    resolution: {integrity: sha512-3iqeSDlvKZXXOlKjElJu45vP/31gwGNTiwgZtf7BQRU052n1fmg1xtiuqM6VC/ATlTkiA3AQwhHkuG6YUvTtiw==, tarball: https://pkg.pr.new/mui/material-ui/@mui/internal-docs-utils@e533ae33a6298f765b648440e776b4a33d098021}
+    version: 4.0.0
+
   '@mui/internal-markdown@4.0.1-canary.3':
     resolution: {integrity: sha512-eKFE1gOnYLgkvLqdiT/58xijsyf6EKmLz0L/AyVnn9nFeO2mEyBmxrMTHf+BU1eiIWkUPZ0+WNxQTdyv+J4LwQ==}
+
+  '@mui/internal-markdown@https://pkg.pr.new/mui/material-ui/@mui/internal-markdown@e533ae33a6298f765b648440e776b4a33d098021':
+    resolution: {integrity: sha512-76h0/RV5QS02nER+2qsA6ETp8WlNsUkhv0b5eFzTwiTCIPjLtYB4E03Emu2TRbSPUm/7zoSbmB0VGjKeVdZg8A==, tarball: https://pkg.pr.new/mui/material-ui/@mui/internal-markdown@e533ae33a6298f765b648440e776b4a33d098021}
+    version: 4.0.0
 
   '@mui/internal-netlify-cache@0.1.1-canary.3':
     resolution: {integrity: sha512-e3dr0gDWgJZfZ0KZ8qn4amPzxRoZ+G/g17OAbasUjFDCs5f7FPMwjIH3AMxFFVmmodhkhXGQKLDm+OxB/25DDQ==}
@@ -13928,13 +13937,13 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.3
 
-  '@mui/internal-api-docs-builder@2.0.1-canary.3(supports-color@11.0.0)':
+  '@mui/internal-api-docs-builder@https://pkg.pr.new/mui/material-ui/@mui/internal-api-docs-builder@e533ae3(supports-color@11.0.0)':
     dependencies:
       '@babel/core': 8.1.7
       '@babel/preset-typescript': 8.1.5(@babel/core@8.1.7)
       '@babel/traverse': 8.1.7
-      '@mui/internal-docs-utils': 4.0.1-canary.2
-      '@mui/internal-markdown': 4.0.1-canary.3
+      '@mui/internal-docs-utils': https://pkg.pr.new/mui/material-ui/@mui/internal-docs-utils@e533ae33a6298f765b648440e776b4a33d098021
+      '@mui/internal-markdown': https://pkg.pr.new/mui/material-ui/@mui/internal-markdown@e533ae33a6298f765b648440e776b4a33d098021
       '@typescript/typescript6': 6.0.2
       doctrine: 3.0.0
       es-toolkit: 1.54.0
@@ -14373,7 +14382,19 @@ snapshots:
       '@typescript/typescript6': 6.0.2
       rimraf: 6.1.4
 
+  '@mui/internal-docs-utils@https://pkg.pr.new/mui/material-ui/@mui/internal-docs-utils@e533ae33a6298f765b648440e776b4a33d098021':
+    dependencies:
+      '@typescript/typescript6': 6.0.2
+      rimraf: 6.1.4
+
   '@mui/internal-markdown@4.0.1-canary.3':
+    dependencies:
+      '@babel/runtime': 8.1.5
+      es-toolkit: 1.54.0
+      marked: 18.4.0
+      prismjs: 1.30.0
+
+  '@mui/internal-markdown@https://pkg.pr.new/mui/material-ui/@mui/internal-markdown@e533ae33a6298f765b648440e776b4a33d098021':
     dependencies:
       '@babel/runtime': 8.1.5
       es-toolkit: 1.54.0

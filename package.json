@@ -74,7 +74,7 @@
     "@emotion/cache": "catalog:",
     "@eslint/compat": "2.1.1",
     "@inquirer/prompts": "8.8.2",
-    "@mui/internal-api-docs-builder": "2.0.1-canary.3",
+    "@mui/internal-api-docs-builder": "https://pkg.pr.new/mui/material-ui/@mui/internal-api-docs-builder@e533ae3",
     "@mui/internal-bundle-size-checker": "1.1.1-canary.11",
     "@mui/internal-code-infra": "https://pkg.pr.new/mui/mui-public/@mui/internal-code-infra@bc483bc",
     "@mui/internal-core-docs": "catalog:",
