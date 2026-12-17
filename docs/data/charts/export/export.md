@@ -230,7 +230,7 @@ Pass `excelExportOptions` to the toolbar to customize the file:
 
 :::warning
 Keep `escapeFormulas` enabled unless you trust the data.
-Disabling it exposes users to [CSV injection](https://owasp.org/www-community/attacks/CSV_Injection).
+Disabling it exposes users to [CSV injection](https://community.owasp.org/attacks/CSV_Injection).
 :::
 
 ### What the file contains
