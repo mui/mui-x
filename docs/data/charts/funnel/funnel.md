@@ -64,7 +64,7 @@ It accepts an object with:
 
 `textAnchor` and `dominantBaseline` are forwarded to the SVG `text` element.
 They behave like the SVG attributes of the same names, not like CSS properties, and the funnel chart only accepts the values below.
-See [text-anchor](https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/text-anchor) and [dominant-baseline](https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/dominant-baseline) on MDN for what each keyword does.
+See [text-anchor](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/text-anchor) and [dominant-baseline](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/dominant-baseline) on MDN for what each keyword does.
 
 - `textAnchor`: `'start'`, `'middle'`, or `'end'`
 - `dominantBaseline`: `'auto'`, `'baseline'`, `'hanging'`, `'middle'`, `'central'`, `'text-after-edge'`, or `'text-before-edge'`
