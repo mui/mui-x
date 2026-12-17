@@ -160,6 +160,34 @@ describe('Preset - EventTimelinePremiumStore', () => {
       });
     });
 
+    it('should advance visibleDate and report an imperative action from the goToNextVisibleDate action', () => {
+      const onVisibleDateChange = vi.fn();
+      const store = new EventTimelinePremiumStore({
+        ...DEFAULT_PARAMS,
+        defaultPreset: 'dayAndHour',
+        onVisibleDateChange,
+      });
+
+      store.buildActions().goToNextVisibleDate();
+
+      expect(store.state.visibleDate).toEqualDateTime('2025-07-07T00:00:00Z');
+      expect(onVisibleDateChange.mock.lastCall?.[1].reason).to.equal('imperative-action');
+    });
+
+    it('should rewind visibleDate and report an imperative action from the goToPreviousVisibleDate action', () => {
+      const onVisibleDateChange = vi.fn();
+      const store = new EventTimelinePremiumStore({
+        ...DEFAULT_PARAMS,
+        defaultPreset: 'dayAndHour',
+        onVisibleDateChange,
+      });
+
+      store.buildActions().goToPreviousVisibleDate();
+
+      expect(store.state.visibleDate).toEqualDateTime('2025-06-29T00:00:00Z');
+      expect(onVisibleDateChange.mock.lastCall?.[1].reason).to.equal('imperative-action');
+    });
+
     it('should move the days of the display timezone across a DST transition', () => {
       const onVisibleDateChange = vi.fn();
       const store = new EventTimelinePremiumStore({
