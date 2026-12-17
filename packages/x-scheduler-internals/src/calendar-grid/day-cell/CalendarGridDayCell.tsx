@@ -5,7 +5,7 @@ import type { BaseUIComponentProps } from '@base-ui/react/internals/types';
 import { useCompositeListItem } from '@base-ui/react/internals/composite';
 import type { SchedulerEventCreationConfig } from '../../models';
 import { toEpochMs } from '../../internals/utils/plain-date-utils/timeZone';
-import { getDurationDays } from '../../internals/utils/duration-utils';
+import { getAllDayDurationBounds } from '../../internals/utils/duration-utils';
 import { useEventCreation } from '../../internals/utils/useEventCreation';
 import { getCalendarGridHeaderCellId } from '../../internals/utils/accessibility-utils';
 import { useKeyboardEventCreation } from '../../internals/utils/useKeyboardEventCreation';
@@ -47,13 +47,14 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
     creationConfig: SchedulerEventCreationConfig;
     timezone: string;
   }) => {
-    // An all-day event of whole days, ending at the start of the day after its last one. A
-    // duration shorter than a day gives one day.
-    const days = getDurationDays(creationConfig.duration, creationConfig.durationUnit) ?? 1;
     return {
       surfaceType: 'day-grid' as const,
-      start: toEpochMs(value, timezone),
-      end: toEpochMs(value.add({ days }), timezone),
+      ...getAllDayDurationBounds(
+        toEpochMs(value, timezone),
+        creationConfig.duration,
+        creationConfig.durationUnit,
+        timezone,
+      ),
       lockSurfaceType,
       resourceId: null,
     };

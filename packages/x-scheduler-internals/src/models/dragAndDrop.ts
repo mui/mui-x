@@ -14,7 +14,6 @@ export interface SchedulerOccurrencePlaceholderExternalDragData extends Omit<
 > {
   /**
    * The duration of the event, in `durationUnit`.
-   * Will be ignored if the event is dropped on a UI that only handles multi-day events.
    * @default The duration of the `eventCreation` prop.
    */
   duration?: number;

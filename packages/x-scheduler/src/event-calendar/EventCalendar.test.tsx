@@ -313,6 +313,23 @@ describe('EventCalendar', () => {
     });
   });
 
+  describe('event creation', () => {
+    it('should open the dialog of a day cell creation with every day of the duration', async () => {
+      const { user } = await renderSettled(
+        <EventCalendar
+          events={[]}
+          defaultView="day"
+          eventCreation={{ duration: 2, durationUnit: 'day' }}
+        />,
+      );
+
+      await user.click(screen.getByRole('gridcell', { name: /All-day and multi-day events/ }));
+
+      const endDate = (await screen.findByLabelText(/end date/i)) as HTMLInputElement;
+      expect(endDate.value).to.equal('2025-05-27');
+    });
+  });
+
   describe('opening a date in Day view', () => {
     const getContent = () => screen.getByRole('region', { name: 'Calendar content' });
     const lunch = EventBuilder.new()

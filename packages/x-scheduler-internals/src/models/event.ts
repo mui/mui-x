@@ -338,8 +338,8 @@ export interface SchedulerOccurrencePlaceholderCreation extends SchedulerOccurre
    */
   lockSurfaceType?: boolean;
   /**
-   * Whether the created event is all-day, on a surface that renders both all-day and timed events.
-   * A creation in the day grid is always all-day.
+   * Whether the created event is all-day. Only read on the timeline: a creation is always all-day
+   * in the day grid, and never in the time grid.
    */
   allDay?: boolean;
 }

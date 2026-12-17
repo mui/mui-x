@@ -93,6 +93,16 @@ describe('getPlaceholderOccurrence', () => {
       ]);
     });
 
+    it('should render a creation as all-day whatever its all-day flag', () => {
+      const occurrence = getPlaceholderOccurrence(
+        { ...createCreation('day-grid'), allDay: false },
+        null,
+        TIMEZONE,
+      );
+
+      expect(occurrence.allDay).to.equal(true);
+    });
+
     it.each([false, true])(
       'should use the destination all-day flag %s and the dragged title',
       (allDay) => {

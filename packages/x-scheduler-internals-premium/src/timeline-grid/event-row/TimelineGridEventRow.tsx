@@ -7,8 +7,7 @@ import { useEventOccurrencesWithTimelinePosition } from '@mui/x-scheduler-intern
 import {
   addDuration,
   floorToWallClockMinutes,
-  getDurationDays,
-  getStartOfDayMs,
+  getAllDayDurationBounds,
   useEventCreation,
   useEventCreationContextMenu,
   useKeyboardEventCreation,
@@ -101,25 +100,22 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
     addPropertiesToDroppedEvent,
   });
 
-  // A preset without hours creates an all-day event of whole days, from the day of the creation:
-  // the days of the duration, or one day when it is shorter. A preset with hours creates a timed
-  // event that starts at the creation.
+  // All-day in a preset without hours, timed from the creation otherwise.
   const getCreationBounds = (
     creationStart: number,
     { duration, durationUnit }: SchedulerEventCreationConfig,
     timezone: string,
-  ) => {
-    if (config.headers.some((header) => header.unit === 'hour')) {
-      return {
-        start: creationStart,
-        end: addDuration(creationStart, duration, durationUnit, timezone),
-        allDay: false,
-      };
-    }
-    const start = getStartOfDayMs(creationStart, timezone);
-    const days = getDurationDays(duration, durationUnit) ?? 1;
-    return { start, end: addDuration(start, days, 'day', timezone), allDay: true };
-  };
+  ) =>
+    config.timeResolution === 'hour'
+      ? {
+          start: creationStart,
+          end: addDuration(creationStart, duration, durationUnit, timezone),
+          allDay: false,
+        }
+      : {
+          ...getAllDayDurationBounds(creationStart, duration, durationUnit, timezone),
+          allDay: true,
+        };
 
   const getPointerPlaceholderFields = ({
     event,

@@ -428,6 +428,7 @@ describe('EventTimelinePremium - Drag and Drop', () => {
       data: Partial<React.ComponentProps<typeof StandaloneEvent>['data']>,
       spyFn: any,
       eventCreation?: React.ComponentProps<typeof EventTimelinePremium>['eventCreation'],
+      preset: 'dayAndHour' | 'dayAndMonth' = 'dayAndHour',
     ) {
       const view = await renderSettled(
         <div>
@@ -441,8 +442,8 @@ describe('EventTimelinePremium - Drag and Drop', () => {
             resources={resources}
             events={[]}
             visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
-            preset="dayAndHour"
-            presets={['dayAndHour']}
+            preset={preset}
+            presets={[preset]}
             presetConfig={{ dayAndHour: { startTime: 8, endTime: 20 } }}
             canDragEventsFromTheOutside
             eventCreation={eventCreation}
@@ -832,7 +833,7 @@ describe('EventTimelinePremium - Drag and Drop', () => {
     it('should make a dropped all-day standalone event last its duration in days from the day it is dropped on', async () => {
       const handleEventsChange = vi.fn();
       await renderTimelineWithStandaloneEvent(
-        { allDay: true, duration: 1, durationUnit: 'day' },
+        { allDay: true, duration: 2, durationUnit: 'day' },
         handleEventsChange,
       );
 
@@ -847,8 +848,35 @@ describe('EventTimelinePremium - Drag and Drop', () => {
 
       const created = handleEventsChange.mock.calls[0][0][0];
       expect(created.start).to.equal('2025-07-04');
-      expect(created.end).to.equal('2025-07-05');
+      expect(created.end).to.equal('2025-07-06');
     });
+
+    it.each([
+      ['all-day when its data does not say', { duration: 2, durationUnit: 'day' }, true],
+      ['timed when its data says so', { allDay: false, duration: 2, durationUnit: 'day' }, false],
+    ] as const)(
+      'should make a standalone event dropped on a preset without hours %s',
+      async (_, data, expectedAllDay) => {
+        const handleEventsChange = vi.fn();
+        await renderTimelineWithStandaloneEvent(data, handleEventsChange, undefined, 'dayAndMonth');
+
+        // The 19th of the 56 days of the preset.
+        await act(async () => {
+          simulateDragAndDrop({
+            source: screen.getByText('External Job'),
+            target: getEventRow(engineering.id),
+            targetClientX: (AXIS_WIDTH / 56) * 18.5,
+          });
+        });
+
+        const created = handleEventsChange.mock.calls[0][0][0];
+        expect(created.allDay).to.equal(expectedAllDay);
+        expect(created.start.slice(0, 10)).to.equal('2025-07-21');
+        // An all-day event has date-only bounds.
+        expect(created.start.length === 10).to.equal(expectedAllDay);
+        expect(created.end.slice(0, 10)).to.equal('2025-07-23');
+      },
+    );
 
     it('should keep a drop on the exact right edge of the axis inside the collection', async () => {
       const handleEventsChange = vi.fn();

@@ -442,11 +442,12 @@ describe('TimelineGrid - presetConfig (startTime / endTime)', () => {
         fireEvent.click(row, { clientX: 333 });
 
         const placeholder = store!.state.occurrencePlaceholder!;
-        const dayMs = 24 * 3_600_000;
         expect(placeholder).to.have.property('allDay', true);
-        // The start of a day, in UTC.
-        expect(placeholder.start % dayMs).to.equal(0);
-        expect(placeholder.end - placeholder.start).to.equal(expectedDays * dayMs);
+        // The click is on the 19th of the 56 days of the preset.
+        expect(placeholder.start).to.equal(addDays(DEFAULT_TESTING_VISIBLE_DATE, 18).getTime());
+        expect(placeholder.end).to.equal(
+          addDays(DEFAULT_TESTING_VISIBLE_DATE, 18 + expectedDays).getTime(),
+        );
       },
     );
 
@@ -471,7 +472,8 @@ describe('TimelineGrid - presetConfig (startTime / endTime)', () => {
 
       const placeholder = store!.state.occurrencePlaceholder!;
       expect(placeholder).to.have.property('allDay', true);
-      expect(placeholder.end - placeholder.start).to.equal(7 * 24 * 3_600_000);
+      expect(placeholder.start).to.equal(DEFAULT_TESTING_VISIBLE_DATE.getTime());
+      expect(placeholder.end).to.equal(addDays(DEFAULT_TESTING_VISIBLE_DATE, 7).getTime());
     });
 
     it('should end the keyboard event creation after the duration of the `eventCreation` prop in its unit', async () => {

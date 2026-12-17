@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   addDuration,
+  getAllDayDurationBounds,
   getDurationDays,
   getDurationMinutes,
   isDurationUnit,
@@ -108,6 +109,38 @@ describe('duration-utils', () => {
           FALLBACK,
         );
       }).toWarnDev('MUI X Scheduler: The duration unit "hours" is unknown');
+    });
+  });
+
+  describe('getAllDayDurationBounds', () => {
+    const boundsOf = (amount: number, unit: Parameters<typeof getAllDayDurationBounds>[2]) => {
+      const { start, end } = getAllDayDurationBounds(Date.UTC(2025, 6, 3, 10), amount, unit, 'UTC');
+      return [new Date(start).toISOString().slice(0, 10), new Date(end).toISOString().slice(0, 10)];
+    };
+
+    it.each([
+      [2, 'day', '2025-07-05'],
+      [1, 'week', '2025-07-10'],
+      [90, 'minute', '2025-07-04'],
+      [48, 'hour', '2025-07-04'],
+      [1.5, 'day', '2025-07-04'],
+    ] as const)(
+      'should start on the day of the instant and end %d %s later on %s',
+      (amount, unit, end) => {
+        expect(boundsOf(amount, unit)).to.deep.equal(['2025-07-03', end]);
+      },
+    );
+
+    it('should end at the start of a day when a DST transition skips the midnight of the first day', () => {
+      // America/Santiago skips from 00:00 to 01:00 on September 7th, 2025.
+      const { start, end } = getAllDayDurationBounds(
+        Date.UTC(2025, 8, 7, 15),
+        1,
+        'day',
+        'America/Santiago',
+      );
+      expect(new Date(start).toISOString()).to.equal('2025-09-07T04:00:00.000Z'); // 01:00
+      expect(new Date(end).toISOString()).to.equal('2025-09-08T03:00:00.000Z'); // 00:00
     });
   });
 });

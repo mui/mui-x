@@ -1,7 +1,11 @@
 import { warnOnce } from '@mui/x-internals/warning';
 import type { SchedulerDurationUnit, SchedulerEventCreationConfig } from '../../models';
 import { MS_PER_DAY, MS_PER_MINUTE } from './plain-date-utils/dayNumber';
-import { addDaysOnWallClock } from './plain-date-utils/timeZone';
+import {
+  addDaysOnWallClock,
+  addDaysToDayStart,
+  getStartOfDayMs,
+} from './plain-date-utils/timeZone';
 
 export type SchedulerDuration = Pick<SchedulerEventCreationConfig, 'duration' | 'durationUnit'>;
 
@@ -41,6 +45,20 @@ export function getDurationDays(amount: number, unit: SchedulerDurationUnit): nu
 }
 
 /**
+ * The bounds of an all-day event that starts on the day of an instant, in `timezone`. It lasts
+ * the days of the duration, or one day when the duration is not in whole days.
+ */
+export function getAllDayDurationBounds(
+  epochMs: number,
+  amount: number,
+  unit: SchedulerDurationUnit,
+  timezone: string,
+): { start: number; end: number } {
+  const start = getStartOfDayMs(epochMs, timezone);
+  return { start, end: addDaysToDayStart(start, getDurationDays(amount, unit) ?? 1, timezone) };
+}
+
+/**
  * Adds a duration to an instant, in `timezone`. Minutes and hours are elapsed time. Days and
  * weeks keep the time of day on the wall clock, like `addDaysOnWallClock()`, and return `NaN`
  * past the range of `Date`, where `Intl` throws instead of giving the offsets of an IANA timezone.
@@ -61,8 +79,8 @@ export function addDuration(
 }
 
 /**
- * The duration of `source` with its unit, or `fallback` when `source` has no duration or an
- * unknown unit. `durationUnit` is ignored without a `duration`.
+ * The duration of `source` with its unit, `'minute'` by default, or `fallback` when `source` has
+ * no duration or an unknown unit.
  */
 export function resolveDuration(
   source: { duration?: number; durationUnit?: SchedulerDurationUnit } | undefined,
