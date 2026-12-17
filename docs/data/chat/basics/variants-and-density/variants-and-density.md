@@ -40,7 +40,7 @@ Compact mode applies the following changes to the message list:
 
 The demo below shows the compact variant applied to a `ChatBox`:
 
-{{"demo": "CompactVariant.js", "defaultCodeOpen": false, "bg": "inline"}}
+{{"component": "file://./demos/compact-variant/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 ### When to use each variant
 
@@ -67,7 +67,7 @@ Three values are availableâ€”`compact`, `standard` (default), and `comfortable`â
 
 Use the toggle in the demo below to compare the three density levels:
 
-{{"demo": "DensityProp.js", "defaultCodeOpen": false, "bg": "inline"}}
+{{"component": "file://./demos/density-prop/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 ### Density effects
 
