@@ -11,5 +11,19 @@ export function getPickersDensityGeometry(theme: Theme) {
   const dayGridWidth = (columns: number | string) => `min(calc(${dayRow} * ${columns}), 100%)`;
   const dayCellsWidth = (columns: number | string) =>
     `min(calc(${dayRow} * ${columns} - 2 * ${dayGutter}), 100%)`;
-  return { dayGutter, dayRow, weeksHeight, viewHeight, dayGridWidth, dayCellsWidth };
+  const dayColumns = 'var(--DateCalendar-dayColumns, 7)';
+  const calendarWidth = (columns: number | string) =>
+    `max(calc(${touchTarget} * 10), calc(${dayRow} * ${columns} + 2 * ${spacing('large')}))`;
+  const minTargetSize = 24;
+  return {
+    dayGutter,
+    dayRow,
+    weeksHeight,
+    viewHeight,
+    dayGridWidth,
+    dayCellsWidth,
+    dayColumns,
+    calendarWidth,
+    minTargetSize,
+  };
 }

@@ -37,7 +37,15 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   const { touchTarget } = getDensitySizing(theme);
   const { components } = enhanced;
 
-  const { dayGutter, weeksHeight, viewHeight, dayCellsWidth } = getPickersDensityGeometry(theme);
+  const {
+    dayGutter,
+    weeksHeight,
+    viewHeight,
+    dayCellsWidth,
+    dayColumns,
+    calendarWidth,
+    minTargetSize,
+  } = getPickersDensityGeometry(theme);
   addStyleOverride(components, 'MuiPickersLayout', 'root', {
     [`&:has(.${dateRangeCalendarClasses.root})`]: {
       [`& .${multiSectionDigitalClockClasses.root}, & .${multiSectionDigitalClockSectionClasses.root}, & .${digitalClockClasses.root}`]:
@@ -47,6 +55,8 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   addStyleOverride(components, 'MuiDateRangePickerDay', 'root', {
     '--PickerDay-size': touchTarget,
     '--PickerDay-horizontalMargin': dayGutter,
+    width: 'min(var(--PickerDay-size), 100%)',
+    minWidth: minTargetSize,
   });
 
   // Each month column wraps an internal DayCalendar (six weeks high) and, with
@@ -54,12 +64,16 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   // key of its own, so both nest under the column; the child combinator
   // outranks the switcher's own class, which is injected later.
   addStyleOverride(components, 'MuiDateRangeCalendar', 'monthContainer', {
+    width: calendarWidth(dayColumns),
+    [`&:has(.${dayCalendarClasses.weekNumberLabel})`]: { '--DateCalendar-dayColumns': 8 },
     [`& .${dayCalendarClasses.root}`]: { minHeight: weeksHeight },
-    [`& .${dayCalendarClasses.slideTransition}`]: { minHeight: weeksHeight },
+    [`& .${dayCalendarClasses.slideTransition}`]: { minHeight: weeksHeight, minWidth: 'auto' },
+    [`& .${dayCalendarClasses.weekDayLabel}, & .${dayCalendarClasses.weekNumberLabel}, & .${dayCalendarClasses.weekNumber}`]:
+      { marginInline: dayGutter },
     [`& > .${pickersArrowSwitcherClasses.root}`]: {
       paddingBlock: `${spacing('small')} ${spacing('xxSmall')}`,
       paddingInline: 0,
-      width: dayCellsWidth(7),
+      width: dayCellsWidth(dayColumns),
       marginInline: 'auto',
     },
   });

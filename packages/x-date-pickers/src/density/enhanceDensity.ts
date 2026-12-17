@@ -42,21 +42,32 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
 
   // The weekday and week-number labels and the weeks container hardcode the same
   // master constants, so all of them move together or the grid tears.
-  const { dayGutter, dayRow, weeksHeight, viewHeight, dayGridWidth, dayCellsWidth } =
-    getPickersDensityGeometry(theme);
-  const dayColumns = 'var(--DateCalendar-dayColumns, 7)';
+  const {
+    dayGutter,
+    dayRow,
+    weeksHeight,
+    viewHeight,
+    dayGridWidth,
+    dayCellsWidth,
+    dayColumns,
+    calendarWidth,
+    minTargetSize,
+  } = getPickersDensityGeometry(theme);
   const gridWidth = dayGridWidth(dayColumns);
   const cellsWidth = dayCellsWidth(dayColumns);
   const dayGridRow = { width: gridWidth, marginInline: 'auto', justifyContent: 'space-around' };
   addStyleOverride(components, 'MuiPickerDay', 'root', {
     '--PickerDay-size': touchTarget,
     '--PickerDay-horizontalMargin': 0,
+    width: 'min(var(--PickerDay-size), 100%)',
+    minWidth: minTargetSize,
   });
-  const dayLabel = { width: touchTarget, height: dayRow, marginInline: 0 };
+  const dayCellWidth = { width: `min(${touchTarget}, 100%)`, minWidth: minTargetSize };
+  const dayLabel = { ...dayCellWidth, height: dayRow, marginInline: 0 };
   addStyleOverride(components, 'MuiDayCalendar', 'weekDayLabel', dayLabel);
   addStyleOverride(components, 'MuiDayCalendar', 'weekNumberLabel', dayLabel);
   addStyleOverride(components, 'MuiDayCalendar', 'weekNumber', {
-    width: touchTarget,
+    ...dayCellWidth,
     height: touchTarget,
     marginInline: 0,
   });
@@ -82,12 +93,13 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   // six weeks), the sum master hardcodes as its view height (336 = 56 + 7 * 40).
   // The date time picker caps its clock columns at that constant with
   // `maxHeight`, so a shorter calendar leaves that row at the clock height.
-  const viewWidth = `max(calc(${touchTarget} * 10), calc(${dayRow} * 7 + 2 * ${spacing('large')}))`;
+  const viewWidth = calendarWidth(7);
   addStyleOverride(components, 'MuiDateCalendar', 'root', {
     height: viewHeight,
     maxHeight: 'none',
-    width: viewWidth,
+    width: calendarWidth(dayColumns),
     maxWidth: '100%',
+    minWidth: 'min-content',
     '--DateCalendar-dayColumns': 7,
     variants: [{ props: { displayWeekNumber: true }, style: { '--DateCalendar-dayColumns': 8 } }],
   });
