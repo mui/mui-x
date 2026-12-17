@@ -1,6 +1,7 @@
 import { EventBuilder, setSystemTimezone } from 'test/utils/scheduler';
 import { isJSDOM } from 'test/utils/skipIf';
 import { describe, it, expect } from 'vitest';
+import { deDE } from '../../locales/deDE';
 import { enUS } from '../../locales/enUS';
 import type { SchedulerEventLocaleText } from '../../models/translations';
 import { getEventAccessibleName } from './event-accessible-name';
@@ -22,7 +23,7 @@ function getName(
     ampm: true,
     localeText,
     isRecurring: false,
-    resourceName: null,
+    resourceNames: [],
     ...overrides,
   });
 }
@@ -71,7 +72,7 @@ describe('getEventAccessibleName', () => {
   it('should append the resource when a resource name is provided', () => {
     const occurrence = timedOccurrence('Running', '2025-07-03T07:30:00', '2025-07-03T08:30:00');
 
-    expect(getName(occurrence, { resourceName: 'Sport' })).to.equal(
+    expect(getName(occurrence, { resourceNames: ['Sport'] })).to.equal(
       'Running, 7:30 AM to 8:30 AM, Thursday, July 3, 2025, Resource: Sport',
     );
   });
@@ -95,10 +96,28 @@ describe('getEventAccessibleName', () => {
     };
 
     expect(
-      getName(occurrence, { localeText: esLocaleText, isRecurring: true, resourceName: 'Deporte' }),
+      getName(occurrence, {
+        localeText: esLocaleText,
+        isRecurring: true,
+        resourceNames: ['Deporte'],
+      }),
     ).to.equal(
       'Correr, de 7:30 AM a 8:30 AM, Thursday, July 3, 2025, Recurso: Deporte, Recurrente',
     );
+  });
+
+  it('should format resource labels independently of the date locale', () => {
+    const occurrence = timedOccurrence('Meeting', '2025-07-03T07:30:00', '2025-07-03T08:30:00');
+
+    const name = getName(occurrence, {
+      localeText: {
+        ...localeText,
+        ...deDE.components.MuiEventCalendar.defaultProps.localeText,
+      },
+      resourceNames: ['Madrid', 'Projektor'],
+    });
+
+    expect(name).to.contain('Thursday, July 3, 2025, Ressourcen: Madrid, Projektor');
   });
 
   it('should skip an empty title instead of announcing a leading separator', () => {

@@ -145,7 +145,12 @@ const frFREvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `Du ${start} au ${end}`,
   eventAriaLabelAllDay: 'Toute la journée',
   eventAriaLabelRecurring: 'Récurrent',
-  resourceAriaLabel: (resourceName) => `Ressource : ${resourceName}`,
+  resourceAriaLabel: (resourceName, position) => {
+    if (position === 'following') {
+      return resourceName;
+    }
+    return `${position === 'first' ? 'Ressources' : 'Ressource'} : ${resourceName}`;
+  },
   eventAriaLabel: ({ title, when, date, resource, recurring }) =>
     [title, when, date, resource, recurring].filter(Boolean).join(', '),
 };
