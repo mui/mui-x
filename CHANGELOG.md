@@ -9,7 +9,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 <!-- generated comparing v8.29.6..v8.x -->
 
-_Dec 16, 2026_
+_Dec 18, 2026_
 
 We'd like to extend a big thank you to the 2 contributors who made this release possible. Here are some highlights ✨:
 
