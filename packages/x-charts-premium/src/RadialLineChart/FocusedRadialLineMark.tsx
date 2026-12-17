@@ -4,7 +4,7 @@ import { useTheme } from '@mui/material/styles';
 import { useFocusedItem } from '@mui/x-charts/hooks';
 import { FocusRing, getFocusRingStyle, getSymbol } from '@mui/x-charts/internals';
 import { useRadialLinePlotData } from './useRadialLinePlotData';
-import { HIGHLIGHT_RADIUS, MARK_RADIUS } from './radialLineMark';
+import { HIGHLIGHT_RADIUS } from './radialLineMark';
 
 const RADIUS = 6;
 
@@ -29,8 +29,8 @@ export function FocusedRadialLineMark() {
         ring={focusRing}
         transform={`translate(${point.x}, ${point.y})`}
         shape={
-          series.shape === 'circle' || !series.showMark ? (
-            <circle r={series.showMark ? MARK_RADIUS : HIGHLIGHT_RADIUS} />
+          series.shape === 'circle' ? (
+            <circle r={HIGHLIGHT_RADIUS} />
           ) : (
             <path d={d3Symbol(d3SymbolsFill[getSymbol(series.shape)])()!} />
           )

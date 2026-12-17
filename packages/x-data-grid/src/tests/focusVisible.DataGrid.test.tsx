@@ -74,50 +74,57 @@ describe.skipIf(isJSDOM)('<DataGrid /> - theme.focusVisible', () => {
     expect(cell).to.have.style('outline-style', 'none');
   });
 
-  it('draws the theme ring on the editing cell instead of the clipped input ring', async () => {
-    const { user } = render(
-      <ThemeProvider theme={ringTheme}>
-        <Grid />
-      </ThemeProvider>,
-    );
+  it.each([{ imeFastEdit: false }, { imeFastEdit: true }])(
+    'draws the theme ring on the editing cell instead of the clipped input ring with imeFastEdit: $imeFastEdit',
+    async ({ imeFastEdit }) => {
+      const { user } = render(
+        <ThemeProvider theme={ringTheme}>
+          <Grid experimentalFeatures={{ imeFastEdit }} />
+        </ThemeProvider>,
+      );
 
-    await user.keyboard('{Tab}');
-    await user.keyboard('{ArrowRight}');
-    await user.keyboard('{ArrowDown}');
-    await user.keyboard('{Enter}');
+      await user.keyboard('{Tab}');
+      await user.keyboard('{ArrowRight}');
+      await user.keyboard('{ArrowDown}');
+      await user.keyboard('{Enter}');
 
-    const cell = getCell(0, 1);
-    expect(ringOf(cell)).to.deep.equal({ style: 'solid', color: 'rgb(1, 2, 3)', offset: '-2px' });
-    expect(cell.querySelector('.MuiInputBase-root')).to.have.style('outline-style', 'none');
-  });
-
-  it.each([
-    {
-      layout: 'a wrapper',
-      editCell: () => (
-        <div>
-          <InputBase defaultValue="500" />
-          <InputBase defaultValue="g" />
-        </div>
-      ),
+      const cell = getCell(0, 1);
+      expect(cell).to.have.class(gridClasses['cell--editing']);
+      expect(ringOf(cell)).to.deep.equal({ style: 'solid', color: 'rgb(1, 2, 3)', offset: '-2px' });
+      expect(cell.querySelector('.MuiInputBase-root')).to.have.style('outline-style', 'none');
     },
-    {
-      layout: 'a fragment',
-      editCell: () => (
-        <React.Fragment>
-          <InputBase defaultValue="500" />
-          <InputBase defaultValue="g" />
-        </React.Fragment>
-      ),
-    },
-  ])(
-    'leaves the ring to the focused input of an edit cell with several inputs in $layout',
-    async ({ editCell }) => {
+  );
+
+  it.each(
+    [
+      {
+        layout: 'a wrapper',
+        editCell: () => (
+          <div>
+            <InputBase defaultValue="500" />
+            <InputBase defaultValue="g" />
+          </div>
+        ),
+      },
+      {
+        layout: 'a fragment',
+        editCell: () => (
+          <React.Fragment>
+            <InputBase defaultValue="500" />
+            <InputBase defaultValue="g" />
+          </React.Fragment>
+        ),
+      },
+    ].flatMap((testCase) => [false, true].map((imeFastEdit) => ({ ...testCase, imeFastEdit }))),
+  )(
+    'leaves the ring to the focused input of an edit cell with several inputs in $layout with imeFastEdit: $imeFastEdit',
+    async ({ editCell, imeFastEdit }) => {
       const { user } = render(
         <ThemeProvider theme={ringTheme}>
           <Grid
             columns={[{ field: 'name', editable: true, renderEditCell: editCell }]}
             checkboxSelection={false}
+            experimentalFeatures={{ imeFastEdit }}
           />
         </ThemeProvider>,
       );

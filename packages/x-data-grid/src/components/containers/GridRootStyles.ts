@@ -35,6 +35,8 @@ const focusRingOwner = ':has(.Mui-focusVisible)';
 const keyboardFocus = ':is(:focus-visible, :has(:focus-visible))';
 const notPinned = `:not(.${c['cell--pinnedLeft']}, .${c['cell--pinnedRight']})`;
 const focusedInput = `.${inputBaseClasses.root}.${inputBaseClasses.focused}`;
+const cellEditor = '[data-cell-editor="editing"]';
+const editorParents = [`.${c['cell--editing']}`, `.${c['cell--editing']} > ${cellEditor}`];
 
 function getFocusVisibleStyles(theme: Theme): CSSObject {
   const ringReach = getFocusVisibleReach(theme.focusVisible || {});
@@ -48,8 +50,21 @@ function getFocusVisibleStyles(theme: Theme): CSSObject {
     ...insetRing,
   };
   const cell = `.${c.cell}${keyboardFocus}:not(.${c['cell--editing']}, ${focusRingOwner})`;
-  const header = `.${c.columnHeader}${keyboardFocus}:not(${focusRingOwner})`;
-  const editingCell = `.${c.cell}.${c['cell--editing']}:focus-within:not(${focusRingOwner}, :has(> :not(.${formControlClasses.root}) ${focusedInput}, > ${focusedInput}:not(:only-child), > .${formControlClasses.root}:not(:only-child) > ${focusedInput}))`;
+  const header = `.${c.columnHeader}${keyboardFocus}:not(${focusRingOwner}, :has(${focusedInput}))`;
+  const multiInputEditor = ['>', `> ${cellEditor} >`]
+    .flatMap((child) => [
+      `${child} :not(.${formControlClasses.root}, ${cellEditor}) ${focusedInput}`,
+      `${child} ${focusedInput}:not(:only-child)`,
+      `${child} .${formControlClasses.root}:not(:only-child) > ${focusedInput}`,
+    ])
+    .join(', ');
+  const editingCell = `.${c.cell}.${c['cell--editing']}:focus-within:not(${focusRingOwner}, :has(${multiInputEditor}))`;
+  const loneEditorInput = editorParents
+    .flatMap((parent) => [
+      `& ${parent} > ${focusedInput}:only-child`,
+      `& ${parent} > .${formControlClasses.root}:only-child > ${focusedInput}`,
+    ])
+    .join(', ');
 
   return {
     [`& ${cell}, & ${header}, & ${editingCell}`]: {
@@ -59,15 +74,14 @@ function getFocusVisibleStyles(theme: Theme): CSSObject {
       position: 'relative',
     },
     [`& ${cell}::before, & ${header}::before, & ${editingCell}::before`]: ringLayer,
-    [`& .${c.cell}:focus-within${focusRingOwner}, & .${c.columnHeader}:focus-within${focusRingOwner}`]:
+    [`& .${c.cell}:focus-within${focusRingOwner}, & .${c.columnHeader}:focus-within:is(${focusRingOwner}, :has(${focusedInput}))`]:
       {
         outline: 'none',
       },
-    [`& .${c['cell--editing']} > ${focusedInput}:only-child, & .${c['cell--editing']} > .${formControlClasses.root}:only-child > ${focusedInput}`]:
-      {
-        outline: 'none',
-        boxShadow: 'none',
-      },
+    [loneEditorInput]: {
+      outline: 'none',
+      boxShadow: 'none',
+    },
     [`& .${c.editLongTextCellPopperContent}:focus-within`]: {
       ...insetRing,
       ...(insetRing.boxShadow && {

@@ -40,7 +40,18 @@ describe.skipIf(isJSDOM)('Premium charts - theme.focusVisible', () => {
           rotationAxis={[{ scaleType: 'point', data: months }]}
         />
       ),
-      item: `.${radialLineClasses.mark}`,
+      item: `.${radialLineClasses.highlight}`,
+    },
+    {
+      name: 'radial line square point without marks',
+      chart: (
+        <RadialLineChart
+          {...config}
+          series={[{ data: [3, 5, 7, 4], shape: 'square', showMark: false }]}
+          rotationAxis={[{ scaleType: 'point', data: months }]}
+        />
+      ),
+      item: `.${radialLineClasses.highlight}`,
     },
   ])('draws the $name ring in the theme color around the item', async ({ chart, item }) => {
     const { container, user } = render(<ThemeProvider theme={theme}>{chart}</ThemeProvider>);
