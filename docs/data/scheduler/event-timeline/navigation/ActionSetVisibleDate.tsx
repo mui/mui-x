@@ -1,31 +1,30 @@
 import * as React from 'react';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
+import type { SchedulerEvent } from '@mui/x-scheduler/models';
 import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
-import { useEventTimelinePremiumApiRef } from '@mui/x-scheduler-premium/use-event-timeline-premium-api-ref';
+import type { EventTimelinePremiumActions } from '@mui/x-scheduler-premium/event-timeline-premium';
 import {
   initialEvents,
   resources,
   defaultVisibleDate,
 } from '../../datasets/company-roadmap';
 
-export default function ApiMethodSetVisibleDate() {
-  const [events, setEvents] = React.useState(initialEvents);
-  const apiRef = useEventTimelinePremiumApiRef();
+export default function ActionSetVisibleDate() {
+  const [events, setEvents] = React.useState<SchedulerEvent[]>(initialEvents);
+  const actionsRef = React.useRef<EventTimelinePremiumActions>(null);
 
   return (
     <Stack spacing={2} sx={{ width: '100%', alignItems: 'flex-start' }}>
       <Button
         variant="contained"
-        onClick={(event) =>
-          apiRef.current?.setVisibleDate({ visibleDate: new Date(), event })
-        }
+        onClick={() => actionsRef.current?.setVisibleDate(new Date())}
       >
         Navigate to today
       </Button>
       <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
         <EventTimelinePremium
-          apiRef={apiRef}
+          actionsRef={actionsRef}
           events={events}
           resources={resources}
           defaultVisibleDate={defaultVisibleDate}
