@@ -275,7 +275,7 @@ Export it through the toolbar, open the file in Excel, and change an APR—the m
 {{"demo": "FormulaExcelExport.js", "bg": "inline", "defaultCodeOpen": false}}
 
 :::warning
-`escapeFormulas` defaults to `true` to prevent [CSV and Excel formula injection](https://owasp.org/www-community/attacks/CSV_Injection): any string value that starts with `=`, `+`, `-`, or `@` is written as text.
+`escapeFormulas` defaults to `true` to prevent [CSV and Excel formula injection](https://community.owasp.org/attacks/CSV_Injection): any string value that starts with `=`, `+`, `-`, or `@` is written as text.
 Setting it to `false` exports grid formulas as live formulas, but also lets such strings in other columns run as formulas in Excel—only turn it off for trusted data.
 :::
 
