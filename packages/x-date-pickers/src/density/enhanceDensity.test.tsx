@@ -161,6 +161,35 @@ describe('enhanceDensity', () => {
       expect(switchView.right).to.be.at.most(previous.left);
     });
 
+    it('shrinks the days to 24px when the container is narrower than the calendar', () => {
+      const lowScale = {
+        touchTarget: 44,
+        iconSize: 24,
+        spacing: {
+          xxSmall: 8,
+          xSmall: 12,
+          small: 16,
+          medium: 24,
+          large: 32,
+          xLarge: 48,
+          xxLarge: 64,
+        },
+      };
+      render(
+        <ThemeProvider theme={enhanceDensity(enhanceMaterial(createTheme(), lowScale))}>
+          <LocalizationProvider dateAdapter={AdapterDayjs}>
+            <div style={{ width: 160 }}>
+              <DateCalendar displayWeekNumber referenceDate={dayjs('2026-04-17')} />
+            </div>
+          </LocalizationProvider>
+        </ThemeProvider>,
+      );
+      const dayWidths = Array.from(
+        document.querySelectorAll('.MuiDayCalendar-weekContainer button'),
+      ).map((day) => day.getBoundingClientRect().width);
+      expect(Math.min(...dayWidths)).to.be.closeTo(24, 0.5);
+    });
+
     it.each([
       [
         'years at the high scale',
