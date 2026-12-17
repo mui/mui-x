@@ -67,7 +67,6 @@
     "@mui/material": "catalog:",
     "@mui/system": "catalog:",
     "@types/prop-types": "catalog:",
-    "csstype": "catalog:",
     "rasterizehtml": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
