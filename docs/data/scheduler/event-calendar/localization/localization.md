@@ -129,6 +129,11 @@ import { EventCalendar } from '@mui/x-scheduler/event-calendar';
 
 {{"demo": "DateLocaleCalendar.js", "bg": "inline", "defaultCodeOpen": false}}
 
+:::info
+The date and time fields of the event dialog are native inputs: they follow the language of the browser, not `dateLocale`.
+To format them with `dateLocale`, replace only the date and time section of the dialog through the `eventDialogGeneralTab` slot, as described in [Event dialog—Reordering and omitting sections](/x/react-scheduler/components/event-dialog/#reordering-and-omitting-sections).
+:::
+
 ### Supported locales
 
 You can [find the source](https://github.com/mui/mui-x/tree/HEAD/packages/x-scheduler/src/locales) on GitHub.
