@@ -1,10 +1,9 @@
 import type { SxProps } from '@mui/system/styleFunctionSx';
 import type { Theme } from '@mui/material/styles';
 import type {
+  EventTimelinePremiumActions,
   EventTimelinePremiumParameters,
-  EventTimelinePremiumStore,
 } from '@mui/x-scheduler-internals-premium/use-event-timeline-premium';
-import type { SchedulerPublicAPI } from '@mui/x-scheduler-internals/internals';
 import type {
   SchedulerRenderableEventOccurrence,
   SchedulerResource,
@@ -16,12 +15,7 @@ import type { EventTimelinePremiumFeatures } from './features/EventTimelinePremi
 
 export type { EventTimelinePremiumFeatures } from './features/EventTimelinePremiumFeatures.types';
 
-export type EventTimelinePremiumApiRef<
-  TEvent extends object = any,
-  TResource extends object = any,
-> = React.RefObject<
-  Partial<SchedulerPublicAPI<EventTimelinePremiumStore<TEvent, TResource>>> | undefined
->;
+export type { EventTimelinePremiumActions } from '@mui/x-scheduler-internals-premium/use-event-timeline-premium';
 
 export interface EventTimelineGetEventAriaLabelParameters {
   /**
@@ -59,10 +53,12 @@ export interface EventTimelinePremiumProps<TEvent extends object, TResource exte
    */
   localeText?: Partial<EventTimelineLocaleText>;
   /**
-   * The ref object that allows Event Timeline manipulation.
-   * Can be instantiated with `useEventTimelinePremiumApiRef()`.
+   * A ref to imperative actions.
+   * - `setVisibleDate`: Sets the visible date.
+   * - `goToNextVisibleDate`: Goes to the next visible date span based on the current preset.
+   * - `goToPreviousVisibleDate`: Goes to the previous visible date span based on the current preset.
    */
-  apiRef?: EventTimelinePremiumApiRef;
+  actionsRef?: React.RefObject<EventTimelinePremiumActions | null>;
   /**
    * The label displayed in the resource column header.
    * When provided, this takes priority over `localeText.timelineResourceTitleHeader`.

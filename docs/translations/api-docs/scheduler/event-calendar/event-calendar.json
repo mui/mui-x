@@ -1,8 +1,8 @@
 {
   "componentDescription": "",
   "propDescriptions": {
-    "apiRef": {
-      "description": "The ref object that allows Event Calendar manipulation. Can be instantiated with <code>useEventCalendarApiRef()</code>."
+    "actionsRef": {
+      "description": "<p>A ref to imperative actions.</p>\n<ul>\n<li><code>setVisibleDate</code>: Sets the visible date.</li>\n</ul>\n"
     },
     "areEventsDraggable": {
       "description": "Whether the event can be dragged to change its start and end dates without changing the duration."

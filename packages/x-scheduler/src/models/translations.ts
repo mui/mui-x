@@ -292,6 +292,7 @@ export interface EventCalendarLocaleText extends EventEditingLocaleText, Schedul
 
   // EventItem
   eventItemMultiDayLabel: (endDate: string) => string;
+  eventItemEndTimeLabel: (endTime: string) => string;
 
   // MiniCalendar
   miniCalendarLabel: string;
