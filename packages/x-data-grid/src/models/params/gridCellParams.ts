@@ -114,6 +114,11 @@ export interface GridPreProcessEditCellProps<V = any, R extends GridValidRowMode
    */
   row: GridRowModel<R>;
   /**
+   * The field of the column whose props are processed.
+   * With row editing, it can differ from the field that was changed.
+   */
+  field: string;
+  /**
    * The edit cell props.
    */
   props: GridEditCellProps<V>;
