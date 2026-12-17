@@ -64,7 +64,7 @@ import { PickersRangeCalendarHeader } from '../PickersRangeCalendarHeader';
 import { useNullablePickerRangePositionContext } from '../internals/hooks/useNullablePickerRangePositionContext';
 
 const packageInfo = {
-  releaseDate: process.env.MUI_RELEASE_DATE!,
+  releaseDate: '__RELEASE_INFO__',
   version: process.env.MUI_VERSION!,
   name: 'x-date-pickers-pro' as const,
 };

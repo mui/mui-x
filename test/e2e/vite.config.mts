@@ -5,9 +5,6 @@ import generateReleaseInfo from '../../scripts/generateReleaseInfo.mjs';
 import { alias } from '../../vitest.shared.mts';
 
 export default defineConfig({
-  define: {
-    'process.env.MUI_RELEASE_DATE': JSON.stringify(generateReleaseInfo()),
-  },
   build: {
     outDir: 'build',
   },
@@ -17,7 +14,9 @@ export default defineConfig({
       name: 'replace-code',
       enforce: 'post',
       async transform(code) {
-        return code.replaceAll('__DISABLE_CHANCE_RANDOM__', 'true');
+        return code
+          .replaceAll('__DISABLE_CHANCE_RANDOM__', 'true')
+          .replaceAll('__RELEASE_INFO__', generateReleaseInfo());
       },
     },
   ],

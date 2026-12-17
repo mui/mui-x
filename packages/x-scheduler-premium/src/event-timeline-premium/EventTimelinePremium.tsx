@@ -31,7 +31,7 @@ import { EventTimelinePremiumFeaturesContext } from './features/EventTimelinePre
 import { useFrozenEventTimelinePremiumFeatures } from './features/useFrozenEventTimelinePremiumFeatures';
 
 const packageInfo = {
-  releaseDate: process.env.MUI_RELEASE_DATE!,
+  releaseDate: '__RELEASE_INFO__',
   version: process.env.MUI_VERSION!,
   name: 'x-scheduler-premium' as const,
 };

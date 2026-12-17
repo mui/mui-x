@@ -52,7 +52,7 @@ export default defineConfig({
   upload: !!process.env.CI,
   replace: {
     // Stabilize release info string
-    [JSON.stringify(generateReleaseInfo())]: JSON.stringify('MUI_RELEASE_DATE'),
+    [JSON.stringify(generateReleaseInfo())]: JSON.stringify('__RELEASE_INFO__'),
   },
   comment: true,
 });

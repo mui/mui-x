@@ -73,27 +73,6 @@ describe.skipIf(!isJSDOM)('License: verifyLicense', () => {
       });
     });
 
-    describe('release date of packages published up to v9.19', () => {
-      // 2018-01-01T00:00:00.000Z in base64
-      const packageInfo = {
-        releaseDate: 'MTUxNDc2NDgwMDAwMA==',
-        version: '',
-        name: 'x-data-grid-pro',
-      } as const;
-
-      it('should accept a perpetual license that expires after the release', () => {
-        expect(verifyLicense({ packageInfo, licenseKey: TEST_KEY_V1 }).status).to.equal(
-          LICENSE_STATUS.Valid,
-        );
-      });
-
-      it('should reject a perpetual license that expired before the release', () => {
-        expect(
-          verifyLicense({ packageInfo, licenseKey: TEST_KEY_PRO_PERPETUAL_EXPIRED }).status,
-        ).to.equal(LICENSE_STATUS.ExpiredVersion);
-      });
-    });
-
     describe('key version: 1', () => {
       it('should log an error when ReleaseInfo is not valid', () => {
         process.env.NODE_ENV = 'production';

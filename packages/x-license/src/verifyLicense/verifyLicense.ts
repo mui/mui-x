@@ -9,7 +9,6 @@ import type { LicenseModel } from '../utils/licenseModel';
 import { LICENSE_MODELS } from '../utils/licenseModel';
 import type { NullableLicenseDetails } from '../utils/licenseDetails';
 import type { MuiCommercialPackageName, CommercialPackageInfo } from '../utils/commercialPackages';
-import { parseReleaseDate } from '../utils/releaseDate';
 import { ALLOW_TEST_LICENSES } from './allowTestLicenses';
 
 function isPlanScopeSufficient(packageName: MuiCommercialPackageName, planScope: PlanScope) {
@@ -238,7 +237,7 @@ export function verifyLicense({
   }
 
   if (license.licenseModel === 'perpetual' || process.env.NODE_ENV === 'production') {
-    const pkgTimestamp = parseReleaseDate(releaseDate);
+    const pkgTimestamp = parseInt(base64Decode(releaseDate), 10);
     if (Number.isNaN(pkgTimestamp)) {
       // TODO: fix mui/no-guarded-throw
       // eslint-disable-next-line mui/no-guarded-throw

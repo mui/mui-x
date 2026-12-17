@@ -20,7 +20,7 @@ import { barSampler } from '../internals/plugins/useChartProSampling/barSampler'
 import { lineSampler } from '../internals/plugins/useChartProSampling/lineSampler';
 
 const packageInfo = {
-  releaseDate: process.env.MUI_RELEASE_DATE!,
+  releaseDate: '__RELEASE_INFO__',
   version: process.env.MUI_VERSION!,
   name: 'x-charts-pro' as const,
 };

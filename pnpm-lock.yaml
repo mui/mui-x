@@ -436,6 +436,9 @@ importers:
       '@mui/internal-api-docs-builder':
         specifier: https://pkg.pr.new/mui/material-ui/@mui/internal-api-docs-builder@e533ae3
         version: https://pkg.pr.new/mui/material-ui/@mui/internal-api-docs-builder@e533ae3(supports-color@11.0.0)
+      '@mui/internal-babel-plugin-minify-errors':
+        specifier: https://pkg.pr.new/mui/mui-public/@mui/internal-babel-plugin-minify-errors@bc483bc9837f2c4a0b20881523c5e6edd11029b5
+        version: https://pkg.pr.new/mui/mui-public/@mui/internal-babel-plugin-minify-errors@bc483bc9837f2c4a0b20881523c5e6edd11029b5(@babel/core@8.1.7)
       '@mui/internal-bundle-size-checker':
         specifier: 1.1.1-canary.11
         version: 1.1.1-canary.11(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(rolldown@1.2.16)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
@@ -520,6 +523,9 @@ importers:
       axe-core:
         specifier: 4.14.1
         version: 4.14.1
+      babel-plugin-search-and-replace:
+        specifier: 1.1.1
+        version: 1.1.1
       concurrently:
         specifier: 10.1.0
         version: 10.1.0
@@ -6917,6 +6923,9 @@ packages:
 
   babel-plugin-react-compiler@1.0.0:
     resolution: {integrity: sha512-Ixm8tFfoKKIPYdCCKYTsqv+Fd4IJ0DQqMyEimo+pxUOMUR9cVPlwTrFt9Avu+3cb6Zp3mAzl+t1MrG2fxxKsxw==}
+
+  babel-plugin-search-and-replace@1.1.1:
+    resolution: {integrity: sha512-fjP2VTF3mxxOUnc96mdK22llH92A6gu7A5AFapJmgnqsQi3bqLduIRP0FpA2r5vRZOYPpnX4rE5izQlpsMBjSA==}
 
   babel-plugin-transform-import-meta@3.1.0:
     resolution: {integrity: sha512-2OecCfO/6alqJf+ZISiJclv9n5ujX7DG05wa6iohXRn4pcuL2+sIFITXBWPTAj+Gc3uWcQh4Yf9vO1P1RPD/jQ==}
@@ -16483,6 +16492,8 @@ snapshots:
   babel-plugin-react-compiler@1.0.0:
     dependencies:
       '@babel/types': 7.29.17
+
+  babel-plugin-search-and-replace@1.1.1: {}
 
   babel-plugin-transform-import-meta@3.1.0(@babel/core@8.1.7):
     dependencies:

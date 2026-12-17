@@ -21,7 +21,7 @@
     "docs:deploy": "pnpm --filter docs run deploy",
     "deduplicate": "pnpm dedupe",
     "dataset:file-tree": "tsx ./scripts/treeDataFromFileTree.ts",
-    "extract-error-codes": "code-infra extract-error-codes --skip @mui/x-codemod eslint-plugin-mui-x @mui/x-telemetry @mui/x-charts-vendor @mui/mcp @mui/x-agent-tools",
+    "extract-error-codes": "code-infra extract-error-codes --detection opt-out --errorCodesPath docs/public/static/error-codes.json --skip @mui/x-codemod eslint-plugin-mui-x @mui/x-telemetry @mui/x-charts-vendor @mui/mcp @mui/x-agent-tools",
     "l10n": "tsx ./scripts/l10n.ts",
     "l10n:llm": "tsx ./scripts/translateWithLLMs/cli.ts",
     "eslint": "eslint . --cache --report-unused-disable-directives --max-warnings 0",
@@ -75,6 +75,7 @@
     "@eslint/compat": "2.1.1",
     "@inquirer/prompts": "8.8.2",
     "@mui/internal-api-docs-builder": "https://pkg.pr.new/mui/material-ui/@mui/internal-api-docs-builder@e533ae3",
+    "@mui/internal-babel-plugin-minify-errors": "https://pkg.pr.new/mui/mui-public/@mui/internal-babel-plugin-minify-errors@bc483bc9837f2c4a0b20881523c5e6edd11029b5",
     "@mui/internal-bundle-size-checker": "1.1.1-canary.11",
     "@mui/internal-code-infra": "https://pkg.pr.new/mui/mui-public/@mui/internal-code-infra@bc483bc",
     "@mui/internal-core-docs": "catalog:",
@@ -103,6 +104,7 @@
     "@vitest/browser-playwright": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "axe-core": "4.14.1",
+    "babel-plugin-search-and-replace": "1.1.1",
     "concurrently": "10.1.0",
     "cross-env": "catalog:",
     "date-fns": "catalog:",
@@ -140,14 +142,6 @@
     "vitest": "catalog:",
     "yargs": "catalog:",
     "zod": "4.6.7"
-  },
-  "code-infra": {
-    "build": {
-      "error-codes": {
-        "path": "docs/public/static/error-codes.json",
-        "detection": "opt-out"
-      }
-    }
   },
   "config": {
     "valeVersion": "3.31.0"

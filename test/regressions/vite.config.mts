@@ -7,9 +7,6 @@ import generateReleaseInfo from '../../scripts/generateReleaseInfo.mjs';
 import { alias } from '../../vitest.shared.mts';
 
 export default defineConfig({
-  define: {
-    'process.env.MUI_RELEASE_DATE': JSON.stringify(generateReleaseInfo()),
-  },
   // Serve `docs/public` so demos can reference their `/static/...` assets
   // (e.g. the Map raster base images) the same way they do on the docs site.
   publicDir: path.resolve(import.meta.dirname, '../../docs/public'),
@@ -57,6 +54,7 @@ export default defineConfig({
         return (
           code
             .replaceAll('__DISABLE_CHANCE_RANDOM__', 'true')
+            .replaceAll('__RELEASE_INFO__', generateReleaseInfo())
             // Always disable animations in tests
             .replaceAll('disableAnimations ? 1 : 0', '1')
         );

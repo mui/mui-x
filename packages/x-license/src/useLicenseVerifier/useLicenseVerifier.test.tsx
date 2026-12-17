@@ -1,7 +1,6 @@
 import * as React from 'react';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createRenderer, ErrorBoundary, reactMajor, screen } from '@mui/internal-test-utils';
-import { sendMuiXTelemetryEvent } from '@mui/x-telemetry';
 import { LicenseInfo, Unstable_LicenseInfoProvider as LicenseInfoProvider } from '@mui/x-license';
 import { isJSDOM } from 'test/utils/skipIf';
 import {
@@ -18,17 +17,12 @@ import { useLicenseVerifier, clearLicenseStatusCache } from './useLicenseVerifie
 // eslint-disable-next-line import/extensions
 import generateReleaseInfo from '../../../../scripts/generateReleaseInfo.mjs';
 
-vi.mock('@mui/x-telemetry', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  sendMuiXTelemetryEvent: vi.fn(),
-}));
-
 const releaseDate = new Date(3000, 0, 0, 0, 0, 0, 0);
 const RELEASE_INFO = generateReleaseInfo(releaseDate);
 
-function TestComponent(props: { packageName?: MuiCommercialPackageName; releaseDate?: string }) {
+function TestComponent(props: { packageName?: MuiCommercialPackageName }) {
   const packageInfo = {
-    releaseDate: props.releaseDate ?? RELEASE_INFO,
+    releaseDate: RELEASE_INFO,
     version: '9.0.0',
     name: props.packageName || ('x-date-pickers-pro' as MuiCommercialPackageName),
   };
@@ -54,24 +48,6 @@ describe.skipIf(!isJSDOM)('useLicenseVerifier', () => {
     // eslint-disable-next-line no-useless-concat
     process.env['NODE_' + 'ENV'] = env;
   });
-
-  it.each(['1596319200000', 'MTU5NjMxOTIwMDAwMA=='])(
-    'should send the release date %s as base64 to the telemetry',
-    (packageReleaseDate) => {
-      clearLicenseStatusCache();
-      vi.mocked(sendMuiXTelemetryEvent).mockClear();
-      LicenseInfo.setLicenseKey(TEST_KEY_PRO_ANNUAL_Q1_2026_V3);
-
-      render(<TestComponent releaseDate={packageReleaseDate} />);
-
-      const event = vi.mocked(sendMuiXTelemetryEvent).mock.calls[0][0];
-      expect(event!.payload).to.deep.equal({
-        packageName: 'x-date-pickers-pro',
-        packageReleaseInfo: 'MTU5NjMxOTIwMDAwMA==',
-        licenseStatus: 'Valid',
-      });
-    },
-  );
 
   describe('error', () => {
     beforeEach(() => {

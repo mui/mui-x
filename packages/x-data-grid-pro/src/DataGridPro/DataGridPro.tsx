@@ -53,7 +53,7 @@ const configuration: GridConfiguration<GridPrivateApiPro, DataGridProProcessedPr
   },
 };
 const packageInfo = {
-  releaseDate: process.env.MUI_RELEASE_DATE!,
+  releaseDate: '__RELEASE_INFO__',
   version: process.env.MUI_VERSION!,
   name: 'x-data-grid-pro' as const,
 };
