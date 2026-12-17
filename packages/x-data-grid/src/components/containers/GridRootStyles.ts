@@ -50,7 +50,7 @@ function getFocusVisibleStyles(theme: Theme): CSSObject {
     ...insetRing,
   };
   const cell = `.${c.cell}${keyboardFocus}:not(.${c['cell--editing']}, ${focusRingOwner})`;
-  const header = `.${c.columnHeader}${keyboardFocus}:not(${focusRingOwner})`;
+  const header = `.${c.columnHeader}${keyboardFocus}:not(${focusRingOwner}, :has(${focusedInput}))`;
   const multiInputEditor = ['>', `> ${cellEditor} >`]
     .flatMap((child) => [
       `${child} :not(.${formControlClasses.root}, ${cellEditor}) ${focusedInput}`,
@@ -74,7 +74,7 @@ function getFocusVisibleStyles(theme: Theme): CSSObject {
       position: 'relative',
     },
     [`& ${cell}::before, & ${header}::before, & ${editingCell}::before`]: ringLayer,
-    [`& .${c.cell}:focus-within${focusRingOwner}, & .${c.columnHeader}:focus-within${focusRingOwner}`]:
+    [`& .${c.cell}:focus-within${focusRingOwner}, & .${c.columnHeader}:focus-within:is(${focusRingOwner}, :has(${focusedInput}))`]:
       {
         outline: 'none',
       },
