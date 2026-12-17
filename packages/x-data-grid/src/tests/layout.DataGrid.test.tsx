@@ -1758,16 +1758,19 @@ describe('<DataGrid /> - Layout & warnings', () => {
   // See https://github.com/mui/mui-x/issues/20539
   // Need layout
   it.skipIf(isJSDOM)(
-    'should force the vertical scrollbar off when consecutive flips happen inside one render frame',
+    'should keep the vertical scrollbar forced off when the flips go on after the re-measure',
     async () => {
       // Stub performance.now to drive the oscillation detector's elapsed-time check.
       let mockTime = 1000;
       const performanceNowStub = vi.spyOn(performance, 'now').mockImplementation(() => mockTime);
       try {
+        let apiRef!: RefObject<GridApi | null>;
         function TestCase({ height }: { height: number }) {
+          apiRef = useGridApiRef();
           return (
             <div style={{ width: 300, height }}>
               <DataGrid
+                apiRef={apiRef}
                 rows={Array.from({ length: 3 }, (_, i) => ({ id: i, brand: `b${i}` }))}
                 columns={[{ field: 'brand' }]}
                 resizeThrottleMs={0}
@@ -1785,12 +1788,26 @@ describe('<DataGrid /> - Layout & warnings', () => {
         await waitFor(() => {
           expect(getVariable('--DataGrid-hasScrollY')).to.equal('0');
         });
-        // Second flip inside the window — force-suppressed despite needing the scrollbar.
+        // Second flip inside the window — forced off, then shown again by the one re-measure.
         mockTime += 30;
         setProps({ height: 150 });
         await waitFor(() => {
+          expect(getVariable('--DataGrid-hasScrollY')).to.equal('1');
+        });
+        // The flips go on inside the window — forced off again.
+        mockTime += 30;
+        setProps({ height: 400 });
+        await waitFor(() => {
           expect(getVariable('--DataGrid-hasScrollY')).to.equal('0');
         });
+        mockTime += 30;
+        setProps({ height: 150 });
+        await waitFor(() => {
+          expect(apiRef.current!.state.dimensions.root.height).to.be.lessThan(150);
+        });
+        // A second re-measure would come OSCILLATION_FLIP_WINDOW_MS later and show it again.
+        await sleep(250);
+        expect(getVariable('--DataGrid-hasScrollY')).to.equal('0');
       } finally {
         performanceNowStub.mockRestore();
       }
