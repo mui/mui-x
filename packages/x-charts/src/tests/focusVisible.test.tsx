@@ -235,10 +235,11 @@ describe.skipIf(isJSDOM)('Charts - theme.focusVisible', () => {
     await user.keyboard('{Tab}');
     await user.keyboard('[ArrowRight]');
 
-    const zeroBar = container.querySelector(`.${barClasses.element}`)!;
+    const zeroBar = container.querySelector<SVGRectElement>(`.${barClasses.element}`)!;
     const svg = zeroBar.closest('svg')!;
-    const { x, rect } = centerOf(zeroBar);
-    expect(await readPixel(svg, x, rect.top - 5)).to.equal(RING);
+    const svgRect = svg.getBoundingClientRect();
+    const x = svgRect.left + zeroBar.x.baseVal.value + zeroBar.width.baseVal.value / 2;
+    expect(await readPixel(svg, x, svgRect.top + zeroBar.y.baseVal.value - 5)).to.equal(RING);
   });
 
   it('draws the ring outside the item when the theme sets a negative outlineOffset', async () => {
