@@ -95,6 +95,23 @@ describe('enhanceDensity', () => {
       expect(content.getBoundingClientRect().height).to.equal(50);
     });
 
+    const loadingRowHeight = (props: Partial<RichTreeViewProps<any, any>>) => {
+      render(
+        <ThemeProvider theme={enhanceDensity(enhancedTheme({}, { touchTarget: 44 }))}>
+          <RichTreeView items={[{ id: 'a', label: 'A' }]} loading {...props} />
+        </ThemeProvider>,
+      );
+      return document.querySelector('.MuiTreeItemLoader-root')!.getBoundingClientRect().height;
+    };
+
+    it('puts the loading row on the touch target', () => {
+      expect(loadingRowHeight({})).to.equal(44);
+    });
+
+    it('keeps the loading row height set through the itemHeight prop', () => {
+      expect(loadingRowHeight({ itemHeight: 24 })).to.equal(24);
+    });
+
     it('applies the item inset from the scale', () => {
       const content = itemContentOf({ scale: { spacing: { xSmall: 10 } } });
       expect(getComputedStyle(content).paddingRight).to.equal('10px');
