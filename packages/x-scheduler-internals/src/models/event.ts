@@ -485,8 +485,8 @@ export interface SchedulerEventCreationConfig {
   interaction: 'click' | 'double-click';
   /**
    * The default duration of the created event, in `durationUnit`.
-   * An all-day event created in a day cell lasts the duration when it is in days or weeks, and
-   * one day otherwise.
+   * A duration in days or weeks covers whole days, from the day of the creation.
+   * An all-day event created in a day cell lasts one day when the duration is shorter.
    * @default 30
    */
   duration: number;

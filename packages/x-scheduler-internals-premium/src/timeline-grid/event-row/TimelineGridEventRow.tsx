@@ -7,6 +7,8 @@ import { useEventOccurrencesWithTimelinePosition } from '@mui/x-scheduler-intern
 import {
   addDuration,
   floorToWallClockMinutes,
+  getDurationDays,
+  getStartOfDayMs,
   useEventCreation,
   useEventCreationContextMenu,
   useKeyboardEventCreation,
@@ -14,7 +16,10 @@ import {
 } from '@mui/x-scheduler-internals/internals';
 import type { GetCreationPlaceholderParams } from '@mui/x-scheduler-internals/internals';
 import { EVENT_CREATION_PRECISION_MINUTE } from '@mui/x-scheduler-internals/constants';
-import type { SchedulerResourceId } from '@mui/x-scheduler-internals/models';
+import type {
+  SchedulerEventCreationConfig,
+  SchedulerResourceId,
+} from '@mui/x-scheduler-internals/models';
 import { TimelineGridEventRowContext } from './TimelineGridEventRowContext';
 import { useEventRowDropTarget } from './useEventRowDropTarget';
 import { usePlaceholderInRow } from './usePlaceholderInRow';
@@ -96,6 +101,19 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
     addPropertiesToDroppedEvent,
   });
 
+  // A duration in days or weeks covers whole days, from the start of the day of the creation.
+  const getCreationBounds = (
+    creationStart: number,
+    { duration, durationUnit }: SchedulerEventCreationConfig,
+    timezone: string,
+  ) => {
+    const start =
+      getDurationDays(duration, durationUnit) === null
+        ? creationStart
+        : getStartOfDayMs(creationStart, timezone);
+    return { start, end: addDuration(start, duration, durationUnit, timezone) };
+  };
+
   const getPointerPlaceholderFields = ({
     event,
     creationConfig,
@@ -116,13 +134,7 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
     );
     return {
       surfaceType: 'timeline' as const,
-      start: startTimestamp,
-      end: addDuration(
-        startTimestamp,
-        creationConfig.duration,
-        creationConfig.durationUnit,
-        timezone,
-      ),
+      ...getCreationBounds(startTimestamp, creationConfig, timezone),
       resourceId,
       lockSurfaceType: true,
     };
@@ -137,13 +149,7 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
     const creationStart = timelineAxisOffsetToTimestamp(config, 0);
     return {
       surfaceType: 'timeline' as const,
-      start: creationStart,
-      end: addDuration(
-        creationStart,
-        creationConfig.duration,
-        creationConfig.durationUnit,
-        timezone,
-      ),
+      ...getCreationBounds(creationStart, creationConfig, timezone),
       resourceId,
       lockSurfaceType: true,
     };

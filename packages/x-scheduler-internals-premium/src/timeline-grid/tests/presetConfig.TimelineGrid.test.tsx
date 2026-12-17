@@ -390,7 +390,7 @@ describe('TimelineGrid - presetConfig (startTime / endTime)', () => {
       );
     });
 
-    it('should end a pointer creation after the duration of the `eventCreation` prop in its unit', () => {
+    it('should make a pointer creation with a duration in days cover whole days', () => {
       let store: AnyEventCalendarStore | null = null;
       render(
         <Grid
@@ -405,11 +405,36 @@ describe('TimelineGrid - presetConfig (startTime / endTime)', () => {
 
       const row = screen.getByTestId('events-row');
       mockElementBounds(row, { left: 0, width: AXIS_MINUTES, height: 40 });
+      // Axis minute 120 is 10:00 on the first day.
       fireEvent.click(row, { clientX: 120 });
 
       const placeholder = store!.state.occurrencePlaceholder!;
-      expect(placeholder.start).to.equal(addHours(DEFAULT_TESTING_VISIBLE_DATE, 10).getTime());
-      expect(placeholder.end).to.equal(addDays(new Date(placeholder.start), 2).getTime());
+      expect(placeholder.start).to.equal(DEFAULT_TESTING_VISIBLE_DATE.getTime());
+      expect(placeholder.end).to.equal(addDays(DEFAULT_TESTING_VISIBLE_DATE, 2).getTime());
+    });
+
+    it('should make the keyboard event creation with a duration in days cover whole days', async () => {
+      let store: AnyEventCalendarStore | null = null;
+      const { user } = render(
+        <Grid
+          events={[]}
+          presetConfig={PRESET_CONFIG}
+          eventCreation={{ duration: 1, durationUnit: 'week' }}
+          onStoreMount={(s) => {
+            store = s;
+          }}
+        />,
+      );
+
+      const row = screen.getByTestId('events-row');
+      act(() => {
+        row.focus();
+      });
+      await user.keyboard('{Enter}');
+
+      const placeholder = store!.state.occurrencePlaceholder!;
+      expect(placeholder.start).to.equal(DEFAULT_TESTING_VISIBLE_DATE.getTime());
+      expect(placeholder.end).to.equal(addDays(DEFAULT_TESTING_VISIBLE_DATE, 7).getTime());
     });
 
     it('should end the keyboard event creation after the duration of the `eventCreation` prop in its unit', async () => {
