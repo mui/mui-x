@@ -13,6 +13,9 @@ components: EventTimelinePremium
 
 ## Event creation
 
+New events are all-day when the preset shows no hours, and timed otherwise.
+Users can switch between the two in the event dialog.
+
 Use the `eventCreation` prop to customize event creation behavior:
 
 ### Disable event creation

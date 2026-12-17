@@ -101,16 +101,24 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
     addPropertiesToDroppedEvent,
   });
 
-  // A duration in days or weeks creates an all-day event of whole days, from the day of the
-  // creation. A shorter one creates a timed event that starts at the creation.
+  // A preset without hours creates an all-day event of whole days, from the day of the creation:
+  // the days of the duration, or one day when it is shorter. A preset with hours creates a timed
+  // event that starts at the creation.
   const getCreationBounds = (
     creationStart: number,
     { duration, durationUnit }: SchedulerEventCreationConfig,
     timezone: string,
   ) => {
-    const allDay = getDurationDays(duration, durationUnit) !== null;
-    const start = allDay ? getStartOfDayMs(creationStart, timezone) : creationStart;
-    return { start, end: addDuration(start, duration, durationUnit, timezone), allDay };
+    if (config.headers.some((header) => header.unit === 'hour')) {
+      return {
+        start: creationStart,
+        end: addDuration(creationStart, duration, durationUnit, timezone),
+        allDay: false,
+      };
+    }
+    const start = getStartOfDayMs(creationStart, timezone);
+    const days = getDurationDays(duration, durationUnit) ?? 1;
+    return { start, end: addDuration(start, days, 'day', timezone), allDay: true };
   };
 
   const getPointerPlaceholderFields = ({

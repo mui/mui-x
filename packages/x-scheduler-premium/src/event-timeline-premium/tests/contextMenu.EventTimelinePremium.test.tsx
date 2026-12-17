@@ -245,9 +245,39 @@ describe('EventTimelinePremium - Context menu', () => {
     });
   });
 
-  it('should create an all-day event of whole days when the default duration is in days', async () => {
+  it('should create an all-day event of whole days when the preset shows no hours', async () => {
     const handleEventsChange = vi.fn();
     const { user } = await renderSettled(
+      <EventTimelinePremium
+        resources={[engineering]}
+        events={[]}
+        visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+        preset="dayAndMonth"
+        presets={['dayAndMonth']}
+        eventCreation={{ duration: 2, durationUnit: 'day' }}
+        onEventsChange={handleEventsChange}
+      />,
+    );
+    mockAllEventRowBounds(1000);
+
+    fireEvent.click(getEventRow(String(engineering.id)), { clientX: 333 });
+
+    const dialogs = await screen.findAllByRole('dialog');
+    const dialog = within(dialogs[dialogs.length - 1]);
+    expect(dialog.getByRole('switch', { name: /all day/i })).to.have.property('checked', true);
+
+    await user.type(dialog.getByLabelText(/event title/i), 'Phase');
+    await user.click(dialog.getByRole('button', { name: /save/i }));
+
+    const created = handleEventsChange.mock.lastCall![0][0];
+    expect(created.allDay).to.equal(true);
+    // Date-only strings, with an exclusive end.
+    expect(Date.parse(created.end) - Date.parse(created.start)).to.equal(2 * 24 * 3_600_000);
+    expect(created.start).to.have.length(10);
+  });
+
+  it('should create a timed event when the preset shows hours', async () => {
+    await renderSettled(
       <EventTimelinePremium
         resources={[engineering]}
         events={[]}
@@ -255,27 +285,14 @@ describe('EventTimelinePremium - Context menu', () => {
         preset="dayAndHour"
         presets={['dayAndHour']}
         eventCreation={{ duration: 2, durationUnit: 'day' }}
-        onEventsChange={handleEventsChange}
       />,
     );
-    // 1px per minute of the axis.
-    mockAllEventRowBounds(4 * 24 * 60);
+    mockAllEventRowBounds(1000);
 
-    // July 3rd, 11:00.
-    fireEvent.click(getEventRow(String(engineering.id)), { clientX: 11 * 60 });
+    fireEvent.click(getEventRow(String(engineering.id)), { clientX: 333 });
 
     const dialogs = await screen.findAllByRole('dialog');
     const dialog = within(dialogs[dialogs.length - 1]);
-    expect(dialog.getByRole('switch', { name: /all day/i })).to.have.property('checked', true);
-    expect(dialog.getByLabelText(/start date/i)).to.have.value('2025-07-03');
-    expect(dialog.getByLabelText(/end date/i)).to.have.value('2025-07-04');
-
-    await user.type(dialog.getByLabelText(/event title/i), 'Phase');
-    await user.click(dialog.getByRole('button', { name: /save/i }));
-
-    const created = handleEventsChange.mock.lastCall![0][0];
-    expect(created.allDay).to.equal(true);
-    expect(created.start).to.equal('2025-07-03');
-    expect(created.end).to.equal('2025-07-05');
+    expect(dialog.getByRole('switch', { name: /all day/i })).to.have.property('checked', false);
   });
 });
