@@ -1442,24 +1442,23 @@ export class SchedulerStore<
         return null;
       }
       Object.assign(cleanChanges, recurrence);
+    }
 
-      // Switching between timed and all-day can also rewrite dates in the model.
-      const converted =
-        allDay !== original.allDay
-          ? stringifyEventDateChanges(
-              cleanChanges,
-              original.modelInBuiltInFormat,
-              this.getDisplayTimezoneParameter(),
-            )
-          : {};
-      const writes = { ...cleanChanges, ...converted };
-      for (const property of ['rrule', 'exDates', 'allDay', 'timezone'] as const) {
-        if (
-          property in writes &&
-          !schedulerEventSelectors.canWriteEventProperty(this.state, property)
-        ) {
-          return null;
-        }
+    // Converting an all-day event to a timed one can change its timezone even without a rule.
+    const changesAllDay = allDay !== original.allDay;
+    const converted = changesAllDay
+      ? stringifyEventDateChanges(
+          cleanChanges,
+          original.modelInBuiltInFormat,
+          this.getDisplayTimezoneParameter(),
+        )
+      : {};
+
+    for (const property of ['rrule', 'exDates', 'allDay', 'timezone'] as const) {
+      const needsSetter =
+        property === 'allDay' ? changesAllDay : property in cleanChanges || property in converted;
+      if (needsSetter && !schedulerEventSelectors.canWriteEventProperty(this.state, property)) {
+        return null;
       }
     }
 

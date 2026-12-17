@@ -2370,6 +2370,107 @@ storeClasses.forEach((storeClass) => {
         expect(pasted.end).to.equal('2025-07-04T00:30:00');
       });
 
+      it.each(['cut', 'copy'] as const)(
+        'should keep a %s in the clipboard when a timed paste cannot write the timezone',
+        (action) => {
+          const onEventsChange = vi.fn();
+          const event = utcJuly4AllDayBuilder().id('trip').build();
+          const store = new storeClass.Value({
+            resources: TEST_RESOURCES,
+            events: [{ ...event, zone: 'UTC' }],
+            eventModelStructure: { timezone: { getter: (model) => model.zone } },
+            displayTimezone: 'America/New_York',
+            onEventsChange,
+          });
+          if (action === 'cut') {
+            store.cutEvent('trip');
+          } else {
+            store.copyEvent('trip');
+          }
+
+          const destination = { start: new Date('2025-07-03T18:00:00Z'), allDay: false };
+          expect(store.canPasteEvent(destination)).to.equal(false);
+          expect(store.pasteEvent(destination)).to.equal(null);
+          expect(onEventsChange).not.toHaveBeenCalled();
+          expect(store.state.copiedEvent).to.deep.equal({ id: 'trip', action });
+
+          const retry = { start: new Date('2025-07-03T00:00:00-04:00'), allDay: true };
+          expect(store.canPasteEvent(retry)).to.equal(true);
+          expect(store.pasteEvent(retry)).not.to.equal(null);
+          expect(onEventsChange).toHaveBeenCalledOnce();
+          expect(onEventsChange.mock.lastCall![0].at(-1).start).to.equal('2025-07-03');
+        },
+      );
+
+      it('should only require an allDay setter when changing the event type', () => {
+        const onEventsChange = vi.fn();
+        const event = utcJuly4AllDayBuilder().id('trip').build();
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          eventModelStructure: { allDay: { getter: () => true } },
+          displayTimezone: 'UTC',
+          onEventsChange,
+        });
+        store.cutEvent('trip');
+
+        const start = new Date('2025-07-03T00:00:00Z');
+        expect(store.canPasteEvent({ start, allDay: false })).to.equal(false);
+        expect(store.pasteEvent({ start, allDay: false })).to.equal(null);
+        expect(onEventsChange).not.toHaveBeenCalled();
+
+        expect(store.canPasteEvent({ start, allDay: true })).to.equal(true);
+        expect(store.pasteEvent({ start, allDay: true })).to.equal('trip');
+        expect(onEventsChange.mock.lastCall![0][0].start).to.equal('2025-07-03');
+      });
+
+      it('should allow a timed paste when a read-only timezone already matches the display', () => {
+        const onEventsChange = vi.fn();
+        const event = utcJuly4AllDayBuilder().id('trip').build();
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          eventModelStructure: { timezone: { getter: () => 'America/New_York' } },
+          displayTimezone: 'America/New_York',
+          onEventsChange,
+        });
+        store.cutEvent('trip');
+
+        const destination = { start: new Date('2025-07-03T18:00:00Z'), allDay: false };
+        expect(store.canPasteEvent(destination)).to.equal(true);
+        expect(store.pasteEvent(destination)).to.equal('trip');
+        expect(onEventsChange.mock.lastCall![0][0].start).to.equal('2025-07-03T14:00:00');
+      });
+
+      it('should read the pasted time back in the timezone written by the model setter', () => {
+        const onEventsChange = vi.fn();
+        const event = { ...utcJuly4AllDayBuilder().id('trip').build(), zone: 'UTC' };
+        const eventModelStructure: SchedulerEventModelStructure<typeof event> = {
+          timezone: {
+            getter: (model) => model.zone,
+            setter: (model, zone) => ({ ...model, zone }),
+          },
+        };
+        const params = {
+          resources: TEST_RESOURCES,
+          eventModelStructure,
+          displayTimezone: 'America/New_York',
+          onEventsChange,
+        };
+        const store = new storeClass.Value({ ...params, events: [event] });
+        store.cutEvent('trip');
+
+        const destination = { start: new Date('2025-07-03T18:00:00Z'), allDay: false };
+        expect(store.canPasteEvent(destination)).to.equal(true);
+        expect(store.pasteEvent(destination)).to.equal('trip');
+
+        const events = onEventsChange.mock.lastCall![0];
+        expect(events[0].zone).to.equal('America/New_York');
+        const reopened = new storeClass.Value({ ...params, events });
+        const pasted = schedulerEventSelectors.processedEventRequired(reopened.state, 'trip');
+        expect(pasted.start.epochMilliseconds).to.equal(destination.start.getTime());
+      });
+
       it('should refuse to paste a cut read-only all-day event as a timed event', () => {
         const onEventsChange = vi.fn();
         const event = EventBuilder.new()

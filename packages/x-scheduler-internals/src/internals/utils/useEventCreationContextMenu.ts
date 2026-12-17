@@ -37,9 +37,6 @@ function getPasteChanges(
   const allDay = targetAllDay ?? original.allDay ?? false;
   const changes: SchedulerEventPasteProperties = {};
   if (allDay !== (original.allDay ?? false)) {
-    if (!schedulerEventSelectors.canWriteEventProperty(store.state, 'allDay')) {
-      return null;
-    }
     changes.allDay = allDay;
   }
 
