@@ -79,7 +79,7 @@ export interface EventEditingLocaleText extends SchedulerErrorLocaleText {
   // says so instead of promising an edit that can't happen.
   showEventDetails: string;
   eventContextMenuAriaLabel: string;
-  // GridContextMenu (shown on right-click of the grid outside any event)
+  // GridContextMenu (shown on right-click of the grid outside any event, or on Shift+F10 or the Menu key while a cell is focused)
   gridContextMenuAriaLabel: string;
   newEvent: string;
   descriptionLabel: string;
@@ -288,6 +288,7 @@ export interface EventCalendarLocaleText extends EventEditingLocaleText, Schedul
 
   // EventItem
   eventItemMultiDayLabel: (endDate: string) => string;
+  eventItemEndTimeLabel: (endTime: string) => string;
 
   // MiniCalendar
   miniCalendarLabel: string;
