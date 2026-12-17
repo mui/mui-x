@@ -5,14 +5,14 @@ import { useRenderElement } from '@base-ui/react/internals/useRenderElement';
 import type { BaseUIComponentProps } from '@base-ui/react/internals/types';
 import { useCompositeListItem } from '@base-ui/react/internals/composite';
 import { useEventCalendarStoreContext } from '../../use-event-calendar-store-context';
-import type { SchedulerEvent, SchedulerEventCreationConfig } from '../../models';
+import type { SchedulerEvent } from '../../models';
 import { schedulerNowSelectors, schedulerOtherSelectors } from '../../scheduler-selectors';
 import { EVENT_CREATION_PRECISION_MINUTE } from '../../constants';
 import {
   floorToWallClockMinutes,
   toEpochMs,
 } from '../../internals/utils/plain-date-utils/timeZone';
-import { addDuration, getDurationDays } from '../../internals/utils/duration-utils';
+import { addDuration } from '../../internals/utils/duration-utils';
 import { FULL_DAY_MINUTES, getPlainDateTimelineAxis } from '../../internals/utils/timeline-axis';
 import type { BaseTemporal } from '../../internals/utils/base-temporal';
 import { getDayNumber } from '../../internals/utils/plain-date-utils/plainDate';
@@ -65,32 +65,11 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
     ref: dropTargetRef,
   } = useTimeDropTarget({ axis, addPropertiesToDroppedEvent });
 
-  // A duration in days or weeks creates an all-day event of whole days, like a day cell.
-  const getAllDayPlaceholderFields = (
-    creationConfig: SchedulerEventCreationConfig,
-    timezone: string,
-  ) => {
-    const days = getDurationDays(creationConfig.duration, creationConfig.durationUnit);
-    if (days === null) {
-      return null;
-    }
-    return {
-      surfaceType: 'day-grid' as const,
-      start: toEpochMs(value, timezone),
-      end: toEpochMs(value.add({ days }), timezone),
-      resourceId: null,
-    };
-  };
-
   const getPointerPlaceholderFields = ({
     event,
     creationConfig,
     timezone,
   }: GetCreationPlaceholderParams) => {
-    const allDayFields = getAllDayPlaceholderFields(creationConfig, timezone);
-    if (allDayFields !== null) {
-      return allDayFields;
-    }
     const offsetMs = getCursorPositionInElementMs({
       input: { clientY: event.clientY },
       elementRef: dropTargetRef,
@@ -116,10 +95,6 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
   const eventCreationProps = useEventCreation(getPointerPlaceholderFields);
 
   const triggerKeyboardCreation = useKeyboardEventCreation(({ creationConfig, timezone }) => {
-    const allDayFields = getAllDayPlaceholderFields(creationConfig, timezone);
-    if (allDayFields !== null) {
-      return allDayFields;
-    }
     const noon = toEpochMs(value.toPlainDateTime({ hour: 12 }), timezone);
     // Keep the default creation anchor inside the visible window when the view limits its hour range.
     const anchor = noon < start || noon >= end ? start : noon;

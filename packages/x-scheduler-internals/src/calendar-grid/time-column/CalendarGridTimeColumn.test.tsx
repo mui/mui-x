@@ -64,40 +64,34 @@ describe('<CalendarGrid.TimeColumn />', () => {
       );
     });
 
-    it.each([
-      // Europe/Paris falls back from 03:00 to 02:00 on October 25th, 2026.
-      [{ duration: 3, durationUnit: 'hour' }, 'time-grid', '2026-10-24T08:00', '2026-10-24T11:00'],
-      [{ duration: 2, durationUnit: 'day' }, 'day-grid', '2026-10-23T22:00', '2026-10-25T23:00'],
-      [{ duration: 1, durationUnit: 'week' }, 'day-grid', '2026-10-23T22:00', '2026-10-30T23:00'],
-    ] as const)(
-      'should create an event with `eventCreation` %j on the %s',
-      (eventCreation, surfaceType, expectedStart, expectedEnd) => {
-        let store: AnyEventCalendarStore | null = null;
+    it('should end a creation after the duration of the `eventCreation` prop in its unit', () => {
+      let store: AnyEventCalendarStore | null = null;
 
-        render(
-          <TimeColumnWrapper displayTimezone="Europe/Paris" eventCreation={eventCreation}>
-            <CalendarGrid.TimeColumn value={BaseTemporal.PlainDate.from('2026-10-24')} />
-            <SchedulerStoreRunner<AnyEventCalendarStore>
-              context={SchedulerStoreContext as any}
-              onMount={(s) => {
-                store = s;
-              }}
-            />
-          </TimeColumnWrapper>,
-        );
+      render(
+        <TimeColumnWrapper
+          displayTimezone="Europe/Paris"
+          eventCreation={{ duration: 1, durationUnit: 'day' }}
+        >
+          {/* Europe/Paris falls back from 03:00 to 02:00 on October 25th, 2026. */}
+          <CalendarGrid.TimeColumn value={BaseTemporal.PlainDate.from('2026-10-24')} />
+          <SchedulerStoreRunner<AnyEventCalendarStore>
+            context={SchedulerStoreContext as any}
+            onMount={(s) => {
+              store = s;
+            }}
+          />
+        </TimeColumnWrapper>,
+      );
 
-        const cell = screen.getByRole('gridcell');
-        mockElementBounds(cell, { top: 0, height: 24 * 60 });
-        // 10:00 in Paris.
-        fireEvent.click(cell, { clientY: 10 * 60 });
+      const cell = screen.getByRole('gridcell');
+      mockElementBounds(cell, { top: 0, height: 24 * 60 });
+      fireEvent.click(cell, { clientY: 10 * 60 });
 
-        const placeholder = store!.state.occurrencePlaceholder!;
-        expect(placeholder.surfaceType).to.equal(surfaceType);
-        // A duration in days covers whole days, whatever the time of the click.
-        expect(new Date(placeholder.start).toISOString()).to.equal(`${expectedStart}:00.000Z`);
-        expect(new Date(placeholder.end).toISOString()).to.equal(`${expectedEnd}:00.000Z`);
-      },
-    );
+      const placeholder = store!.state.occurrencePlaceholder!;
+      expect(new Date(placeholder.start).toISOString()).to.equal('2026-10-24T08:00:00.000Z');
+      // 10:00 on the next day, 25 hours later.
+      expect(new Date(placeholder.end).toISOString()).to.equal('2026-10-25T09:00:00.000Z');
+    });
   });
 
   describe('keyboard interactions', () => {
@@ -123,35 +117,6 @@ describe('<CalendarGrid.TimeColumn />', () => {
 
       const placeholder = store!.state.occurrencePlaceholder!;
       expect(placeholder.end - placeholder.start).to.equal(2 * 3_600_000);
-    });
-
-    it('should create an all-day event placeholder on C when the duration is in days', async () => {
-      let store: AnyEventCalendarStore | null = null;
-
-      const { user } = render(
-        <TimeColumnWrapper
-          displayTimezone="UTC"
-          eventCreation={{ duration: 2, durationUnit: 'day' }}
-        >
-          <CalendarGrid.TimeColumn value={BaseTemporal.PlainDate.from('2025-07-03')} />
-          <SchedulerStoreRunner<AnyEventCalendarStore>
-            context={SchedulerStoreContext as any}
-            onMount={(s) => {
-              store = s;
-            }}
-          />
-        </TimeColumnWrapper>,
-      );
-
-      act(() => {
-        screen.getByRole('gridcell').focus();
-      });
-      await user.keyboard('c');
-
-      const placeholder = store!.state.occurrencePlaceholder!;
-      expect(placeholder.surfaceType).to.equal('day-grid');
-      expect(new Date(placeholder.start).toISOString()).to.equal('2025-07-03T00:00:00.000Z');
-      expect(new Date(placeholder.end).toISOString()).to.equal('2025-07-05T00:00:00.000Z');
     });
 
     it('should create a timed event placeholder on C', async () => {

@@ -337,6 +337,11 @@ export interface SchedulerOccurrencePlaceholderCreation extends SchedulerOccurre
    * When true, the surfaceType will not be updated when editing the placeholder.
    */
   lockSurfaceType?: boolean;
+  /**
+   * Whether the created event is all-day, on a surface that renders both all-day and timed events.
+   * A creation in the day grid is always all-day.
+   */
+  allDay?: boolean;
 }
 
 export interface SchedulerOccurrencePlaceholderInternalDragOrResize extends SchedulerOccurrencePlaceholderBase {
@@ -485,8 +490,9 @@ export interface SchedulerEventCreationConfig {
   interaction: 'click' | 'double-click';
   /**
    * The default duration of the created event, in `durationUnit`.
-   * A duration in days or weeks covers whole days, from the day of the creation.
-   * An all-day event created in a day cell lasts one day when the duration is shorter.
+   * An all-day event created in a day cell lasts the duration when it is in days or weeks, and
+   * one day otherwise. On the Event Timeline, a duration in days or weeks creates an all-day
+   * event.
    * @default 30
    */
   duration: number;

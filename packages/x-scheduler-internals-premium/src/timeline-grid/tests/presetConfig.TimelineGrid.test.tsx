@@ -390,7 +390,7 @@ describe('TimelineGrid - presetConfig (startTime / endTime)', () => {
       );
     });
 
-    it('should make a pointer creation with a duration in days cover whole days', () => {
+    it('should make a pointer creation with a duration in days an all-day event of whole days', () => {
       let store: AnyEventCalendarStore | null = null;
       render(
         <Grid
@@ -411,9 +411,10 @@ describe('TimelineGrid - presetConfig (startTime / endTime)', () => {
       const placeholder = store!.state.occurrencePlaceholder!;
       expect(placeholder.start).to.equal(DEFAULT_TESTING_VISIBLE_DATE.getTime());
       expect(placeholder.end).to.equal(addDays(DEFAULT_TESTING_VISIBLE_DATE, 2).getTime());
+      expect(placeholder).to.have.property('allDay', true);
     });
 
-    it('should make the keyboard event creation with a duration in days cover whole days', async () => {
+    it('should make the keyboard event creation with a duration in weeks an all-day event of whole days', async () => {
       let store: AnyEventCalendarStore | null = null;
       const { user } = render(
         <Grid
@@ -435,6 +436,7 @@ describe('TimelineGrid - presetConfig (startTime / endTime)', () => {
       const placeholder = store!.state.occurrencePlaceholder!;
       expect(placeholder.start).to.equal(DEFAULT_TESTING_VISIBLE_DATE.getTime());
       expect(placeholder.end).to.equal(addDays(DEFAULT_TESTING_VISIBLE_DATE, 7).getTime());
+      expect(placeholder).to.have.property('allDay', true);
     });
 
     it('should end the keyboard event creation after the duration of the `eventCreation` prop in its unit', async () => {
@@ -459,6 +461,7 @@ describe('TimelineGrid - presetConfig (startTime / endTime)', () => {
       expect(store!.state.occurrencePlaceholder?.end).to.equal(
         addHours(DEFAULT_TESTING_VISIBLE_DATE, 11).getTime(),
       );
+      expect(store!.state.occurrencePlaceholder).to.have.property('allDay', false);
     });
   });
 

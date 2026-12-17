@@ -244,4 +244,38 @@ describe('EventTimelinePremium - Context menu', () => {
       expect(screen.queryByRole('menu')).to.equal(null);
     });
   });
+
+  it('should create an all-day event of whole days when the default duration is in days', async () => {
+    const handleEventsChange = vi.fn();
+    const { user } = await renderSettled(
+      <EventTimelinePremium
+        resources={[engineering]}
+        events={[]}
+        visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+        preset="dayAndHour"
+        presets={['dayAndHour']}
+        eventCreation={{ duration: 2, durationUnit: 'day' }}
+        onEventsChange={handleEventsChange}
+      />,
+    );
+    // 1px per minute of the axis.
+    mockAllEventRowBounds(4 * 24 * 60);
+
+    // July 3rd, 11:00.
+    fireEvent.click(getEventRow(String(engineering.id)), { clientX: 11 * 60 });
+
+    const dialogs = await screen.findAllByRole('dialog');
+    const dialog = within(dialogs[dialogs.length - 1]);
+    expect(dialog.getByRole('switch', { name: /all day/i })).to.have.property('checked', true);
+    expect(dialog.getByLabelText(/start date/i)).to.have.value('2025-07-03');
+    expect(dialog.getByLabelText(/end date/i)).to.have.value('2025-07-04');
+
+    await user.type(dialog.getByLabelText(/event title/i), 'Phase');
+    await user.click(dialog.getByRole('button', { name: /save/i }));
+
+    const created = handleEventsChange.mock.lastCall![0][0];
+    expect(created.allDay).to.equal(true);
+    expect(created.start).to.equal('2025-07-03');
+    expect(created.end).to.equal('2025-07-05');
+  });
 });
