@@ -20,6 +20,7 @@ import {
   getSectionsBoundaries,
   validateSections,
   getDateFromDateSections,
+  parseDateInReferenceYear,
   parseSelectedSections,
   getLocalizedDigits,
   getSectionOrder,
@@ -293,7 +294,13 @@ export const useFieldState = <
 
   const updateValueFromValueStr = (valueStr: string) => {
     const parseDateStr = (dateStr: string, referenceDate: PickerValidDate) => {
-      const date = adapter.parse(dateStr, format);
+      const date = parseDateInReferenceYear(
+        adapter,
+        dateStr,
+        format,
+        state.sections,
+        referenceDate,
+      );
       if (!adapter.isValid(date)) {
         return null;
       }
@@ -338,7 +345,16 @@ export const useFieldState = <
      */
     const newSections = setSectionValue(activeSectionIndex!, newSectionValue);
     const newActiveDateSections = fieldValueManager.getDateSectionsFromValue(newSections, section);
-    const parsedDate = getDateFromDateSections(adapter, newActiveDateSections, localizedDigits);
+    const referenceDate = fieldValueManager.getDateFromSection(
+      state.referenceValue as any,
+      section,
+    )!;
+    const parsedDate = getDateFromDateSections(
+      adapter,
+      newActiveDateSections,
+      localizedDigits,
+      referenceDate,
+    );
 
     /**
      * If the parsed date is valid,
@@ -351,7 +367,7 @@ export const useFieldState = <
           adapter,
           parsedDate,
           newActiveDateSections,
-          fieldValueManager.getDateFromSection(state.referenceValue as any, section)!,
+          referenceDate,
           true,
         ) ?? adapter.getInvalidDate())
       : parsedDate;

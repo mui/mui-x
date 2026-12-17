@@ -321,6 +321,29 @@ export const doesSectionFormatHaveLeadingZeros = (
 };
 
 /**
+ * Parses the date in the year of the reference date when the sections have no year.
+ * A parse in the current year fails for a day that exists only in the year of the reference date.
+ */
+export const parseDateInReferenceYear = (
+  adapter: MuiPickersAdapter,
+  dateStr: string,
+  format: string,
+  sections: FieldSection[],
+  referenceDate: PickerValidDate,
+) => {
+  const hasYearSection = sections.some((section) => section.type === 'year');
+  const hasMonthOrDaySection = sections.some(
+    (section) => section.type === 'month' || section.type === 'day',
+  );
+  if (hasYearSection || !hasMonthOrDaySection) {
+    return adapter.parse(dateStr, format);
+  }
+
+  const yearStr = adapter.formatByString(referenceDate, adapter.formats.year);
+  return adapter.parse(`${dateStr} ${yearStr}`, `${format} ${adapter.formats.year}`);
+};
+
+/**
  * Some date libraries like `dayjs` don't support parsing from date with escaped characters.
  * To make sure that the parsing works, we are building a format and a date without any separator.
  */
@@ -328,6 +351,7 @@ export const getDateFromDateSections = (
   adapter: MuiPickersAdapter,
   sections: FieldSection[],
   localizedDigits: string[],
+  referenceDate: PickerValidDate,
 ): PickerValidDate => {
   // If we have both a day and a weekDay section,
   // Then we skip the weekDay in the parsing because libraries like dayjs can't parse complicated formats containing a weekDay.
@@ -349,7 +373,13 @@ export const getDateFromDateSections = (
   const formatWithoutSeparator = sectionFormats.join(' ');
   const dateWithoutSeparatorStr = sectionValues.join(' ');
 
-  return adapter.parse(dateWithoutSeparatorStr, formatWithoutSeparator)!;
+  return parseDateInReferenceYear(
+    adapter,
+    dateWithoutSeparatorStr,
+    formatWithoutSeparator,
+    sections,
+    referenceDate,
+  )!;
 };
 
 export const createDateStrForHiddenInputFromSections = (sections: FieldSection[]) =>
@@ -585,7 +615,7 @@ const getDateSectionValue = (
 
 /**
  * Returns `null` if the merge moves a year, month or day section to another value.
- * For example, in a format without a year, the day 29 moves to March 1 when the reference date is in February 2027.
+ * For example, in a format without a month, the day 30 moves to March 2 when the reference date is in February 2027.
  */
 export const mergeDateIntoReferenceDate = (
   adapter: MuiPickersAdapter,
