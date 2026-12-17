@@ -62,15 +62,17 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   // `--TreeView-itemHeight`, and the Pro virtualizer positions rows with it)
   // replaces the touch-target floor, so a custom item can use less of the row.
   const minTarget = '24px';
-  const row = {
-    '*:where(&)': { minHeight: touchTarget },
-    '*:where([style*="--TreeView-itemHeight"] &)': { minHeight: 'auto' },
+  const rowSpacing = {
     paddingBlock: 0,
     paddingRight: spacing('xSmall'),
     paddingLeft: `calc(${spacing('xSmall')} + var(--TreeView-itemChildrenIndentation) * var(--TreeView-itemDepth, 0))`,
     gap: `max(${spacing('xSmall')}, calc(${minTarget} - ${iconSize}))`,
   };
-  addStyleOverride(components, 'MuiTreeItem', 'content', row);
+  addStyleOverride(components, 'MuiTreeItem', 'content', {
+    '*:where(&)': { minHeight: touchTarget },
+    '*:where([style*="--TreeView-itemHeight"] &)': { minHeight: 'auto' },
+    ...rowSpacing,
+  });
   const targetSize = `max(100%, ${minTarget})`;
   const centered = { top: '50%', left: '50%', transform: 'translate(-50%, -50%)' };
   addStyleOverride(components, 'MuiTreeItem', 'iconContainer', {
@@ -101,7 +103,8 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     slotProps: { loadingIcon: { size: `calc(${iconSize} - ${spacing('xxSmall')})` } },
   });
   addStyleOverride(components, 'MuiTreeItemLoader', 'root', {
-    ...row,
+    '--TreeView-itemHeight': touchTarget,
+    ...rowSpacing,
     [`& .${treeItemLoaderClasses.iconContainer}`]: { width: iconSize },
   });
 
