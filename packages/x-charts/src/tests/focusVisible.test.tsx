@@ -237,11 +237,9 @@ describe.skipIf(isJSDOM)('Charts - theme.focusVisible', () => {
 
     const zeroBar = container.querySelector<SVGRectElement>(`.${barClasses.element}`)!;
     const svg = zeroBar.closest('svg')!;
-    const top = new DOMPoint(
-      zeroBar.x.baseVal.value + zeroBar.width.baseVal.value / 2,
-      zeroBar.y.baseVal.value,
-    ).matrixTransform(zeroBar.getScreenCTM()!);
-    expect(await readPixel(svg, top.x, top.y - 5)).to.equal(RING);
+    const svgRect = svg.getBoundingClientRect();
+    const x = svgRect.left + zeroBar.x.baseVal.value + zeroBar.width.baseVal.value / 2;
+    expect(await readPixel(svg, x, svgRect.top + zeroBar.y.baseVal.value - 5)).to.equal(RING);
   });
 
   it('draws the ring outside the item when the theme sets a negative outlineOffset', async () => {
