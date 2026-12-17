@@ -42,8 +42,7 @@
     "@mui/x-internals": "workspace:*",
     "@mui/x-license": "workspace:^",
     "clsx": "catalog:",
-    "prop-types": "catalog:",
-    "react-transition-group": "catalog:"
+    "prop-types": "catalog:"
   },
   "peerDependencies": {
     "@emotion/react": "^11.9.0",

@@ -180,7 +180,8 @@ const koKREvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `${start}부터 ${end}까지`,
   eventAriaLabelAllDay: '종일',
   eventAriaLabelRecurring: '반복',
-  resourceAriaLabel: (resourceName) => `리소스: ${resourceName}`,
+  resourceAriaLabel: (resourceName, position) =>
+    position === 'following' ? resourceName : `리소스: ${resourceName}`,
   eventAriaLabel: ({ title, when, date, resource, recurring }) =>
     [title, when, date, resource, recurring].filter(Boolean).join(', '),
 };

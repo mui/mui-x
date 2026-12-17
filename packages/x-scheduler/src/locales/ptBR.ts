@@ -140,7 +140,12 @@ const ptBREvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `De ${start} a ${end}`,
   eventAriaLabelAllDay: 'O dia todo',
   eventAriaLabelRecurring: 'Recorrente',
-  resourceAriaLabel: (resourceName) => `Recurso: ${resourceName}`,
+  resourceAriaLabel: (resourceName, position) => {
+    if (position === 'following') {
+      return resourceName;
+    }
+    return `${position === 'first' ? 'Recursos' : 'Recurso'}: ${resourceName}`;
+  },
   eventAriaLabel: ({ title, when, date, resource, recurring }) =>
     [title, when, date, resource, recurring].filter(Boolean).join(', '),
 };
