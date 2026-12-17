@@ -6,9 +6,13 @@ describe('getFocusVisibleReach', () => {
     expect(getFocusVisibleReach({ outlineWidth: 2, outlineOffset: 1 })).to.equal('3px');
   });
 
-  it('adds string lengths with calc', () => {
+  it('adds string lengths with max so the reach is never negative', () => {
     expect(getFocusVisibleReach({ outlineWidth: '0.125rem', outlineOffset: 2 })).to.equal(
-      'calc(0.125rem + 2px)',
+      'max(0px, 0.125rem + 2px)',
     );
+  });
+
+  it('returns 0px when the ring is drawn inside the element', () => {
+    expect(getFocusVisibleReach({ outlineWidth: 2, outlineOffset: -4 })).to.equal('0px');
   });
 });

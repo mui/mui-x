@@ -10,7 +10,7 @@ export function getFocusVisibleReach({
   outlineOffset?: CssLength;
 }) {
   if (typeof outlineWidth === 'number' && typeof outlineOffset === 'number') {
-    return `${outlineWidth + outlineOffset}px`;
+    return `${Math.max(0, outlineWidth + outlineOffset)}px`;
   }
-  return `calc(${toCssLength(outlineWidth)} + ${toCssLength(outlineOffset)})`;
+  return `max(0px, ${toCssLength(outlineWidth)} + ${toCssLength(outlineOffset)})`;
 }
