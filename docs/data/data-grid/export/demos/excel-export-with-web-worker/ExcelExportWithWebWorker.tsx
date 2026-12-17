@@ -48,7 +48,7 @@ export default function ExcelExportWithWebWorker() {
           toolbar: {
             excelOptions: {
               worker: () =>
-                new Worker(new URL('../../excelExportWorker.ts', import.meta.url)),
+                new Worker(new URL('./excelExportWorker.ts', import.meta.url)),
             },
           },
         }}
