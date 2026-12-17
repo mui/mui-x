@@ -275,7 +275,7 @@ const arGrid: Partial<GridLocaleText> = {
 
   // Long text cell
   longTextCellExpandLabel: 'توسيع',
-  longTextCellCollapseLabel: 'طوي',
+  longTextCellCollapseLabel: 'طي',
 
   // Actions cell more text
   actionsCellMore: 'المزيد',
@@ -298,7 +298,7 @@ const arGrid: Partial<GridLocaleText> = {
   // Master/detail
   detailPanelToggle: 'إظهار/إخفاء لوحة التفاصيل',
   expandDetailPanel: 'توسيع',
-  collapseDetailPanel: 'طوي',
+  collapseDetailPanel: 'طي',
 
   // Pagination
   paginationRowsPerPage: 'عدد الصفوف في الصفحة:',
