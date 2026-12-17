@@ -215,7 +215,7 @@ export const serializeRowUnsafe = (
     }
 
     if (typeof cellValue === 'string' && options.escapeFormulas) {
-      // See https://owasp.org/www-community/attacks/CSV_Injection
+      // See https://community.owasp.org/attacks/CSV_Injection
       if (['=', '+', '-', '@', '\t', '\r'].includes(cellValue[0])) {
         cellValue = `'${cellValue}`;
       }
