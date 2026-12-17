@@ -55,6 +55,9 @@ The focus ring replaces it when you move with the keyboard.
 
 In Firefox, the arrow keys keep the thin outline after a click on a cell.
 Press <kbd class="key">Tab</kbd> to move into the Grid to see the focus ring.
+
+With `experimentalFeatures.imeFastEdit`, a click on an editable `string` cell with the default editor shows the focus ring.
+The click moves the focus to the hidden input of the editor, and a text input always shows the focus ring.
 :::
 
 :::warning

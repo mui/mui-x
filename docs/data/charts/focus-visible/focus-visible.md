@@ -31,8 +31,8 @@ When `focusVisible` is enabled, the chart shows the focus ring around its edge w
 The first arrow key moves the focus ring to an item: a bar, a line or scatter mark, a pie slice, or a radar mark.
 
 :::info
-The focus ring only shows when you use the keyboard.
-Clicking a chart doesn't show it.
+By default, the focus ring only shows when you use the keyboard.
+With `focusItemOnClick`, a click on an item also shows the focus ring on that item.
 :::
 
 Click **Reset focus** in the toolbar below the demo, then press <kbd class="key">Tab</kbd> to see the focus indicator move through the demo.

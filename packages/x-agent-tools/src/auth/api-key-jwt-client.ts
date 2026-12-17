@@ -1,3 +1,5 @@
+import { trimTrailingSlashes } from '../utils/url';
+
 export const DEFAULT_REFRESH_THRESHOLD_MS = 30_000;
 export const RECIPES_API_KEY_ENV = 'MUI_RECIPES_API_KEY';
 export const TOKEN_EXCHANGE_PATH = '/api/auth/tokens';
@@ -64,7 +66,7 @@ export class ApiKeyJwtClient {
         'MUI X Agent Tools: muiBackendBaseUrl is required to exchange the API key for a JWT.',
       );
     }
-    this.muiBackendBaseUrl = options.muiBackendBaseUrl.replace(/\/+$/, '');
+    this.muiBackendBaseUrl = trimTrailingSlashes(options.muiBackendBaseUrl);
     this.apiKeyOverride = options.apiKey;
     this.refreshThresholdMs = options.refreshThresholdMs ?? DEFAULT_REFRESH_THRESHOLD_MS;
     this.fetcher = options.fetcher ?? globalThis.fetch;
