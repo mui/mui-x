@@ -191,6 +191,7 @@ const esESCalendar: SchedulerCalendarTranslations = {
 
   // EventItem
   eventItemMultiDayLabel: (endDate) => `Finaliza ${endDate}`,
+  // eventItemEndTimeLabel: endTime => `Until ${endTime}`,
 
   // MiniCalendar
   miniCalendarLabel: 'Calendario',

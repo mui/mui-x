@@ -230,6 +230,7 @@ const arCalendar: SchedulerCalendarTranslations = {
 
   // EventItem
   eventItemMultiDayLabel: (endDate) => `ينتهي في ${endDate}`,
+  // eventItemEndTimeLabel: endTime => `Until ${endTime}`,
 
   // MiniCalendar
   miniCalendarLabel: 'التقويم',

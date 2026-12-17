@@ -4,6 +4,8 @@ import {
   Unstable_ChartsRadialGrid as ChartsRadialGrid,
 } from '@mui/x-charts/ChartsRadialGrid';
 import type { ChartsRadialGridProps } from '@mui/x-charts/ChartsRadialGrid';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
+import { isJSDOM } from 'test/utils/skipIf';
 import { describe, it, expect } from 'vitest';
 import { Unstable_ChartsRadialDataProvider } from '../ChartsRadialDataProvider';
 import type { RadiusAxis, RotationAxis } from '../models';
@@ -77,6 +79,39 @@ describe('<ChartsRadialGrid />', () => {
 
     expect(getRadiusLinesCount('circle')).to.equal(0);
     expect(getRadiusLinesCount('path')).to.equal(2);
+  });
+
+  it.skipIf(isJSDOM)('should apply the line style overrides from the theme', () => {
+    const theme = createTheme({
+      components: {
+        MuiChartsRadialGrid: {
+          styleOverrides: {
+            line: { strokeDashoffset: 10 },
+          },
+        },
+      },
+    });
+
+    const { container } = render(
+      <ThemeProvider theme={theme}>
+        <Unstable_ChartsRadialDataProvider
+          width={400}
+          height={300}
+          rotationAxis={[{ min: 0, max: 200 }]}
+          radiusAxis={[{ min: 0, max: 100 }]}
+        >
+          <svg>
+            <ChartsRadialGrid rotation radius />
+          </svg>
+        </Unstable_ChartsRadialDataProvider>
+      </ThemeProvider>,
+    );
+
+    const lines = container.querySelectorAll(`.${chartsRadialGridClasses.line}`);
+    expect(lines.length).to.be.greaterThan(0);
+    lines.forEach((line) => {
+      expect(line).toHaveComputedStyle({ strokeDashoffset: '10px' });
+    });
   });
 });
 
