@@ -230,8 +230,11 @@ catalogs:
       specifier: 9.6.0
       version: 9.6.0
     '@mui/internal-core-docs':
-      specifier: 10.0.0-canary.5
-      version: 10.0.0-canary.5
+      specifier: 10.0.0-canary.6
+      version: 10.0.0-canary.6
+    '@mui/internal-docs-infra':
+      specifier: 0.13.1-canary.61
+      version: 0.13.1-canary.61
     '@mui/internal-test-utils':
       specifier: 2.1.1-canary.17
       version: 2.1.1-canary.17
@@ -402,7 +405,6 @@ catalogs:
       version: 18.2.1
 
 overrides:
-  '@mui/internal-docs-infra': 0.13.1-canary.60
   stylis: ^4.4.0
   caniuse-lite: ^1.0.30001833
 
@@ -441,8 +443,8 @@ importers:
         specifier: 8.8.2
         version: 8.8.2(@types/node@22.20.8)
       '@mui/internal-api-docs-builder':
-        specifier: 2.0.1-canary.4
-        version: 2.0.1-canary.4(supports-color@11.0.0)
+        specifier: 2.0.1-canary.5
+        version: 2.0.1-canary.5(supports-color@11.0.0)
       '@mui/internal-babel-plugin-display-name':
         specifier: 2.0.1-canary.6
         version: 2.0.1-canary.6(@babel/core@8.1.7)(@babel/preset-react@8.1.5(@babel/core@8.1.7))
@@ -457,19 +459,19 @@ importers:
         version: 0.1.1-canary.49(@next/eslint-plugin-next@16.5.1(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0)))(@octokit/core@7.0.8)(@types/node@22.20.8)(@typescript-eslint/eslint-plugin@8.75.0(@typescript-eslint/parser@8.75.0(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(typescript@7.0.2))(@typescript-eslint/parser@8.75.0(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint-import-resolver-node@0.3.10(supports-color@11.0.0))(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(postcss@8.5.34)(prettier@3.10.2)(stylelint@18.2.0)(supports-color@11.0.0)(tsx@4.23.15)(typescript@7.0.2)(vitest@5.1.2)
       '@mui/internal-core-docs':
         specifier: 'catalog:'
-        version: 10.0.0-canary.5(94b14c5b450949777b4830f7d04a9daa)
+        version: 10.0.0-canary.6(94b14c5b450949777b4830f7d04a9daa)
       '@mui/internal-docs-infra':
-        specifier: 0.13.1-canary.60
-        version: 0.13.1-canary.60(@types/react@19.3.3)(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(next@16.5.1(@babel/core@8.1.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@22.20.8)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.10.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0)(webpack@5.113.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)(sharp@0.35.6(@types/node@22.20.8))(uglify-js@3.19.3))
+        specifier: 'catalog:'
+        version: 0.13.1-canary.61(@types/react@19.3.3)(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(next@16.5.1(@babel/core@8.1.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@22.20.8)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.10.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0)(webpack@5.113.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)(sharp@0.35.6(@types/node@22.20.8))(uglify-js@3.19.3))
       '@mui/internal-markdown':
-        specifier: 4.0.1-canary.3
-        version: 4.0.1-canary.3
+        specifier: 4.0.1-canary.4
+        version: 4.0.1-canary.4
       '@mui/internal-netlify-cache':
         specifier: 0.1.1-canary.3
         version: 0.1.1-canary.3
       '@mui/internal-scripts':
-        specifier: 4.0.1-canary.4
-        version: 4.0.1-canary.4(@types/react@19.3.3)(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(next@16.5.1(@babel/core@8.1.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@22.20.8)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.10.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0)(webpack@5.113.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)(sharp@0.35.6(@types/node@22.20.8))(uglify-js@3.19.3))
+        specifier: 4.0.1-canary.5
+        version: 4.0.1-canary.5(@types/react@19.3.3)(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(next@16.5.1(@babel/core@8.1.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@22.20.8)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.10.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0)(webpack@5.113.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)(sharp@0.35.6(@types/node@22.20.8))(uglify-js@3.19.3))
       '@mui/internal-test-utils':
         specifier: 'catalog:'
         version: 2.1.1-canary.17(@emotion/cache@11.14.0)(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@11.0.0))(@playwright/test@1.66.0)(@testing-library/dom@10.4.2)(@testing-library/user-event@14.6.14(@testing-library/dom@10.4.2))(@types/chai@5.2.3)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(@vitest/utils@5.1.2)(chai@6.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2)
@@ -688,10 +690,10 @@ importers:
         version: 9.6.0(@mui/material@9.6.0(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@11.0.0))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@11.0.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@11.0.0))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.3)(react@19.3.1)
       '@mui/internal-core-docs':
         specifier: 'catalog:'
-        version: 10.0.0-canary.5(94b14c5b450949777b4830f7d04a9daa)
+        version: 10.0.0-canary.6(94b14c5b450949777b4830f7d04a9daa)
       '@mui/internal-docs-infra':
-        specifier: 0.13.1-canary.60
-        version: 0.13.1-canary.60(@types/react@19.3.3)(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(next@16.5.1(@babel/core@8.1.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@22.20.8)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.10.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0)(webpack@5.113.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)(sharp@0.35.6(@types/node@22.20.8))(uglify-js@3.19.3))
+        specifier: 'catalog:'
+        version: 0.13.1-canary.61(@types/react@19.3.3)(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(next@16.5.1(@babel/core@8.1.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@22.20.8)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.10.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0)(webpack@5.113.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)(sharp@0.35.6(@types/node@22.20.8))(uglify-js@3.19.3))
       '@mui/material':
         specifier: 'catalog:'
         version: 9.6.0(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@11.0.0))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@11.0.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@11.0.0))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -4543,8 +4545,8 @@ packages:
       '@types/react':
         optional: true
 
-  '@mui/internal-api-docs-builder@2.0.1-canary.4':
-    resolution: {integrity: sha512-0TYVFExOWSdKoCTI/jxiEsNG5ZdzhnWQPdx16i325k4hApDPiOReFfG36iCWTcpYDWQailhBKWb8/SNCd4WRaQ==}
+  '@mui/internal-api-docs-builder@2.0.1-canary.5':
+    resolution: {integrity: sha512-s/RDnTEgIzoJit0PjDK4Gua/OSaTEv5DCJ5lx+LfEs8fzPsN4nMEd6eV8iAlC4Oza4fUoYyNlvDNtQ9DJFTq/w==}
     engines: {node: '>=22.24.0'}
 
   '@mui/internal-babel-plugin-display-name@2.0.1-canary.6':
@@ -4605,8 +4607,8 @@ packages:
       typescript:
         optional: true
 
-  '@mui/internal-core-docs@10.0.0-canary.5':
-    resolution: {integrity: sha512-5UlK03yVqh3knApAdyz1Il5iviogIyFMvompSrIJWn55iMFC7OS9nzF9Gq5GWb65lbSZNLfAA17lmfas5HJhaw==}
+  '@mui/internal-core-docs@10.0.0-canary.6':
+    resolution: {integrity: sha512-jLI3UfczWjGq+DlUesyc1lQi6hMk4Rm85InPOly/GZ33eV8m27bMMurrrMRlLMU4PwHWKJpnbMLKNIKQpMDVLQ==}
     engines: {node: '>=22.24.0'}
     peerDependencies:
       '@base-ui/react': ^1
@@ -4620,17 +4622,17 @@ packages:
       '@mui/stylis-plugin-rtl': ^5.0.0 || ^6.0.0 || ^7.0.0 || ^9.0.0 || ^9.0.0-alpha || ^9.0.0-beta || ^10.0.0-alpha
       '@mui/system': ^5.0.0 || ^6.0.0 || ^7.0.0 || ^9.0.0 || ^9.0.0-alpha || ^9.0.0-beta || ^10.0.0-alpha
       '@mui/utils': ^5.0.0 || ^6.0.0 || ^7.0.0 || ^9.0.0 || ^9.0.0-alpha || ^9.0.0-beta || ^10.0.0-alpha
-      '@types/react': ^17.0.0 || ^18.0.0 || ^19.0.0
+      '@types/react': ^19.0.0
       '@types/stylis': ^4.2.7
       csstype: ^3.1.3
       next: ^13.5.1 || ^14 || ^15.0.0 || ^16.0.0
-      react: ^17.0.0 || ^18.0.0 || ^19.0.0
-      react-dom: ^17.0.0 || ^18.0.0 || ^19.0.0
+      react: ^19.0.0
+      react-dom: ^19.0.0
       react-runner: ^1.0.5
       react-simple-code-editor: ^0.14.1
 
-  '@mui/internal-docs-infra@0.13.1-canary.60':
-    resolution: {integrity: sha512-jq7uUZXHke6qqs2uRD3rXiDkpSjFztqMqNRABvMEbxfi0MHvouaS9SFvFHu97joVc0752JalnYyFVsdhCyJz/w==}
+  '@mui/internal-docs-infra@0.13.1-canary.61':
+    resolution: {integrity: sha512-4/nyDYTUoy4RfNeAexePbSuXvBB2AB5ymOPiEURURkNfgmfBbn5usEH1mkxKtNDu6H2xdAAWqTGmjAexipy70Q==}
     engines: {node: '>=22.18.0'}
     hasBin: true
     peerDependencies:
@@ -4656,14 +4658,14 @@ packages:
   '@mui/internal-docs-utils@4.0.1-canary.2':
     resolution: {integrity: sha512-8HBGAs67+Ykbdu21/2g3fVqNfqgH3wolV+allcmkNdTJUIu/anfDV6F+XFU7B3fy04S/fO2iw3KEmpyO+jtM8A==}
 
-  '@mui/internal-markdown@4.0.1-canary.3':
-    resolution: {integrity: sha512-eKFE1gOnYLgkvLqdiT/58xijsyf6EKmLz0L/AyVnn9nFeO2mEyBmxrMTHf+BU1eiIWkUPZ0+WNxQTdyv+J4LwQ==}
+  '@mui/internal-markdown@4.0.1-canary.4':
+    resolution: {integrity: sha512-HeLYZfkMOA59fzgc9CXMSX4VpG2/flI1ISyQygDzuJXyXQbHfYerc+6efkEpMPQMLhgCzArFQHdlPbOwDXR4Rw==}
 
   '@mui/internal-netlify-cache@0.1.1-canary.3':
     resolution: {integrity: sha512-e3dr0gDWgJZfZ0KZ8qn4amPzxRoZ+G/g17OAbasUjFDCs5f7FPMwjIH3AMxFFVmmodhkhXGQKLDm+OxB/25DDQ==}
 
-  '@mui/internal-scripts@4.0.1-canary.4':
-    resolution: {integrity: sha512-ECioJXLQasPVnUU1zqZ/2poQxqnY+cVXQnD+lj7MAtLcz9nRrcdqY147ZCo4VmlPgqMySbXO1dcJ7Vv8eZRqEA==}
+  '@mui/internal-scripts@4.0.1-canary.5':
+    resolution: {integrity: sha512-WyOWPuhJRUfWuaQve7px6zRHF55Gifwzhmm2MCQE88tway5fdm8auytzjFGfxV8nvleRxB5gn1acpSkszXRpxA==}
 
   '@mui/internal-test-utils@2.1.1-canary.17':
     resolution: {integrity: sha512-r1Er73HR+bBDalMRFDfHe3XgPJjfkYq+ZtD+XBtyG2JBuNeME+yz4A8I9uzIbS0nTN8A/l2KZBISR9gZGtuY2A==}
@@ -13799,13 +13801,13 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.3
 
-  '@mui/internal-api-docs-builder@2.0.1-canary.4(supports-color@11.0.0)':
+  '@mui/internal-api-docs-builder@2.0.1-canary.5(supports-color@11.0.0)':
     dependencies:
       '@babel/core': 8.1.7
       '@babel/preset-typescript': 8.1.5(@babel/core@8.1.7)
       '@babel/traverse': 8.1.7
       '@mui/internal-docs-utils': 4.0.1-canary.2
-      '@mui/internal-markdown': 4.0.1-canary.3
+      '@mui/internal-markdown': 4.0.1-canary.4
       '@typescript/typescript6': 6.0.2
       doctrine: 3.0.0
       es-toolkit: 1.54.0
@@ -14028,7 +14030,7 @@ snapshots:
       - vitest
       - vue-tsc
 
-  '@mui/internal-core-docs@10.0.0-canary.5(94b14c5b450949777b4830f7d04a9daa)':
+  '@mui/internal-core-docs@10.0.0-canary.6(94b14c5b450949777b4830f7d04a9daa)':
     dependencies:
       '@babel/runtime': 8.1.5
       '@base-ui/react': 1.9.0(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -14037,8 +14039,8 @@ snapshots:
       '@emotion/react': 11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@11.0.0)
       '@emotion/styled': 11.14.1(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@11.0.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@11.0.0)
       '@mui/icons-material': 9.6.0(@mui/material@9.6.0(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@11.0.0))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@11.0.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@11.0.0))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.3)(react@19.3.1)
-      '@mui/internal-docs-infra': 0.13.1-canary.60(@types/react@19.3.3)(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(next@16.5.1(@babel/core@8.1.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@22.20.8)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.10.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0)(webpack@5.113.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)(sharp@0.35.6(@types/node@22.20.8))(uglify-js@3.19.3))
-      '@mui/internal-markdown': 4.0.1-canary.3
+      '@mui/internal-docs-infra': 0.13.1-canary.61(@types/react@19.3.3)(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(next@16.5.1(@babel/core@8.1.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@22.20.8)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.10.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0)(webpack@5.113.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)(sharp@0.35.6(@types/node@22.20.8))(uglify-js@3.19.3))
+      '@mui/internal-markdown': 4.0.1-canary.4
       '@mui/material': 9.6.0(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@11.0.0))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@11.0.0))(@types/react@19.3.3)(react@19.3.1)(supports-color@11.0.0))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@mui/material-nextjs': 9.6.0(@emotion/cache@11.14.0)(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1)(supports-color@11.0.0))(@emotion/server@11.11.0)(@types/react@19.3.3)(next@16.5.1(@babel/core@8.1.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@22.20.8)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@mui/stylis-plugin-rtl': 9.6.0(stylis@4.4.0)
@@ -14065,7 +14067,7 @@ snapshots:
       - supports-color
       - webpack
 
-  '@mui/internal-docs-infra@0.13.1-canary.60(@types/react@19.3.3)(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(next@16.5.1(@babel/core@8.1.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@22.20.8)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.10.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0)(webpack@5.113.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)(sharp@0.35.6(@types/node@22.20.8))(uglify-js@3.19.3))':
+  '@mui/internal-docs-infra@0.13.1-canary.61(@types/react@19.3.3)(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(next@16.5.1(@babel/core@8.1.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@22.20.8)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.10.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0)(webpack@5.113.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)(sharp@0.35.6(@types/node@22.20.8))(uglify-js@3.19.3))':
     dependencies:
       '@babel/runtime': 8.1.5
       '@csstools/postcss-light-dark-function': 3.0.9(postcss@8.5.34)
@@ -14131,7 +14133,7 @@ snapshots:
       '@typescript/typescript6': 6.0.2
       rimraf: 6.1.4
 
-  '@mui/internal-markdown@4.0.1-canary.3':
+  '@mui/internal-markdown@4.0.1-canary.4':
     dependencies:
       '@babel/runtime': 8.1.5
       es-toolkit: 1.54.0
@@ -14140,13 +14142,13 @@ snapshots:
 
   '@mui/internal-netlify-cache@0.1.1-canary.3': {}
 
-  '@mui/internal-scripts@4.0.1-canary.4(@types/react@19.3.3)(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(next@16.5.1(@babel/core@8.1.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@22.20.8)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.10.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0)(webpack@5.113.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)(sharp@0.35.6(@types/node@22.20.8))(uglify-js@3.19.3))':
+  '@mui/internal-scripts@4.0.1-canary.5(@types/react@19.3.3)(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(next@16.5.1(@babel/core@8.1.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@22.20.8)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.10.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0)(webpack@5.113.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)(sharp@0.35.6(@types/node@22.20.8))(uglify-js@3.19.3))':
     dependencies:
       '@babel/core': 8.1.7
       '@babel/plugin-syntax-jsx': 8.1.5(@babel/core@8.1.7)
       '@babel/plugin-syntax-typescript': 8.1.5(@babel/core@8.1.7)
       '@babel/types': 8.1.6
-      '@mui/internal-docs-infra': 0.13.1-canary.60(@types/react@19.3.3)(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(next@16.5.1(@babel/core@8.1.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@22.20.8)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.10.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0)(webpack@5.113.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)(sharp@0.35.6(@types/node@22.20.8))(uglify-js@3.19.3))
+      '@mui/internal-docs-infra': 0.13.1-canary.61(@types/react@19.3.3)(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(next@16.5.1(@babel/core@8.1.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@22.20.8)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.10.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0)(webpack@5.113.0(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)(sharp@0.35.6(@types/node@22.20.8))(uglify-js@3.19.3))
       '@mui/internal-docs-utils': 4.0.1-canary.2
       '@typescript/typescript6': 6.0.2
       doctrine: 3.0.0
