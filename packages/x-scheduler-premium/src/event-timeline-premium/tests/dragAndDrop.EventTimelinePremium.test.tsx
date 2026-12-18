@@ -182,20 +182,27 @@ describe('EventTimelinePremium - Drag and Drop', () => {
     expect(updatedEvents[0].resource).to.deep.equal([design.id]);
   });
 
-  it('should render the timelineEventContent slot in the drag placeholder', async () => {
-    function CustomEventContent(props: TimelineEventContentProps) {
+  it('should render the timelineEventContent slot in the drag placeholder, with the dragged event', async () => {
+    function CustomEventContent(props: TimelineEventContentProps<{ code: string }>) {
       return (
-        <span data-testid="custom-event-content" data-variant={props.variant}>
+        <span
+          data-testid="custom-event-content"
+          data-variant={props.variant}
+          data-code={props.eventModel?.code}
+        >
           {props.occurrence.title}
         </span>
       );
     }
-    const event = EventBuilder.new()
-      .title('Team Standup')
-      .singleDay('2025-07-03T09:00:00Z', 60)
-      .resource(engineering)
-      .draggable(true)
-      .build();
+    const event = {
+      ...EventBuilder.new()
+        .title('Team Standup')
+        .singleDay('2025-07-03T09:00:00Z', 60)
+        .resource(engineering)
+        .draggable(true)
+        .build(),
+      code: 'WEB-101',
+    };
 
     await renderSettled(
       <EventTimelinePremium
@@ -239,6 +246,8 @@ describe('EventTimelinePremium - Drag and Drop', () => {
       const content = within(placeholder!).getByTestId('custom-event-content');
       expect(content.textContent).to.equal('Team Standup');
       expect(content.getAttribute('data-variant')).to.equal('placeholder');
+      // The placeholder of a drag gets the event it moves.
+      expect(content.getAttribute('data-code')).to.equal('WEB-101');
       // The placeholder is a preview: its content is neither announced nor focusable.
       expect(placeholder!.getAttribute('aria-hidden')).to.equal('true');
       expect(placeholder!.hasAttribute('inert')).to.equal(true);
