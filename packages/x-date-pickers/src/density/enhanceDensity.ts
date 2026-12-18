@@ -47,6 +47,7 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     dayRow,
     weeksHeight,
     viewHeight,
+    clockColumnHeight,
     dayGridWidth,
     dayCellsWidth,
     dayColumns,
@@ -93,7 +94,8 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   });
 
   // The calendar view is the header block plus seven rows (weekday labels and
-  // six weeks), the sum master hardcodes as its view height (336 = 56 + 7 * 40).
+  // six weeks). The header block is `small` plus one row, so the view is `small`
+  // plus eight rows, the sum master hardcodes as its view height (336 = 16 + 8 * 40).
   // The date time picker caps its clock columns at that constant with
   // `maxHeight`, so a shorter calendar leaves that row at the clock height.
   const viewWidth = calendarWidth(7);
@@ -235,7 +237,7 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
         maxHeight: viewHeight,
       },
       [`& .${multiSectionDigitalClockSectionClasses.root}`]: {
-        maxHeight: `calc(${viewHeight} - 1px)`,
+        maxHeight: clockColumnHeight,
       },
     },
   });
