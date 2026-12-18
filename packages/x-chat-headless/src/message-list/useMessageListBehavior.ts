@@ -52,12 +52,16 @@ function classifyItemChange(previous: string[], next: string[]): ChangeKind {
   return 'other';
 }
 
-function isScrollableToBottom(root: HTMLElement | null, threshold: number) {
-  if (!root) {
+function isScrollableToBottom(
+  root: HTMLElement | null,
+  threshold: number,
+  viewportHeight = root?.clientHeight,
+) {
+  if (!root || viewportHeight == null) {
     return true;
   }
 
-  return root.scrollHeight - root.clientHeight - root.scrollTop <= threshold;
+  return root.scrollHeight - viewportHeight - root.scrollTop <= threshold;
 }
 
 export function useMessageListBehavior(parameters: {
@@ -96,9 +100,16 @@ export function useMessageListBehavior(parameters: {
   const topReachedRef = React.useRef(false);
   const topLoadInFlightRef = React.useRef(false);
   const resizeFrameRef = React.useRef(0);
+  // Last visible scroller height, kept across observer re-subscriptions (e.g. while hidden).
+  const viewportHeightRef = React.useRef<number | null>(null);
+  // Offset the hook last set or saw in a scroll event; a different live offset is a pending reader scroll.
+  const lastScrollTopRef = React.useRef(0);
   const isMountedRef = React.useRef(true);
   const hasMountedRef = React.useRef(false);
-  const mountScrollTopRef = React.useRef<number | null>(null);
+  // Offset of a scroll the hook made itself (mount, resize re-pin); its scroll event must not load history.
+  const programmaticScrollTopRef = React.useRef<number | null>(null);
+  // Offset of the resize re-pin (or of its clamp), until the reader scrolls.
+  const repinnedScrollTopRef = React.useRef<number | null>(null);
   const isStreamingRef = React.useRef(isStreaming);
   isStreamingRef.current = isStreaming;
   const [isAtBottom, setIsAtBottom] = React.useState(true);
@@ -199,6 +210,7 @@ export function useMessageListBehavior(parameters: {
     const nextOffsetFromBottom = containerBottom - element.getBoundingClientRect().bottom;
 
     root.scrollTop += anchor.offsetFromBottom - nextOffsetFromBottom;
+    lastScrollTopRef.current = root.scrollTop;
 
     return true;
   }, []);
@@ -219,6 +231,7 @@ export function useMessageListBehavior(parameters: {
       } else {
         root.scrollTop = root.scrollHeight;
       }
+      lastScrollTopRef.current = root.scrollTop;
       updateIsAtBottom();
       updateUnseenMessageCount(0);
       anchorRef.current = captureAnchor(itemIdsRef.current);
@@ -296,6 +309,16 @@ export function useMessageListBehavior(parameters: {
     if (!root) {
       return;
     }
+    // The browser clamping our resize re-pin (viewport grew back, content shrank) is not the reader's scroll.
+    const repinnedScrollTop = repinnedScrollTopRef.current;
+    const maxScrollTop = root.scrollHeight - root.clientHeight;
+    const isRepinClamp =
+      repinnedScrollTop != null &&
+      lastScrollTopRef.current === repinnedScrollTop &&
+      repinnedScrollTop > maxScrollTop &&
+      // `scrollHeight` and `clientHeight` are rounded, by more than a pixel under CSS zoom.
+      maxScrollTop - root.scrollTop < 2;
+    lastScrollTopRef.current = root.scrollTop;
 
     anchorRef.current = captureAnchor(itemIdsRef.current);
     const nextIsAtBottom = updateIsAtBottom();
@@ -304,16 +327,22 @@ export function useMessageListBehavior(parameters: {
       updateUnseenMessageCount(0);
     }
 
-    // Only the event still at the mount scroll's offset is skipped; a coalesced user scroll elsewhere loads.
-    const isMountScrollEvent = root.scrollTop === mountScrollTopRef.current;
-    mountScrollTopRef.current = null;
+    // Only the event still at the programmatic scroll's offset is skipped; a coalesced user scroll elsewhere loads.
+    const isProgrammaticScrollEvent =
+      isRepinClamp || root.scrollTop === programmaticScrollTopRef.current;
+    programmaticScrollTopRef.current = null;
+    if (isRepinClamp) {
+      repinnedScrollTopRef.current = root.scrollTop;
+    } else if (!isProgrammaticScrollEvent) {
+      repinnedScrollTopRef.current = null;
+    }
 
     if (root.scrollTop > estimatedItemSize) {
       topReachedRef.current = false;
       return;
     }
 
-    if (!isMountScrollEvent) {
+    if (!isProgrammaticScrollEvent) {
       void maybeLoadMoreHistory();
     }
   }, [
@@ -324,6 +353,14 @@ export function useMessageListBehavior(parameters: {
     updateUnseenMessageCount,
   ]);
 
+  const pinToBottom = React.useCallback(() => {
+    const scrollTopBefore = rootRef.current?.scrollTop ?? 0;
+    scrollToBottom({ behavior: 'instant' });
+    // The scroll event this emits must not load history; none is emitted if the list did not move.
+    const scrollTop = rootRef.current?.scrollTop ?? 0;
+    programmaticScrollTopRef.current = scrollTop === scrollTopBefore ? null : scrollTop;
+  }, [scrollToBottom]);
+
   React.useLayoutEffect(() => {
     // Mount only. Runs before the first `updateIsAtBottom()` so the latch stays true and
     // `onReachBottom` doesn't fire; `instant` overrides CSS smooth scrolling so the scroll is synchronous.
@@ -332,13 +369,9 @@ export function useMessageListBehavior(parameters: {
     }
     hasMountedRef.current = true;
     if (autoScrollEnabled && itemIdsRef.current.length > 0) {
-      const scrollTopBefore = rootRef.current?.scrollTop ?? 0;
-      scrollToBottom({ behavior: 'instant' });
-      // The scroll event this emits must not load history; none is emitted if the list did not move.
-      const scrollTop = rootRef.current?.scrollTop ?? 0;
-      mountScrollTopRef.current = scrollTop === scrollTopBefore ? null : scrollTop;
+      pinToBottom();
     }
-  }, [autoScrollEnabled, scrollToBottom]);
+  }, [autoScrollEnabled, pinToBottom]);
 
   React.useLayoutEffect(() => {
     updateIsAtBottom();
@@ -383,6 +416,44 @@ export function useMessageListBehavior(parameters: {
     updateIsAtBottom,
     updateUnseenMessageCount,
   ]);
+
+  React.useEffect(() => {
+    const root = rootRef.current;
+
+    if (!root || typeof globalThis.ResizeObserver === 'undefined') {
+      return undefined;
+    }
+
+    // A viewport that shrinks (typing indicator, composer, window) fires no scroll event.
+    if (root.clientHeight > 0) {
+      viewportHeightRef.current = root.clientHeight;
+    }
+    const observer = new globalThis.ResizeObserver(() => {
+      const height = root.clientHeight;
+      const previousHeight = viewportHeightRef.current;
+      // Unchanged, or hidden by a `display: none` ancestor (compare against the last visible height).
+      if (height === previousHeight || height === 0) {
+        return;
+      }
+      viewportHeightRef.current = height;
+      if (previousHeight == null || !autoScrollEnabled || !isAtBottomRef.current) {
+        return;
+      }
+      // A scroll whose event is pending (the reader's, or a browser clamp) is left to the scroll handler.
+      if (root.scrollTop !== lastScrollTopRef.current) {
+        return;
+      }
+      // Exactly at the old bottom (1px for fractional offsets): content that grew in the same
+      // frame, or a reader elsewhere in the buffer zone, is not moved.
+      if (isScrollableToBottom(root, 1, previousHeight)) {
+        pinToBottom();
+        repinnedScrollTopRef.current = root.scrollTop;
+      }
+    });
+    observer.observe(root);
+
+    return () => observer.disconnect();
+  }, [autoScrollEnabled, pinToBottom]);
 
   React.useEffect(() => {
     // Restore on (re)mount so the resize-driven auto-scroll keeps working after
