@@ -41,7 +41,8 @@ function readEventDate(
 /**
  * Converts an event to its processed form.
  * Returns `null`, with an error in the console, when the event cannot be placed on the calendar:
- * its timezone is not supported, or its start and its end are not a valid span.
+ * its timezone is not supported, its start or its end cannot be read, or it is an all-day event
+ * that ends on or before its start.
  */
 export function processEvent(
   model: SchedulerEvent,
