@@ -218,6 +218,9 @@ jobs:
           name: Build packages
           command: pnpm release:build --concurrency 2
       - run:
+          name: Check declaration imports
+          command: pnpm test:types:imports
+      - run:
           name: Check charts consumer declarations
           command: pnpm test:types:charts
       - code-infra/upload-size-snapshot

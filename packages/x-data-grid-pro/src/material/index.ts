@@ -1,4 +1,4 @@
-import type { GridProIconSlotsComponent } from '../models';
+import type { GridProIconSlotsComponent } from '../models/gridProIconSlotsComponent';
 import { GridPushPinRightIcon, GridPushPinLeftIcon } from './icons';
 
 const iconSlots: GridProIconSlotsComponent = {
@@ -6,7 +6,7 @@ const iconSlots: GridProIconSlotsComponent = {
   columnMenuPinLeftIcon: GridPushPinLeftIcon,
 };
 
-const materialSlots = {
+const materialSlots: GridProIconSlotsComponent = {
   ...iconSlots,
 };
 
