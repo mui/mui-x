@@ -29,7 +29,7 @@ export function isPointerDownOnHandleControl(event: PointerEvent, handle: Elemen
 }
 
 // Allowlist, not `!== 'mouse'`: an empty or missing `pointerType` must keep HTML drag and drop
-const isPointerDragType = (pointerType: string | null | undefined) =>
+export const isPointerDragType = (pointerType: string | null | undefined) =>
   pointerType === 'touch' || pointerType === 'pen';
 
 interface UseGridPointerDragRoutingOptions {

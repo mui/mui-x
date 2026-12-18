@@ -2,7 +2,7 @@
 // Like the hook, they must not depend on the Data Grid, so they can be moved to `@mui/x-internals`.
 
 // Rows can be smaller than this zone, so a drag that starts in place, like a long press, can start inside it.
-// Callers wait for the pointer to move before they auto-scroll.
+// `usePointerDrag` reports `canAutoScroll` once the pointer moved, and callers wait for it.
 const EDGE_SCROLL_SIZE = 24;
 const EDGE_SCROLL_MAX_SPEED = 20;
 
