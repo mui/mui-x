@@ -373,6 +373,20 @@ describe('formulaEvaluator', () => {
       expectValue('POWER(2, 10)', 1024);
     });
 
+    it('rounds typed halves and negative digits like Excel', () => {
+      // 1.005 * 100 is 100.49999999999999 in binary.
+      expectValue('ROUND(1.005, 2)', 1.01);
+      expectValue('ROUND(0.285, 2)', 0.29);
+      expectValue('ROUND(-1.005, 2)', -1.01);
+      // 10 ** -5 is not exact in binary.
+      expectValue('ROUND(3732353.66, -5)', 3700000);
+    });
+
+    it('keeps digits past the 15th for large numbers', () => {
+      expectValue('ROUND(1234567890123456, 0)', 1234567890123456);
+      expectValue('ROUND(12345678901234.56, 2)', 12345678901234.56);
+    });
+
     it('evaluates logical functions', () => {
       // The default current cell is row r1 (price 50).
       expectValue('IF(price > 100, "expensive", "cheap")', 'cheap');
