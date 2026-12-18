@@ -22,9 +22,14 @@ import {
   serializeColumns,
   serializeRowUnsafe,
 } from './serializer/excelSerializer';
-import type { ExcelExportInitEvent } from './serializer/excelSerializer';
+import type {
+  ExcelExportConditionalFormattingEvent,
+  ExcelExportFirstDataRowEvent,
+  ExcelExportInitEvent,
+} from './serializer/excelSerializer';
 import { GridExcelExportMenuItem } from '../../../components';
 import type { SerializedRow } from './serializer/utils';
+import { getConditionalFormattingExcelExport } from '../conditionalFormatting/gridConditionalFormattingUtils';
 
 /**
  * @requires useGridColumns (state)
@@ -123,12 +128,6 @@ export const useGridExcelExport = (
 
       apiRef.current.publishEvent('excelExportStateChange', 'pending');
 
-      worker.onmessage = async (event) => {
-        sendExcelToUser(event.data);
-        apiRef.current.publishEvent('excelExportStateChange', 'finished');
-        worker.terminate();
-      };
-
       const exportedRowIds = getRowsToExport({ apiRef });
       const exportedColumns = getColumnsToExport({ apiRef, options });
       const valueOptionsData = await getDataForValueOptionsSheet(
@@ -172,9 +171,38 @@ export const useGridExcelExport = (
         return acc;
       }, {});
 
+      const getConditionalFormatting = getConditionalFormattingExcelExport(
+        apiRef,
+        exportedColumns,
+        exportedRowIds,
+      );
+
+      worker.onmessage = async (event) => {
+        // The worker's `exceljsPreProcess` can add rows: it tells where the data starts.
+        const data: ExcelExportFirstDataRowEvent | undefined = event.data;
+        if (data?.namespace === 'mui-x-data-grid-export' && data.type === 'firstDataRow') {
+          const message: ExcelExportConditionalFormattingEvent = {
+            namespace: 'mui-x-data-grid-export',
+            type: 'conditionalFormatting',
+            conditionalFormatting: [],
+          };
+          try {
+            message.conditionalFormatting = getConditionalFormatting(data.firstDataRowNumber);
+          } finally {
+            // The worker waits for an answer: the export finishes, without formats, on error.
+            worker.postMessage(message);
+          }
+          return;
+        }
+        sendExcelToUser(event.data);
+        apiRef.current.publishEvent('excelExportStateChange', 'finished');
+        worker.terminate();
+      };
+
       const message: ExcelExportInitEvent = {
         // workers share the pub-sub channel namespace. Use this property to filter out messages.
         namespace: 'mui-x-data-grid-export',
+        type: 'init',
         serializedColumns,
         serializedRows,
         valueOptionsData,
