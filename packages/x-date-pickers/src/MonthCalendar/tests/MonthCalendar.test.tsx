@@ -1,8 +1,11 @@
-import { act, screen } from '@mui/internal-test-utils';
+import { act, screen, waitFor } from '@mui/internal-test-utils';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { MonthCalendar } from '@mui/x-date-pickers/MonthCalendar';
 import type { PickerValidDate } from '@mui/x-date-pickers/models';
 import { createPickerRenderer, adapterToUse } from 'test/utils/pickers';
+import { isJSDOM } from 'test/utils/skipIf';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
+import type { userEvent as BrowserUserEvent } from 'vitest/browser';
 
 describe('<MonthCalendar />', () => {
   const { render } = createPickerRenderer();
@@ -360,6 +363,62 @@ describe('<MonthCalendar />', () => {
 
         expect(january).not.to.have.attribute('disabled');
         expect(february).to.have.attribute('disabled');
+      });
+    });
+  });
+
+  it.skipIf(isJSDOM)(
+    'draws an inset ring with a contrast band on the selected month with theme.focusVisible',
+    async () => {
+      const { user } = render(
+        <ThemeProvider
+          theme={createTheme({
+            focusVisible: true,
+            palette: { primary: { main: '#1976d2', contrastText: 'rgb(1, 2, 3)' } },
+          })}
+        >
+          <MonthCalendar defaultValue={adapterToUse.date('2019-02-02')} />
+        </ThemeProvider>,
+      );
+
+      await user.keyboard('{Tab}');
+
+      const selectedMonth = screen.getByRole('radio', { name: 'February' });
+      expect(document.activeElement).to.equal(selectedMonth);
+      expect(selectedMonth).to.have.style('outline-offset', '-2px');
+      expect(selectedMonth).to.have.style('box-shadow', 'rgb(1, 2, 3) 0px 0px 0px 4px inset');
+      expect(selectedMonth).to.have.style('background-color', 'rgb(25, 118, 210)');
+    },
+  );
+
+  describe.skipIf(isJSDOM)('after a real mouse click with theme.focusVisible', () => {
+    const sendRealInput = async (send: (input: typeof BrowserUserEvent) => Promise<void>) => {
+      const { userEvent } = await import('vitest/browser');
+      await act(() => send(userEvent));
+    };
+
+    afterEach(() => sendRealInput((input) => input.keyboard('{Tab}')));
+
+    it('marks the focused selected month with the dark fill when the ring does not show', async () => {
+      render(
+        <ThemeProvider
+          theme={createTheme({
+            focusVisible: true,
+            palette: { primary: { main: '#1976d2', dark: 'rgb(4, 5, 6)' } },
+          })}
+        >
+          <MonthCalendar defaultValue={adapterToUse.date('2019-02-02')} />
+        </ThemeProvider>,
+      );
+      const selected = screen.getByRole('radio', { name: 'February' });
+
+      await sendRealInput((input) => input.click(selected));
+      await sendRealInput((input) => input.unhover(selected));
+
+      expect(document.activeElement).to.equal(selected);
+      expect(selected).to.have.style('outline-style', 'none');
+      await waitFor(() => {
+        expect(selected).to.have.style('background-color', 'rgb(4, 5, 6)');
       });
     });
   });

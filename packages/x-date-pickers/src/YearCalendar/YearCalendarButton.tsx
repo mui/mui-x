@@ -11,6 +11,7 @@ import type {
 } from './YearCalendar.types';
 import { usePickerPrivateContext } from '../internals/hooks/usePickerPrivateContext';
 import type { PickerOwnerState } from '../models/pickers';
+import { getSelectedFocusVisible } from '../internals/utils/focusVisible';
 import type { YearCalendarClasses } from './yearCalendarClasses';
 import { getYearCalendarUtilityClass, yearCalendarClasses } from './yearCalendarClasses';
 
@@ -64,12 +65,24 @@ const DefaultYearButton = styled('button', {
   width: 72,
   borderRadius: 18,
   cursor: 'pointer',
-  '&:focus': {
-    backgroundColor: theme.alpha(
-      (theme.vars || theme).palette.action.active,
-      (theme.vars || theme).palette.action.focusOpacity,
-    ),
-  },
+  ...(theme.focusVisible
+    ? {
+        [`&:focus:where(:not(:focus-visible, .${yearCalendarClasses.selected}))`]: {
+          backgroundColor: theme.alpha(
+            (theme.vars || theme).palette.action.active,
+            (theme.vars || theme).palette.action.focusOpacity,
+          ),
+        },
+        '&:focus-visible': theme.applyFocusVisible?.('inset') ?? theme.focusVisible,
+      }
+    : {
+        '&:focus': {
+          backgroundColor: theme.alpha(
+            (theme.vars || theme).palette.action.active,
+            (theme.vars || theme).palette.action.focusOpacity,
+          ),
+        },
+      }),
   '&:hover': {
     backgroundColor: theme.alpha(
       (theme.vars || theme).palette.action.active,
@@ -86,9 +99,24 @@ const DefaultYearButton = styled('button', {
   [`&.${yearCalendarClasses.selected}`]: {
     color: (theme.vars || theme).palette.primary.contrastText,
     backgroundColor: (theme.vars || theme).palette.primary.main,
-    '&:focus, &:hover': {
+    '&:hover': {
       backgroundColor: (theme.vars || theme).palette.primary.dark,
     },
+    ...(theme.focusVisible
+      ? {
+          '&:focus-visible': getSelectedFocusVisible(
+            theme,
+            (theme.vars || theme).palette.primary.contrastText,
+          ),
+          '&:focus:where(:not(:focus-visible))': {
+            backgroundColor: (theme.vars || theme).palette.primary.dark,
+          },
+        }
+      : {
+          '&:focus': {
+            backgroundColor: (theme.vars || theme).palette.primary.dark,
+          },
+        }),
   },
 }));
 

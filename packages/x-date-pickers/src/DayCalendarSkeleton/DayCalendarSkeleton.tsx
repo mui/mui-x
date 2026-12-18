@@ -58,6 +58,8 @@ const DayCalendarSkeletonDay = styled(Skeleton, {
   name: 'MuiDayCalendarSkeleton',
   slot: 'DaySkeleton',
 })({
+  width: DAY_SIZE,
+  height: DAY_SIZE,
   margin: `0 ${DAY_MARGIN}px`,
   '&[data-day-in-month="0"]': {
     visibility: 'hidden',
@@ -103,8 +105,6 @@ function DayCalendarSkeleton(inProps: DayCalendarSkeletonProps) {
             <DayCalendarSkeletonDay
               key={index2}
               variant="circular"
-              width={DAY_SIZE}
-              height={DAY_SIZE}
               className={classes.daySkeleton}
               data-day-in-month={dayInMonth}
             />

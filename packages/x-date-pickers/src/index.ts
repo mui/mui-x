@@ -57,3 +57,4 @@ export * from './icons';
 export * from './hooks';
 export * from './validation';
 export * from './managers';
+export { unstable_enhanceDensity } from './density';

@@ -1,9 +1,12 @@
-import { act, screen } from '@mui/internal-test-utils';
+import { act, screen, waitFor } from '@mui/internal-test-utils';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { YearCalendar } from '@mui/x-date-pickers/YearCalendar';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import type { PickerValidDate } from '@mui/x-date-pickers/models';
 import { createPickerRenderer, adapterToUse, AdapterClassToUse } from 'test/utils/pickers';
+import { isJSDOM } from 'test/utils/skipIf';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
+import type { userEvent as BrowserUserEvent } from 'vitest/browser';
 
 describe('<YearCalendar />', () => {
   const { render } = createPickerRenderer();
@@ -308,6 +311,50 @@ describe('<YearCalendar />', () => {
     expect(screen.getByRole('radio', { name: '2018', checked: false })).not.to.equal(null);
   });
 
+  it.skipIf(isJSDOM)(
+    'draws a contrast band inside the ring of the selected year with theme.focusVisible',
+    async () => {
+      const { user } = render(
+        <ThemeProvider
+          theme={createTheme({
+            focusVisible: true,
+            palette: { primary: { main: '#1976d2', contrastText: 'rgb(1, 2, 3)' } },
+          })}
+        >
+          <YearCalendar defaultValue={adapterToUse.date('2019-02-02')} />
+        </ThemeProvider>,
+      );
+
+      await user.keyboard('{Tab}');
+
+      const selectedYear = screen.getByRole('radio', { name: '2019' });
+      expect(document.activeElement).to.equal(selectedYear);
+      expect(selectedYear).to.have.style('outline-style', 'solid');
+      expect(selectedYear).to.have.style('outline-offset', '-2px');
+      expect(selectedYear).to.have.style('box-shadow', 'rgb(1, 2, 3) 0px 0px 0px 4px inset');
+      expect(selectedYear).to.have.style('background-color', 'rgb(25, 118, 210)');
+    },
+  );
+
+  it.skipIf(isJSDOM)(
+    'draws an inset ring on the scroll area when it takes focus with theme.focusVisible',
+    async () => {
+      const { user } = render(
+        <ThemeProvider theme={createTheme({ focusVisible: true })}>
+          <YearCalendar disabled />
+        </ThemeProvider>,
+      );
+      const root = document.querySelector<HTMLElement>('.MuiYearCalendar-root')!;
+      root.tabIndex = 0;
+
+      await user.keyboard('{Tab}');
+
+      expect(document.activeElement).to.equal(root);
+      expect(root).to.have.style('outline-style', 'solid');
+      expect(root).to.have.style('outline-offset', '-2px');
+    },
+  );
+
   it('should not format the years again when the value changes', () => {
     const formatCalls: string[] = [];
     class CountingAdapter extends AdapterClassToUse {
@@ -332,5 +379,37 @@ describe('<YearCalendar />', () => {
 
     expect(screen.getByRole('radio', { name: '2019', checked: true })).not.to.equal(null);
     expect(formatCalls.filter((formatKey) => formatKey === 'year')).to.have.length(0);
+  });
+
+  describe.skipIf(isJSDOM)('after a real mouse click with theme.focusVisible', () => {
+    const sendRealInput = async (send: (input: typeof BrowserUserEvent) => Promise<void>) => {
+      const { userEvent } = await import('vitest/browser');
+      await act(() => send(userEvent));
+    };
+
+    afterEach(() => sendRealInput((input) => input.keyboard('{Tab}')));
+
+    it('marks the focused selected year with the dark fill when the ring does not show', async () => {
+      render(
+        <ThemeProvider
+          theme={createTheme({
+            focusVisible: true,
+            palette: { primary: { main: '#1976d2', dark: 'rgb(4, 5, 6)' } },
+          })}
+        >
+          <YearCalendar defaultValue={adapterToUse.date('2019-02-02')} />
+        </ThemeProvider>,
+      );
+      const selected = screen.getByRole('radio', { name: '2019' });
+
+      await sendRealInput((input) => input.click(selected));
+      await sendRealInput((input) => input.unhover(selected));
+
+      expect(document.activeElement).to.equal(selected);
+      expect(selected).to.have.style('outline-style', 'none');
+      await waitFor(() => {
+        expect(selected).to.have.style('background-color', 'rgb(4, 5, 6)');
+      });
+    });
   });
 });
