@@ -6,7 +6,7 @@ packages:
   - bundle-size
 
 catalog:
-  '@atlaskit/pragmatic-drag-and-drop': ^4.0.0
+  '@atlaskit/pragmatic-drag-and-drop': ^4.0.1
   '@babel/cli': ^8.1.7
   '@babel/core': ^8.1.7
   '@babel/plugin-transform-modules-commonjs': ^8.1.5
