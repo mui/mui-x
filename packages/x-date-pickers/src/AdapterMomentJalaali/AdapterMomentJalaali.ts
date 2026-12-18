@@ -151,14 +151,15 @@ export class AdapterMomentJalaali extends AdapterMoment implements MuiPickersAda
 
     try {
       const latinValue = toLatinDigits(value);
-      const isLatinDigitLocale = this.moment.localeData().postformat('0') === '0';
+      // The adapter formats with `fa`, so parse with `fa` and not with the global locale.
+      const isLatinDigitLocale = this.moment.localeData('fa').postformat('0') === '0';
       if (latinValue === value && isLatinDigitLocale) {
-        return this.moment(value, format, true).locale('fa');
+        return this.moment(value, format, 'fa', true);
       }
 
       // The strict mode compares the input with `format()`, which can give Persian digits.
       // Parse without it, and compare with Latin digits on both sides.
-      const date = this.moment(latinValue, format);
+      const date = this.moment(latinValue, format, 'fa');
       const isSameValue = date.isValid() && toLatinDigits(date.format(format)) === latinValue;
 
       return (isSameValue ? date : this.getInvalidDate()).locale('fa');

@@ -93,6 +93,29 @@ describe('<AdapterMomentJalaali />', () => {
     });
   });
 
+  describe('Adapter localization with another global locale', () => {
+    afterAll(() => {
+      moment.locale('en');
+    });
+
+    // The adapter formats with `fa`, so it must also parse with `fa`.
+    it('parse: should not use the global locale', () => {
+      const format = 'jDD jMMMM jYYYY';
+
+      jMoment.loadPersian();
+      moment.locale('en');
+      expect(new AdapterMomentJalaali().parse('25 فروردین 1397', format)).toEqualDateTime(
+        '2018-04-14T00:00:00',
+      );
+
+      jMoment.loadPersian({ usePersianDigits: true });
+      moment.locale('en');
+      const adapter = new AdapterMomentJalaali();
+      expect(adapter.parse('25 فروردین 1397', format)).toEqualDateTime('2018-04-14T00:00:00');
+      expect(adapter.parse('۲۵ فروردین ۱۳۹۷', format)).toEqualDateTime('2018-04-14T00:00:00');
+    });
+  });
+
   describe('Picker localization', () => {
     beforeAll(() => {
       jMoment.loadPersian();
