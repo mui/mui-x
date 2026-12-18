@@ -22,6 +22,7 @@ import {
   getOccurrenceStart,
   getStartOfDayMs,
   moveTimestampToPlainDate,
+  parseDateOnlyString,
   snapAllDayBounds,
   stringifyEventDateChanges,
   toEpochMs,
@@ -29,7 +30,7 @@ import {
   toPlainDate,
   toPlainDateTime,
 } from '@mui/x-scheduler-internals/internals';
-import { resolveEventTimestamp } from '@mui/x-scheduler-internals/process-event';
+import { readEventTimestamp } from '@mui/x-scheduler-internals/process-event';
 import {
   getPlainDateWeekDayCode,
   getWeekDayCode,
@@ -612,8 +613,13 @@ function getShiftedExDates(
   if (shift == null || exDates == null || changes.exDates != null) {
     return undefined;
   }
-  return exDates.map((exDate) => {
-    const day = toPlainDate(resolveEventTimestamp(exDate, timezone), timezone);
+  // An exception date that cannot be read is ignored, and dropped here.
+  return exDates.flatMap((exDate) => {
+    const exDateMs = readEventTimestamp(exDate, timezone);
+    if (Number.isNaN(exDateMs)) {
+      return [];
+    }
+    const day = toPlainDate(exDateMs, timezone);
     return new Date(toEpochMs(shiftToDisplayedDay(day, shift), displayTimezone));
   });
 }
@@ -629,13 +635,21 @@ function getExDatesWithoutDay(
   changes: SchedulerEventUpdatedProperties,
   day: BaseTemporal.PlainDate,
 ): string[] | undefined {
-  const { exDates } = originalEvent.modelInBuiltInFormat;
-  if (exDates == null || originalEvent.exDates == null || changes.exDates != null) {
+  const { exDates, timezone = 'default' } = originalEvent.modelInBuiltInFormat;
+  if (exDates == null || changes.exDates != null) {
     return undefined;
   }
-  const keptExDates = exDates.filter(
-    (exDate, index) => !originalEvent.exDates![index].toPlainDate().equals(day),
-  );
+  const keptExDates = exDates.filter((exDate) => {
+    let exDateDay: BaseTemporal.PlainDate | null;
+    if (originalEvent.allDay) {
+      exDateDay = parseDateOnlyString(exDate);
+    } else {
+      const exDateMs = readEventTimestamp(exDate, timezone);
+      exDateDay = Number.isNaN(exDateMs) ? null : toPlainDate(exDateMs, timezone);
+    }
+    // An exception date that cannot be read is on no day.
+    return exDateDay == null || !exDateDay.equals(day);
+  });
   return keptExDates.length === exDates.length ? undefined : keptExDates;
 }
 

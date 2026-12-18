@@ -8,7 +8,7 @@ import {
   createStartOfPlainDate,
   getOccurrencePlainDate,
 } from '@mui/x-scheduler-internals/internals';
-import { resolveEventTimestamp } from '@mui/x-scheduler-internals/process-event';
+import { readEventTimestamp } from '@mui/x-scheduler-internals/process-event';
 import { RecurringSeries } from './RecurringSeries';
 
 export function deleteRecurringEvent(
@@ -57,9 +57,10 @@ export function applyRecurringDeleteOnlyThis(
   const exDates = originalEvent.allDay
     ? excludedDays.map((day) => day.toString())
     : [
-        ...(originalEvent.modelInBuiltInFormat.exDates ?? []).map(
-          (exDate) => new Date(resolveEventTimestamp(exDate, timezone)),
-        ),
+        // An exception date that cannot be read is ignored, and dropped here.
+        ...(originalEvent.modelInBuiltInFormat.exDates ?? [])
+          .map((exDate) => new Date(readEventTimestamp(exDate, timezone)))
+          .filter((exDate) => !Number.isNaN(exDate.getTime())),
         createStartOfPlainDate(occurrenceDay, timezone),
       ];
 

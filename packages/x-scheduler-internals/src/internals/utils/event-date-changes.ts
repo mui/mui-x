@@ -1,12 +1,15 @@
 import type { SchedulerEvent, SchedulerEventUpdatedProperties } from '../../models';
-import { resolveEventTimestamp } from '../../process-event/resolveEventTimestamp';
+import {
+  readEventTimestamp,
+  resolveEventTimestamp,
+} from '../../process-event/resolveEventTimestamp';
 import {
   allDayBoundToEventString,
   getAllDayUntil,
   timestampToEventString,
   untilToEventString,
 } from './date-utils';
-import { isDateOnlyString, snapAllDayBounds } from './plain-date-utils/date';
+import { isDateOnlyString, parseDateOnlyString, snapAllDayBounds } from './plain-date-utils/date';
 import {
   moveTimestampToPlainDate,
   toEpochMs,
@@ -183,13 +186,17 @@ export function stringifyEventDateChanges(
       );
     } else if (becomesTimed && model.exDates != null && start != null) {
       const timedStart = start;
-      result.exDates = model.exDates.map((exDate) =>
-        timestampToEventString(
-          moveTimestampToPlainDate(timedStart, BaseTemporal.PlainDate.from(exDate), timezone),
-          model.start,
-          timezone,
-        ),
-      );
+      // An exception date that cannot be read is ignored, and dropped here.
+      result.exDates = model.exDates.flatMap((exDate) => {
+        const day = parseDateOnlyString(exDate);
+        return day == null
+          ? []
+          : timestampToEventString(
+              moveTimestampToPlainDate(timedStart, day, timezone),
+              model.start,
+              timezone,
+            );
+      });
     }
     if (
       becomesTimed &&
@@ -240,10 +247,12 @@ export function stringifyEventDateChanges(
         : allDayBoundToEventString(exDate.getTime(), displayTimezone),
     );
   } else if (becomesAllDay && model.exDates != null) {
-    // An exception date keeps its day in the event timezone.
-    result.exDates = model.exDates.map((exDate) =>
-      toPlainDate(resolveEventTimestamp(exDate, dataTimezone), dataTimezone).toString(),
-    );
+    // An exception date keeps its day in the event timezone. One that cannot be read is ignored,
+    // and dropped here.
+    result.exDates = model.exDates.flatMap((exDate) => {
+      const exDateMs = readEventTimestamp(exDate, dataTimezone);
+      return Number.isNaN(exDateMs) ? [] : toPlainDate(exDateMs, dataTimezone).toString();
+    });
   }
   if (
     becomesAllDay &&

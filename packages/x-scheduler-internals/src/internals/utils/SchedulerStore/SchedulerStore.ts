@@ -71,6 +71,7 @@ import {
   createEventModel,
   datesNotWritableReason,
   getCustomEventProperties,
+  getProcessedEventOfModel,
   getUpdatedEventModelFromChanges,
 } from './SchedulerStore.utils';
 import { getAllDayDayCount, getOccurrenceEnd } from '../date-utils';
@@ -798,7 +799,6 @@ export class SchedulerStore<
     // cleanup for a deleted event) must not have happened if either refusal above fired.
     contributions?.commit?.();
 
-    const originalEventIds = schedulerEventSelectors.idList(this.state);
     const originalEventModelLookup = schedulerEventSelectors.modelLookup(this.state);
     const newEvents: TEvent[] = [];
     const updatedEvents: TEvent[] = [];
@@ -814,7 +814,21 @@ export class SchedulerStore<
     let hasRealUpdate = false;
 
     if (deleted.size > 0 || updated.size > 0) {
-      for (const eventId of originalEventIds) {
+      const { processedEventLookup } = this.state;
+      const visitedEventIds = new Set<SchedulerEventId>();
+      for (const eventModel of schedulerEventSelectors.modelList(this.state)) {
+        const processedEvent = getProcessedEventOfModel(processedEventLookup, eventModel);
+        // The events that are not rendered stay in the list, so the changes don't remove them.
+        if (processedEvent == null) {
+          newEvents.push(eventModel);
+          continue;
+        }
+        // The events that share an id are handled once, as the last of them.
+        const eventId = processedEvent.id;
+        if (visitedEventIds.has(eventId)) {
+          continue;
+        }
+        visitedEventIds.add(eventId);
         if (deleted.has(eventId)) {
           continue;
         }
