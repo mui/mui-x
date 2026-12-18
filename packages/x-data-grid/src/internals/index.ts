@@ -115,6 +115,7 @@ export {
   rowSpanningStateInitializer,
 } from '../hooks/features/rows/useGridRowSpanning';
 export { useGridAriaAttributes } from '../hooks/utils/useGridAriaAttributes';
+export { useGridIconButtonIconSize } from '../hooks/utils/useGridIconButtonIconSize';
 export { useGridRowAriaAttributes } from '../hooks/features/rows/useGridRowAriaAttributes';
 export { useGridRowsOverridableMethods as useGridRowsOverridableMethodsCommunity } from '../hooks/features/rows/useGridRowsOverridableMethods';
 export { useGridParamsOverridableMethods } from '../hooks/features/rows/useGridParamsOverridableMethods';

@@ -4,7 +4,7 @@ import PropTypes from 'prop-types';
 import { styled } from '@mui/material/styles';
 import useId from '@mui/utils/useId';
 import type { GridChartsConfigurationOptions } from '@mui/x-internals/types';
-import { useGridSelector, vars } from '@mui/x-data-grid-pro/internals';
+import { useGridIconButtonIconSize, useGridSelector, vars } from '@mui/x-data-grid-pro/internals';
 import { GridMenu, GridOverlay } from '@mui/x-data-grid-pro';
 import type { DataGridPremiumProcessedProps } from '../../models/dataGridPremiumProps';
 import { useGridApiContext } from '../../hooks/utils/useGridApiContext';
@@ -177,6 +177,7 @@ GridChartsPanelChartSelector.propTypes /* remove-proptypes */ = {
 function GridChartsPanel(props: GridChartsPanelProps) {
   const apiRef = useGridApiContext();
   const rootProps = useGridRootProps();
+  const iconSize = useGridIconButtonIconSize();
   const { schema = {} } = props;
   const activeChartId = useGridSelector(apiRef, gridChartsIntegrationActiveChartIdSelector);
   const { chartStateLookup } = useGridChartsIntegrationContext();
@@ -277,7 +278,7 @@ function GridChartsPanel(props: GridChartsPanelProps) {
           aria-label={apiRef.current.getLocaleText('chartsCloseButton')}
           {...rootProps.slotProps?.baseIconButton}
         >
-          <rootProps.slots.sidebarCloseIcon fontSize="small" />
+          <rootProps.slots.sidebarCloseIcon fontSize={iconSize} />
         </rootProps.slots.baseIconButton>
       </GridChartsPanelHeader>
       {chartEntries.length > 0 ? (

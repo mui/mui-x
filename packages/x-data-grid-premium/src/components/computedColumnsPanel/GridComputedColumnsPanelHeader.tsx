@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { styled } from '@mui/material/styles';
 import { getDataGridUtilityClass } from '@mui/x-data-grid-pro';
-import { vars } from '@mui/x-data-grid-pro/internals';
+import { useGridIconButtonIconSize, vars } from '@mui/x-data-grid-pro/internals';
 import composeClasses from '@mui/utils/composeClasses';
 import { SidebarHeader } from '../sidebar';
 import { useGridApiContext } from '../../hooks/utils/useGridApiContext';
@@ -62,6 +62,7 @@ function GridComputedColumnsPanelHeader(props: GridComputedColumnsPanelHeaderPro
   const { title, titleId, onClose, onBack } = props;
   const apiRef = useGridApiContext();
   const rootProps = useGridRootProps();
+  const iconSize = useGridIconButtonIconSize();
   const classes = useUtilityClasses(rootProps);
 
   return (
@@ -74,7 +75,7 @@ function GridComputedColumnsPanelHeader(props: GridComputedColumnsPanelHeaderPro
             edge="start"
             {...rootProps.slotProps?.baseIconButton}
           >
-            <rootProps.slots.computedColumnsPanelBackIcon fontSize="small" />
+            <rootProps.slots.computedColumnsPanelBackIcon fontSize={iconSize} />
           </rootProps.slots.baseIconButton>
         )}
         <GridComputedColumnsPanelTitle ownerState={rootProps} id={titleId}>
@@ -85,7 +86,7 @@ function GridComputedColumnsPanelHeader(props: GridComputedColumnsPanelHeaderPro
           aria-label={apiRef.current.getLocaleText('computedColumnsPanelCloseButton')}
           {...rootProps.slotProps?.baseIconButton}
         >
-          <rootProps.slots.sidebarCloseIcon fontSize="small" />
+          <rootProps.slots.sidebarCloseIcon fontSize={iconSize} />
         </rootProps.slots.baseIconButton>
       </GridComputedColumnsPanelHeaderRoot>
     </SidebarHeader>

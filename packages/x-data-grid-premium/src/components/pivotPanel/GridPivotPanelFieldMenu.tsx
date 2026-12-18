@@ -3,6 +3,7 @@ import * as React from 'react';
 
 import { GridMenu, useGridSelector } from '@mui/x-data-grid-pro';
 import useId from '@mui/utils/useId';
+import { useGridIconButtonIconSize } from '@mui/x-data-grid-pro/internals';
 import { useGridRootProps } from '../../hooks/utils/useGridRootProps';
 import type { FieldTransferObject } from './GridPivotPanelBody';
 import { useGridPrivateApiContext } from '../../hooks/utils/useGridPrivateApiContext';
@@ -28,6 +29,7 @@ type MenuDivider = {
 function GridPivotPanelFieldMenu(props: GridPivotPanelFieldMenuProps) {
   const { field, modelKey } = props;
   const rootProps = useGridRootProps();
+  const iconSize = useGridIconButtonIconSize();
   const [open, setOpen] = React.useState(false);
   const apiRef = useGridPrivateApiContext();
   const isAvailableField = modelKey === null;
@@ -172,9 +174,9 @@ function GridPivotPanelFieldMenu(props: GridPivotPanelFieldMenuProps) {
         ref={triggerRef}
       >
         {isAvailableField ? (
-          <rootProps.slots.pivotMenuAddIcon fontSize="small" />
+          <rootProps.slots.pivotMenuAddIcon fontSize={iconSize} />
         ) : (
-          <rootProps.slots.columnMenuIcon fontSize="small" />
+          <rootProps.slots.columnMenuIcon fontSize={iconSize} />
         )}
       </rootProps.slots.baseIconButton>
 

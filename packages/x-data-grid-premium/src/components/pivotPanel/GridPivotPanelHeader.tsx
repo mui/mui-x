@@ -6,7 +6,7 @@ import {
   gridRowCountSelector,
 } from '@mui/x-data-grid-pro';
 import type { GridSlotProps } from '@mui/x-data-grid-pro';
-import { vars, NotRendered } from '@mui/x-data-grid-pro/internals';
+import { useGridIconButtonIconSize, vars, NotRendered } from '@mui/x-data-grid-pro/internals';
 import composeClasses from '@mui/utils/composeClasses';
 import { SidebarHeader } from '../sidebar';
 import { useGridApiContext } from '../../hooks/utils/useGridApiContext';
@@ -65,6 +65,7 @@ function GridPivotPanelHeader(props: GridPivotPanelHeaderProps) {
   const { searchValue, onSearchValueChange } = props;
   const apiRef = useGridApiContext();
   const rootProps = useGridRootProps();
+  const iconSize = useGridIconButtonIconSize();
   const pivotActive = useGridSelector(apiRef, gridPivotActiveSelector);
   const classes = useUtilityClasses(rootProps);
   const rows = useGridSelector(apiRef, gridRowCountSelector);
@@ -99,7 +100,7 @@ function GridPivotPanelHeader(props: GridPivotPanelHeaderProps) {
           aria-label={apiRef.current.getLocaleText('pivotCloseButton')}
           {...rootProps.slotProps?.baseIconButton}
         >
-          <rootProps.slots.sidebarCloseIcon fontSize="small" />
+          <rootProps.slots.sidebarCloseIcon fontSize={iconSize} />
         </rootProps.slots.baseIconButton>
       </GridPivotPanelHeaderRoot>
       <GridPivotPanelSearch

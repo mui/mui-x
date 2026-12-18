@@ -12,6 +12,7 @@ import type { GridMenuProps } from '../menu/GridMenu';
 import type { GridActionsColDef } from '../../models/colDef/gridColDef';
 import type { GridValidRowModel, GridTreeNodeWithRender } from '../../models/gridRows';
 import { useGridRootProps } from '../../hooks/utils/useGridRootProps';
+import { useGridIconButtonIconSize } from '../../hooks/utils/useGridIconButtonIconSize';
 import { useGridApiContext } from '../../hooks/utils/useGridApiContext';
 import { isEventTargetInPortal } from '../../utils/domUtils';
 import { GridActionsCellItem } from './GridActionsCellItem';
@@ -101,6 +102,7 @@ function GridActionsCell<
   const menuId = useId();
   const buttonId = useId();
   const rootProps = useGridRootProps();
+  const iconSize = useGridIconButtonIconSize();
   const rowParams = apiRef.current.getRowParams(id);
 
   const actions: React.ReactElement<GridActionsCellItemProps>[] = [];
@@ -287,7 +289,7 @@ If this is intentional, you can suppress this warning by passing the \`suppressC
           tabIndex={focusedButtonIndex === iconButtons.length ? tabIndex : -1}
           {...rootProps.slotProps?.baseIconButton}
         >
-          <rootProps.slots.moreActionsIcon fontSize="small" />
+          <rootProps.slots.moreActionsIcon fontSize={iconSize} />
         </rootProps.slots.baseIconButton>
       )}
 
