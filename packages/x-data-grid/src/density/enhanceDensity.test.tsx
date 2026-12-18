@@ -125,8 +125,9 @@ describe('enhanceDensity', () => {
       return { content, paper };
     }
 
-    it('keeps the filter panel paper unpadded', async () => {
-      const { paper } = await filterPanel();
+    it('puts the density inset on the filter content and keeps the panel paper unpadded', async () => {
+      const { content, paper } = await filterPanel();
+      expect(content.padding).to.equal('24px 12px 16px 8px');
       expect(paper.padding).to.equal('0px');
     });
 
