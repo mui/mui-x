@@ -634,7 +634,10 @@ export async function processStream<Cursor = string>(
             transient: chunk.transient,
           } as ChatDataMessagePart;
 
-          updateMessageParts(storeUnknown, message.id, (parts) => [...parts, part]);
+          // Transient parts only go to `onData`, they are not stored in the message.
+          if (!part.transient) {
+            updateMessageParts(storeUnknown, message.id, (parts) => [...parts, part]);
+          }
 
           if (options.onData) {
             await options.onData(part);
