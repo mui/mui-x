@@ -14,12 +14,12 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
-import { demoUsers } from 'docs/data/chat/core/examples/shared/demoData';
+import { demoUsers } from '../../core/examples/shared/demoData';
 import {
   createChunkStream,
   createTextResponseChunks,
   getMessageText,
-} from 'docs/data/chat/core/examples/shared/demoUtils';
+} from '../../core/examples/shared/demoUtils';
 
 const REPLY_TEXT =
   'Granular subscriptions keep the rest of the list frozen while a single ' +

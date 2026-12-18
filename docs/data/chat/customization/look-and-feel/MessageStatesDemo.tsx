@@ -15,10 +15,7 @@ import type {
   ChatConversation,
   ChatMessage as ChatMessageEntity,
 } from '@mui/x-chat/headless';
-import {
-  demoUsers,
-  createTextMessage,
-} from 'docs/data/chat/core/examples/shared/demoData';
+import { demoUsers, createTextMessage } from '../../core/examples/shared/demoData';
 
 const noopAdapter: ChatAdapter = {
   async sendMessage() {

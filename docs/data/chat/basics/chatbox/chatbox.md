@@ -46,7 +46,7 @@ No additional configuration is needed—`ChatBox` reads `palette`, `typography`,
 
 The demo below shows `ChatBox` picking up the active Material UI theme:
 
-{{"demo": "../../material/examples/basic-ai-chat/BasicAiChat.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "../../material/examples/basic-ai-chat/BasicAiChat.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
 
 ## ChatBox vs. ChatProvider
 

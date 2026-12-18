@@ -8,10 +8,7 @@ import {
   MessageList,
 } from '@mui/x-chat/headless';
 import type { ChatMessage, ChatUser } from '@mui/x-chat/headless';
-import {
-  createEchoAdapter,
-  formatMessageTime,
-} from 'docs/data/chat/headless/examples/shared/demoUtils';
+import { createEchoAdapter, formatMessageTime } from '../shared/demoUtils';
 
 // ---------------------------------------------------------------------------
 // Intercom-style brand tokens

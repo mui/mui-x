@@ -21,7 +21,7 @@ import Typography from '@mui/material/Typography';
 import {
   createChunkStream,
   createTextResponseChunks,
-} from 'docs/data/chat/core/examples/shared/demoUtils';
+} from '../../core/examples/shared/demoUtils';
 
 const currentUser = { id: 'me', displayName: 'You', isOnline: true };
 const alex = { id: 'user-1', displayName: 'Alex', isOnline: true };

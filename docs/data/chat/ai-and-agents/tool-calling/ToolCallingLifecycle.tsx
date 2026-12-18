@@ -16,10 +16,7 @@ import type {
   ChatToolInvocation,
   ChatToolInvocationState,
 } from '@mui/x-chat/headless';
-import {
-  createChunkStream,
-  randomId,
-} from 'docs/data/chat/core/examples/shared/demoUtils';
+import { createChunkStream, randomId } from '../../core/examples/shared/demoUtils';
 
 // --- ToolCard: the complete implementation referenced from the docs ----------
 

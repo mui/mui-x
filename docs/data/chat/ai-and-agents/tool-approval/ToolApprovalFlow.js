@@ -1,8 +1,8 @@
 'use client';
 import * as React from 'react';
 import { ChatBox } from '@mui/x-chat';
-import { demoUsers } from 'docs/data/chat/core/examples/shared/demoData';
-import { createChunkStream } from 'docs/data/chat/core/examples/shared/demoUtils';
+import { demoUsers } from '../../core/examples/shared/demoData';
+import { createChunkStream } from '../../core/examples/shared/demoUtils';
 
 const CONVERSATION_ID = 'tool-approval';
 
