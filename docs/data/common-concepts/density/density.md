@@ -134,3 +134,5 @@ When the scale changes at runtime, two Data Grid measurements keep their values 
 - The chip widths in `multiSelect` cells, so the cell can show too many chips and cut off the `+N` chip ([#24560](https://github.com/mui/mui-x/issues/24560)).
 
 Remount the grid, for example with a `key`, to apply the new scale to both.
+Remounting resets the grid's internal state.
+Persist edited rows outside the grid and control or restore any models you want to keep, such as row selection and filters.
