@@ -1,0 +1,1 @@
+export const HIGHLIGHTED_MARKER_SCALE = 1.2;

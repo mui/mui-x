@@ -1,4 +1,5 @@
 'use client';
+import { FocusRingClip } from '@mui/x-charts/internals';
 import * as React from 'react';
 import PropTypes from 'prop-types';
 import { useThemeProps } from '@mui/material/styles';
@@ -71,9 +72,11 @@ const HeatmapPremium = React.forwardRef(function HeatmapPremium(
           <ChartsSvgLayer sx={sx}>
             <g {...clipPathGroupProps}>
               {renderer !== 'webgl' && <HeatmapPlotPremium {...heatmapPlotPremiumProps} />}
-              <FocusedHeatmapCell />
               <ChartsOverlay {...overlayProps} />
             </g>
+            <FocusRingClip clipPathId={clipPathProps.id}>
+              <FocusedHeatmapCell />
+            </FocusRingClip>
             <ChartsAxis {...chartsAxisProps} />
             <ChartsClipPath {...clipPathProps} />
             <ChartsBrushOverlay />

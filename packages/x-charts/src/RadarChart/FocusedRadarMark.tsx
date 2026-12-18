@@ -1,11 +1,14 @@
 'use client';
 import type * as React from 'react';
 import { useTheme } from '@mui/material/styles';
+import { FocusRing, getFocusRingStyle } from '../internals/components/FocusRing';
 import { useFocusedItem } from '../hooks/useFocusedItem';
 import { useRadarSeriesData } from './RadarSeriesPlot/useRadarSeriesData';
+import { RADAR_MARK_RADIUS } from './RadarSeriesPlot/radarMark';
 
 export function FocusedRadarMark(props: React.SVGAttributes<SVGRectElement>) {
   const theme = useTheme();
+  const focusRing = getFocusRingStyle(theme);
   const focusedItem = useFocusedItem();
 
   const seriesCoordinates = useRadarSeriesData(focusedItem?.seriesId);
@@ -18,6 +21,17 @@ export function FocusedRadarMark(props: React.SVGAttributes<SVGRectElement>) {
   }
 
   const point = seriesCoordinates[0].points[focusedItem.dataIndex];
+
+  if (focusRing) {
+    return (
+      <FocusRing
+        ring={focusRing}
+        itemStrokeWidth={seriesCoordinates[0].hideMark ? 0 : 1}
+        shape={<circle cx={point.x} cy={point.y} r={RADAR_MARK_RADIUS} />}
+        ringProps={props}
+      />
+    );
+  }
 
   return (
     <rect
