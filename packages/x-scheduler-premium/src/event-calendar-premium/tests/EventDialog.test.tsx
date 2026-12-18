@@ -18,6 +18,7 @@ import { act, fireEvent, screen, waitFor, within } from '@mui/internal-test-util
 import type {
   SchedulerResource,
   SchedulerEventOccurrence,
+  SchedulerEventRecurrenceRule,
   SchedulerOccurrencePlaceholderCreation,
 } from '@mui/x-scheduler-internals/models';
 import { useStore } from '@base-ui/utils/store';
@@ -460,7 +461,7 @@ describe('<EventDialogContent open />', () => {
       start: '2025-05-26',
       end: '2025-05-27',
       allDay: true,
-      rrule: { freq: 'DAILY', interval: 1 },
+      rrule: 'FREQ=DAILY',
       // DEFAULT_EVENT's resource is a plain string (single-resource mode), so picking Work
       // replaces the selection and is written back as a plain id, not an array.
       resource: workResource.id,
@@ -485,7 +486,7 @@ describe('<EventDialogContent open />', () => {
     await user.click(screen.getByRole('button', { name: /save/i }));
 
     const updated = onEventsChange.mock.calls[0][0][0];
-    expect(updated.rrule).to.deep.equal({ freq: 'WEEKLY', interval: 1, byDay: ['MO'] });
+    expect(updated.rrule).to.equal('FREQ=WEEKLY;BYDAY=MO');
   });
 
   it('should build the recurrence preset of an all-day event made timed in the display timezone', async () => {
@@ -512,7 +513,7 @@ describe('<EventDialogContent open />', () => {
     const updated = onEventsChange.mock.calls[0][0][0];
     expect(updated.timezone).to.equal('Asia/Tokyo');
     expect(updated.start).to.equal('2025-07-04T09:00:00');
-    expect(updated.rrule).to.deep.equal({ freq: 'WEEKLY', interval: 1, byDay: ['FR'] });
+    expect(updated.rrule).to.equal('FREQ=WEEKLY;BYDAY=FR');
   });
 
   it('should clear the color when clicking the active color toggle', async () => {
@@ -2797,7 +2798,7 @@ describe('<EventDialogContent open />', () => {
           (item: SchedulerEvent) => item.id === event.id,
         );
         expect(updated.start).to.equal('2025-05-30T23:30:00');
-        expect(updated.rrule).to.deep.include({ freq: 'WEEKLY', byDay: ['FR'] });
+        expect(updated.rrule).to.equal('FREQ=WEEKLY;BYDAY=FR');
       });
 
       it('should label each weekday once when the timezone skips a day of the week', async () => {
@@ -2854,7 +2855,7 @@ describe('<EventDialogContent open />', () => {
         const updated = onEventsChange.mock.lastCall![0].find(
           (item: SchedulerEvent) => item.id === event.id,
         );
-        expect(updated.rrule).to.deep.include({ freq: 'WEEKLY', byDay: ['TH'] });
+        expect(updated.rrule).to.equal('FREQ=WEEKLY;BYDAY=TH');
       });
 
       it('should re-anchor the day of month of a picked preset when the start is edited afterwards', async () => {
@@ -2881,7 +2882,7 @@ describe('<EventDialogContent open />', () => {
         await user.click(screen.getByRole('button', { name: /save/i }));
 
         const updated = onEventsChange.mock.lastCall![0][0];
-        expect(updated.rrule).to.deep.equal({ freq: 'MONTHLY', interval: 1, byMonthDay: [11] });
+        expect(updated.rrule).to.equal('FREQ=MONTHLY;BYMONTHDAY=11');
       });
 
       it('should keep a custom rule as picked when the start is edited afterwards', async () => {
@@ -2911,7 +2912,7 @@ describe('<EventDialogContent open />', () => {
         await user.click(screen.getByRole('button', { name: /save/i }));
 
         const updated = onEventsChange.mock.lastCall![0][0];
-        expect(updated.rrule.byDay).to.deep.equal(['MO']);
+        expect(updated.rrule).to.equal('FREQ=WEEKLY;BYDAY=MO');
       });
 
       it('should anchor a rule added to a non-recurring event on its data-timezone weekday', async () => {
@@ -2949,7 +2950,7 @@ describe('<EventDialogContent open />', () => {
           (event: SchedulerEvent) => event.id === fridayEvent.id,
         )!;
         expect(updated.start).to.equal(fridayEvent.start);
-        expect(updated.rrule).to.deep.include({ freq: 'WEEKLY', byDay: ['FR'] });
+        expect(updated.rrule).to.equal('FREQ=WEEKLY;BYDAY=FR');
       });
 
       it('should anchor a rule added to a non-recurring event on the edited start when the edit moves its data-timezone weekday', async () => {
@@ -2999,7 +3000,7 @@ describe('<EventDialogContent open />', () => {
           createDate('2025-07-03T14:00:00', 'UTC'),
         );
         // Built on the new start, not the Friday the stored one fell on.
-        expect(updated.rrule).to.deep.include({ freq: 'WEEKLY', byDay: ['TH'] });
+        expect(updated.rrule).to.equal('FREQ=WEEKLY;BYDAY=TH');
       });
 
       it('should resend a bound the editing snapshot moved while its persist is still pending', async () => {
@@ -3603,14 +3604,7 @@ describe('<EventDialogContent open />', () => {
           expect(onEventsChange.mock.calls.length).to.equal(1);
           const updated = onEventsChange.mock.calls[0][0][0];
 
-          expect(updated.rrule).to.deep.equal({
-            freq: 'WEEKLY',
-            byDay: [],
-            byMonthDay: [],
-            interval: 2,
-            count: 5,
-            until: undefined,
-          });
+          expect(updated.rrule).to.equal('FREQ=WEEKLY;INTERVAL=2;COUNT=5');
         });
 
         it('should submit custom recurrence with Ends: never', async () => {
@@ -3655,12 +3649,7 @@ describe('<EventDialogContent open />', () => {
           const updated = onEventsChange.mock.calls[0][0][0];
 
           // DEFAULT_EVENT is 2025-05-26, so byMonthDay defaults to [26]
-          expect(updated.rrule).to.deep.equal({
-            freq: 'MONTHLY',
-            byDay: [],
-            byMonthDay: [26],
-            interval: 2,
-          });
+          expect(updated.rrule).to.equal('FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=26');
         });
 
         it('should submit custom recurrence with Ends: until and selected date', async () => {
@@ -3706,9 +3695,7 @@ describe('<EventDialogContent open />', () => {
           expect(onEventsChange.mock.calls.length).to.equal(1);
           const updated = onEventsChange.mock.calls[0][0][0];
 
-          expect(updated.rrule).to.deep.include({ freq: 'YEARLY', interval: 3 });
-          expect(updated.rrule?.count ?? undefined).to.equal(undefined);
-          expect(updated.rrule?.until).to.equal('2025-07-20T23:59:59.999Z');
+          expect(updated.rrule).to.equal('FREQ=YEARLY;INTERVAL=3;UNTIL=20250720T235959Z');
         });
 
         it('should pre-fill "Until" with the end of the event\'s last day in its own timezone', async () => {
@@ -3730,7 +3717,7 @@ describe('<EventDialogContent open />', () => {
           await user.click(screen.getByRole('button', { name: /save/i }));
 
           const updated = onEventsChange.mock.calls[0][0][0];
-          expect(updated.rrule?.until).to.equal('2025-05-26T23:59:59');
+          expect(updated.rrule).to.equal('FREQ=WEEKLY;UNTIL=20250527T035959Z');
         });
 
         it('should pre-fill "Until" with the edited end day in the event timezone', async () => {
@@ -3753,7 +3740,7 @@ describe('<EventDialogContent open />', () => {
           await user.click(screen.getByRole('button', { name: /save/i }));
 
           const updated = onEventsChange.mock.calls[0][0][0];
-          expect(updated.rrule?.until).to.equal('2025-06-02T23:59:59');
+          expect(updated.rrule).to.equal('FREQ=WEEKLY;UNTIL=20250603T035959Z');
         });
 
         it('should pre-fill "Until" with the last day of the edited all-day event', async () => {
@@ -3777,7 +3764,7 @@ describe('<EventDialogContent open />', () => {
 
           // Written as a date, like the start of the all-day series.
           const updated = onEventsChange.mock.calls[0][0][0];
-          expect(updated.rrule?.until).to.equal('2025-07-05');
+          expect(updated.rrule).to.equal('FREQ=WEEKLY;UNTIL=20250705');
         });
 
         describe('on a day whose last hour a DST transition repeats', () => {
@@ -3811,7 +3798,7 @@ describe('<EventDialogContent open />', () => {
               await user.click(screen.getByRole('button', { name: /save/i }));
 
               const updated = onEventsChange.mock.calls[0][0][0];
-              expect(updated.rrule?.until).to.equal('2026-04-05T03:59:59.999Z');
+              expect(updated.rrule).to.equal('FREQ=WEEKLY;UNTIL=20260405T035959Z');
             },
           );
 
@@ -3833,7 +3820,7 @@ describe('<EventDialogContent open />', () => {
               await user.click(screen.getByRole('button', { name: /save/i }));
 
               const updated = onEventsChange.mock.calls[0][0][0];
-              expect(updated.rrule?.until).to.equal('2026-04-05T03:59:59.999Z');
+              expect(updated.rrule).to.equal('FREQ=WEEKLY;UNTIL=20260405T035959Z');
             },
           );
         });
@@ -3872,9 +3859,9 @@ describe('<EventDialogContent open />', () => {
 
           await user.click(screen.getByRole('button', { name: /save/i }));
 
-          // The end of July 20 in New York, serialized as wall time in the event's timezone.
+          // The end of July 20 in New York.
           const updated = onEventsChange.mock.calls[0][0][0];
-          expect(updated.rrule?.until).to.equal('2025-07-20T23:59:59');
+          expect(updated.rrule).to.equal('FREQ=WEEKLY;UNTIL=20250721T035959Z');
         });
 
         it('should block saving a custom recurrence with Ends: until and no date', async () => {
@@ -4007,12 +3994,7 @@ describe('<EventDialogContent open />', () => {
           expect(onEventsChange.mock.calls.length).to.equal(1);
           const updated = onEventsChange.mock.calls[0][0][0];
 
-          expect(updated.rrule).to.deep.equal({
-            freq: 'WEEKLY',
-            interval: 1,
-            byDay: ['MO', 'FR'],
-            byMonthDay: [],
-          });
+          expect(updated.rrule).to.equal('FREQ=WEEKLY;BYDAY=MO,FR');
         });
 
         it('should submit custom monthly with "day of month" option', async () => {
@@ -4048,12 +4030,7 @@ describe('<EventDialogContent open />', () => {
           expect(onEventsChange.mock.calls.length).to.equal(1);
           const updated = onEventsChange.mock.calls[0][0][0];
 
-          expect(updated.rrule).to.deep.equal({
-            freq: 'MONTHLY',
-            interval: 1,
-            byDay: [],
-            byMonthDay: [26],
-          });
+          expect(updated.rrule).to.equal('FREQ=MONTHLY;BYMONTHDAY=26');
         });
 
         it('should submit custom monthly with "ordinal weekday" option', async () => {
@@ -4087,11 +4064,7 @@ describe('<EventDialogContent open />', () => {
           expect(onEventsChange.mock.calls.length).to.equal(1);
           const updated = onEventsChange.mock.calls[0][0][0];
 
-          expect(updated.rrule).to.deep.equal({
-            freq: 'MONTHLY',
-            interval: 1,
-            byDay: ['-1MO'],
-          });
+          expect(updated.rrule).to.equal('FREQ=MONTHLY;BYDAY=-1MO');
         });
 
         it('should build the monthly last week labels from the date locale, not from the weekday token', async () => {
@@ -4195,7 +4168,7 @@ describe('<EventDialogContent open />', () => {
           await user.click(screen.getByRole('button', { name: /save/i }));
 
           expect(onEventsChange.mock.calls.length).to.equal(1);
-          expect(onEventsChange.mock.calls[0][0][0].rrule.byDay).to.deep.equal(['-1TU']);
+          expect(onEventsChange.mock.calls[0][0][0].rrule).to.equal('FREQ=MONTHLY;BYDAY=-1TU');
         });
 
         it('should flip the recurrence Select to "Custom" when a detail field is edited', async () => {
@@ -4225,11 +4198,15 @@ describe('<EventDialogContent open />', () => {
         });
 
         [
-          { preset: 'DAILY', label: /repeats daily/i, byDay: [], byMonthDay: [] },
-          { preset: 'WEEKLY', label: /repeats weekly/i, byDay: ['MO'], byMonthDay: [] },
-          { preset: 'MONTHLY', label: /repeats monthly/i, byDay: [], byMonthDay: [26] },
-          { preset: 'YEARLY', label: /repeats annually/i, byDay: [], byMonthDay: [] },
-        ].forEach(({ preset, label, byDay, byMonthDay }) => {
+          { preset: 'DAILY', label: /repeats daily/i, rrule: 'FREQ=DAILY;INTERVAL=2' },
+          { preset: 'WEEKLY', label: /repeats weekly/i, rrule: 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO' },
+          {
+            preset: 'MONTHLY',
+            label: /repeats monthly/i,
+            rrule: 'FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=26',
+          },
+          { preset: 'YEARLY', label: /repeats annually/i, rrule: 'FREQ=YEARLY;INTERVAL=2' },
+        ].forEach(({ preset, label, rrule }) => {
           it(`should preserve the ${preset} draft when editing its interval and saving`, async () => {
             const onEventsChange = vi.fn();
             const { user } = render(
@@ -4258,12 +4235,7 @@ describe('<EventDialogContent open />', () => {
             await user.click(screen.getByRole('button', { name: /save/i }));
 
             expect(onEventsChange.mock.calls.length).to.equal(1);
-            expect(onEventsChange.mock.calls[0][0][0].rrule).to.deep.equal({
-              freq: preset,
-              interval: 2,
-              byDay,
-              byMonthDay,
-            });
+            expect(onEventsChange.mock.calls[0][0][0].rrule).to.equal(rrule);
           });
         });
 
@@ -4291,7 +4263,7 @@ describe('<EventDialogContent open />', () => {
           const updated = onEventsChange.mock.calls[0][0][0];
 
           // WEEKLY preset must pre-fill byDay with the event's weekday (Monday → 'MO')
-          expect(updated.rrule).to.deep.equal({ freq: 'WEEKLY', interval: 1, byDay: ['MO'] });
+          expect(updated.rrule).to.equal('FREQ=WEEKLY;BYDAY=MO');
         });
 
         it('should pre-fill MONTHLY preset with the event day-of-month', async () => {
@@ -4318,11 +4290,7 @@ describe('<EventDialogContent open />', () => {
           const updated = onEventsChange.mock.calls[0][0][0];
 
           // MONTHLY preset must never produce an empty byMonthDay array
-          expect(updated.rrule).to.deep.equal({
-            freq: 'MONTHLY',
-            interval: 1,
-            byMonthDay: [26],
-          });
+          expect(updated.rrule).to.equal('FREQ=MONTHLY;BYMONTHDAY=26');
         });
 
         it('should disable recurrence detail fields when the rrule property is read-only', async () => {
@@ -4401,7 +4369,113 @@ describe('<EventDialogContent open />', () => {
 
           expect(onEventsChange.mock.calls.length).to.equal(1);
           const updated = onEventsChange.mock.calls[0][0][0];
-          expect(updated.rrule.byDay).to.deep.equal(['MO']);
+          expect(updated.rrule).to.equal('FREQ=WEEKLY;BYDAY=MO');
+        });
+
+        describe('daily rule with BYDAY', () => {
+          const weekdays: SchedulerEventRecurrenceRule['byDay'] = ['MO', 'TU', 'WE', 'TH', 'FR'];
+
+          async function openDailySeries(rrule: SchedulerEventRecurrenceRule) {
+            // A series starting on Monday, June 9th, 2025.
+            const builder = EventBuilder.new()
+              .title('Standup')
+              .singleDay('2025-06-09T10:00:00Z', 30)
+              .rrule(rrule);
+            let updateRecurringEventSpy: MockInstance | undefined;
+
+            const { user } = render(
+              <EventCalendarProvider
+                events={[builder.build()]}
+                resources={resources}
+                storeClass={PremiumTestStore}
+                onEventsChange={() => {}}
+              >
+                <StoreSpy
+                  Context={SchedulerStoreContext}
+                  method="updateRecurringEvent"
+                  onSpyReady={(spy) => {
+                    updateRecurringEventSpy = spy;
+                  }}
+                />
+                <TestEventDialogContent
+                  open
+                  {...defaultProps}
+                  occurrence={builder.toOccurrence()}
+                />
+              </EventCalendarProvider>,
+            );
+            await user.click(screen.getByRole('tab', { name: /recurrence/i }));
+
+            return {
+              user,
+              getSavedRule: () => updateRecurringEventSpy?.mock.lastCall?.[0].changes.rrule,
+            };
+          }
+
+          const getWeekdayCheckbox = (name: RegExp) =>
+            screen.getByRole<HTMLInputElement>('checkbox', { name });
+
+          it('should show the weekdays of a daily rule that has a BYDAY', async () => {
+            await openDailySeries({ freq: 'DAILY', byDay: weekdays });
+
+            for (const name of [/monday/i, /tuesday/i, /wednesday/i, /thursday/i, /friday/i]) {
+              expect(getWeekdayCheckbox(name).checked).to.equal(true);
+            }
+            expect(getWeekdayCheckbox(/saturday/i).checked).to.equal(false);
+            expect(getWeekdayCheckbox(/sunday/i).checked).to.equal(false);
+          });
+
+          it('should not show the weekdays of a daily rule without BYDAY', async () => {
+            await openDailySeries({ freq: 'DAILY', interval: 2 });
+
+            expect(screen.queryByRole('checkbox', { name: /monday/i })).to.equal(null);
+          });
+
+          it('should save the edited weekdays of a daily rule', async () => {
+            const { user, getSavedRule } = await openDailySeries({
+              freq: 'DAILY',
+              byDay: weekdays,
+            });
+
+            await user.click(getWeekdayCheckbox(/friday/i));
+            await user.click(screen.getByRole('button', { name: /save/i }));
+
+            expect(getSavedRule()).to.deep.equal({
+              freq: 'DAILY',
+              interval: 1,
+              byDay: ['MO', 'TU', 'WE', 'TH'],
+              byMonthDay: [],
+            });
+          });
+
+          it('should keep the BYDAY of a daily rule when its interval changes', async () => {
+            const { user, getSavedRule } = await openDailySeries({
+              freq: 'DAILY',
+              byDay: weekdays,
+            });
+
+            const intervalInput = within(screen.getByRole('group', { name: /repeat/i })).getByRole(
+              'spinbutton',
+            );
+            await user.click(intervalInput);
+            await user.keyboard('{Control>}a{/Control}2');
+            await user.click(screen.getByRole('button', { name: /save/i }));
+
+            expect(getSavedRule()).to.deep.equal({
+              freq: 'DAILY',
+              interval: 2,
+              byDay: weekdays,
+              byMonthDay: [],
+            });
+          });
+
+          it('should not allow unchecking the last selected weekday of a daily rule', async () => {
+            const { user } = await openDailySeries({ freq: 'DAILY', byDay: ['MO'] });
+
+            await user.click(getWeekdayCheckbox(/monday/i));
+
+            expect(getWeekdayCheckbox(/monday/i).checked).to.equal(true);
+          });
         });
 
         it('should pre-fill byDay with the event weekday when switching frequency to WEEKLY', async () => {
@@ -4438,7 +4512,7 @@ describe('<EventDialogContent open />', () => {
           expect(onEventsChange.mock.calls.length).to.equal(1);
           const updated = onEventsChange.mock.calls[0][0][0];
           // byDay must be pre-filled with the event's weekday (Monday → 'MO'), not left empty
-          expect(updated.rrule.byDay).to.deep.equal(['MO']);
+          expect(updated.rrule).to.equal('FREQ=WEEKLY;BYDAY=MO');
         });
       });
     });
@@ -4596,7 +4670,7 @@ describe('<EventDialogContent open />', () => {
         const updated = onEventsChange.mock.lastCall![0].find(
           (item: SchedulerEvent) => item.id === event.id,
         );
-        expect(updated.rrule).to.deep.equal({ freq: 'MONTHLY', interval: 1, byDay: ['1TH'] });
+        expect(updated.rrule).to.equal('FREQ=MONTHLY;BYDAY=1TH');
       });
 
       it('should name the default timezone of an event without one when the display timezone differs', async () => {
@@ -4650,7 +4724,7 @@ describe('<EventDialogContent open />', () => {
           (item: SchedulerEvent) => item.id === event.id,
         );
         expect(updated.start).to.equal(event.start);
-        expect(updated.rrule).to.deep.equal({ freq: 'MONTHLY', interval: 1, byDay: ['1FR'] });
+        expect(updated.rrule).to.equal('FREQ=MONTHLY;BYDAY=1FR');
       });
 
       it('should anchor a new monthly rule on the untouched start as stored from another timezone', async () => {
@@ -4683,7 +4757,7 @@ describe('<EventDialogContent open />', () => {
           (item: SchedulerEvent) => item.id === event.id,
         );
         expect(updated.start).to.equal(event.start);
-        expect(updated.rrule).to.deep.equal({ freq: 'MONTHLY', interval: 1, byMonthDay: [4] });
+        expect(updated.rrule).to.equal('FREQ=MONTHLY;BYMONTHDAY=4');
       });
 
       /**
@@ -4763,7 +4837,7 @@ describe('<EventDialogContent open />', () => {
         const updated = onEventsChange.mock.lastCall![0].find(
           (item: SchedulerEvent) => item.id === event.id,
         );
-        expect(updated.rrule).to.deep.equal({ freq: 'WEEKLY', interval: 1, byDay: ['WE'] });
+        expect(updated.rrule).to.equal('FREQ=WEEKLY;BYDAY=WE');
       });
 
       it('should anchor a new weekly rule on the untouched start after an end-only resize from another timezone', async () => {
@@ -4797,7 +4871,7 @@ describe('<EventDialogContent open />', () => {
           (item: SchedulerEvent) => item.id === event.id,
         );
         expect(updated.start).to.equal(event.start);
-        expect(updated.rrule).to.deep.equal({ freq: 'WEEKLY', interval: 1, byDay: ['FR'] });
+        expect(updated.rrule).to.equal('FREQ=WEEKLY;BYDAY=FR');
       });
     });
 

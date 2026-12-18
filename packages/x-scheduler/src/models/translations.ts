@@ -181,7 +181,7 @@ export interface SchedulerEventAriaLabelParts {
    */
   date: string;
   /**
-   * The resource the event belongs to. Not set when it has none.
+   * The resources the event belongs to. Not set when it has none.
    */
   resource?: string;
   /**
@@ -215,10 +215,10 @@ export interface SchedulerEventLocaleText {
    */
   eventAriaLabelRecurring: string;
   /**
-   * Resource the event belongs to.
+   * Formats one assigned resource title. For a list, the position lets the locale prefix only the first title.
    * @example "Resource: Sport"
    */
-  resourceAriaLabel: (resourceName: string) => string;
+  resourceAriaLabel: (resourceName: string, position?: 'first' | 'following') => string;
   /**
    * Composes the parts into the event name. Locales can reorder them or change the separator.
    * @example "Running, 7:30 AM to 8:30 AM, Monday, May 26th, 2025, Resource: Sport, Recurring"

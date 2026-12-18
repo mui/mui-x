@@ -136,7 +136,12 @@ const trTREvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `${start} ile ${end} arası`,
   eventAriaLabelAllDay: 'Tüm gün',
   eventAriaLabelRecurring: 'Tekrarlanan',
-  resourceAriaLabel: (resourceName) => `Kaynak: ${resourceName}`,
+  resourceAriaLabel: (resourceName, position) => {
+    if (position === 'following') {
+      return resourceName;
+    }
+    return `${position === 'first' ? 'Kaynaklar' : 'Kaynak'}: ${resourceName}`;
+  },
   eventAriaLabel: ({ title, when, date, resource, recurring }) =>
     [title, when, date, resource, recurring].filter(Boolean).join(', '),
 };
