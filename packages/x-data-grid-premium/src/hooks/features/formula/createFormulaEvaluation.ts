@@ -51,6 +51,7 @@ import {
 } from './gridFormulaUtils';
 import {
   arePositionArraysEqual,
+  buildFormulaPositionSnapshot,
   createFormulaPositionContext,
   EMPTY_POSITION_CONTEXT,
 } from './gridFormulaPositionContext';
@@ -104,7 +105,9 @@ export interface FormulaPassContext {
  * the snapshot on first need. Rebind passes are the only place the cached
  * context is replaced — within a pass every consumer sees one snapshot.
  */
-function getPassPositionContext(ctx: FormulaPassContext): FormulaPositionContext {
+function getPassPositionContext(
+  ctx: Pick<FormulaPassContext, 'cache' | 'getPositionSnapshot'>,
+): FormulaPositionContext {
   const { cache } = ctx;
   if (cache.positionContext === null) {
     const snapshot = ctx.getPositionSnapshot();
@@ -825,7 +828,7 @@ function getGraphDependents(
  * placed in column `total` is a self-edge, hence `#CYCLE!`).
  */
 function getGraphDependencies(
-  ctx: FormulaPassContext,
+  ctx: Pick<FormulaPassContext, 'cache' | 'getPositionSnapshot'>,
   key: GridFormulaCellKey,
 ): Iterable<GridFormulaCellKey> | undefined {
   const { cache } = ctx;
@@ -874,6 +877,25 @@ function getGraphDependencies(
     }
   }
   return expanded;
+}
+
+/**
+ * Every formula record key, dependencies first; the keys locked on a cycle come last.
+ * @param {RefObject<GridPrivateApiPremium>} apiRef The private grid api.
+ * @returns {GridFormulaCellKey[]} The ordered keys.
+ */
+export function getFormulaRecordKeysInDependencyOrder(
+  apiRef: RefObject<GridPrivateApiPremium>,
+): GridFormulaCellKey[] {
+  const cache = apiRef.current.caches.formula;
+  if (cache === undefined || cache.records.size === 0) {
+    return [];
+  }
+  const ctx = { cache, getPositionSnapshot: () => buildFormulaPositionSnapshot(apiRef) };
+  const { order, cyclic } = orderForRecompute(new Set(cache.records.keys()), (key) =>
+    getGraphDependencies(ctx, key),
+  );
+  return [...order, ...cyclic];
 }
 
 /**
