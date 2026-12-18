@@ -9,12 +9,9 @@ import type { DataGridProcessedProps } from '../../models/props/DataGridProps';
 import type { GridCoreApi } from '../../models';
 import type { GridApiCommon, GridPrivateApiCommon } from '../../models/api/gridApiCommon';
 import { getPublicApiRef } from '../../utils/getPublicApiRef';
+import { isSyntheticEvent } from '../../utils/domUtils';
 
 const SYMBOL_API_PRIVATE = Symbol('mui.api_private');
-
-const isSyntheticEvent = (event: any): event is React.SyntheticEvent => {
-  return event.isPropagationStopped !== undefined;
-};
 
 export function unwrapPrivateAPI<
   PrivateApi extends GridPrivateApiCommon,
