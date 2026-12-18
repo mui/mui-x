@@ -60,7 +60,7 @@ function getIsTelemetryCollecting(): boolean | undefined {
         return !result;
       }
     }
-  } catch (_) {
+  } catch {
     // If there is an error, return the default value
   }
 
@@ -79,7 +79,7 @@ function getIsTelemetryCollecting(): boolean | undefined {
       // If disabled=false, telemetry is enabled
       return !result;
     }
-  } catch (_) {
+  } catch {
     // If there is an error, return the default value
   }
 
@@ -109,7 +109,7 @@ function getIsDebugModeEnabled(): boolean {
         return result;
       }
     }
-  } catch (_) {
+  } catch {
     // If there is an error, return the default value
   }
 
@@ -125,7 +125,7 @@ function getIsDebugModeEnabled(): boolean {
     if (typeof result === 'boolean') {
       return result;
     }
-  } catch (_) {
+  } catch {
     // If there is an error, return the default value
   }
 
@@ -135,7 +135,7 @@ function getIsDebugModeEnabled(): boolean {
 function getNodeEnv(): string {
   try {
     return process.env.NODE_ENV ?? '<unknown>';
-  } catch (_) {
+  } catch {
     return '<unknown>';
   }
 }
