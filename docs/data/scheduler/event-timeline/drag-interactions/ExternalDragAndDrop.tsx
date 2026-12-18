@@ -59,29 +59,57 @@ const initialExternalEvents: SchedulerOccurrencePlaceholderExternalDragData[] = 
   {
     id: 'external-1',
     title: 'External Event 1',
-    duration: 30,
+    duration: 3,
+    durationUnit: 'day',
   },
   {
     id: 'external-2',
     title: 'External Event 2',
-    duration: 60,
+    duration: 7,
+    durationUnit: 'day',
   },
   {
     id: 'external-3',
     title: 'External Event 3',
-    duration: 90,
+    duration: 14,
+    durationUnit: 'day',
   },
   {
     id: 'external-4',
     title: 'External Event 4',
-    duration: 60,
+    duration: 7,
+    durationUnit: 'day',
   },
   {
     id: 'external-5',
     title: 'External Event 5',
-    duration: 45,
+    duration: 5,
+    durationUnit: 'day',
   },
 ];
+
+// An all-day event keeps its number of days, a timed event its number of minutes.
+function getOccurrenceDuration(
+  occurrence: any,
+): Pick<
+  SchedulerOccurrencePlaceholderExternalDragData,
+  'duration' | 'durationUnit'
+> {
+  const minutes = Math.round(
+    (occurrence.end.epochMilliseconds - occurrence.start.epochMilliseconds) / 60_000,
+  );
+
+  return occurrence.allDay
+    ? { duration: Math.round(minutes / (24 * 60)), durationUnit: 'day' }
+    : { duration: minutes, durationUnit: 'minute' };
+}
+
+function formatDuration(event: SchedulerOccurrencePlaceholderExternalDragData) {
+  if (event.durationUnit === 'day') {
+    return `${event.duration} ${event.duration === 1 ? 'day' : 'days'}`;
+  }
+  return `${event.duration} mins`;
+}
 
 export default function ExternalDragAndDrop() {
   const [events, setEvents] = React.useState(initialEvents);
@@ -116,13 +144,7 @@ export default function ExternalDragAndDrop() {
         const occurrence = data.originalOccurrence;
         const { start, end, ...eventData } = occurrence.modelInBuiltInFormat;
 
-        setPlaceholder({
-          ...eventData,
-          duration: Math.round(
-            (occurrence.end.epochMilliseconds - occurrence.start.epochMilliseconds) /
-              60_000,
-          ),
-        });
+        setPlaceholder({ ...eventData, ...getOccurrenceDuration(occurrence) });
       },
       onDragLeave: () => {
         setPlaceholder(null);
@@ -148,12 +170,12 @@ export default function ExternalDragAndDrop() {
             data={event}
             onEventDrop={() => handleEventDropInsideEventCalendar(event)}
           >
-            {event.title} ({event.duration} mins)
+            {event.title} ({formatDuration(event)})
           </StyledStandaloneEvent>
         ))}
         {placeholder != null && (
           <ExternalEventPlaceholder data-placeholder>
-            {placeholder.title} ({placeholder.duration} mins)
+            {placeholder.title} ({formatDuration(placeholder)})
           </ExternalEventPlaceholder>
         )}
       </ExternalEventsContainer>

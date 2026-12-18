@@ -86,6 +86,29 @@ const initialExternalEvents: SchedulerOccurrencePlaceholderExternalDragData[] = 
   },
 ];
 
+// An all-day event keeps its number of days, a timed event its number of minutes.
+function getOccurrenceDuration(
+  occurrence: any,
+): Pick<
+  SchedulerOccurrencePlaceholderExternalDragData,
+  'duration' | 'durationUnit'
+> {
+  const minutes = Math.round(
+    (occurrence.end.epochMilliseconds - occurrence.start.epochMilliseconds) / 60_000,
+  );
+
+  return occurrence.allDay
+    ? { duration: Math.round(minutes / (24 * 60)), durationUnit: 'day' }
+    : { duration: minutes, durationUnit: 'minute' };
+}
+
+function formatDuration(event: SchedulerOccurrencePlaceholderExternalDragData) {
+  if (event.durationUnit === 'day') {
+    return `${event.duration} ${event.duration === 1 ? 'day' : 'days'}`;
+  }
+  return `${event.duration} mins`;
+}
+
 export default function ExternalDragAndDrop() {
   const [events, setEvents] = React.useState(initialEvents);
   const [placeholder, setPlaceholder] =
@@ -119,13 +142,7 @@ export default function ExternalDragAndDrop() {
         const occurrence = data.originalOccurrence;
         const { start, end, ...eventData } = occurrence.modelInBuiltInFormat;
 
-        setPlaceholder({
-          ...eventData,
-          duration: Math.round(
-            (occurrence.end.epochMilliseconds - occurrence.start.epochMilliseconds) /
-              60_000,
-          ),
-        });
+        setPlaceholder({ ...eventData, ...getOccurrenceDuration(occurrence) });
       },
       onDragLeave: () => {
         setPlaceholder(null);
@@ -151,12 +168,12 @@ export default function ExternalDragAndDrop() {
             data={event}
             onEventDrop={() => handleEventDropInsideEventCalendar(event)}
           >
-            {event.title} ({event.duration} mins)
+            {event.title} ({formatDuration(event)})
           </StyledStandaloneEvent>
         ))}
         {placeholder != null && (
           <ExternalEventPlaceholder data-placeholder>
-            {placeholder.title} ({placeholder.duration} mins)
+            {placeholder.title} ({formatDuration(placeholder)})
           </ExternalEventPlaceholder>
         )}
       </ExternalEventsContainer>
