@@ -5,6 +5,7 @@ import { isJSDOM } from 'test/utils/skipIf';
 import { getCenter } from 'test/utils/charts/getCenter';
 import { SparkLineChart } from '@mui/x-charts/SparkLineChart';
 import { lineClasses } from '@mui/x-charts/LineChart';
+import { barClasses } from '@mui/x-charts/BarChart';
 import { chartsTooltipClasses } from '@mui/x-charts/ChartsTooltip';
 import { vi, describe, it, expect } from 'vitest';
 import { useStore } from '../internals/store/useStore';
@@ -146,14 +147,25 @@ describe('<SparkLineChart />', () => {
     const { user, container } = render(
       <SparkLineChart plotType="bar" data={data} width={100} height={100} />,
     );
-    const focusIndicatorSelector = 'svg > rect[fill="none"]';
+    const focusIndicatorSelector = 'rect[fill="none"][stroke-width="2"]';
 
     expect(container.querySelector(focusIndicatorSelector)).to.equal(null);
 
     await user.keyboard('{Tab}');
     await user.keyboard('{ArrowRight}');
+    await user.keyboard('{ArrowRight}');
 
-    expect(container.querySelector(focusIndicatorSelector)).not.to.equal(null);
+    const bar = container.querySelectorAll(`.${barClasses.element}`)[1];
+    const focusIndicator = container.querySelector(focusIndicatorSelector)!;
+
+    expect(Number(focusIndicator.getAttribute('x'))).to.be.closeTo(
+      Number(bar.getAttribute('x')) - 3,
+      0.01,
+    );
+    expect(Number(focusIndicator.getAttribute('width'))).to.be.closeTo(
+      Number(bar.getAttribute('width')) + 6,
+      0.01,
+    );
   });
 
   it('should pass container props to the data provider', async () => {
