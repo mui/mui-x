@@ -1,4 +1,4 @@
-import { warnOnce } from '@mui/x-internals/warning';
+import { errorOnce, warnOnce } from '@mui/x-internals/warning';
 import type { SchedulerEvent, SchedulerProcessedEvent } from '../models';
 import type { BaseTemporal } from '../internals/utils/base-temporal';
 import {
@@ -9,6 +9,30 @@ import {
 import type { SchedulerRecurringEventsPluginInterface } from '../internals/plugins/SchedulerRecurringEventsPlugin.types';
 import { resolveEventTimestamp } from './resolveEventTimestamp';
 import { readAllDayBounds, readAllDayExDate } from './readAllDayDate';
+
+/**
+ * Reads the recurrence rule of an event.
+ * Returns `undefined`, with an error in the console, when the rule is not valid.
+ */
+function readRRule(
+  model: SchedulerEvent,
+  dataTimezone: string,
+  recurringEventsPlugin: SchedulerRecurringEventsPluginInterface,
+): SchedulerProcessedEvent['rrule'] {
+  try {
+    return recurringEventsPlugin.parseRRule(model.rrule!, dataTimezone, model.allDay);
+  } catch (error) {
+    if (process.env.NODE_ENV !== 'production') {
+      errorOnce(
+        [
+          `MUI X Scheduler: The recurrence rule of the event "${model.id}" is not valid, so the event is rendered without its recurrence.`,
+          (error instanceof Error ? error.message : String(error)).replace('MUI X Scheduler: ', ''),
+        ].join('\n'),
+      );
+    }
+    return undefined;
+  }
+}
 
 export function processEvent(
   model: SchedulerEvent,
@@ -62,7 +86,7 @@ export function processEvent(
 
   const parsedDataRRule =
     recurringEventsPlugin && model.rrule
-      ? recurringEventsPlugin.parseRRule(model.rrule, dataTimezone, model.allDay)
+      ? readRRule(model, dataTimezone, recurringEventsPlugin)
       : undefined;
 
   return {

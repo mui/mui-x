@@ -471,6 +471,33 @@ describe('<EventDialogContent open />', () => {
     expect(updated).to.deep.equal(expectedUpdatedEvent);
   }, 10_000);
 
+  it('should keep an invalid recurrence rule when another field is saved', async () => {
+    const onEventsChange = vi.fn();
+    const eventWithInvalidRule = { ...DEFAULT_EVENT, rrule: 'FREQ=HOURLY' };
+    let user!: ReturnType<typeof render>['user'];
+    expect(() => {
+      ({ user } = render(
+        <EventCalendarProvider
+          events={[eventWithInvalidRule]}
+          onEventsChange={onEventsChange}
+          resources={resources}
+          storeClass={PremiumTestStore}
+        >
+          <TestEventDialogContent open {...defaultProps} />
+        </EventCalendarProvider>,
+      ));
+    }).toErrorDev(
+      `MUI X Scheduler: The recurrence rule of the event "${DEFAULT_EVENT.id}" is not valid, so the event is rendered without its recurrence.`,
+    );
+
+    await user.type(screen.getByLabelText(/event title/i), ' test');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    const updated = onEventsChange.mock.calls[0][0][0];
+    expect(updated.title).to.equal('Running test');
+    expect(updated.rrule).to.equal('FREQ=HOURLY');
+  });
+
   it('should build the recurrence preset of an all-day event on its displayed day', async () => {
     // An all-day Monday stored with a New York timezone, displayed in Paris: its day is the same
     // everywhere.
