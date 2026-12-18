@@ -150,13 +150,17 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   });
 
   // `panelContent` also resolves on the panel shell's paper, which keeps no inset.
-  addStyleOverride(components, 'MuiDataGrid', 'panelContent', ({ className }) =>
-    className?.includes(gridClasses.paper)
-      ? null
-      : {
-          padding: `${spacing('large')} ${spacing('small')} ${spacing('medium')} ${spacing('xSmall')}`,
-          gap: spacing('large'),
-        },
+  addStyleOverride(
+    components,
+    'MuiDataGrid',
+    'panelContent',
+    ({ className }: { className?: string }) =>
+      className?.includes(gridClasses.paper)
+        ? null
+        : {
+            padding: `${spacing('large')} ${spacing('small')} ${spacing('medium')} ${spacing('xSmall')}`,
+            gap: spacing('large'),
+          },
   );
   addStyleOverride(components, 'MuiDataGrid', 'panelFooter', { padding: spacing('xSmall') });
   addStyleOverride(components, 'MuiDataGrid', 'filterForm', { gap: spacing('small') });
