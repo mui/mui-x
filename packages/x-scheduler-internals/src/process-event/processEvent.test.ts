@@ -249,6 +249,17 @@ describe('processEvent', () => {
       },
     );
 
+    it('should read the dates of an event whose timezone is an offset', () => {
+      const event = EventBuilder.new()
+        .withDataTimezone('+05:30')
+        .span('2025-01-01T10:00:00', '2025-01-01T12:00:00')
+        .build();
+
+      const processed = processEvent(event, 'UTC')!;
+
+      expect(processed.start.epochMilliseconds).to.equal(Date.UTC(2025, 0, 1, 4, 30));
+    });
+
     it.each(['2025-01-01T10:00:00Z', '2025-01-01T10:00:00'])(
       'should not process an event whose timezone does not exist, for the date %s',
       (start) => {
@@ -290,6 +301,18 @@ describe('processEvent', () => {
         expect(processed!).to.equal(null);
       },
     );
+
+    it('should not process an event without a start', () => {
+      const { start, ...event } = EventBuilder.new().id('event-1').build();
+
+      let processed: ReturnType<typeof processEvent>;
+      expect(() => {
+        processed = processEvent(event as SchedulerEvent, 'UTC');
+      }).toErrorDev(
+        'MUI X Scheduler: The start "undefined" of the event "event-1" is not a valid date.',
+      );
+      expect(processed!).to.equal(null);
+    });
 
     it('should ignore the exception dates that are not valid dates', () => {
       const event = EventBuilder.new()

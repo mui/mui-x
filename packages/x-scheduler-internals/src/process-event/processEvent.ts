@@ -41,7 +41,7 @@ function readEventDate(
 /**
  * Converts an event to its processed form.
  * Returns `null`, with an error in the console, when the event cannot be placed on the calendar:
- * its timezone is not supported, or its start or its end cannot be read.
+ * its timezone is not supported, or its start and its end are not a valid span.
  */
 export function processEvent(
   model: SchedulerEvent,
@@ -81,15 +81,9 @@ export function processEvent(
     }
     start = toZonedDateTime(toEpochMs(bounds.start, displayTimezone), displayTimezone);
     end = toZonedDateTime(toEpochMs(bounds.end, displayTimezone), displayTimezone);
-    if (model.exDates) {
-      exDates = [];
-      for (const exDate of model.exDates) {
-        const date = readAllDayExDate(exDate, model.id);
-        if (date != null) {
-          exDates.push(date.toPlainDateTime());
-        }
-      }
-    }
+    exDates = model.exDates?.flatMap(
+      (exDate) => readAllDayExDate(exDate, model.id)?.toPlainDateTime() ?? [],
+    );
   } else {
     const startMs = readEventDate('start', model.start, dataTimezone, model.id);
     const endMs = readEventDate('end', model.end, dataTimezone, model.id);
@@ -98,15 +92,10 @@ export function processEvent(
     }
     start = toZonedDateTime(startMs, displayTimezone);
     end = toZonedDateTime(endMs, displayTimezone);
-    if (model.exDates) {
-      exDates = [];
-      for (const exDate of model.exDates) {
-        const exDateMs = readEventDate('exception date', exDate, dataTimezone, model.id);
-        if (exDateMs != null) {
-          exDates.push(toPlainDateTime(exDateMs, dataTimezone));
-        }
-      }
-    }
+    exDates = model.exDates?.flatMap((exDate) => {
+      const exDateMs = readEventDate('exception date', exDate, dataTimezone, model.id);
+      return exDateMs == null ? [] : toPlainDateTime(exDateMs, dataTimezone);
+    });
   }
 
   if (recurringEventsPlugin == null && model.rrule != null) {

@@ -96,10 +96,6 @@ export interface SchedulerState<TEvent extends object = any> {
    */
   eventModelList: readonly TEvent[];
   /**
-   * The models of `eventModelList` that are not rendered because they cannot be processed.
-   */
-  skippedEventModels: ReadonlySet<TEvent>;
-  /**
    * The IDs of the events available in the calendar.
    */
   eventIdList: SchedulerEventId[];

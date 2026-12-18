@@ -370,7 +370,16 @@ type BuildEventsStateParameters<TEvent extends object, TResource extends object>
       }
   );
 
-const EMPTY_SKIPPED_EVENT_MODELS: ReadonlySet<any> = new Set();
+/**
+ * The processed event of a model of the events `processedEventLookup` was built from.
+ * `null` when the model cannot be processed, so it has no entry in the lookup.
+ */
+export function getProcessedEventOfModel(
+  processedEventLookup: Map<SchedulerEventId, SchedulerProcessedEvent>,
+  model: object,
+): SchedulerProcessedEvent | null | undefined {
+  return processedEventLookupContext.get(processedEventLookup)?.[2].get(model);
+}
 
 export function buildEventsState<TEvent extends object, TResource extends object>(
   options: BuildEventsStateParameters<TEvent, TResource>,
@@ -381,7 +390,6 @@ export function buildEventsState<TEvent extends object, TResource extends object
   | 'processedEventLookup'
   | 'eventModelStructure'
   | 'eventModelList'
-  | 'skippedEventModels'
 > {
   const { displayTimezone, previousState, eventModelStructure } = options;
   const events = options.events ?? EMPTY_ARRAY;
@@ -402,7 +410,6 @@ export function buildEventsState<TEvent extends object, TResource extends object
     previousContext[3] === recurringEventsPlugin;
   const previousProcessedEventByModel = canReusePrevious ? previousContext[2] : null;
   const processedEventByModel = new WeakMap<object, SchedulerProcessedEvent | null>();
-  const skippedEventModels = new Set<TEvent>();
   let hasSameEventIds = canReusePrevious;
   let eventModelMismatchCount = 0;
   let processedEventMismatchCount = 0;
@@ -419,7 +426,6 @@ export function buildEventsState<TEvent extends object, TResource extends object
     }
     processedEventByModel.set(event, processedEvent);
     if (processedEvent === null) {
-      skippedEventModels.add(event);
       continue;
     }
     const { id } = processedEvent;
@@ -490,8 +496,6 @@ export function buildEventsState<TEvent extends object, TResource extends object
     eventModelStructure,
     processedEventLookup: nextProcessedEventLookup,
     eventModelList: events,
-    skippedEventModels:
-      skippedEventModels.size === 0 ? EMPTY_SKIPPED_EVENT_MODELS : skippedEventModels,
   };
 }
 
