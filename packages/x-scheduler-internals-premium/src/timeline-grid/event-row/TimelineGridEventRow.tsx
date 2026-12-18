@@ -124,7 +124,9 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
 
   const eventCreationProps = useEventCreation(getPointerPlaceholderFields);
 
-  const triggerKeyboardCreation = useKeyboardEventCreation(({ creationConfig }) => {
+  const getKeyboardPlaceholderFields = ({
+    creationConfig,
+  }: Omit<GetCreationPlaceholderParams, 'event'>) => {
     // Start at the first visible hour: with a trimmed window an event created at
     // midnight would be hidden. Offset 0 resolves it as a wall-clock hour, which
     // `addMinutes` from midnight would miss on a DST day.
@@ -136,11 +138,12 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
       resourceId,
       lockSurfaceType: true,
     };
-  });
+  };
 
+  const triggerKeyboardCreation = useKeyboardEventCreation(getKeyboardPlaceholderFields);
   const contextMenuProps = useEventCreationContextMenu(
     getPointerPlaceholderFields,
-    triggerKeyboardCreation,
+    getKeyboardPlaceholderFields,
   );
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {

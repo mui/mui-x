@@ -88,7 +88,10 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
 
   const eventCreationProps = useEventCreation(getPointerPlaceholderFields);
 
-  const triggerKeyboardCreation = useKeyboardEventCreation(({ creationConfig, timezone }) => {
+  const getKeyboardPlaceholderFields = ({
+    creationConfig,
+    timezone,
+  }: Omit<GetCreationPlaceholderParams, 'event'>) => {
     const noon = toEpochMs(value.toPlainDateTime({ hour: 12 }), timezone);
     // Keep the default creation anchor inside the visible window when the view limits its hour range.
     const anchor = noon < start || noon >= end ? start : noon;
@@ -98,11 +101,13 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
       end: anchor + creationConfig.duration * 60_000,
       resourceId: null,
     };
-  });
+  };
 
+  const triggerKeyboardCreation = useKeyboardEventCreation(getKeyboardPlaceholderFields);
   const contextMenuProps = useEventCreationContextMenu(
     getPointerPlaceholderFields,
-    triggerKeyboardCreation,
+    getKeyboardPlaceholderFields,
+    addPropertiesToDroppedEvent,
   );
 
   const keyboardProps = useCalendarGridCellKeyboard({

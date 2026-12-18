@@ -54,6 +54,17 @@ export interface SchedulerRecurringEventsPluginInterface {
   ): UpdateEventsParameters;
 
   /**
+   * Moves the whole series to a paste destination. Returns null when the rule or its
+   * exceptions can't be preserved there.
+   */
+  getPastedRecurrence(
+    originalEvent: SchedulerProcessedEvent,
+    start: number,
+    allDay: boolean,
+    displayTimezone: string,
+  ): Pick<SchedulerEventUpdatedProperties, 'rrule' | 'exDates'> | null;
+
+  /**
    * Generates the update payload to apply when deleting a recurring event, scoped to
    * a single occurrence, the occurrence and the following ones, or the entire series.
    */

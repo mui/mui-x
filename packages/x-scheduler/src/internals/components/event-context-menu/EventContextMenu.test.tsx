@@ -40,7 +40,7 @@ describe('EventContextMenu', () => {
       />,
     );
 
-    return { onEventsChange, setProps };
+    return { onEventsChange, setProps, event };
   }
 
   function getEvent(name: RegExp | string = /Morning Meeting/i): HTMLElement {
@@ -95,6 +95,94 @@ describe('EventContextMenu', () => {
 
     expect(screen.getByRole('menu')).not.to.equal(null);
     expect(screen.queryByRole('textbox', { name: /Event title/i })).to.equal(null);
+  });
+
+  it('should offer Cut but not Duplicate or Copy when event creation is disabled', () => {
+    renderEvent(vi.fn(), { eventCreation: false });
+    const event = getEvent();
+    act(() => event.focus());
+
+    fireEvent.keyDown(event, { key: 'F10', shiftKey: true });
+
+    expect(screen.getByRole('menuitem', { name: 'Cut' })).not.to.equal(null);
+    expect(screen.queryByRole('menuitem', { name: 'Copy' })).to.equal(null);
+    expect(screen.queryByRole('menuitem', { name: 'Duplicate' })).to.equal(null);
+  });
+
+  it('should duplicate an event only once when the menu item is double-clicked', () => {
+    renderStatefulEvent();
+    fireEvent.contextMenu(getEvent());
+    const duplicate = screen.getByRole('menuitem', { name: 'Duplicate' });
+
+    fireEvent.click(duplicate);
+    fireEvent.click(duplicate);
+
+    expect(screen.getAllByRole('button', { name: /Morning Meeting/i })).to.have.length(2);
+  });
+
+  it('should ignore a click on Duplicate after Escape closes the menu', () => {
+    const { onEventsChange } = renderEvent();
+    fireEvent.contextMenu(getEvent());
+    const duplicate = screen.getByRole('menuitem', { name: 'Duplicate' });
+
+    fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Edit event' }), { key: 'Escape' });
+    fireEvent.click(duplicate);
+
+    expect(onEventsChange).not.toHaveBeenCalled();
+  });
+
+  it('should restore focus if a resource change removes the focused Duplicate item', async () => {
+    const { setProps, event } = renderEvent(vi.fn(), {
+      resources: [{ id: 'booked', title: 'Booked', areEventsReadOnly: true }],
+    });
+    const trigger = getEvent();
+    act(() => trigger.focus());
+
+    fireEvent.keyDown(trigger, { key: 'F10', shiftKey: true });
+    fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Edit event' }), { key: 'ArrowDown' });
+    expect(document.activeElement).to.equal(screen.getByRole('menuitem', { name: 'Duplicate' }));
+
+    setProps({ events: [{ ...event, resource: 'booked' }] });
+
+    await waitFor(() => {
+      expect(screen.queryByRole('menu')).to.equal(null);
+    });
+    expect(document.activeElement).to.equal(trigger);
+
+    fireEvent.contextMenu(trigger);
+    expect(screen.getByRole('menuitem', { name: 'Show details' })).not.to.equal(null);
+    expect(screen.queryByRole('menuitem', { name: 'Duplicate' })).to.equal(null);
+  });
+
+  it('should allow Cut but not Copy or Duplicate when a custom ID has no setter', () => {
+    const booking = {
+      bookingId: 'reservation',
+      title: 'Morning Meeting',
+      start: '2025-07-03T10:00:00Z',
+      end: '2025-07-03T11:00:00Z',
+    };
+    render(
+      <StandaloneDayView
+        events={[booking]}
+        resources={[]}
+        eventModelStructure={{ id: { getter: (item) => item.bookingId } }}
+      />,
+    );
+
+    fireEvent.contextMenu(getEvent());
+
+    expect(screen.queryByRole('menuitem', { name: /Duplicate|Copy/ })).to.equal(null);
+    expect(screen.getByRole('menuitem', { name: 'Cut' })).not.to.equal(null);
+  });
+
+  it('should omit clipboard actions when the start date has no setter', () => {
+    renderEvent(vi.fn(), {
+      eventModelStructure: { start: { getter: (event: SchedulerEvent) => event.start } },
+    });
+
+    fireEvent.contextMenu(getEvent());
+
+    expect(screen.queryByRole('menuitem', { name: /Duplicate|Copy|Cut/ })).to.equal(null);
   });
 
   it('should keep the menu anchored to the event when the browser also fires contextmenu for the key', () => {
@@ -505,6 +593,15 @@ describe('EventContextMenu', () => {
       expect(screen.getByRole('menuitem', { name: /show details/i })).not.to.equal(null);
       expect(screen.queryByRole('menuitem', { name: /^edit/i })).to.equal(null);
       expect(screen.queryByRole('menuitem', { name: /delete/i })).to.equal(null);
+    });
+
+    it('should allow copying a read-only event but not cutting it', () => {
+      renderReadOnlyEvent();
+
+      fireEvent.contextMenu(getEvent(/Read-only event/i));
+
+      expect(screen.getByRole('menuitem', { name: 'Copy' })).not.to.equal(null);
+      expect(screen.queryByRole('menuitem', { name: 'Cut' })).to.equal(null);
     });
 
     it('should close the menu when its event becomes a link', async () => {

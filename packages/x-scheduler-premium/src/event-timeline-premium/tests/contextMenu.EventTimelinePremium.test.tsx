@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { act, screen, fireEvent, waitFor, within } from '@mui/internal-test-utils';
+import { dependenciesFeature } from '@mui/x-scheduler-premium/dependencies';
 import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
 import {
   createMatchMedia,
@@ -10,7 +11,12 @@ import {
   ResourceBuilder,
 } from 'test/utils/scheduler';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { getEventElement, getEventRow, mockAllEventRowBounds } from './dependencyTestUtils';
+import {
+  buildDependency,
+  getEventElement,
+  getEventRow,
+  mockAllEventRowBounds,
+} from './dependencyTestUtils';
 
 const engineering = ResourceBuilder.new().build();
 const design = ResourceBuilder.new().build();
@@ -144,6 +150,21 @@ describe('EventTimelinePremium - Context menu', () => {
   });
 
   describe('grid context menu', () => {
+    const event = EventBuilder.new()
+      .id('standup')
+      .title('Team Standup')
+      .singleDay('2025-07-03T09:00:00Z', 60)
+      .resource(engineering)
+      .build();
+
+    async function chooseEventAction(element: HTMLElement, name: string) {
+      fireEvent.contextMenu(element);
+      fireEvent.click(screen.getByRole('menuitem', { name }));
+      await waitFor(() => {
+        expect(screen.queryByRole('menu')).to.equal(null);
+      });
+    }
+
     it('should start the creation at the right-clicked time and row when New event is clicked', async () => {
       const onEventEditingStart = vi.fn();
       await renderSettled(
@@ -173,6 +194,214 @@ describe('EventTimelinePremium - Context menu', () => {
       expect(new Date(occurrence.start.epochMilliseconds).toISOString()).to.equal(
         '2025-07-04T14:00:00.000Z',
       );
+    });
+
+    it('should keep New event but omit Paste on a read-only destination', async () => {
+      const readOnlyResource = ResourceBuilder.new().areEventsReadOnly().build();
+      await renderSettled(
+        <EventTimelinePremium
+          resources={[engineering, readOnlyResource]}
+          events={[event]}
+          visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+          preset="dayAndHour"
+          presets={['dayAndHour']}
+        />,
+      );
+      mockAllEventRowBounds(4 * 1440);
+
+      await chooseEventAction(getEventElement('Team Standup'), 'Copy');
+      fireEvent.contextMenu(getEventRow(readOnlyResource.id), { clientX: 14 * 60 });
+
+      expect(screen.getByRole('menuitem', { name: 'New event' })).not.to.equal(null);
+      expect(screen.queryByRole('menuitem', { name: 'Paste' })).to.equal(null);
+    });
+
+    it('should paste a cut event only on a writable row when `eventCreation` is `false`', async () => {
+      const onEventsChange = vi.fn();
+      const readOnlyResource = ResourceBuilder.new().areEventsReadOnly().build();
+      await renderSettled(
+        <EventTimelinePremium
+          resources={[engineering, readOnlyResource, design]}
+          events={[event]}
+          displayTimezone="UTC"
+          visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+          preset="dayAndHour"
+          presets={['dayAndHour']}
+          eventCreation={false}
+          onEventsChange={onEventsChange}
+        />,
+      );
+      mockAllEventRowBounds(4 * 1440);
+      await chooseEventAction(getEventElement('Team Standup'), 'Cut');
+
+      const clientX = 1440 + 14 * 60 + 10;
+      fireEvent.contextMenu(getEventRow(readOnlyResource.id), { clientX });
+      expect(screen.queryByRole('menu')).to.equal(null);
+
+      fireEvent.contextMenu(getEventRow(design.id), { clientX });
+      expect(screen.queryByRole('menuitem', { name: 'New event' })).to.equal(null);
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Paste' }));
+
+      expect(onEventsChange.mock.calls.length).to.equal(1);
+      expect(onEventsChange.mock.calls[0][0]).to.deep.equal([
+        {
+          ...event,
+          resource: design.id,
+          start: '2025-07-04T14:00:00.000Z',
+          end: '2025-07-04T15:00:00.000Z',
+        },
+      ]);
+    });
+
+    it.each(['Copy', 'Cut'])(
+      'should keep the day count and replace only the selected resource on %s and Paste',
+      async (action) => {
+        const onEventsChange = vi.fn();
+        const marketing = ResourceBuilder.new().build();
+        const retreat = EventBuilder.new()
+          .title('Team Retreat')
+          .span('2025-07-03', '2025-07-05', { allDay: true })
+          .resources([engineering, design])
+          .build();
+        await renderSettled(
+          <EventTimelinePremium
+            resources={[engineering, design, marketing]}
+            events={[retreat]}
+            displayTimezone="UTC"
+            visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+            preset="dayAndHour"
+            presets={['dayAndHour']}
+            onEventsChange={onEventsChange}
+          />,
+        );
+        mockAllEventRowBounds(4 * 1440);
+
+        await chooseEventAction(within(getEventRow(design.id)).getByText('Team Retreat'), action);
+        fireEvent.contextMenu(getEventRow(marketing.id), { clientX: 1440 + 14 * 60 });
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Paste' }));
+
+        expect(onEventsChange.mock.calls.length).to.equal(1);
+        const events = onEventsChange.mock.calls[0][0];
+        expect(events).to.have.length(action === 'Copy' ? 2 : 1);
+        const pasted = events[events.length - 1];
+        expect(pasted.resource).to.deep.equal([engineering.id, marketing.id]);
+        expect(pasted.allDay).to.equal(true);
+        expect(pasted.start).to.equal('2025-07-04');
+        expect(pasted.end).to.equal('2025-07-06');
+      },
+    );
+
+    it.each([
+      { resource: [engineering.id], type: 'an array' },
+      { resource: engineering.id, type: 'a single ID' },
+    ])(
+      'should not paste after the source row is removed and the remaining resource is $type',
+      async ({ resource }) => {
+        const marketing = ResourceBuilder.new().build();
+        const meeting = { ...event, resource: [engineering.id, design.id] };
+        const { setProps } = await renderSettled(
+          <EventTimelinePremium
+            resources={[engineering, design, marketing]}
+            events={[meeting]}
+            visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+            preset="dayAndHour"
+            presets={['dayAndHour']}
+            eventCreation={false}
+          />,
+        );
+        mockAllEventRowBounds(4 * 1440);
+
+        await chooseEventAction(within(getEventRow(design.id)).getByText('Team Standup'), 'Cut');
+        setProps({ events: [{ ...meeting, resource }] });
+        fireEvent.contextMenu(getEventRow(marketing.id), { clientX: 14 * 60 });
+
+        expect(screen.queryByRole('menu')).to.equal(null);
+      },
+    );
+
+    it('should close Paste if the destination row is removed', async () => {
+      const { setProps } = await renderSettled(
+        <EventTimelinePremium
+          resources={[engineering, design]}
+          events={[event]}
+          visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+          preset="dayAndHour"
+          presets={['dayAndHour']}
+          eventCreation={false}
+        />,
+      );
+      mockAllEventRowBounds(4 * 1440);
+
+      await chooseEventAction(getEventElement('Team Standup'), 'Cut');
+      fireEvent.contextMenu(getEventRow(design.id), { clientX: 14 * 60 });
+      expect(screen.getByRole('menuitem', { name: 'Paste' })).not.to.equal(null);
+
+      setProps({ resources: [engineering] });
+
+      await waitFor(() => {
+        expect(screen.queryByRole('menu')).to.equal(null);
+      });
+    });
+
+    it('should recheck the destination row even if the primary resource stays writable', async () => {
+      const room = ResourceBuilder.new().areEventsReadOnly(false).build();
+      const meeting = { ...event, resource: [room.id, design.id] };
+      const { setProps } = await renderSettled(
+        <EventTimelinePremium
+          resources={[room, design, engineering]}
+          events={[meeting]}
+          visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+          preset="dayAndHour"
+          presets={['dayAndHour']}
+          eventCreation={false}
+        />,
+      );
+      mockAllEventRowBounds(4 * 1440);
+
+      await chooseEventAction(within(getEventRow(design.id)).getByText('Team Standup'), 'Cut');
+      fireEvent.contextMenu(getEventRow(engineering.id), { clientX: 14 * 60 });
+      expect(screen.getByRole('menuitem', { name: 'Paste' })).not.to.equal(null);
+
+      setProps({ readOnly: true });
+
+      await waitFor(() => {
+        expect(screen.queryByRole('menu')).to.equal(null);
+      });
+    });
+
+    it('should omit Paste when moving the event would push a read-only successor', async () => {
+      const successor = EventBuilder.new()
+        .id('review')
+        .title('Review')
+        .singleDay('2025-07-03T10:00:00Z', 60)
+        .resource(engineering)
+        .readOnly()
+        .build();
+      const onEventsChange = vi.fn();
+      await renderSettled(
+        <EventTimelinePremium
+          resources={[engineering]}
+          events={[event, successor]}
+          features={{ dependencies: dependenciesFeature }}
+          dependencies={[buildDependency('dep-1', 'standup', 'review')]}
+          displayTimezone="UTC"
+          visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+          preset="dayAndHour"
+          presets={['dayAndHour']}
+          eventCreation={false}
+          onEventsChange={onEventsChange}
+        />,
+      );
+      mockAllEventRowBounds(4 * 1440);
+      await chooseEventAction(getEventElement('Team Standup'), 'Cut');
+
+      const row = getEventRow(engineering.id);
+      fireEvent.contextMenu(row, { clientX: 11 * 60 });
+      expect(screen.queryByRole('menu')).to.equal(null);
+      expect(onEventsChange.mock.calls.length).to.equal(0);
+
+      fireEvent.contextMenu(row, { clientX: 8 * 60 });
+      expect(screen.getByRole('menuitem', { name: 'Paste' })).not.to.equal(null);
     });
 
     it('should open the menu on Shift+F10 of a focused row and create the event in that row', async () => {
@@ -206,11 +435,6 @@ describe('EventTimelinePremium - Context menu', () => {
     });
 
     it('should open the event context menu, not the grid one, on right-click of an event', async () => {
-      const event = EventBuilder.new()
-        .title('Team Standup')
-        .singleDay('2025-07-03T09:00:00Z', 60)
-        .resource(engineering)
-        .build();
       await renderSettled(
         <EventTimelinePremium
           resources={[engineering]}
