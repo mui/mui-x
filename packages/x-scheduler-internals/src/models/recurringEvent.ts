@@ -70,6 +70,7 @@ export interface SchedulerProcessedEventRecurrenceRule {
   byMonthDay?: number[];
   /**
    * List of months of the year (1..12).
+   * Must not be specified: a recurrence rule with months throws an error.
    * Corresponds to the BYMONTH property of the string-based RRULE.
    */
   byMonth?: number[];
