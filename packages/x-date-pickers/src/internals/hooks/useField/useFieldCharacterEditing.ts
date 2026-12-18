@@ -338,15 +338,36 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
     );
   };
 
+  // Some letter options end with a digit, for example the short Hijri month name `ربيع ٢`.
+  // So a digit continues the typed letters when an option starts with the result.
+  const doesDigitContinueLetterQuery = (sectionIndex: number, digit: string) => {
+    const section = state.sections[sectionIndex];
+    const query = state.characterQuery;
+    if (
+      section.contentType !== 'letter' ||
+      query?.sectionIndex !== sectionIndex ||
+      isStringNumber(query.value, localizedDigits)
+    ) {
+      return false;
+    }
+
+    const queryValue = `${query.value}${digit}`;
+    return getLetterEditingOptions(adapter, timezone, section.type, section.format).some((option) =>
+      option.toLowerCase().startsWith(queryValue),
+    );
+  };
+
   return useEventCallback((params: ApplyCharacterEditingParameters) => {
     const section = state.sections[params.sectionIndex];
-    const isNumericEditing = isStringNumber(params.keyPressed, localizedDigits);
+    const isDigit = isStringNumber(params.keyPressed, localizedDigits);
+    const keyPressed = isDigit
+      ? applyLocalizedDigits(params.keyPressed, localizedDigits)
+      : params.keyPressed;
+    const isNumericEditing =
+      isDigit && !doesDigitContinueLetterQuery(params.sectionIndex, keyPressed);
     const response = isNumericEditing
-      ? applyNumericEditing({
-          ...params,
-          keyPressed: applyLocalizedDigits(params.keyPressed, localizedDigits),
-        })
-      : applyLetterEditing(params);
+      ? applyNumericEditing({ ...params, keyPressed })
+      : applyLetterEditing({ ...params, keyPressed });
     if (response == null) {
       setTempAndroidValueStr(null);
       return;

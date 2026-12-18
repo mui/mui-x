@@ -347,6 +347,43 @@ describe('<AdapterMomentHijri />', () => {
           expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2017-12-17T09:35:00');
         });
 
+        // The short names of the months 3 to 6 end with a digit, for example "ربيع ٢".
+        it('should select a short month name that ends with a digit', async () => {
+          const onChange = vi.fn();
+          const view = renderDateFieldWithProps({
+            defaultValue: adapter.date(testDate),
+            format: 'iDD iMMM iYYYY',
+            onChange,
+          });
+
+          await view.selectSection('month');
+          await view.user.keyboard('ربيع ٢');
+
+          expect(view.getSection(1)).to.have.text('ربيع ٢');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-01-16T09:35:00');
+
+          await view.selectSection('month');
+          await view.user.keyboard('جمادى 1');
+
+          expect(view.getSection(1)).to.have.text('جمادى ١');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-02-15T09:35:00');
+        });
+
+        it('should paste a short month name with a Latin digit', async () => {
+          const onChange = vi.fn();
+          const view = renderDateFieldWithProps({
+            defaultValue: adapter.date(testDate),
+            format: 'iDD iMMM iYYYY',
+            onChange,
+          });
+
+          await view.selectSection('month');
+          await view.user.paste('ربيع 2');
+
+          expect(view.getSection(1)).to.have.text('ربيع ٢');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-01-16T09:35:00');
+        });
+
         // The week numbers must use the same digits as the day numbers.
         it('should render the week numbers with localized digits', () => {
           render(<DateCalendar displayWeekNumber referenceDate={adapter.date(testDate)} />);

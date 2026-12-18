@@ -128,11 +128,12 @@ export function useFieldSectionContentProps(
     const lettersOnly = /^[a-zA-Z]+$/.test(pastedValue);
     const digitsOnly = isStringNumber(pastedValue, localizedDigits);
     const digitsAndLetterOnly = /^(([a-zA-Z]+)|)([0-9]+)(([a-zA-Z]+)|)$/.test(pastedValue);
-    // An option can have letters of any script, spaces and dots, for example `ربيع الأول`.
+    const localizedPastedValue = applyLocalizedDigits(pastedValue, localizedDigits);
+    // An option can have letters of any script, spaces, dots and digits, for example `ربيع ٢`.
     const letterOption =
       activeSection.contentType === 'letter'
         ? getLetterEditingOptions(adapter, timezone, activeSection.type, activeSection.format).find(
-            (option) => option.toLowerCase() === pastedValue.toLowerCase(),
+            (option) => option.toLowerCase() === localizedPastedValue.toLowerCase(),
           )
         : undefined;
     const isValidPastedValue =
@@ -145,7 +146,7 @@ export function useFieldSectionContentProps(
       updateSectionValue({
         section: activeSection,
         // The pasted value can have another case or Latin digits. Store it as the field formats it.
-        newSectionValue: letterOption ?? applyLocalizedDigits(pastedValue, localizedDigits),
+        newSectionValue: letterOption ?? localizedPastedValue,
         shouldGoToNextSection: true,
       });
     }

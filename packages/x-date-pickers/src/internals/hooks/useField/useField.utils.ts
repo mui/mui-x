@@ -140,9 +140,10 @@ export const applyLocalizedDigits = (valueStr: string, localizedDigits: string[]
     return valueStr;
   }
 
+  // `Number(' ')` returns `0`, so change only the Latin digits.
   return valueStr
     .split('')
-    .map((char) => localizedDigits[Number(char)] ?? char)
+    .map((char) => (NON_LOCALIZED_DIGITS.includes(char) ? localizedDigits[Number(char)] : char))
     .join('');
 };
 
