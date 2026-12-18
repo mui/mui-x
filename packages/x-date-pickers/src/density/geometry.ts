@@ -7,7 +7,9 @@ export function getPickersDensityGeometry(theme: Theme) {
   const dayGutter = `calc(${spacing('xxSmall')} / 2)`;
   const dayRow = `calc(${touchTarget} + ${spacing('xxSmall')})`;
   const weeksHeight = `calc(${dayRow} * 6)`;
-  const viewHeight = `calc(${spacing('small')} + ${touchTarget} + ${spacing('xxSmall')} + ${dayRow} * 7)`;
+  const viewHeightSum = `${spacing('small')} + (${touchTarget} + ${spacing('xxSmall')}) * 8`;
+  const viewHeight = `calc(${viewHeightSum})`;
+  const clockColumnHeight = `calc(${viewHeightSum} - 1px)`;
   const dayGridWidth = (columns: number | string) => `min(calc(${dayRow} * ${columns}), 100%)`;
   const dayCellsWidth = (columns: number | string) =>
     `min(calc(${dayRow} * ${columns} - 2 * ${dayGutter}), 100%)`;
@@ -20,6 +22,7 @@ export function getPickersDensityGeometry(theme: Theme) {
     dayRow,
     weeksHeight,
     viewHeight,
+    clockColumnHeight,
     dayGridWidth,
     dayCellsWidth,
     dayColumns,
