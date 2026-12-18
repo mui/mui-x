@@ -236,6 +236,9 @@ export class AdapterLuxon implements MuiPickersAdapter<string> {
 
     // Extract words to test if they are a token or a word to escape.
     const catchWordsRegexp = /(?:^|[^a-z])([a-z]+)(?:[^a-z]|$)|([a-z]+)/gi;
+
+    // Expand with the options of `parse`, so the field shows the patterns that `parse` reads.
+    const { gregorianLocale } = this.getLocaleData();
     return (
       format
         .match(catchEscapedSectionsRegexp)!
@@ -244,7 +247,10 @@ export class AdapterLuxon implements MuiPickersAdapter<string> {
           if (firstCharacter === "'") {
             return token;
           }
-          const expandedToken = DateTime.expandFormat(token, { locale: this.locale });
+          const expandedToken = DateTime.expandFormat(token, {
+            locale: gregorianLocale,
+            numberingSystem: 'latn',
+          });
 
           return expandedToken.replace(catchWordsRegexp, (substring, g1, g2) => {
             const word = g1 || g2; // words are either in group 1 or group 2

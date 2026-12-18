@@ -173,6 +173,51 @@ describe('<AdapterLuxon />', () => {
     });
   });
 
+  // `Intl` gives the patterns of the default calendar of a locale, but the adapter uses Gregorian dates.
+  describe('Field paste with the default format of th', () => {
+    const { render, adapter } = createPickerRenderer({
+      adapterName: 'luxon',
+      locale: { code: 'th' },
+    });
+    const { renderWithProps } = buildFieldInteractions({ render, Component: DateTimeField });
+
+    // The Gregorian time pattern of `th` ends with `น.`, but the Buddhist one does not.
+    it('should publish a pasted copy of the displayed value', async () => {
+      const onChange = vi.fn();
+      const view = renderWithProps({ defaultValue: adapter.date('2018-03-25T21:35:00'), onChange });
+
+      await view.selectSection('day');
+      await view.user.keyboard('{Control>}a{/Control}');
+      await view.user.paste(view.getSectionsContainer().textContent!);
+
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-03-25T21:35:00');
+    });
+  });
+
+  describe('Field paste with the default format of fa-AF', () => {
+    // `createPickerRenderer` keeps only the language of a locale.
+    class AdapterLuxonFaAF extends AdapterLuxon {
+      constructor() {
+        super({ locale: 'fa-AF' });
+      }
+    }
+
+    const { render, adapter } = createPickerRenderer({ Adapter: AdapterLuxonFaAF });
+    const { renderWithProps } = buildFieldInteractions({ render, Component: DateField });
+
+    // The Gregorian and the Persian date patterns of `fa-AF` have a different order.
+    it('should publish a pasted copy of the displayed value', async () => {
+      const onChange = vi.fn();
+      const view = renderWithProps({ defaultValue: adapter.date('2018-03-25T00:00:00'), onChange });
+
+      await view.selectSection('day');
+      await view.user.keyboard('{Control>}a{/Control}');
+      await view.user.paste(view.getSectionsContainer().textContent!);
+
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-03-25T00:00:00');
+    });
+  });
+
   describe('Picker localization', () => {
     const testDate = '2018-05-15T09:35:00';
     const localizedTexts = {
