@@ -151,13 +151,13 @@ export default function ExternalDragAndDrop() {
             onEventDrop={() => handleEventDropInsideEventCalendar(event)}
           >
             {event.title} ({event.duration}{' '}
-            {event.durationUnit === 'day' ? 'd' : 'min'})
+            {event.durationUnit === 'day' ? 'days' : 'mins'})
           </StyledStandaloneEvent>
         ))}
         {placeholder != null && (
           <ExternalEventPlaceholder data-placeholder>
             {placeholder.title} ({placeholder.duration}{' '}
-            {placeholder.durationUnit === 'day' ? 'd' : 'min'})
+            {placeholder.durationUnit === 'day' ? 'days' : 'mins'})
           </ExternalEventPlaceholder>
         )}
       </ExternalEventsContainer>
