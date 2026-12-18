@@ -377,6 +377,41 @@ describe('processEvent', () => {
     });
   });
 
+  describe('invalid recurrence rules', () => {
+    it.each([
+      ['a string with an unknown frequency', 'FREQ=HOURLY'],
+      ['a string that is not a rule', 'every day'],
+      ['an object with an invalid byDay', { freq: 'WEEKLY', byDay: ['XX'] } as any],
+      ['an object with an until that is not a date', { freq: 'DAILY', until: 'not-a-date' }],
+    ])('should process the event without its recurrence for %s', (_, rrule) => {
+      const event = {
+        ...EventBuilder.new()
+          .id('event-1')
+          .span('2025-01-01T10:00:00Z', '2025-01-01T12:00:00Z')
+          .build(),
+        rrule,
+      };
+
+      let processed: ReturnType<typeof processEvent>;
+      expect(() => {
+        processed = processEvent(event, 'UTC', schedulerRecurringEventsPlugin);
+      }).toErrorDev(
+        'MUI X Scheduler: The recurrence rule of the event "event-1" is not valid, so the event is rendered without its recurrence.',
+      );
+
+      expect(processed!.rrule).to.equal(undefined);
+      expect(processed!.start.epochMilliseconds).to.equal(Date.UTC(2025, 0, 1, 10));
+    });
+
+    it('should give the reason in the error', () => {
+      const event = { ...EventBuilder.new().id('event-1').build(), rrule: 'FREQ=HOURLY' };
+
+      expect(() => {
+        processEvent(event, 'UTC', schedulerRecurringEventsPlugin);
+      }).toErrorDev('\nInvalid FREQ value "HOURLY".');
+    });
+  });
+
   describe('without recurring events plugin', () => {
     it('should warn and leave rrule undefined on both timezones when no plugin is provided', () => {
       const event = EventBuilder.new().rrule({ freq: 'DAILY' }).build();
