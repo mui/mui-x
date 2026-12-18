@@ -3,6 +3,7 @@ import * as React from 'react';
 
 import { GridMenu, useGridSelector } from '@mui/x-data-grid-pro';
 import useId from '@mui/utils/useId';
+import { useGridIconButtonIconSize } from '@mui/x-data-grid-pro/internals';
 import { useGridRootProps } from '../../../hooks/utils/useGridRootProps';
 import type { FieldTransferObject, DropPosition } from './GridChartsPanelDataBody';
 import { useGridPrivateApiContext } from '../../../hooks/utils/useGridPrivateApiContext';
@@ -35,6 +36,7 @@ type MenuDivider = {
 function GridChartsPanelDataFieldMenu(props: GridChartsPanelDataFieldMenuProps) {
   const { field, section, blockedSections, dimensionsLabel, valuesLabel } = props;
   const rootProps = useGridRootProps();
+  const iconSize = useGridIconButtonIconSize();
   const [open, setOpen] = React.useState(false);
   const apiRef = useGridPrivateApiContext();
   const activeChartId = useGridSelector(apiRef, gridChartsIntegrationActiveChartIdSelector);
@@ -211,9 +213,9 @@ function GridChartsPanelDataFieldMenu(props: GridChartsPanelDataFieldMenuProps) 
         ref={triggerRef}
       >
         {isAvailableField ? (
-          <rootProps.slots.chartsMenuAddIcon fontSize="small" />
+          <rootProps.slots.chartsMenuAddIcon fontSize={iconSize} />
         ) : (
-          <rootProps.slots.columnMenuIcon fontSize="small" />
+          <rootProps.slots.columnMenuIcon fontSize={iconSize} />
         )}
       </rootProps.slots.baseIconButton>
 

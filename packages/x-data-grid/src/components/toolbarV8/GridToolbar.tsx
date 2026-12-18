@@ -12,6 +12,7 @@ import { ColumnsPanelTrigger } from '../columnsPanel';
 import { ExportCsv, ExportPrint } from '../export';
 import { GridToolbarQuickFilter } from '../toolbar/GridToolbarQuickFilter';
 import { useGridRootProps } from '../../hooks/utils/useGridRootProps';
+import { useGridIconButtonIconSize } from '../../hooks/utils/useGridIconButtonIconSize';
 import { useGridApiContext } from '../../hooks/utils/useGridApiContext';
 import type { GridSlotProps } from '../../models/gridSlotsComponentsProps';
 import type { DataGridProcessedProps } from '../../models/props/DataGridProps';
@@ -102,6 +103,7 @@ function GridToolbar(props: GridToolbarProps) {
   } = props;
   const apiRef = useGridApiContext();
   const rootProps = useGridRootProps();
+  const iconSize = useGridIconButtonIconSize();
   const [exportMenuOpen, setExportMenuOpen] = React.useState(false);
   const exportMenuTriggerRef = React.useRef<HTMLButtonElement>(null);
   const exportMenuId = useId();
@@ -121,7 +123,7 @@ function GridToolbar(props: GridToolbarProps) {
           {!rootProps.disableColumnSelector && (
             <rootProps.slots.baseTooltip title={apiRef.current.getLocaleText('toolbarColumns')}>
               <ColumnsPanelTrigger render={<ToolbarButton />}>
-                <rootProps.slots.columnSelectorIcon fontSize="small" />
+                <rootProps.slots.columnSelectorIcon fontSize={iconSize} />
               </ColumnsPanelTrigger>
             </rootProps.slots.baseTooltip>
           )}
@@ -139,7 +141,7 @@ function GridToolbar(props: GridToolbarProps) {
                       color="primary"
                       variant="dot"
                     >
-                      <rootProps.slots.openFilterButtonIcon fontSize="small" />
+                      <rootProps.slots.openFilterButtonIcon fontSize={iconSize} />
                     </rootProps.slots.baseBadge>
                   </ToolbarButton>
                 )}
@@ -167,7 +169,7 @@ function GridToolbar(props: GridToolbarProps) {
               aria-expanded={exportMenuOpen ? 'true' : undefined}
               onClick={() => setExportMenuOpen(!exportMenuOpen)}
             >
-              <rootProps.slots.exportIcon fontSize="small" />
+              <rootProps.slots.exportIcon fontSize={iconSize} />
             </ToolbarButton>
           </rootProps.slots.baseTooltip>
 

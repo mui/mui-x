@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useGridSelector, getDataGridUtilityClass } from '@mui/x-data-grid-pro';
-import { vars } from '@mui/x-data-grid-pro/internals';
+import { useGridIconButtonIconSize, vars } from '@mui/x-data-grid-pro/internals';
 import composeClasses from '@mui/utils/composeClasses';
 import { styled } from '@mui/material/styles';
 import { useGridRootProps } from '../../hooks/utils/useGridRootProps';
@@ -123,6 +123,7 @@ const AiAssistantPanelFooter = styled('div', {
 
 function GridAiAssistantPanel() {
   const rootProps = useGridRootProps();
+  const iconSize = useGridIconButtonIconSize();
   const apiRef = useGridApiContext();
   const classes = useUtilityClasses(rootProps);
   const activeConversation = useGridSelector(apiRef, gridAiAssistantActiveConversationSelector);
@@ -171,7 +172,7 @@ function GridAiAssistantPanel() {
               disabled={!conversations.length || !activeConversation?.prompts.length}
               onClick={createConversation}
             >
-              <rootProps.slots.aiAssistantPanelNewConversationIcon fontSize="small" />
+              <rootProps.slots.aiAssistantPanelNewConversationIcon fontSize={iconSize} />
             </rootProps.slots.baseIconButton>
           </span>
         </rootProps.slots.baseTooltip>
@@ -181,7 +182,7 @@ function GridAiAssistantPanel() {
           aria-label={apiRef.current.getLocaleText('aiAssistantPanelClose')}
           onClick={apiRef.current.hidePreferences}
         >
-          <rootProps.slots.aiAssistantPanelCloseIcon fontSize="small" />
+          <rootProps.slots.aiAssistantPanelCloseIcon fontSize={iconSize} />
         </rootProps.slots.baseIconButton>
       </AiAssistantPanelHeader>
       <AiAssistantPanelBody className={classes.body} ownerState={rootProps}>

@@ -11,7 +11,12 @@ import composeClasses from '@mui/utils/composeClasses';
 import capitalize from '@mui/utils/capitalize';
 
 import { keyframes, styled } from '@mui/system';
-import { getValueOptions, isSingleSelectColDef, vars } from '@mui/x-data-grid-pro/internals';
+import {
+  getValueOptions,
+  isSingleSelectColDef,
+  useGridIconButtonIconSize,
+  vars,
+} from '@mui/x-data-grid-pro/internals';
 import useId from '@mui/utils/useId';
 import { useGridRootProps } from '../../hooks/utils/useGridRootProps';
 import type { DataGridPremiumProcessedProps } from '../../models/dataGridPremiumProps';
@@ -202,6 +207,7 @@ const PromptChangesToggleIcon = styled('svg', {
 function GridPrompt(props: GridPromptProps) {
   const { value, response, helperText, variant, onRerun } = props;
   const rootProps = useGridRootProps();
+  const iconSize = useGridIconButtonIconSize();
   const [showChanges, setShowChanges] = React.useState(false);
   const ownerState = {
     classes: rootProps.classes,
@@ -500,8 +506,13 @@ function GridPrompt(props: GridPromptProps) {
         title={apiRef.current.getLocaleText('promptRerun')}
         enterDelay={500}
       >
-        <rootProps.slots.baseIconButton size="small" className={classes.action} onClick={onRerun}>
-          <rootProps.slots.promptRerunIcon fontSize="small" />
+        <rootProps.slots.baseIconButton
+          size="small"
+          {...rootProps.slotProps?.baseIconButton}
+          className={classes.action}
+          onClick={onRerun}
+        >
+          <rootProps.slots.promptRerunIcon fontSize={iconSize} />
         </rootProps.slots.baseIconButton>
       </rootProps.slots.baseTooltip>
     </PromptItem>

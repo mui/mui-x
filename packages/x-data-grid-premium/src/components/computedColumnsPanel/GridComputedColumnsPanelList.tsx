@@ -9,7 +9,7 @@ import {
   gridColumnLookupSelector,
   useGridSelector,
 } from '@mui/x-data-grid-pro';
-import { vars } from '@mui/x-data-grid-pro/internals';
+import { useGridIconButtonIconSize, vars } from '@mui/x-data-grid-pro/internals';
 import { useGridPrivateApiContext } from '../../hooks/utils/useGridPrivateApiContext';
 import { useGridRootProps } from '../../hooks/utils/useGridRootProps';
 import type { DataGridPremiumProcessedProps } from '../../models/dataGridPremiumProps';
@@ -200,6 +200,7 @@ function GridComputedColumnsPanelListItemMenu(props: GridComputedColumnsPanelLis
   const { field, onEdit, onRemove } = props;
   const apiRef = useGridPrivateApiContext();
   const rootProps = useGridRootProps();
+  const iconSize = useGridIconButtonIconSize();
   const [open, setOpen] = React.useState(false);
   const menuId = useId();
   const triggerId = useId();
@@ -222,7 +223,7 @@ function GridComputedColumnsPanelListItemMenu(props: GridComputedColumnsPanelLis
         onClick={() => setOpen(!open)}
         ref={triggerRef}
       >
-        <rootProps.slots.columnMenuIcon fontSize="small" />
+        <rootProps.slots.columnMenuIcon fontSize={iconSize} />
       </rootProps.slots.baseIconButton>
       <GridMenu target={triggerRef.current} open={open} onClose={handleClose} position="bottom-end">
         <rootProps.slots.baseMenuList

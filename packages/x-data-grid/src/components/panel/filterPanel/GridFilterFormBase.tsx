@@ -21,6 +21,7 @@ import type { GridFilterItem } from '../../../models/gridFilterItem';
 import type { GridFilterModel } from '../../../models/gridFilterModel';
 import { useGridApiContext } from '../../../hooks/utils/useGridApiContext';
 import { useGridRootProps } from '../../../hooks/utils/useGridRootProps';
+import { useGridIconButtonIconSize } from '../../../hooks/utils/useGridIconButtonIconSize';
 import type { DataGridProcessedProps } from '../../../models/props/DataGridProps';
 import { getDataGridUtilityClass, gridClasses } from '../../../constants/gridClasses';
 import type {
@@ -242,6 +243,7 @@ const GridFilterFormBase = forwardRef<HTMLDivElement, GridFilterFormBaseProps>(
     const operatorSelectId = useId();
     const operatorSelectLabelId = useId();
     const rootProps = useGridRootProps();
+    const iconSize = useGridIconButtonIconSize();
     const classes = useUtilityClasses(rootProps);
     const rootRef = React.useRef<HTMLDivElement>(null);
     const handleRootRef = useForkRef(ref, rootRef);
@@ -491,7 +493,7 @@ const GridFilterFormBase = forwardRef<HTMLDivElement, GridFilterFormBaseProps>(
             disabled={readOnly}
             {...rootProps.slotProps?.baseIconButton}
           >
-            <rootProps.slots.filterPanelDeleteIcon fontSize="small" />
+            <rootProps.slots.filterPanelDeleteIcon fontSize={iconSize} />
           </rootProps.slots.baseIconButton>
         </FilterFormDeleteIcon>
         <FilterFormLogicOperatorInput

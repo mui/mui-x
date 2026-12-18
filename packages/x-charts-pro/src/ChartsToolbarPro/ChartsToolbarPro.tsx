@@ -100,6 +100,7 @@ function ChartsToolbarPro({
   ...other
 }: ChartsToolbarProProps) {
   const { slots, slotProps } = useChartsSlots<ChartsSlotsPro>();
+  const iconButtonSize = slotProps.baseIconButton?.size ?? 'small';
   const { store } = useChartsContext<[UseChartCartesianAxisSignature]>();
   const { localeText } = useChartsLocalization();
   const [exportMenuOpen, setExportMenuOpen] = React.useState(false);
@@ -141,8 +142,8 @@ function ChartsToolbarPro({
     children.push(
       <Tooltip key="zoom-in" {...slotProps.baseTooltip} title={localeText.zoomIn}>
         <span>
-          <ChartsToolbarZoomInTrigger render={<ToolbarButton size="small" />}>
-            <ZoomInIcon fontSize="small" {...slotProps.zoomInIcon} />
+          <ChartsToolbarZoomInTrigger render={<ToolbarButton size={iconButtonSize} />}>
+            <ZoomInIcon fontSize={iconButtonSize} {...slotProps.zoomInIcon} />
           </ChartsToolbarZoomInTrigger>
         </span>
       </Tooltip>,
@@ -150,8 +151,8 @@ function ChartsToolbarPro({
     children.push(
       <Tooltip key="zoom-out" {...slotProps.baseTooltip} title={localeText.zoomOut}>
         <span>
-          <ChartsToolbarZoomOutTrigger render={<ToolbarButton size="small" />}>
-            <ZoomOutIcon fontSize="small" {...slotProps.zoomOutIcon} />
+          <ChartsToolbarZoomOutTrigger render={<ToolbarButton size={iconButtonSize} />}>
+            <ZoomOutIcon fontSize={iconButtonSize} {...slotProps.zoomOutIcon} />
           </ChartsToolbarZoomOutTrigger>
         </span>
       </Tooltip>,
@@ -190,9 +191,9 @@ function ChartsToolbarPro({
             aria-haspopup="true"
             aria-expanded={exportMenuOpen ? 'true' : undefined}
             onClick={() => setExportMenuOpen(!exportMenuOpen)}
-            size="small"
+            size={iconButtonSize}
           >
-            <ExportIcon fontSize="small" />
+            <ExportIcon fontSize={iconButtonSize} {...slotProps.exportIcon} />
           </ToolbarButton>
         </Tooltip>
 

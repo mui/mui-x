@@ -6,6 +6,7 @@ import type { GridSlotProps } from '../../models/gridSlotsComponent';
 import { getDataGridUtilityClass } from '../../constants';
 import { useGridApiContext } from '../../hooks/utils/useGridApiContext';
 import { useGridRootProps } from '../../hooks/utils/useGridRootProps';
+import { useGridIconButtonIconSize } from '../../hooks/utils/useGridIconButtonIconSize';
 import type { TextFieldProps } from '../../models/gridBaseSlots';
 import type { GridFilterModel } from '../../models/gridFilterModel';
 import type { DataGridProcessedProps } from '../../models/props/DataGridProps';
@@ -110,6 +111,7 @@ const GridQuickFilterTextField = styled(
 function GridToolbarQuickFilter(props: GridToolbarQuickFilterProps) {
   const apiRef = useGridApiContext();
   const rootProps = useGridRootProps();
+  const iconSize = useGridIconButtonIconSize();
   const ownerState = {
     classes: rootProps.classes,
     expanded: false,
@@ -144,7 +146,7 @@ function GridToolbarQuickFilter(props: GridToolbarQuickFilterProps) {
                     color="default"
                     aria-disabled={state.expanded}
                   >
-                    <rootProps.slots.quickFilterIcon fontSize="small" />
+                    <rootProps.slots.quickFilterIcon fontSize={iconSize} />
                   </GridQuickFilterTrigger>
                 </rootProps.slots.baseTooltip>
               )}

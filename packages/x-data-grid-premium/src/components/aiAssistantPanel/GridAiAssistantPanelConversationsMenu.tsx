@@ -2,6 +2,7 @@
 import * as React from 'react';
 import { GridMenu, useGridSelector } from '@mui/x-data-grid-pro';
 import useId from '@mui/utils/useId';
+import { useGridIconButtonIconSize } from '@mui/x-data-grid-pro/internals';
 import { useGridRootProps } from '../../hooks/utils/useGridRootProps';
 import { useGridApiContext } from '../../hooks/utils/useGridApiContext';
 import {
@@ -11,6 +12,7 @@ import {
 
 function GridAiAssistantPanelConversationsMenu() {
   const rootProps = useGridRootProps();
+  const iconSize = useGridIconButtonIconSize();
   const apiRef = useGridApiContext();
   const activeConversationIndex = useGridSelector(
     apiRef,
@@ -65,7 +67,7 @@ function GridAiAssistantPanelConversationsMenu() {
             onClick={handleOpen}
             ref={triggerRef}
           >
-            <rootProps.slots.aiAssistantPanelHistoryIcon fontSize="small" />
+            <rootProps.slots.aiAssistantPanelHistoryIcon fontSize={iconSize} />
           </rootProps.slots.baseIconButton>
         </span>
       </rootProps.slots.baseTooltip>

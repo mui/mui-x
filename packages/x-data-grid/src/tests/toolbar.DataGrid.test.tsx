@@ -1,6 +1,9 @@
 import * as React from 'react';
 import { createRenderer, screen, act } from '@mui/internal-test-utils';
 import { getColumnHeadersTextContent } from 'test/utils/helperFn';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
+import { iconButtonClasses } from '@mui/material/IconButton';
+import { svgIconClasses } from '@mui/material/SvgIcon';
 import { DataGrid, Toolbar, ToolbarButton, ToolbarRoot } from '@mui/x-data-grid';
 import type { GridColumnsManagementProps } from '@mui/x-data-grid';
 import { isJSDOM } from 'test/utils/skipIf';
@@ -585,6 +588,47 @@ describe('<DataGrid /> - Toolbar', () => {
       await user.type(searchInput, 'test');
 
       expect(document.querySelector('[role="dialog"] [name="id"]')).not.to.equal(null);
+    });
+  });
+
+  describe('icon size', () => {
+    const buttonNames = ['Columns', 'Filters', 'Export', 'Search'];
+
+    it('should render small icons in the toolbar buttons by default', () => {
+      render(
+        <div style={{ width: 300, height: 300 }}>
+          <DataGrid {...baselineProps} showToolbar />
+        </div>,
+      );
+
+      buttonNames.forEach((name) => {
+        const icon = screen.getByRole('button', { name }).querySelector('svg');
+        expect(icon).to.have.class(svgIconClasses.fontSizeSmall);
+      });
+    });
+
+    it('should size the toolbar icons from the theme icon button size', () => {
+      const theme = createTheme({
+        components: {
+          MuiDataGrid: {
+            defaultProps: { slotProps: { baseIconButton: { size: 'medium' } } },
+          },
+        },
+      });
+
+      render(
+        <ThemeProvider theme={theme}>
+          <div style={{ width: 300, height: 300 }}>
+            <DataGrid {...baselineProps} showToolbar />
+          </div>
+        </ThemeProvider>,
+      );
+
+      buttonNames.forEach((name) => {
+        const button = screen.getByRole('button', { name });
+        expect(button).to.have.class(iconButtonClasses.sizeMedium);
+        expect(button.querySelector('svg')).to.have.class(svgIconClasses.fontSizeMedium);
+      });
     });
   });
 });
