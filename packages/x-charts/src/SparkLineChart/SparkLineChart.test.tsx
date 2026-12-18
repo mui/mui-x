@@ -142,6 +142,20 @@ describe('<SparkLineChart />', () => {
     });
   });
 
+  it('should show the focus indicator on the focused bar with plotType="bar"', async () => {
+    const { user, container } = render(
+      <SparkLineChart plotType="bar" data={data} width={100} height={100} />,
+    );
+    const focusIndicatorSelector = 'svg > rect[fill="none"]';
+
+    expect(container.querySelector(focusIndicatorSelector)).to.equal(null);
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('{ArrowRight}');
+
+    expect(container.querySelector(focusIndicatorSelector)).not.to.equal(null);
+  });
+
   it('should pass container props to the data provider', async () => {
     const onSkipAnimationChange = vi.fn();
     render(
