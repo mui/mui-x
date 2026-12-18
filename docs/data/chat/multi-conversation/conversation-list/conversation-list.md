@@ -17,7 +17,7 @@ components: ChatConversationList
 
 Toggle the list variant, conversation count, and unread badges:
 
-{{"demo": "ChatConversationListPlayground.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "ChatConversationListPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideEditButton": true}}
 
 The example below shows a complete two-pane inbox using controlled state:
 
