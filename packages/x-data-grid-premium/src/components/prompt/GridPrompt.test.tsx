@@ -1,6 +1,6 @@
 import { createRenderer, screen } from '@mui/internal-test-utils';
 import { DataGridPremium } from '@mui/x-data-grid-premium';
-import { deDE, frFR } from '@mui/x-data-grid-premium/locales';
+import { deDE, frFR, plPL } from '@mui/x-data-grid-premium/locales';
 import { describe, expect, it } from 'vitest';
 import { GridPrompt } from './GridPrompt';
 
@@ -44,15 +44,21 @@ describe('<GridPrompt />', () => {
     },
     {
       name: 'a translated operator label with the default prompt callbacks',
-      localeText: frFR.components.MuiDataGrid.defaultProps.localeText,
-      label: 'Country fait partie de: France, Germany',
-      description: 'Filter where Country fait partie de: France, Germany',
+      localeText: plPL.components.MuiDataGrid.defaultProps.localeText,
+      label: 'Country jest jednym z: France, Germany',
+      description: 'Filter where Country jest jednym z: France, Germany',
     },
     {
       name: 'translated prompt callbacks',
       localeText: deDE.components.MuiDataGrid.defaultProps.localeText,
       label: 'Country entspricht einem der Werte: France, Germany',
       description: 'Filtern, bei dem Country einem der folgenden Werte entspricht: France, Germany',
+    },
+    {
+      name: 'translated prompt callbacks using the operator label',
+      localeText: frFR.components.MuiDataGrid.defaultProps.localeText,
+      label: 'Country fait partie de : France, Germany',
+      description: 'Filtrer les lignes où Country fait partie de : France, Germany',
     },
   ])('should render $name in filter changes', async ({ localeText, label, description }) => {
     const { user } = render(
