@@ -19,7 +19,7 @@ const formatTokenMap: FieldFormatTokenMap = {
   iYYYY: { sectionType: 'year', contentType: 'digit', maxLength: 4 },
 
   // Month
-  iM: 'month',
+  iM: { sectionType: 'month', contentType: 'digit', maxLength: 2 },
   iMM: 'month',
   iMMM: { sectionType: 'month', contentType: 'letter' },
   iMMMM: { sectionType: 'month', contentType: 'letter' },

@@ -296,6 +296,20 @@ describe('<AdapterMomentHijri />', () => {
           expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-01T00:00:00');
         });
 
+        it('should publish a valid date in a field without leading zeros', async () => {
+          const onChange = vi.fn();
+          const view = renderDateFieldWithProps({
+            defaultValue: adapter.date(testDate),
+            format: 'iYYYY/iM/iD',
+            onChange,
+          });
+
+          await view.selectSection('day');
+          await view.user.keyboard('{ArrowDown}');
+
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-14T09:35:00');
+        });
+
         it('should select a month name when its number or its first letter is typed', async () => {
           const onChange = vi.fn();
           const view = renderWithProps({
