@@ -1,4 +1,6 @@
 import type {
+  SchedulerEvent,
+  SchedulerEventModelStructure,
   SchedulerProcessedEvent,
   SchedulerEventOccurrence,
   SchedulerEventId,
@@ -11,6 +13,17 @@ import { toEpochMs, toLocalDayNumber, toPlainDate } from './plain-date-utils/tim
 import { getDayNumber, getPlainDateKey } from './plain-date-utils/plainDate';
 import { parseDateOnlyString } from './plain-date-utils/date';
 import type { SchedulerEventRangeIndex } from './event-range-index';
+
+/**
+ * Whether `eventModelStructure` declares `property` with a getter but no setter, so it can't be
+ * written back to the model.
+ */
+export function isPropertyMissingSetter(
+  eventModelStructure: SchedulerEventModelStructure<any> | undefined,
+  property: keyof SchedulerEvent,
+): boolean {
+  return Boolean(eventModelStructure?.[property] && !eventModelStructure[property].setter);
+}
 
 /**
  * The last instant an event covers: its end for a timed event, and the instant before its end for

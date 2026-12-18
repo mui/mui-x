@@ -612,6 +612,92 @@ storeClasses.forEach((storeClass) => {
         });
       });
 
+      describe('properties other than dates declared without a setter', () => {
+        interface MyEventWithReadOnlyProperties extends Omit<MyEvent, 'allDay'> {
+          myResource?: string;
+          myAllDay?: boolean;
+        }
+
+        const readOnlyPropertiesStructure: SchedulerEventModelStructure<MyEventWithReadOnlyProperties> =
+          {
+            ...eventModelStructure,
+            resource: { getter: (event) => event.myResource },
+            allDay: { getter: (event) => event.myAllDay },
+          };
+
+        const allDayEvent: MyEventWithReadOnlyProperties = {
+          myId: '1',
+          myTitle: 'Event 1',
+          myStart: '2025-07-01',
+          myEnd: '2025-07-02',
+          myResource: 'resource-1',
+          myAllDay: true,
+        };
+
+        it('should keep them out of the model and apply the rest of the update', () => {
+          const onEventsChange = vi.fn();
+          const store = new storeClass.Value({
+            resources: TEST_RESOURCES,
+            events: [allDayEvent],
+            eventModelStructure: readOnlyPropertiesStructure,
+            onEventsChange,
+          });
+
+          store.updateEvent({
+            id: '1',
+            title: 'Event 1 updated',
+            resource: 'resource-2',
+            allDay: true,
+          });
+
+          expect(onEventsChange.mock.lastCall?.[0]).to.deep.equal([
+            { ...allDayEvent, myTitle: 'Event 1 updated' },
+          ]);
+        });
+
+        it('should not call onEventsChange for an update that only changes them', () => {
+          const onEventsChange = vi.fn();
+          const store = new storeClass.Value({
+            resources: TEST_RESOURCES,
+            events: [allDayEvent],
+            eventModelStructure: readOnlyPropertiesStructure,
+            onEventsChange,
+          });
+
+          const result = store.updateEvent({ id: '1', resource: 'resource-2', allDay: false });
+
+          expect(onEventsChange.mock.calls.length).to.equal(0);
+          expect(result).to.deep.equal({ applied: true, changes: { id: '1' } });
+        });
+
+        it('should keep them out of a created event', () => {
+          const onEventsChange = vi.fn();
+          const store = new storeClass.Value({
+            resources: TEST_RESOURCES,
+            events: [],
+            eventModelStructure: readOnlyPropertiesStructure,
+            onEventsChange,
+          });
+
+          const createdId = store.createEvent({
+            title: 'New event',
+            start: createDate('2025-07-01T09:00:00.000Z'),
+            end: createDate('2025-07-01T10:00:00.000Z'),
+            resource: 'resource-2',
+            allDay: false,
+          });
+
+          expect(onEventsChange.mock.lastCall?.[0]).to.deep.equal([
+            {
+              myId: createdId,
+              myTitle: 'New event',
+              myStart: '2025-07-01T09:00:00.000Z',
+              myEnd: '2025-07-01T10:00:00.000Z',
+            },
+          ]);
+        });
+      });
+
       it('should only re-compute event models affected by updated processing parameters', () => {
         interface MyEvent2 {
           myId: string;

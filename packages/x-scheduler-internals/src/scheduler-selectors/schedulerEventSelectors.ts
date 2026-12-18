@@ -9,7 +9,7 @@ import type {
 import type { SchedulerState as State } from '../internals/utils/SchedulerStore/SchedulerStore.types';
 import { resolveResourceProperty } from './schedulerResourceSelectors';
 import { DEFAULT_EVENT_CREATION_CONFIG } from '../constants';
-import { getPrimaryResourceId } from '../internals/utils/event-utils';
+import { getPrimaryResourceId, isPropertyMissingSetter } from '../internals/utils/event-utils';
 import { createEventRangeIndex } from '../internals/utils/event-range-index';
 
 /**
@@ -56,11 +56,6 @@ const isEventReadOnlySelector = (state: State, eventId: SchedulerEventId) => {
     valueInState: state.readOnly ?? false,
   });
 };
-
-const isPropertyMissingSetter = (
-  eventModelStructure: State['eventModelStructure'],
-  property: keyof SchedulerEvent,
-) => Boolean(eventModelStructure?.[property] && !eventModelStructure[property].setter);
 
 /**
  * Whether `eventModelStructure` can write both `start` and `end` back to the model. A date
@@ -164,10 +159,16 @@ export const schedulerEventSelectors = {
   /** Used by writers where no event exists yet (a creation), or that write the whole model into a new one (a copy). */
   canWriteEventDates: (state: State) => canWriteEventDatesSelector(state.eventModelStructure),
   /**
+   * Whether a new event can be all-day: `eventModelStructure` can write `allDay` back to the
+   * model. When it can't, the new event would be stored as a timed event spanning whole days, so
+   * the surfaces that create all-day events don't create any.
+   */
+  canCreateAllDayEvents: (state: State) =>
+    !isPropertyMissingSetter(state.eventModelStructure, 'allDay'),
+  /**
    * The dates `eventModelStructure` declares with a getter but no setter, so they can't be
-   * written back to the model. `removeUnwritableDates` drops them from a resize-style change,
-   * the scheduling plugin refuses a cascade carrying one, and every refusal names them in its
-   * dev warning (`datesNotWritableReason`).
+   * written back to the model. The scheduling plugin refuses a cascade carrying one, and every
+   * refusal names them in its dev warning (`datesNotWritableReason`).
    */
   unwritableDates: (state: State): SchedulerEventSide[] =>
     (['start', 'end'] as const).filter((property) =>

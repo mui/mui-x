@@ -268,11 +268,17 @@ describe('<CalendarGrid.DayCell />', () => {
       expect(store!.state.occurrencePlaceholder).to.equal(null);
     });
 
-    it('should not create an event on C when eventCreation is false', async () => {
+    it.each([
+      { name: 'eventCreation is false', providerProps: { eventCreation: false } },
+      {
+        name: 'allDay has no setter',
+        providerProps: { eventModelStructure: { allDay: { getter: () => false } } },
+      },
+    ])('should not create an event on click or C when $name', async ({ providerProps }) => {
       let store: AnyEventCalendarStore | null = null;
 
       const { user } = render(
-        <DayCellWrapper eventCreation={false}>
+        <DayCellWrapper {...providerProps}>
           <CalendarGrid.DayCell value={toPlainDate(day.getTime(), 'default')} />
           <SchedulerStoreRunner<AnyEventCalendarStore>
             context={SchedulerStoreContext as any}
