@@ -107,13 +107,13 @@ const frFRGrid: Partial<GridLocaleText> = {
   computedColumnAddButton: 'Ajouter la colonne',
   computedColumnCancelButton: 'Annuler',
   computedColumnCloseButton: 'Fermer',
-  computedColumnDeleteButton: 'Supprimer la colonne',
+  computedColumnDeleteButton: 'Supprimer',
   computedColumnHeaderLabel: 'Colonne calculée',
   computedColumnHeaderInvalidLabel: 'Colonne calculée avec une formule non valide',
   computedColumnErrorNameRequired: 'Saisissez un nom.',
   computedColumnErrorFieldRequired: 'Saisissez un nom de champ.',
   computedColumnErrorFieldInvalid:
-    'Utilisez des lettres, des chiffres et des tirets bas, en commençant par une lettre ou un tiret bas.',
+    'Utilisez des lettres non accentuées (A-Z, a-z), des chiffres et des tirets bas, en commençant par une lettre ou un tiret bas.',
   computedColumnErrorFieldExists: (field) => `Une colonne avec le champ « ${field} » existe déjà.`,
   computedColumnErrorFieldA1Like:
     'Ce nom de champ ressemble à une référence de cellule. Choisissez un nom plus long.',
