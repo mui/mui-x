@@ -192,7 +192,22 @@ export class AdapterLuxon implements MuiPickersAdapter<string> {
       return null;
     }
 
-    return DateTime.fromFormat(value, formatString, { locale: this.locale });
+    const date = DateTime.fromFormat(value, formatString, { locale: this.locale });
+    if (date.isValid) {
+      return date;
+    }
+
+    // Luxon formats the digits of the locale, but it parses only Latin digits by default.
+    // So parse again with Latin digits.
+    const digits = this.getFormattedDigits();
+    const latinValue = Array.from(value, (char) => {
+      const digit = digits.indexOf(char);
+      return digit === -1 ? char : String(digit);
+    }).join('');
+
+    return latinValue === value
+      ? date
+      : DateTime.fromFormat(latinValue, formatString, { locale: this.locale });
   };
 
   public getCurrentLocaleCode = () => {
@@ -266,15 +281,19 @@ export class AdapterLuxon implements MuiPickersAdapter<string> {
 
   private localizedDigits: { locale: string; digits: string[] } | null = null;
 
-  public formatNumber = (numberToFormat: string) => {
-    // Use the digits of the formatted dates, cached per locale.
-    // Global settings, for example `Settings.defaultNumberingSystem`, apply before the first render.
+  // Use the digits of the formatted dates, cached per locale.
+  // Global settings, for example `Settings.defaultNumberingSystem`, apply before the first render.
+  private getFormattedDigits = () => {
     const locale = this.getCurrentLocaleCode();
     if (this.localizedDigits?.locale !== locale) {
       this.localizedDigits = { locale, digits: getLocalizedDigits(this) };
     }
 
-    const { digits } = this.localizedDigits;
+    return this.localizedDigits.digits;
+  };
+
+  public formatNumber = (numberToFormat: string) => {
+    const digits = this.getFormattedDigits();
     return numberToFormat.replace(/\d/g, (digit) => digits[Number(digit)]);
   };
 

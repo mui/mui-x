@@ -1,6 +1,7 @@
 import type { DateTime } from 'luxon';
 import { Settings } from 'luxon';
 import { DateTimeField } from '@mui/x-date-pickers/DateTimeField';
+import { TimeField } from '@mui/x-date-pickers/TimeField';
 import { AdapterLuxon } from '@mui/x-date-pickers/AdapterLuxon';
 import type { AdapterFormats } from '@mui/x-date-pickers/models';
 import {
@@ -11,7 +12,7 @@ import {
   TEST_DATE_ISO_STRING,
   buildFieldInteractions,
 } from 'test/utils/pickers';
-import { describe, it, expect } from 'vitest';
+import { vi, describe, it, expect } from 'vitest';
 
 describe('<AdapterLuxon />', () => {
   describeGregorianAdapter(AdapterLuxon, {
@@ -82,6 +83,49 @@ describe('<AdapterLuxon />', () => {
       expectDate('keyboardDate', '2/1/2020', '01.02.2020');
       expectDate('keyboardDateTime12h', '2/1/2020 11:44 PM', '01.02.2020 11:44 PM');
       expectDate('keyboardDateTime24h', '2/1/2020 23:44', '01.02.2020 23:44');
+    });
+  });
+
+  describe('Field editing with Arabic-Indic digits', () => {
+    // `createPickerRenderer` keeps only the language of a locale, and `ar` can use Latin digits.
+    class AdapterLuxonArEG extends AdapterLuxon {
+      constructor() {
+        super({ locale: 'ar-EG' });
+      }
+    }
+
+    const { render, adapter } = createPickerRenderer({ Adapter: AdapterLuxonArEG });
+    const { renderWithProps } = buildFieldInteractions({ render, Component: TimeField });
+
+    // Luxon formats the digits of `ar-EG`, but it parses only Latin digits.
+    it('should publish the typed minutes', async () => {
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        defaultValue: adapter.date('2018-05-15T21:35:00'),
+        format: 'HH:mm',
+        onChange,
+      });
+
+      await view.selectSection('minutes');
+      await view.user.keyboard('42');
+
+      expectFieldValue(view.getSectionsContainer(), '٢١:٤٢');
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-15T21:42:00');
+    });
+
+    it('should publish the pasted minutes', async () => {
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        defaultValue: adapter.date('2018-05-15T21:35:00'),
+        format: 'H:mm',
+        onChange,
+      });
+
+      await view.selectSection('minutes');
+      await view.user.paste('42');
+
+      expectFieldValue(view.getSectionsContainer(), '٢١:٤٢');
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-15T21:42:00');
     });
   });
 
