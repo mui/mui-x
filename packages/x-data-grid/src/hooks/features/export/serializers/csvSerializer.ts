@@ -15,7 +15,7 @@ function sanitizeCellValue(value: unknown, csvOptions: CSVOptions): string {
   if (csvOptions.shouldAppendQuotes || csvOptions.escapeFormulas) {
     const escapedValue = valueStr.replace(/"/g, '""');
     if (csvOptions.escapeFormulas) {
-      // See https://owasp.org/www-community/attacks/CSV_Injection
+      // See https://community.owasp.org/attacks/CSV_Injection
       if (['=', '+', '-', '@', '\t', '\r'].includes(escapedValue[0])) {
         return `"'${escapedValue}"`;
       }

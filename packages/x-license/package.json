@@ -28,7 +28,6 @@
   },
   "dependencies": {
     "@babel/runtime": "catalog:",
-    "@mui/utils": "catalog:",
     "@mui/x-internals": "workspace:*",
     "@mui/x-telemetry": "workspace:^"
   },

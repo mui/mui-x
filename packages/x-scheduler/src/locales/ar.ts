@@ -130,7 +130,12 @@ const arEvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `من ${start} إلى ${end}`,
   eventAriaLabelAllDay: 'طوال اليوم',
   eventAriaLabelRecurring: 'متكرر',
-  resourceAriaLabel: (resourceName) => `المورد: ${resourceName}`,
+  resourceAriaLabel: (resourceName, position) => {
+    if (position === 'following') {
+      return resourceName;
+    }
+    return `${position === 'first' ? 'الموارد' : 'المورد'}: ${resourceName}`;
+  },
   eventAriaLabel: ({ title, when, date, resource, recurring }) =>
     [title, when, date, resource, recurring].filter(Boolean).join('، '),
 };
@@ -225,6 +230,7 @@ const arCalendar: SchedulerCalendarTranslations = {
 
   // EventItem
   eventItemMultiDayLabel: (endDate) => `ينتهي في ${endDate}`,
+  // eventItemEndTimeLabel: endTime => `Until ${endTime}`,
 
   // MiniCalendar
   miniCalendarLabel: 'التقويم',

@@ -42,7 +42,7 @@ describe('EventCalendar', () => {
     .span('2025-05-27T16:00:00Z', '2025-05-27T17:00:00Z')
     .build();
 
-  it('should announce the primary resource of the event', () => {
+  it('should announce all assigned resources in event order', () => {
     const sport = ResourceBuilder.new().id('sport').title('Sport').build();
     const other = ResourceBuilder.new().id('other').title('Other').build();
     const running = EventBuilder.new()
@@ -51,13 +51,61 @@ describe('EventCalendar', () => {
       .resources([sport, other])
       .build();
 
-    render(<EventCalendar events={[running]} resources={[sport, other]} />);
+    render(<EventCalendar events={[running]} resources={[other, sport]} />);
 
     expect(
       screen.getByRole('button', {
-        name: 'Running, 7:30 AM to 8:15 AM, Monday, May 26, 2025, Resource: Sport',
+        name: 'Running, 7:30 AM to 8:15 AM, Monday, May 26, 2025, Resources: Sport, Other',
       }),
     ).not.to.equal(null);
+  });
+
+  it('should pass each resource title to a custom resource label', () => {
+    const room = ResourceBuilder.new().id('madrid').title('Madrid, 8').build();
+    const projector = ResourceBuilder.new().id('projector').title('Projector').build();
+    const labels: Record<string, string> = {
+      'Madrid, 8': 'Conference room',
+      Projector: 'Portable projector',
+    };
+
+    render(
+      <EventCalendar
+        events={[{ ...event1, resource: [room.id, projector.id] }]}
+        resources={[room, projector]}
+        localeText={{ resourceAriaLabel: (title) => labels[title] }}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: /Running/ })).toHaveAccessibleName(
+      'Running, 7:30 AM to 8:15 AM, Monday, May 26, 2025, Conference room, Portable projector',
+    );
+  });
+
+  it('should update the event name when a secondary resource is renamed or removed', () => {
+    const madrid = ResourceBuilder.new().id('madrid').title('Madrid').build();
+    const projector = ResourceBuilder.new().id('projector').title('Projector').build();
+    const meeting = EventBuilder.new()
+      .title('Board meeting')
+      .span('2025-05-26T15:00:00Z', '2025-05-26T16:00:00Z')
+      .resources([madrid, projector])
+      .build();
+
+    const { setProps } = render(
+      <EventCalendar events={[meeting]} resources={[madrid, projector]} />,
+    );
+    const button = screen.getByRole('button', { name: /Board meeting/ });
+
+    setProps({ resources: [madrid, { ...projector, title: 'Screen' }] });
+
+    expect(button).toHaveAccessibleName(
+      'Board meeting, 3:00 PM to 4:00 PM, Monday, May 26, 2025, Resources: Madrid, Screen',
+    );
+
+    setProps({ resources: [madrid] });
+
+    expect(button).toHaveAccessibleName(
+      'Board meeting, 3:00 PM to 4:00 PM, Monday, May 26, 2025, Resource: Madrid',
+    );
   });
 
   it('should keep the resource color indicator out of the accessibility tree', () => {

@@ -433,9 +433,9 @@ describe('recurring-events/updateRecurringEvent', () => {
           { id: event.id, title: 'Updated' },
           'default',
         );
-        expect((result.created![0].rrule as SchedulerEventRecurrenceRule).until).to.equal(
-          '2025-01-10',
-        );
+        const createdRRule = result.created![0].rrule as SchedulerProcessedEventRecurrenceRule;
+        expect(createdRRule.until).to.be.instanceOf(BaseTemporal.PlainDate);
+        expect(createdRRule.until!.toString()).to.equal('2025-01-10');
       },
     );
 
@@ -463,10 +463,10 @@ describe('recurring-events/updateRecurringEvent', () => {
       expect(createdEvent.start).to.equal('2025-01-05T10:00:00.000Z');
       expect(createdEvent.end).to.equal('2025-01-05T11:00:00.000Z');
       expect(createdEvent.exDates).to.deep.equal(['2025-01-08T10:00:00.000Z']);
-      // The exact cutoff in Paris is preserved as a UTC instant.
-      expect((createdEvent.rrule as SchedulerEventRecurrenceRule).until).to.equal(
-        '2025-01-10T08:00:00.000Z',
-      );
+      // The exact cutoff, on the wall clock of Paris.
+      expect(
+        (createdEvent.rrule as SchedulerProcessedEventRecurrenceRule).until!.toString(),
+      ).to.equal('2025-01-10T09:00:00');
     });
 
     it('should start the new series at the occurrence date, not DTSTART, when changes.start is not provided', () => {
@@ -642,7 +642,20 @@ describe('recurring-events/updateRecurringEvent', () => {
         'default',
       );
 
-      expect(next).to.deep.equal(rrule);
+      expect(next).to.equal(rrule);
+    });
+
+    it('should return the same rule when a weekly series moves to the same weekday', () => {
+      const rrule = { freq: 'WEEKLY' as const, byDay: ['SU' as const] };
+
+      const next = adjustRRuleForAllMove(
+        rrule,
+        createDate('2025-01-05T09:00:00Z').getTime(),
+        createDate('2025-01-12T11:00:00Z').getTime(),
+        'default',
+      );
+
+      expect(next).to.equal(rrule);
     });
   });
 
@@ -881,7 +894,7 @@ describe('recurring-events/updateRecurringEvent', () => {
       // The days of the series stay: a day has no time to merge, and the daily rule holds.
       expect(updated.updated![0]).not.to.have.property('start');
       expect(updated.updated![0]).not.to.have.property('end');
-      expect(updated.updated![0].rrule).to.deep.equal(original.rrule);
+      expect(updated.updated![0]).not.to.have.property('rrule');
     });
 
     it('should remove recurrence when changes.rrule is explicitly undefined, even when the day changes', () => {
@@ -987,12 +1000,8 @@ describe('recurring-events/updateRecurringEvent', () => {
         'default',
       );
 
-      expect(updatedEvents.updated).to.deep.equal([
-        {
-          ...changes,
-          rrule: defaultEvent.rrule,
-        },
-      ]);
+      // A daily rule does not depend on the day of the start: it is not rewritten.
+      expect(updatedEvents.updated).to.deep.equal([changes]);
     });
 
     it('should preserve the user-provided changes.rrule and NOT auto-adjust it when the date also changes', () => {
