@@ -532,6 +532,76 @@ describe.skipIf(isJSDOM)('<DataGridPro /> - Data source lazy loader', () => {
       vi.useRealTimers();
     });
 
+    it('should keep a row deleted with `updateRows()` when scrolling back to a cached range', async () => {
+      render(<TestDataSourceLazyLoader mockServerRowCount={20} lazyLoadingRequestThrottleMs={0} />);
+      await waitFor(() => expect(getRow(0)).not.to.be.undefined);
+      const rowId = apiRef.current!.getRowIdFromRowIndex(3);
+
+      vi.useFakeTimers();
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      fetchRowsSpy.mockClear();
+
+      act(() => {
+        apiRef.current!.updateRows([{ id: rowId, _action: 'delete' }]);
+      });
+      await act(async () => {
+        apiRef.current!.publishEvent('renderedRowsIntervalChange', {
+          firstRowIndex: 1,
+          lastRowIndex: 5,
+          firstColumnIndex: 0,
+          lastColumnIndex: 0,
+        });
+        await vi.advanceTimersByTimeAsync(50);
+      });
+
+      expect(apiRef.current!.getRow(rowId)).to.equal(null);
+      expect(fetchRowsSpy.mock.calls.length).to.equal(0);
+    });
+
+    it('should keep a row updated with `updateRows()` when the cached range spans several chunks', async () => {
+      render(<TestDataSourceLazyLoader mockServerRowCount={30} lazyLoadingRequestThrottleMs={0} />);
+      await waitFor(() => expect(getRow(0)).not.to.be.undefined);
+      act(() => {
+        apiRef.current!.publishEvent('renderedRowsIntervalChange', {
+          firstRowIndex: 10,
+          lastRowIndex: 14,
+          firstColumnIndex: 0,
+          lastColumnIndex: 0,
+        });
+      });
+      await waitFor(() =>
+        expect(apiRef.current!.getRowNode(apiRef.current!.getRowIdFromRowIndex(19))?.type).to.equal(
+          'leaf',
+        ),
+      );
+      const rowId = apiRef.current!.getRowIdFromRowIndex(5);
+
+      vi.useFakeTimers();
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      fetchRowsSpy.mockClear();
+
+      act(() => {
+        apiRef.current!.updateRows([{ id: rowId, extra: 'updated' }]);
+      });
+      // The range is adjusted to rows 0 to 19, cached as two chunks of 10 rows
+      await act(async () => {
+        apiRef.current!.publishEvent('renderedRowsIntervalChange', {
+          firstRowIndex: 5,
+          lastRowIndex: 14,
+          firstColumnIndex: 0,
+          lastColumnIndex: 0,
+        });
+        await vi.advanceTimersByTimeAsync(50);
+      });
+
+      expect(apiRef.current!.getRow(rowId)).to.have.property('extra', 'updated');
+      expect(fetchRowsSpy.mock.calls.length).to.equal(0);
+    });
+
     it('should not send a queued revalidation after unmount', async () => {
       const getRows = vi.fn().mockResolvedValue({ rows: [{ id: 1, name: 'One' }], rowCount: 1 });
       const { setProps, unmount } = render(

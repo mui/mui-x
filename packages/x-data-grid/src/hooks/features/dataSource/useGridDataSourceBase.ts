@@ -121,6 +121,41 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
     getCache(props.dataSourceCache, options.cacheOptions),
   );
 
+  const getFetchParams = React.useCallback(
+    (getRowsParams: Partial<GridGetRowsParams>) => {
+      const fetchParams = {
+        ...gridGetRowsParamsSelector(apiRef),
+        ...apiRef.current.unstable_applyPipeProcessors('getRowsParams', {}),
+        ...getRowsParams,
+      };
+      // The selector prunes the incomplete items, but a caller passing its own `filterModel`
+      // overrides it, so prune again on the merged params.
+      fetchParams.filterModel = removeIncompleteFilterItems(
+        fetchParams.filterModel,
+        gridColumnLookupSelector(apiRef),
+      );
+      return fetchParams;
+    },
+    [apiRef],
+  );
+
+  const getCachedResponse = React.useCallback(
+    (fetchParams: GridGetRowsParams) => {
+      const cacheKeys = cacheChunkManager.getCacheKeys(fetchParams);
+      const responses = cacheKeys.map((cacheKey) => cache.get(cacheKey));
+      return responses.every((response) => response !== undefined)
+        ? CacheChunkManager.mergeResponses(responses as GridGetRowsResponse[])
+        : undefined;
+    },
+    [cacheChunkManager, cache],
+  );
+
+  const hasCachedRows = React.useCallback(
+    (params: Partial<GridGetRowsParams> = {}) =>
+      getCachedResponse(getFetchParams(params)) !== undefined,
+    [getCachedResponse, getFetchParams],
+  );
+
   const fetchRowsInternal = React.useCallback(
     async (
       parentId: GridRowId | undefined,
@@ -135,17 +170,7 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
       const { skipCache, keepChildrenExpanded, showChildrenLoading, ...getRowsParams } =
         params || {};
 
-      const fetchParams = {
-        ...gridGetRowsParamsSelector(apiRef),
-        ...apiRef.current.unstable_applyPipeProcessors('getRowsParams', {}),
-        ...getRowsParams,
-      };
-      // The selector prunes the incomplete items, but a caller passing its own `filterModel`
-      // overrides it, so prune again on the merged params.
-      fetchParams.filterModel = removeIncompleteFilterItems(
-        fetchParams.filterModel,
-        gridColumnLookupSelector(apiRef),
-      );
+      const fetchParams = getFetchParams(getRowsParams);
 
       if (parentId != null && parentId !== GRID_ROOT_GROUP_ID && props.signature !== 'DataGrid') {
         // Like the root rows, a public call replaces the request in flight, the grid's own ones don't.
@@ -170,12 +195,11 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
       const requestId = lastRequestId.current;
       const isLatestRequest = () => lastRequestId.current === requestId;
 
-      const cacheKeys = cacheChunkManager.getCacheKeys(fetchParams);
-      const responses = cacheKeys.map((cacheKey) => cache.get(cacheKey));
+      const cachedResponse = getCachedResponse(fetchParams);
 
-      if (!skipCache && responses.every((response) => response !== undefined)) {
+      if (!skipCache && cachedResponse !== undefined) {
         apiRef.current.applyStrategyProcessor('dataSourceRootRowsUpdate', {
-          response: CacheChunkManager.mergeResponses(responses as GridGetRowsResponse[]),
+          response: cachedResponse,
           fetchParams,
           options: { skipCache, keepChildrenExpanded, invalidate },
         });
@@ -251,6 +275,8 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
       cacheChunkManager,
       cache,
       apiRef,
+      getFetchParams,
+      getCachedResponse,
       standardRowsUpdateStrategyActive,
       props.dataSource?.getRows,
       onDataSourceErrorProp,
@@ -614,6 +640,7 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
     api: { public: dataSourceApi },
     debouncedFetchRows,
     fetchRowsIncremental,
+    hasCachedRows,
     strategyProcessor: {
       strategyName: DataSourceRowsUpdateStrategy.Default,
       group: 'dataSourceRootRowsUpdate' as const,

@@ -126,11 +126,8 @@ export const useGridDataSourceLazyLoader = (
       return;
     }
 
-    // Check cache first — if data is still cached, skip entirely
-    // (no backend call, no diffing needed)
-    const cache = privateApiRef.current.dataSource.cache;
-    const cachedResponse = cache.get(params as GridGetRowsParams);
-    if (cachedResponse !== undefined) {
+    // Same lookup as `fetchRows()`, so cached rows are not applied over local updates
+    if (privateApiRef.current.hasCachedRows(params)) {
       return;
     }
 
