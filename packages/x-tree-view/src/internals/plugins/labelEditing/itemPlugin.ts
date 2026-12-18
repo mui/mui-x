@@ -41,6 +41,10 @@ export const useLabelEditingItemPlugin: TreeViewItemPlugin = ({ props }) => {
           if (event.defaultMuiPrevented) {
             return;
           }
+          // Enter and Escape also confirm and cancel an IME composition.
+          if (event.nativeEvent?.isComposing || event.key === 'Process' || event.keyCode === 229) {
+            return;
+          }
           const target = event.target as HTMLInputElement;
 
           if (event.key === 'Enter' && target.value) {
