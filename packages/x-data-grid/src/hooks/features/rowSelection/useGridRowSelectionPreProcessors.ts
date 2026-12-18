@@ -1,3 +1,4 @@
+'use client';
 import * as React from 'react';
 import type { RefObject } from '@mui/x-internals/types';
 import composeClasses from '@mui/utils/composeClasses';
@@ -30,6 +31,7 @@ export const useGridRowSelectionPreProcessors = (
 ) => {
   const ownerState = { classes: props.classes };
   const classes = useUtilityClasses(ownerState);
+  const previousSelectionColumn = React.useRef<GridColDef | null>(null);
 
   const updateSelectionColumn = React.useCallback<GridPipeProcessor<'hydrateColumns'>>(
     (columnsState) => {
@@ -55,12 +57,24 @@ export const useGridRowSelectionPreProcessors = (
           (field) => field !== GRID_CHECKBOX_SELECTION_FIELD,
         );
       } else if (shouldHaveSelectionColumn && hasSelectionColumn) {
-        columnsState.lookup[GRID_CHECKBOX_SELECTION_FIELD] = {
+        const newSelectionColumn: GridColDef & Record<string, any> = {
           ...selectionColumn,
           ...columnsState.lookup[GRID_CHECKBOX_SELECTION_FIELD],
         };
+        columnsState.lookup[GRID_CHECKBOX_SELECTION_FIELD] = newSelectionColumn;
         // If the column is not in the columns array (not a custom selection column), move it to the beginning of the column order
         if (!props.columns.some((col) => col.field === GRID_CHECKBOX_SELECTION_FIELD)) {
+          // The state can contain updates made after the column was added, for example its width after a resize.
+          // Only override it with the properties that changed in the definition.
+          const previousColumn = previousSelectionColumn.current;
+          if (previousColumn) {
+            let key: keyof GridColDef;
+            for (key in { ...previousColumn, ...selectionColumn }) {
+              if (previousColumn[key] !== selectionColumn[key]) {
+                newSelectionColumn[key as string] = selectionColumn[key];
+              }
+            }
+          }
           columnsState.orderedFields = [
             GRID_CHECKBOX_SELECTION_FIELD,
             ...columnsState.orderedFields.filter(
@@ -69,6 +83,8 @@ export const useGridRowSelectionPreProcessors = (
           ];
         }
       }
+
+      previousSelectionColumn.current = selectionColumn;
 
       return columnsState;
     },
