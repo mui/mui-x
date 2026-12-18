@@ -1,6 +1,8 @@
 import type { DateTime } from 'luxon';
 import { Settings } from 'luxon';
+import { DateField } from '@mui/x-date-pickers/DateField';
 import { DateTimeField } from '@mui/x-date-pickers/DateTimeField';
+import { TimeField } from '@mui/x-date-pickers/TimeField';
 import { AdapterLuxon } from '@mui/x-date-pickers/AdapterLuxon';
 import type { AdapterFormats } from '@mui/x-date-pickers/models';
 import {
@@ -11,7 +13,7 @@ import {
   TEST_DATE_ISO_STRING,
   buildFieldInteractions,
 } from 'test/utils/pickers';
-import { describe, it, expect } from 'vitest';
+import { vi, describe, it, expect } from 'vitest';
 
 describe('<AdapterLuxon />', () => {
   describeGregorianAdapter(AdapterLuxon, {
@@ -82,6 +84,137 @@ describe('<AdapterLuxon />', () => {
       expectDate('keyboardDate', '2/1/2020', '01.02.2020');
       expectDate('keyboardDateTime12h', '2/1/2020 11:44 PM', '01.02.2020 11:44 PM');
       expectDate('keyboardDateTime24h', '2/1/2020 23:44', '01.02.2020 23:44');
+    });
+  });
+
+  describe('Field editing with Arabic-Indic digits', () => {
+    // `createPickerRenderer` keeps only the language of a locale, and `ar` can use Latin digits.
+    class AdapterLuxonArEG extends AdapterLuxon {
+      constructor() {
+        super({ locale: 'ar-EG' });
+      }
+    }
+
+    const { render, adapter } = createPickerRenderer({ Adapter: AdapterLuxonArEG });
+    const { renderWithProps } = buildFieldInteractions({ render, Component: TimeField });
+
+    // Luxon formats the digits of `ar-EG`, but it parses only Latin digits.
+    it('should publish the typed minutes', async () => {
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        defaultValue: adapter.date('2018-05-15T21:35:00'),
+        format: 'HH:mm',
+        onChange,
+      });
+
+      await view.selectSection('minutes');
+      await view.user.keyboard('42');
+
+      expectFieldValue(view.getSectionsContainer(), '٢١:٤٢');
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-15T21:42:00');
+    });
+
+    it('should publish the pasted minutes', async () => {
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        defaultValue: adapter.date('2018-05-15T21:35:00'),
+        format: 'H:mm',
+        onChange,
+      });
+
+      await view.selectSection('minutes');
+      await view.user.paste('42');
+
+      expectFieldValue(view.getSectionsContainer(), '٢١:٤٢');
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-15T21:42:00');
+    });
+  });
+
+  // `Intl` gives the `fa` month names in the Persian calendar, but the adapter uses Gregorian dates.
+  describe('Field editing with the month names of fa', () => {
+    const { render, adapter } = createPickerRenderer({
+      adapterName: 'luxon',
+      locale: { code: 'fa' },
+    });
+    const { renderWithProps } = buildFieldInteractions({ render, Component: DateField });
+
+    it('should publish the pasted value', async () => {
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        defaultValue: adapter.date('2026-12-01T00:00:00'),
+        format: 'dd MMMM yyyy',
+        onChange,
+      });
+
+      // December 1 and December 29 are in different Persian months.
+      expect(view.getSection(1)).to.have.text('دسامبر');
+
+      await view.selectSection('day');
+      await view.user.keyboard('{Control>}a{/Control}');
+      await view.user.paste(
+        adapter.formatByString(adapter.date('2026-12-29T00:00:00'), 'dd MMMM yyyy'),
+      );
+
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2026-12-29T00:00:00');
+    });
+
+    it('should select the next month with ArrowUp', async () => {
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        defaultValue: adapter.date('2018-03-25T00:00:00'),
+        format: 'dd MMMM yyyy',
+        onChange,
+      });
+
+      await view.selectSection('month');
+      await view.user.keyboard('{ArrowUp}');
+
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-04-25T00:00:00');
+    });
+  });
+
+  // `Intl` gives the patterns of the default calendar of a locale, but the adapter uses Gregorian dates.
+  describe('Field paste with the default format of th', () => {
+    const { render, adapter } = createPickerRenderer({
+      adapterName: 'luxon',
+      locale: { code: 'th' },
+    });
+    const { renderWithProps } = buildFieldInteractions({ render, Component: DateTimeField });
+
+    // The Gregorian time pattern of `th` ends with `น.`, but the Buddhist one does not.
+    it('should publish a pasted copy of the displayed value', async () => {
+      const onChange = vi.fn();
+      const view = renderWithProps({ defaultValue: adapter.date('2018-03-25T21:35:00'), onChange });
+
+      await view.selectSection('day');
+      await view.user.keyboard('{Control>}a{/Control}');
+      await view.user.paste(view.getSectionsContainer().textContent!);
+
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-03-25T21:35:00');
+    });
+  });
+
+  describe('Field paste with the default format of fa-AF', () => {
+    // `createPickerRenderer` keeps only the language of a locale.
+    class AdapterLuxonFaAF extends AdapterLuxon {
+      constructor() {
+        super({ locale: 'fa-AF' });
+      }
+    }
+
+    const { render, adapter } = createPickerRenderer({ Adapter: AdapterLuxonFaAF });
+    const { renderWithProps } = buildFieldInteractions({ render, Component: DateField });
+
+    // The Gregorian and the Persian date patterns of `fa-AF` have a different order.
+    it('should publish a pasted copy of the displayed value', async () => {
+      const onChange = vi.fn();
+      const view = renderWithProps({ defaultValue: adapter.date('2018-03-25T00:00:00'), onChange });
+
+      await view.selectSection('day');
+      await view.user.keyboard('{Control>}a{/Control}');
+      await view.user.paste(view.getSectionsContainer().textContent!);
+
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-03-25T00:00:00');
     });
   });
 

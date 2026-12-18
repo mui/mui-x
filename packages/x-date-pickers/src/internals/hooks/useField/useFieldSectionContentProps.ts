@@ -5,7 +5,12 @@ import type { FieldSection, MuiPickersAdapter } from '../../../models';
 import type { UseFieldDOMGetters, UseFieldInternalProps } from './useField.types';
 import { usePickerAdapter, usePickerTranslations } from '../../../hooks';
 import { syncSelectionToDOM } from './syncSelectionToDOM';
-import { removeLocalizedDigits } from './useField.utils';
+import {
+  applyLocalizedDigits,
+  getLetterEditingOptions,
+  isStringNumber,
+  removeLocalizedDigits,
+} from './useField.utils';
 import type { UseFieldCharacterEditingReturnValue } from './useFieldCharacterEditing';
 import type { FieldRangeSection, PickerAnyManager } from '../../models';
 import type { PickersSectionElement } from '../../../PickersSectionList';
@@ -34,6 +39,7 @@ export function useFieldSectionContentProps(
       state,
       value,
       localizedDigits,
+      timezone,
 
       // Methods to update the states
       clearActiveSection,
@@ -120,10 +126,18 @@ export function useFieldSectionContentProps(
     const activeSection = state.sections[parsedSelectedSections];
     const pastedValue = event.clipboardData.getData('text');
     const lettersOnly = /^[a-zA-Z]+$/.test(pastedValue);
-    const digitsOnly = /^[0-9]+$/.test(pastedValue);
+    const digitsOnly = isStringNumber(pastedValue, localizedDigits);
     const digitsAndLetterOnly = /^(([a-zA-Z]+)|)([0-9]+)(([a-zA-Z]+)|)$/.test(pastedValue);
+    const localizedPastedValue = applyLocalizedDigits(pastedValue, localizedDigits);
+    // An option can have letters of any script, spaces, dots and digits, for example `ربيع ٢`.
+    const letterOption =
+      activeSection.contentType === 'letter'
+        ? getLetterEditingOptions(adapter, timezone, activeSection.type, activeSection.format).find(
+            (option) => option.toLowerCase() === localizedPastedValue.toLowerCase(),
+          )
+        : undefined;
     const isValidPastedValue =
-      (activeSection.contentType === 'letter' && lettersOnly) ||
+      (activeSection.contentType === 'letter' && (lettersOnly || letterOption !== undefined)) ||
       (activeSection.contentType === 'digit' && digitsOnly) ||
       (activeSection.contentType === 'digit-with-letter' && digitsAndLetterOnly);
 
@@ -131,7 +145,8 @@ export function useFieldSectionContentProps(
       setCharacterQuery(null);
       updateSectionValue({
         section: activeSection,
-        newSectionValue: pastedValue,
+        // The pasted value can have another case or Latin digits. Store it as the field formats it.
+        newSectionValue: letterOption ?? localizedPastedValue,
         shouldGoToNextSection: true,
       });
     }

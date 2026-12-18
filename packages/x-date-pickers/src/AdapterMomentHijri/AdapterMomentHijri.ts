@@ -14,12 +14,12 @@ import type {
 // From https://momentjs.com/docs/#/displaying/format/
 const formatTokenMap: FieldFormatTokenMap = {
   // Year
-  iY: { sectionType: 'year', contentType: 'letter' },
-  iYY: { sectionType: 'year', contentType: 'letter' },
-  iYYYY: { sectionType: 'year', contentType: 'letter' },
+  iY: { sectionType: 'year', contentType: 'digit', maxLength: 4 },
+  iYY: { sectionType: 'year', contentType: 'digit', maxLength: 2 },
+  iYYYY: { sectionType: 'year', contentType: 'digit', maxLength: 4 },
 
   // Month
-  iM: 'month',
+  iM: { sectionType: 'month', contentType: 'digit', maxLength: 2 },
   iMM: 'month',
   iMMM: { sectionType: 'month', contentType: 'letter' },
   iMMMM: { sectionType: 'month', contentType: 'letter' },
@@ -88,6 +88,18 @@ const NUMBER_SYMBOL_MAP = {
   '9': '٩',
   '0': '٠',
 };
+
+const MONTH_NAME_TOKEN_REGEX = /iMMMM?/;
+
+// moment-hijri parses its `i*` tokens with `\d`, so it only reads Latin digits.
+const toLatinDigits = (value: string) =>
+  value.replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660));
+
+// The `ar-SA` locale formats `,` as `،`, and moment-hijri reads `1441/2/9` with `iYYYY/iMM/iDD`.
+const toComparableText = (value: string) =>
+  toLatinDigits(value)
+    .replace(/،/g, ',')
+    .replace(/\d+/g, (digits) => String(Number(digits)));
 
 declare module '@mui/x-date-pickers/models' {
   interface PickerValidDateLookup {
@@ -161,7 +173,47 @@ export class AdapterMomentHijri extends AdapterMoment implements MuiPickersAdapt
       return null;
     }
 
-    return this.moment(value, format, true).locale('ar-SA');
+    let latinValue = toLatinDigits(value);
+    let hijriFormat = format;
+
+    // moment-hijri parses a month name as the next month: https://github.com/xsoh/moment-hijri/issues/60
+    // So replace the month name with its number.
+    if (MONTH_NAME_TOKEN_REGEX.test(format)) {
+      // @ts-expect-error moment-hijri does not declare the month names of the locale.
+      const { _iMonths: longNames, _iMonthsShort: shortNames } = this.moment.localeData('ar-SA');
+      const monthNames = [...longNames, ...shortNames].map(toLatinDigits);
+      const nameIndex = monthNames.findIndex((name) => latinValue.includes(name));
+      if (nameIndex === -1) {
+        return this.getInvalidDate();
+      }
+
+      const month = String((nameIndex % 12) + 1).padStart(2, '0');
+      latinValue = latinValue.replace(monthNames[nameIndex], month);
+      hijriFormat = format.replace(MONTH_NAME_TOKEN_REGEX, 'iMM');
+    }
+
+    // moment-hijri uses the year 0 when the format has no year: https://github.com/xsoh/moment-hijri/issues/83
+    // So use the current year, as moment does.
+    if (/i[MD]/.test(hijriFormat) && !/iY/.test(hijriFormat)) {
+      latinValue = `${latinValue} ${this.moment().iYear()}`;
+      hijriFormat = `${hijriFormat} iYYYY`;
+    }
+
+    // moment-hijri reads the third argument as the locale, so it has no strict mode.
+    const date = this.moment(latinValue, hijriFormat, 'ar-SA');
+
+    // moment-hijri fills a missing month or day, and moves a day past the end of the month to the next month.
+    // So the date must format back to the input.
+    if (toComparableText(date.format(hijriFormat)) !== toComparableText(latinValue)) {
+      return this.getInvalidDate();
+    }
+
+    // Parse again in strict mode the Gregorian string that moment-hijri gave to moment.
+    // moment-hijri replaces `moment()` and `moment.utc()`, but not `moment.parseZone()`.
+    const { input, format: momentFormat } = date.creationData();
+    const strictDate = this.moment.parseZone(input, momentFormat, 'ar-SA', true);
+
+    return strictDate.isValid() ? date : this.moment(strictDate);
   };
 
   // `ar-SA` uses a 24-hour clock. In some bundles (for example Vite), the `ar-sa` locale

@@ -192,7 +192,22 @@ export class AdapterLuxon implements MuiPickersAdapter<string> {
       return null;
     }
 
-    return DateTime.fromFormat(value, formatString, { locale: this.locale });
+    // By default, Luxon parses only Latin digits, and the month names of the default calendar
+    // of the locale, for example the Persian calendar of `fa`.
+    const { digits, gregorianLocale } = this.getLocaleData();
+    const latinValue = Array.from(value, (char) => {
+      const digit = digits.indexOf(char);
+      return digit === -1 ? char : String(digit);
+    }).join('');
+    const date = DateTime.fromFormat(latinValue, formatString, {
+      locale: gregorianLocale,
+      numberingSystem: 'latn',
+    });
+
+    // The date keeps the parse options, which change its formatted digits.
+    return date.isValid
+      ? DateTime.fromMillis(date.toMillis(), { zone: date.zone, locale: this.locale })
+      : date;
   };
 
   public getCurrentLocaleCode = () => {
@@ -221,6 +236,9 @@ export class AdapterLuxon implements MuiPickersAdapter<string> {
 
     // Extract words to test if they are a token or a word to escape.
     const catchWordsRegexp = /(?:^|[^a-z])([a-z]+)(?:[^a-z]|$)|([a-z]+)/gi;
+
+    // Expand with the options of `parse`, so the field shows the patterns that `parse` reads.
+    const { gregorianLocale } = this.getLocaleData();
     return (
       format
         .match(catchEscapedSectionsRegexp)!
@@ -229,7 +247,10 @@ export class AdapterLuxon implements MuiPickersAdapter<string> {
           if (firstCharacter === "'") {
             return token;
           }
-          const expandedToken = DateTime.expandFormat(token, { locale: this.locale });
+          const expandedToken = DateTime.expandFormat(token, {
+            locale: gregorianLocale,
+            numberingSystem: 'latn',
+          });
 
           return expandedToken.replace(catchWordsRegexp, (substring, g1, g2) => {
             const word = g1 || g2; // words are either in group 1 or group 2
@@ -261,20 +282,32 @@ export class AdapterLuxon implements MuiPickersAdapter<string> {
   };
 
   public formatByString = (value: DateTime, format: string) => {
-    return value.setLocale(this.locale).toFormat(format);
+    // The adapter works with Gregorian dates, so format the Gregorian month names.
+    return value.reconfigure({ locale: this.locale, outputCalendar: 'gregory' }).toFormat(format);
   };
 
-  private localizedDigits: { locale: string; digits: string[] } | null = null;
+  private localeData: { locale: string; digits: string[]; gregorianLocale: string } | null = null;
 
-  public formatNumber = (numberToFormat: string) => {
-    // Use the digits of the formatted dates, cached per locale.
-    // Global settings, for example `Settings.defaultNumberingSystem`, apply before the first render.
+  // Cache per locale the digits of the formatted dates, and the locale with the Gregorian calendar.
+  // Global settings, for example `Settings.defaultNumberingSystem`, apply before the first render.
+  private getLocaleData = (): { digits: string[]; gregorianLocale: string } => {
     const locale = this.getCurrentLocaleCode();
-    if (this.localizedDigits?.locale !== locale) {
-      this.localizedDigits = { locale, digits: getLocalizedDigits(this) };
+    if (this.localeData?.locale !== locale) {
+      let gregorianLocale = locale;
+      if (new Intl.DateTimeFormat(locale).resolvedOptions().calendar !== 'gregory') {
+        gregorianLocale = locale.includes('-u-')
+          ? locale.replace('-u-', '-u-ca-gregory-')
+          : `${locale}-u-ca-gregory`;
+      }
+
+      this.localeData = { locale, digits: getLocalizedDigits(this), gregorianLocale };
     }
 
-    const { digits } = this.localizedDigits;
+    return this.localeData;
+  };
+
+  public formatNumber = (numberToFormat: string) => {
+    const { digits } = this.getLocaleData();
     return numberToFormat.replace(/\d/g, (digit) => digits[Number(digit)]);
   };
 

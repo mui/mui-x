@@ -4,6 +4,7 @@ import moment from 'moment-hijri';
 import { screen } from '@mui/internal-test-utils';
 import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { DateField } from '@mui/x-date-pickers/DateField';
 import { DateTimeField } from '@mui/x-date-pickers/DateTimeField';
 import { AdapterMomentHijri } from '@mui/x-date-pickers/AdapterMomentHijri';
 import type { AdapterFormats } from '@mui/x-date-pickers/models';
@@ -26,6 +27,8 @@ describe('<AdapterMomentHijri />', () => {
         weekdays: 'الأحد_الإثنين_الثلاثاء_الأربعاء_الخميس_الجمعة_السبت'.split('_'),
         weekdaysShort: 'أحد_إثنين_ثلاثاء_أربعاء_خميس_جمعة_سبت'.split('_'),
         meridiem: (hour) => (hour < 12 ? 'ص' : 'م'),
+        meridiemParse: /ص|م/,
+        isPM: (input) => input === 'م',
         postformat: (input) =>
           input.replace(/\d/g, (match) => '٠١٢٣٤٥٦٧٨٩'[match]).replace(/,/g, '،'),
       });
@@ -80,6 +83,90 @@ describe('<AdapterMomentHijri />', () => {
       expect(adapter.expandFormat('LT')).to.equal('HH:mm');
       expect(adapter.expandFormat('LTS')).to.equal('HH:mm:ss');
     });
+
+    it('Parsing', () => {
+      const adapter = new AdapterMomentHijri();
+
+      const date = adapter.parse('1441/05/06 11:44 م', adapter.formats.keyboardDateTime12h)!;
+      const partialDate = adapter.parse('1441/05/06 11:44', adapter.formats.keyboardDateTime12h);
+
+      expect(adapter.getHours(date)).to.equal(23);
+      expect(adapter.isValid(partialDate)).to.equal(false);
+    });
+
+    it('should parse the month names', () => {
+      const adapter = new AdapterMomentHijri();
+      // The long (`iMMMM`) and short (`iMMM`) names of the Hijri months, in order.
+      const monthNames = [
+        ['محرم', 'محرم'],
+        ['صفر', 'صفر'],
+        ['ربيع الأول', 'ربيع ١'],
+        ['ربيع الثاني', 'ربيع ٢'],
+        ['جمادى الأولى', 'جمادى ١'],
+        ['جمادى الآخرة', 'جمادى ٢'],
+        ['رجب', 'رجب'],
+        ['شعبان', 'شعبان'],
+        ['رمضان', 'رمضان'],
+        ['شوال', 'شوال'],
+        ['ذو القعدة', 'ذو القعدة'],
+        ['ذو الحجة', 'ذو الحجة'],
+      ];
+      const getHijriDate = (date: Moment) => [
+        adapter.getYear(date),
+        adapter.getMonth(date),
+        adapter.getDate(date),
+      ];
+
+      monthNames.forEach(([name, shortName], month) => {
+        const date = adapter.parse(`06 ${name} 1441`, 'iDD iMMMM iYYYY')!;
+        const shortDate = adapter.parse(`06 ${shortName} 1441`, 'iDD iMMM iYYYY')!;
+
+        expect(getHijriDate(date)).to.deep.equal([1441, month, 6]);
+        expect(getHijriDate(shortDate)).to.deep.equal([1441, month, 6]);
+      });
+      // "السبت" (Saturday) is not a month name.
+      expect(adapter.isValid(adapter.parse('06 السبت 1441', 'iDD iMMMM iYYYY'))).to.equal(false);
+    });
+
+    it('should use the current year when the format has no year', () => {
+      const adapter = new AdapterMomentHijri();
+      const currentYear = moment().iYear();
+
+      [
+        ['رمضان', 'iMMMM'],
+        ['09', 'iMM'],
+      ].forEach(([value, format]) => {
+        const date = adapter.parse(value, format)!;
+
+        expect([adapter.getYear(date), adapter.getMonth(date)]).to.deep.equal([currentYear, 8]);
+      });
+    });
+
+    it('should not parse a day past the end of the month', () => {
+      const adapter = new AdapterMomentHijri();
+      const { keyboardDate, keyboardDateTime24h, keyboardDateTime12h } = adapter.formats;
+      const isValid = (value: string, format: string) =>
+        adapter.isValid(adapter.parse(value, format));
+
+      // Safar 1441 has 29 days.
+      expect(isValid('1441/02/29', keyboardDate)).to.equal(true);
+      expect(isValid('1441/02/29 23:44', keyboardDateTime24h)).to.equal(true);
+      expect(isValid('1441/02/29 11:44 م', keyboardDateTime12h)).to.equal(true);
+      expect(isValid('1441/02/30', keyboardDate)).to.equal(false);
+      expect(isValid('1441/02/30 23:44', keyboardDateTime24h)).to.equal(false);
+      expect(isValid('1441/02/30 11:44 م', keyboardDateTime12h)).to.equal(false);
+    });
+
+    it('should not parse a partial date or a zero day', () => {
+      const adapter = new AdapterMomentHijri();
+      const isValid = (value: string) =>
+        adapter.isValid(adapter.parse(value, adapter.formats.keyboardDate));
+
+      // moment-hijri uses Muharram for a missing month, and the day 1 for a missing or zero day.
+      expect(isValid('1441/MM/DD')).to.equal(false);
+      expect(isValid('1441/02/DD')).to.equal(false);
+      expect(isValid('1441/02/00')).to.equal(false);
+    });
   });
 
   describe('Picker localization', () => {
@@ -101,6 +188,11 @@ describe('<AdapterMomentHijri />', () => {
           locale: localeObject,
         });
 
+        const { renderWithProps: renderDateFieldWithProps } = buildFieldInteractions({
+          render,
+          Component: DateField,
+        });
+
         const { renderWithProps } = buildFieldInteractions({
           render,
           Component: DateTimeField,
@@ -120,6 +212,14 @@ describe('<AdapterMomentHijri />', () => {
           expectFieldValue(view.getSectionsContainer(), localizedTexts[localeKey].value);
         });
 
+        it('should render a value with a 12-hour format', () => {
+          const view = renderWithProps({ value: adapter.date('2018-05-15T21:35:00'), ampm: true });
+
+          expectFieldValue(view.getSectionsContainer(), '١٤٣٩/٠٨/٢٩ ٠٩:٣٥ م');
+          // The meridiem section reads its `aria-valuenow` from `adapter.parse`.
+          expect(view.getSection(5).getAttribute('aria-valuenow')).to.equal('1');
+        });
+
         // The day value is rendered with localized (Arabic-Indic) digits.
         // `Number('٢٩')` returns `NaN`, so the digits must be converted back to
         // Latin digits before computing the `aria-*` attributes.
@@ -133,6 +233,155 @@ describe('<AdapterMomentHijri />', () => {
           const daySection = view.getSection(2);
           expect(daySection.getAttribute('aria-valuenow')).to.equal('29');
           expect(daySection.getAttribute('aria-valuetext')).to.equal('٢٩');
+        });
+
+        // The sections hold localized digits, but moment-hijri only parses Latin digits.
+        it('should publish a valid date when a section is edited with the keyboard', async () => {
+          const onChange = vi.fn();
+          const view = renderWithProps({
+            defaultValue: adapter.date('2018-05-15T21:35:00'),
+            ampm: false,
+            onChange,
+          });
+
+          await view.selectSection('day');
+          await view.user.keyboard('{ArrowDown}');
+
+          expectFieldValue(view.getSectionsContainer(), '١٤٣٩/٠٨/٢٨ ٢١:٣٥');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-14T21:35:00');
+        });
+
+        it('should publish a valid date when the meridiem is edited with the keyboard', async () => {
+          const onChange = vi.fn();
+          const view = renderWithProps({
+            defaultValue: adapter.date('2018-05-15T21:35:00'),
+            ampm: true,
+            onChange,
+          });
+
+          await view.selectSection('meridiem');
+          await view.user.keyboard('{ArrowUp}');
+
+          expectFieldValue(view.getSectionsContainer(), '١٤٣٩/٠٨/٢٩ ٠٩:٣٥ ص');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-15T09:35:00');
+        });
+
+        // Regression test for https://github.com/mui/mui-x/issues/16165.
+        it('should fill an empty field with the keyboard', async () => {
+          const onChange = vi.fn();
+          const view = renderWithProps({ ampm: false, onChange });
+
+          await view.selectSection('year');
+          await view.user.keyboard('143908152135');
+
+          expectFieldValue(view.getSectionsContainer(), '١٤٣٩/٠٨/١٥ ٢١:٣٥');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-01T21:35:00');
+        });
+
+        it('should publish a value only when all the sections are filled', async () => {
+          const onChange = vi.fn();
+          const view = renderDateFieldWithProps({
+            referenceDate: adapter.date('2020-01-01T00:00:00'),
+            onChange,
+          });
+
+          await view.selectSection('year');
+          await view.user.keyboard('143908');
+
+          expect(onChange.mock.calls.length).to.equal(0);
+          expectFieldValue(view.getSectionsContainer(), '١٤٣٩/٠٨/DD');
+
+          await view.user.keyboard('15');
+
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-01T00:00:00');
+        });
+
+        it('should publish a valid date in a field without leading zeros', async () => {
+          const onChange = vi.fn();
+          const view = renderDateFieldWithProps({
+            defaultValue: adapter.date(testDate),
+            format: 'iYYYY/iM/iD',
+            onChange,
+          });
+
+          await view.selectSection('day');
+          await view.user.keyboard('{ArrowDown}');
+
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-14T09:35:00');
+        });
+
+        it('should select a month name when its number or its first letter is typed', async () => {
+          const onChange = vi.fn();
+          const view = renderWithProps({
+            defaultValue: adapter.date(testDate),
+            format: 'iDD iMMMM iYYYY',
+            onChange,
+          });
+
+          await view.selectSection('month');
+          await view.user.keyboard('5');
+
+          expect(view.getSection(1)).to.have.text('جمادى الأولى');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-02-15T09:35:00');
+
+          await view.selectSection('month');
+          // "صفر" (Safar) is the only month name that starts with "ص".
+          await view.user.keyboard('ص');
+
+          expect(view.getSection(1)).to.have.text('صفر');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2017-11-18T09:35:00');
+        });
+
+        it('should paste a month name that has a space', async () => {
+          const onChange = vi.fn();
+          const view = renderWithProps({
+            defaultValue: adapter.date(testDate),
+            format: 'iDD iMMMM iYYYY',
+            onChange,
+          });
+
+          await view.selectSection('month');
+          await view.user.paste('ربيع الأول');
+
+          expect(view.getSection(1)).to.have.text('ربيع الأول');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2017-12-17T09:35:00');
+        });
+
+        // The short names of the months 3 to 6 end with a digit, for example "ربيع ٢".
+        it('should select a short month name that ends with a digit', async () => {
+          const onChange = vi.fn();
+          const view = renderDateFieldWithProps({
+            defaultValue: adapter.date(testDate),
+            format: 'iDD iMMM iYYYY',
+            onChange,
+          });
+
+          await view.selectSection('month');
+          await view.user.keyboard('ربيع ٢');
+
+          expect(view.getSection(1)).to.have.text('ربيع ٢');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-01-16T09:35:00');
+
+          await view.selectSection('month');
+          await view.user.keyboard('جمادى 1');
+
+          expect(view.getSection(1)).to.have.text('جمادى ١');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-02-15T09:35:00');
+        });
+
+        it('should paste a short month name with a Latin digit', async () => {
+          const onChange = vi.fn();
+          const view = renderDateFieldWithProps({
+            defaultValue: adapter.date(testDate),
+            format: 'iDD iMMM iYYYY',
+            onChange,
+          });
+
+          await view.selectSection('month');
+          await view.user.paste('ربيع 2');
+
+          expect(view.getSection(1)).to.have.text('ربيع ٢');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-01-16T09:35:00');
         });
 
         // The week numbers must use the same digits as the day numbers.
