@@ -4,6 +4,7 @@ import { inputLabelClasses } from '@mui/material/InputLabel';
 import { inputAdornmentClasses } from '@mui/material/InputAdornment';
 import { iconButtonClasses } from '@mui/material/IconButton';
 import {
+  addDefaultProps,
   addStyleOverride,
   getDensityScale,
   getDensitySizing,
@@ -404,6 +405,10 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
       },
     ],
   });
+
+  for (const name of ['MuiDateField', 'MuiTimeField', 'MuiDateTimeField'] as const) {
+    addDefaultProps(components, name, { slotProps: { clearIcon: { fontSize: 'medium' } } });
+  }
 
   return markDensityEnhanced(theme, { ...theme, components }, 'Date and Time Pickers');
 }

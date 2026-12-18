@@ -103,6 +103,13 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   ] as const) {
     addDefaultProps(components, name, { spacing: spacing('medium') });
   }
+  for (const name of [
+    'MuiSingleInputDateRangeField',
+    'MuiSingleInputTimeRangeField',
+    'MuiSingleInputDateTimeRangeField',
+  ] as const) {
+    addDefaultProps(components, name, { slotProps: { clearIcon: { fontSize: 'medium' } } });
+  }
 
   return enhanced;
 }
