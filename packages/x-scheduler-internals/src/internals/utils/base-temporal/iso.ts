@@ -157,11 +157,13 @@ export function getTimeNumber(time: IsoTimeFields): number {
 }
 
 export function formatIsoTime(time: IsoTimeFields): string {
-  const fraction =
-    `${padNumber(time.millisecond, 3)}${padNumber(time.microsecond, 3)}${padNumber(time.nanosecond, 3)}`.replace(
-      /0+$/,
-      '',
-    );
+  const digits = `${padNumber(time.millisecond, 3)}${padNumber(time.microsecond, 3)}${padNumber(time.nanosecond, 3)}`;
+  // A loop, not `/0+$/`, which is polynomial on long runs of zeros.
+  let end = digits.length;
+  while (end > 0 && digits[end - 1] === '0') {
+    end -= 1;
+  }
+  const fraction = digits.slice(0, end);
   return `${padNumber(time.hour)}:${padNumber(time.minute)}:${padNumber(time.second)}${fraction ? `.${fraction}` : ''}`;
 }
 

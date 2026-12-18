@@ -72,7 +72,6 @@
     "@mui/system": "catalog:",
     "@types/prop-types": "catalog:",
     "@types/react-transition-group": "catalog:",
-    "date-fns": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-transition-group": "catalog:",
