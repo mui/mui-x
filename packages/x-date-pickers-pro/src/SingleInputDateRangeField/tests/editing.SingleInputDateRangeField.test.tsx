@@ -363,4 +363,45 @@ describe('<SingleInputDateRangeField /> - Editing', () => {
       });
     },
   );
+
+  describeAdapters(
+    'Format without a year',
+    SingleInputDateRangeField,
+    ({ adapter, renderWithProps }) => {
+      it('should publish an invalid end date when the typed day does not exist in the year of the value', async () => {
+        // The current year is a leap year, but the year of the value is not.
+        vi.setSystemTime(new Date(2028, 0, 15));
+        const onChange = vi.fn();
+        const view = renderWithProps({
+          format: adapter.formats.shortDate,
+          defaultValue: [adapter.date('2027-02-10'), adapter.date('2027-02-28')],
+          onChange,
+        });
+
+        await view.selectSection('day', 'last');
+        await view.user.keyboard('29');
+
+        expectFieldValue(view.getSectionsContainer(), 'Feb 10 – Feb 29');
+        expect(onChange.mock.lastCall?.[0][0]).toEqualDateTime(new Date(2027, 1, 10));
+        expect(adapter.isValid(onChange.mock.lastCall?.[0][1])).to.equal(false);
+      });
+
+      it('should publish the end date when the typed day exists in the year of the value', async () => {
+        // The year of the value is a leap year, but the current year is not.
+        vi.setSystemTime(new Date(2027, 0, 15));
+        const onChange = vi.fn();
+        const view = renderWithProps({
+          format: adapter.formats.shortDate,
+          defaultValue: [adapter.date('2028-02-10'), adapter.date('2028-02-28')],
+          onChange,
+        });
+
+        await view.selectSection('day', 'last');
+        await view.user.keyboard('29');
+
+        expectFieldValue(view.getSectionsContainer(), 'Feb 10 – Feb 29');
+        expect(onChange.mock.lastCall?.[0][1]).toEqualDateTime(new Date(2028, 1, 29));
+      });
+    },
+  );
 });

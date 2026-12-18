@@ -20,6 +20,7 @@ import {
   getSectionsBoundaries,
   validateSections,
   getDateFromDateSections,
+  parseDateInReferenceYear,
   parseSelectedSections,
   getLocalizedDigits,
   getSectionOrder,
@@ -293,7 +294,13 @@ export const useFieldState = <
 
   const updateValueFromValueStr = (valueStr: string) => {
     const parseDateStr = (dateStr: string, referenceDate: PickerValidDate) => {
-      const date = adapter.parse(dateStr, format);
+      const date = parseDateInReferenceYear(
+        adapter,
+        dateStr,
+        format,
+        state.sections,
+        referenceDate,
+      );
       if (!adapter.isValid(date)) {
         return null;
       }
@@ -338,22 +345,38 @@ export const useFieldState = <
      */
     const newSections = setSectionValue(activeSectionIndex!, newSectionValue);
     const newActiveDateSections = fieldValueManager.getDateSectionsFromValue(newSections, section);
-    const newActiveDate = getDateFromDateSections(adapter, newActiveDateSections, localizedDigits);
+    const referenceDate = fieldValueManager.getDateFromSection(
+      state.referenceValue as any,
+      section,
+    )!;
+    const parsedDate = getDateFromDateSections(
+      adapter,
+      newActiveDateSections,
+      localizedDigits,
+      referenceDate,
+    );
+
+    /**
+     * If the parsed date is valid,
+     * Then we merge the value of the modified sections into the reference date.
+     * This makes sure that we don't lose some information of the initial date (like the time on a date field).
+     * If the new section values do not exist in the reference date, the new date is invalid.
+     */
+    const newActiveDate = adapter.isValid(parsedDate)
+      ? (mergeDateIntoReferenceDate(
+          adapter,
+          parsedDate,
+          newActiveDateSections,
+          referenceDate,
+          true,
+        ) ?? adapter.getInvalidDate())
+      : parsedDate;
 
     /**
      * If the new date is valid,
-     * Then we merge the value of the modified sections into the reference date.
-     * This makes sure that we don't lose some information of the initial date (like the time on a date field).
+     * Then we publish it.
      */
     if (adapter.isValid(newActiveDate)) {
-      const mergedDate = mergeDateIntoReferenceDate(
-        adapter,
-        newActiveDate,
-        newActiveDateSections,
-        fieldValueManager.getDateFromSection(state.referenceValue as any, section)!,
-        true,
-      );
-
       if (activeDate == null) {
         cleanActiveDateSectionsIfValueNullTimeout.start(0, () => {
           if (valueRef.current === value) {
@@ -366,7 +389,7 @@ export const useFieldState = <
         });
       }
 
-      return publishValue(fieldValueManager.updateDateInValue(value, section, mergedDate));
+      return publishValue(fieldValueManager.updateDateInValue(value, section, newActiveDate));
     }
 
     /**
