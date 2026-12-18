@@ -9,7 +9,12 @@ import {
 } from '@mui/x-charts/internals';
 import type { OHLCItemIdentifier } from '../../models';
 
-export const selectorCandlestickItemAtPosition = createSelector(
+// Keep references to the exported selectors' state types in declarations instead of expanding
+// them into imports of private Community modules that are not package entry points.
+export const selectorCandlestickItemAtPosition: (
+  state: Parameters<typeof selectorChartXAxis>[0],
+  svgPoint: Pick<DOMPoint, 'x' | 'y'>,
+) => OHLCItemIdentifier | undefined = createSelector(
   selectorChartXAxis,
   selectorChartYAxis,
   selectorChartSeriesProcessed,

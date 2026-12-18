@@ -8,16 +8,23 @@ import {
   selectorChartXAxisAutoSizes,
   selectorChartYAxisAutoSizes,
 } from '@mui/x-charts/internals';
+import type { ChartsXAxisProps, ChartsYAxisProps } from '@mui/x-charts/models';
 import type { ChartState } from '@mui/x-charts/internals';
 import { computeAxisValue } from './computeAxisValue';
+import type { ComputeResult } from './computeAxisValue';
 import type { UseChartFunnelAxisSignature } from './useChartFunnelAxis.types';
 
 export const selectorFunnel = (state: ChartState<[], [UseChartFunnelAxisSignature]>) =>
   state.funnel;
 
-export const selectorFunnelGap = createSelector(selectorFunnel, (funnel) => funnel?.gap ?? 0);
+// Keep references to the exported selectors' state types in declarations instead of expanding
+// them into imports of private Community modules that are not package entry points.
+export const selectorFunnelGap: (state: Parameters<typeof selectorFunnel>[0]) => number =
+  createSelector(selectorFunnel, (funnel) => funnel?.gap ?? 0);
 
-export const selectorChartXAxis = createSelectorMemoized(
+export const selectorChartXAxis: (
+  state: Parameters<typeof selectorChartRawXAxis>[0],
+) => ComputeResult<ChartsXAxisProps> = createSelectorMemoized(
   selectorChartRawXAxis,
   selectorChartDrawingArea,
   selectorChartSeriesProcessed,
@@ -37,7 +44,9 @@ export const selectorChartXAxis = createSelectorMemoized(
     }),
 );
 
-export const selectorChartYAxis = createSelectorMemoized(
+export const selectorChartYAxis: (
+  state: Parameters<typeof selectorChartRawYAxis>[0],
+) => ComputeResult<ChartsYAxisProps> = createSelectorMemoized(
   selectorChartRawYAxis,
   selectorChartDrawingArea,
   selectorChartSeriesProcessed,
