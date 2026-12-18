@@ -1781,6 +1781,100 @@ describeTreeView<TreeViewAnyStore>(
             expect(view.getSelectedTreeItems()).to.deep.equal(['1.1', '1.2.1']);
           });
         });
+
+        describe('disabledCheckboxVisibility prop', () => {
+          const items = [{ id: '1', children: [{ id: '1.1' }] }, { id: '2', children: [] }];
+          const isItemSelectionDisabled = (item: any) => item.id !== '1.1';
+
+          it('should render a disabled checkbox when the item is not selectable', () => {
+            const view = render({
+              items,
+              checkboxSelection: true,
+              defaultExpandedItems: ['1'],
+              isItemSelectionDisabled,
+              disabledCheckboxVisibility: 'visible',
+            });
+
+            expect(view.getItemCheckboxInput('1')).to.have.property('disabled', true);
+            expect(view.getItemCheckboxInput('1.1')).to.have.property('disabled', false);
+          });
+
+          it('should not select the item when clicking its disabled checkbox', () => {
+            const view = render({
+              items,
+              checkboxSelection: true,
+              isItemSelectionDisabled,
+              disabledCheckboxVisibility: 'visible',
+            });
+
+            fireEvent.click(view.getItemCheckboxInput('1'));
+            expect(view.getSelectedTreeItems()).to.deep.equal([]);
+            expect(view.getItemRoot('1')).not.to.have.attribute('aria-checked');
+          });
+
+          it('should still expand the item when clicking its content', async () => {
+            const view = render({
+              items,
+              checkboxSelection: true,
+              isItemSelectionDisabled,
+              disabledCheckboxVisibility: 'visible',
+            });
+
+            await view.user.click(view.getItemContent('1'));
+            expect(view.isItemExpanded('1')).to.equal(true);
+            expect(view.getSelectedTreeItems()).to.deep.equal([]);
+          });
+
+          it('should show the status of the selected descendants on the disabled checkbox', () => {
+            const view = render({
+              items,
+              checkboxSelection: true,
+              multiSelect: true,
+              defaultExpandedItems: ['1'],
+              defaultSelectedItems: ['1.1'],
+              isItemSelectionDisabled,
+              disabledCheckboxVisibility: 'visible',
+            });
+
+            expect(view.getItemCheckboxInput('1').dataset.indeterminate).to.equal('true');
+          });
+
+          it('should support a function to set the visibility for each item', () => {
+            const view = render({
+              items,
+              checkboxSelection: true,
+              isItemSelectionDisabled,
+              disabledCheckboxVisibility: (item: any) => (item.id === '1' ? 'visible' : 'hidden'),
+            });
+
+            expect(view.getItemCheckboxInput('1')).to.have.property('disabled', true);
+            expect(view.getItemContent('2').querySelector('input[type="checkbox"]')).to.equal(null);
+          });
+
+          it('should update the checkboxes when the prop changes', () => {
+            const view = render({
+              items,
+              checkboxSelection: true,
+              isItemSelectionDisabled,
+            });
+
+            expect(view.getItemContent('1').querySelector('input[type="checkbox"]')).to.equal(null);
+            view.setProps({ disabledCheckboxVisibility: 'visible' });
+            expect(view.getItemCheckboxInput('1')).to.have.property('disabled', true);
+          });
+
+          it('should not render the checkbox when selection is disabled on the Tree View', () => {
+            const view = render({
+              items,
+              checkboxSelection: true,
+              disableSelection: true,
+              isItemSelectionDisabled,
+              disabledCheckboxVisibility: 'visible',
+            });
+
+            expect(view.getItemContent('1').querySelector('input[type="checkbox"]')).to.equal(null);
+          });
+        });
       },
     );
   },

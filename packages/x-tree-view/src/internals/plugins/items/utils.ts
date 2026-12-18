@@ -103,6 +103,10 @@ export function buildItemsLookups<R extends TreeViewValidItem<R>>(
       selectable: storeParameters.isItemSelectionDisabled
         ? !storeParameters.isItemSelectionDisabled(item)
         : true,
+      disabledCheckboxVisibility:
+        typeof storeParameters.disabledCheckboxVisibility === 'function'
+          ? storeParameters.disabledCheckboxVisibility(item)
+          : storeParameters.disabledCheckboxVisibility,
       depth,
     };
 
@@ -194,7 +198,12 @@ interface BuildItemsLookupsParameters<R extends TreeViewValidItem<R>> {
   items: readonly R[];
   storeParameters: Pick<
     MinimalTreeViewParameters<R, any>,
-    'getItemId' | 'getItemLabel' | 'getItemChildren' | 'isItemDisabled' | 'isItemSelectionDisabled'
+    | 'getItemId'
+    | 'getItemLabel'
+    | 'getItemChildren'
+    | 'isItemDisabled'
+    | 'isItemSelectionDisabled'
+    | 'disabledCheckboxVisibility'
   >;
   parentId: string | null;
   depth: number;
