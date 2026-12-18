@@ -41,6 +41,9 @@ function replaceDateTimeUntil(
   return rrule.replace(
     UNTIL_DATE_TIME_REGEX,
     (match, prefix, year, month, day, hour, minute, second, utc) => {
+      if (+month === 0 || +day === 0) {
+        return match;
+      }
       const wallTime = BaseTemporal.PlainDateTime.from({
         year: +year,
         month: +month,
@@ -115,6 +118,9 @@ function getTimedRRule(
     (until) => until.toPlainDate(),
   );
   return timedRRule.replace(UNTIL_DATE_REGEX, (match, prefix, year, month, day) => {
+    if (+month === 0 || +day === 0) {
+      return match;
+    }
     const until = BaseTemporal.PlainDate.from({ year: +year, month: +month, day: +day });
     if (until.month !== +month || until.day !== +day) {
       return match;

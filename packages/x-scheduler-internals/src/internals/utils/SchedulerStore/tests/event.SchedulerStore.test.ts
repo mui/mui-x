@@ -2508,6 +2508,7 @@ premiumStoreClasses.forEach((storeClass) => {
           'a string with an until that is not an existing date',
           'FREQ=DAILY;UNTIL=20251340T000000Z',
         ],
+        ['a string with an until in the month 00', 'FREQ=DAILY;UNTIL=20250010T000000Z'],
       ] as const)('should keep the rule when the event becomes all-day, for %s', (_, rrule) => {
         const onEventsChange = vi.fn();
         const event = {
@@ -2533,11 +2534,36 @@ premiumStoreClasses.forEach((storeClass) => {
       });
 
       it.each([
+        ['an all-day event', true, {}],
+        ['a timed event pasted as all-day', false, { allDay: true }],
+      ] as const)('should keep the rule in a pasted copy, for %s', (_, allDay, changes) => {
+        const onEventsChange = vi.fn();
+        const builder = EventBuilder.new().id('event-1').withDataTimezone('UTC');
+        const rrule = { freq: 'DAILY', until: 'not-a-date' } as const;
+        const event = {
+          ...(allDay
+            ? builder.fullDay('2025-07-04')
+            : builder.singleDay('2025-07-04T09:00:00Z')
+          ).build(),
+          rrule,
+        };
+        const store = createStore(event, onEventsChange);
+        store.copyEvent('event-1');
+
+        store.pasteEvent({ start: new Date('2025-07-10T00:00:00Z'), ...changes });
+
+        const events: SchedulerEvent[] = onEventsChange.mock.lastCall![0];
+        expect(events).to.have.length(2);
+        expect(events[1].rrule).to.deep.equal(rrule);
+      });
+
+      it.each([
         [
           'an object with an until that is not an existing date',
           { freq: 'DAILY', until: '2025-02-30' },
         ],
         ['a string with an until that is not an existing date', 'FREQ=DAILY;UNTIL=20251340'],
+        ['a string with an until on the day 00', 'FREQ=DAILY;UNTIL=20250100'],
       ] as const)('should keep the rule when the event becomes timed, for %s', (_, rrule) => {
         const onEventsChange = vi.fn();
         const event = {

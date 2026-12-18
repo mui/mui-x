@@ -10,12 +10,16 @@ import {
   ALL_DAY_IGNORED_RRULE_KEYS,
   BaseTemporal,
   isDateOnlyString,
+  parseDateOnlyString,
   toEpochMs,
   toPlainDate,
   toPlainDateTime,
   untilToEventString,
 } from '@mui/x-scheduler-internals/internals';
-import { resolveEventTimestamp } from '@mui/x-scheduler-internals/process-event';
+import {
+  readEventTimestamp,
+  resolveEventTimestamp,
+} from '@mui/x-scheduler-internals/process-event';
 import {
   NOT_LOCALIZED_WEEK_DAYS_INDEXES,
   parsesByDayForMonthlyFrequency,
@@ -467,9 +471,13 @@ export function getRRuleInModelShape(
   let until = rule.until;
   if (typeof until === 'string' && isDateOnlyString(until) !== allDay) {
     // A string of the other type than the start of the event: read it to write it with that type.
-    until = isDateOnlyString(until)
-      ? BaseTemporal.PlainDate.from(until)
-      : toPlainDateTime(resolveEventTimestamp(until, timezone), timezone);
+    // An until that cannot be read is left as it is.
+    if (isDateOnlyString(until)) {
+      until = parseDateOnlyString(until) ?? until;
+    } else {
+      const untilMs = readEventTimestamp(until, timezone);
+      until = Number.isNaN(untilMs) ? until : toPlainDateTime(untilMs, timezone);
+    }
   }
   const ruleObject: SchedulerEventRecurrenceRule =
     until != null && typeof until !== 'string'
