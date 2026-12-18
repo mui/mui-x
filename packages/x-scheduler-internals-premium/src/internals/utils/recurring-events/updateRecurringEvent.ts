@@ -4,7 +4,6 @@ import type {
   RecurringEventScope,
   RecurringEventWeekDayCode,
   SchedulerEventCreationProperties,
-  SchedulerEventRecurrenceRule,
   SchedulerEventUpdatedProperties,
   SchedulerProcessedEvent,
   SchedulerEventOccurrence,
@@ -29,8 +28,6 @@ import {
   toLocalDayNumber,
   toPlainDate,
   toPlainDateTime,
-  untilToEventString,
-  getUntilReferenceString,
 } from '@mui/x-scheduler-internals/internals';
 import { resolveEventTimestamp } from '@mui/x-scheduler-internals/process-event';
 import {
@@ -46,6 +43,7 @@ import {
   applyRecurringDeleteOnlyThis,
 } from './deleteRecurringEvent';
 import { RecurringSeries } from './RecurringSeries';
+import { isSameRRule } from './rRuleString';
 
 export function updateRecurringEvent(
   originalEvent: SchedulerProcessedEvent,
@@ -123,33 +121,11 @@ export function applyRecurringUpdateFollowing(
     }),
     ...getAllDayOccurrenceDates(originalEvent, occurrence, changes),
   };
-  const dataTimezone = stringified.timezone ?? originalModel.timezone ?? 'default';
-
-  let newEventRRule: SchedulerEventRecurrenceRule | string | undefined;
-  if (typeof newRRule === 'string') {
-    newEventRRule = newRRule;
-  } else if (newRRule != null) {
-    if (newRRule.until != null) {
-      newEventRRule = {
-        ...newRRule,
-        until: untilToEventString(
-          newRRule.until,
-          getUntilReferenceString(originalModel),
-          dataTimezone,
-          newChanges.allDay ?? originalModel.allDay ?? false,
-        ),
-      };
-    } else {
-      const { until: unusedUntil, ...rest } = newRRule;
-      newEventRRule = rest;
-    }
-  }
-
   // The store gives the new series its own id when it creates it.
   const { id: unusedId, ...newEvent } = {
     ...originalModel,
     ...stringified,
-    rrule: newEventRRule,
+    rrule: newRRule,
     extractedFromId: originalModel.id,
   };
 
@@ -524,18 +500,21 @@ export function adjustRRuleForAllMove(
   newStart: number,
   timezone: string,
 ): SchedulerProcessedEventRecurrenceRule {
-  const nextRRule: SchedulerProcessedEventRecurrenceRule = { ...rrule };
-
+  let nextRRule = rrule;
   if (rrule.freq === 'WEEKLY') {
     const normalized = parsesByDayForWeeklyFrequency(rrule.byDay) ?? [
       getWeekDayCode(occurrenceStart, timezone),
     ];
-    nextRRule.byDay = realignWeeklyByDay(normalized, occurrenceStart, newStart, timezone);
+    nextRRule = {
+      ...rrule,
+      byDay: realignWeeklyByDay(normalized, occurrenceStart, newStart, timezone),
+    };
   } else if (rrule.freq === 'MONTHLY') {
-    return realignMonthlyRule(rrule, toPlainDate(newStart, timezone));
+    nextRRule = realignMonthlyRule(rrule, toPlainDate(newStart, timezone));
   }
 
-  return nextRRule;
+  // The same object tells the caller that the rule is not rewritten.
+  return isSameRRule(nextRRule, rrule) ? rrule : nextRRule;
 }
 
 /**
