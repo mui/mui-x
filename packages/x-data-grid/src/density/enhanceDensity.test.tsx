@@ -5,6 +5,7 @@ import {
   ThemeProvider,
   unstable_enhanceDensity as enhanceMaterial,
 } from '@mui/material/styles';
+import type { ThemeOptions } from '@mui/material/styles';
 import { DataGrid, GridPreferencePanelsValue } from '@mui/x-data-grid';
 import { isJSDOM } from 'test/utils/skipIf';
 import { describe, it, expect } from 'vitest';
@@ -100,19 +101,9 @@ describe('enhanceDensity', () => {
       ).to.equal('24px');
     });
 
-    it("lets the theme's own filter panel override win and keeps the panel paper unpadded", async () => {
+    async function filterPanel(components: ThemeOptions['components'] = {}) {
       render(
-        <ThemeProvider
-          theme={enhanceDensity(
-            enhanceMaterial(
-              createTheme({
-                components: {
-                  MuiDataGrid: { styleOverrides: { panelContent: { padding: 8, gap: 4 } } },
-                },
-              }),
-            ),
-          )}
-        >
+        <ThemeProvider theme={enhanceDensity(enhanceMaterial(createTheme({ components })))}>
           <div style={{ width: 600, height: 400 }}>
             <DataGrid
               columns={[{ field: 'name' }]}
@@ -127,14 +118,26 @@ describe('enhanceDensity', () => {
           </div>
         </ThemeProvider>,
       );
-      const content = (await screen.findByRole('dialog')).querySelector(
-        '.MuiDataGrid-panelContent',
-      )!;
-      expect(getComputedStyle(content).padding).to.equal('8px');
-      expect(getComputedStyle(content).rowGap).to.equal('4px');
-      expect(getComputedStyle(document.querySelector('.MuiDataGrid-paper')!).padding).to.equal(
-        '0px',
+      const content = getComputedStyle(
+        (await screen.findByRole('dialog')).querySelector('.MuiDataGrid-panelContent')!,
       );
+      const paper = getComputedStyle(document.querySelector('.MuiDataGrid-paper')!);
+      return { content, paper };
+    }
+
+    it('keeps the filter panel paper unpadded', async () => {
+      const { paper } = await filterPanel();
+      expect(paper.padding).to.equal('0px');
+    });
+
+    it("lets the theme's own panelContent override win on the filter content and the panel paper", async () => {
+      const { content, paper } = await filterPanel({
+        MuiDataGrid: { styleOverrides: { panelContent: { padding: 8, gap: 4 } } },
+      });
+      expect(content.padding).to.equal('8px');
+      expect(content.rowGap).to.equal('4px');
+      expect(paper.padding).to.equal('8px');
+      expect(paper.rowGap).to.equal('4px');
     });
 
     it('lets a theme override nested under root win', () => {
