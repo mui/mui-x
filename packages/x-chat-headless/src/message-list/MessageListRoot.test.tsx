@@ -138,8 +138,13 @@ const RootWithBottomState = React.forwardRef(function RootWithBottomState(
   );
 });
 
-function StreamingMessageList(props: { onReachBottom?: MessageListRootProps['onReachBottom'] }) {
-  const { onReachBottom } = props;
+function StreamingMessageList(props: {
+  onReachBottom?: MessageListRootProps['onReachBottom'];
+  growBy?: number;
+  endStreamOnGrow?: boolean;
+  scrollBehavior?: React.CSSProperties['scrollBehavior'];
+}) {
+  const { onReachBottom, growBy = 40, endStreamOnGrow = false, scrollBehavior } = props;
   const [growCount, setGrowCount] = React.useState(0);
   const [messages, setMessages] = React.useState<ChatMessage[]>([
     createMessage('m1', 'assistant'),
@@ -154,15 +159,14 @@ function StreamingMessageList(props: { onReachBottom?: MessageListRootProps['onR
       <button
         onClick={() => {
           setGrowCount((previous) => previous + 1);
-          // Mutate the streaming message so the prop reference changes (mirrors
-          // a real word-by-word stream). Status stays 'streaming' so the
-          // resize-driven auto-scroll path is exercised.
+          // Mutate the streaming message so the prop reference changes, like a real word-by-word stream.
           setMessages((previous) =>
             previous.map((message) =>
               message.id === 'm-streaming'
                 ? {
                     ...message,
                     parts: [{ type: 'text', text: `grown-${growCount + 1}` }],
+                    status: endStreamOnGrow ? 'sent' : message.status,
                   }
                 : message,
             ),
@@ -172,11 +176,28 @@ function StreamingMessageList(props: { onReachBottom?: MessageListRootProps['onR
       >
         grow streaming row
       </button>
+      <button
+        onClick={() => {
+          // No message change, like an image loading, so only the ResizeObserver follows it.
+          setGrowCount((previous) => previous + 1);
+        }}
+        type="button"
+      >
+        resize streaming row
+      </button>
+      <button
+        onClick={() => {
+          setMessages((previous) =>
+            previous.map((message) =>
+              message.id === 'm-streaming' ? { ...message, status: 'sent' } : message,
+            ),
+          );
+        }}
+        type="button"
+      >
+        end stream
+      </button>
       <MessageListRoot
-        // Buffer wider than the row growth so `isAtBottomRef.current` remains
-        // true after the in-place resize. Otherwise the bottom check itself
-        // (not the lifecycle bug we want to cover) would short-circuit the
-        // auto-scroll.
         autoScroll={{ buffer: 60 }}
         estimatedItemSize={40}
         onReachBottom={onReachBottom}
@@ -185,16 +206,25 @@ function StreamingMessageList(props: { onReachBottom?: MessageListRootProps['onR
             data-testid={`message-${id}`}
             style={{
               boxSizing: 'border-box',
-              height: id === 'm-streaming' ? 40 + growCount * 40 : 40,
+              height: id === 'm-streaming' ? 40 + growCount * growBy : 40,
             }}
           >
             {id}
           </div>
         )}
-        style={{ height: 160, overflowY: 'auto' }}
+        style={{ height: 160, overflowY: 'auto', scrollBehavior }}
       />
     </ChatRoot>
   );
+}
+
+async function waitForFrames(count: number) {
+  for (let frame = 0; frame < count; frame += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    await new Promise((resolve) => {
+      requestAnimationFrame(resolve);
+    });
+  }
 }
 
 function ControlledMessageList(props: {
@@ -827,7 +857,7 @@ describe('MessageListRoot', () => {
       log.scrollTop = log.scrollHeight - log.clientHeight;
       fireEvent.scroll(log);
 
-      fireEvent.click(screen.getByRole('button', { name: 'grow streaming row' }));
+      fireEvent.click(screen.getByRole('button', { name: 'resize streaming row' }));
 
       await waitFor(() => {
         expect(log.scrollTop).toBe(log.scrollHeight - log.clientHeight);
@@ -835,6 +865,136 @@ describe('MessageListRoot', () => {
       });
     },
   );
+
+  it.skipIf(isJSDOM)(
+    'auto-scrolls when a streaming row grows by more than the buffer at once',
+    async () => {
+      render(<StreamingMessageList growBy={200} />);
+      const log = screen.getByRole('log');
+
+      await waitFor(() => {
+        expect(log.scrollHeight).toBeGreaterThan(160);
+      });
+
+      log.scrollTop = log.scrollHeight - log.clientHeight;
+      fireEvent.scroll(log);
+
+      fireEvent.click(screen.getByRole('button', { name: 'grow streaming row' }));
+
+      await waitFor(() => {
+        expect(log.scrollHeight).toBe(400);
+        expect(log.scrollTop).toBe(log.scrollHeight - log.clientHeight);
+      });
+    },
+  );
+
+  it.skipIf(isJSDOM)('auto-scrolls when the last chunk lands as the stream ends', async () => {
+    render(<StreamingMessageList endStreamOnGrow />);
+    const log = screen.getByRole('log');
+
+    await waitFor(() => {
+      expect(log.scrollHeight).toBeGreaterThan(160);
+    });
+
+    log.scrollTop = log.scrollHeight - log.clientHeight;
+    fireEvent.scroll(log);
+
+    fireEvent.click(screen.getByRole('button', { name: 'grow streaming row' }));
+
+    await waitFor(() => {
+      expect(log.scrollHeight).toBe(240);
+      expect(log.scrollTop).toBe(log.scrollHeight - log.clientHeight);
+    });
+  });
+
+  it.skipIf(isJSDOM)(
+    'auto-scrolls when a streaming row grows without a message change',
+    async () => {
+      render(<StreamingMessageList />);
+      const log = screen.getByRole('log');
+
+      await waitFor(() => {
+        expect(log.scrollHeight).toBeGreaterThan(160);
+      });
+
+      log.scrollTop = log.scrollHeight - log.clientHeight;
+      fireEvent.scroll(log);
+
+      fireEvent.click(screen.getByRole('button', { name: 'resize streaming row' }));
+
+      await waitFor(() => {
+        expect(log.scrollHeight).toBe(240);
+        expect(log.scrollTop).toBe(log.scrollHeight - log.clientHeight);
+      });
+    },
+  );
+
+  it.skipIf(isJSDOM)(
+    'does not follow streamed growth after a scroll whose event is still pending',
+    async () => {
+      render(<StreamingMessageList />);
+      const log = screen.getByRole('log');
+      const growButton = screen.getByRole('button', { name: 'grow streaming row' });
+
+      await waitFor(() => {
+        expect(log.scrollHeight).toBeGreaterThan(160);
+      });
+
+      log.scrollTop = log.scrollHeight - log.clientHeight;
+      fireEvent.scroll(log);
+      fireEvent.click(growButton);
+      await waitFor(() => {
+        expect(log.scrollTop).toBe(80);
+      });
+      fireEvent.click(growButton);
+      await waitFor(() => {
+        expect(log.scrollTop).toBe(120);
+      });
+
+      log.scrollTop = 20;
+      fireEvent.click(growButton);
+      await waitForFrames(5);
+
+      expect(log.scrollHeight).toBe(320);
+      expect(log.scrollTop).toBe(20);
+    },
+  );
+
+  it.skipIf(isJSDOM)(
+    'keeps a reader inside the buffer in place when the stream ends without growing',
+    async () => {
+      render(<StreamingMessageList />);
+      const log = screen.getByRole('log');
+
+      await waitFor(() => {
+        expect(log.scrollHeight).toBeGreaterThan(160);
+      });
+
+      log.scrollTop = log.scrollHeight - log.clientHeight - 30;
+      fireEvent.scroll(log);
+
+      fireEvent.click(screen.getByRole('button', { name: 'end stream' }));
+      await waitForFrames(5);
+
+      expect(log.scrollTop).toBe(10);
+    },
+  );
+
+  it.skipIf(isJSDOM)('follows consecutive streamed chunks with smooth scrolling', async () => {
+    render(<StreamingMessageList growBy={200} scrollBehavior="smooth" />);
+    const log = screen.getByRole('log');
+    const growButton = screen.getByRole('button', { name: 'grow streaming row' });
+
+    expect(log.scrollTop).toBe(40);
+
+    fireEvent.click(growButton);
+    fireEvent.click(growButton);
+
+    await waitFor(() => {
+      expect(log.scrollHeight).toBe(600);
+      expect(log.scrollTop).toBe(440);
+    });
+  });
 
   it.skipIf(isJSDOM)('updates the internal bottom state as the user scrolls', async () => {
     render(
