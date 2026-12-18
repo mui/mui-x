@@ -13,8 +13,6 @@ components: EventTimelinePremium
 
 ## Event creation
 
-New events are all-day when the preset shows no hours, and timed otherwise.
-
 Use the `eventCreation` prop to customize event creation behavior:
 
 ### Disable event creation
@@ -33,8 +31,6 @@ The duration is in minutes by default. Use `eventCreation.durationUnit` to set i
 ```tsx
 <EventTimelinePremium eventCreation={{ duration: 1, durationUnit: 'week' }} />
 ```
-
-An all-day event lasts the duration when it is in days or weeks, and one day otherwise.
 
 {{"demo": "EventCreationDuration.js", "bg": "inline", "defaultCodeOpen": false}}
 
