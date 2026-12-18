@@ -200,6 +200,8 @@ import { FocusedRadarMark } from '@mui/x-charts/RadarChart';
 import { FocusedHeatmapCell } from '@mui/x-charts-pro/Heatmap';
 import { FocusedFunnelSection } from '@mui/x-charts-pro/FunnelChart';
 import { FocusedSankeyLink, FocusedSankeyNode } from '@mui/x-charts-pro/SankeyChart';
+import { FocusedRadialBar } from '@mui/x-charts-premium/RadialBarChart';
+import { FocusedRadialLineMark } from '@mui/x-charts-premium/RadialLineChart';
 ```
 
 ### Custom components

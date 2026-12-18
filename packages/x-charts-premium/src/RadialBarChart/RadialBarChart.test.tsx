@@ -90,3 +90,30 @@ describe.skipIf(isJSDOM)('<RadialBarChart /> - keyboard axis tooltip', () => {
     });
   });
 });
+
+describe('<RadialBarChart /> - focus indicator', () => {
+  const { render } = createRenderer();
+
+  it('outlines the focused bar', async () => {
+    const { container, user } = render(
+      <RadialBarChart height={300} width={300} series={[{ data: [10, 20, 30] }]} />,
+    );
+    const focusIndicatorSelector = 'path[fill="none"][stroke-width="2"]';
+
+    expect(container.querySelector(focusIndicatorSelector)).to.equal(null);
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+
+    const bars = container.querySelectorAll(`.${radialBarClasses.element}`);
+    expect(container.querySelector(focusIndicatorSelector)?.getAttribute('d')).to.equal(
+      bars[0].getAttribute('d'),
+    );
+
+    await user.keyboard('[ArrowRight]');
+
+    expect(container.querySelector(focusIndicatorSelector)?.getAttribute('d')).to.equal(
+      bars[1].getAttribute('d'),
+    );
+  });
+});
