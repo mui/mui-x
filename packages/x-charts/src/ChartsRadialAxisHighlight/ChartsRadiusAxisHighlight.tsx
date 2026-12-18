@@ -20,6 +20,7 @@ import {
 } from './ChartsRadialAxisHighlightPath';
 import { getRingPath } from '../internals/getRingPath';
 import { isOrdinalScale } from '../internals/scaleGuards';
+import { getOrdinalBandStartMapper } from '../internals/getOrdinalBandStartMapper';
 
 function polarToSvg(cx: number, cy: number, radius: number, angle: number) {
   return [cx + radius * Math.sin(angle), cy - radius * Math.cos(angle)] as const;
@@ -96,7 +97,13 @@ export default function ChartsRadiusAxisHighlight(props: {
   if (!isOrdinalScale(radiusAxis.scale) || radiusValue === null) {
     return null;
   }
-  const radius = radiusAxis.scale(radiusValue)!;
+  const radius = getOrdinalBandStartMapper(
+    radiusAxis.scale,
+    radiusAxis.data ?? [],
+  )(highlightedItem?.dataIndex ?? -1);
+  if (radius === undefined) {
+    return null;
+  }
   const step = radiusAxis.scale.step();
   const bandwidth = radiusAxis.scale.bandwidth();
 
