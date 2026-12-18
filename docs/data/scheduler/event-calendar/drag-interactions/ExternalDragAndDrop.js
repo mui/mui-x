@@ -84,24 +84,6 @@ const initialExternalEvents = [
   },
 ];
 
-// An all-day event keeps its number of days, a timed event its number of minutes.
-function getOccurrenceDuration(occurrence) {
-  const minutes = Math.round(
-    (occurrence.end.epochMilliseconds - occurrence.start.epochMilliseconds) / 60_000,
-  );
-
-  return occurrence.allDay
-    ? { duration: Math.round(minutes / (24 * 60)), durationUnit: 'day' }
-    : { duration: minutes, durationUnit: 'minute' };
-}
-
-function formatDuration(event) {
-  if (event.durationUnit === 'day') {
-    return `${event.duration} ${event.duration === 1 ? 'day' : 'days'}`;
-  }
-  return `${event.duration} mins`;
-}
-
 export default function ExternalDragAndDrop() {
   const [events, setEvents] = React.useState(initialEvents);
   const [placeholder, setPlaceholder] = React.useState(null);
@@ -132,7 +114,17 @@ export default function ExternalDragAndDrop() {
         const occurrence = data.originalOccurrence;
         const { start, end, ...eventData } = occurrence.modelInBuiltInFormat;
 
-        setPlaceholder({ ...eventData, ...getOccurrenceDuration(occurrence) });
+        const minutes = Math.round(
+          (occurrence.end.epochMilliseconds - occurrence.start.epochMilliseconds) /
+            60_000,
+        );
+
+        // An all-day event keeps its number of days.
+        setPlaceholder({
+          ...eventData,
+          duration: occurrence.allDay ? Math.round(minutes / (24 * 60)) : minutes,
+          durationUnit: occurrence.allDay ? 'day' : 'minute',
+        });
       },
       onDragLeave: () => {
         setPlaceholder(null);
@@ -158,12 +150,14 @@ export default function ExternalDragAndDrop() {
             data={event}
             onEventDrop={() => handleEventDropInsideEventCalendar(event)}
           >
-            {event.title} ({formatDuration(event)})
+            {event.title} ({event.duration}{' '}
+            {event.durationUnit === 'day' ? 'd' : 'min'})
           </StyledStandaloneEvent>
         ))}
         {placeholder != null && (
           <ExternalEventPlaceholder data-placeholder>
-            {placeholder.title} ({formatDuration(placeholder)})
+            {placeholder.title} ({placeholder.duration}{' '}
+            {placeholder.durationUnit === 'day' ? 'd' : 'min'})
           </ExternalEventPlaceholder>
         )}
       </ExternalEventsContainer>
