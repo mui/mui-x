@@ -2479,6 +2479,86 @@ storeClasses.forEach((storeClass) => {
 // plugin, so the community store is not expected to honor it.
 premiumStoreClasses.forEach((storeClass) => {
   describe(`Event - ${storeClass.name}`, () => {
+    describe('Events with an invalid recurrence rule', () => {
+      const INVALID_RULE_ERROR =
+        'MUI X Scheduler: The recurrence rule of the event "event-1" is not valid, so the event is rendered without its recurrence.';
+
+      function createStore(
+        event: SchedulerEvent,
+        onEventsChange: (events: SchedulerEvent[]) => void,
+      ) {
+        const createStoreWithError = () =>
+          new storeClass.Value({
+            resources: TEST_RESOURCES,
+            events: [event],
+            displayTimezone: 'UTC',
+            onEventsChange,
+          });
+
+        let store!: ReturnType<typeof createStoreWithError>;
+        expect(() => {
+          store = createStoreWithError();
+        }).toErrorDev(INVALID_RULE_ERROR);
+        return store;
+      }
+
+      it.each([
+        ['an object with an until that is not a date', { freq: 'DAILY', until: 'not-a-date' }],
+        [
+          'a string with an until that is not an existing date',
+          'FREQ=DAILY;UNTIL=20251340T000000Z',
+        ],
+      ] as const)('should keep the rule when the event becomes all-day, for %s', (_, rrule) => {
+        const onEventsChange = vi.fn();
+        const event = {
+          ...EventBuilder.new()
+            .id('event-1')
+            .withDataTimezone('UTC')
+            .singleDay('2025-07-04T09:00:00Z')
+            .build(),
+          rrule,
+        };
+        const store = createStore(event, onEventsChange);
+
+        store.updateEvent({
+          id: 'event-1',
+          allDay: true,
+          start: new Date('2025-07-04T00:00:00Z'),
+          end: new Date('2025-07-05T00:00:00Z'),
+        });
+
+        const updated: SchedulerEvent = onEventsChange.mock.lastCall![0][0];
+        expect(updated.start).to.equal('2025-07-04');
+        expect(updated.rrule).to.deep.equal(rrule);
+      });
+
+      it.each([
+        [
+          'an object with an until that is not an existing date',
+          { freq: 'DAILY', until: '2025-02-30' },
+        ],
+        ['a string with an until that is not an existing date', 'FREQ=DAILY;UNTIL=20251340'],
+      ] as const)('should keep the rule when the event becomes timed, for %s', (_, rrule) => {
+        const onEventsChange = vi.fn();
+        const event = {
+          ...EventBuilder.new().id('event-1').fullDay('2025-07-04').build(),
+          rrule,
+        };
+        const store = createStore(event, onEventsChange);
+
+        store.updateEvent({
+          id: 'event-1',
+          allDay: false,
+          start: new Date('2025-07-04T09:00:00Z'),
+          end: new Date('2025-07-04T10:00:00Z'),
+        });
+
+        const updated: SchedulerEvent = onEventsChange.mock.lastCall![0][0];
+        expect(updated.start).to.match(/T09:00/);
+        expect(updated.rrule).to.deep.equal(rrule);
+      });
+    });
+
     describe('Method: pasteEvent', () => {
       it('should paste a copy of a timed series as an all-day series with its exceptions as dates', () => {
         const onEventsChange = vi.fn();

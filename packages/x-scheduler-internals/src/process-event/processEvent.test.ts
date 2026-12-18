@@ -400,6 +400,7 @@ describe('processEvent', () => {
       );
 
       expect(processed!.rrule).to.equal(undefined);
+      expect(processed!.modelInBuiltInFormat.rrule).to.equal(rrule);
       expect(processed!.start.epochMilliseconds).to.equal(Date.UTC(2025, 0, 1, 10));
     });
 

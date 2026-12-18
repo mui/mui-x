@@ -1,12 +1,15 @@
 import type { SchedulerEvent, SchedulerEventUpdatedProperties } from '../../models';
-import { resolveEventTimestamp } from '../../process-event/resolveEventTimestamp';
+import {
+  readEventTimestamp,
+  resolveEventTimestamp,
+} from '../../process-event/resolveEventTimestamp';
 import {
   allDayBoundToEventString,
   getAllDayUntil,
   timestampToEventString,
   untilToEventString,
 } from './date-utils';
-import { isDateOnlyString, snapAllDayBounds } from './plain-date-utils/date';
+import { isDateOnlyString, parseDateOnlyString, snapAllDayBounds } from './plain-date-utils/date';
 import {
   moveTimestampToPlainDate,
   toEpochMs,
@@ -28,7 +31,7 @@ const UNTIL_DATE_TIME_REGEX = /(UNTIL\s*=\s*)(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2}
 
 /**
  * Rewrites the date-time UNTIL of an RRULE string, read on the wall clock of `dataTimezone`, as a
- * date.
+ * date. An UNTIL that is not an existing date-time is left as it is.
  */
 function replaceDateTimeUntil(
   rrule: string,
@@ -46,6 +49,15 @@ function replaceDateTimeUntil(
         minute: +minute,
         second: +second,
       });
+      if (
+        wallTime.month !== +month ||
+        wallTime.day !== +day ||
+        wallTime.hour !== +hour ||
+        wallTime.minute !== +minute ||
+        wallTime.second !== +second
+      ) {
+        return match;
+      }
       const until = utc ? toPlainDateTime(toEpochMs(wallTime, 'UTC'), dataTimezone) : wallTime;
       return `${prefix}${getDate(until).toString().replaceAll('-', '')}`;
     },
@@ -69,7 +81,7 @@ export const ALL_DAY_IGNORED_RRULE_KEYS: ReadonlySet<string> = new Set([
  * The rule of an all-day event made timed: the date of its `until` is written as the last instant
  * of that date in `timezone`, the timezone the event is written in, and the time parts an all-day
  * RRULE string ignores are dropped. A date-time `until` counts by its date in `dataTimezone`, like
- * the all-day series reads it.
+ * the all-day series reads it. An `until` that cannot be read is left as it is.
  */
 function getTimedRRule(
   rrule: NonNullable<SchedulerEvent['rrule']>,
@@ -81,9 +93,16 @@ function getTimedRRule(
     if (rrule.until == null) {
       return rrule;
     }
-    const until = isDateOnlyString(rrule.until)
-      ? BaseTemporal.PlainDate.from(rrule.until)
-      : toPlainDate(resolveEventTimestamp(rrule.until, dataTimezone), dataTimezone);
+    let until: BaseTemporal.PlainDate | null;
+    if (isDateOnlyString(rrule.until)) {
+      until = parseDateOnlyString(rrule.until);
+    } else {
+      const untilMs = readEventTimestamp(rrule.until, dataTimezone);
+      until = Number.isNaN(untilMs) ? null : toPlainDate(untilMs, dataTimezone);
+    }
+    if (until == null) {
+      return rrule;
+    }
     return { ...rrule, until: untilToEventString(until, start, timezone, false) };
   }
   const parts = rrule.split(';');
@@ -97,6 +116,9 @@ function getTimedRRule(
   );
   return timedRRule.replace(UNTIL_DATE_REGEX, (match, prefix, year, month, day) => {
     const until = BaseTemporal.PlainDate.from({ year: +year, month: +month, day: +day });
+    if (until.month !== +month || until.day !== +day) {
+      return match;
+    }
     const lastSecond = Math.floor((toEpochMs(until.add({ days: 1 }), timezone) - 1) / 1000);
     // The UTC date-time form, like `20250708T145959Z`.
     const utc = new Date(lastSecond * 1000).toISOString().replace(/[-:]|\.000/g, '');
@@ -106,7 +128,7 @@ function getTimedRRule(
 
 /**
  * The rule of a timed event made all-day: a date-time `until` is written as the last date it
- * covers in the event timezone.
+ * covers in the event timezone. An `until` that cannot be read is left as it is.
  */
 function getAllDayRRule(
   rrule: NonNullable<SchedulerEvent['rrule']>,
@@ -118,7 +140,11 @@ function getAllDayRRule(
     if (rrule.until == null || isDateOnlyString(rrule.until)) {
       return rrule;
     }
-    const until = toPlainDateTime(resolveEventTimestamp(rrule.until, dataTimezone), dataTimezone);
+    const untilMs = readEventTimestamp(rrule.until, dataTimezone);
+    if (Number.isNaN(untilMs)) {
+      return rrule;
+    }
+    const until = toPlainDateTime(untilMs, dataTimezone);
     return { ...rrule, until: getAllDayUntil(until, seriesStart, dataTimezone).toString() };
   }
   return replaceDateTimeUntil(rrule, dataTimezone, (until) =>

@@ -25,7 +25,7 @@ describe('EventCalendarPremium - invalid recurrence rule', () => {
         .title('Invalid')
         .singleDay('2025-07-01T11:00:00Z')
         .build(),
-      rrule: 'FREQ=HOURLY',
+      rrule: 'FREQ=DAILY;COUNT=0',
     };
 
     expect(() => {
