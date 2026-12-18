@@ -149,4 +149,13 @@ export const selectionSelectors = {
    * Checks whether an item is selectable based on the `isItemSelectionDisabled` prop.
    */
   isItemSelectable: isItemSelectableSelector,
+  /**
+   * Checks whether the checkbox of an item is rendered.
+   * An item that is not selectable renders its checkbox only when `disabledCheckboxVisibility` is `'visible'`.
+   */
+  isCheckboxVisible: (state: MinimalTreeViewState<any, any>, itemId: TreeViewItemId) =>
+    state.checkboxSelection &&
+    !state.disableSelection &&
+    (isItemSelectableSelector(state, itemId) ||
+      state.itemMetaLookup[itemId]?.disabledCheckboxVisibility === 'visible'),
 };

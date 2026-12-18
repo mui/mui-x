@@ -1,4 +1,9 @@
-import type { TreeViewItemId, TreeViewSelectionPropagation, TreeViewValidItem } from '../../models';
+import type {
+  TreeViewDisabledCheckboxVisibility,
+  TreeViewItemId,
+  TreeViewSelectionPropagation,
+  TreeViewValidItem,
+} from '../../models';
 import type { TreeViewItemMeta } from '../models';
 
 export interface MinimalTreeViewState<
@@ -118,6 +123,18 @@ export interface MinimalTreeViewParameters<
    * @returns {boolean} `true` if the item should have selection disabled.
    */
   isItemSelectionDisabled?: (item: R) => boolean;
+  /**
+   * Determines if the checkbox of an item with selection disabled by `isItemSelectionDisabled` is rendered.
+   * When `'visible'`, the checkbox is rendered in a disabled state.
+   * Only applies when `checkboxSelection` is `true`.
+   * @template R
+   * @param {R} item The item to check.
+   * @returns {TreeViewDisabledCheckboxVisibility} The visibility of the checkbox of the item.
+   * @default 'hidden'
+   */
+  disabledCheckboxVisibility?:
+    | TreeViewDisabledCheckboxVisibility
+    | ((item: R) => TreeViewDisabledCheckboxVisibility);
   /**
    * Used to determine the string label for a given item.
    *
