@@ -85,8 +85,8 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     },
   });
   addStyleOverride(components, 'MuiChartsTooltip', 'row', {
-    'tr:first-of-type& td': { paddingTop: spacing('xxSmall') },
-    'tr:last-of-type& td': { paddingBottom: spacing('xxSmall') },
+    'tr:first-of-type& td, tr:first-of-type& th': { paddingTop: spacing('xxSmall') },
+    'tr:last-of-type& td, tr:last-of-type& th': { paddingBottom: spacing('xxSmall') },
   });
   addStyleOverride(components, 'MuiChartsTooltip', 'cell', {
     [`&.${chartsTooltipClasses.cell}`]: { paddingInline: spacing('xSmall') },
