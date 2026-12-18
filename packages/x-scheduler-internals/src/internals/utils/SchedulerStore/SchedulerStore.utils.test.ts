@@ -259,7 +259,7 @@ describe('getUpdatedEventModelFromChanges', () => {
       );
       expect(updated.rrule).to.deep.equal(expected);
       expect(() =>
-        processEvent(updated, 'Asia/Tokyo', schedulerRecurringEventsPlugin),
+        processEvent(updated, 'Asia/Tokyo', schedulerRecurringEventsPlugin)!,
       ).not.to.throw();
     },
   );

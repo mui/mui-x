@@ -157,6 +157,7 @@ const MOCK_EVENT_STATE = {
   eventModelStructure: {},
   processedEventLookup: new Map(),
   eventModelList: [],
+  skippedEventModels: new Set<any>(),
 };
 
 /**
@@ -798,7 +799,6 @@ export class SchedulerStore<
     // cleanup for a deleted event) must not have happened if either refusal above fired.
     contributions?.commit?.();
 
-    const originalEventIds = schedulerEventSelectors.idList(this.state);
     const originalEventModelLookup = schedulerEventSelectors.modelLookup(this.state);
     const newEvents: TEvent[] = [];
     const updatedEvents: TEvent[] = [];
@@ -814,7 +814,19 @@ export class SchedulerStore<
     let hasRealUpdate = false;
 
     if (deleted.size > 0 || updated.size > 0) {
-      for (const eventId of originalEventIds) {
+      const { skippedEventModels } = this.state;
+      const idGetter = this.state.eventModelStructure?.id?.getter;
+      for (const eventModel of schedulerEventSelectors.modelList(this.state)) {
+        // The events that are not rendered stay in the list, so the changes don't remove them.
+        if (skippedEventModels.has(eventModel)) {
+          newEvents.push(eventModel);
+          continue;
+        }
+        const eventId: SchedulerEventId = idGetter ? idGetter(eventModel) : (eventModel as any).id;
+        // Only the last event with a given id is kept.
+        if (originalEventModelLookup.get(eventId) !== eventModel) {
+          continue;
+        }
         if (deleted.has(eventId)) {
           continue;
         }
@@ -823,12 +835,12 @@ export class SchedulerStore<
           const changes = this.removeUnwritableDates(updated.get(eventId)!);
           // Nothing survived the strip beyond `id`: a no-op, not an update.
           if (Object.keys(changes).length <= 1) {
-            newEvents.push(originalEventModelLookup.get(eventId));
+            newEvents.push(eventModel);
             reportedChanges.set(eventId, changes);
             continue;
           }
           const newEvent = getUpdatedEventModelFromChanges<TEvent>(
-            originalEventModelLookup.get(eventId),
+            eventModel,
             changes,
             this.state.eventModelStructure,
             processedEvent.modelInBuiltInFormat,
@@ -840,7 +852,7 @@ export class SchedulerStore<
           reportedChanges.set(eventId, changes);
           hasRealUpdate = true;
         } else {
-          newEvents.push(originalEventModelLookup.get(eventId));
+          newEvents.push(eventModel);
         }
       }
     } else {

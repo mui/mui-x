@@ -764,17 +764,22 @@ storeClasses.forEach((storeClass) => {
     });
 
     describe('Event id validation', () => {
-      it('should throw when an event has no id', () => {
+      it('should skip an event that has no id', () => {
         const validEvent = EventBuilder.new().id('1').build();
         const eventWithoutId = {
           ...EventBuilder.new().build(),
           id: undefined,
         } as unknown as SchedulerEvent;
 
-        expect(() => {
-          // eslint-disable-next-line no-new
+        const createStore = () =>
           new storeClass.Value({ resources: TEST_RESOURCES, events: [validEvent, eventWithoutId] });
-        }).to.throw(/All events must have a unique `id`/);
+
+        let store!: ReturnType<typeof createStore>;
+        expect(() => {
+          store = createStore();
+        }).toErrorDev('MUI X Scheduler: All events must have a unique `id`.');
+
+        expect(store.state.eventIdList).to.deep.equal(['1']);
       });
 
       it('should keep the last event and warn in dev when two events share the same id', () => {
@@ -803,6 +808,94 @@ storeClasses.forEach((storeClass) => {
         expect(store.state.eventIdList).to.equal(initialEventIdList);
         expect(store.state.eventModelLookup).to.equal(initialEventModelLookup);
         expect(store.state.processedEventLookup).to.equal(initialProcessedEventLookup);
+      });
+    });
+
+    describe('Events that cannot be processed', () => {
+      const validEvent = EventBuilder.new().id('valid').build();
+      const invalidEvent = { ...EventBuilder.new().id('invalid').build(), start: 'not-a-date' };
+      const INVALID_START_ERROR =
+        'MUI X Scheduler: The start "not-a-date" of the event "invalid" is not a valid date.';
+
+      function createStore(parameters: { onEventsChange?: (events: SchedulerEvent[]) => void }) {
+        const createStoreWithError = () =>
+          new storeClass.Value({
+            resources: TEST_RESOURCES,
+            events: [invalidEvent, validEvent],
+            ...parameters,
+          });
+
+        let store!: ReturnType<typeof createStoreWithError>;
+        expect(() => {
+          store = createStoreWithError();
+        }).toErrorDev(INVALID_START_ERROR);
+        return store;
+      }
+
+      it('should skip the event and keep the others', () => {
+        const store = createStore({});
+
+        expect(schedulerEventSelectors.idList(store.state)).to.deep.equal(['valid']);
+        expect(schedulerEventSelectors.processedEvent(store.state, 'invalid')).to.equal(undefined);
+      });
+
+      it('should not process the event again when the events are the same', () => {
+        const store = createStore({});
+        const initialEventIdList = store.state.eventIdList;
+
+        store.updateStateFromParameters({
+          resources: TEST_RESOURCES,
+          events: [invalidEvent, validEvent],
+        });
+
+        expect(store.state.eventIdList).to.equal(initialEventIdList);
+      });
+
+      it('should process the event once its date is fixed', () => {
+        const store = createStore({});
+
+        store.updateStateFromParameters({
+          resources: TEST_RESOURCES,
+          events: [{ ...invalidEvent, start: validEvent.start }, validEvent],
+        });
+
+        expect(schedulerEventSelectors.idList(store.state)).to.deep.equal(['invalid', 'valid']);
+      });
+
+      it('should keep the event in onEventsChange when another event is updated', () => {
+        const onEventsChange = vi.fn();
+        const store = createStore({ onEventsChange });
+
+        store.updateEvent({ id: 'valid', title: 'Updated' });
+
+        const events: SchedulerEvent[] = onEventsChange.mock.lastCall![0];
+        expect(events).to.have.length(2);
+        expect(events[0]).to.equal(invalidEvent);
+        expect(events[1].title).to.equal('Updated');
+      });
+
+      it('should keep the event in onEventsChange when another event is deleted', () => {
+        const onEventsChange = vi.fn();
+        const store = createStore({ onEventsChange });
+
+        store.deleteEvent('valid');
+
+        expect(onEventsChange.mock.lastCall![0]).to.deep.equal([invalidEvent]);
+      });
+
+      it('should keep the event in onEventsChange when an event is created', () => {
+        const onEventsChange = vi.fn();
+        const store = createStore({ onEventsChange });
+
+        store.createEvent({
+          title: 'Created',
+          start: validEvent.start,
+          end: validEvent.end,
+        });
+
+        const events: SchedulerEvent[] = onEventsChange.mock.lastCall![0];
+        expect(events).to.have.length(3);
+        expect(events[0]).to.equal(invalidEvent);
       });
     });
 
@@ -2167,7 +2260,7 @@ storeClasses.forEach((storeClass) => {
         const updated: SchedulerEvent = onEventsChange.mock.lastCall![0][0];
         expect(updated.start).to.equal('2025-07-10');
         expect(updated.end).to.equal('2025-07-12');
-        expect(processEvent(updated, 'Asia/Tokyo').start.toPlainDateTime().toString()).to.equal(
+        expect(processEvent(updated, 'Asia/Tokyo')!.start.toPlainDateTime().toString()).to.equal(
           '2025-07-10T00:00:00',
         );
       });
@@ -2504,7 +2597,7 @@ premiumStoreClasses.forEach((storeClass) => {
         expect(pasted.start).to.equal('2025-07-04');
         expect(pasted.end).to.equal('2025-07-05');
         expect(pasted.exDates).to.deep.equal(['2025-07-05']);
-        expect(() => processEvent(pasted, 'UTC', schedulerRecurringEventsPlugin)).not.to.throw();
+        expect(processEvent(pasted, 'UTC', schedulerRecurringEventsPlugin)).not.to.equal(null);
       });
 
       it('should paste a timed series as an all-day series on the days of its timezone', () => {
@@ -2556,7 +2649,7 @@ premiumStoreClasses.forEach((storeClass) => {
 
         const pasted: SchedulerEvent = onEventsChange.mock.lastCall![0][1];
         expect(pasted.rrule).to.equal('FREQ=DAILY;COUNT=5');
-        expect(() => processEvent(pasted, 'UTC', schedulerRecurringEventsPlugin)).not.to.throw();
+        expect(processEvent(pasted, 'UTC', schedulerRecurringEventsPlugin)).not.to.equal(null);
       });
     });
 
@@ -2591,7 +2684,7 @@ premiumStoreClasses.forEach((storeClass) => {
           const updated: SchedulerEvent = onEventsChange.mock.lastCall![0][0];
           // The series keeps its first day, at the time of the drop.
           expect(updated.start).to.equal('2025-07-01T09:00:00');
-          expect(() => processEvent(updated, 'UTC', schedulerRecurringEventsPlugin)).not.to.throw();
+          expect(processEvent(updated, 'UTC', schedulerRecurringEventsPlugin)).not.to.equal(null);
         });
       });
 
@@ -2627,7 +2720,7 @@ premiumStoreClasses.forEach((storeClass) => {
         expect(updated.start).to.equal('2025-07-04');
         expect(updated.end).to.equal('2025-07-05');
         expect(updated.exDates).to.deep.equal(['2025-07-11']);
-        expect(() => processEvent(updated, 'UTC', schedulerRecurringEventsPlugin)).not.to.throw();
+        expect(processEvent(updated, 'UTC', schedulerRecurringEventsPlugin)).not.to.equal(null);
       });
 
       it('should make a series all-day on the days of its timezone when no day is given', () => {
@@ -2664,7 +2757,7 @@ premiumStoreClasses.forEach((storeClass) => {
         expect(updated.rrule).to.deep.equal({ freq: 'WEEKLY', byDay: ['FR'], until: '2025-07-18' });
         expect(updated.exDates).to.deep.equal(['2025-07-11']);
         expect(() =>
-          processEvent(updated, 'Asia/Tokyo', schedulerRecurringEventsPlugin),
+          processEvent(updated, 'Asia/Tokyo', schedulerRecurringEventsPlugin)!,
         ).not.to.throw();
       });
 
@@ -2792,7 +2885,7 @@ premiumStoreClasses.forEach((storeClass) => {
             const updated = updatedEvents.find((item) =>
               scope === 'all' ? item.id === 'standup' : item.id !== 'standup',
             )!;
-            const processed = processEvent(updated, 'Asia/Tokyo', schedulerRecurringEventsPlugin);
+            const processed = processEvent(updated, 'Asia/Tokyo', schedulerRecurringEventsPlugin)!;
             expect(processed.rrule!.byDay).to.deep.equal(['SA']);
             expect(processed.rrule!.until!.toString()).to.match(/^2025-07-26/);
           });
@@ -2829,7 +2922,7 @@ premiumStoreClasses.forEach((storeClass) => {
           )!;
           expect((updated.rrule as SchedulerEventRecurrenceRule).until).to.equal('2025-07-08');
           expect(() =>
-            processEvent(updated, 'America/New_York', schedulerRecurringEventsPlugin),
+            processEvent(updated, 'America/New_York', schedulerRecurringEventsPlugin)!,
           ).not.to.throw();
         });
 
@@ -2872,7 +2965,7 @@ premiumStoreClasses.forEach((storeClass) => {
           expect(written.interval).to.equal(2);
           expect(written.until).to.equal('2025-07-07');
           expect(() =>
-            processEvent(updated, 'America/New_York', schedulerRecurringEventsPlugin),
+            processEvent(updated, 'America/New_York', schedulerRecurringEventsPlugin)!,
           ).not.to.throw();
         });
 
@@ -2920,7 +3013,7 @@ premiumStoreClasses.forEach((storeClass) => {
             )!;
             expect((updated.rrule as SchedulerEventRecurrenceRule).until).to.equal(expected);
             expect(() =>
-              processEvent(updated, 'Asia/Tokyo', schedulerRecurringEventsPlugin),
+              processEvent(updated, 'Asia/Tokyo', schedulerRecurringEventsPlugin)!,
             ).not.to.throw();
           });
         });
@@ -2962,7 +3055,7 @@ premiumStoreClasses.forEach((storeClass) => {
             '2025-07-08T23:59:59',
           );
           expect(() =>
-            processEvent(updated, 'Asia/Tokyo', schedulerRecurringEventsPlugin),
+            processEvent(updated, 'Asia/Tokyo', schedulerRecurringEventsPlugin)!,
           ).not.to.throw();
         });
       });
@@ -3204,7 +3297,7 @@ premiumStoreClasses.forEach((storeClass) => {
         expect(updated.exDates).to.deep.equal(['2011-12-30']);
         const keys = schedulerRecurringEventsPlugin
           .getOccurrencesForVisibleDays(
-            processEvent(updated, 'Pacific/Apia', schedulerRecurringEventsPlugin),
+            processEvent(updated, 'Pacific/Apia', schedulerRecurringEventsPlugin)!,
             createDate('2011-12-31T00:00:00', 'Pacific/Apia').getTime(),
             createDate('2011-12-31T00:00:00', 'Pacific/Apia').getTime(),
             'Pacific/Apia',

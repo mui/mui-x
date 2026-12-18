@@ -53,11 +53,12 @@ The `exDates` and the `until` of the rule of a recurring all-day event are dates
 The `timezone` property of an all-day event doesn't move its dates: it's only used to read a date-time `until` as its date. When the event becomes timed, its `timezone` becomes the display timezone.
 A timed event made all-day without new dates keeps the dates of its timezone: its recurrence rule and exception dates stay valid, and a date-time `until` becomes the last date it covers.
 
-The Scheduler throws when an all-day event does not follow this format:
+The Scheduler does not render an all-day event that does not follow this format, and logs an error in the console during development:
 
 - a `start` or `end` that is not a `YYYY-MM-DD` date, a date-time like `2025-07-04T00:00:00` included;
-- an `end` on or before the `start`, which covers no day;
-- an exception date of an all-day series that is not a `YYYY-MM-DD` date.
+- an `end` on or before the `start`, which covers no day.
+
+An exception date of an all-day series that is not a `YYYY-MM-DD` date is ignored, with an error in the console as well.
 
 ### Timezone
 

@@ -39,6 +39,7 @@ describe('Core - EventTimelinePremiumStore', () => {
         eventDeletion: { confirmation: true },
         eventIdList: [],
         eventModelList: [],
+        skippedEventModels: new Set(),
         eventModelLookup: new Map(),
         eventModelStructure: undefined,
         // The timezone of the system, by its identifier.

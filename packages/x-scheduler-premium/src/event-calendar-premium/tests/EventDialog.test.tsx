@@ -2426,7 +2426,7 @@ describe('<EventDialogContent open />', () => {
             (item: SchedulerEvent) => item.allDay,
           )!;
           expect(updated.rrule).to.deep.include({ interval: 2, until: '2025-07-09' });
-          expect(() => processEvent(updated, 'UTC', schedulerRecurringEventsPlugin)).not.to.throw();
+          expect(processEvent(updated, 'UTC', schedulerRecurringEventsPlugin)).not.to.equal(null);
         },
       );
 
