@@ -56,11 +56,14 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   const gridWidth = dayGridWidth(dayColumns);
   const cellsWidth = dayCellsWidth(dayColumns);
   const dayGridRow = { width: gridWidth, marginInline: 'auto', justifyContent: 'space-around' };
+  const dayMargin = `max(0px, min(var(--PickerDay-horizontalMargin), calc((100% / ${dayColumns} - ${minTargetSize}px) / 2)))`;
   addStyleOverride(components, 'MuiPickerDay', 'root', {
     '--PickerDay-size': touchTarget,
     '--PickerDay-horizontalMargin': 0,
     width: 'min(var(--PickerDay-size), 100%)',
     minWidth: minTargetSize,
+    marginLeft: dayMargin,
+    marginRight: dayMargin,
   });
   const dayCellWidth = { width: `min(${touchTarget}, 100%)`, minWidth: minTargetSize };
   const dayLabel = { ...dayCellWidth, height: dayRow, marginInline: 0 };
@@ -205,6 +208,7 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   addStyleOverride(components, 'MuiMultiSectionDigitalClockSection', 'root', { padding: 0 });
   addStyleOverride(components, 'MuiMultiSectionDigitalClockSection', 'item', {
     ...clockItem,
+    marginInline: 'auto',
     paddingInline: spacing('xSmall'),
     '&:first-of-type': { marginTop: spacing('xxSmall') },
   });
@@ -225,7 +229,11 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
       [`& .${pickersLayoutClasses.shortcuts}`]: { maxHeight: viewHeight },
     },
     [`&:has(.${dateTimePickerTabsClasses.root})`]: {
-      [`& .${multiSectionDigitalClockClasses.root}`]: { width: viewWidth, maxHeight: viewHeight },
+      [`& .${multiSectionDigitalClockClasses.root}`]: {
+        width: viewWidth,
+        maxWidth: '100%',
+        maxHeight: viewHeight,
+      },
       [`& .${multiSectionDigitalClockSectionClasses.root}`]: {
         maxHeight: `calc(${viewHeight} - 1px)`,
       },

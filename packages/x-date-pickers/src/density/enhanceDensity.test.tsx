@@ -10,6 +10,8 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
 import { DayCalendarSkeleton } from '@mui/x-date-pickers/DayCalendarSkeleton';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { MultiSectionDigitalClock } from '@mui/x-date-pickers/MultiSectionDigitalClock';
+import { StaticDateTimePicker } from '@mui/x-date-pickers/StaticDateTimePicker';
 import { isJSDOM } from 'test/utils/skipIf';
 import { describe, it, expect } from 'vitest';
 import { enhanceDensity } from './enhanceDensity';
@@ -118,6 +120,19 @@ describe('enhanceDensity', () => {
       iconSize: 12,
       spacing: { xxSmall: 2, xSmall: 4, small: 8, medium: 12, large: 16, xLarge: 24, xxLarge: 32 },
     };
+    const lowScale = {
+      touchTarget: 44,
+      iconSize: 24,
+      spacing: {
+        xxSmall: 8,
+        xSmall: 12,
+        small: 16,
+        medium: 24,
+        large: 32,
+        xLarge: 48,
+        xxLarge: 64,
+      },
+    };
 
     it('puts the loading skeleton cells under the weekday labels', () => {
       render(
@@ -162,19 +177,6 @@ describe('enhanceDensity', () => {
     });
 
     it('shrinks the days to 24px when the container is narrower than the calendar', () => {
-      const lowScale = {
-        touchTarget: 44,
-        iconSize: 24,
-        spacing: {
-          xxSmall: 8,
-          xSmall: 12,
-          small: 16,
-          medium: 24,
-          large: 32,
-          xLarge: 48,
-          xxLarge: 64,
-        },
-      };
       render(
         <ThemeProvider theme={enhanceDensity(enhanceMaterial(createTheme(), lowScale))}>
           <LocalizationProvider dateAdapter={AdapterDayjs}>
@@ -188,6 +190,67 @@ describe('enhanceDensity', () => {
         document.querySelectorAll('.MuiDayCalendar-weekContainer button'),
       ).map((day) => day.getBoundingClientRect().width);
       expect(Math.min(...dayWidths)).to.be.closeTo(24, 0.5);
+    });
+
+    it('keeps customized day sizes under the weekday labels at the high scale', () => {
+      render(
+        <ThemeProvider theme={enhanceDensity(enhanceMaterial(createTheme(), highScale))}>
+          <LocalizationProvider dateAdapter={AdapterDayjs}>
+            <DateCalendar
+              referenceDate={dayjs('2026-04-17')}
+              slotProps={{
+                day: { sx: { '--PickerDay-horizontalMargin': '8px', '--PickerDay-size': '24px' } },
+              }}
+            />
+          </LocalizationProvider>
+        </ThemeProvider>,
+      );
+      const centers = (elements: Element[]) =>
+        elements.map((element) => {
+          const { left, width } = element.getBoundingClientRect();
+          return Math.round(left + width / 2);
+        });
+      const week = document.querySelectorAll('.MuiDayCalendar-weekContainer')[2];
+      expect(centers(Array.from(week.children))).to.deep.equal(
+        centers(Array.from(document.querySelectorAll('.MuiDayCalendar-weekDayLabel'))),
+      );
+    });
+
+    it.each([
+      ['high', highScale],
+      ['low', lowScale],
+    ] as const)('centers the time section items at the %s scale', (_, scale) => {
+      render(
+        <ThemeProvider theme={enhanceDensity(enhanceMaterial(createTheme(), scale))}>
+          <LocalizationProvider dateAdapter={AdapterDayjs}>
+            <MultiSectionDigitalClock />
+          </LocalizationProvider>
+        </ThemeProvider>,
+      );
+      const section = document
+        .querySelector('.MuiMultiSectionDigitalClockSection-root')!
+        .getBoundingClientRect();
+      const item = document
+        .querySelector('.MuiMultiSectionDigitalClockSection-item')!
+        .getBoundingClientRect();
+      expect(item.left - section.left).to.equal(section.right - item.right);
+    });
+
+    it('fits the date time picker time sections in a narrow panel at the low scale', () => {
+      render(
+        <ThemeProvider theme={enhanceDensity(enhanceMaterial(createTheme(), lowScale))}>
+          <LocalizationProvider dateAdapter={AdapterDayjs}>
+            <div style={{ width: 320 }}>
+              <StaticDateTimePicker openTo="hours" />
+            </div>
+          </LocalizationProvider>
+        </ThemeProvider>,
+      );
+      const sections = document.querySelectorAll('.MuiMultiSectionDigitalClockSection-root');
+      const last = sections[sections.length - 1].getBoundingClientRect();
+      expect(last.right).to.be.at.most(
+        document.querySelector('.MuiPickersLayout-contentWrapper')!.getBoundingClientRect().right,
+      );
     });
 
     it.each([
