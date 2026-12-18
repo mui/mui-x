@@ -11,3 +11,4 @@ export * from './RadialLinePlot';
 export * from './RadialMarkPlot';
 export * from './RadialLineHighlightElement';
 export * from './RadialLineHighlightPlot';
+export * from './FocusedRadialLineMark';

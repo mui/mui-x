@@ -90,3 +90,53 @@ describe.skipIf(isJSDOM)('<RadialBarChart /> - keyboard axis tooltip', () => {
     });
   });
 });
+
+describe('<RadialBarChart /> - focus indicator', () => {
+  const { render } = createRenderer();
+
+  it('outlines the focused bar', async () => {
+    const { container, user } = render(
+      <RadialBarChart height={300} width={300} series={[{ data: [10, 20, 30] }]} />,
+    );
+    const focusIndicatorSelector = 'path[fill="none"][stroke-width="2"]';
+
+    expect(container.querySelector(focusIndicatorSelector)).to.equal(null);
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+
+    const bars = container.querySelectorAll(`.${radialBarClasses.element}`);
+    expect(container.querySelector(focusIndicatorSelector)?.getAttribute('d')).to.equal(
+      bars[0].getAttribute('d'),
+    );
+
+    await user.keyboard('[ArrowRight]');
+
+    expect(container.querySelector(focusIndicatorSelector)?.getAttribute('d')).to.equal(
+      bars[1].getAttribute('d'),
+    );
+  });
+
+  it('outlines the focused bar of a stacked series', async () => {
+    const { container, user } = render(
+      <RadialBarChart
+        height={300}
+        width={300}
+        series={[
+          { id: 'A', data: [10, 20, 30], stack: 'total' },
+          { id: 'B', data: [5, 15, 25], stack: 'total' },
+        ]}
+      />,
+    );
+    const focusIndicatorSelector = 'path[fill="none"][stroke-width="2"]';
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+    await user.keyboard('[ArrowUp]');
+
+    const bar = container.querySelector(`[data-series="B"] .${radialBarClasses.element}`)!;
+    expect(container.querySelector(focusIndicatorSelector)?.getAttribute('d')).to.equal(
+      bar.getAttribute('d'),
+    );
+  });
+});
