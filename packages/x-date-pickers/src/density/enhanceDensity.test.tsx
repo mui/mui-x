@@ -8,10 +8,13 @@ import {
 } from '@mui/material/styles';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
+import { DateField } from '@mui/x-date-pickers/DateField';
+import { DateTimeField } from '@mui/x-date-pickers/DateTimeField';
 import { DayCalendarSkeleton } from '@mui/x-date-pickers/DayCalendarSkeleton';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { MultiSectionDigitalClock } from '@mui/x-date-pickers/MultiSectionDigitalClock';
 import { StaticDateTimePicker } from '@mui/x-date-pickers/StaticDateTimePicker';
+import { TimeField } from '@mui/x-date-pickers/TimeField';
 import { isJSDOM } from 'test/utils/skipIf';
 import { describe, it, expect } from 'vitest';
 import { enhanceDensity } from './enhanceDensity';
@@ -282,6 +285,35 @@ describe('enhanceDensity', () => {
       const center = (el: HTMLElement) => el.getBoundingClientRect().left + el.offsetWidth / 2;
       expect(center(next)).to.be.closeTo(center(start), 1);
       expect(next.getBoundingClientRect().top).to.be.greaterThan(start.getBoundingClientRect().top);
+    });
+
+    const clearIconHeight = (Field: React.ElementType, components = {}) => {
+      render(
+        <ThemeProvider
+          theme={enhanceDensity(enhanceMaterial(createTheme({ components }), lowScale))}
+        >
+          <LocalizationProvider dateAdapter={AdapterDayjs}>
+            <Field defaultValue={dayjs('2026-04-17T09:30')} clearable />
+          </LocalizationProvider>
+        </ThemeProvider>,
+      );
+      return document.querySelector('.clearButton svg')!.getBoundingClientRect().height;
+    };
+
+    it.each([
+      ['DateField', DateField],
+      ['TimeField', TimeField],
+      ['DateTimeField', DateTimeField],
+    ] as const)('sizes the %s clear icon from the icon size', (_, Field) => {
+      expect(clearIconHeight(Field)).to.equal(lowScale.iconSize);
+    });
+
+    it("lets the theme's own clear icon props win", () => {
+      expect(
+        clearIconHeight(DateField, {
+          MuiDateField: { defaultProps: { slotProps: { clearIcon: { fontSize: 'small' } } } },
+        }),
+      ).to.be.lessThan(lowScale.iconSize);
     });
   });
 });

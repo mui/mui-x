@@ -11,6 +11,9 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { unstable_enhanceDensity as enhanceCommunityDensity } from '@mui/x-date-pickers/density';
 import { DateRangeCalendar } from '@mui/x-date-pickers-pro/DateRangeCalendar';
+import { SingleInputDateRangeField } from '@mui/x-date-pickers-pro/SingleInputDateRangeField';
+import { SingleInputDateTimeRangeField } from '@mui/x-date-pickers-pro/SingleInputDateTimeRangeField';
+import { SingleInputTimeRangeField } from '@mui/x-date-pickers-pro/SingleInputTimeRangeField';
 import { isJSDOM } from 'test/utils/skipIf';
 import { enhanceDensity } from './enhanceDensity';
 
@@ -67,5 +70,23 @@ describe('enhanceDensity', () => {
         );
       },
     );
+
+    it.each([
+      ['SingleInputDateRangeField', SingleInputDateRangeField],
+      ['SingleInputTimeRangeField', SingleInputTimeRangeField],
+      ['SingleInputDateTimeRangeField', SingleInputDateTimeRangeField],
+    ] as const)('sizes the %s clear icon from the icon size', (_, Field) => {
+      const day = dayjs('2026-04-17T09:30');
+      render(
+        <ThemeProvider theme={enhanceDensity(enhanceMaterial(createTheme(), lowScale))}>
+          <LocalizationProvider dateAdapter={AdapterDayjs}>
+            <Field defaultValue={[day, day]} clearable />
+          </LocalizationProvider>
+        </ThemeProvider>,
+      );
+      expect(document.querySelector('.clearButton svg')!.getBoundingClientRect().height).to.equal(
+        lowScale.iconSize,
+      );
+    });
   });
 });

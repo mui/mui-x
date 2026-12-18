@@ -7,6 +7,7 @@ import {
 } from '@mui/material/styles';
 import type { DensityScaleOverrides } from '@mui/material/styles';
 import { BarChart } from '@mui/x-charts/BarChart';
+import { Toolbar, ToolbarButton } from '@mui/x-charts/Toolbar';
 import { isJSDOM } from 'test/utils/skipIf';
 import { describe, it, expect } from 'vitest';
 import { enhanceDensity } from './enhanceDensity';
@@ -62,6 +63,37 @@ describe('enhanceDensity', () => {
     it("lets the theme's own override win", () => {
       expect(legendGap({ MuiChartsLegend: { styleOverrides: { root: { gap: 40 } } } })).to.equal(
         '40px',
+      );
+    });
+
+    it('sizes the toolbar from its buttons', () => {
+      function SmallButtonToolbar() {
+        return (
+          <Toolbar>
+            <ToolbarButton size="small">A</ToolbarButton>
+          </Toolbar>
+        );
+      }
+      render(
+        <ThemeProvider
+          theme={enhanceDensity(
+            enhancedTheme({}, { touchTarget: 44, spacing: { xxSmall: 8 }, iconSize: 24 }),
+          )}
+        >
+          <BarChart
+            width={300}
+            height={200}
+            showToolbar
+            slots={{ toolbar: SmallButtonToolbar }}
+            xAxis={[{ scaleType: 'band', data: ['a', 'b'] }]}
+            series={[{ data: [1, 2] }]}
+          />
+        </ThemeProvider>,
+      );
+      const toolbar = document.querySelector('.MuiChartsToolbar-root') as HTMLElement;
+      const { paddingTop, paddingBottom } = getComputedStyle(toolbar);
+      expect(toolbar.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom)).to.equal(
+        document.querySelector('.MuiChartsToolbar-root button')!.getBoundingClientRect().height,
       );
     });
   });

@@ -38,7 +38,7 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     thickness: scale.iconSize - scale.spacing.xxSmall,
   });
   const { spacing } = theme;
-  const { touchTarget, iconSize } = getDensitySizing(theme);
+  const { iconSize } = getDensitySizing(theme);
   const halfStep = `calc(${spacing('xxSmall')} / 2)`;
 
   addStyleOverride(components, 'MuiChartsAxisHighlightValue', 'root', {
@@ -99,7 +99,7 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     gap: halfStep,
     padding: spacing('xxSmall'),
     marginBottom: spacing('small'),
-    minHeight: `calc(${touchTarget} + 2 * ${spacing('xxSmall')})`,
+    minHeight: 0,
   });
 
   return markDensityEnhanced(theme, { ...theme, components }, 'Charts');
