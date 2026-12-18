@@ -4,7 +4,7 @@
 
 <!-- generated comparing v9.19.0...master -->
 
-_Dec 18, 2026__
+_Dec 18, 2026_
 
 We'd like to extend a big thank you to the 28 contributors who made this release possible. Here are some highlights ✨:
 
@@ -159,8 +159,10 @@ Same changes as in `@mui/x-tree-view@9.20.0`.
 
 Same changes as in `@mui/x-scheduler@9.0.0-beta.18`, plus:
 
+- [scheduler-premium] Filter a daily recurrence by BYDAY (#24504) @rita-codes
 - [scheduler-premium] Give the Event Timeline events the focus ring of the Event Calendar (#24524) @rita-codes
 - [scheduler-premium] Preserve resources prop order in EventTimeline (#24555) @mustafajw07
+- [scheduler-premium] Return the rule in the shape it was given (#24561) @rita-codes
 
 ### Chat
 
