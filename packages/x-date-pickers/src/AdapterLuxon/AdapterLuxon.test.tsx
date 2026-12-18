@@ -1,5 +1,6 @@
 import type { DateTime } from 'luxon';
 import { Settings } from 'luxon';
+import { DateField } from '@mui/x-date-pickers/DateField';
 import { DateTimeField } from '@mui/x-date-pickers/DateTimeField';
 import { TimeField } from '@mui/x-date-pickers/TimeField';
 import { AdapterLuxon } from '@mui/x-date-pickers/AdapterLuxon';
@@ -126,6 +127,49 @@ describe('<AdapterLuxon />', () => {
 
       expectFieldValue(view.getSectionsContainer(), '٢١:٤٢');
       expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-15T21:42:00');
+    });
+  });
+
+  // `Intl` gives the `fa` month names in the Persian calendar, but the adapter uses Gregorian dates.
+  describe('Field editing with the month names of fa', () => {
+    const { render, adapter } = createPickerRenderer({
+      adapterName: 'luxon',
+      locale: { code: 'fa' },
+    });
+    const { renderWithProps } = buildFieldInteractions({ render, Component: DateField });
+
+    it('should publish the pasted value', async () => {
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        defaultValue: adapter.date('2026-12-01T00:00:00'),
+        format: 'dd MMMM yyyy',
+        onChange,
+      });
+
+      // December 1 and December 29 are in different Persian months.
+      expect(view.getSection(1)).to.have.text('دسامبر');
+
+      await view.selectSection('day');
+      await view.user.keyboard('{Control>}a{/Control}');
+      await view.user.paste(
+        adapter.formatByString(adapter.date('2026-12-29T00:00:00'), 'dd MMMM yyyy'),
+      );
+
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2026-12-29T00:00:00');
+    });
+
+    it('should select the next month with ArrowUp', async () => {
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        defaultValue: adapter.date('2018-03-25T00:00:00'),
+        format: 'dd MMMM yyyy',
+        onChange,
+      });
+
+      await view.selectSection('month');
+      await view.user.keyboard('{ArrowUp}');
+
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-04-25T00:00:00');
     });
   });
 
