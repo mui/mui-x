@@ -133,6 +133,8 @@ export default chartsApiPages;
       'x-charts-premium/src/RadialLineChart/RadialArea.tsx',
       'x-charts-premium/src/RadialLineChart/RadialLineHighlightElement.tsx',
       'x-charts-premium/src/RadialBarChart/RadialBarElement.tsx',
+      'x-charts-premium/src/RadialBarChart/FocusedRadialBar.tsx',
+      'x-charts-premium/src/RadialLineChart/FocusedRadialLineMark.tsx',
     ].some((invalidPath) => filename.endsWith(invalidPath));
   },
   skipAnnotatingComponentDefinition: true,
