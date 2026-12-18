@@ -1834,6 +1834,45 @@ describe('recurring-events/updateRecurringEvent', () => {
           tokyo('2025-07-10').getTime(),
         ]);
       });
+
+      it.each<RecurringEventScope>(['all', 'this-and-following'])(
+        'should keep the until of the series on its day when the start given is on its days, with the "%s" scope',
+        (scope) => {
+          // Mondays at 08:00 in Tokyo until July 28th, displayed on Sundays in New York.
+          const event = EventBuilder.new()
+            .id('sync')
+            .withDataTimezone('Asia/Tokyo')
+            .span('2025-07-07T08:00:00', '2025-07-07T08:30:00')
+            .rrule({ freq: 'DAILY', interval: 7, byDay: ['MO'], until: '2025-07-28T08:00:00' })
+            .withDisplayTimezone('America/New_York')
+            .toProcessed();
+          const newYork = (date: string) => createDate(`${date}T00:00:00`, 'America/New_York');
+
+          // Monday July 14th in Tokyo, made all-day on Monday July 14th in New York.
+          const { created, updated } = updateRecurringEvent(
+            event,
+            createOccurrence(
+              event,
+              createDate('2025-07-14T08:00:00', 'Asia/Tokyo'),
+              'America/New_York',
+            ),
+            {
+              id: 'sync',
+              allDay: true,
+              start: newYork('2025-07-14'),
+              end: newYork('2025-07-15'),
+            },
+            scope,
+            'America/New_York',
+          );
+
+          const series = scope === 'all' ? updated![0] : created![0];
+          // The new series is created with its dates already written as strings.
+          expect(String((series.rrule as SchedulerProcessedEventRecurrenceRule).until)).to.equal(
+            '2025-07-28',
+          );
+        },
+      );
     });
 
     describe('representation changes of other rules and scopes', () => {
@@ -2142,7 +2181,7 @@ describe('recurring-events/updateRecurringEvent', () => {
     describe('made all-day on another displayed day', () => {
       const tokyo = (date: string) => createDate(`${date}T00:00:00`, 'Asia/Tokyo');
 
-      // Mondays at 23:00 in New York, displayed on Tuesdays in Tokyo.
+      // Mondays at 23:00 in New York, displayed on Tuesdays in Tokyo. Monday 21st is excluded.
       // The occurrence of Monday 14th, displayed on Tuesday 15th, becomes all-day.
       const getDaysOnceAllDay = (
         changes: Partial<SchedulerEventUpdatedProperties>,
@@ -2154,6 +2193,7 @@ describe('recurring-events/updateRecurringEvent', () => {
           .withDataTimezone('America/New_York')
           .withDisplayTimezone('Asia/Tokyo')
           .rrule({ freq: 'DAILY', interval: 7, byDay: ['MO'] })
+          .exDates(['2025-07-21T23:00:00-04:00'])
           .toProcessed();
         const { created, updated } = updateRecurringEvent(
           event,
@@ -2172,6 +2212,7 @@ describe('recurring-events/updateRecurringEvent', () => {
         const allDayEvent = EventBuilder.new()
           .span(toDate(series.start!), toDate(series.end!), { allDay: true })
           .rrule((series.rrule ?? event.rrule) as SchedulerEventRecurrenceRule)
+          .exDates(series.exDates!.map(toDate))
           .withDisplayTimezone('Asia/Tokyo')
           .toProcessed();
         return getRecurringEventOccurrencesForVisibleDays(
@@ -2183,21 +2224,28 @@ describe('recurring-events/updateRecurringEvent', () => {
       };
 
       it('should move the series to its displayed days when only the end is given, with the "all" scope', () => {
-        expect(getDaysOnceAllDay({ end: tokyo('2025-07-16') }, 'all')).to.deep.equal([
-          8, 15, 22, 29,
-        ]);
+        expect(getDaysOnceAllDay({ end: tokyo('2025-07-16') }, 'all')).to.deep.equal([8, 15, 29]);
       });
 
       it('should move the series to its displayed days when only the end is given, with the "this-and-following" scope', () => {
         expect(getDaysOnceAllDay({ end: tokyo('2025-07-16') }, 'this-and-following')).to.deep.equal(
-          [15, 22, 29],
+          [15, 29],
         );
       });
 
       it('should keep the days of the series when the start given is on them, with the "all" scope', () => {
         expect(
           getDaysOnceAllDay({ start: tokyo('2025-07-14'), end: tokyo('2025-07-15') }, 'all'),
-        ).to.deep.equal([7, 14, 21, 28]);
+        ).to.deep.equal([7, 14, 28]);
+      });
+
+      it('should keep the days of the series when the start given is on them, with the "this-and-following" scope', () => {
+        expect(
+          getDaysOnceAllDay(
+            { start: tokyo('2025-07-14'), end: tokyo('2025-07-15') },
+            'this-and-following',
+          ),
+        ).to.deep.equal([14, 28]);
       });
     });
 

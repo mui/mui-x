@@ -109,7 +109,13 @@ export function applyRecurringUpdateFollowing(
   const shiftedExDates = getShiftedExDates(
     originalEvent,
     changes,
-    getDisplayedDaysShift(originalEvent, occurrenceStart, changes, displayTimezone),
+    getAllDayConversionDaysShift(
+      originalEvent,
+      occurrenceStart,
+      getOccurrencePlainDate(occurrence),
+      changes,
+      displayTimezone,
+    ),
     displayTimezone,
   );
   const exDates =
@@ -212,10 +218,17 @@ export function applyRecurringUpdateAll(
     ? getWholeSeriesDaysShift(changes, occurrencePlainDate, displayedDaysShift, nextDayTimezone)
     : 0;
   const firstPlainDate = seriesStartPlainDate.add({ days: seriesDaysShift });
+  const conversionDaysShift = getAllDayConversionDaysShift(
+    originalEvent,
+    occurrenceStart,
+    occurrencePlainDate,
+    changes,
+    displayTimezone,
+  );
   const shiftedExDates = getShiftedExDates(
     originalEvent,
     changes,
-    displayedDaysShift,
+    conversionDaysShift,
     displayTimezone,
   );
   const exDates =
@@ -324,9 +337,9 @@ export function applyRecurringUpdateAll(
     if (
       !originalAllDay &&
       allDay &&
-      (displayedDaysShift != null || rrule !== originalEvent.rrule)
+      (conversionDaysShift != null || rrule !== originalEvent.rrule)
     ) {
-      rrule = shiftUntilToDisplayedDay(rrule, originalEvent, displayedDaysShift);
+      rrule = shiftUntilToDisplayedDay(rrule, originalEvent, conversionDaysShift);
     }
     if (rrule !== originalEvent.rrule) {
       eventUpdatedProperties.rrule = rrule;
@@ -496,6 +509,42 @@ function getDisplayedDaysShift(
       originalEvent.rrule != null && swapsWeekDay(originalEvent.rrule)
         ? getWeekDayCode(occurrenceStart, timezone)
         : null,
+  };
+}
+
+/**
+ * How many days the exception dates and the `until` of a timed series move when it's made all-day
+ * on a given day: like its occurrences, which all move together on a series that moves as a whole.
+ */
+function getAllDayConversionDaysShift(
+  originalEvent: SchedulerProcessedEvent,
+  occurrenceStart: number,
+  occurrencePlainDate: BaseTemporal.PlainDate,
+  changes: Partial<SchedulerEventUpdatedProperties>,
+  displayTimezone: string,
+): DisplayedDaysShift | null {
+  const displayedDaysShift = getDisplayedDaysShift(
+    originalEvent,
+    occurrenceStart,
+    changes,
+    displayTimezone,
+  );
+  if (
+    displayedDaysShift == null ||
+    originalEvent.rrule == null ||
+    !isDailyMovedAsAWhole(originalEvent.rrule) ||
+    Object.prototype.hasOwnProperty.call(changes, 'rrule')
+  ) {
+    return displayedDaysShift;
+  }
+  return {
+    days: getWholeSeriesDaysShift(
+      changes,
+      occurrencePlainDate,
+      displayedDaysShift,
+      getDayTimezone(originalEvent, displayTimezone, changes.allDay),
+    ),
+    weekDay: null,
   };
 }
 
@@ -743,7 +792,13 @@ export function decideSplitRRule(
     realignedRule = shiftUntilToDisplayedDay(
       realignedRule,
       originalEvent,
-      getDisplayedDaysShift(originalEvent, splitStart, changes, displayTimezone),
+      getAllDayConversionDaysShift(
+        originalEvent,
+        splitStart,
+        splitPlainDate,
+        changes,
+        displayTimezone,
+      ),
     );
   }
 
