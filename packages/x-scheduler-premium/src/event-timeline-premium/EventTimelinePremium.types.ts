@@ -17,11 +17,16 @@ export type { EventTimelinePremiumFeatures } from './features/EventTimelinePremi
 
 export type { EventTimelinePremiumActions } from '@mui/x-scheduler-internals-premium/use-event-timeline-premium';
 
-export interface EventTimelineGetEventAriaLabelParameters {
+export interface EventTimelineGetEventAriaLabelParameters<TEvent extends object = any> {
   /**
    * The occurrence rendered by the event block.
    */
   occurrence: SchedulerRenderableEventOccurrence;
+  /**
+   * The event as it was given in the `events` prop, with its custom fields.
+   * For a recurring event, it is the series.
+   */
+  eventModel: TEvent;
   /**
    * The resource of the row the block is rendered in, without its `children`.
    */
@@ -67,10 +72,10 @@ export interface EventTimelinePremiumProps<TEvent extends object, TResource exte
   /**
    * Returns the accessible name of an event block.
    * Use it to announce details rendered through the `timelineEventContent` slot.
-   * @param {EventTimelineGetEventAriaLabelParameters} parameters The occurrence, its row resource and the default name.
+   * @param {EventTimelineGetEventAriaLabelParameters<TEvent>} parameters The occurrence, its event, its row resource and the default name.
    * @returns {string} The accessible name of the event block.
    */
-  getEventAriaLabel?: (parameters: EventTimelineGetEventAriaLabelParameters) => string;
+  getEventAriaLabel?: (parameters: EventTimelineGetEventAriaLabelParameters<TEvent>) => string;
   /**
    * The optional features of the Event Timeline: `recurringEvents` from `@mui/x-scheduler-premium/recurring-events`
    * and `dependencies` from `@mui/x-scheduler-premium/dependencies`.

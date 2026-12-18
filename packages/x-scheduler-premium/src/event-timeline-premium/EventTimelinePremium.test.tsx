@@ -1,9 +1,10 @@
 import * as React from 'react';
-import { act, screen, waitFor, within } from '@mui/internal-test-utils';
+import { act, fireEvent, screen, waitFor, within } from '@mui/internal-test-utils';
 import {
   EventTimelinePremium,
   eventTimelinePremiumClasses,
 } from '@mui/x-scheduler-premium/event-timeline-premium';
+import type { EventTimelinePremiumProps } from '@mui/x-scheduler-premium/event-timeline-premium';
 import { recurringEventsFeature } from '@mui/x-scheduler-premium/recurring-events';
 import { EVENT_TIMELINE_DEFAULT_LOCALE_TEXT } from '@mui/x-scheduler/internals';
 import { getMinutesInDay, toLocalDayNumber } from '@mui/x-scheduler-internals/internals';
@@ -31,6 +32,7 @@ import type {
   TimelineResourceTitlePropsOverrides,
 } from '@mui/x-scheduler-premium/models';
 import { vi, describe, it, expect } from 'vitest';
+import { getEventRow } from './tests/dependencyTestUtils';
 
 const engineering = ResourceBuilder.new().build();
 const design = ResourceBuilder.new().build();
@@ -71,7 +73,7 @@ describe('<EventTimelinePremium />', () => {
     onEventEditingStart?: React.ComponentProps<typeof EventTimelinePremium>['onEventEditingStart'];
     slots?: EventTimelinePremiumSlots;
     slotProps?: EventTimelinePremiumSlotProps;
-    getEventAriaLabel?: React.ComponentProps<typeof EventTimelinePremium>['getEventAriaLabel'];
+    getEventAriaLabel?: EventTimelinePremiumProps<any, any>['getEventAriaLabel'];
   }) {
     const view = await renderSettled(
       <EventTimelinePremium
@@ -712,6 +714,78 @@ describe('<EventTimelinePremium />', () => {
         .map((element) => element.getAttribute('data-resource'))
         .sort();
       expect(resourceIds).to.deep.equal([engineering.id, design.id].sort());
+    });
+
+    it('should pass the event with its custom fields to the timelineEventContent slot', async () => {
+      function CustomEventContent(props: TimelineEventContentProps<{ code: string }>) {
+        return <span data-testid="custom-event-content">{props.eventModel?.code}</span>;
+      }
+      const slots = { timelineEventContent: asEventContentSlot(CustomEventContent) };
+
+      const ticket = { ...event1, code: 'WEB-101' };
+
+      const { setProps } = await renderTimeline({ events: [ticket], slots });
+      expect(screen.getByTestId('custom-event-content').textContent).to.equal('WEB-101');
+
+      const updatedTicket = { ...event1, code: 'WEB-102' };
+      setProps({ events: [updatedTicket] });
+      await waitFor(() => {
+        expect(screen.getByTestId('custom-event-content').textContent).to.equal('WEB-102');
+      });
+    });
+
+    it('should pass the series to the timelineEventContent slot of each occurrence of a recurring event', async () => {
+      function CustomEventContent(props: TimelineEventContentProps<{ code: string }>) {
+        return <span data-testid="custom-event-content">{props.eventModel?.code}</span>;
+      }
+      const series = {
+        ...EventBuilder.new()
+          .singleDay('2025-07-03T09:00:00Z')
+          .resource(engineering)
+          .recurrent('DAILY')
+          .build(),
+        code: 'WEB-101',
+      };
+
+      await renderTimeline({
+        events: [series],
+        slots: { timelineEventContent: asEventContentSlot(CustomEventContent) },
+      });
+
+      const contents = screen.getAllByTestId('custom-event-content');
+      expect(contents.length).to.be.greaterThan(1);
+      contents.forEach((content) => {
+        expect(content.textContent).to.equal('WEB-101');
+      });
+    });
+
+    it('should pass a null event to the timelineEventContent slot of a creation placeholder, without naming it', async () => {
+      function CustomEventContent(props: TimelineEventContentProps) {
+        return (
+          <span data-testid="custom-event-content" data-variant={props.variant}>
+            {props.eventModel === null ? 'no event' : 'event'}
+          </span>
+        );
+      }
+
+      const getEventAriaLabel = vi.fn(() => 'Custom name');
+
+      await renderTimeline({
+        events: [],
+        slots: { timelineEventContent: asEventContentSlot(CustomEventContent) },
+        getEventAriaLabel,
+      });
+
+      const row = getEventRow(String(engineering.id));
+      act(() => row.focus());
+      fireEvent.keyDown(row, { key: 'F10', shiftKey: true });
+      fireEvent.click(screen.getByRole('menuitem', { name: 'New event' }));
+
+      const content = await screen.findByTestId('custom-event-content');
+      expect(content.getAttribute('data-variant')).to.equal('placeholder');
+      expect(content.textContent).to.equal('no event');
+      // A placeholder has no accessible name to build.
+      expect(getEventAriaLabel.mock.calls.length).to.equal(0);
     });
 
     it('should render the timelineResourceTitle slot instead of the title', async () => {
@@ -1459,6 +1533,27 @@ describe('<EventTimelinePremium />', () => {
       );
       expect(inDesign).toHaveAccessibleName(
         `${defaultName}, Resource: ${design.title}, ticket-1 in ${design.title}`,
+      );
+    });
+
+    it('should pass the event with its custom fields to getEventAriaLabel', async () => {
+      const ticket = {
+        ...EventBuilder.new()
+          .title('Ticket')
+          .singleDay('2025-07-03T09:00:00Z')
+          .resource(engineering)
+          .build(),
+        code: 'WEB-101',
+      };
+
+      await renderTimeline({
+        events: [ticket],
+        getEventAriaLabel: ({ eventModel, defaultAriaLabel }) =>
+          `${defaultAriaLabel}, ${eventModel.code}`,
+      });
+
+      expect(getEventByTitle('Ticket')).toHaveAccessibleName(
+        `Ticket, 9:00 AM to 10:00 AM, Thursday, July 3, 2025, Resource: ${engineering.title}, WEB-101`,
       );
     });
 
