@@ -5,6 +5,86 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## 8.29.7
+
+<!-- generated comparing v8.29.6..v8.x -->
+
+_Dec 18, 2026_
+
+We'd like to extend a big thank you to the 2 contributors who made this release possible. Here are some highlights ✨:
+
+- 🐛 Fixed the Data Grid selected row background with `cssVariables.nativeColor`.
+- 🎨 Fixed Date and Time Picker colors with `cssVariables.nativeColor`.
+- 📘 Fixed Charts TypeScript declarations for consumers.
+- 📚 Documentation improvements
+
+Special thanks go out to community member @insanrizky for their valuable contribution.
+
+The following team members contributed to this release:
+@JCQuintas
+
+### Data Grid
+
+#### `@mui/x-data-grid@8.29.7`
+
+- [data grid] Fix selected row background with `cssVariables.nativeColor` (#24215) @insanrizky
+
+#### `@mui/x-data-grid-pro@8.29.7` [![pro](https://mui.com/r/x-pro-svg)](https://mui.com/r/x-pro-svg-link 'Pro plan')
+
+Same changes as in `@mui/x-data-grid@8.29.7`.
+
+#### `@mui/x-data-grid-premium@8.29.7` [![premium](https://mui.com/r/x-premium-svg)](https://mui.com/r/x-premium-svg-link 'Premium plan')
+
+Same changes as in `@mui/x-data-grid-pro@8.29.7`.
+
+### Date and Time Pickers
+
+#### `@mui/x-date-pickers@8.29.7`
+
+- [pickers] Fix colors with `cssVariables.nativeColor` (#24236) @insanrizky
+
+#### `@mui/x-date-pickers-pro@8.29.7` [![pro](https://mui.com/r/x-pro-svg)](https://mui.com/r/x-pro-svg-link 'Pro plan')
+
+Same changes as in `@mui/x-date-pickers@8.29.7`.
+
+### Charts
+
+#### `@mui/x-charts@8.29.7`
+
+- [charts] Fix consumer TypeScript declarations (v8) (#24371) @JCQuintas
+
+#### `@mui/x-charts-pro@8.29.7` [![pro](https://mui.com/r/x-pro-svg)](https://mui.com/r/x-pro-svg-link 'Pro plan')
+
+Same changes as in `@mui/x-charts@8.29.7`.
+
+#### `@mui/x-charts-premium@8.29.7` [![premium](https://mui.com/r/x-premium-svg)](https://mui.com/r/x-premium-svg-link 'Premium plan')
+
+Same changes as in `@mui/x-charts-pro@8.29.7`.
+
+### Tree View
+
+#### `@mui/x-tree-view@8.29.3`
+
+Internal changes.
+
+#### `@mui/x-tree-view-pro@8.29.3` [![pro](https://mui.com/r/x-pro-svg)](https://mui.com/r/x-pro-svg-link 'Pro plan')
+
+Same changes as in `@mui/x-tree-view@8.29.3`.
+
+### Codemod
+
+#### `@mui/x-codemod@8.29.3`
+
+Internal changes.
+
+### Docs
+
+- [docs] Document minimum TypeScript version for Charts (v8) (#24368) @JCQuintas
+
+### Core
+
+- [code-infra] Run Vale through code-infra instead of a workspace dependency (v8) (#24372) @JCQuintas
+
 ## 8.29.6
 
 _Nov 13, 2026_
