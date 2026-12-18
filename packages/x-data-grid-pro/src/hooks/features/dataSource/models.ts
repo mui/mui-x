@@ -104,6 +104,12 @@ export interface GridDataSourcePrivateApiPro {
     params?: GridDataSourceFetchRowsParams<GridGetRowsParamsPro>,
   ) => Promise<void>;
   /**
+   * Whether `dataSource.fetchRows()` would serve the root rows from the cache, without calling `getRows()`.
+   * @param {Partial<GridGetRowsParamsPro>} params Request parameters override.
+   * @returns {boolean} `true` if every cache entry of the request is available.
+   */
+  hasCachedRows: (params?: Partial<GridGetRowsParamsPro>) => boolean;
+  /**
    * Resets the data source state.
    */
   resetDataSourceState: () => void;
