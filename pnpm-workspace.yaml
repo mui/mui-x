@@ -123,6 +123,14 @@ overrides:
   # @TODO: Debug a fix separately and remove the override
   stylis: ^4.4.0
   caniuse-lite: ^1.0.30001833
+  # Security update: GHSA-ph3c-p786-j4rp. lerna@10.1.3 pins tar@7.5.22.
+  # TODO: remove once lerna depends on tar >= 7.5.24.
+  'lerna@10.1.3>tar': ^7.5.24
+  # Security update: GHSA-3924-r96c-gp9w. lerna@10.1.3 and nx@24.1.1 pin minimatch@11.0.8.
+  # TODO: remove once lerna and nx depend on minimatch >= 11.0.10.
+  'lerna@10.1.3>minimatch': ^11.0.10
+  'nx@24.1.1>minimatch': ^11.0.10
+  '@nx/devkit@24.1.1>minimatch': ^11.0.10
 
 lockfile:
   includeResolutionSettings: true
