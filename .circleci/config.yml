@@ -207,6 +207,18 @@ jobs:
           command: pnpm test:e2e-website
           environment:
             PLAYWRIGHT_TEST_BASE_URL: << parameters.e2e-base-url >>
+      # Netlify starts this workflow after publishing the preview. An earlier bundle-size
+      # report may have been posted before its source-to-route map was available.
+      - run:
+          name: Refresh the deploy preview links
+          when: always
+          command: |
+            if [ -n "${CIRCLE_OIDC_TOKEN_V2:-}" ]; then
+              curl --fail-with-body --silent --show-error --retry 2 --max-time 30 \
+                --header "Authorization: Bearer ${CIRCLE_OIDC_TOKEN_V2}" \
+                --json '{"repo":"mui/mui-x","deployPreview":true}' \
+                https://frontend-public.mui.com/api/ci-reports/sync-pr-comment
+            fi
   test_package:
     <<: *default-job
     resource_class: medium

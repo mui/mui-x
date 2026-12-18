@@ -2,7 +2,7 @@
   "name": "docs",
   "private": true,
   "scripts": {
-    "build": "rimraf ./export && cross-env NODE_ENV=production next build --webpack && pnpm link-check",
+    "build": "rimraf ./export && cross-env NODE_ENV=production next build --webpack && node ./scripts/buildPreviewRoutes.mjs && pnpm link-check",
     "build:clean": "rimraf .next && pnpm build",
     "dev": "cross-env-shell 'next dev --port ${PORT:-3001}'",
     "deploy": "git fetch upstream master && git push -f upstream FETCH_HEAD:docs-v9",
@@ -103,6 +103,7 @@
     "@types/topojson-specification": "1.0.5",
     "@types/webpack-bundle-analyzer": "4.7.0",
     "gm": "1.25.1",
+    "node-html-parser": "9.0.7",
     "serve": "catalog:"
   }
 }
