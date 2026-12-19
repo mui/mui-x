@@ -1,6 +1,7 @@
 export type { ChartsLocaleText } from './utils/chartsLocaleTextApi';
 export * from './elGR';
 export * from './enUS';
+export * from './faIR';
 export * from './frFR';
 export * from './idID';
 export * from './koKR';
