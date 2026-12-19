@@ -18,7 +18,11 @@ import {
   getReplaceRow,
   warnIfReplaceLosesPrototype,
 } from '@mui/x-data-grid-pro/internals';
-import type { GridStateInitializer, GridPipeProcessor } from '@mui/x-data-grid-pro/internals';
+import type {
+  GridStateInitializer,
+  GridPipeProcessor,
+  GridRestoreStatePreProcessingContext,
+} from '@mui/x-data-grid-pro/internals';
 import type { GridInitialStatePremium } from '../../../models/gridStatePremium';
 import type { DataGridPremiumProcessedProps } from '../../../models/dataGridPremiumProps';
 
@@ -26,6 +30,7 @@ import type { GridPrivateApiPremium } from '../../../models/gridApiPremium';
 import { GridPivotPanel } from '../../../components/pivotPanel';
 import type {
   GridPivotingApi,
+  GridPivotingInitialState,
   GridPivotingPrivateApi,
   GridPivotingPropsOverrides,
   GridPivotingStaticPropsOverrides,
@@ -159,7 +164,8 @@ export const useGridPivoting = (
       // active (the columns are only injected again once it is deactivated), so a
       // definition added, edited or removed in the meantime is neither replayed away nor
       // hidden from `exportState()`.
-      const { computedColumns, ...exportedState } = apiRef.current.exportState();
+      // Keep the current pivot settings when restoring the non-pivot state on exit.
+      const { computedColumns, pivoting, ...exportedState } = apiRef.current.exportState();
       exportedStateRef.current = exportedState;
     }
 
@@ -622,25 +628,77 @@ export const useGridPivoting = (
   }, [apiRef, props.pivotPanelOpen]);
 };
 
-export const useGridPivotingExportState = (apiRef: RefObject<GridPrivateApiPremium>) => {
-  const stateExportPreProcessing: GridPipeProcessor<'exportState'> = React.useCallback(
-    (state: GridInitialStatePremium) => {
-      const isPivotActive = gridPivotActiveSelector(apiRef);
-      if (!isPivotActive) {
+export const useGridPivotingStatePersistence = (
+  apiRef: RefObject<GridPrivateApiPremium>,
+  props: Pick<
+    DataGridPremiumProcessedProps,
+    'disablePivoting' | 'initialState' | 'pivotModel' | 'pivotActive'
+  >,
+) => {
+  const hasPivotModel = props.pivotModel != null || props.initialState?.pivoting?.model != null;
+  const hasPivotMode = props.pivotActive != null || props.initialState?.pivoting?.enabled != null;
+
+  const stateExportPreProcessing = React.useCallback<GridPipeProcessor<'exportState'>>(
+    (state: GridInitialStatePremium, { exportOnlyDirtyModels }) => {
+      if (props.disablePivoting) {
         return state;
       }
 
-      // To-do: implement context.exportOnlyDirtyModels
-      const newState = {
+      const enabled = gridPivotActiveSelector(apiRef);
+      const model = gridPivotModelSelector(apiRef);
+      const pivoting: GridPivotingInitialState = {};
+      if (
+        !exportOnlyDirtyModels ||
+        hasPivotModel ||
+        model.rows.length > 0 ||
+        model.columns.length > 0 ||
+        model.values.length > 0
+      ) {
+        pivoting.model = model;
+      }
+      if (!exportOnlyDirtyModels || hasPivotMode || enabled) {
+        pivoting.enabled = enabled;
+      }
+
+      if (!enabled) {
+        return pivoting.model || pivoting.enabled != null ? { ...state, pivoting } : state;
+      }
+
+      return {
         ...state,
         ...apiRef.current.caches.pivoting.exportedStateRef.current,
         sorting: state.sorting,
+        pivoting,
       };
-
-      return newState;
     },
-    [apiRef],
+    [apiRef, props.disablePivoting, hasPivotModel, hasPivotMode],
+  );
+
+  const stateRestorePreProcessing = React.useCallback<GridPipeProcessor<'restoreState'>>(
+    (params, context: GridRestoreStatePreProcessingContext<GridInitialStatePremium>) => {
+      const { pivoting, computedColumns, ...rest } = context.stateToRestore;
+      if (!pivoting || props.disablePivoting) {
+        return params;
+      }
+
+      const enabled = gridPivotActiveSelector(apiRef);
+      const { exportedStateRef } = apiRef.current.caches.pivoting;
+      if (enabled && exportedStateRef.current) {
+        // Keep restored settings when the grid replays the non-pivot state on exit.
+        exportedStateRef.current = { ...exportedStateRef.current, ...rest };
+      }
+
+      if (pivoting.model != null) {
+        apiRef.current.setPivotModel(pivoting.model);
+      }
+      if (pivoting.enabled != null && pivoting.enabled !== enabled) {
+        apiRef.current.setPivotActive(pivoting.enabled);
+      }
+      return params;
+    },
+    [apiRef, props.disablePivoting],
   );
 
   useGridRegisterPipeProcessor(apiRef, 'exportState', stateExportPreProcessing);
+  useGridRegisterPipeProcessor(apiRef, 'restoreState', stateRestorePreProcessing);
 };
