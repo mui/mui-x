@@ -92,6 +92,41 @@ describe('GridContextMenu', () => {
     });
   });
 
+  it('should dismiss a stale creation when only the duration unit changes', async () => {
+    const onEventEditingStart = vi.fn();
+    const { setProps } = render(
+      <StandaloneDayView
+        events={[event]}
+        resources={[]}
+        displayTimezone="UTC"
+        eventCreation={{ duration: 2, durationUnit: 'hour' }}
+        onEventEditingStart={onEventEditingStart}
+      />,
+    );
+    const column = getTimeColumn();
+    mockElementBounds(column, { top: 0, height: 24 * 60 });
+
+    fireEvent.contextMenu(column, { clientY: 14 * 60 });
+    const create = getNewEventItem();
+    setProps({ eventCreation: { duration: 2, durationUnit: 'hour' } });
+    expect(getNewEventItem()).to.equal(create);
+
+    setProps({ eventCreation: { duration: 2, durationUnit: 'day' } });
+    fireEvent.click(create);
+    expect(onEventEditingStart).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(screen.queryByRole('menu')).to.equal(null);
+    });
+
+    fireEvent.contextMenu(column, { clientY: 14 * 60 });
+    fireEvent.click(getNewEventItem());
+
+    const [occurrence] = onEventEditingStart.mock.calls[0];
+    expect(new Date(occurrence.end.epochMilliseconds).toISOString()).to.equal(
+      '2025-07-05T14:00:00.000Z',
+    );
+  });
+
   async function chooseEventAction(action: 'Copy' | 'Cut') {
     fireEvent.contextMenu(screen.getByRole('button', { name: /Morning Meeting/i }));
     fireEvent.click(screen.getByRole('menuitem', { name: action }));

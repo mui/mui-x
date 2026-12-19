@@ -172,6 +172,7 @@ export function useEventRowDropTarget(parameters: useEventRowDropTarget.Paramete
     getEventDropData,
     isValidDropTarget,
     addPropertiesToDroppedEvent,
+    isAllDayByDefault: config.timeResolution !== 'hour',
   });
 
   return { getCursorPositionInElementMs, ref };

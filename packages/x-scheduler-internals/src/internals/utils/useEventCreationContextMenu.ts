@@ -26,6 +26,7 @@ function getPasteChanges(
   store: SchedulerStoreInContext<any, any>,
   fields: CreationPlaceholderFields,
   targetAllDay: boolean | undefined,
+  pasteStart = fields.start,
 ): SchedulerEventPasteProperties | null {
   const { copiedEvent, displayTimezone } = store.state;
   const original = schedulerEventSelectors.processedEvent(store.state, copiedEvent?.id);
@@ -40,7 +41,7 @@ function getPasteChanges(
     changes.allDay = allDay;
   }
 
-  let start = fields.start;
+  let start = pasteStart;
   if (allDay) {
     start = getStartOfDayMs(start, displayTimezone);
   } else if (fields.surfaceType === 'day-grid') {
@@ -93,16 +94,22 @@ function getPasteChanges(
  * pointer (like the event context menu), or when the right-click targets an event (including a
  * read-only event link, whose native link menu is kept) or a button.
  */
-export function useEventCreationContextMenu(
-  getCreationPlaceholder: (params: GetCreationPlaceholderParams) => CreationPlaceholderFields,
+export function useEventCreationContextMenu(parameters: {
+  getPointerTarget: (params: GetCreationPlaceholderParams) => {
+    fields: CreationPlaceholderFields;
+    pasteStart?: number;
+  };
   getKeyboardPlaceholder: (
     params: Omit<GetCreationPlaceholderParams, 'event'>,
-  ) => CreationPlaceholderFields,
-  addPropertiesToDroppedEvent?: () => Partial<SchedulerEvent>,
-): {
+  ) => CreationPlaceholderFields;
+  addPropertiesToDroppedEvent?: () => Partial<SchedulerEvent>;
+  isTargetValid?: () => boolean;
+}): {
   onContextMenu?: React.MouseEventHandler<HTMLDivElement>;
   onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
 } {
+  const { getPointerTarget, getKeyboardPlaceholder, addPropertiesToDroppedEvent, isTargetValid } =
+    parameters;
   const store = useSchedulerStoreContext();
   const creationConfig = useStore(store, schedulerEventSelectors.creationConfig);
   const menuContext = useGridContextMenuContext();
@@ -122,10 +129,10 @@ export function useEventCreationContextMenu(
     const timezone = schedulerOtherSelectors.displayTimezone(store.state);
     const visibleTimestamp = schedulerOtherSelectors.visibleTimestamp(store.state);
     const params = { creationConfig: creationConfig || DEFAULT_EVENT_CREATION_CONFIG, timezone };
-    const fields =
+    const { fields, pasteStart } =
       'key' in event
-        ? getKeyboardPlaceholder(params)
-        : getCreationPlaceholder({ ...params, event });
+        ? { fields: getKeyboardPlaceholder(params) }
+        : getPointerTarget({ ...params, event });
 
     let createEvent: ((nativeEvent?: Event) => void) | undefined;
     if (creationConfig !== false) {
@@ -135,7 +142,7 @@ export function useEventCreationContextMenu(
     }
 
     const targetAllDay = copiedEvent ? addPropertiesToDroppedEvent?.().allDay : undefined;
-    const getChanges = () => getPasteChanges(store, fields, targetAllDay);
+    const getChanges = () => getPasteChanges(store, fields, targetAllDay, pasteStart);
     const canPaste = () => {
       const changes = getChanges();
       return changes != null && store.canPasteEvent(changes);
@@ -167,7 +174,10 @@ export function useEventCreationContextMenu(
         schedulerOtherSelectors.visibleTimestamp(state) !== visibleTimestamp ||
         schedulerOtherSelectors.displayTimezone(state) !== timezone ||
         (currentConfig && currentConfig.duration) !== (creationConfig && creationConfig.duration) ||
-        targetRemoved
+        (currentConfig && currentConfig.durationUnit) !==
+          (creationConfig && creationConfig.durationUnit) ||
+        targetRemoved ||
+        isTargetValid?.() === false
       ) {
         return false;
       }

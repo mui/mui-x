@@ -178,9 +178,14 @@ export function toMsInDay(epochMs: number, timezone: string): number {
  *
  * Resolves the wall-clock times a DST transition skips or repeats like RFC 5545 §3.3.5, whatever
  * the timezone of the system: a skipped time moves forward by the length of the gap, and a
- * repeated time resolves to its first instant, like the `'compatible'` disambiguation of Temporal.
+ * repeated time resolves to its first instant, like the `'compatible'` disambiguation of Temporal,
+ * or to its last instant with the `'later'` disambiguation.
  */
-export function localToEpochMs(localMs: number, timezone: string): number {
+export function localToEpochMs(
+  localMs: number,
+  timezone: string,
+  disambiguation: 'compatible' | 'later' = 'compatible',
+): number {
   // Offsets are below a day, so the instant lies between these two.
   const offsetBefore = getTimezoneOffsetMs(timezone, localMs - MS_PER_DAY);
   const offsetAfter = getTimezoneOffsetMs(timezone, localMs + MS_PER_DAY);
@@ -195,7 +200,9 @@ export function localToEpochMs(localMs: number, timezone: string): number {
   const isValidAfter = getTimezoneOffsetMs(timezone, instantAfter) === offsetAfter;
   if (isValidBefore && isValidAfter) {
     // Repeated time: both instants show it.
-    return Math.min(instantBefore, instantAfter);
+    return disambiguation === 'later'
+      ? Math.max(instantBefore, instantAfter)
+      : Math.min(instantBefore, instantAfter);
   }
   if (isValidAfter) {
     return instantAfter;
@@ -211,14 +218,16 @@ export function localToEpochMs(localMs: number, timezone: string): number {
 export function toEpochMs(
   value: BaseTemporal.PlainDate | BaseTemporal.PlainDateTime,
   timezone: string,
+  disambiguation?: 'compatible' | 'later',
 ): number {
   if (isPlainDateTime(value)) {
     return localToEpochMs(
       getDayNumber(value.toPlainDate()) * MS_PER_DAY + getMsInDay(value),
       timezone,
+      disambiguation,
     );
   }
-  return localToEpochMs(getDayNumber(value) * MS_PER_DAY, timezone);
+  return localToEpochMs(getDayNumber(value) * MS_PER_DAY, timezone, disambiguation);
 }
 
 function isPlainDateTime(

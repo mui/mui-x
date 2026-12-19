@@ -53,6 +53,7 @@ StandaloneEvent.propTypes /* remove-proptypes */ = {
     description: PropTypes.string,
     draggable: PropTypes.bool,
     duration: PropTypes.number,
+    durationUnit: PropTypes.oneOf(['day', 'hour', 'minute', 'week']),
     exDates: PropTypes.arrayOf(PropTypes.string),
     extractedFromId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
     href: PropTypes.string,

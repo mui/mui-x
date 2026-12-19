@@ -5,7 +5,9 @@ import type { BaseUIComponentProps } from '@base-ui/react/internals/types';
 import { useRenderElement } from '@base-ui/react/internals/useRenderElement';
 import { useEventOccurrencesWithTimelinePosition } from '@mui/x-scheduler-internals/use-event-occurrences-with-timeline-position';
 import {
+  addDuration,
   floorToWallClockMinutes,
+  getAllDayDurationBounds,
   useEventCreation,
   useEventCreationContextMenu,
   useKeyboardEventCreation,
@@ -13,7 +15,10 @@ import {
 } from '@mui/x-scheduler-internals/internals';
 import type { GetCreationPlaceholderParams } from '@mui/x-scheduler-internals/internals';
 import { EVENT_CREATION_PRECISION_MINUTE } from '@mui/x-scheduler-internals/constants';
-import type { SchedulerResourceId } from '@mui/x-scheduler-internals/models';
+import type {
+  SchedulerEventCreationConfig,
+  SchedulerResourceId,
+} from '@mui/x-scheduler-internals/models';
 import { TimelineGridEventRowContext } from './TimelineGridEventRowContext';
 import { useEventRowDropTarget } from './useEventRowDropTarget';
 import { usePlaceholderInRow } from './usePlaceholderInRow';
@@ -95,11 +100,24 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
     addPropertiesToDroppedEvent,
   });
 
-  const getPointerPlaceholderFields = ({
-    event,
-    creationConfig,
-    timezone,
-  }: GetCreationPlaceholderParams) => {
+  // All-day in a preset without hours, timed from the creation otherwise.
+  const getCreationBounds = (
+    creationStart: number,
+    { duration, durationUnit }: SchedulerEventCreationConfig,
+    timezone: string,
+  ) =>
+    config.timeResolution === 'hour'
+      ? {
+          start: creationStart,
+          end: addDuration(creationStart, duration, durationUnit, timezone),
+          allDay: false,
+        }
+      : {
+          ...getAllDayDurationBounds(creationStart, duration, durationUnit, timezone),
+          allDay: true,
+        };
+
+  const getPointerTarget = ({ event, creationConfig, timezone }: GetCreationPlaceholderParams) => {
     const offsetMs = getCursorPositionInElementMs({
       input: { clientX: event.clientX },
       elementRef: dropTargetRef,
@@ -114,18 +132,22 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
       timezone,
     );
     return {
-      surfaceType: 'timeline' as const,
-      start: startTimestamp,
-      end: startTimestamp + creationConfig.duration * 60_000,
-      resourceId,
-      lockSurfaceType: true,
+      // A day preset rounds new events to midnight, but a timed paste keeps the cursor time.
+      pasteStart: startTimestamp,
+      fields: {
+        surfaceType: 'timeline' as const,
+        ...getCreationBounds(startTimestamp, creationConfig, timezone),
+        resourceId,
+        lockSurfaceType: true,
+      },
     };
   };
 
-  const eventCreationProps = useEventCreation(getPointerPlaceholderFields);
+  const eventCreationProps = useEventCreation((params) => getPointerTarget(params).fields);
 
   const getKeyboardPlaceholderFields = ({
     creationConfig,
+    timezone,
   }: Omit<GetCreationPlaceholderParams, 'event'>) => {
     // Start at the first visible hour: with a trimmed window an event created at
     // midnight would be hidden. Offset 0 resolves it as a wall-clock hour, which
@@ -133,18 +155,18 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
     const creationStart = timelineAxisOffsetToTimestamp(config, 0);
     return {
       surfaceType: 'timeline' as const,
-      start: creationStart,
-      end: creationStart + creationConfig.duration * 60_000,
+      ...getCreationBounds(creationStart, creationConfig, timezone),
       resourceId,
       lockSurfaceType: true,
     };
   };
 
   const triggerKeyboardCreation = useKeyboardEventCreation(getKeyboardPlaceholderFields);
-  const contextMenuProps = useEventCreationContextMenu(
-    getPointerPlaceholderFields,
-    getKeyboardPlaceholderFields,
-  );
+  const contextMenuProps = useEventCreationContextMenu({
+    getPointerTarget,
+    getKeyboardPlaceholder: getKeyboardPlaceholderFields,
+    isTargetValid: () => eventTimelinePremiumPresetSelectors.config(store.state) === config,
+  });
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (handleKeyDown(event)) {

@@ -4,6 +4,7 @@ import type {
 } from '@mui/x-scheduler-internals/models';
 import {
   getAllDayUntil,
+  getDayNumber,
   getDayTimezone,
   moveTimestampToPlainDate,
   toEpochMs,
@@ -11,7 +12,11 @@ import {
   toPlainDateTime,
 } from '@mui/x-scheduler-internals/internals';
 import { RecurringSeries } from './RecurringSeries';
-import { adjustRRuleForAllMove } from './updateRecurringEvent';
+import {
+  adjustRRuleForAllMove,
+  isDailyMovedAsAWhole,
+  shiftDailyByDay,
+} from './updateRecurringEvent';
 import { isSameRRule, serializeRRule } from './rRuleString';
 
 /**
@@ -39,10 +44,14 @@ export function getPastedRecurrence(
     return changes;
   }
 
-  const movedRule =
-    !oldDay.equals(newDay) && (rule.byDay?.length || rule.byMonthDay?.length)
-      ? adjustRRuleForAllMove(rule, toEpochMs(oldDay, timezone), start, timezone)
-      : { ...rule };
+  // The move can return its input. Updating UNTIL must leave the source rule intact.
+  let movedRule = { ...rule };
+  if (!oldDay.equals(newDay) && (rule.byDay?.length || rule.byMonthDay?.length)) {
+    movedRule = isDailyMovedAsAWhole(rule)
+      ? shiftDailyByDay(movedRule, getDayNumber(newDay) - getDayNumber(oldDay))
+      : adjustRRuleForAllMove(movedRule, toEpochMs(oldDay, timezone), start, timezone);
+  }
+
   // Moving a Monday + Wednesday series onto Wednesday would collapse two days into one.
   if (
     movedRule.byDay?.length !== rule.byDay?.length ||

@@ -25,10 +25,11 @@ Pass `eventCreation={false}` to disable event creation:
 
 ### Custom default duration
 
-Pass a custom value to `eventCreation.duration` to change the default duration of newly created events:
+Pass a custom value to `eventCreation.duration` to change the default duration of newly created events.
+The duration is in minutes by default. Use `eventCreation.durationUnit` to set it in `'hour'`, `'day'`, or `'week'`:
 
 ```tsx
-<EventCalendar eventCreation={{ duration: 60 }} />
+<EventCalendar eventCreation={{ duration: 2, durationUnit: 'hour' }} />
 ```
 
 {{"demo": "EventCreationDuration.js", "bg": "inline", "defaultCodeOpen": false}}

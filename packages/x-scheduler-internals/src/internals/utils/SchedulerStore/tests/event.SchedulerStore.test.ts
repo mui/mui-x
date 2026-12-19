@@ -2347,6 +2347,30 @@ storeClasses.forEach((storeClass) => {
         expect(pasted).not.to.have.property('timezone');
       });
 
+      it('should paste an all-day event as a timed event with the default duration in its unit', () => {
+        const onEventsChange = vi.fn();
+        const event = EventBuilder.new()
+          .id('trip')
+          .span('2026-10-04', '2026-10-07', { allDay: true })
+          .build();
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          displayTimezone: 'Europe/Paris',
+          eventCreation: { duration: 2, durationUnit: 'day' },
+          onEventsChange,
+        });
+        store.copyEvent('trip');
+
+        // Europe/Paris falls back from 03:00 to 02:00 on October 25th, 2026.
+        store.pasteEvent({ start: createDate('2026-10-24T07:00:00Z'), allDay: false });
+
+        const pasted: SchedulerEvent = onEventsChange.mock.lastCall![0][1];
+        // The same time of day in Paris, 49 hours later.
+        expect(pasted.start).to.equal('2026-10-24T09:00:00');
+        expect(pasted.end).to.equal('2026-10-26T09:00:00');
+      });
+
       it('should paste an all-day event as a timed event on its first day of the display timezone when no start is given', () => {
         const onEventsChange = vi.fn();
         const event = EventBuilder.new()
@@ -2608,6 +2632,77 @@ premiumStoreClasses.forEach((storeClass) => {
           until: '2025-03-20T14:00:00',
         });
         expect(moved.exDates).to.deep.equal(['2025-03-13T14:00:00']);
+      });
+
+      it('should move the cutoff of a weekly copy without changing the original series', () => {
+        const onEventsChange = vi.fn();
+        const event: SchedulerEvent = {
+          ...EventBuilder.new().id('standup').singleDay('2025-07-07T09:00:00Z').build(),
+          rrule: 'FREQ=WEEKLY;BYDAY=MO;UNTIL=20250721T090000Z',
+        };
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          displayTimezone: 'UTC',
+          onEventsChange,
+        });
+        const source = schedulerEventSelectors.processedEventRequired(store.state, 'standup');
+        const until = source.rrule!.until;
+        store.copyEvent('standup');
+
+        const destination = { start: new Date('2025-07-14T09:00:00Z') };
+        expect(store.canPasteEvent(destination)).to.equal(true);
+        expect(onEventsChange).not.toHaveBeenCalled();
+        expect(source.rrule!.until).to.equal(until);
+
+        store.pasteEvent(destination);
+
+        const [original, pasted] = onEventsChange.mock.lastCall![0];
+        expect(source.rrule!.until).to.equal(until);
+        expect(original.rrule).to.equal(event.rrule);
+        expect(pasted.rrule).to.equal('FREQ=WEEKLY;BYDAY=MO;UNTIL=20250728T090000Z');
+      });
+
+      it('should shift all weekdays of a filtered daily series with an interval', () => {
+        const onEventsChange = vi.fn();
+        const event = EventBuilder.new()
+          .id('standup')
+          .span('2025-07-07', '2025-07-08', { allDay: true })
+          .rrule({ freq: 'DAILY', interval: 2, byDay: ['MO', 'WE'], count: 4 })
+          .exDates(['2025-07-09'])
+          .build();
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          displayTimezone: 'UTC',
+          onEventsChange,
+        });
+        store.cutEvent('standup');
+
+        const destination = { start: new Date('2025-07-08T00:00:00Z') };
+        expect(store.canPasteEvent(destination)).to.equal(true);
+        expect(store.pasteEvent(destination)).to.equal('standup');
+
+        const [moved] = onEventsChange.mock.lastCall![0];
+        expect(moved.rrule).to.deep.equal({
+          freq: 'DAILY',
+          interval: 2,
+          byDay: ['TU', 'TH'],
+          count: 4,
+        });
+        expect(moved.exDates).to.deep.equal(['2025-07-10']);
+
+        const occurrences = schedulerRecurringEventsPlugin.getOccurrencesForVisibleDays(
+          processEvent(moved, 'UTC', schedulerRecurringEventsPlugin),
+          createDate('2025-07-01T00:00:00', 'UTC').getTime(),
+          createDate('2025-08-01T00:00:00', 'UTC').getTime(),
+          'UTC',
+        );
+        expect(occurrences.map((occurrence) => occurrence.key)).to.deep.equal([
+          'standup::2025-07-08',
+          'standup::2025-07-22',
+          'standup::2025-07-24',
+        ]);
       });
 
       it('should keep the last occurrence when pasting later in the day', () => {

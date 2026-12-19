@@ -87,7 +87,7 @@ export function getAllDayUntil(
  * the UNTIL of an RRULE string, or else its start.
  */
 export function getUntilReferenceString(event: SchedulerEvent): string {
-  if (typeof event.rrule === 'object') {
+  if (event.rrule != null && typeof event.rrule === 'object') {
     return event.rrule.until ?? event.start;
   }
   // The date form of UNTIL, like `20250110`, or its UTC date-time form, like `20250110T090000Z`.

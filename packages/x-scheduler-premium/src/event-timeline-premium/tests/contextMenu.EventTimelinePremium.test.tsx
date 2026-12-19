@@ -196,6 +196,39 @@ describe('EventTimelinePremium - Context menu', () => {
       );
     });
 
+    it.each(['Copy', 'Cut'])(
+      'should keep the clicked time for a timed %s when new events are all-day',
+      async (action) => {
+        const onEventsChange = vi.fn();
+        await renderSettled(
+          <EventTimelinePremium
+            resources={[engineering, design]}
+            events={[event]}
+            displayTimezone="UTC"
+            visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+            preset="dayAndMonth"
+            presets={['dayAndMonth']}
+            eventCreation={{ duration: 2, durationUnit: 'day' }}
+            onEventsChange={onEventsChange}
+          />,
+        );
+        // The preset shows eight weeks, with one pixel per minute here.
+        mockAllEventRowBounds(56 * 1440);
+
+        await chooseEventAction(getEventElement('Team Standup'), action);
+        fireEvent.contextMenu(getEventRow(design.id), { clientX: 1440 + 14 * 60 });
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Paste' }));
+
+        const events = onEventsChange.mock.lastCall![0];
+        const pasted = events[events.length - 1];
+        expect(events).to.have.length(action === 'Copy' ? 2 : 1);
+        expect(pasted.id === event.id).to.equal(action === 'Cut');
+        expect(pasted.resource).to.equal(design.id);
+        expect(pasted.start).to.equal('2025-07-04T14:00:00.000Z');
+        expect(pasted.end).to.equal('2025-07-04T15:00:00.000Z');
+      },
+    );
+
     it('should keep New event but omit Paste on a read-only destination', async () => {
       const readOnlyResource = ResourceBuilder.new().areEventsReadOnly().build();
       await renderSettled(
@@ -402,6 +435,48 @@ describe('EventTimelinePremium - Context menu', () => {
 
       fireEvent.contextMenu(row, { clientX: 8 * 60 });
       expect(screen.getByRole('menuitem', { name: 'Paste' })).not.to.equal(null);
+    });
+
+    it('should use the new preset when reopening the row menu from the keyboard', async () => {
+      const onEventEditingStart = vi.fn();
+      const { setProps } = await renderSettled(
+        <EventTimelinePremium
+          resources={[engineering, design]}
+          events={[]}
+          displayTimezone="UTC"
+          visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+          preset="dayAndHour"
+          presets={['dayAndHour', 'dayAndMonth']}
+          eventCreation={{ duration: 2, durationUnit: 'day' }}
+          onEventEditingStart={onEventEditingStart}
+        />,
+      );
+      const row = getEventRow(design.id);
+      act(() => row.focus());
+      fireEvent.keyDown(row, { key: 'F10', shiftKey: true });
+      const create = screen.getByRole('menuitem', { name: 'New event' });
+
+      setProps({ preset: 'dayAndMonth' });
+      fireEvent.click(create);
+      expect(onEventEditingStart).not.toHaveBeenCalled();
+      await waitFor(() => {
+        expect(screen.queryByRole('menu')).to.equal(null);
+      });
+
+      const updatedRow = getEventRow(design.id);
+      act(() => updatedRow.focus());
+      fireEvent.keyDown(updatedRow, { key: 'F10', shiftKey: true });
+      fireEvent.click(screen.getByRole('menuitem', { name: 'New event' }));
+
+      const [occurrence] = onEventEditingStart.mock.calls[0];
+      expect(occurrence.allDay).to.equal(true);
+      expect(occurrence.resource).to.equal(design.id);
+      expect(new Date(occurrence.start.epochMilliseconds).toISOString()).to.equal(
+        '2025-07-03T00:00:00.000Z',
+      );
+      expect(new Date(occurrence.end.epochMilliseconds).toISOString()).to.equal(
+        '2025-07-05T00:00:00.000Z',
+      );
     });
 
     it('should open the menu on Shift+F10 of a focused row and create the event in that row', async () => {
