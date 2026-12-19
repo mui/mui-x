@@ -8,8 +8,8 @@ const faIRGrid: Partial<GridLocaleText> = {
   // Root
   noRowsLabel: 'بدون سطر',
   noResultsOverlayLabel: 'نتیجه‌ای پیدا نشد.',
-  // noColumnsOverlayLabel: 'No columns',
-  // noColumnsOverlayManageColumns: 'Manage columns',
+  noColumnsOverlayLabel: 'بدون ستون',
+  noColumnsOverlayManageColumns: 'مدیریت ستون‌ها',
   // emptyPivotOverlayLabel: 'Add fields to rows, columns, and values to create a pivot table',
 
   // Density selector toolbar button text
@@ -130,7 +130,7 @@ const faIRGrid: Partial<GridLocaleText> = {
 
   // Columns management text
   columnsManagementSearchTitle: 'جستجو',
-  columnsManagementNoColumns: 'بدون سطر',
+  columnsManagementNoColumns: 'بدون ستون',
   columnsManagementShowHideAllText: 'نمایش/مخفی کردن همه',
   columnsManagementReset: 'بازنشانی',
   columnsManagementDeleteIconLabel: 'پاک کردن',
@@ -149,7 +149,7 @@ const faIRGrid: Partial<GridLocaleText> = {
 
   // Filter operators text
   filterOperatorContains: 'شامل',
-  filterOperatorDoesNotContain: 'شامل نمیشود',
+  filterOperatorDoesNotContain: 'شامل نمی‌شود',
   filterOperatorEquals: 'مساوی',
   filterOperatorDoesNotEqual: 'برابر نیست',
   filterOperatorStartsWith: 'شروع با',
@@ -157,9 +157,9 @@ const faIRGrid: Partial<GridLocaleText> = {
   filterOperatorIs: 'هست',
   filterOperatorNot: 'نیست',
   filterOperatorAfter: 'بعد از',
-  filterOperatorOnOrAfter: 'معادل یا بعدش',
-  filterOperatorBefore: 'قبلش',
-  filterOperatorOnOrBefore: 'معادل یا قبلش',
+  filterOperatorOnOrAfter: 'معادل یا بعد از',
+  filterOperatorBefore: 'قبل از',
+  filterOperatorOnOrBefore: 'معادل یا قبل از',
   filterOperatorIsEmpty: 'خالی است',
   filterOperatorIsNotEmpty: 'خالی نیست',
   filterOperatorIsAnyOf: 'هر یک از',
@@ -172,7 +172,7 @@ const faIRGrid: Partial<GridLocaleText> = {
 
   // Header filter operators text
   headerFilterOperatorContains: 'شامل',
-  headerFilterOperatorDoesNotContain: 'شامل نمیشود',
+  headerFilterOperatorDoesNotContain: 'شامل نمی‌شود',
   headerFilterOperatorEquals: 'مساوی',
   headerFilterOperatorDoesNotEqual: 'برابر نیست',
   headerFilterOperatorStartsWith: 'شروع با',
@@ -188,11 +188,11 @@ const faIRGrid: Partial<GridLocaleText> = {
   headerFilterOperatorIsAnyOf: 'هر یک از',
   'headerFilterOperator=': 'مساوی',
   'headerFilterOperator!=': 'نامساوی',
-  'headerFilterOperator>': 'بزرگتر',
-  'headerFilterOperator>=': 'بزرگتر یا مساوی',
-  'headerFilterOperator<': 'کوچکتر',
-  'headerFilterOperator<=': 'کوچکتر یا مساوی',
-  // headerFilterClear: 'Clear filter',
+  'headerFilterOperator>': 'بزرگ‌تر',
+  'headerFilterOperator>=': 'بزرگ‌تر یا مساوی',
+  'headerFilterOperator<': 'کوچک‌تر',
+  'headerFilterOperator<=': 'کوچک‌تر یا مساوی',
+  headerFilterClear: 'پاک کردن فیلتر',
 
   // Filter values text
   filterValueAny: 'هرچیزی',
@@ -201,40 +201,37 @@ const faIRGrid: Partial<GridLocaleText> = {
 
   // Column menu text
   columnMenuLabel: 'فهرست',
-  // columnMenuAriaLabel: (columnName: string) => `${columnName} column menu`,
+  columnMenuAriaLabel: (columnName: string) => `منوی ستون ${columnName}`,
   columnMenuShowColumns: 'نمایش ستون‌ها',
   columnMenuManageColumns: 'مدیریت ستون‌ها',
   columnMenuFilter: 'فیلتر',
-  columnMenuHideColumn: 'مخفی',
-  columnMenuUnsort: 'نامرتب‌کردن',
+  columnMenuHideColumn: 'مخفی کردن ستون',
+  columnMenuUnsort: 'حذف مرتب‌سازی',
   columnMenuSortAsc: 'مرتب‌سازی صعودی',
   columnMenuSortDesc: 'مرتب‌سازی نزولی',
   // columnMenuManagePivot: 'Manage pivot',
   // columnMenuManageCharts: 'Manage charts',
 
   // Column header text
-  columnHeaderFiltersTooltipActive: (count) =>
-    count !== 1 ? `${count} فیلتر‌های فعال` : `${count} فیلتر فعال`,
+  columnHeaderFiltersTooltipActive: (count) => `${count} فیلتر فعال`,
   columnHeaderFiltersLabel: 'نمایش فیلترها',
   columnHeaderSortIconLabel: 'مرتب‌سازی',
-  // columnHeaderSortIconAriaLabel: (columnName, direction) => {
-  //   if (direction === 'asc') {
-  //     return `Sort ${columnName} in ascending order`;
-  //   }
-  //   if (direction === 'desc') {
-  //     return `Sort ${columnName} in descending order`;
-  //   }
-  //   return `Remove sorting from ${columnName}`;
-  // },
+  columnHeaderSortIconAriaLabel: (columnName, direction) => {
+    if (direction === 'asc') {
+      return `مرتب‌سازی صعودی ${columnName}`;
+    }
+    if (direction === 'desc') {
+      return `مرتب‌سازی نزولی ${columnName}`;
+    }
+    return `حذف مرتب‌سازی ${columnName}`;
+  },
 
   // Number format of the footer and pagination texts
   formatNumber: localeFormatNumber,
 
   // Rows selected footer text
   footerRowSelected: (count, formatNumber = localeFormatNumber) =>
-    count !== 1
-      ? `${formatNumber(count)} سطرهای انتخاب شده`
-      : `${formatNumber(count)} سطر انتخاب شده`,
+    `${formatNumber(count)} سطر انتخاب شده`,
 
   // Total row amount footer text
   footerTotalRows: 'مجموع سطرها:',
@@ -251,11 +248,11 @@ const faIRGrid: Partial<GridLocaleText> = {
   checkboxSelectionUnselectRow: 'لغو انتخاب ردیف',
 
   // Boolean cell text
-  booleanCellTrueLabel: 'صحیح',
-  booleanCellFalseLabel: 'غلط',
+  booleanCellTrueLabel: 'بله',
+  booleanCellFalseLabel: 'خیر',
 
   // Cell editor text
-  // emptyCellLabel: 'Empty',
+  emptyCellLabel: 'خالی',
 
   // Long text cell
   longTextCellExpandLabel: 'بازکردن پنل جزئیات',
@@ -286,20 +283,17 @@ const faIRGrid: Partial<GridLocaleText> = {
 
   // Pagination
   paginationRowsPerPage: 'تعداد سطرهای هر صفحه:',
-  // paginationDisplayedRows: ({
-  //   from,
-  //   to,
-  //   count,
-  //   estimated,
-  //   formatNumber = localeFormatNumber
-  // }) => {
-  //   const unknownRowCount = count == null || count === -1;
-  //   if (!estimated) {
-  //     return `${formatNumber(from)}–${formatNumber(to)} of ${!unknownRowCount ? formatNumber(count) : `more than ${formatNumber(to)}`}`;
-  //   }
-  //   const estimatedLabel = estimated && estimated > to ? `around ${formatNumber(estimated)}` : `more than ${formatNumber(to)}`;
-  //   return `${formatNumber(from)}–${formatNumber(to)} of ${!unknownRowCount ? formatNumber(count) : estimatedLabel}`;
-  // },
+  paginationDisplayedRows: ({ from, to, count, estimated, formatNumber = localeFormatNumber }) => {
+    const unknownRowCount = count == null || count === -1;
+    if (!estimated) {
+      return `${formatNumber(from)}–${formatNumber(to)} از ${!unknownRowCount ? formatNumber(count) : `بیش از ${formatNumber(to)}`}`;
+    }
+    const estimatedLabel =
+      estimated && estimated > to
+        ? `حدود ${formatNumber(estimated)}`
+        : `بیش از ${formatNumber(to)}`;
+    return `${formatNumber(from)}–${formatNumber(to)} از ${!unknownRowCount ? formatNumber(count) : estimatedLabel}`;
+  },
   paginationItemAriaLabel: (type) => {
     if (type === 'first') {
       return 'رفتن به اولین صفحه';
@@ -316,40 +310,30 @@ const faIRGrid: Partial<GridLocaleText> = {
 
   // Row reordering text
   rowReorderingHeaderName: 'ترتیب مجدد سطر',
-  // rowReorderingAnnouncementMoved: ({
-  //   position,
-  //   total
-  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
-  // rowReorderingAnnouncementEdge: ({
-  //   direction
-  // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
-  // rowReorderingAnnouncementSorted: () => "Rows can't be reordered while the grid is sorted.",
-  // rowReorderingAnnouncementInvalid: () => "The row can't be moved there.",
-  // rowReorderingAnnouncementDisabled: () => "This row can't be reordered.",
-  // rowReorderingKeyboardDescription: ({
-  //   modifierKey
-  // }) => `Press ${modifierKey}+Up Arrow or ${modifierKey}+Down Arrow to move the row.`,
+  rowReorderingAnnouncementMoved: ({ position, total }) =>
+    `سطر به موقعیت ${localeFormatNumber(position)} از ${localeFormatNumber(total)} منتقل شد.`,
+  rowReorderingAnnouncementEdge: ({ direction }) =>
+    `سطر را نمی‌توان بیش از این به ${direction === 'up' ? 'بالا' : 'پایین'} برد.`,
+  rowReorderingAnnouncementSorted: () =>
+    'وقتی جدول مرتب شده است، نمی‌توان ترتیب سطرها را تغییر داد.',
+  rowReorderingAnnouncementInvalid: () => 'سطر را نمی‌توان به آنجا منتقل کرد.',
+  rowReorderingAnnouncementDisabled: () => 'ترتیب این سطر قابل تغییر نیست.',
+  rowReorderingKeyboardDescription: ({ modifierKey }) =>
+    `برای جابه‌جایی سطر، ${modifierKey}+پیکان بالا یا ${modifierKey}+پیکان پایین را فشار دهید.`,
 
   // Column reordering text
-  // columnReorderingAnnouncementMoved: ({
-  //   columnName,
-  //   position,
-  //   total
-  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
-  // columnReorderingAnnouncementEdge: ({
-  //   columnName,
-  //   direction
-  // }) => `Can't move column ${columnName} further ${direction === 'left' ? 'left' : 'right'}.`,
-  // columnReorderingAnnouncementDisabled: ({
-  //   columnName
-  // }) => `Column ${columnName} can't be reordered.`,
-  // columnReorderingKeyboardDescription: ({
-  //   modifierKey
-  // }) => `Press ${modifierKey}+Left Arrow or ${modifierKey}+Right Arrow to move the column.`,
+  columnReorderingAnnouncementMoved: ({ columnName, position, total }) =>
+    `ستون ${columnName} به موقعیت ${localeFormatNumber(position)} از ${localeFormatNumber(total)} منتقل شد.`,
+  columnReorderingAnnouncementEdge: ({ columnName, direction }) =>
+    `ستون ${columnName} را نمی‌توان بیش از این به ${direction === 'left' ? 'چپ' : 'راست'} برد.`,
+  columnReorderingAnnouncementDisabled: ({ columnName }) =>
+    `ترتیب ستون ${columnName} قابل تغییر نیست.`,
+  columnReorderingKeyboardDescription: ({ modifierKey }) =>
+    `برای جابه‌جایی ستون، ${modifierKey}+پیکان چپ یا ${modifierKey}+پیکان راست را فشار دهید.`,
 
   // Aggregation
   aggregationMenuItemHeader: 'تجمیع',
-  // aggregationFunctionLabelNone: 'none',
+  aggregationFunctionLabelNone: 'هیچ‌کدام',
   aggregationFunctionLabelSum: 'جمع',
   aggregationFunctionLabelAvg: 'میانگین',
   aggregationFunctionLabelMin: 'حداقل',
