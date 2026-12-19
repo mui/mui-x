@@ -239,8 +239,9 @@ DataGridRaw.propTypes /* remove-proptypes */ = {
   columnHeaderHeight: PropTypes.number,
   /**
    * Set of columns of type [[GridColDef]][].
+   * @default []
    */
-  columns: PropTypes.arrayOf(PropTypes.object).isRequired,
+  columns: PropTypes.arrayOf(PropTypes.object),
   /**
    * Set the column visibility model of the Data Grid.
    * If defined, the Data Grid will ignore the `hide` property in [[GridColDef]].
