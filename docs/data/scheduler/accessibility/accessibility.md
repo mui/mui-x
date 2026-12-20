@@ -86,8 +86,14 @@ Instead, each successor describes the dependencies it waits on, for example "Can
 
 ### Agenda view
 
-Each day group in the agenda carries `aria-labelledby` pointing to its day header cell. The day header cell itself has an `aria-label` composed of the weekday name and day-of-month (for example, `"Monday 26"`).
-Today's day header cell carries `aria-current="date"`.
+The agenda is a layout grid, as described by the [grid pattern](https://www.w3.org/WAI/ARIA/apg/patterns/grid/), with two columns: the days and their events.
+It's a `role="grid"` named after the days it displays (for example, "July 3 – 14, 2025, events calendar"), with `aria-rowcount`, `aria-colcount`, and `aria-rowindex` on every row.
+
+- Each day is a `role="rowgroup"` named after its date through `aria-labelledby`. The name of each event also contains its day (see [Events](#events)).
+- Each event is a row of its own, with the event in a `role="gridcell"`.
+- The day header is the `role="rowheader"` of the day's first row. Its `aria-label` contains the weekday, the month, and the day of the month (for example, `"Monday, May 26"`). Today's day header carries `aria-current="date"`.
+- A day without events, shown when `showEmptyDaysInAgenda` is enabled, has a single row with its day header and an empty cell.
+- When `showWeekNumber` is enabled, each week number is a row of its own before the first day of its week.
 
 ### Main calendar region
 
@@ -156,6 +162,27 @@ Once you move into a cell, focus goes through its items: the events, and in the 
 
 On touch devices, activating an event shows a toolbar with its actions instead of opening it.
 <kbd class="key">Tab</kbd> then moves between the event and the toolbar, the arrow keys, <kbd class="key">Home</kbd> and <kbd class="key">End</kbd> move between its buttons, and <kbd class="key">Escape</kbd> closes it.
+
+### Agenda view
+
+The Agenda view implements the same [grid pattern](https://www.w3.org/WAI/ARIA/apg/patterns/grid/) as the calendar grid, with a cell per event: the agenda is a single tab stop, and the arrow keys move between its events.
+
+|                                                                                   Keys | Description                                                                           |
+| -------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------ |
+|                                                      <kbd class="key">Arrow Down</kbd> | Moves focus to the next event, in the same day or in the next day with events         |
+|                                                        <kbd class="key">Arrow Up</kbd> | Moves focus to the previous event, in the same day or in the previous day with events |
+|                                                            <kbd class="key">Home</kbd> | Moves focus to the first event of the agenda                                          |
+|                                                             <kbd class="key">End</kbd> | Moves focus to the last event of the agenda                                           |
+|                                                       <kbd class="key">Page Down</kbd> | Moves focus to the first event of the next day with events                            |
+|                                                         <kbd class="key">Page Up</kbd> | Moves focus to the first event of the previous day with events                        |
+|                           <kbd class="key">Enter</kbd> or <kbd class="key">Space</kbd> | Opens the focused event                                                               |
+| <kbd class="key">Shift</kbd>+<kbd class="key">F10</kbd> or <kbd class="key">Menu</kbd> | Opens the [event context menu](#event-context-menu) for the focused event             |
+
+Unlike in the other views, <kbd class="key">Page Down</kbd> and <kbd class="key">Page Up</kbd> don't change the displayed dates: use the **Previous** and **Next** buttons of the header toolbar.
+Focus stays on the first or the last event when there is no event to move to.
+
+<kbd class="key">Tab</kbd> moves into the agenda, on the last focused event or on the first one, and the next <kbd class="key">Tab</kbd> moves out of it.
+When the displayed dates change, the first event becomes the tab stop again.
 
 ### Resources sidebar
 

@@ -17,7 +17,15 @@ import { useCalendarGridCellsRefsContext } from './CalendarGridCellsRefsContext'
 export function useCalendarGridCellKeyboard(
   parameters: useCalendarGridCellKeyboard.Parameters,
 ): useCalendarGridCellKeyboard.ReturnValue {
-  const { rowType, rowIndex, columnIndex, cellRef, createEvent, onEnter } = parameters;
+  const {
+    rowType,
+    rowIndex,
+    columnIndex,
+    columnCount: columnCountParam,
+    cellRef,
+    createEvent,
+    onEnter,
+  } = parameters;
 
   const { focusCell, isTabStop, enterCell, registerCell, navigatePage, rowTypes, rowsPerType } =
     useCalendarGridRootContext();
@@ -44,13 +52,13 @@ export function useCalendarGridCellKeyboard(
     });
   });
 
-  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+  const onKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     if (event.target !== event.currentTarget) {
       return;
     }
 
     const target = getNavigationTarget(event.key, rowType, rowIndex, columnIndex, {
-      columnCount: cellsRefs.current.length,
+      columnCount: columnCountParam ?? cellsRefs.current.length,
       rowTypes,
       rowsPerType,
       isRtl,
@@ -90,7 +98,12 @@ export namespace useCalendarGridCellKeyboard {
     rowType: GridRowType;
     rowIndex: number;
     columnIndex: number;
-    cellRef: React.RefObject<HTMLDivElement | null>;
+    /**
+     * The number of columns of the row.
+     * Defaults to the number of cells registered in the row's `CalendarGridCellsRefsContext`.
+     */
+    columnCount?: number;
+    cellRef: React.RefObject<HTMLElement | null>;
     /**
      * Creates an event in the cell when C is pressed, `undefined` when the cell can't create one.
      */
@@ -98,7 +111,7 @@ export namespace useCalendarGridCellKeyboard {
     /**
      * Replaces moving into the cell's items on Enter or F2.
      */
-    onEnter?: (event: React.KeyboardEvent<HTMLDivElement>) => void;
+    onEnter?: (event: React.KeyboardEvent<HTMLElement>) => void;
   }
 
   /**
@@ -106,6 +119,6 @@ export namespace useCalendarGridCellKeyboard {
    */
   export interface ReturnValue {
     tabIndex: number;
-    onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => void;
+    onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => void;
   }
 }

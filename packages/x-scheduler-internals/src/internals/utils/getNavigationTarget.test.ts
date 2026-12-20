@@ -273,4 +273,52 @@ describe('getNavigationTarget', () => {
       expect(result).to.deep.equal({ rowType: 'header', rowIndex: 0, columnIndex: 0 });
     });
   });
+
+  describe('agenda', () => {
+    const agendaOptions: NavigationOptions = {
+      columnCount: 1,
+      rowTypes: ['agenda'],
+      rowsPerType: { agenda: 5 },
+      isRtl: false,
+    };
+
+    it('should move to the next and the previous event on ArrowDown and ArrowUp', () => {
+      expect(getNavigationTarget('ArrowDown', 'agenda', 2, 0, agendaOptions)).to.deep.equal({
+        rowType: 'agenda',
+        rowIndex: 3,
+        columnIndex: 0,
+      });
+      expect(getNavigationTarget('ArrowUp', 'agenda', 2, 0, agendaOptions)).to.deep.equal({
+        rowType: 'agenda',
+        rowIndex: 1,
+        columnIndex: 0,
+      });
+    });
+
+    it('should not move past the first and the last event', () => {
+      expect(getNavigationTarget('ArrowUp', 'agenda', 0, 0, agendaOptions)).to.equal(null);
+      expect(getNavigationTarget('ArrowDown', 'agenda', 4, 0, agendaOptions)).to.equal(null);
+    });
+
+    it('should move to the first and the last event on Home and End, without Ctrl', () => {
+      expect(getNavigationTarget('Home', 'agenda', 2, 0, agendaOptions)).to.deep.equal({
+        rowType: 'agenda',
+        rowIndex: 0,
+        columnIndex: 0,
+      });
+      expect(getNavigationTarget('End', 'agenda', 2, 0, agendaOptions)).to.deep.equal({
+        rowType: 'agenda',
+        rowIndex: 4,
+        columnIndex: 0,
+      });
+    });
+
+    it('should keep Home and End in the row in the day view, which also has a single column', () => {
+      expect(getNavigationTarget('End', 'time-grid', 0, 0, dayViewOptions)).to.deep.equal({
+        rowType: 'time-grid',
+        rowIndex: 0,
+        columnIndex: 0,
+      });
+    });
+  });
 });
