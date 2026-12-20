@@ -62,71 +62,75 @@ const trTRGrid: Partial<GridLocaleText> = {
   formulaBarAddressLabel: 'Etkin hücre',
 
   // Computed columns (Premium)
-  // columnMenuAddComputedColumn: 'Add computed column',
-  // columnMenuEditComputedColumn: 'Edit computed column',
-  // columnMenuViewComputedColumn: 'View computed column',
-  // columnMenuRemoveComputedColumn: 'Remove computed column',
-  // toolbarComputedColumns: 'Computed columns',
-  // computedColumnsPanelTitle: 'Computed columns',
-  // computedColumnsPanelCloseButton: 'Close computed columns panel',
-  // computedColumnsPanelBackButton: 'Back to the list',
-  // computedColumnsPanelEmpty: 'No computed columns yet',
-  // computedColumnsPanelAddButton: 'Add computed column',
-  // computedColumnsPanelItemMenuLabel: 'Computed column actions',
-  // computedColumnsPanelItemReadOnlyLabel: 'Read-only',
-  // computedColumnEditorNewTitle: 'New computed column',
-  // computedColumnEditorEditTitle: 'Edit computed column',
-  // computedColumnEditorViewTitle: 'View computed column',
-  // computedColumnReadOnlyHint: 'This computed column cannot be edited.',
-  // computedColumnNameLabel: 'Name',
-  // computedColumnFieldLabel: 'Field',
-  // computedColumnFormulaLabel: 'Formula',
-  // computedColumnTypeLabel: 'Result type',
-  // computedColumnTypeNumber: 'Number',
-  // computedColumnTypeString: 'Text',
-  // computedColumnTypeBoolean: 'Boolean',
-  // computedColumnTypeDate: 'Date',
-  // computedColumnTypeDateTime: 'Date and time',
-  // computedColumnFormatLabel: 'Format',
-  // computedColumnFormatStyleDecimal: 'Number',
-  // computedColumnFormatStylePercent: 'Percent',
-  // computedColumnFormatStyleCurrency: 'Currency',
-  // computedColumnFormatCurrencyLabel: 'Currency code',
-  // computedColumnFormatDecimalsLabel: 'Decimals',
-  // computedColumnFormatGroupingLabel: 'Thousands separator',
-  // computedColumnPreviewLabel: 'Preview',
-  // computedColumnPreviewRow: rowIndex => `Row ${rowIndex}`,
-  // computedColumnPreviewNoRows: 'No rows to preview',
-  // computedColumnReferenceTitle: 'Insert',
-  // computedColumnReferenceColumns: 'Columns',
-  // computedColumnReferenceFunctions: 'Functions',
-  // computedColumnReferenceSearchPlaceholder: 'Search',
-  // computedColumnReferenceNoResults: 'No matches',
-  // computedColumnApplyButton: 'Apply',
-  // computedColumnAddButton: 'Add column',
-  // computedColumnCancelButton: 'Cancel',
-  // computedColumnCloseButton: 'Close',
-  // computedColumnDeleteButton: 'Delete column',
-  // computedColumnHeaderLabel: 'Computed column',
-  // computedColumnHeaderInvalidLabel: 'Computed column with an invalid formula',
-  // computedColumnErrorNameRequired: 'Enter a name.',
-  // computedColumnErrorFieldRequired: 'Enter a field name.',
-  // computedColumnErrorFieldInvalid: 'Use letters, digits and underscores, starting with a letter or an underscore.',
-  // computedColumnErrorFieldExists: field => `A column with the field "${field}" already exists.`,
-  // computedColumnErrorFieldA1Like: 'This field name reads as a cell address. Choose a longer name.',
-  // computedColumnErrorFormulaRequired: 'Enter a formula.',
-  // computedColumnErrorParse: message => `Formula error: ${message}`,
-  // computedColumnErrorUnknownFunction: name => `Unknown function ${name}.`,
-  // computedColumnErrorUnsupportedReference: 'Computed columns can only reference columns of the same row. Use bare field names.',
-  // computedColumnErrorUnknownField: field => `Column "${field}" does not exist.`,
-  // computedColumnErrorSelfReference: 'A computed column cannot reference itself.',
-  // computedColumnErrorCycle: path => `Circular reference: ${path}.`,
-  // computedCellErrorDivByZero: 'Division by zero in this row. Wrap the division in IFERROR(…, 0) to provide a fallback.',
-  // computedCellErrorValue: 'A value in this row has the wrong type for this operation.',
-  // computedCellErrorRef: 'A referenced column does not exist.',
-  // computedCellErrorName: 'The formula uses an unknown function.',
-  // computedCellErrorCycle: 'The formula depends on itself.',
-  // computedCellErrorGeneric: 'The formula could not be evaluated for this row.',
+  columnMenuAddComputedColumn: 'Hesaplanan sütun ekle',
+  columnMenuEditComputedColumn: 'Hesaplanan sütunu düzenle',
+  columnMenuViewComputedColumn: 'Hesaplanan sütunu görüntüle',
+  columnMenuRemoveComputedColumn: 'Hesaplanan sütunu kaldır',
+  toolbarComputedColumns: 'Hesaplanan sütunlar',
+  computedColumnsPanelTitle: 'Hesaplanan sütunlar',
+  computedColumnsPanelCloseButton: 'Hesaplanan sütunlar panelini kapat',
+  computedColumnsPanelBackButton: 'Listeye dön',
+  computedColumnsPanelEmpty: 'Henüz hesaplanan sütun yok',
+  computedColumnsPanelAddButton: 'Hesaplanan sütun ekle',
+  computedColumnsPanelItemMenuLabel: 'Hesaplanan sütun işlemleri',
+  computedColumnsPanelItemReadOnlyLabel: 'Salt okunur',
+  computedColumnEditorNewTitle: 'Yeni hesaplanan sütun',
+  computedColumnEditorEditTitle: 'Hesaplanan sütunu düzenle',
+  computedColumnEditorViewTitle: 'Hesaplanan sütunu görüntüle',
+  computedColumnReadOnlyHint: 'Bu hesaplanan sütun düzenlenemez.',
+  computedColumnNameLabel: 'Ad',
+  computedColumnFieldLabel: 'Alan',
+  computedColumnFormulaLabel: 'Formül',
+  computedColumnTypeLabel: 'Sonuç türü',
+  computedColumnTypeNumber: 'Sayı',
+  computedColumnTypeString: 'Metin',
+  computedColumnTypeBoolean: 'Mantıksal',
+  computedColumnTypeDate: 'Tarih',
+  computedColumnTypeDateTime: 'Tarih ve saat',
+  computedColumnFormatLabel: 'Biçim',
+  computedColumnFormatStyleDecimal: 'Sayı',
+  computedColumnFormatStylePercent: 'Yüzde',
+  computedColumnFormatStyleCurrency: 'Para birimi',
+  computedColumnFormatCurrencyLabel: 'Para birimi kodu',
+  computedColumnFormatDecimalsLabel: 'Ondalık basamak sayısı',
+  computedColumnFormatGroupingLabel: 'Binlik ayırıcı',
+  computedColumnPreviewLabel: 'Önizleme',
+  computedColumnPreviewRow: (rowIndex) => `Satır ${rowIndex}`,
+  computedColumnPreviewNoRows: 'Önizlenecek satır yok',
+  computedColumnReferenceTitle: 'Ekle',
+  computedColumnReferenceColumns: 'Sütunlar',
+  computedColumnReferenceFunctions: 'İşlevler',
+  computedColumnReferenceSearchPlaceholder: 'Ara',
+  computedColumnReferenceNoResults: 'Eşleşme yok',
+  computedColumnApplyButton: 'Uygula',
+  computedColumnAddButton: 'Sütun ekle',
+  computedColumnCancelButton: 'İptal',
+  computedColumnCloseButton: 'Kapat',
+  computedColumnDeleteButton: 'Sütunu sil',
+  computedColumnHeaderLabel: 'Hesaplanan sütun',
+  computedColumnHeaderInvalidLabel: 'Formülü geçersiz olan hesaplanan sütun',
+  computedColumnErrorNameRequired: 'Bir ad girin.',
+  computedColumnErrorFieldRequired: 'Bir alan adı girin.',
+  computedColumnErrorFieldInvalid:
+    'Yalnızca harf, rakam ve alt çizgi kullanın. İlk karakter harf veya alt çizgi olmalıdır.',
+  computedColumnErrorFieldExists: (field) => `"${field}" alanını kullanan bir sütun zaten var.`,
+  computedColumnErrorFieldA1Like:
+    'Bu alan adı bir hücre adresine benziyor. Daha uzun bir ad seçin.',
+  computedColumnErrorFormulaRequired: 'Bir formül girin.',
+  computedColumnErrorParse: (message) => `Formül hatası: ${message}`,
+  computedColumnErrorUnknownFunction: (name) => `Bilinmeyen işlev: ${name}.`,
+  computedColumnErrorUnsupportedReference:
+    'Hesaplanan sütunlar yalnızca aynı satırdaki sütunlara başvurabilir. Alan adlarını tek başına kullanın.',
+  computedColumnErrorUnknownField: (field) => `"${field}" adlı bir sütun yok.`,
+  computedColumnErrorSelfReference: 'Hesaplanan bir sütun kendisine başvuramaz.',
+  computedColumnErrorCycle: (path) => `Döngüsel başvuru: ${path}.`,
+  computedCellErrorDivByZero:
+    'Bu satırda sıfıra bölme hatası oluştu. Hata durumunda 0 döndürmek için bölme işlemini IFERROR(…, 0) içine alın.',
+  computedCellErrorValue: 'Bu satırdaki bir değerin türü bu işlem için uygun değil.',
+  computedCellErrorRef: 'Başvurulan sütunlardan biri yok.',
+  computedCellErrorName: 'Formülde bilinmeyen bir işlev kullanılıyor.',
+  computedCellErrorCycle: 'Formül kendi sonucuna bağlı.',
+  computedCellErrorGeneric: 'Bu satır için formül hesaplanamadı.',
 
   // Columns management text
   columnsManagementSearchTitle: 'Arama',
@@ -216,15 +220,15 @@ const trTRGrid: Partial<GridLocaleText> = {
   columnHeaderFiltersTooltipActive: (count) => `${count} filtre aktif`,
   columnHeaderFiltersLabel: 'Filtreleri göster',
   columnHeaderSortIconLabel: 'Sırala',
-  // columnHeaderSortIconAriaLabel: (columnName, direction) => {
-  //   if (direction === 'asc') {
-  //     return `Sort ${columnName} in ascending order`;
-  //   }
-  //   if (direction === 'desc') {
-  //     return `Sort ${columnName} in descending order`;
-  //   }
-  //   return `Remove sorting from ${columnName}`;
-  // },
+  columnHeaderSortIconAriaLabel: (columnName, direction) => {
+    if (direction === 'asc') {
+      return `${columnName} sütununu artan düzende sırala`;
+    }
+    if (direction === 'desc') {
+      return `${columnName} sütununu azalan düzende sırala`;
+    }
+    return `${columnName} sütunundaki sıralamayı kaldır`;
+  },
 
   // Number format of the footer and pagination texts
   formatNumber: localeFormatNumber,
@@ -252,7 +256,7 @@ const trTRGrid: Partial<GridLocaleText> = {
   booleanCellFalseLabel: 'Hayır',
 
   // Cell editor text
-  // emptyCellLabel: 'Empty',
+  emptyCellLabel: 'Boş',
 
   // Long text cell
   longTextCellExpandLabel: 'Genişlet',
@@ -310,36 +314,25 @@ const trTRGrid: Partial<GridLocaleText> = {
 
   // Row reordering text
   rowReorderingHeaderName: 'Satırı yeniden sırala',
-  // rowReorderingAnnouncementMoved: ({
-  //   position,
-  //   total
-  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
-  // rowReorderingAnnouncementEdge: ({
-  //   direction
-  // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
-  // rowReorderingAnnouncementSorted: () => "Rows can't be reordered while the grid is sorted.",
-  // rowReorderingAnnouncementInvalid: () => "The row can't be moved there.",
-  // rowReorderingAnnouncementDisabled: () => "This row can't be reordered.",
-  // rowReorderingKeyboardDescription: ({
-  //   modifierKey
-  // }) => `Press ${modifierKey}+Up Arrow or ${modifierKey}+Down Arrow to move the row.`,
+  rowReorderingAnnouncementMoved: ({ position, total }) =>
+    `Satır, ${localeFormatNumber(total)} satır içinde ${localeFormatNumber(position)}. sıraya taşındı.`,
+  rowReorderingAnnouncementEdge: ({ direction }) =>
+    `Satır daha fazla ${direction === 'up' ? 'yukarı' : 'aşağı'} taşınamaz.`,
+  rowReorderingAnnouncementSorted: () => 'Tablo sıralıyken satırların yeri değiştirilemez.',
+  rowReorderingAnnouncementInvalid: () => 'Satır bu konuma taşınamaz.',
+  rowReorderingAnnouncementDisabled: () => 'Bu satırın yeri değiştirilemez.',
+  rowReorderingKeyboardDescription: ({ modifierKey }) =>
+    `Satırı taşımak için ${modifierKey}+Yukarı Ok veya ${modifierKey}+Aşağı Ok tuşlarına basın.`,
 
   // Column reordering text
-  // columnReorderingAnnouncementMoved: ({
-  //   columnName,
-  //   position,
-  //   total
-  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
-  // columnReorderingAnnouncementEdge: ({
-  //   columnName,
-  //   direction
-  // }) => `Can't move column ${columnName} further ${direction === 'left' ? 'left' : 'right'}.`,
-  // columnReorderingAnnouncementDisabled: ({
-  //   columnName
-  // }) => `Column ${columnName} can't be reordered.`,
-  // columnReorderingKeyboardDescription: ({
-  //   modifierKey
-  // }) => `Press ${modifierKey}+Left Arrow or ${modifierKey}+Right Arrow to move the column.`,
+  columnReorderingAnnouncementMoved: ({ columnName, position, total }) =>
+    `${columnName} sütunu, ${localeFormatNumber(total)} sütun içinde ${localeFormatNumber(position)}. sıraya taşındı.`,
+  columnReorderingAnnouncementEdge: ({ columnName, direction }) =>
+    `${columnName} sütunu daha fazla ${direction === 'left' ? 'sola' : 'sağa'} taşınamaz.`,
+  columnReorderingAnnouncementDisabled: ({ columnName }) =>
+    `${columnName} sütununun yeri değiştirilemez.`,
+  columnReorderingKeyboardDescription: ({ modifierKey }) =>
+    `Sütunu taşımak için ${modifierKey}+Sol Ok veya ${modifierKey}+Sağ Ok tuşlarına basın.`,
 
   // Aggregation
   aggregationMenuItemHeader: 'Toplama',
