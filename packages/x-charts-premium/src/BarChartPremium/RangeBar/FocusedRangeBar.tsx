@@ -1,8 +1,8 @@
 'use client';
-import { FocusRing, getFocusRingStyle } from '@mui/x-charts/internals';
+import { FocusRing, getFocusRingStyle, getVisibleRect } from '@mui/x-charts/internals';
 import type * as React from 'react';
 import { useTheme } from '@mui/material/styles';
-import { useFocusedItem, useXAxes, useYAxes } from '@mui/x-charts/hooks';
+import { useDrawingArea, useFocusedItem, useXAxes, useYAxes } from '@mui/x-charts/hooks';
 import { createGetRangeBarDimensions } from './createGetRangeBarDimensions';
 import { useRangeBarSeriesContext } from '../../hooks/useRangeBarSeries';
 
@@ -13,6 +13,7 @@ export function FocusedRangeBar(props: React.SVGAttributes<SVGRectElement>) {
   const rangeBarSeries = useRangeBarSeriesContext();
   const { xAxis, xAxisIds } = useXAxes();
   const { yAxis, yAxisIds } = useYAxes();
+  const drawingArea = useDrawingArea();
 
   if (focusedItem === null || focusedItem.type !== 'rangeBar' || !rangeBarSeries) {
     return null;
@@ -56,10 +57,18 @@ export function FocusedRangeBar(props: React.SVGAttributes<SVGRectElement>) {
   const { x, y, height, width } = barDimensions;
   const focusRing = getFocusRingStyle(theme);
   if (focusRing) {
+    const visible = getVisibleRect({ x, y, width, height }, drawingArea);
+    if (!visible) {
+      return null;
+    }
     return (
       <FocusRing
         ring={focusRing}
-        shape={<path d={`M${x},${y}h${width}v${height}h${-width}Z`} />}
+        shape={
+          <path
+            d={`M${visible.x},${visible.y}h${visible.width}v${visible.height}h${-visible.width}Z`}
+          />
+        }
         ringProps={props}
       />
     );

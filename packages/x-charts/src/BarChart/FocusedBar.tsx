@@ -1,9 +1,9 @@
 'use client';
 import type * as React from 'react';
 import { useTheme } from '@mui/material/styles';
-import { FocusRing, getFocusRingStyle } from '../internals/components/FocusRing';
+import { FocusRing, getFocusRingStyle, getVisibleRect } from '../internals/components/FocusRing';
 import { useFocusedItem } from '../hooks/useFocusedItem';
-import { useBarSeriesContext, useXAxes, useYAxes } from '../hooks';
+import { useBarSeriesContext, useDrawingArea, useXAxes, useYAxes } from '../hooks';
 import { createGetBarDimensions } from '../internals/createGetBarDimensions';
 
 export function FocusedBar(props: React.SVGAttributes<SVGRectElement>) {
@@ -14,6 +14,7 @@ export function FocusedBar(props: React.SVGAttributes<SVGRectElement>) {
   const barSeries = useBarSeriesContext();
   const { xAxis, xAxisIds } = useXAxes();
   const { yAxis, yAxisIds } = useYAxes();
+  const drawingArea = useDrawingArea();
 
   if (focusedItem === null || focusedItem.type !== 'bar' || !barSeries) {
     return null;
@@ -56,10 +57,18 @@ export function FocusedBar(props: React.SVGAttributes<SVGRectElement>) {
 
   const { x, y, height, width } = barDimensions;
   if (focusRing) {
+    const visible = getVisibleRect({ x, y, width, height }, drawingArea);
+    if (!visible) {
+      return null;
+    }
     return (
       <FocusRing
         ring={focusRing}
-        shape={<path d={`M${x},${y}h${width}v${height}h${-width}Z`} />}
+        shape={
+          <path
+            d={`M${visible.x},${visible.y}h${visible.width}v${visible.height}h${-visible.width}Z`}
+          />
+        }
         ringProps={props}
       />
     );

@@ -8,7 +8,7 @@ title: Charts - Focus visible
 
 ## Prerequisite
 
-This feature requires Material UI 9.6 or later, and MUI X 9.20 or later.
+This feature requires Material UI 9.6 or later, and MUI X 9.21 or later.
 
 :::warning
 Material UI 9.4 and 9.5 also have the `focusVisible` theme option, but MUI X doesn't support it with those versions.
@@ -54,6 +54,11 @@ When `focusVisible` is enabled, the charts change how the focused item shows foc
 - The focus ring replaces the outline in the primary text color that marks the focused item.
 - The focus ring follows the shape of the item and sits outside it, at the distance set by `outlineOffset`.
 - Pie slices, stacked bars, heatmap cells, funnel sections, and Sankey links touch each other, so the focus ring covers the edge of the items next to the focused one.
+
+:::info
+In a [composed chart](/x/react-charts/composition/), render `FocusedBar`, `FocusedRangeBar`, and `FocusedHeatmapCell` outside the plot clip group to see the full focus ring.
+Inside the clip group, the plot edge cuts off the sides of the ring that reach past it.
+:::
 
 See [Accessibility](/x/react-charts/accessibility/#keyboard-support) for the keys that move the focus.
 
