@@ -32,10 +32,10 @@ const StyledDataGridPremium = styled(DataGridPremium)(({ theme }) => {
       borderBottomColor: selectedCellBorder,
     },
     [`& .${gridClasses.cell}.Mui-selected.${gridClasses['cell--rangeLeft']}`]: {
-      borderLeftColor: selectedCellBorder,
+      borderInlineStartColor: selectedCellBorder,
     },
     [`& .${gridClasses.cell}.Mui-selected.${gridClasses['cell--rangeRight']}`]: {
-      borderRightColor: selectedCellBorder,
+      borderInlineEndColor: selectedCellBorder,
     },
   };
 });
