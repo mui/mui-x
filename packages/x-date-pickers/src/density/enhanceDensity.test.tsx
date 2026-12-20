@@ -1,4 +1,5 @@
 import * as React from 'react';
+import Badge from '@mui/material/Badge';
 import dayjs from 'dayjs';
 import { act, createRenderer, fireEvent } from '@mui/internal-test-utils';
 import {
@@ -9,6 +10,8 @@ import {
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
 import { DateField } from '@mui/x-date-pickers/DateField';
+import { PickerDay } from '@mui/x-date-pickers/PickerDay';
+import type { PickerDayProps } from '@mui/x-date-pickers/PickerDay';
 import { DateTimeField } from '@mui/x-date-pickers/DateTimeField';
 import { DayCalendarSkeleton } from '@mui/x-date-pickers/DayCalendarSkeleton';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -193,6 +196,55 @@ describe('enhanceDensity', () => {
         document.querySelectorAll('.MuiDayCalendar-weekContainer button'),
       ).map((day) => day.getBoundingClientRect().width);
       expect(Math.min(...dayWidths)).to.be.closeTo(24, 0.5);
+    });
+
+    function BadgeDay(props: PickerDayProps) {
+      return (
+        <Badge overlap="circular" badgeContent="1">
+          <PickerDay {...props} />
+        </Badge>
+      );
+    }
+
+    it('keeps days wrapped in a badge square', () => {
+      render(
+        <ThemeProvider theme={enhanceDensity(enhanceMaterial(createTheme()))}>
+          <LocalizationProvider dateAdapter={AdapterDayjs}>
+            <DateCalendar referenceDate={dayjs('2026-04-17')} slots={{ day: BadgeDay }} />
+          </LocalizationProvider>
+        </ThemeProvider>,
+      );
+      const { width, height } = document
+        .querySelector('.MuiBadge-root .MuiPickerDay-root')!
+        .getBoundingClientRect();
+      expect(width).to.equal(height);
+    });
+
+    it('keeps days wrapped in a badge under the weekday labels in a narrow panel', () => {
+      render(
+        <ThemeProvider theme={enhanceDensity(enhanceMaterial(createTheme(), lowScale))}>
+          <LocalizationProvider dateAdapter={AdapterDayjs}>
+            <div style={{ width: 320 }}>
+              <DateCalendar
+                referenceDate={dayjs('2026-04-17')}
+                displayWeekNumber
+                slots={{ day: BadgeDay }}
+              />
+            </div>
+          </LocalizationProvider>
+        </ThemeProvider>,
+      );
+      const center = (element: Element) => {
+        const { left, width } = element.getBoundingClientRect();
+        return left + width / 2;
+      };
+      const labels = Array.from(document.querySelector('.MuiDayCalendar-header')!.children);
+      const days = document
+        .querySelectorAll('.MuiDayCalendar-weekContainer')[2]
+        .querySelectorAll('.MuiPickerDay-root');
+      days.forEach((day, index) => {
+        expect(center(day)).to.be.closeTo(center(labels[index + 1]), 0.5);
+      });
     });
 
     it('keeps customized day sizes under the weekday labels at the high scale', () => {

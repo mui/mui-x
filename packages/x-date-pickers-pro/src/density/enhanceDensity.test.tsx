@@ -1,4 +1,5 @@
 import * as React from 'react';
+import Badge from '@mui/material/Badge';
 import dayjs from 'dayjs';
 import { describe, it, expect } from 'vitest';
 import { createRenderer } from '@mui/internal-test-utils';
@@ -11,6 +12,8 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { unstable_enhanceDensity as enhanceCommunityDensity } from '@mui/x-date-pickers/density';
 import { DateRangeCalendar } from '@mui/x-date-pickers-pro/DateRangeCalendar';
+import { DateRangePickerDay } from '@mui/x-date-pickers-pro/DateRangePickerDay';
+import type { DateRangePickerDayProps } from '@mui/x-date-pickers-pro/DateRangePickerDay';
 import { SingleInputDateRangeField } from '@mui/x-date-pickers-pro/SingleInputDateRangeField';
 import { SingleInputDateTimeRangeField } from '@mui/x-date-pickers-pro/SingleInputDateTimeRangeField';
 import { SingleInputTimeRangeField } from '@mui/x-date-pickers-pro/SingleInputTimeRangeField';
@@ -68,6 +71,67 @@ describe('enhanceDensity', () => {
           dayWidth,
           0.5,
         );
+      },
+    );
+
+    function BadgeDay(props: DateRangePickerDayProps) {
+      return (
+        <Badge overlap="circular" badgeContent="1">
+          <DateRangePickerDay {...props} />
+        </Badge>
+      );
+    }
+
+    it('keeps range days wrapped in a badge square', () => {
+      render(
+        <ThemeProvider theme={enhanceDensity(enhanceMaterial(createTheme()))}>
+          <LocalizationProvider dateAdapter={AdapterDayjs}>
+            <DateRangeCalendar
+              calendars={1}
+              referenceDate={dayjs('2026-04-17')}
+              slots={{ day: BadgeDay }}
+            />
+          </LocalizationProvider>
+        </ThemeProvider>,
+      );
+      const { width, height } = document
+        .querySelector('.MuiBadge-root .MuiDateRangePickerDay-root')!
+        .getBoundingClientRect();
+      expect(width).to.equal(height);
+    });
+
+    it.each([
+      ['at the default scale', undefined, undefined],
+      ['in a narrow panel', lowScale, 320],
+    ] as const)(
+      'keeps range days wrapped in a badge under the weekday labels %s',
+      (_, scale, containerWidth) => {
+        render(
+          <ThemeProvider theme={enhanceDensity(enhanceMaterial(createTheme(), scale))}>
+            <LocalizationProvider dateAdapter={AdapterDayjs}>
+              <div style={{ width: containerWidth }}>
+                <DateRangeCalendar
+                  calendars={1}
+                  referenceDate={dayjs('2026-04-17')}
+                  slots={{ day: BadgeDay }}
+                />
+              </div>
+            </LocalizationProvider>
+          </ThemeProvider>,
+        );
+        const center = (element: Element) => {
+          const { left, width } = element.getBoundingClientRect();
+          return left + width / 2;
+        };
+        const labels = Array.from(document.querySelector('.MuiDayCalendar-header')!.children);
+        const days = Array.from(
+          document
+            .querySelectorAll('.MuiDayCalendar-weekContainer')[2]
+            .querySelectorAll('.MuiDateRangePickerDay-root'),
+        );
+        days.forEach((day, index) => {
+          expect(center(day)).to.be.closeTo(center(labels[index]), 0.5);
+        });
       },
     );
 
