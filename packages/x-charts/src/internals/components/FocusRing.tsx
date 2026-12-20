@@ -3,7 +3,7 @@ import * as React from 'react';
 import { styled, useTheme } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
 import useId from '@mui/utils/useId';
-import { ChartsClipPath } from '../../ChartsClipPath';
+import type { ChartDrawingArea } from '../../hooks/useDrawingArea';
 
 const BAND_SHADOW = /^0(?:px)? 0(?:px)? 0(?:px)? (\d+(?:\.\d+)?)px (.+)$/;
 const MASK_EXTENT = 100000;
@@ -133,13 +133,28 @@ export function FocusRing(props: FocusRingProps) {
 export function FocusRingClip(props: { clipPathId: string; children: React.ReactNode }) {
   const { clipPathId, children } = props;
   const theme = useTheme();
-  const ring = getFocusRingStyle(theme);
-  const reach = ring ? ring.offset + ring.width : 0;
-  const id = `${clipPathId}-focus`;
-  return (
-    <React.Fragment>
-      <ChartsClipPath id={id} offset={{ top: reach, right: reach, bottom: reach, left: reach }} />
-      <g clipPath={`url(#${id})`}>{children}</g>
-    </React.Fragment>
-  );
+  if (getFocusRingStyle(theme)) {
+    return <React.Fragment>{children}</React.Fragment>;
+  }
+  return <g clipPath={`url(#${clipPathId})`}>{children}</g>;
+}
+
+interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export function getVisibleRect(rect: Rect, area: ChartDrawingArea): Rect | null {
+  const left = Math.max(rect.x, area.left);
+  const top = Math.max(rect.y, area.top);
+  const right = Math.min(rect.x + rect.width, area.left + area.width);
+  const bottom = Math.min(rect.y + rect.height, area.top + area.height);
+  const isHidden = (start: number, end: number, size: number) =>
+    end < start || (end === start && size > 0);
+  if (isHidden(left, right, rect.width) || isHidden(top, bottom, rect.height)) {
+    return null;
+  }
+  return { x: left, y: top, width: right - left, height: bottom - top };
 }

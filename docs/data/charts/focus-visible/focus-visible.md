@@ -55,6 +55,11 @@ When `focusVisible` is enabled, the charts change how the focused item shows foc
 - The focus ring follows the shape of the item and sits outside it, at the distance set by `outlineOffset`.
 - Pie slices, stacked bars, heatmap cells, funnel sections, and Sankey links touch each other, so the focus ring covers the edge of the items next to the focused one.
 
+:::info
+In a [composed chart](/x/react-charts/composition/), render `FocusedBar`, `FocusedRangeBar`, and `FocusedHeatmapCell` outside the plot clip group to see the full focus ring.
+Inside the clip group, the plot edge cuts off the sides of the ring that reach past it.
+:::
+
 See [Accessibility](/x/react-charts/accessibility/#keyboard-support) for the keys that move the focus.
 
 ## Custom focus ring
