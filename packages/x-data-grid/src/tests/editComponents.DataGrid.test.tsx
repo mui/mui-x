@@ -10,7 +10,7 @@ describe('<DataGrid /> - Edit components', () => {
 
   let apiRef: RefObject<GridApi | null>;
 
-  const defaultData: Pick<DataGridProps, 'rows' | 'columns'> = { columns: [], rows: [] };
+  const defaultData: Required<Pick<DataGridProps, 'rows' | 'columns'>> = { columns: [], rows: [] };
 
   function TestCase(props: Partial<DataGridProps>) {
     apiRef = useGridApiRef();
