@@ -8,7 +8,7 @@ title: Tree View - Focus visible
 
 ## Prerequisite
 
-This feature requires Material UI 9.6 or later, and MUI X 9.20 or later.
+This feature requires Material UI 9.6 or later, and MUI X 9.21 or later.
 
 :::warning
 Material UI 9.4 and 9.5 also have the `focusVisible` theme option, but MUI X doesn't support it with those versions.
