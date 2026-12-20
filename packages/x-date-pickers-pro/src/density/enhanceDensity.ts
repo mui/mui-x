@@ -55,7 +55,7 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   addStyleOverride(components, 'MuiDateRangePickerDay', 'root', {
     '--PickerDay-size': touchTarget,
     '--PickerDay-horizontalMargin': dayGutter,
-    width: 'min(var(--PickerDay-size), 100%)',
+    width: `min(var(--PickerDay-size), calc(100cqi / ${dayColumns} - 2 * var(--PickerDay-horizontalMargin)))`,
     minWidth: minTargetSize,
   });
 
@@ -70,6 +70,9 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     [`& .${dayCalendarClasses.slideTransition}`]: { minHeight: weeksHeight, minWidth: 'auto' },
     [`& .${dayCalendarClasses.weekDayLabel}, & .${dayCalendarClasses.weekNumberLabel}, & .${dayCalendarClasses.weekNumber}`]:
       { marginInline: dayGutter },
+    [`& .${dayCalendarClasses.weekNumber}`]: {
+      width: `min(${touchTarget}, calc(100cqi / ${dayColumns} - 2 * ${dayGutter}))`,
+    },
     [`& > .${pickersArrowSwitcherClasses.root}`]: {
       paddingBlock: `${spacing('small')} ${spacing('xxSmall')}`,
       paddingInline: 0,

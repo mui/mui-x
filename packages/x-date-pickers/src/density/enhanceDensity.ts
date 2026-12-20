@@ -58,11 +58,12 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   const gridWidth = dayGridWidth(dayColumns);
   const cellsWidth = dayCellsWidth(dayColumns);
   const dayGridRow = { width: gridWidth, marginInline: 'auto', justifyContent: 'space-around' };
-  const dayMargin = `max(0px, min(var(--PickerDay-horizontalMargin), calc((100% / ${dayColumns} - ${minTargetSize}px) / 2)))`;
+  const dayColumnWidth = `100cqi / ${dayColumns}`;
+  const dayMargin = `max(0px, min(var(--PickerDay-horizontalMargin), calc((${dayColumnWidth} - ${minTargetSize}px) / 2)))`;
   addStyleOverride(components, 'MuiPickerDay', 'root', {
     '--PickerDay-size': touchTarget,
-    '--PickerDay-horizontalMargin': 0,
-    width: 'min(var(--PickerDay-size), 100%)',
+    '--PickerDay-horizontalMargin': '0px',
+    width: `min(var(--PickerDay-size), calc(${dayColumnWidth} - 2 * ${dayMargin}))`,
     minWidth: minTargetSize,
     marginLeft: dayMargin,
     marginRight: dayMargin,
@@ -72,7 +73,8 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   addStyleOverride(components, 'MuiDayCalendar', 'weekDayLabel', dayLabel);
   addStyleOverride(components, 'MuiDayCalendar', 'weekNumberLabel', dayLabel);
   addStyleOverride(components, 'MuiDayCalendar', 'weekNumber', {
-    ...dayCellWidth,
+    width: `min(${touchTarget}, calc(${dayColumnWidth}))`,
+    minWidth: minTargetSize,
     height: touchTarget,
     marginInline: 0,
   });
@@ -80,6 +82,7 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
   addStyleOverride(components, 'MuiDayCalendar', 'weekContainer', {
     marginBlock: dayGutter,
     ...dayGridRow,
+    containerType: 'inline-size',
   });
   addStyleOverride(components, 'MuiDayCalendar', 'slideTransition', { minHeight: weeksHeight });
   addStyleOverride(components, 'MuiDayCalendar', 'loadingContainer', { minHeight: weeksHeight });

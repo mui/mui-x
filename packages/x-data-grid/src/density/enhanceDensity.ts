@@ -149,16 +149,16 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     [`& .${gridClasses.longTextCellCollapseButton}`]: cornerButtonTarget,
   });
 
-  // `panelContent` also resolves on the panel paper, which sits outside the wrapper.
+  // `panelContent` also resolves on the panel paper, which does not have the class below.
   // The variables give the inset to the filter content only, and a plain theme
   // `panelContent` override still wins on both.
-  addStyleOverride(components, 'MuiDataGrid', 'panelWrapper', {
-    '--_panelContentPadding': `${spacing('large')} ${spacing('small')} ${spacing('medium')} ${spacing('xSmall')}`,
-    '--_panelContentGap': spacing('large'),
-  });
   addStyleOverride(components, 'MuiDataGrid', 'panelContent', {
     padding: 'var(--_panelContentPadding, 0)',
     gap: 'var(--_panelContentGap, normal)',
+    [`&.${gridClasses.panelContent}`]: {
+      '--_panelContentPadding': `${spacing('large')} ${spacing('small')} ${spacing('medium')} ${spacing('xSmall')}`,
+      '--_panelContentGap': spacing('large'),
+    },
   });
   addStyleOverride(components, 'MuiDataGrid', 'panelFooter', { padding: spacing('xSmall') });
   addStyleOverride(components, 'MuiDataGrid', 'filterForm', { gap: spacing('small') });

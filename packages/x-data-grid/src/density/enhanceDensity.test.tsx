@@ -6,7 +6,8 @@ import {
   unstable_enhanceDensity as enhanceMaterial,
 } from '@mui/material/styles';
 import type { ThemeOptions } from '@mui/material/styles';
-import { DataGrid, GridPreferencePanelsValue } from '@mui/x-data-grid';
+import { DataGrid, GridPanelContent, GridPreferencePanelsValue } from '@mui/x-data-grid';
+import type { DataGridProps } from '@mui/x-data-grid';
 import { isJSDOM } from 'test/utils/skipIf';
 import { describe, it, expect } from 'vitest';
 import { enhanceDensity } from './enhanceDensity';
@@ -101,13 +102,17 @@ describe('enhanceDensity', () => {
       ).to.equal('24px');
     });
 
-    async function filterPanel(components: ThemeOptions['components'] = {}) {
+    async function filterPanel(
+      components: ThemeOptions['components'] = {},
+      slots: DataGridProps['slots'] = {},
+    ) {
       render(
         <ThemeProvider theme={enhanceDensity(enhanceMaterial(createTheme({ components })))}>
           <div style={{ width: 600, height: 400 }}>
             <DataGrid
               columns={[{ field: 'name' }]}
               rows={[{ id: 1, name: 'a' }]}
+              slots={slots}
               initialState={{
                 preferencePanel: {
                   open: true,
@@ -129,6 +134,15 @@ describe('enhanceDensity', () => {
       const { content, paper } = await filterPanel();
       expect(content.padding).to.equal('24px 12px 16px 8px');
       expect(paper.padding).to.equal('0px');
+    });
+
+    it('puts the density inset on filter content rendered without the panel wrapper', async () => {
+      function ContentOnlyFilterPanel() {
+        return <GridPanelContent>Filters</GridPanelContent>;
+      }
+      const { content } = await filterPanel({}, { filterPanel: ContentOnlyFilterPanel });
+      expect(content.padding).to.equal('24px 12px 16px 8px');
+      expect(content.rowGap).to.equal('24px');
     });
 
     it("lets the theme's own panelContent override win on the filter content and the panel paper", async () => {
