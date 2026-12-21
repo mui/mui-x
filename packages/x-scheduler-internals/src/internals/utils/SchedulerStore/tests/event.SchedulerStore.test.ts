@@ -40,6 +40,7 @@ const READ_ONLY_EVENT_REASON =
   'The event is read-only. Remove `readOnly` from it, `areEventsReadOnly` from its resource, or `readOnly` from the scheduler, to allow it to move.';
 const READ_ONLY_RESOURCE_REASON =
   'The destination is read-only. Remove `areEventsReadOnly` from its resource, or `readOnly` from the scheduler, to allow it.';
+const READ_ONLY_CUT_DESTINATION_REASON = `${READ_ONLY_RESOURCE_REASON} You can also set \`readOnly: false\` on the cut event.`;
 
 storeClasses.forEach((storeClass) => {
   describe(`Event - ${storeClass.name}`, () => {
@@ -2055,7 +2056,7 @@ storeClasses.forEach((storeClass) => {
           expect(() => {
             expect(store.pasteEvent({ allDay: true })).to.equal(null);
           }).toWarnDev([
-            `MUI X Scheduler: The event with id="2" was not pasted.\n${READ_ONLY_RESOURCE_REASON}`,
+            `MUI X Scheduler: The event with id="2" was not pasted.\n${READ_ONLY_CUT_DESTINATION_REASON}`,
           ]);
 
           expect(onEventsChange.mock.calls.length).to.equal(0);
@@ -2088,7 +2089,7 @@ storeClasses.forEach((storeClass) => {
           expect(() => {
             expect(store.pasteEvent({ allDay: true })).to.equal(null);
           }).toWarnDev([
-            `MUI X Scheduler: The event with id="1" was not pasted.\n${READ_ONLY_RESOURCE_REASON}`,
+            `MUI X Scheduler: The event with id="1" was not pasted.\n${READ_ONLY_CUT_DESTINATION_REASON}`,
           ]);
 
           expect(onEventsChange.mock.calls.length).to.equal(0);
