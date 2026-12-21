@@ -1,14 +1,11 @@
 'use client';
 import * as React from 'react';
-import { useRtl } from '@mui/system/RtlProvider';
-import { useIsHydrated } from '@mui/x-internals/useIsHydrated';
 import { useTicks } from '../hooks/useTicks';
 import type { ChartsXAxisProps } from '../models/axis';
 import type { OrdinalTimeTicks } from '../models/timeTicks';
 import { useMounted } from '../hooks/useMounted';
-import { useDrawingArea } from '../hooks/useDrawingArea';
 import { useChartsContext } from '../context/ChartsProvider/useChartsContext';
-import { shortenLabels } from './shortenLabels';
+import { useTickLabels } from '../ChartsAxis/useTickLabels';
 import { getVisibleLabels } from './getVisibleLabels';
 import { AXIS_LABEL_TICK_LABEL_GAP, TICK_LABEL_GAP } from './utilities';
 import { useAxisTicksProps } from './useAxisTicksProps';
@@ -35,7 +32,6 @@ function ChartsSingleXAxisTicks(inProps: ChartsSingleXAxisProps) {
     reverse,
   } = useAxisTicksProps(inProps);
 
-  const isRtl = useRtl();
   const isMounted = useMounted();
 
   const {
@@ -52,9 +48,7 @@ function ChartsSingleXAxisTicks(inProps: ChartsSingleXAxisProps) {
     height: axisHeight,
   } = defaultizedProps;
 
-  const drawingArea = useDrawingArea();
   const { instance } = useChartsContext();
-  const isHydrated = useIsHydrated();
 
   const tickSize = disableTicks ? 4 : tickSizeProp;
 
@@ -88,15 +82,12 @@ function ChartsSingleXAxisTicks(inProps: ChartsSingleXAxisProps) {
       TICK_LABEL_GAP,
   );
 
-  const tickLabels = isHydrated
-    ? shortenLabels(
-        visibleLabels,
-        drawingArea,
-        tickLabelsMaxHeight,
-        isRtl,
-        axisTickLabelProps.style,
-      )
-    : new Map(Array.from(visibleLabels).map((item) => [item, item.formattedValue]));
+  const tickLabels = useTickLabels(
+    'x',
+    visibleLabels,
+    tickLabelsMaxHeight,
+    axisTickLabelProps.style,
+  );
 
   return (
     <React.Fragment>

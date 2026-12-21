@@ -42,6 +42,43 @@ describe('<ChartsXAxis />', () => {
     expect(screen.getByText('Downloads')).toBeTruthy();
   });
 
+  it.each([
+    { direction: 'ltr', tickLabelStyle: { textAnchor: 'start' }, label: 'First' },
+    { direction: 'rtl', tickLabelStyle: { textAnchor: 'start' }, label: 'Last' },
+    {
+      direction: 'ltr',
+      tickLabelStyle: { angle: 90, dominantBaseline: 'text-before-edge' },
+      label: 'Last',
+    },
+    {
+      direction: 'ltr',
+      tickLabelStyle: { angle: -90, dominantBaseline: 'text-before-edge' },
+      label: 'First',
+    },
+  ] as const)(
+    'keeps a tick label facing into the SVG at its edge ($direction, $tickLabelStyle)',
+    ({ direction, tickLabelStyle, label }) => {
+      render(
+        <ThemeProvider theme={createTheme({ direction })}>
+          <div dir={direction}>
+            <ChartsContainer
+              width={400}
+              height={160}
+              margin={{ left: 0, right: 0 }}
+              series={[{ type: 'line', data: [1, 2] }]}
+              yAxis={[{ position: 'none' }]}
+              xAxis={[{ scaleType: 'point', data: ['First', 'Last'], height: 60, tickLabelStyle }]}
+            >
+              <ChartsXAxis />
+            </ChartsContainer>
+          </div>
+        </ThemeProvider>,
+      );
+
+      expect(screen.getByText(label)).toBeTruthy();
+    },
+  );
+
   it('should apply className to root element', () => {
     const { container } = render(
       <ChartsContainer {...defaultProps}>
