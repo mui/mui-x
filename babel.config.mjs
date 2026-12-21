@@ -4,10 +4,10 @@ import { fileURLToPath } from 'node:url';
 import generateReleaseInfo from './scripts/generateReleaseInfo.mjs';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
-const errorCodesPath = path.resolve(dirname, './docs/public/static/error-codes.json');
+const errorCodesPath = path.resolve(dirname, './docs/data/errors/error-codes.json');
 
-// `code-infra build` only uses its built-in config when this file is absent, and then refuses
-// `code-infra.build.error-codes`, so error minification has to be configured here.
+// `code-infra build` passes error codes to a workspace config only when given the error-code
+// flags. Without them, removing this plugin ships unminified errors.
 /** @type {babel.ConfigFunction} */
 export default function getBabelConfig(api) {
   const baseConfig = getBaseConfig(api);
