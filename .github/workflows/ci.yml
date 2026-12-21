@@ -13,7 +13,10 @@ permissions: {}
 jobs:
   continuous-releases:
     name: Continuous releases
-    if: ${{ github.repository_owner == 'mui' }}
+    # A branch in this repository triggers both `push` and `pull_request` for the same commit, and
+    # pkg.pr.new rejects the second publish of a commit. Publish such branches from `push` only,
+    # except Renovate branches, whose `push` runs are ignored above.
+    if: ${{ github.repository_owner == 'mui' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.head_ref, 'renovate/')) }}
     runs-on: ubuntu-latest
     steps:
       - run: echo "${{ github.actor }}"
