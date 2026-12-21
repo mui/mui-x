@@ -95,7 +95,7 @@ export default function AskConfirmationBeforeSave() {
       setSnackbar({ children: 'User successfully saved', severity: 'success' });
       resolve(response);
       setPromiseArguments(null);
-    } catch (error) {
+    } catch {
       setSnackbar({ children: 'Name cannot be empty', severity: 'error' });
       reject(oldRow);
       setPromiseArguments(null);

@@ -19,7 +19,7 @@ export default function EventCreationDuration() {
         defaultVisibleDate={defaultVisibleDate}
         onEventsChange={setEvents}
         defaultPreset="monthAndYear"
-        eventCreation={{ duration: 60 * 24 * 7 }} // 1 week in minutes
+        eventCreation={{ duration: 1, durationUnit: 'week' }}
       />
       {/* @focus-end */}
     </div>

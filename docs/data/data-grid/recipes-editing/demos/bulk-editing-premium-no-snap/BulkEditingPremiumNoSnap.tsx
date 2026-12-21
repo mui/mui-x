@@ -163,7 +163,7 @@ export default function BulkEditingPremiumNoSnap() {
         unsavedRows: {},
         rowsBeforeChange: {},
       };
-    } catch (error) {
+    } catch {
       setIsSaving(false);
     }
   }, [apiRef]);

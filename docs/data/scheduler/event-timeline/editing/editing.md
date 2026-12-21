@@ -25,10 +25,11 @@ Pass `eventCreation={false}` to disable event creation:
 
 ### Custom default duration
 
-Pass a custom value to `eventCreation.duration` to change the default duration of newly created events:
+Pass a custom value to `eventCreation.duration` to change the default duration of newly created events.
+The duration is in minutes by default. Use `eventCreation.durationUnit` to set it in `'hour'`, `'day'`, or `'week'`:
 
 ```tsx
-<EventTimelinePremium eventCreation={{ duration: 60 }} />
+<EventTimelinePremium eventCreation={{ duration: 1, durationUnit: 'week' }} />
 ```
 
 {{"component": "file://./demos/event-creation-duration/index.ts", "bg": "inline", "collapseToEmpty": true}}
@@ -116,6 +117,7 @@ Call `eventDetails.cancel()` to keep the built-in dialog closed and open your ow
       openYourCreationUI({
         start: eventDetails.occurrence.start,
         end: eventDetails.occurrence.end,
+        allDay: eventDetails.occurrence.allDay,
       });
     } else {
       openYourEditingUI(eventDetails.occurrence.id);

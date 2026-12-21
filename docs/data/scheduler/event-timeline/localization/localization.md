@@ -133,6 +133,11 @@ import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-pr
 
 {{"component": "file://./demos/date-locale-timeline/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
+:::info
+The date and time fields of the event dialog are native inputs: they follow the language of the browser, not `dateLocale`.
+To format them with `dateLocale`, render your own locale-aware fields instead of `EventDialogDateTimeSection` in the [`eventDialogGeneralTab` slot](/x/react-scheduler/components/event-dialog/), and bind them to the form as described in [Event dialog—Custom fields](/x/react-scheduler/components/event-dialog/#custom-fields).
+:::
+
 ### Supported locales
 
 You can [find the source](https://github.com/mui/mui-x/tree/HEAD/packages/x-scheduler/src/locales) on GitHub.
