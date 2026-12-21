@@ -19,6 +19,7 @@ import {
   createClipboardPasteHistoryHandler,
   createRowEditHistoryHandler,
   gridClasses,
+  gridEditRowsStateSelector,
   gridExpandedSortedRowIndexLookupSelector,
   gridFilteredSortedRowEntriesSelector,
   gridFilteredSortedTopLevelRowEntriesSelector,
@@ -396,8 +397,8 @@ function replaceInCell(
   if (
     !row ||
     !api.isCellEditable(api.getCellParams(id, column.field)) ||
-    // The value of an edit field would overwrite the replaced one when the edit stops
-    api.getCellMode(id, column.field) === 'edit'
+    // A row with an edit in progress: its save would overwrite the replace, or the replace the edit
+    gridEditRowsStateSelector(apiRef)[id] !== undefined
   ) {
     return null;
   }
@@ -685,7 +686,7 @@ export function useGridFind(apiRef: GridFindApiRef, params: GridFindParams = {})
     }
     const skipped = positions.length - replaced;
     const cells = `${replaced.toLocaleString()} ${replaced === 1 ? 'cell' : 'cells'}`;
-    const reasons = '(read-only, not text, or rejected)';
+    const reasons = '(read-only, being edited, not text, or rejected)';
     setMessage(
       `Replaced ${cells}${skipped > 0 ? `, skipped ${skipped.toLocaleString()} ${reasons}` : ''}`,
     );

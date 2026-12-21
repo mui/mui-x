@@ -69,7 +69,7 @@ The colors are at the top of `GridFindBar.tsx`, and `markers={false}` on the con
 - Pinned rows (the aggregation footer of the whole grid is one) and detail panels are not searched.
 - The text of the cells is read on the main thread when a search starts (about 0.4 seconds for 2.4 million cells), and again after each row update.
 - The searched text is the formatted value. If a cell renderer shows another text, give the column a matching `valueFormatter()`.
-- Replace works on the raw value, the one in the edit field. It skips a cell that is read-only, in edit mode, not a text or a number, or that only matches in its formatted value.
+- Replace works on the raw value, the one in the edit field. It skips a cell that is read-only, in a row being edited, not a text or a number, or that only matches in its formatted value.
 - Firefox before version 140 and Safari before version 17.2 mark the matching cells, but not the matching text.
 - A match is counted but out of sight when its text is cut by an ellipsis, its cell is covered by a row or column span, or the replace row of the bar covers the first row.
 - With a [dynamic row height](/x/react-data-grid/row-height/#dynamic-row-height), the row positions are estimates: the view can stop next to a match (press <kbd class="key">Enter</kbd> again).
