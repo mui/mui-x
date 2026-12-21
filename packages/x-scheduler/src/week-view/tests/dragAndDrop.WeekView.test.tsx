@@ -747,12 +747,14 @@ describe('WeekView - Drag and Drop', () => {
       event: typeof timedEvent,
       getTarget: () => HTMLElement,
       targetClientY?: number,
+      resize = false,
     ) {
       const handleEventsChange = vi.fn();
       render(
         <StandaloneWeekView
           events={[event]}
           eventModelStructure={{ allDay: { getter: (item) => item.isAllDay } }}
+          eventCreation={{ duration: 1, durationUnit: 'day' }}
           resources={[]}
           onEventsChange={handleEventsChange}
         />,
@@ -764,9 +766,9 @@ describe('WeekView - Drag and Drop', () => {
 
       await act(async () => {
         simulateDragAndDrop({
-          source: eventElement,
+          source: resize ? getResizeHandle(eventElement, 'end') : eventElement,
           target: getTarget(),
-          sourceClientX: 50,
+          sourceClientX: 1,
           targetClientY,
         });
       });
@@ -782,9 +784,10 @@ describe('WeekView - Drag and Drop', () => {
 
     it('should not drop an all-day event on the time grid', async () => {
       const handleEventsChange = await dragEvent(
+        // Midnight and a one-day duration keep both dates valid even if the guard is missing.
         allDayEvent,
-        () => getTimeGridColumns()[JULY_3_COLUMN_INDEX],
-        clientYForTime(0, 24, 14),
+        () => getTimeGridColumns()[JULY_4_COLUMN_INDEX],
+        clientYForTime(0, 24, 0),
       );
 
       expect(handleEventsChange.mock.calls.length).to.equal(0);
@@ -799,6 +802,46 @@ describe('WeekView - Drag and Drop', () => {
       expect(updatedEvent.isAllDay).to.equal(true);
       expect(updatedEvent).not.to.have.property('allDay');
     });
+
+    it('should still move a timed event within the time grid', async () => {
+      const handleEventsChange = await dragEvent(
+        timedEvent,
+        () => getTimeGridColumns()[JULY_4_COLUMN_INDEX],
+        clientYForTime(0, 24, 14),
+      );
+
+      const [updatedEvent] = handleEventsChange.mock.calls[0][0];
+      expect(updatedEvent.start).to.equal('2025-07-04T14:00:00.000Z');
+      expect(updatedEvent.end).to.equal('2025-07-04T15:00:00.000Z');
+    });
+
+    it.each([
+      { action: 'move', resize: false, startDay: '03', endDay: '04' },
+      { action: 'resize', resize: true, startDay: '01', endDay: '03' },
+    ])(
+      'should $action a timed multi-day event in the day grid without losing its times',
+      async ({ resize, startDay, endDay }) => {
+        const event = {
+          ...timedEvent,
+          start: '2025-07-01T10:00:00Z',
+          end: '2025-07-02T16:00:00Z',
+          resizable: true,
+        };
+        const handleEventsChange = await dragEvent(
+          event,
+          () => getDayGridCell(3),
+          undefined,
+          resize,
+        );
+
+        const [updatedEvent] = handleEventsChange.mock.calls[0][0];
+        expect(Date.parse(updatedEvent.start)).to.equal(
+          Date.parse(`2025-07-${startDay}T10:00:00Z`),
+        );
+        expect(Date.parse(updatedEvent.end)).to.equal(Date.parse(`2025-07-${endDay}T16:00:00Z`));
+        expect(updatedEvent.isAllDay).to.equal(false);
+      },
+    );
 
     it('should only create an event from an external drop on the time grid', async () => {
       const handleEventsChange = vi.fn();

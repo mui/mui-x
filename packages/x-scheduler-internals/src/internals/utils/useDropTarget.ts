@@ -24,7 +24,7 @@ import {
 } from '../../scheduler-selectors';
 import { isInternalDragOrResizePlaceholder } from './drag-utils';
 import type { StandaloneEvent } from '../../standalone-event';
-import { getPrimaryResourceId } from './event-utils';
+import { isPropertyMissingSetter } from './event-utils';
 import { getAllDayDayCount } from './date-utils';
 import { snapAllDayBounds } from './plain-date-utils/date';
 import { addDaysToDayStart, getStartOfDayMs } from './plain-date-utils/timeZone';
@@ -81,7 +81,10 @@ function changesReadOnlyProperty(
 ): boolean {
   const changesAllDay =
     allDay !== undefined && allDay !== (data.originalOccurrence.allDay ?? false);
-  const changesResource = resourceId != null && resourceId !== getSourceResourceId(data);
+  const changesResource =
+    resourceId != null &&
+    !data.source.endsWith('ResizeHandler') &&
+    resourceId !== getSourceResourceId(data);
   // `canDrop` runs on every drag update, and most drops change neither property.
   if (!changesAllDay && !changesResource) {
     return false;
@@ -113,11 +116,25 @@ export function useDropTarget<Targets extends keyof EventDropDataLookup>(
     if (!ref.current) {
       return undefined;
     }
+    const getDropProperties = (data: EventDropData) => {
+      const properties = addPropertiesToDroppedEvent?.();
+      // Timed multi-day events already occupy the day grid. Moving or resizing one there can
+      // keep its times, even though a drop from the time grid must turn into an all-day event.
+      if (
+        surfaceType === 'day-grid' &&
+        (data.source === 'CalendarGridDayEvent' ||
+          data.source === 'CalendarGridDayEventResizeHandler') &&
+        isPropertyMissingSetter(store.state.eventModelStructure, 'allDay')
+      ) {
+        return { ...properties, allDay: data.originalOccurrence.allDay ?? false };
+      }
+      return properties;
+    };
+
     const getDataFromInside: useDropTarget.GetDataFromInside = (data, newStart, newEnd) => {
       // The source of every resize handler, on every surface, ends with `ResizeHandler`.
       const type = data.source.endsWith('ResizeHandler') ? 'internal-resize' : 'internal-drag';
-      const allDay =
-        addPropertiesToDroppedEvent?.().allDay ?? data.originalOccurrence.allDay ?? false;
+      const allDay = getDropProperties(data)?.allDay ?? data.originalOccurrence.allDay ?? false;
       const { start, end } = snapDropBounds(
         type,
         allDay,
@@ -137,40 +154,39 @@ export function useDropTarget<Targets extends keyof EventDropDataLookup>(
         occurrenceKey: data.occurrenceKey,
         originalOccurrence: data.originalOccurrence,
         sourceResourceId: getSourceResourceId(data),
-        resourceId:
-          resourceId === undefined
-            ? (getPrimaryResourceId(data.originalOccurrence.resource) ?? null)
-            : resourceId,
+        // A resize changes one edge, even if the pointer ends over another row.
+        resourceId: type === 'internal-resize' ? getSourceResourceId(data) : resourceId,
       };
     };
 
-    const isExternalDropAllDay = (eventData: Pick<SchedulerEvent, 'allDay'>) =>
-      addPropertiesToDroppedEvent?.().allDay ?? eventData.allDay ?? isAllDayByDefault;
+    const getExternalCreation = (data: StandaloneEvent.DragData) => {
+      const properties = addPropertiesToDroppedEvent?.();
+      const allDay = properties?.allDay ?? data.eventData.allDay ?? isAllDayByDefault;
+      const config = schedulerEventSelectors.creationConfigForTarget(
+        store.state,
+        allDay,
+        resourceId,
+      );
+      return config === false ? null : { config, properties, allDay };
+    };
 
     const getDataFromOutside: useDropTarget.GetDataFromOutside = (data, start) => {
-      const eventCreationConfig = schedulerEventSelectors.creationConfig(store.state);
-      if (eventCreationConfig === false) {
+      const creation = getExternalCreation(data);
+      if (!creation) {
         return undefined;
       }
 
-      // The data of the event decides when it says, then the surface.
-      const eventData =
-        data.eventData.allDay == null && isAllDayByDefault
-          ? { ...data.eventData, allDay: true }
-          : data.eventData;
-      const allDay = isExternalDropAllDay(eventData);
+      const { config, properties, allDay } = creation;
+      const eventData = { ...data.eventData, ...properties };
+      if (allDay) {
+        eventData.allDay = true;
+      }
       const timezone = schedulerOtherSelectors.displayTimezone(store.state);
-      const { duration, durationUnit } = resolveDuration(eventData, eventCreationConfig);
+      const { duration, durationUnit } = resolveDuration(eventData, config);
       // TODO: Improve the start and end time of a non all-day event dropped in the Month View.
       const bounds = allDay
         ? getAllDayDurationBounds(start, duration, durationUnit, timezone)
-        : snapDropBounds(
-            'external-drag',
-            allDay,
-            start,
-            addDuration(start, duration, durationUnit, timezone),
-            timezone,
-          );
+        : { start, end: addDuration(start, duration, durationUnit, timezone) };
 
       return {
         type: 'external-drag',
@@ -179,10 +195,7 @@ export function useDropTarget<Targets extends keyof EventDropDataLookup>(
         end: bounds.end,
         eventData,
         onEventDrop: data.onEventDrop,
-        resourceId:
-          resourceId === undefined
-            ? (getPrimaryResourceId(data.eventData.resource) ?? null)
-            : resourceId,
+        resourceId,
       };
     };
 
@@ -198,17 +211,11 @@ export function useDropTarget<Targets extends keyof EventDropDataLookup>(
         if (data.source === 'StandaloneEvent') {
           return (
             schedulerEventSelectors.canDragEventsFromTheOutside(store.state) &&
-            (schedulerEventSelectors.canCreateAllDayEvents(store.state) ||
-              !isExternalDropAllDay(data.eventData))
+            getExternalCreation(data) !== null
           );
         }
 
-        return !changesReadOnlyProperty(
-          store,
-          data,
-          resourceId,
-          addPropertiesToDroppedEvent?.().allDay,
-        );
+        return !changesReadOnlyProperty(store, data, resourceId, getDropProperties(data)?.allDay);
       },
       onDrag: ({ source, location }) => {
         const newPlaceholder = getEventDropData({
@@ -223,8 +230,12 @@ export function useDropTarget<Targets extends keyof EventDropDataLookup>(
         }
       },
       onDrop: ({ source, location }) => {
+        const data = source.data;
+        if (!isValidDropTarget(data)) {
+          return;
+        }
         const dropData = getEventDropData({
-          data: source.data,
+          data,
           getDataFromInside,
           getDataFromOutside,
           input: location.current.input,
@@ -237,10 +248,10 @@ export function useDropTarget<Targets extends keyof EventDropDataLookup>(
           applyInternalDragOrResizeOccurrencePlaceholder(
             store,
             placeholder,
-            addPropertiesToDroppedEvent,
+            () => getDropProperties(data) ?? {},
           );
         } else if (placeholder?.type === 'external-drag') {
-          applyExternalDragOccurrencePlaceholder(store, placeholder, addPropertiesToDroppedEvent);
+          applyExternalDragOccurrencePlaceholder(store, placeholder);
         }
       },
       onDragLeave: () => {
@@ -289,8 +300,7 @@ export namespace useDropTarget {
     isAllDayByDefault?: boolean;
     /**
      * The id of the resource onto which to drop the event.
-     * If null, the event will be dropped outside of any resource.
-     * If not defined, the event will be dropped onto the resource it was originally in (if any).
+     * If omitted or null, the event keeps its resource.
      */
     resourceId?: SchedulerResourceId | null;
   }
@@ -436,10 +446,8 @@ export function applyInternalDragOrResizeOccurrencePlaceholder(
 export function applyExternalDragOccurrencePlaceholder(
   store: SchedulerStoreInContext<any, any>,
   placeholder: SchedulerOccurrencePlaceholderExternalDrag,
-  addPropertiesToDroppedEvent?: () => Partial<SchedulerEvent>,
 ) {
-  const additionalProperties = addPropertiesToDroppedEvent?.() ?? {};
-  const allDay = additionalProperties.allDay ?? placeholder.eventData.allDay ?? false;
+  const allDay = placeholder.eventData.allDay ?? false;
   const { start, end } = snapDropBounds(
     'external-drag',
     allDay,
@@ -460,9 +468,8 @@ export function applyExternalDragOccurrencePlaceholder(
     event.resource = placeholder.resourceId;
   }
 
-  Object.assign(event, additionalProperties);
-
   store.setOccurrencePlaceholder(null);
-  store.createEvent(event);
-  placeholder.onEventDrop?.();
+  if (store.createEvent(event) !== undefined) {
+    placeholder.onEventDrop?.();
+  }
 }

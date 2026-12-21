@@ -160,13 +160,20 @@ export const schedulerEventSelectors = {
   isReadOnly: isEventReadOnlySelector,
   /** Used by writers where no event exists yet (a creation), or that write the whole model into a new one (a copy). */
   canWriteEventDates: (state: State) => canWriteEventDatesSelector(state.eventModelStructure),
-  /**
-   * Whether a new event can be all-day: `eventModelStructure` can write `allDay` back to the
-   * model. When it can't, the new event would be stored as a timed event spanning whole days, so
-   * the surfaces that create all-day events don't create any.
-   */
-  canCreateAllDayEvents: (state: State) =>
-    !isPropertyMissingSetter(state.eventModelStructure, 'allDay'),
+  /** A creation must be able to store the all-day flag and row imposed by its target. */
+  creationConfigForTarget: (
+    state: State,
+    allDay: boolean,
+    resourceId: SchedulerResourceId | null,
+  ) => {
+    if (
+      (allDay && isPropertyMissingSetter(state.eventModelStructure, 'allDay')) ||
+      (resourceId != null && isPropertyMissingSetter(state.eventModelStructure, 'resource'))
+    ) {
+      return false;
+    }
+    return schedulerEventSelectors.creationConfig(state);
+  },
   /**
    * The dates `eventModelStructure` declares with a getter but no setter, so they can't be
    * written back to the model. The scheduling plugin refuses a cascade carrying one, and every

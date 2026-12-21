@@ -71,7 +71,6 @@ import {
   buildResourcesState,
   createEventModel,
   datesNotWritableReason,
-  getCustomEventProperties,
   getUpdatedEventModelFromChanges,
 } from './SchedulerStore.utils';
 import { getAllDayDayCount, getOccurrenceEnd } from '../date-utils';
@@ -83,6 +82,7 @@ import {
   getRecurringOccurrenceKey,
   isEventOccurrence,
   isPropertyMissingSetter,
+  getEventResourceIds,
   getPrimaryResourceId,
 } from '../event-utils';
 import { extractStandaloneEvent } from '../extractStandaloneEvent';
@@ -725,13 +725,8 @@ export class SchedulerStore<
       };
     }
 
-    // A single-bound unwritable date (a resize, not a move — `removeUnwritableProperties` only drops
-    // the one side) is stripped before the plugin ever sees it: otherwise the cascade computes
-    // from a value that's about to be discarded anyway, and can push a successor that wouldn't
-    // need to move once the strip is applied. A two-bound entry is left alone here — it might be
-    // a genuine move, and stripping just one side before that's even checked would apply only the
-    // writable side and invert the event's range; the post-merge move check and the main loop's
-    // own strip still cover it.
+    // Strip unwritable properties from a resize before the plugin computes its cascade. A move
+    // needs both dates, so check it as a whole after merging the plugin's changes.
     for (const [id, entry] of updated) {
       if ('start' in entry === 'end' in entry) {
         continue;
@@ -866,7 +861,8 @@ export class SchedulerStore<
       const sourceId = createdEvent.extractedFromId;
       const source = sourceId == null ? undefined : originalEventModelLookup.get(sourceId);
       const response = createEventModel(
-        source ? { ...getCustomEventProperties(source), ...createdEvent } : createdEvent,
+        createdEvent,
+        source,
         this.state.eventModelStructure,
         this.state.displayTimezone,
         this.state.recurringEventsPlugin,
@@ -1223,6 +1219,21 @@ export class SchedulerStore<
         this.getDisplayTimezoneParameter(),
       );
     }
+
+    // A deletion or split can require an exception date or a new end to the original series.
+    // Dropping that change would leave the old occurrence alongside its replacement.
+    if (
+      updatedEvents.updated?.some(
+        (entry) =>
+          ('exDates' in entry &&
+            isPropertyMissingSetter(this.state.eventModelStructure, 'exDates')) ||
+          ('rrule' in entry && isPropertyMissingSetter(this.state.eventModelStructure, 'rrule')),
+      )
+    ) {
+      this.pushUserFacingError(DATES_NOT_WRITABLE_ERROR, { transient: true });
+      return;
+    }
+
     const { created: createdIds, rejection } = this.updateEvents(updatedEvents);
     if (rejection) {
       // No other surface for the rejection; the scope dialog already closed.
@@ -1351,6 +1362,7 @@ export class SchedulerStore<
 
   /**
    * Pastes the copied or cut event with the provided changes.
+   * A paste that would change a read-only resource or all-day status returns `null` and keeps the clipboard.
    * An all-day event pasted as timed lasts the default event duration.
    * Returns `null` when nothing was copied, the destination resource is read-only, a cut would
    * move a read-only event's own dates, a date `eventModelStructure` can't write back is
@@ -1414,6 +1426,28 @@ export class SchedulerStore<
       }
       return null;
     };
+
+    // A change of row or all-day status must apply together with the new dates.
+    if (
+      allDay !== (original.allDay ?? false) &&
+      isPropertyMissingSetter(this.state.eventModelStructure, 'allDay')
+    ) {
+      return refuse(
+        'The all-day status is read-only. Add a setter to `eventModelStructure.allDay` to change it.',
+      );
+    }
+    if (
+      'resource' in cleanChanges &&
+      isPropertyMissingSetter(this.state.eventModelStructure, 'resource') &&
+      !isDeepEqual(
+        getEventResourceIds(cleanChanges.resource),
+        getEventResourceIds(original.resource),
+      )
+    ) {
+      return refuse(
+        'The resource is read-only. Add a setter to `eventModelStructure.resource` to change it.',
+      );
+    }
 
     // `null` is the documented "no resource" value, distinct from "not provided" (which keeps
     // the source's resource) — `??` would treat an explicit `resource: null` as the latter.

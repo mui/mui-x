@@ -6,7 +6,11 @@ import type { BaseUIComponentProps } from '@base-ui/react/internals/types';
 import { useCompositeListItem } from '@base-ui/react/internals/composite';
 import { useEventCalendarStoreContext } from '../../use-event-calendar-store-context';
 import type { SchedulerEvent } from '../../models';
-import { schedulerNowSelectors, schedulerOtherSelectors } from '../../scheduler-selectors';
+import {
+  schedulerEventSelectors,
+  schedulerNowSelectors,
+  schedulerOtherSelectors,
+} from '../../scheduler-selectors';
 import { EVENT_CREATION_PRECISION_MINUTE } from '../../constants';
 import {
   floorToWallClockMinutes,
@@ -92,21 +96,26 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
     };
   };
 
-  const eventCreationProps = useEventCreation(getPointerPlaceholderFields);
+  const targetCreationConfig = useStore(store, schedulerEventSelectors.creationConfig);
+  const eventCreationProps = useEventCreation(targetCreationConfig, getPointerPlaceholderFields);
 
-  const triggerKeyboardCreation = useKeyboardEventCreation(({ creationConfig, timezone }) => {
-    const noon = toEpochMs(value.toPlainDateTime({ hour: 12 }), timezone);
-    // Keep the default creation anchor inside the visible window when the view limits its hour range.
-    const anchor = noon < start || noon >= end ? start : noon;
-    return {
-      surfaceType: 'time-grid' as const,
-      start: anchor,
-      end: addDuration(anchor, creationConfig.duration, creationConfig.durationUnit, timezone),
-      resourceId: null,
-    };
-  });
+  const triggerKeyboardCreation = useKeyboardEventCreation(
+    targetCreationConfig,
+    ({ creationConfig, timezone }) => {
+      const noon = toEpochMs(value.toPlainDateTime({ hour: 12 }), timezone);
+      // Keep the default creation anchor inside the visible window when the view limits its hour range.
+      const anchor = noon < start || noon >= end ? start : noon;
+      return {
+        surfaceType: 'time-grid' as const,
+        start: anchor,
+        end: addDuration(anchor, creationConfig.duration, creationConfig.durationUnit, timezone),
+        resourceId: null,
+      };
+    },
+  );
 
   const contextMenuProps = useEventCreationContextMenu(
+    targetCreationConfig,
     getPointerPlaceholderFields,
     triggerKeyboardCreation,
   );

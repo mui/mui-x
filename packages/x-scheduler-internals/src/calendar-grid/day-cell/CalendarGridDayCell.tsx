@@ -64,11 +64,19 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
     };
   };
 
-  // The cell creates all-day events, so it creates none when the model can't store `allDay`.
-  const canCreateEvent = useStore(store, schedulerEventSelectors.canCreateAllDayEvents);
-  const eventCreationProps = useEventCreation(getPlaceholderFields);
-  const triggerKeyboardCreation = useKeyboardEventCreation(getPlaceholderFields);
+  const targetCreationConfig = useStore(
+    store,
+    schedulerEventSelectors.creationConfigForTarget,
+    true,
+    null,
+  );
+  const eventCreationProps = useEventCreation(targetCreationConfig, getPlaceholderFields);
+  const triggerKeyboardCreation = useKeyboardEventCreation(
+    targetCreationConfig,
+    getPlaceholderFields,
+  );
   const contextMenuProps = useEventCreationContextMenu(
+    targetCreationConfig,
     getPlaceholderFields,
     triggerKeyboardCreation,
   );
@@ -78,7 +86,7 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
     rowIndex,
     columnIndex: index,
     cellRef,
-    createEvent: canCreateEvent ? triggerKeyboardCreation : undefined,
+    createEvent: triggerKeyboardCreation,
   });
 
   const { 'aria-labelledby': elementAriaLabelledBy, ...restElementProps } = elementProps;
@@ -96,8 +104,8 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
         'aria-colindex': index + 1,
       },
       keyboardProps,
-      canCreateEvent ? eventCreationProps : undefined,
-      canCreateEvent ? contextMenuProps : undefined,
+      eventCreationProps,
+      contextMenuProps,
       restElementProps,
     ],
   });

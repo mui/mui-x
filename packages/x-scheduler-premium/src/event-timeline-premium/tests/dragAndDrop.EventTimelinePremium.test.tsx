@@ -102,11 +102,12 @@ describe('EventTimelinePremium - Drag and Drop', () => {
         .title('Team Standup')
         .singleDay('2025-07-03T09:00:00Z', 60)
         .draggable(true)
+        .resizable(true)
         .build(),
       team: engineering.id,
     };
 
-    async function dragEventToRow(rowResourceId: string) {
+    async function dragEventToRow(rowResourceId: string, resize = false) {
       const handleEventsChange = vi.fn();
       await renderSettled(
         <EventTimelinePremium
@@ -121,12 +122,14 @@ describe('EventTimelinePremium - Drag and Drop', () => {
       );
 
       mockAllEventRowBounds();
-      const eventElement = screen.getByText('Team Standup');
+      const eventElement = screen
+        .getByText('Team Standup')
+        .closest<HTMLElement>('.MuiEventTimeline-event')!;
       mockElementBounds(eventElement, { left: 100, width: 120, height: 30 });
 
       await act(async () => {
         simulateDragAndDrop({
-          source: eventElement,
+          source: resize ? getResizeHandle(eventElement, 'end') : eventElement,
           target: getEventRow(rowResourceId),
           sourceClientX: 160,
           targetClientX: 400,
@@ -140,6 +143,16 @@ describe('EventTimelinePremium - Drag and Drop', () => {
       const handleEventsChange = await dragEventToRow(design.id);
 
       expect(handleEventsChange.mock.calls.length).to.equal(0);
+    });
+
+    it('should resize in the original row when released over another row', async () => {
+      const handleEventsChange = await dragEventToRow(design.id, true);
+
+      const [updatedEvent] = handleEventsChange.mock.calls[0][0];
+      expect(updatedEvent.start).to.equal(event.start);
+      expect(Date.parse(updatedEvent.end)).to.be.greaterThan(Date.parse(event.end));
+      expect(updatedEvent.team).to.equal(engineering.id);
+      expect(updatedEvent).not.to.have.property('resource');
     });
 
     it('should move the event in its own row without writing the resource', async () => {
@@ -489,11 +502,13 @@ describe('EventTimelinePremium - Drag and Drop', () => {
       eventModelStructure?: React.ComponentProps<
         typeof EventTimelinePremium
       >['eventModelStructure'],
+      onEventDrop?: () => void,
     ) {
       const view = await renderSettled(
         <div>
           <StandaloneEvent
             data={{ id: 'external-1', title: 'External Job', ...data }}
+            onEventDrop={onEventDrop}
             renderDragPreview={() => null}
           >
             External Job
@@ -940,20 +955,36 @@ describe('EventTimelinePremium - Drag and Drop', () => {
     );
 
     it.each([
-      { name: 'reject an implicitly all-day drop', data: {}, expectedCalls: 0 },
-      { name: 'accept an explicitly timed drop', data: { allDay: false }, expectedCalls: 1 },
+      {
+        name: 'reject an implicitly all-day drop',
+        data: {},
+        structure: { allDay: { getter: () => false } },
+        expectedCalls: 0,
+      },
+      {
+        name: 'accept an explicitly timed drop',
+        data: { allDay: false },
+        structure: { allDay: { getter: () => false } },
+        expectedCalls: 1,
+      },
+      {
+        name: 'reject a drop on a read-only resource field',
+        data: { allDay: false },
+        structure: { resource: { getter: () => undefined } },
+        expectedCalls: 0,
+      },
     ])(
-      'should $name on a preset without hours when allDay has no setter',
-      async ({ data, expectedCalls }) => {
-        const handleEventsChange = vi.fn();
+      'should $name on a preset without hours with a getter-only field',
+      async ({ data, structure, expectedCalls }) => {
+        const onEventsChange = vi.fn();
+        const onEventDrop = vi.fn();
         await renderTimelineWithStandaloneEvent(
           data,
-          handleEventsChange,
+          onEventsChange,
           undefined,
           'dayAndMonth',
-          {
-            allDay: { getter: () => false },
-          },
+          structure,
+          onEventDrop,
         );
 
         await act(async () => {
@@ -964,7 +995,8 @@ describe('EventTimelinePremium - Drag and Drop', () => {
           });
         });
 
-        expect(handleEventsChange.mock.calls.length).to.equal(expectedCalls);
+        expect(onEventsChange).toHaveBeenCalledTimes(expectedCalls);
+        expect(onEventDrop).toHaveBeenCalledTimes(expectedCalls);
       },
     );
 
