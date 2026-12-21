@@ -8,6 +8,7 @@ export type {
   EventCalendarAgendaViewConfig,
   EventCalendarTimeGridEvents,
   SchedulerEvent,
+  SchedulerDurationUnit,
   SchedulerResource,
   SchedulerEventColor,
   SchedulerEventModelStructure,
@@ -17,10 +18,10 @@ export type {
   SchedulerOccurrencePlaceholderExternalDragData,
   SchedulerEventOccurrence,
   SchedulerEventOccurrencePlaceholder,
-  SchedulerProcessedDate,
   SchedulerRenderableEventOccurrence,
 } from '@mui/x-scheduler-internals/models';
 export type {
   SchedulerChangeEventDetails,
+  SchedulerVisibleDateChangeEventDetails,
   SchedulerEventEditingStartEventDetails,
 } from '@mui/x-scheduler-internals/internals';

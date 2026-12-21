@@ -30,10 +30,14 @@ describe('TimelineGrid - presetConfig (startTime / endTime)', () => {
   function Grid({
     events,
     presetConfig,
+    preset,
+    eventCreation,
     onStoreMount,
   }: {
+    preset?: React.ComponentProps<typeof EventTimelinePremiumProvider>['preset'];
     events: ReturnType<typeof EventBuilder.prototype.build>[];
     presetConfig?: typeof PRESET_CONFIG;
+    eventCreation?: React.ComponentProps<typeof EventTimelinePremiumProvider>['eventCreation'];
     onStoreMount?: (store: AnyEventCalendarStore) => void;
   }) {
     return (
@@ -42,6 +46,8 @@ describe('TimelineGrid - presetConfig (startTime / endTime)', () => {
         resources={[resource]}
         visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
         presetConfig={presetConfig}
+        preset={preset}
+        eventCreation={eventCreation}
       >
         <TimelineGrid.Root>
           <TimelineGrid.BodyRow index={0}>
@@ -53,7 +59,6 @@ describe('TimelineGrid - presetConfig (startTime / endTime)', () => {
                       key={occurrence.key}
                       eventId={occurrence.id}
                       occurrenceKey={occurrence.key}
-                      internalInfos={occurrence.unstable_internalInfos}
                       start={occurrence.start}
                       end={occurrence.end}
                       elementPosition={occurrence.timelinePosition}
@@ -386,6 +391,114 @@ describe('TimelineGrid - presetConfig (startTime / endTime)', () => {
       expect(store!.state.occurrencePlaceholder?.start).to.equal(
         addHours(DEFAULT_TESTING_VISIBLE_DATE, 8).getTime(),
       );
+    });
+
+    it('should start a pointer creation with a duration in days at the click when the preset shows hours', () => {
+      let store: AnyEventCalendarStore | null = null;
+      render(
+        <Grid
+          events={[]}
+          presetConfig={PRESET_CONFIG}
+          eventCreation={{ duration: 2, durationUnit: 'day' }}
+          onStoreMount={(s) => {
+            store = s;
+          }}
+        />,
+      );
+
+      const row = screen.getByTestId('events-row');
+      mockElementBounds(row, { left: 0, width: AXIS_MINUTES, height: 40 });
+      // Axis minute 120 is 10:00 on the first day.
+      fireEvent.click(row, { clientX: 120 });
+
+      const placeholder = store!.state.occurrencePlaceholder!;
+      expect(placeholder.start).to.equal(addHours(DEFAULT_TESTING_VISIBLE_DATE, 10).getTime());
+      expect(placeholder.end).to.equal(addDays(new Date(placeholder.start), 2).getTime());
+      expect(placeholder).to.have.property('allDay', false);
+    });
+
+    it.each([
+      [{ duration: 2, durationUnit: 'day' }, 2],
+      [{ duration: 1, durationUnit: 'week' }, 7],
+      [{ duration: 90 }, 1],
+      [{ duration: 48, durationUnit: 'hour' }, 1],
+    ] as const)(
+      'should make a pointer creation with `eventCreation` %j an all-day event of %i day(s) when the preset shows no hours',
+      (eventCreation, expectedDays) => {
+        let store: AnyEventCalendarStore | null = null;
+        render(
+          <Grid
+            events={[]}
+            preset="dayAndMonth"
+            eventCreation={eventCreation}
+            onStoreMount={(s) => {
+              store = s;
+            }}
+          />,
+        );
+
+        const row = screen.getByTestId('events-row');
+        mockElementBounds(row, { left: 0, width: 1000, height: 40 });
+        fireEvent.click(row, { clientX: 333 });
+
+        const placeholder = store!.state.occurrencePlaceholder!;
+        expect(placeholder).to.have.property('allDay', true);
+        // The click is on the 19th of the 56 days of the preset.
+        expect(placeholder.start).to.equal(addDays(DEFAULT_TESTING_VISIBLE_DATE, 18).getTime());
+        expect(placeholder.end).to.equal(
+          addDays(DEFAULT_TESTING_VISIBLE_DATE, 18 + expectedDays).getTime(),
+        );
+      },
+    );
+
+    it('should make the keyboard event creation an all-day event when the preset shows no hours', async () => {
+      let store: AnyEventCalendarStore | null = null;
+      const { user } = render(
+        <Grid
+          events={[]}
+          preset="dayAndMonth"
+          eventCreation={{ duration: 1, durationUnit: 'week' }}
+          onStoreMount={(s) => {
+            store = s;
+          }}
+        />,
+      );
+
+      const row = screen.getByTestId('events-row');
+      act(() => {
+        row.focus();
+      });
+      await user.keyboard('{Enter}');
+
+      const placeholder = store!.state.occurrencePlaceholder!;
+      expect(placeholder).to.have.property('allDay', true);
+      expect(placeholder.start).to.equal(DEFAULT_TESTING_VISIBLE_DATE.getTime());
+      expect(placeholder.end).to.equal(addDays(DEFAULT_TESTING_VISIBLE_DATE, 7).getTime());
+    });
+
+    it('should end the keyboard event creation after the duration of the `eventCreation` prop in its unit', async () => {
+      let store: AnyEventCalendarStore | null = null;
+      const { user } = render(
+        <Grid
+          events={[]}
+          presetConfig={PRESET_CONFIG}
+          eventCreation={{ duration: 3, durationUnit: 'hour' }}
+          onStoreMount={(s) => {
+            store = s;
+          }}
+        />,
+      );
+
+      const row = screen.getByTestId('events-row');
+      act(() => {
+        row.focus();
+      });
+      await user.keyboard('{Enter}');
+
+      expect(store!.state.occurrencePlaceholder?.end).to.equal(
+        addHours(DEFAULT_TESTING_VISIBLE_DATE, 11).getTime(),
+      );
+      expect(store!.state.occurrencePlaceholder).to.have.property('allDay', false);
     });
   });
 

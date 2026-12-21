@@ -84,10 +84,13 @@ const heILDialog: SchedulerDialogTranslations = {
   editEvent: 'עריכת האירוע',
   showEventDetails: 'הצגת פרטים',
   eventContextMenuAriaLabel: 'פעולות באירוע',
+  // gridContextMenuAriaLabel: 'Grid actions',
+  // newEvent: 'New event',
   descriptionLabel: 'תיאור',
   endDateLabel: 'תאריך סיום',
   endTimeLabel: 'שעת סיום',
   eventTitleAriaLabel: 'כותרת האירוע',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'כללי',
   labelNoResource: 'ללא משאב',
   labelInvalidResource: 'משאב לא תקין',
@@ -144,6 +147,7 @@ const heILDialog: SchedulerDialogTranslations = {
   // eventNotLoadedError: 'This event is still being saved, so the change was not applied. Try again once it is saved.',
   // eventChangedWhileConfirmingError: 'This event changed while the delete confirmation was open, so the deletion was not applied. Try deleting it again.',
   // datesNotWritableError: "This date can't be changed, so the change was not applied.",
+  // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
   // eventNotCreatableError: "This can't be saved as a new event, so the change was not applied.",
   // readOnlyEventMovedError: title => `This change would move the read-only event "${title}", so it was not applied.`,
   // unwritableEventMovedError: title => `This change would move the event "${title}", whose dates can't be changed, so it was not applied.`,
@@ -162,7 +166,12 @@ const heILEvent: SchedulerEventTranslations = {
   // eventAriaLabelDateRange: (start, end) => `From ${start} to ${end}`,
   // eventAriaLabelAllDay: 'All day',
   // eventAriaLabelRecurring: 'Recurring',
-  resourceAriaLabel: (resourceName) => `משאב: ${resourceName}`,
+  resourceAriaLabel: (resourceName, position) => {
+    if (position === 'following') {
+      return resourceName;
+    }
+    return `${position === 'first' ? 'משאבים' : 'משאב'}: ${resourceName}`;
+  },
   // eventAriaLabel: ({
   //   title,
   //   when,
@@ -211,9 +220,23 @@ const heILCalendar: SchedulerCalendarTranslations = {
   weekdayMonday: 'יום שני',
   weekdaySaturday: 'יום שבת',
 
+  // Grid cells
+  // calendarGridAriaLabel: range => `${range}, events calendar`,
+  // gridCellAriaLabel: (date, eventCount) => {
+  //   if (eventCount === 0) {
+  //     return `${date}, has no events`;
+  //   }
+  //   return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
+  // },
+
   // WeekView
   allDay: 'כל היום',
   // dayGridLabel: 'All-day and multi-day events',
+  // timeGridLabel: 'Timed events',
+  // gridHeaderRowLabel: 'Days',
+
+  // MonthView
+  // goToDay: date => `Go to ${date}`,
   hiddenEvents: (count) => (count === 1 ? 'אירוע נוסף' : `עוד ${count} אירועים`),
   nextTimeSpan: (view) =>
     ({
@@ -237,6 +260,7 @@ const heILCalendar: SchedulerCalendarTranslations = {
 
   // EventItem
   eventItemMultiDayLabel: (endDate) => `מסתיים ב־${localizeDate(endDate)}`,
+  // eventItemEndTimeLabel: endTime => `Until ${endTime}`,
 
   // MiniCalendar
   miniCalendarLabel: 'לוח שנה',
@@ -245,6 +269,7 @@ const heILCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   calendarContentAriaLabel: 'תוכן לוח השנה',
+  // visibleRangeAnnouncement: (view, range) => `${view} view, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'שם המשאב',
@@ -253,6 +278,8 @@ const heILCalendar: SchedulerCalendarTranslations = {
 const heILTimeline: SchedulerTimelineTranslations = {
   // Timeline title sub grid
   timelineResourceTitleHeader: 'שם המשאב',
+  // timelineResourceExpand: 'Expand resource',
+  // timelineResourceCollapse: 'Collapse resource',
 
   // Dependency dialog
   // dependencyEditTitle: 'Edit dependency',

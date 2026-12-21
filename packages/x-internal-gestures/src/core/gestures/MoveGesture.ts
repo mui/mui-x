@@ -73,15 +73,15 @@ export class MoveGesture<GestureName extends string> extends PointerGesture<Gest
     lastPosition: null,
   };
 
-  declare protected readonly isSinglePhase: false;
+  declare public readonly isSinglePhase: false;
 
-  declare protected readonly eventType: MoveEvent;
+  declare public readonly eventType: MoveEvent;
 
   declare protected readonly optionsType: MoveGestureOptions<GestureName>;
 
-  declare protected readonly mutableOptionsType: Omit<typeof this.optionsType, 'name'>;
+  declare public readonly mutableOptionsType: Omit<typeof this.optionsType, 'name'>;
 
-  declare protected readonly mutableStateType: never;
+  declare public readonly mutableStateType: never;
 
   /**
    * Movement threshold in pixels that must be exceeded before the gesture activates.
@@ -137,7 +137,7 @@ export class MoveGesture<GestureName extends string> extends PointerGesture<Gest
     super.destroy();
   }
 
-  protected updateOptions(options: typeof this.mutableOptionsType): void {
+  protected updateOptions(options: this['mutableOptionsType']): void {
     // Call parent method to handle common options
     super.updateOptions(options);
   }

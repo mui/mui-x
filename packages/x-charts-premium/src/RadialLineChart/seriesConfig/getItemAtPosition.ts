@@ -1,3 +1,5 @@
+import '../../typeOverloads';
+
 import { getValueToPositionMapper } from '@mui/x-charts/hooks';
 import {
   selectorAllSeriesOfType,
@@ -63,27 +65,29 @@ function getBracketIndices(
   const rotationValue = scale.invert(scale.range()[0] + clampAngleRad(angle - scale.range()[0]));
   const rotationAsNumber = rotationValue instanceof Date ? rotationValue.getTime() : rotationValue;
 
-  // Find the rightmost index where data[i] <= rotationValue.
-  let leftIndex = -1;
-  for (let i = 0; i < axisData.length; i += 1) {
-    if (getAsNumber(axisData[i]) <= rotationAsNumber) {
-      leftIndex = i;
-    } else {
-      break;
+  // The data can be in ascending or descending order.
+  for (let i = 0; i < axisData.length - 1; i += 1) {
+    const current = getAsNumber(axisData[i]);
+    const next = getAsNumber(axisData[i + 1]);
+    if (
+      (current <= rotationAsNumber && rotationAsNumber < next) ||
+      (current >= rotationAsNumber && rotationAsNumber > next)
+    ) {
+      return { left: i, right: i + 1 };
     }
   }
 
-  if (leftIndex === -1) {
-    // Pointer is before the first data point.
-    return null;
-  }
+  const lastIndex = axisData.length - 1;
+  const lastAsNumber = getAsNumber(axisData[lastIndex]);
+  const isDescending = getAsNumber(axisData[0]) > lastAsNumber;
 
-  if (leftIndex === axisData.length - 1) {
+  if (isDescending ? rotationAsNumber <= lastAsNumber : rotationAsNumber >= lastAsNumber) {
     // Pointer is at or after the last data point — check if it's close enough.
-    return { left: leftIndex, right: leftIndex };
+    return { left: lastIndex, right: lastIndex };
   }
 
-  return { left: leftIndex, right: leftIndex + 1 };
+  // Pointer is before the first data point.
+  return null;
 }
 
 /**

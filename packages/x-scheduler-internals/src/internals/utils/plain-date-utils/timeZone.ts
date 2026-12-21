@@ -1,4 +1,4 @@
-import type { BaseTemporal } from '../base-temporal';
+import { BaseTemporal } from '../base-temporal';
 import { isoDateToDayNumber, MS_PER_DAY } from './dayNumber';
 import {
   getDayNumber,
@@ -53,10 +53,25 @@ function readOffset(format: TimezoneOffsets['format'], epochMs: number): number 
 }
 
 /**
- * The IANA identifier of a timezone, the timezone of the system for `'default'`.
+ * The identifier of a timezone, the timezone of the system for `'default'`.
  */
 export function getTimezoneId(timezone: string): string {
-  return timezone === 'default' ? Intl.DateTimeFormat().resolvedOptions().timeZone : timezone;
+  if (timezone !== 'default') {
+    return timezone;
+  }
+  const systemTimezone: string | undefined = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (systemTimezone != null && systemTimezone !== 'Etc/Unknown' && !/^[+-]/.test(systemTimezone)) {
+    return systemTimezone;
+  }
+  // A `TZ` without an IANA name, on a server for example: a path such as `:/etc/localtime`, a
+  // POSIX rule such as `UTC+3`, or an unknown name. `Intl` names some POSIX rules as offsets, with
+  // the opposite sign: `+05:00` for `GMT+5`, where `Date` applies -05:00. `Date` applies the same
+  // offset all year to all these, so the identifier is this offset, read the way `Date` reads it.
+  const offsetMinutes = -new Date().getTimezoneOffset();
+  const absoluteMinutes = Math.abs(offsetMinutes);
+  const hours = String(Math.floor(absoluteMinutes / 60)).padStart(2, '0');
+  const minutes = String(absoluteMinutes % 60).padStart(2, '0');
+  return `${offsetMinutes < 0 ? '-' : '+'}${hours}:${minutes}`;
 }
 
 function getSystemTimezoneOffsetMs(epochMs: number): number {
@@ -124,6 +139,20 @@ export function toPlainDate(epochMs: number, timezone: string): BaseTemporal.Pla
   return plainDateFromDayNumber(toLocalDayNumber(epochMs, timezone));
 }
 
+const NANOSECONDS_PER_MILLISECOND = 1_000_000n;
+
+/**
+ * The zoned date-time of an instant in `timezone`.
+ * `'default'` reads the identifier of the timezone of the system with `Intl`, which takes tens of
+ * microseconds: the stores hold their display timezone by its identifier, read once.
+ */
+export function toZonedDateTime(epochMs: number, timezone: string): BaseTemporal.ZonedDateTime {
+  return new BaseTemporal.ZonedDateTime(
+    BigInt(epochMs) * NANOSECONDS_PER_MILLISECOND,
+    getTimezoneId(timezone),
+  );
+}
+
 /**
  * The date and wall-clock time of an instant in `timezone`.
  */
@@ -149,9 +178,14 @@ export function toMsInDay(epochMs: number, timezone: string): number {
  *
  * Resolves the wall-clock times a DST transition skips or repeats like RFC 5545 §3.3.5, whatever
  * the timezone of the system: a skipped time moves forward by the length of the gap, and a
- * repeated time resolves to its first instant, like the `'compatible'` disambiguation of Temporal.
+ * repeated time resolves to its first instant, like the `'compatible'` disambiguation of Temporal,
+ * or to its last instant with the `'later'` disambiguation.
  */
-export function localToEpochMs(localMs: number, timezone: string): number {
+export function localToEpochMs(
+  localMs: number,
+  timezone: string,
+  disambiguation: 'compatible' | 'later' = 'compatible',
+): number {
   // Offsets are below a day, so the instant lies between these two.
   const offsetBefore = getTimezoneOffsetMs(timezone, localMs - MS_PER_DAY);
   const offsetAfter = getTimezoneOffsetMs(timezone, localMs + MS_PER_DAY);
@@ -166,7 +200,9 @@ export function localToEpochMs(localMs: number, timezone: string): number {
   const isValidAfter = getTimezoneOffsetMs(timezone, instantAfter) === offsetAfter;
   if (isValidBefore && isValidAfter) {
     // Repeated time: both instants show it.
-    return Math.min(instantBefore, instantAfter);
+    return disambiguation === 'later'
+      ? Math.max(instantBefore, instantAfter)
+      : Math.min(instantBefore, instantAfter);
   }
   if (isValidAfter) {
     return instantAfter;
@@ -182,20 +218,38 @@ export function localToEpochMs(localMs: number, timezone: string): number {
 export function toEpochMs(
   value: BaseTemporal.PlainDate | BaseTemporal.PlainDateTime,
   timezone: string,
+  disambiguation?: 'compatible' | 'later',
 ): number {
   if (isPlainDateTime(value)) {
     return localToEpochMs(
       getDayNumber(value.toPlainDate()) * MS_PER_DAY + getMsInDay(value),
       timezone,
+      disambiguation,
     );
   }
-  return localToEpochMs(getDayNumber(value) * MS_PER_DAY, timezone);
+  return localToEpochMs(getDayNumber(value) * MS_PER_DAY, timezone, disambiguation);
 }
 
 function isPlainDateTime(
   value: BaseTemporal.PlainDate | BaseTemporal.PlainDateTime,
 ): value is BaseTemporal.PlainDateTime {
   return 'hour' in value;
+}
+
+/**
+ * The instants the days from `first` to `last` cover in `timezone`: the first instant of `first`,
+ * and the last instant before the day after `last` starts. The first instant of a day whose
+ * midnight a DST transition skips is the end of the gap.
+ */
+export function getPlainDateRangeMs(
+  first: BaseTemporal.PlainDate,
+  last: BaseTemporal.PlainDate,
+  timezone: string,
+): { start: number; end: number } {
+  return {
+    start: toEpochMs(first, timezone),
+    end: toEpochMs(last.add({ days: 1 }), timezone) - 1,
+  };
 }
 
 /**
@@ -270,15 +324,12 @@ export function getEndOfDayMs(epochMs: number, timezone: string): number {
 }
 
 /**
- * The number of full days from `earlierMs` to `laterMs` on the wall clock of `timezone`: the days
- * between the two dates, minus one when the time of `laterMs` is before the time of `earlierMs`.
- * Negative when `laterMs` is before `earlierMs`.
+ * The first instant, in `timezone`, of the day `dayCount` days after the day of an instant. A day
+ * whose midnight a DST transition skips starts at the end of the gap.
  */
-export function differenceInDays(laterMs: number, earlierMs: number, timezone: string): number {
-  // A wall-clock day always lasts 24 hours, whatever the DST transitions.
-  return (
-    Math.trunc((toLocalMs(laterMs, timezone) - toLocalMs(earlierMs, timezone)) / MS_PER_DAY) || 0
-  );
+export function addDaysToDayStart(epochMs: number, dayCount: number, timezone: string): number {
+  const dayNumber = Math.floor(toLocalMs(epochMs, timezone) / MS_PER_DAY);
+  return localToEpochMs((dayNumber + dayCount) * MS_PER_DAY, timezone);
 }
 
 /**

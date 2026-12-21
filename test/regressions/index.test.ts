@@ -3,6 +3,7 @@ import * as childProcess from 'child_process';
 import { chromium } from '@playwright/test';
 import type { Browser, ConsoleMessage, Page } from '@playwright/test';
 import fs from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it, test as base, afterAll, beforeEach, afterEach } from 'vitest';
 import { minimatch } from 'minimatch';
 
@@ -75,6 +76,11 @@ const TEST_RULES: RouteRule[] = [
   {
     test: '/test-regressions-charts/LineChartPointerInteraction',
     // Dedicated tests handle mouse positioning.
+    enabled: false,
+  },
+  {
+    test: '/test-regressions-charts/ReversedBandAxis',
+    // A dedicated test hovers a bar and screenshots the tooltips rendered outside the testcase.
     enabled: false,
   },
   {
@@ -445,6 +451,41 @@ async function main() {
       await testcase.screenshot({ path: screenshotPath, type: 'png' });
     });
 
+    test('should resolve the clicked bar on a reversed band axis', async ({
+      pooled,
+      onTestFinished,
+    }) => {
+      const { page } = pooled;
+      const route = '/test-regressions-charts/ReversedBandAxis';
+      const screenshotPath = path.resolve(screenshotDir, `.${route}BarClick.png`);
+
+      const testcase = await navigateToTest(page, route);
+      // Pooled pages can keep the scroll position of a previous test.
+      await page.evaluate(() => window.scrollTo(0, 0));
+
+      await enablePointerDot(page, onTestFinished);
+
+      // Bar D is the fourth bar of the first chart, drawn on the left of the reversed axis.
+      // Clicking it keeps it highlighted, unlike a hover that later pointer events can clear.
+      const testcaseLocator = page.locator(`[data-testpath="${route}"]`);
+      await testcaseLocator.locator('rect.MuiBarChart-element').nth(3).click();
+      await testcaseLocator.getByText('Clicked: D').waitFor();
+
+      const tooltips = page.getByRole('tooltip');
+      await tooltips.filter({ hasText: 'G2' }).waitFor();
+      await tooltips.filter({ hasText: 'G7' }).waitFor();
+      // Let the poppers settle on their final position.
+      await sleep(300);
+
+      // Clip a viewport screenshot instead of an element one, which would scroll.
+      // It still captures the zoom slider tooltips rendered outside the testcase.
+      const clip = await testcase.boundingBox();
+      if (!clip) {
+        throw new Error('The reversed band axis testcase is not visible.');
+      }
+      await page.screenshot({ path: screenshotPath, type: 'png', clip });
+    });
+
     test('should export a chart as PNG', async ({ pooled }) => {
       const { page } = pooled;
       const route = '/docs-charts-export/ExportChartAsImage';
@@ -792,6 +833,13 @@ async function newTestPage(browser: Browser, newPageOptions: NewPageOptions = {}
       !allowedImages.some((allowed) => request.url().includes(allowed))
     ) {
       route.abort();
+    } else if (request.url() === 'https://unpkg.com/@tailwindcss/browser@4') {
+      // TailwindDemoContainer keeps the screenshot pending until the script loads.
+      // Serve the browser build locally so the demos don't depend on the CDN.
+      await route.fulfill({
+        path: fileURLToPath(import.meta.resolve('@tailwindcss/browser')),
+        contentType: 'text/javascript',
+      });
     } else {
       route.continue();
     }

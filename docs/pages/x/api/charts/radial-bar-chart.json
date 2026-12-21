@@ -178,6 +178,8 @@
     }
   ],
   "classes": [],
+  "spread": true,
+  "themeDefaultProps": null,
   "muiName": "MuiRadialBarChart",
   "filename": "/packages/x-charts-premium/src/RadialBarChart/RadialBarChart.tsx",
   "inheritance": null,

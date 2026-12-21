@@ -2,7 +2,7 @@ import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
 import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocalization';
 import type { Localization } from '../utils/getGridLocalization';
 
-const formatNumber = buildLocaleFormat('ro-RO');
+const localeFormatNumber = buildLocaleFormat('ro-RO');
 
 // Romanian inserts "de" before the plural noun for counts of 20 and above,
 // unless the count ends in 01 to 19: "2 filtre active", "20 de filtre active", "101 filtre active"
@@ -241,16 +241,19 @@ const roROGrid: Partial<GridLocaleText> = {
   //   return `Remove sorting from ${columnName}`;
   // },
 
+  // Number format of the footer and pagination texts
+  formatNumber: localeFormatNumber,
+
   // Rows selected footer text
-  footerRowSelected: (count) =>
-    `${count.toLocaleString()} ${getPluralForm(count, 'înregistrare selectată', 'înregistrări selectate')}`,
+  footerRowSelected: (count, formatNumber = localeFormatNumber) =>
+    `${formatNumber(count)} ${getPluralForm(count, 'înregistrare selectată', 'înregistrări selectate')}`,
 
   // Total row amount footer text
   footerTotalRows: 'Total:',
 
   // Total visible row amount footer text
-  footerTotalVisibleRows: (visibleCount, totalCount) =>
-    `${visibleCount.toLocaleString()} din ${totalCount.toLocaleString()}`,
+  footerTotalVisibleRows: (visibleCount, totalCount, formatNumber = localeFormatNumber) =>
+    `${formatNumber(visibleCount)} din ${formatNumber(totalCount)}`,
 
   // Checkbox selection text
   checkboxSelectionHeaderName: 'Selecție prin bifare',
@@ -295,7 +298,7 @@ const roROGrid: Partial<GridLocaleText> = {
 
   // Pagination
   paginationRowsPerPage: 'Rânduri pe pagină:',
-  paginationDisplayedRows: ({ from, to, count, estimated }) => {
+  paginationDisplayedRows: ({ from, to, count, estimated, formatNumber = localeFormatNumber }) => {
     const unknownRowCount = count == null || count === -1;
     if (!estimated) {
       return `${formatNumber(from)}–${formatNumber(to)} din ${!unknownRowCount ? formatNumber(count) : `mai mult de ${formatNumber(to)}`}`;
@@ -322,6 +325,36 @@ const roROGrid: Partial<GridLocaleText> = {
 
   // Row reordering text
   rowReorderingHeaderName: 'Reordonare rânduri',
+  // rowReorderingAnnouncementMoved: ({
+  //   position,
+  //   total
+  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
+  // rowReorderingAnnouncementEdge: ({
+  //   direction
+  // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
+  // rowReorderingAnnouncementSorted: () => "Rows can't be reordered while the grid is sorted.",
+  // rowReorderingAnnouncementInvalid: () => "The row can't be moved there.",
+  // rowReorderingAnnouncementDisabled: () => "This row can't be reordered.",
+  // rowReorderingKeyboardDescription: ({
+  //   modifierKey
+  // }) => `Press ${modifierKey}+Up Arrow or ${modifierKey}+Down Arrow to move the row.`,
+
+  // Column reordering text
+  // columnReorderingAnnouncementMoved: ({
+  //   columnName,
+  //   position,
+  //   total
+  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
+  // columnReorderingAnnouncementEdge: ({
+  //   columnName,
+  //   direction
+  // }) => `Can't move column ${columnName} further ${direction === 'left' ? 'left' : 'right'}.`,
+  // columnReorderingAnnouncementDisabled: ({
+  //   columnName
+  // }) => `Column ${columnName} can't be reordered.`,
+  // columnReorderingKeyboardDescription: ({
+  //   modifierKey
+  // }) => `Press ${modifierKey}+Left Arrow or ${modifierKey}+Right Arrow to move the column.`,
 
   // Aggregation
   aggregationMenuItemHeader: 'Agregare',

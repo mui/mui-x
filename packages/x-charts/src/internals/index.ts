@@ -3,6 +3,7 @@ export * from './components/ChartsAxesGradients';
 export * from '../ChartsLabel/ChartsLabelMark';
 export * from './components/NotRendered';
 export * from '../BarChart/BarLabel/BarLabelPlot';
+export { BarLabelItem } from '../BarChart/BarLabel/BarLabelItem';
 export * from '../BarChart/BarClipPath';
 
 // hooks
@@ -73,6 +74,7 @@ export * from './legendUtils';
 export * from './getChartPoint';
 export * from './plugins/featurePlugins/useChartPolarAxis/coordinateTransformation';
 export * from './isDefined';
+export * from './isElement';
 export * from './getScale';
 export * from './getAsNumber';
 export * from './stacking';

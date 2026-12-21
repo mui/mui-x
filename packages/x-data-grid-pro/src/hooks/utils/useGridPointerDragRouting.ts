@@ -1,8 +1,7 @@
 'use client';
 import * as React from 'react';
 import type { RefObject } from '@mui/x-internals/types';
-import useEventCallback from '@mui/utils/useEventCallback';
-import { gridClasses, useGridEventPriority } from '@mui/x-data-grid';
+import { gridClasses, useGridNativeEventListener } from '@mui/x-data-grid';
 import type { GridPrivateApiPro } from '../../models/gridApiPro';
 
 /**
@@ -27,55 +26,6 @@ const INTERACTIVE_CONTROL_SELECTOR = 'button, a, input, select, textarea, [role=
 export function isPointerDownOnHandleControl(event: PointerEvent, handle: Element): boolean {
   const control = (event.target as Element | null)?.closest?.(INTERACTIVE_CONTROL_SELECTOR);
   return !!control && handle.contains(control);
-}
-
-type GridRootNativeEventHandler<K extends keyof HTMLElementEventMap> = (
-  event: HTMLElementEventMap[K],
-) => void;
-
-/**
- * Binds a native listener to the grid root.
- * A side panel mounts after the root and binds in its effect.
- * Feature hooks can run before the root mounts, when hydrating, and bind on `rootMount`.
- * @param {RefObject<GridPrivateApiPro>} apiRef The grid API.
- * @param {K} eventName The event to listen to.
- * @param {Function} handler The listener. It must keep its identity, with `useEventCallback`.
- * @param {boolean} capture Whether to listen in the capture phase.
- */
-function useGridRootNativeEventListener<K extends keyof HTMLElementEventMap>(
-  apiRef: RefObject<GridPrivateApiPro>,
-  eventName: K,
-  handler: GridRootNativeEventHandler<K>,
-  capture = false,
-) {
-  const boundRootRef = React.useRef<HTMLElement | null>(null);
-  const isMountedRef = React.useRef(false);
-
-  const bind = useEventCallback((root: HTMLElement | null | undefined) => {
-    if (!root || boundRootRef.current === root) {
-      return;
-    }
-    boundRootRef.current?.removeEventListener(eventName, handler, capture);
-    root.addEventListener(eventName, handler, capture);
-    boundRootRef.current = root;
-  });
-
-  // The `rootMount` subscription is made during render, so a render that is thrown away, by React 18 StrictMode for example, keeps it until it is garbage collected. Only a mounted hook binds from it, or the listener would be bound twice.
-  useGridEventPriority(apiRef, 'rootMount', (root) => {
-    if (isMountedRef.current) {
-      bind(root);
-    }
-  });
-
-  React.useEffect(() => {
-    isMountedRef.current = true;
-    bind(apiRef.current.rootElementRef?.current);
-    return () => {
-      isMountedRef.current = false;
-      boundRootRef.current?.removeEventListener(eventName, handler, capture);
-      boundRootRef.current = null;
-    };
-  }, [apiRef, bind, eventName, handler, capture]);
 }
 
 // Allowlist, not `!== 'mouse'`: an empty or missing `pointerType` must keep HTML drag and drop
@@ -109,16 +59,18 @@ export function useGridPointerDragRouting(
   // The pointer type of the last press on a handle
   const handlePointerTypeRef = React.useRef<string | null>(null);
 
+  const getRootElement = () => apiRef.current.rootElementRef?.current;
+
   const getHandle = (target: EventTarget | null): HTMLElement | null => {
     const handle = (target as Element | null)?.closest?.<HTMLElement>(handleSelector);
     // Ignore the handles of nested grids
-    if (!handle || !isElementInGrid(apiRef.current.rootElementRef?.current, handle)) {
+    if (!handle || !isElementInGrid(getRootElement(), handle)) {
       return null;
     }
     return handle;
   };
 
-  const handlePointerDown = useEventCallback((event: PointerEvent) => {
+  const handlePointerDown = (event: PointerEvent) => {
     const handle = getHandle(event.target);
     if (!handle) {
       return;
@@ -127,19 +79,21 @@ export function useGridPointerDragRouting(
     if (isPointerDragType(event.pointerType)) {
       onPointerDown(event, handle);
     }
-  });
+  };
 
   // A long press on a draggable element starts a native drag on some browsers (Chrome on Android).
   // It would cancel the pointer events, so it's blocked when the handle was pressed with touch or pen.
   // `pointerdown` always comes before `dragstart`, so the pointer type is the one of this press.
   // Stopping the propagation in the capture phase also keeps the HTML drag and drop handlers from seeing it.
-  const handleNativeDragStart = useEventCallback((event: DragEvent) => {
+  const handleNativeDragStart = (event: DragEvent) => {
     if (isPointerDragType(handlePointerTypeRef.current) && getHandle(event.target)) {
       event.preventDefault();
       event.stopPropagation();
     }
-  });
+  };
 
-  useGridRootNativeEventListener(apiRef, 'pointerdown', handlePointerDown);
-  useGridRootNativeEventListener(apiRef, 'dragstart', handleNativeDragStart, true);
+  useGridNativeEventListener(apiRef, getRootElement, 'pointerdown', handlePointerDown);
+  useGridNativeEventListener(apiRef, getRootElement, 'dragstart', handleNativeDragStart, {
+    capture: true,
+  });
 }

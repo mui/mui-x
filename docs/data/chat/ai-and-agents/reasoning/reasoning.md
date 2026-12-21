@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Reasoning
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatMessageContent

@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import type { EventCalendarParameters, EventCalendarStoreConstructor } from '../use-event-calendar';
 import { useEventCalendar } from '../use-event-calendar';
 import { SchedulerStoreContext } from '../use-scheduler-store-context/useSchedulerStoreContext';

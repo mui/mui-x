@@ -30,7 +30,7 @@ describe('CompactDayViewPremium - event toolbar (recurring)', () => {
     LicenseInfo.setLicenseKey(TEST_LICENSE_KEY_PREMIUM);
   });
 
-  it('should use the plain delete confirmation without the recurring events feature', () => {
+  it('should use the plain delete confirmation without the recurring events feature', async () => {
     const onEventsChange = vi.fn();
     const event = EventBuilder.new()
       .id('event-1')
@@ -50,10 +50,11 @@ describe('CompactDayViewPremium - event toolbar (recurring)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Daily Standup/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete event' }));
+    // The dialog opens with focus on Cancel: waiting for it flushes the focus ripple of that button.
+    const dialog = await screen.findByRole('dialog', { name: /delete this event/i });
 
     // The plain delete confirmation is shown, not the recurring scope dialog.
     expect(screen.queryByText(/All events/i)).to.equal(null);
-    const dialog = screen.getByRole('dialog', { name: /delete this event/i });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete event' }));
 
     expect(onEventsChange.mock.calls.length).to.equal(1);
@@ -90,9 +91,9 @@ describe('CompactDayViewPremium - event toolbar (recurring)', () => {
     expect(updatedEvents.some((item: SchedulerEvent) => item.id === 'event-1')).to.equal(true);
   });
 
-  it('should exclude the occurrence of its own day when deleted from another timezone', async () => {
+  it('should exclude the displayed day of the occurrence when deleted from another timezone', async () => {
     const onEventsChange = vi.fn();
-    // A UTC all-day series whose display bounds normalize to New York July 3rd → 4th.
+    // An all-day series on July 4th, displayed on July 4th in New York too.
     const event = utcJuly4AllDayBuilder()
       .id('event-1')
       .title('Weekly sync')
@@ -103,7 +104,7 @@ describe('CompactDayViewPremium - event toolbar (recurring)', () => {
       <StandaloneCompactDayViewPremium
         features={{ recurringEvents: recurringEventsFeature }}
         events={[event]}
-        visibleDate={createDate('2025-07-03T00:00:00', 'America/New_York')}
+        visibleDate={createDate('2025-07-04T00:00:00', 'America/New_York')}
         displayTimezone="America/New_York"
         onEventsChange={onEventsChange}
       />,
@@ -113,7 +114,7 @@ describe('CompactDayViewPremium - event toolbar (recurring)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete event' }));
     await user.click(screen.getByRole('button', { name: /Confirm/i }));
 
-    // The exception lands on the event's own July 4th, not the displayed July 3rd.
+    // The exception lands on July 4th.
     const updatedEvents = onEventsChange.mock.lastCall?.[0];
     const series = updatedEvents.find((item: SchedulerEvent) => item.id === 'event-1')!;
     expect(series.exDates).to.have.length(1);

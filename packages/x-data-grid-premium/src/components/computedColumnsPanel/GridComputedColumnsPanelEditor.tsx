@@ -15,6 +15,7 @@ import {
 import type { GridColDef, GridEventListener, GridRowId } from '@mui/x-data-grid-pro';
 import { vars } from '@mui/x-data-grid-pro/internals';
 import composeClasses from '@mui/utils/composeClasses';
+import useEventCallback from '@mui/utils/useEventCallback';
 import useId from '@mui/utils/useId';
 import { useGridPrivateApiContext } from '../../hooks/utils/useGridPrivateApiContext';
 import { useGridRootProps } from '../../hooks/utils/useGridRootProps';
@@ -40,6 +41,12 @@ import {
   gridFormulaActiveEditSelector,
   gridFormulaLookupSelector,
 } from '../../hooks/features/formula/gridFormulaSelectors';
+import {
+  getFormulaPendingPickOf,
+  isFormulaReferencePickingEnabled,
+  registerFormulaPickEditable,
+  syncFormulaPickFeedback,
+} from '../../hooks/features/formula/gridFormulaReferencePicking';
 import { coerceComputedResult } from '../../hooks/features/formula/gridComputedColumnsRuntime';
 import {
   applyComputedColDefOverrides,
@@ -48,6 +55,7 @@ import {
 } from '../../hooks/features/formula/createComputedColDef';
 import type {
   GridFormulaActiveEdit,
+  GridFormulaPickEditable,
   GridFormulaResult,
 } from '../../hooks/features/formula/gridFormulaInterfaces';
 import { GridFormulaEditable, isComposingKeyEvent } from '../GridFormulaEditable';
@@ -465,6 +473,10 @@ function inferColumnType(value: unknown): GridComputedColumnType | null {
   return null;
 }
 
+function inferPreviewType(result: GridFormulaResult | null): GridComputedColumnType | null {
+  return result === null || result.type === 'error' ? null : inferColumnType(result.value);
+}
+
 /**
  * The editor view of the computed columns panel: a local draft of one
  * definition (name, field, formula, result type and number format), validated
@@ -490,8 +502,12 @@ function GridComputedColumnsPanelEditor(props: GridComputedColumnsPanelEditorPro
   const isEditing = storedDefinition !== null;
   const ignoreField = storedDefinition?.field;
   const a1Notation = Boolean(rootProps.formulaA1Notation);
+  const referencePicking = isFormulaReferencePickingEnabled(rootProps);
 
   const [draft, setDraft] = React.useState<EditorDraft>(() => createDraft(storedDefinition));
+  // The formula the editor opened with: a click on a cell only replaces a reference
+  // written since (reference picking).
+  const pickBaselineRef = React.useRef(draft.formula);
   // The derived field stops following the name once the user edits it.
   const [fieldTouched, setFieldTouched] = React.useState(isEditing);
   // The result type stops following the preview once the user picks one.
@@ -526,7 +542,9 @@ function GridComputedColumnsPanelEditor(props: GridComputedColumnsPanelEditorPro
       return;
     }
     setStoredDefinition(liveDefinition);
-    setDraft(createDraft(liveDefinition));
+    const nextDraft = createDraft(liveDefinition);
+    setDraft(nextDraft);
+    pickBaselineRef.current = nextDraft.formula;
     setDirty(false);
     // Only a lock moves the focus, and only when the editor had it: the focus is left
     // alone when a locked definition changes or the user is elsewhere.
@@ -650,43 +668,118 @@ function GridComputedColumnsPanelEditor(props: GridComputedColumnsPanelEditorPro
   // A new column before it has a name: the reference model and the preview need an owner cell.
   const ownerField = draftDefinition.field === '' ? DRAFT_COMPUTED_FIELD : draftDefinition.field;
 
+  // A type that follows the preview is inferred without coercing the other rows to it:
+  // inferring could flip it back and forth.
+  const previewType = typeTouched ? draftDefinition.type : undefined;
   const computePreview = React.useCallback(
-    (rowId: GridRowId) =>
+    (rowId: GridRowId, type?: GridComputedColumnType, onOtherRowEvaluated?: () => void) =>
       previewComputedColumnResult(apiRef, rowId, draftDefinition.field, `=${expression}`, {
         ignoreField,
+        type,
+        onOtherRowEvaluated,
       }),
     [apiRef, draftDefinition.field, expression, ignoreField],
   );
+  // The type Apply gives a draft whose type follows the preview.
+  const getInferredType = useEventCallback(
+    (result: GridFormulaResult | null) => inferPreviewType(result) ?? draftDefinition.type,
+  );
+  // With the draft cells of the other rows coerced to the type Apply gives them.
+  const [appliedPreview, setAppliedPreview] = React.useState<GridFormulaResult | null>(null);
 
   // What the result depends on besides the draft, none of which a render of the
   // editor tells by itself:
   // - the data of the preview row (`updateRows`, a replaced `rows` prop) — the
   //   row-scoped selector ignores the updates of the other rows;
+  // - the data of the other rows, once the draft is evaluated on them for the
+  //   cell formulas that read it;
   // - the revision: the getters of the referenced columns (computed or not) and
   //   the function registry;
   // - a formula cell of the preview row re-evaluated: the row object is not
   //   touched, and the revision only follows the fields the STORED computed
   //   columns reference.
   const previewRow = useGridSelector(apiRef, gridRowSelector, previewRowId as GridRowId);
+  const readsOtherRowsRef = React.useRef(false);
   const revision = useGridSelector(apiRef, gridComputedColumnsRevisionSelector);
-  const [evaluationTick, setEvaluationTick] = React.useState(0);
+  const previewTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const runPreview = useEventCallback(() => {
+    previewTimerRef.current = null;
+    if (previewRowId === null || expression === '') {
+      return;
+    }
+    let otherRowEvaluated = false;
+    const result = computePreview(previewRowId, previewType, () => {
+      otherRowEvaluated = true;
+    });
+    readsOtherRowsRef.current = otherRowEvaluated;
+    setRawPreview(result);
+    setAppliedPreview(
+      otherRowEvaluated && previewType === undefined
+        ? computePreview(previewRowId, getInferredType(result))
+        : result,
+    );
+  });
+
+  // Edits wait for a pause. Data updates never push back a pending run, so rows
+  // updated faster than the delay cannot stall the preview.
+  const schedulePreview = useEventCallback((reason: 'edit' | 'data') => {
+    if (previewTimerRef.current !== null) {
+      if (reason === 'data') {
+        return;
+      }
+      clearTimeout(previewTimerRef.current);
+    }
+    previewTimerRef.current = setTimeout(runPreview, PREVIEW_DEBOUNCE_MS);
+  });
+
+  React.useEffect(
+    () => () => {
+      if (previewTimerRef.current !== null) {
+        clearTimeout(previewTimerRef.current);
+      }
+    },
+    [],
+  );
+
   const handleFormulaEvaluated: GridEventListener<'formulaEvaluated'> = ({ changedCells }) => {
     if (previewRowId !== null && changedCells.some((cell) => cell.id === previewRowId)) {
-      setEvaluationTick((prev) => prev + 1);
+      schedulePreview('data');
     }
   };
   useGridEvent(apiRef, 'formulaEvaluated', handleFormulaEvaluated);
+  const handleRowsSet = () => {
+    if (readsOtherRowsRef.current) {
+      schedulePreview('data');
+    }
+  };
+  useGridEvent(apiRef, 'rowsSet', handleRowsSet);
 
   React.useEffect(() => {
     if (previewRowId === null || expression === '') {
+      if (previewTimerRef.current !== null) {
+        clearTimeout(previewTimerRef.current);
+        previewTimerRef.current = null;
+      }
+      readsOtherRowsRef.current = false;
       setRawPreview(null);
-      return undefined;
+      setAppliedPreview(null);
+      return;
     }
-    const timer = setTimeout(() => {
-      setRawPreview(computePreview(previewRowId));
-    }, PREVIEW_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [previewRowId, expression, computePreview, previewRow, revision, evaluationTick]);
+    schedulePreview('edit');
+  }, [
+    previewRowId,
+    expression,
+    computePreview,
+    previewType,
+    getInferredType,
+    revision,
+    schedulePreview,
+  ]);
+
+  React.useEffect(() => {
+    schedulePreview('data');
+  }, [previewRow, schedulePreview]);
 
   React.useEffect(() => {
     if (typeTouched || rawPreview === null || rawPreview.type === 'error') {
@@ -734,10 +827,10 @@ function GridComputedColumnsPanelEditor(props: GridComputedColumnsPanelEditorPro
   }, [draftDefinition, previewFormatValid, liveEditable, computedColDef]);
 
   const preview = React.useMemo(() => {
-    if (rawPreview === null || previewRowId === null) {
+    if (appliedPreview === null || previewRowId === null) {
       return null;
     }
-    const result = coerceComputedResult(rawPreview, draftDefinition.type);
+    const result = coerceComputedResult(appliedPreview, draftDefinition.type);
     if (result.type === 'error') {
       return { text: result.code, error: true };
     }
@@ -759,7 +852,7 @@ function GridComputedColumnsPanelEditor(props: GridComputedColumnsPanelEditorPro
     // Like the cell, which renders the value when the formatter returns nothing.
     const shown = formatted ?? result.value;
     return { text: shown == null ? '' : String(shown), error: false };
-  }, [apiRef, rawPreview, previewRowId, draftDefinition.type, previewColDefs]);
+  }, [apiRef, appliedPreview, previewRowId, draftDefinition.type, previewColDefs]);
 
   // The parse error's span, shifted from the normalized source to the text the
   // editable displays (leading whitespace, a missing `=`); shown with the
@@ -810,7 +903,48 @@ function GridComputedColumnsPanelEditor(props: GridComputedColumnsPanelEditorPro
       field: ownerField,
       draft: draft.formula,
     });
-  }, [apiRef, activeEdit, previewRowId, ownerField, draft.formula]);
+    // The entry was replaced: the pending reference of a pick goes back on it.
+    syncFormulaPickFeedback(apiRef, referencePicking);
+  }, [apiRef, activeEdit, previewRowId, ownerField, draft.formula, referencePicking]);
+
+  // ----- Reference picking -----
+
+  // Picked references (a click on a cell while the formula has the focus) are written into
+  // the formula, as the name of the clicked column. A read-only formula takes no text.
+  const pickOwnerCell = React.useMemo(
+    () => (previewRowId === null ? null : { id: previewRowId, field: ownerField }),
+    [previewRowId, ownerField],
+  );
+  React.useEffect(() => {
+    if (readOnly || pickOwnerCell === null) {
+      return undefined;
+    }
+    const editable: GridFormulaPickEditable = {
+      kind: 'panel',
+      getHandle: () => editableRef.current,
+      ownerCell: pickOwnerCell,
+      a1Notation,
+      // Kept by the editor, not by the cell: the preview row and the field can change
+      // under the same formula.
+      getBaseline: () => pickBaselineRef.current,
+    };
+    const session = apiRef.current.caches.formula!.referencePick;
+    const unregister = registerFormulaPickEditable(apiRef, editable);
+    return () => {
+      unregister();
+      // The session of this formula ends with it: the editor closed, was locked, or its
+      // formula now belongs to another cell (the preview row or the field changed).
+      if (getFormulaPendingPickOf(apiRef, editable) !== null) {
+        session.pending = null;
+        // The click of that pick was handled: a later click without a mousedown (keyboard,
+        // programmatic) must not be taken for it.
+        if (session.gesture === 'up') {
+          session.gesture = null;
+        }
+      }
+      syncFormulaPickFeedback(apiRef, referencePicking);
+    };
+  }, [apiRef, readOnly, pickOwnerCell, a1Notation, referencePicking]);
 
   React.useEffect(() => {
     const api = apiRef.current;
@@ -874,9 +1008,7 @@ function GridComputedColumnsPanelEditor(props: GridComputedColumnsPanelEditorPro
     // The type follows the debounced preview: an Apply faster than the debounce
     // resolves it from the formula as it is now, not as it was 150 ms ago.
     if (!typeTouched && previewRowId !== null && expression !== '') {
-      const result = computePreview(previewRowId);
-      const inferred =
-        result === null || result.type === 'error' ? null : inferColumnType(result.value);
+      const inferred = inferPreviewType(computePreview(previewRowId));
       if (inferred !== null && inferred !== draft.type) {
         const finalDraft = { ...draft, type: inferred };
         definition = buildDefinition(finalDraft, storedDefinition);
@@ -1122,7 +1254,7 @@ function GridComputedColumnsPanelEditor(props: GridComputedColumnsPanelEditorPro
             <GridFormulaEditable
               ref={editableRef}
               value={draft.formula}
-              ownerCell={previewRowId === null ? null : { id: previewRowId, field: ownerField }}
+              ownerCell={pickOwnerCell}
               a1Notation={a1Notation}
               suggestionsEnabled={!rootProps.disableFormulaAutocomplete && !readOnly}
               readOnly={readOnly}

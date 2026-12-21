@@ -41,6 +41,7 @@ import {
   validateFormulaExpression,
 } from './engine';
 import {
+  computeFormattedReadsPass,
   computeFullFormulaPass,
   computePositionRebindFormulaPass,
   computeRowsDiffFormulaPass,
@@ -78,6 +79,7 @@ import {
   areFormulaFunctionRecordsEqual,
   computeColumnsSignature,
   haveComputedInputsChanged,
+  haveFormattedColumnInputsChanged,
   ensureFormulaInternalCache,
   getEffectiveFormulaFunctions,
   getFormulaFields,
@@ -89,6 +91,8 @@ import {
   bumpComputedColumnsRevision,
   evictComputedResultsForRows,
   haveComputedColDefOverridesChanged,
+  haveComputedFormattedReadsChanged,
+  pruneComputedFormattedReads,
   resetComputedResults,
 } from './gridComputedColumnsRuntime';
 import {
@@ -97,6 +101,8 @@ import {
 } from './gridComputedColumnsValidation';
 import { findComputedColumnCellCycle } from './gridFormulaDraftCycles';
 import type { GridComputedColumnsPrivateApi } from '../computedColumns/gridComputedColumnsInterfaces';
+import { useGridFormulaReferencePicking } from './useGridFormulaReferencePicking';
+import { clearFormulaPickSession } from './gridFormulaReferencePicking';
 
 export const formulaStateInitializer: GridStateInitializer<
   Pick<DataGridPremiumProcessedProps, 'formulaFunctions' | 'disableFormulas' | 'dataSource'>,
@@ -412,6 +418,7 @@ export const useGridFormula = (
     | 'formulaFunctions'
     | 'dataSource'
     | 'formulaA1Notation'
+    | 'formulaReferencePicking'
     | 'disableComputedColumns'
     | 'computedColDef'
     | 'filterMode'
@@ -434,7 +441,7 @@ export const useGridFormula = (
   }, [apiRef, props.disableFormulas, props.dataSource]);
 
   const runPass = React.useCallback(
-    (mode: 'diff' | 'full' | 'rebind'): GridCellCoordinates[] | null => {
+    (mode: 'diff' | 'full' | 'rebind' | 'formatted'): GridCellCoordinates[] | null => {
       const cache = apiRef.current.caches.formula!;
       const formulaFields = computeEffectiveFormulaFields();
       const previousLookup = gridFormulaLookupSelector(apiRef);
@@ -499,6 +506,8 @@ export const useGridFormula = (
         result = computeFullFormulaPass(ctx);
       } else if (mode === 'diff') {
         result = computeRowsDiffFormulaPass(ctx);
+      } else if (mode === 'formatted') {
+        result = computeFormattedReadsPass(ctx);
       } else {
         result = computePositionRebindFormulaPass(ctx);
       }
@@ -781,12 +790,13 @@ export const useGridFormula = (
     // after this one in the same cascade and must read fresh formula values.
     // No aggregation/row-spanning refresh: both recompute later in the
     // cascade, on `filteredRowsSet`/`sortedRowsSet`.
+    pruneComputedFormattedReads(apiRef);
     triggerDependentFeatures(runPass('diff'), {
       aggregation: false,
       rowSpanning: false,
       insideRowsSet: true,
     });
-  }, [runPass, triggerDependentFeatures]);
+  }, [apiRef, runPass, triggerDependentFeatures]);
 
   const handleSortedRowsSet = React.useCallback<GridEventListener<'sortedRowsSet'>>(() => {
     // One-shot rebind (D4): position-dependent formulas re-evaluate against
@@ -973,12 +983,23 @@ export const useGridFormula = (
       columnsSignature,
       cache.lastColumnsSignature,
     );
-    if (!fieldsChanged && !signatureChanged) {
+    // A new label or `valueFormatter` keeps the signature but changes what `FORMATTED()` reads.
+    // The reads are only re-checked when a field read through it got new formatting inputs.
+    const formattedColumnsChanged = haveFormattedColumnInputsChanged(
+      cache,
+      gridColumnLookupSelector(apiRef),
+    );
+    const computedFormattedChanged =
+      formattedColumnsChanged && haveComputedFormattedReadsChanged(apiRef, cache);
+    if (!fieldsChanged && !signatureChanged && !computedFormattedChanged) {
       // The column set is stable, but columns may have moved: visibility
       // toggles and reorders (programmatic `setColumnIndex` included) all
       // funnel through this event. The rebind pass compares the visible
       // field order itself and exits cheaply when nothing moved.
       triggerDependentFeatures(runPass('rebind'), { aggregation: true, rowSpanning: false });
+      if (formattedColumnsChanged) {
+        triggerDependentFeatures(runPass('formatted'), { aggregation: true, rowSpanning: false });
+      }
       // A record rebuilt with the same getters (a new name or format) leaves the grouping
       // columns that copy from it stale. The nested `columnsChange` of the extra hydration finds
       // the identities recorded. A type change rebuilds the getters, so it takes the other
@@ -992,13 +1013,14 @@ export const useGridFormula = (
       // inputs drops the memoized results (an unrelated column re-created with an
       // inline getter on every parent render does not).
       const computedColumnsChanged =
-        signatureChanged &&
-        cache.computedColumns.records.size > 0 &&
-        haveComputedInputsChanged(columnsSignature, previousSignature, cache.computedColumns);
+        computedFormattedChanged ||
+        (signatureChanged &&
+          cache.computedColumns.records.size > 0 &&
+          haveComputedInputsChanged(columnsSignature, previousSignature, cache.computedColumns));
       if (computedColumnsChanged) {
         resetComputedResults(cache);
       }
-      if (signatureChanged) {
+      if (signatureChanged || computedFormattedChanged) {
         // Not only the computed cells read the revision: the preview of a draft
         // (the first computed column included) reads the same getters.
         bumpComputedColumnsRevision(apiRef);
@@ -1116,6 +1138,7 @@ export const useGridFormula = (
     // every path that never publishes `cellEditStop`.
     cache.editorSession = null;
     cache.plainEditDraft = null;
+    clearFormulaPickSession(apiRef);
     // Turn off reference highlighting (the editor set it on mount; this is the
     // only thing that clears it — the editor unmounting from virtualization
     // must not).
@@ -1145,6 +1168,32 @@ export const useGridFormula = (
     ) {
       cache.plainEditDraft = null;
     }
+    const { pending } = cache.referencePick;
+    // A reference picked into a draft of the formula bar belongs to a cell in
+    // view mode: the bar ends that session itself, with its draft.
+    const activeEdit = gridFormulaActiveEditSelector(apiRef);
+    const isBarDraft =
+      pending !== null &&
+      activeEdit !== null &&
+      activeEdit.draft !== undefined &&
+      activeEdit.id === pending.id &&
+      activeEdit.field === pending.field;
+    if (
+      pending !== null &&
+      !isBarDraft &&
+      apiRef.current.getCellMode(pending.id, pending.field) !== GridCellModes.Edit
+    ) {
+      clearFormulaPickSession(apiRef);
+    }
+    // The baseline of an edit that picked nothing ends with the edit too: the next edit
+    // of the same cell must record its own.
+    const { baseline } = cache.referencePick;
+    if (
+      baseline !== null &&
+      apiRef.current.getCellMode(baseline.id, baseline.field) !== GridCellModes.Edit
+    ) {
+      cache.referencePick.baseline = null;
+    }
   }, [apiRef]);
 
   // Arm the A1 paste origin: the first cell of the batch sets it, the rest
@@ -1166,6 +1215,12 @@ export const useGridFormula = (
   // the edit mid-typing.
   const canUpdateFocus = React.useCallback<GridPipeProcessor<'canUpdateFocus'>>(
     (initialValue, { event }) => {
+      // The button of a reference picking click is still down: the mousedown was
+      // skipped by the focus listener, so this mouseup comes without a clicked cell
+      // and would clear the cell focus, which ends the edit.
+      if (apiRef.current.caches.formula!.referencePick.gesture === 'down') {
+        return false;
+      }
       const target = event.target as Element | null;
       if (target === null || typeof target.closest !== 'function') {
         return initialValue;
@@ -1241,6 +1296,9 @@ export const useGridFormula = (
     [computedColumnsEnabled],
   );
   useGridRegisterPipeProcessor(apiRef, 'sidebar', addComputedColumnsPanel);
+
+  // Before the listeners below: a picking double-click must not open the computed column editor.
+  useGridFormulaReferencePicking(apiRef, props);
 
   useGridEvent(apiRef, 'rowsSet', handleRowsSet);
   useGridEvent(apiRef, 'sortedRowsSet', handleSortedRowsSet);

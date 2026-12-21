@@ -2,7 +2,7 @@ import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
 import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocalization';
 import type { Localization } from '../utils/getGridLocalization';
 
-const formatNumber = buildLocaleFormat('id-ID');
+const localeFormatNumber = buildLocaleFormat('id-ID');
 
 export const idIDGrid: Partial<GridLocaleText> = {
   // Root
@@ -229,15 +229,19 @@ export const idIDGrid: Partial<GridLocaleText> = {
     return `Hapus pengurutan dari ${columnName}`;
   },
 
+  // Number format of the footer and pagination texts
+  formatNumber: localeFormatNumber,
+
   // Rows selected footer text
-  footerRowSelected: (count) => `${count.toLocaleString()} baris dipilih`,
+  footerRowSelected: (count, formatNumber = localeFormatNumber) =>
+    `${formatNumber(count)} baris dipilih`,
 
   // Total row amount footer text
   footerTotalRows: 'Total Baris:',
 
   // Total visible row amount footer text
-  footerTotalVisibleRows: (visibleCount, totalCount) =>
-    `${visibleCount.toLocaleString()} dari ${totalCount.toLocaleString()}`,
+  footerTotalVisibleRows: (visibleCount, totalCount, formatNumber = localeFormatNumber) =>
+    `${formatNumber(visibleCount)} dari ${formatNumber(totalCount)}`,
 
   // Checkbox selection text
   checkboxSelectionHeaderName: 'Pilihan kotak centang',
@@ -282,7 +286,7 @@ export const idIDGrid: Partial<GridLocaleText> = {
 
   // Pagination
   paginationRowsPerPage: 'Baris per halaman:',
-  paginationDisplayedRows: ({ from, to, count, estimated }) => {
+  paginationDisplayedRows: ({ from, to, count, estimated, formatNumber = localeFormatNumber }) => {
     if (!estimated) {
       return `${formatNumber(from)}–${formatNumber(to)} dari ${count !== -1 ? formatNumber(count) : `lebih dari ${formatNumber(to)}`}`;
     }
@@ -308,6 +312,26 @@ export const idIDGrid: Partial<GridLocaleText> = {
 
   // Row reordering text
   rowReorderingHeaderName: 'Pengurutan ulang baris',
+  rowReorderingAnnouncementMoved: ({ position, total }) =>
+    `Baris dipindahkan ke posisi ${localeFormatNumber(position)} dari ${localeFormatNumber(total)}.`,
+  rowReorderingAnnouncementEdge: ({ direction }) =>
+    `Baris tidak dapat dipindahkan lebih jauh ke ${direction === 'up' ? 'atas' : 'bawah'}.`,
+  rowReorderingAnnouncementSorted: () =>
+    'Urutan baris tidak dapat diubah saat data sedang diurutkan.',
+  rowReorderingAnnouncementInvalid: () => 'Baris tidak dapat dipindahkan ke sana.',
+  rowReorderingAnnouncementDisabled: () => 'Urutan baris ini tidak dapat diubah.',
+  rowReorderingKeyboardDescription: ({ modifierKey }) =>
+    `Tekan ${modifierKey}+Panah Atas atau ${modifierKey}+Panah Bawah untuk memindahkan baris.`,
+
+  // Column reordering text
+  columnReorderingAnnouncementMoved: ({ columnName, position, total }) =>
+    `Kolom ${columnName} dipindahkan ke posisi ${localeFormatNumber(position)} dari ${localeFormatNumber(total)}.`,
+  columnReorderingAnnouncementEdge: ({ columnName, direction }) =>
+    `Kolom ${columnName} tidak dapat dipindahkan lebih jauh ke ${direction === 'left' ? 'kiri' : 'kanan'}.`,
+  columnReorderingAnnouncementDisabled: ({ columnName }) =>
+    `Urutan kolom ${columnName} tidak dapat diubah.`,
+  columnReorderingKeyboardDescription: ({ modifierKey }) =>
+    `Tekan ${modifierKey}+Panah Kiri atau ${modifierKey}+Panah Kanan untuk memindahkan kolom.`,
 
   // Aggregation
   aggregationMenuItemHeader: 'Agregasi',

@@ -11,14 +11,15 @@ import {
   schedulerEventSelectors,
   schedulerResourceSelectors,
 } from '@mui/x-scheduler-internals/scheduler-selectors';
-import { getOccurrenceInternalInfos } from '@mui/x-scheduler-internals/internals';
 import type { SchedulerEventId } from '@mui/x-scheduler-internals/models';
 import { useEventTimelinePremiumStoreContext } from '@mui/x-scheduler-internals-premium/use-event-timeline-premium-store-context';
 import {
   EventDragPreview,
   getArrowEdgeStyles,
+  getArrowFocusVisibleStyles,
   getPaletteVariants,
   useEventAccessibleName,
+  useEventHref,
   useSchedulerSlots,
 } from '@mui/x-scheduler/internals';
 import type {
@@ -39,9 +40,11 @@ const EventTimelinePremiumEventRoot = styled('div', {
   name: 'MuiEventTimeline',
   slot: 'Event',
 })(({ theme }) => ({
+  boxSizing: 'border-box',
   borderRadius: theme.shape.borderRadius,
   backgroundColor: 'var(--event-surface-subtle)',
   color: 'var(--event-on-surface-subtle-primary)',
+  textDecoration: 'none',
   padding: theme.spacing(0.5, 1),
   position: 'relative',
   // Keeps the resize handlers' z-index inside the event.
@@ -60,6 +63,10 @@ const EventTimelinePremiumEventRoot = styled('div', {
   },
   '&:hover': {
     backgroundColor: 'var(--event-surface-subtle-hover)',
+  },
+  '&:focus-visible': {
+    outline: '2px solid var(--event-surface-accent)',
+    outlineOffset: 1,
   },
   '&[data-editing]': {
     backgroundColor: 'var(--event-surface-selected)',
@@ -95,6 +102,11 @@ const EventTimelinePremiumEventRoot = styled('div', {
     pointerEvents: 'none',
   },
   ...getArrowEdgeStyles(theme, 8),
+  ...getArrowFocusVisibleStyles(theme.shape.borderRadius),
+  // The event is flush with the edge of the visible range there, where a ring outside of it is hidden.
+  '&:is([data-starting-before-edge], [data-ending-after-edge]):focus-visible': {
+    outlineOffset: -2,
+  },
   '&[data-starting-before-edge]::before': {
     display: 'none',
   },
@@ -192,6 +204,7 @@ export const EventTimelinePremiumEvent = React.forwardRef(function EventTimeline
     resourceName: rowResource?.title ?? null,
     localeText,
   });
+  const href = useEventHref(occurrence);
   const accessibleName = getEventAriaLabel
     ? getEventAriaLabel({
         occurrence,
@@ -251,11 +264,11 @@ export const EventTimelinePremiumEvent = React.forwardRef(function EventTimeline
 
   return (
     <TimelineGrid.Event
-      render={<EventTimelinePremiumEventRoot />}
+      render={<EventTimelinePremiumEventRoot as={href != null ? 'a' : undefined} />}
+      href={href}
       isDraggable={isDraggable}
       eventId={occurrence.id}
       occurrenceKey={occurrence.key}
-      internalInfos={getOccurrenceInternalInfos(occurrence)}
       elementPosition={elementPosition}
       renderDragPreview={(parameters) => <EventDragPreview {...parameters} />}
       aria-label={accessibleName}

@@ -6,7 +6,6 @@
     "import { BarSeries } from '@mui/x-charts'"
   ],
   "properties": {
-    "type": { "type": { "description": "'bar'" }, "required": true },
     "barLabel": {
       "type": {
         "description": "'value' | ((item: BarItem, context: BarLabelContext) =&gt; string | null | undefined)"
@@ -16,6 +15,7 @@
       "type": { "description": "'center' | 'outside'" },
       "default": "'center'"
     },
+    "baseline": { "type": { "description": "number | 'min' | 'max'" }, "default": "0" },
     "color": { "type": { "description": "string" } },
     "colorGetter": {
       "type": { "description": "(data: ColorCallbackValue&lt;TValue&gt;) =&gt; string" }
@@ -33,6 +33,7 @@
     "stack": { "type": { "description": "string" } },
     "stackOffset": { "type": { "description": "StackOffsetType" }, "default": "'diverging'" },
     "stackOrder": { "type": { "description": "StackOrderType" }, "default": "'none'" },
+    "type": { "type": { "description": "'bar'" } },
     "valueFormatter": {
       "type": {
         "description": "SeriesValueFormatter&lt;ChartsSeriesConfig[SeriesType]['valueType']&gt;"

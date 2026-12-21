@@ -1,6 +1,7 @@
 import type * as React from 'react';
 import type { GridColDef } from '../colDef';
 import type { GridSortDirection } from '../gridSortModel';
+import type { GridRowId } from '../gridRows';
 
 /**
  * Set the types of the texts in the grid.
@@ -218,14 +219,21 @@ export interface GridLocaleText {
   columnHeaderSortIconLabel: string;
   columnHeaderSortIconAriaLabel: (columnName: string, direction: GridSortDirection) => string;
 
+  // Number format of the footer and pagination texts
+  formatNumber: (value: number) => string;
+
   // Rows selected footer text
-  footerRowSelected: (count: number) => React.ReactNode;
+  footerRowSelected: (count: number, formatNumber?: (value: number) => string) => React.ReactNode;
 
   // Total rows footer text
   footerTotalRows: React.ReactNode;
 
   // Total visible rows footer text
-  footerTotalVisibleRows: (visibleCount: number, totalCount: number) => React.ReactNode;
+  footerTotalVisibleRows: (
+    visibleCount: number,
+    totalCount: number,
+    formatNumber?: (value: number) => string,
+  ) => React.ReactNode;
 
   // Checkbox selection text
   checkboxSelectionHeaderName: string;
@@ -270,6 +278,29 @@ export interface GridLocaleText {
 
   // Row reordering text
   rowReorderingHeaderName: string;
+  rowReorderingAnnouncementMoved: (params: {
+    position: number;
+    total: number;
+    rowId: GridRowId;
+  }) => string;
+  rowReorderingAnnouncementEdge: (params: { direction: 'up' | 'down' }) => string;
+  rowReorderingAnnouncementSorted: () => string;
+  rowReorderingAnnouncementInvalid: () => string;
+  rowReorderingAnnouncementDisabled: () => string;
+  rowReorderingKeyboardDescription: (params: { modifierKey: 'Alt' | 'Option' }) => string;
+
+  // Column reordering text
+  columnReorderingAnnouncementMoved: (params: {
+    columnName: string;
+    position: number;
+    total: number;
+  }) => string;
+  columnReorderingAnnouncementEdge: (params: {
+    columnName: string;
+    direction: 'left' | 'right';
+  }) => string;
+  columnReorderingAnnouncementDisabled: (params: { columnName: string }) => string;
+  columnReorderingKeyboardDescription: (params: { modifierKey: 'Alt' | 'Option' }) => string;
 
   // Aggregation
   aggregationMenuItemHeader: string;
@@ -287,6 +318,7 @@ export interface GridLocaleText {
     to: number;
     count: number;
     estimated: number | undefined;
+    formatNumber?: (value: number) => string;
   }) => string;
   paginationItemAriaLabel: (type: 'first' | 'last' | 'previous' | 'next') => string;
 

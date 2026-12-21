@@ -43,8 +43,6 @@ function mergePickersInputBaseSectionContentSlotProps(
   };
 }
 
-const round = (value: number) => Math.round(value * 1e5) / 1e5;
-
 export const PickersInputBaseRoot = styled('div', {
   name: 'MuiPickersInputBase',
   slot: 'Root',
@@ -58,7 +56,6 @@ export const PickersInputBaseRoot = styled('div', {
   alignItems: 'center',
   position: 'relative',
   boxSizing: 'border-box', // Prevent padding issue with fullWidth.
-  letterSpacing: `${round(0.15 / 16)}em`,
   [`&.${pickersInputBaseClasses.disabled}`]: {
     color: (theme.vars || theme).palette.action.disabled,
     cursor: 'default',
@@ -185,25 +182,25 @@ const PickersInputBaseInput = styled('input', {
 const PickersInputBaseActiveBar = styled('div', {
   name: 'MuiPickersInputBase',
   slot: 'ActiveBar',
-})<{ ownerState: { sectionOffsets: number[] } }>(({ theme, ownerState }) => ({
+})<{ ownerState: PickerTextFieldOwnerState }>(({ theme }) => ({
   display: 'none',
   position: 'absolute',
   height: 2,
   bottom: 2,
   borderTopLeftRadius: 2,
   borderTopRightRadius: 2,
-  transition: theme.transitions.create(['width', 'left'], {
+  transition: `${theme.transitions.create(['width', 'left'], {
     duration: theme.transitions.duration.shortest,
-  }),
+  })} /*! @noflip */`,
   backgroundColor: (theme.vars || theme).palette.primary.main,
   '[data-active-range-position="start"] &, [data-active-range-position="end"] &': {
     display: 'block',
   },
   '[data-active-range-position="start"] &': {
-    left: ownerState.sectionOffsets[0],
+    left: 'var(--PickerInputBase-activeBar-start-offset) /*! @noflip */',
   },
   '[data-active-range-position="end"] &': {
-    left: ownerState.sectionOffsets[1],
+    left: 'var(--PickerInputBase-activeBar-end-offset) /*! @noflip */',
   },
 }));
 
@@ -340,7 +337,6 @@ const PickersInputBase = React.forwardRef(function PickersInputBase(
   const ownerStateContext = usePickerTextFieldOwnerState();
   const rootRef = React.useRef<HTMLDivElement>(null);
   const activeBarRef = React.useRef<HTMLDivElement>(null);
-  const sectionOffsetsRef = React.useRef<number[]>([]);
   const handleRootRef = useForkRef(ref, rootRef);
   const muiFormControl = useFormControl();
   if (!muiFormControl) {
@@ -435,9 +431,16 @@ const PickersInputBase = React.forwardRef(function PickersInputBase(
       return;
     }
     const { activeBarWidth, sectionOffsets } = resolveSectionWidthAndOffsets(elements, rootRef);
-    sectionOffsetsRef.current = [sectionOffsets[0], sectionOffsets[1]];
     if (activeBarRef.current) {
       activeBarRef.current.style.width = `${activeBarWidth}px`;
+      activeBarRef.current.style.setProperty(
+        '--PickerInputBase-activeBar-start-offset',
+        `${sectionOffsets[0]}px`,
+      );
+      activeBarRef.current.style.setProperty(
+        '--PickerInputBase-activeBar-end-offset',
+        `${sectionOffsets[1]}px`,
+      );
     }
   }, [elements, isSingleInputRange, ownerState.isPickerOpen]);
 
@@ -505,7 +508,7 @@ const PickersInputBase = React.forwardRef(function PickersInputBase(
         <PickersInputBaseActiveBar
           className={classes.activeBar}
           ref={activeBarRef}
-          ownerState={{ sectionOffsets: sectionOffsetsRef.current }}
+          ownerState={ownerState}
         />
       )}
     </InputRoot>

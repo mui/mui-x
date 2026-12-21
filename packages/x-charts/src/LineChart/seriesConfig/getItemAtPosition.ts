@@ -47,31 +47,23 @@ function getBracketIndices(
   const xValue = scale.invert(pointX);
   const xAsNumber = getAsNumber(xValue);
 
-  // Find the rightmost index where data[i] <= xValue.
-  let leftIndex = -1;
-  for (let i = 0; i < axisData.length; i += 1) {
-    if (getAsNumber(axisData[i]) <= xAsNumber) {
-      leftIndex = i;
-    } else {
-      break;
+  // The data can be in ascending or descending order.
+  for (let i = 0; i < axisData.length - 1; i += 1) {
+    const current = getAsNumber(axisData[i]);
+    const next = getAsNumber(axisData[i + 1]);
+    if ((current <= xAsNumber && xAsNumber < next) || (current >= xAsNumber && xAsNumber > next)) {
+      return { left: i, right: i + 1 };
     }
   }
 
-  if (leftIndex === -1) {
-    // Pointer is before the first data point.
-    return null;
-  }
-
-  if (leftIndex === axisData.length - 1) {
-    if (getAsNumber(axisData[leftIndex]) < xAsNumber) {
-      // Pointer is strictly past the last data point — out of range.
-      return null;
-    }
+  const lastIndex = axisData.length - 1;
+  if (getAsNumber(axisData[lastIndex]) === xAsNumber) {
     // Pointer is exactly on the last data point.
-    return { left: leftIndex, right: leftIndex };
+    return { left: lastIndex, right: lastIndex };
   }
 
-  return { left: leftIndex, right: leftIndex + 1 };
+  // Pointer is outside the data range.
+  return null;
 }
 
 /**

@@ -154,11 +154,31 @@ class RuleDays {
     this.maxSearchSteps = getMaxSearchSteps(MONTHS_PER_GREGORIAN_CYCLE, this.interval);
 
     switch (rule.freq) {
-      case 'DAILY':
-        this.periodOffsets = [0];
+      case 'DAILY': {
         this.periodStart = seriesStart;
-        this.periodLength = this.interval;
+        if (!rule.byDay?.length) {
+          this.periodOffsets = [0];
+          this.periodLength = this.interval;
+          break;
+        }
+        // The weekdays repeat every 7 steps, or on every step when INTERVAL is a multiple of 7.
+        const weekDays = new Set(
+          rule.byDay.map((code) => getDayOfWeekFromCode(code as RecurringEventWeekDayCode)),
+        );
+        const weekDayStep = this.interval % 7;
+        const steps = weekDayStep === 0 ? 1 : 7;
+        const startWeekDay = getIsoDayOfWeek(seriesStart);
+        // Finite even for an interval like Number.MAX_VALUE, whose next period is never reached.
+        this.periodLength = Math.min(steps * this.interval, Number.MAX_VALUE);
+        for (let step = 0; step < steps; step += 1) {
+          const offset = step * this.interval;
+          const weekDay = ((startWeekDay - 1 + step * weekDayStep) % 7) + 1;
+          if (weekDays.has(weekDay) && addDays(seriesStart, offset) !== null) {
+            this.periodOffsets.push(offset);
+          }
+        }
         break;
+      }
       case 'WEEKLY': {
         const weekDays = parsesByDayForWeeklyFrequency(rule.byDay)?.map(getDayOfWeekFromCode) ?? [
           getIsoDayOfWeek(seriesStart),
@@ -187,11 +207,18 @@ class RuleDays {
   }
 
   /**
+   * Whether the rule matches no day.
+   */
+  public get isEmpty(): boolean {
+    return this.periodLength > 0 && this.periodOffsets.length === 0;
+  }
+
+  /**
    * Returns the number of days of the rule before `day`, or `null` for the monthly and yearly
    * rules, whose days are counted by stepping through them.
    */
   public countBefore(day: number): number | null {
-    if (this.periodOffsets.length === 0) {
+    if (this.periodLength === 0) {
       return null;
     }
     // The days of the first period before DTSTART aren't days of the rule.
@@ -221,6 +248,9 @@ class RuleDays {
   public getFirstFrom(day: number): number | null {
     const daysBefore = this.countBefore(day);
     if (daysBefore !== null) {
+      if (this.isEmpty) {
+        return null;
+      }
       const first = this.getDayAt(daysBefore);
       return first > LAST_SUPPORTED_DAY ? null : first;
     }
@@ -245,7 +275,7 @@ class RuleDays {
    */
   public getNext(day: number): number | null {
     const { periodOffsets } = this;
-    if (periodOffsets.length > 0) {
+    if (this.periodLength > 0) {
       // The next day of the period, or the first one of the next period.
       const offset = (day - this.periodStart) % this.periodLength;
       const nextOffset = periodOffsets.find((periodOffset) => periodOffset > offset);
@@ -359,7 +389,8 @@ export class RecurringSeries {
   }
 
   /**
-   * Returns the series of a processed event, in its data timezone.
+   * Returns the series of a processed event: in its timezone for a timed event, and on its dates
+   * for an all-day one, the same in every display timezone.
    * `excludedDays` replaces the days of the excluded occurrences of the event.
    */
   public static fromEvent(
@@ -368,9 +399,19 @@ export class RecurringSeries {
       exDate.toPlainDate(),
     ),
   ): RecurringSeries {
+    if (event.allDay) {
+      // From the first date of the model, which a skipped day can't move, in a timezone with
+      // neither DST nor skipped days: the series counts the dates as they are.
+      return new RecurringSeries({
+        rule: event.rrule!,
+        start: toEpochMs(BaseTemporal.PlainDate.from(event.modelInBuiltInFormat.start), 'UTC'),
+        timezone: 'UTC',
+        excludedDays,
+      });
+    }
     return new RecurringSeries({
       rule: event.rrule!,
-      start: event.unstable_internalInfos.dataStart,
+      start: event.start.epochMilliseconds,
       timezone: event.timezone,
       excludedDays,
     });
@@ -412,7 +453,8 @@ export class RecurringSeries {
    */
   public hasOccurrence(): boolean {
     return (
-      (this.count === Infinity && this.untilDay === Infinity) || this.hasOccurrenceUntil(Infinity)
+      (this.count === Infinity && this.untilDay === Infinity && !this.ruleDays.isEmpty) ||
+      this.hasOccurrenceUntil(Infinity)
     );
   }
 

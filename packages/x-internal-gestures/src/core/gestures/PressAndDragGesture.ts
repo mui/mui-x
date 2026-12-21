@@ -108,15 +108,15 @@ export class PressAndDragGesture<GestureName extends string> extends PointerGest
     dragTimeoutId: null,
   };
 
-  declare protected readonly isSinglePhase: false;
+  declare public readonly isSinglePhase: false;
 
-  declare protected readonly eventType: PressAndDragEvent;
+  declare public readonly eventType: PressAndDragEvent;
 
   declare protected readonly optionsType: PressAndDragGestureOptions<GestureName>;
 
-  declare protected readonly mutableOptionsType: Omit<typeof this.optionsType, 'name'>;
+  declare public readonly mutableOptionsType: Omit<typeof this.optionsType, 'name'>;
 
-  declare protected readonly mutableStateType: Omit<
+  declare public readonly mutableStateType: Omit<
     Partial<typeof this.state>,
     'phase' | 'dragTimeoutId'
   >;
@@ -245,7 +245,7 @@ export class PressAndDragGesture<GestureName extends string> extends PointerGest
     super.destroy();
   }
 
-  protected updateOptions(options: typeof this.mutableOptionsType): void {
+  protected updateOptions(options: this['mutableOptionsType']): void {
     super.updateOptions(options);
 
     this.pressDuration = options.pressDuration ?? this.pressDuration;

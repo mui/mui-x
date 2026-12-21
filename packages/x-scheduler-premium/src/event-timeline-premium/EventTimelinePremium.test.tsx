@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { act, screen, waitFor, within } from '@mui/internal-test-utils';
+import { act, fireEvent, screen, waitFor, within } from '@mui/internal-test-utils';
 import {
   EventTimelinePremium,
   eventTimelinePremiumClasses,
@@ -31,6 +31,7 @@ import type {
   TimelineResourceTitlePropsOverrides,
 } from '@mui/x-scheduler-premium/models';
 import { vi, describe, it, expect } from 'vitest';
+import { getEventRow, mockAllEventRowBounds } from './tests/dependencyTestUtils';
 
 const engineering = ResourceBuilder.new().build();
 const design = ResourceBuilder.new().build();
@@ -99,6 +100,100 @@ describe('<EventTimelinePremium />', () => {
     );
     return view;
   }
+
+  describe('event creation', () => {
+    async function createEventAt333(
+      preset: EventTimelinePremiumPreset,
+      toggleAllDay = false,
+    ): Promise<SchedulerEvent> {
+      const handleEventsChange = vi.fn();
+      const { user } = await renderSettled(
+        <EventTimelinePremium
+          resources={[engineering]}
+          events={[]}
+          visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+          displayTimezone="UTC"
+          preset={preset}
+          presets={[preset]}
+          eventCreation={{ duration: 2, durationUnit: 'day' }}
+          onEventsChange={handleEventsChange}
+        />,
+      );
+      mockAllEventRowBounds(1000);
+      fireEvent.click(getEventRow(String(engineering.id)), { clientX: 333 });
+
+      const dialogs = await screen.findAllByRole('dialog');
+      const dialog = within(dialogs[dialogs.length - 1]);
+      if (toggleAllDay) {
+        await user.click(dialog.getByRole('switch', { name: /all day/i }));
+      }
+      await user.type(dialog.getByLabelText(/event title/i), 'Phase');
+      await user.click(dialog.getByRole('button', { name: /save/i }));
+      return handleEventsChange.mock.lastCall![0][0];
+    }
+
+    it('should create an all-day event of the days of the duration when the preset shows no hours', async () => {
+      const created = await createEventAt333('dayAndMonth');
+
+      expect(created.allDay).to.equal(true);
+      expect(created.start).to.equal('2025-07-21');
+      expect(created.end).to.equal('2025-07-23');
+    });
+
+    it.each([
+      { property: 'allDay', getter: () => false, allowsTimedCreation: true },
+      { property: 'resource', getter: () => undefined, allowsTimedCreation: false },
+    ])(
+      'should disable creation where a new event needs a read-only $property',
+      async ({ property, getter, allowsTimedCreation }) => {
+        const onEventEditingStart = vi.fn();
+        const { setProps } = await renderSettled(
+          <EventTimelinePremium
+            resources={[engineering]}
+            events={[]}
+            eventModelStructure={{ [property]: { getter } }}
+            visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+            preset="dayAndMonth"
+            presets={['dayAndMonth', 'dayAndHour']}
+            onEventEditingStart={onEventEditingStart}
+          />,
+        );
+
+        mockAllEventRowBounds(1000);
+        const row = getEventRow(String(engineering.id));
+        expect(row).to.have.attribute('data-creation-disabled');
+        fireEvent.click(row, { clientX: 333 });
+        expect(onEventEditingStart.mock.calls.length).to.equal(0);
+
+        act(() => row.focus());
+        fireEvent.keyDown(row, { key: 'Enter' });
+        expect(onEventEditingStart.mock.calls.length).to.equal(0);
+
+        setProps({ preset: 'dayAndHour' });
+        mockAllEventRowBounds(1000);
+        const timedRow = getEventRow(String(engineering.id));
+        expect(timedRow.hasAttribute('data-creation-disabled')).to.equal(!allowsTimedCreation);
+        fireEvent.click(timedRow, { clientX: 333 });
+        expect(onEventEditingStart).toHaveBeenCalledTimes(allowsTimedCreation ? 1 : 0);
+      },
+    );
+
+    it('should create a timed event that lasts the duration when the preset shows hours', async () => {
+      const created = await createEventAt333('dayAndHour');
+
+      expect(created.allDay).not.to.equal(true);
+      expect(Date.parse(created.end as string) - Date.parse(created.start as string)).to.equal(
+        48 * 3_600_000,
+      );
+    });
+
+    it('should create a timed event when the all-day switch is turned off in a preset without hours', async () => {
+      const created = await createEventAt333('dayAndMonth', true);
+
+      expect(created.allDay).not.to.equal(true);
+      expect(created.start).to.have.length.greaterThan(10);
+    });
+  });
 
   describe('resources', () => {
     it('renders all resource titles', async () => {
@@ -175,6 +270,8 @@ describe('<EventTimelinePremium />', () => {
       document.querySelector(
         `[id$="-EventTimelinePremiumTitleCell-${resourceId}"]`,
       ) as HTMLElement | null;
+    const getRow = (resourceId: string) => getTitleCell(resourceId)!.closest('[role="row"]')!;
+    const getToggle = (resourceId: string) => within(getTitleCell(resourceId)!).getByRole('button');
 
     it('should not mark a leaf resource as collapsible', async () => {
       await renderTimeline({ resources: nestedResources, events: [] });
@@ -182,7 +279,8 @@ describe('<EventTimelinePremium />', () => {
       const childCell = getTitleCell(child.id);
       expect(childCell).not.to.equal(null);
       expect(childCell!.getAttribute('data-collapsible')).to.equal(null);
-      expect(childCell!.getAttribute('aria-expanded')).to.equal(null);
+      expect(getRow(child.id).getAttribute('aria-expanded')).to.equal(null);
+      expect(within(childCell!).queryByRole('button')).to.equal(null);
     });
 
     it('should not mark a parent collapsible when all children are hidden', async () => {
@@ -195,16 +293,80 @@ describe('<EventTimelinePremium />', () => {
       expect(getTitleCell(parent.id)!.getAttribute('data-collapsible')).to.equal(null);
     });
 
-    it('should mark a collapsible parent as expanded', async () => {
+    it('should mark a collapsible parent row as expanded', async () => {
       await renderTimeline({ resources: nestedResources, events: [] });
 
-      expect(getTitleCell(parent.id)!.getAttribute('aria-expanded')).to.equal('true');
+      expect(getRow(parent.id).getAttribute('aria-expanded')).to.equal('true');
+      expect(getTitleCell(parent.id)!.getAttribute('aria-expanded')).to.equal(null);
+    });
+
+    it('should render the title cell as the row header', async () => {
+      await renderTimeline({ resources: nestedResources, events: [] });
+
+      expect(getTitleCell(parent.id)!.getAttribute('role')).to.equal('rowheader');
+      expect(getTitleCell(child.id)!.getAttribute('role')).to.equal('rowheader');
+    });
+
+    it('should expose the nesting level on the rows of a treegrid', async () => {
+      await renderTimeline({ resources: nestedResources, events: [] });
+
+      expect(screen.getByRole('treegrid')).not.to.equal(null);
+      expect(getRow(parent.id).getAttribute('aria-level')).to.equal('1');
+      expect(getRow(child.id).getAttribute('aria-level')).to.equal('2');
+    });
+
+    it('should not expose a nesting level on a flat timeline', async () => {
+      await renderTimeline({ resources: baseResources, events: [] });
+
+      expect(screen.queryByRole('treegrid')).to.equal(null);
+      expect(getRow(baseResources[0].id).getAttribute('aria-level')).to.equal(null);
+    });
+
+    it('should label the collapse toggle and keep it out of the tab order', async () => {
+      const { user } = await renderTimeline({ resources: nestedResources, events: [] });
+
+      const toggle = getToggle(parent.id);
+      expect(toggle.getAttribute('aria-label')).to.equal('Collapse resource');
+      expect(toggle.getAttribute('tabindex')).to.equal('-1');
+
+      await user.click(toggle);
+
+      expect(getToggle(parent.id).getAttribute('aria-label')).to.equal('Expand resource');
+    });
+
+    it('should move the focus back to the cell after a click on the toggle', async () => {
+      const sibling = ResourceBuilder.new().title('Sibling').build();
+      const { user } = await renderTimeline({ resources: [parent, sibling], events: [] });
+
+      await user.click(getToggle(parent.id));
+
+      expect(document.activeElement).to.equal(getTitleCell(parent.id));
+
+      await user.keyboard('{ArrowDown}');
+
+      expect(document.activeElement).to.equal(getTitleCell(sibling.id));
+    });
+
+    it('should not collapse a parent when the rest of the cell is clicked', async () => {
+      const onCollapsedResourcesChange = vi.fn();
+      const { user } = await renderTimeline({
+        resources: nestedResources,
+        events: [],
+        onCollapsedResourcesChange,
+      });
+
+      await user.click(getTitleCell(parent.id)!);
+      await user.click(within(getTitleCell(parent.id)!).getByText(parent.title));
+
+      expect(onCollapsedResourcesChange.mock.calls.length).to.equal(0);
+      expect(screen.getByText(child.title)).not.to.equal(null);
+      expect(getRow(parent.id).getAttribute('aria-expanded')).to.equal('true');
     });
 
     it('should reserve the toggle column when the timeline has nested resources', async () => {
       await renderTimeline({ resources: nestedResources, events: [] });
 
-      expect(screen.getByRole('grid').closest('[data-flat]')).to.equal(null);
+      expect(screen.getByRole('treegrid').closest('[data-flat]')).to.equal(null);
     });
 
     it('should not reserve the toggle column on a flat timeline', async () => {
@@ -213,15 +375,15 @@ describe('<EventTimelinePremium />', () => {
       expect(screen.getByRole('grid').closest('[data-flat]')).not.to.equal(null);
     });
 
-    it('should collapse a parent and hide its children when the cell is clicked', async () => {
+    it('should collapse a parent and hide its children when the toggle is clicked', async () => {
       const { user } = await renderTimeline({ resources: nestedResources, events: [] });
 
       expect(screen.getByText(child.title)).not.to.equal(null);
 
-      await user.click(getTitleCell(parent.id)!);
+      await user.click(getToggle(parent.id));
 
       expect(screen.queryByText(child.title)).to.equal(null);
-      expect(getTitleCell(parent.id)!.getAttribute('aria-expanded')).to.equal('false');
+      expect(getRow(parent.id).getAttribute('aria-expanded')).to.equal('false');
     });
 
     it('should hide children initially when collapsedResources is controlled', async () => {
@@ -244,7 +406,7 @@ describe('<EventTimelinePremium />', () => {
       expect(screen.queryByText(child.title)).to.equal(null);
     });
 
-    it('should call onCollapsedResourcesChange when the cell is clicked', async () => {
+    it('should call onCollapsedResourcesChange when the toggle is clicked', async () => {
       const onCollapsedResourcesChange = vi.fn();
       const { user } = await renderTimeline({
         resources: nestedResources,
@@ -252,7 +414,7 @@ describe('<EventTimelinePremium />', () => {
         onCollapsedResourcesChange,
       });
 
-      await user.click(getTitleCell(parent.id)!);
+      await user.click(getToggle(parent.id));
 
       expect(onCollapsedResourcesChange.mock.calls.length).to.equal(1);
       expect(onCollapsedResourcesChange.mock.lastCall?.[0]).to.deep.equal({ [parent.id]: true });
@@ -289,7 +451,7 @@ describe('<EventTimelinePremium />', () => {
       await waitFor(() => {
         expect(screen.queryByText(child.title)).to.equal(null);
       });
-      expect(parentCell.getAttribute('aria-expanded')).to.equal('false');
+      expect(getRow(parent.id).getAttribute('aria-expanded')).to.equal('false');
       expect(onCollapsedResourcesChange.mock.lastCall?.[0]).to.deep.equal({ [parent.id]: true });
     });
 
@@ -673,7 +835,7 @@ describe('<EventTimelinePremium />', () => {
       expect(screen.queryByText(engineering.title, { exact: true })).to.equal(null);
     });
 
-    it('should toggle the collapse when clicking the text of the timelineResourceTitle slot', async () => {
+    it('should not toggle the collapse when clicking the text of the timelineResourceTitle slot', async () => {
       const onCollapsedResourcesChange = vi.fn();
       function CustomResourceTitle(props: TimelineResourceTitleProps) {
         return (
@@ -690,7 +852,7 @@ describe('<EventTimelinePremium />', () => {
 
       await user.click(screen.getByTestId(`custom-title-${parent.id}`));
 
-      expect(onCollapsedResourcesChange.mock.calls.length).to.equal(1);
+      expect(onCollapsedResourcesChange.mock.calls.length).to.equal(0);
     });
 
     it('should leave clicks and keys to interactive content rendered by the timelineResourceTitle slot', async () => {
@@ -722,7 +884,9 @@ describe('<EventTimelinePremium />', () => {
       expect(onButtonClick.mock.calls.length).to.equal(2);
 
       expect(onCollapsedResourcesChange.mock.calls.length).to.equal(0);
-      expect(getTitleCell(parent.id).getAttribute('aria-expanded')).to.equal('true');
+      expect(
+        getTitleCell(parent.id).closest('[role="row"]')!.getAttribute('aria-expanded'),
+      ).to.equal('true');
     });
 
     it('should not toggle the collapse when clicking the label of an input rendered by the timelineResourceTitle slot', async () => {
@@ -748,7 +912,9 @@ describe('<EventTimelinePremium />', () => {
         within(getTitleCell(parent.id)).getByTestId<HTMLInputElement>('title-checkbox').checked,
       ).to.equal(true);
       expect(onCollapsedResourcesChange.mock.calls.length).to.equal(0);
-      expect(getTitleCell(parent.id).getAttribute('aria-expanded')).to.equal('true');
+      expect(
+        getTitleCell(parent.id).closest('[role="row"]')!.getAttribute('aria-expanded'),
+      ).to.equal('true');
     });
 
     it('should leave the arrow keys to an input rendered by the timelineResourceTitle slot', async () => {
@@ -1253,7 +1419,7 @@ describe('<EventTimelinePremium />', () => {
       { displayTimezone: 'America/New_York', timezone: 'America/New_York' },
     ])(
       'should pass a creation to `onEventEditingStart` in the display timezone ($timezone)',
-      async ({ displayTimezone, timezone }) => {
+      async ({ displayTimezone }) => {
         const onEventEditingStart = vi.fn((_occurrence, eventDetails) => eventDetails.cancel());
         const { user } = await renderTimeline({
           events: [],
@@ -1268,9 +1434,8 @@ describe('<EventTimelinePremium />', () => {
 
         expect(onEventEditingStart.mock.calls.length).to.equal(1);
         const occurrence = onEventEditingStart.mock.lastCall![0];
-        expect(occurrence.unstable_internalInfos.displayTimezone).to.equal(timezone);
         // The creation starts at the first instant of the preset, at midnight.
-        expect(getMinutesInDay(occurrence.start.plainDateTime)).to.equal(0);
+        expect(getMinutesInDay(occurrence.start)).to.equal(0);
       },
     );
   });
@@ -1334,7 +1499,7 @@ describe('<EventTimelinePremium />', () => {
     it('should name an all-day event with its date range instead of a time range', async () => {
       const conference = EventBuilder.new()
         .title('Conference')
-        .span('2025-07-03', '2025-07-05', { allDay: true })
+        .span('2025-07-03', '2025-07-06', { allDay: true })
         .resource(engineering)
         .build();
 

@@ -273,12 +273,6 @@ export class ExtendableEventCalendarStore<
     this.set('viewDefinition', definition);
     return () => this.set('viewDefinition', null);
   };
-
-  public buildPublicAPI() {
-    return {
-      ...super.buildPublicAPI(),
-    };
-  }
 }
 
 /**

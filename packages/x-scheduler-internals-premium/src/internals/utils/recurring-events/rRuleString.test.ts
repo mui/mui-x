@@ -3,9 +3,10 @@ import type {
   SchedulerEventRecurrenceRule,
 } from '@mui/x-scheduler-internals/models';
 import { afterEach, describe, it, expect, vi } from 'vitest';
+import { clearWarningsCache } from '@mui/x-internals/warning';
 import { isJSDOM } from 'test/utils/skipIf';
 import { BaseTemporal, toEpochMs } from '@mui/x-scheduler-internals/internals';
-import { isSameRRule, parseRRule, serializeRRule } from './rRuleString';
+import { getRRuleInModelShape, isSameRRule, parseRRule, serializeRRule } from './rRuleString';
 import { RecurringSeries } from './RecurringSeries';
 
 describe('recurring-events/rRuleString', () => {
@@ -17,7 +18,7 @@ describe('recurring-events/rRuleString', () => {
     });
 
     it('should resolve string until from object input', () => {
-      const result = parseRRule({ freq: 'DAILY', until: '2025-03-15T00:00:00Z' }, 'UTC', true);
+      const result = parseRRule({ freq: 'DAILY', until: '2025-03-15' }, 'UTC', true);
       expect(result.freq).to.equal('DAILY');
       expect(result.until).toEqualPlainDate('2025-03-15');
     });
@@ -45,6 +46,55 @@ describe('recurring-events/rRuleString', () => {
       });
     });
 
+    it('should keep the plain BYDAY of a daily rule', () => {
+      expect(parseRRule('FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR;COUNT=4', 'default')).to.deep.equal({
+        freq: 'DAILY',
+        byDay: ['MO', 'TU', 'WE', 'TH', 'FR'],
+        count: 4,
+      });
+    });
+
+    it.each<[string, string | SchedulerEventRecurrenceRule]>([
+      ['an RRULE string', 'FREQ=DAILY;BYDAY=1MO,TU'],
+      ['a rule object', { freq: 'DAILY', byDay: ['1MO', 'TU'] }],
+    ])('should ignore the BYDAY of a daily rule with an ordinal, from %s', (_name, input) => {
+      clearWarningsCache();
+      let result: ReturnType<typeof parseRRule> | undefined;
+      expect(() => {
+        result = parseRRule(input, 'default');
+      }).toWarnDev('only supports plain weekday codes');
+      expect(result).to.deep.equal({ freq: 'DAILY' });
+    });
+
+    it.each<[string, SchedulerEventRecurrenceRule]>([
+      ['after an ordinal', { freq: 'DAILY', byDay: ['1MO', 'XX' as RecurringEventByDayValue] }],
+      ['before an ordinal', { freq: 'DAILY', byDay: ['XX' as RecurringEventByDayValue, '1MO'] }],
+    ])('should throw on an invalid BYDAY value of a daily rule object, %s', (_name, input) => {
+      expect(() => parseRRule(input, 'default')).to.throw();
+    });
+
+    it('should keep the other parts of a daily rule whose BYDAY is ignored', () => {
+      clearWarningsCache();
+      let result: ReturnType<typeof parseRRule> | undefined;
+      expect(() => {
+        result = parseRRule('FREQ=DAILY;INTERVAL=2;COUNT=5;BYDAY=2TU', 'default');
+      }).toWarnDev('only supports plain weekday codes');
+      expect(result).to.deep.equal({ freq: 'DAILY', interval: 2, count: 5 });
+    });
+
+    it('should throw for a daily rule object with an invalid BYDAY value', () => {
+      expect(() => parseRRule({ freq: 'DAILY', byDay: ['XX' as any] }, 'default')).to.throw(
+        'byDay',
+      );
+    });
+
+    it('should not mutate a daily rule object whose BYDAY is ignored', () => {
+      clearWarningsCache();
+      const input: SchedulerEventRecurrenceRule = { freq: 'DAILY', byDay: ['-1FR'] };
+      expect(() => parseRRule(input, 'default')).toWarnDev('only supports plain weekday codes');
+      expect(input).to.deep.equal({ freq: 'DAILY', byDay: ['-1FR'] });
+    });
+
     it('should parse BYMONTHDAY correctly', () => {
       const result = parseRRule('FREQ=WEEKLY;BYMONTHDAY=15, 28', 'default');
       expect(result).to.deep.equal({
@@ -54,16 +104,15 @@ describe('recurring-events/rRuleString', () => {
     });
 
     it('should read a UNTIL ending in Z as a UTC instant, like the object input', () => {
-      const fromString = parseRRule('FREQ=DAILY;UNTIL=20250315T000000Z', 'America/New_York', true);
+      const fromString = parseRRule('FREQ=DAILY;UNTIL=20250315T000000Z', 'America/New_York');
       const fromObject = parseRRule(
         { freq: 'DAILY', until: '2025-03-15T00:00:00Z' },
         'America/New_York',
-        true,
       );
 
-      // The day of the instant in the timezone of the event.
-      expect(fromString.until).toEqualPlainDate('2025-03-14');
-      expect(fromObject.until).toEqualPlainDate('2025-03-14');
+      // The wall time of the instant in the timezone of the event: 00:00 UTC is 20:00 EDT.
+      expect(fromString.until?.toString()).to.equal('2025-03-14T20:00:00');
+      expect(fromObject.until?.toString()).to.equal('2025-03-14T20:00:00');
     });
 
     it('should read a UNTIL date as that day', () => {
@@ -95,8 +144,6 @@ describe('recurring-events/rRuleString', () => {
       };
 
       it.each<[string, string | SchedulerEventRecurrenceRule, string]>([
-        ['a date string', { freq: 'DAILY', until: '2025-07-04' }, '2025-07-04'],
-        ['a UNTIL date', 'FREQ=DAILY;UNTIL=20250704', '2025-07-04'],
         ['an instant after the occurrence', 'FREQ=DAILY;UNTIL=20250704T120000Z', '2025-07-04'],
         [
           'the start of the occurrence',
@@ -117,27 +164,48 @@ describe('recurring-events/rRuleString', () => {
       it.each<string | SchedulerEventRecurrenceRule>([
         { freq: 'DAILY', until: '2025-07-04' },
         'FREQ=DAILY;UNTIL=20250704',
-        { freq: 'DAILY', until: '2025-07-04T00:00:00Z' },
-        'FREQ=DAILY;UNTIL=20250704T120000Z',
       ])('should end an all-day series on the day of UNTIL %s', (rrule) => {
         expect(getLastDay(rrule, true)).to.equal('2025-07-04');
       });
 
-      it('should read a date-time UNTIL of an all-day series on its day in the event timezone', () => {
-        // 23:00 UTC on July 3rd is July 4th in Tokyo.
-        expect(getLastDay('FREQ=DAILY;UNTIL=20250703T230000Z', true, 'Asia/Tokyo')).to.equal(
-          '2025-07-04',
-        );
-      });
+      it.each<string | SchedulerEventRecurrenceRule>([
+        'FREQ=DAILY;UNTIL=20250703T230000Z',
+        { freq: 'DAILY', until: '2025-07-03T23:00:00Z' },
+        { freq: 'DAILY', until: '2025-07-04T00:00:00' },
+      ])(
+        'should read the date-time until of an all-day series as its date in the timezone of the event, with a warning: %s',
+        (rrule) => {
+          clearWarningsCache();
+          let result: ReturnType<typeof parseRRule> | undefined;
+          // 23:00 UTC on July 3rd is July 4th in Tokyo.
+          expect(() => {
+            result = parseRRule(rrule, 'Asia/Tokyo', true);
+          }).toWarnDev('of the recurrence rule of an all-day event is not a date.');
+          expect(result!.until).toEqualPlainDate('2025-07-04');
+        },
+      );
 
-      it('should read a date as a plain date and a date-time as a plain date-time for a timed series', () => {
-        const fromDate = parseRRule({ freq: 'DAILY', until: '2025-07-04' }, 'Europe/Paris');
+      it('should read a date-time as a plain date-time for a timed series', () => {
         const fromDateTime = parseRRule('FREQ=DAILY;UNTIL=20250704T080000Z', 'Europe/Paris');
-        expect(fromDate.until).to.be.instanceOf(BaseTemporal.PlainDate);
-        expect(fromDate.until?.toString()).to.equal('2025-07-04');
         expect(fromDateTime.until).to.be.instanceOf(BaseTemporal.PlainDateTime);
         expect(fromDateTime.until?.toString()).to.equal('2025-07-04T10:00:00');
       });
+
+      it.each<string | SchedulerEventRecurrenceRule>([
+        'FREQ=DAILY;UNTIL=20250704',
+        { freq: 'DAILY', until: '2025-07-04' },
+      ])(
+        'should read the date until of a timed series as its whole day, with a warning: %s',
+        (rrule) => {
+          clearWarningsCache();
+          let result: ReturnType<typeof parseRRule> | undefined;
+          expect(() => {
+            result = parseRRule(rrule, 'Europe/Paris');
+          }).toWarnDev('of the recurrence rule of a timed event is not a date-time.');
+          expect(result!.until).to.be.instanceOf(BaseTemporal.PlainDate);
+          expect(result!.until?.toString()).to.equal('2025-07-04');
+        },
+      );
     });
 
     describe('with a host timezone that observes daylight saving time', () => {
@@ -152,19 +220,15 @@ describe('recurring-events/rRuleString', () => {
           // 02:30 on March 9th 2025 does not exist in New York (clocks jump from 02:00 to 03:00).
           vi.stubEnv('TZ', 'America/New_York');
 
-          const fromString = parseRRule(
-            'FREQ=DAILY;UNTIL=20250309T023000Z',
-            'America/Sao_Paulo',
-            true,
-          );
+          const fromString = parseRRule('FREQ=DAILY;UNTIL=20250309T023000Z', 'America/Sao_Paulo');
           const fromObject = parseRRule(
             { freq: 'DAILY', until: '2025-03-09T02:30:00Z' },
             'America/Sao_Paulo',
-            true,
           );
 
-          expect(fromString.until).toEqualPlainDate('2025-03-08');
-          expect(fromObject.until).toEqualPlainDate('2025-03-08');
+          // 02:30 UTC is 23:30 the day before in São Paulo.
+          expect(fromString.until?.toString()).to.equal('2025-03-08T23:30:00');
+          expect(fromObject.until?.toString()).to.equal('2025-03-08T23:30:00');
         },
       );
     });
@@ -267,6 +331,18 @@ describe('recurring-events/rRuleString', () => {
     it('should throw when the RRULE contains unsupported properties', () => {
       expect(() => parseRRule('FREQ=DAILY;FOO=bar', 'default')).to.throw(
         'MUI X Scheduler: Unsupported RRULE property "FOO". Supported properties are: FREQ, INTERVAL, BYDAY, BYMONTHDAY, BYMONTH, UNTIL, COUNT. Remove or replace the unsupported property.',
+      );
+    });
+
+    it('should ignore BYHOUR, BYMINUTE and BYSECOND in the rule of an all-day series', () => {
+      expect(
+        parseRRule('FREQ=DAILY;BYHOUR=9;BYMINUTE=30;BYSECOND=0;COUNT=3', 'UTC', true),
+      ).to.deep.equal({ freq: 'DAILY', count: 3 });
+    });
+
+    it('should throw on BYHOUR in the rule of a timed series', () => {
+      expect(() => parseRRule('FREQ=DAILY;BYHOUR=9', 'UTC')).to.throw(
+        /Unsupported RRULE property "BYHOUR"/,
       );
     });
 
@@ -442,6 +518,19 @@ describe('recurring-events/rRuleString', () => {
       expect(serializeRRule(rule, 'Europe/Paris')).to.equal('FREQ=DAILY;UNTIL=20250315T093000Z');
     });
 
+    it.each([
+      // 01:30 happens twice on November 7th, 2027 in New York.
+      { until: '2027-11-07T01:30', expected: '20271107T063000Z' },
+      { until: '2027-11-07T00:30', expected: '20271107T043000Z' },
+      { until: '2027-11-07T03:00', expected: '20271107T080000Z' },
+    ])(
+      'should serialize the timed UNTIL $until of a day with a repeated hour as its last instant',
+      ({ until, expected }) => {
+        const rule = { freq: 'DAILY' as const, until: BaseTemporal.PlainDateTime.from(until) };
+        expect(serializeRRule(rule, 'America/New_York')).to.equal(`FREQ=DAILY;UNTIL=${expected}`);
+      },
+    );
+
     it('should combine multiple properties correctly', () => {
       const until = BaseTemporal.PlainDate.from('2025-03-15');
       const rule = {
@@ -508,6 +597,57 @@ describe('recurring-events/rRuleString', () => {
       const parsed = parseRRule(input, 'default');
       const serialized = serializeRRule(parsed, 'UTC');
       expect(serialized).to.equal('FREQ=WEEKLY;BYDAY=MO,WE,FR');
+    });
+  });
+
+  describe('getRRuleInModelShape', () => {
+    const timed = { untilReference: '2027-01-05T08:00:00Z', timezone: 'UTC', allDay: false };
+    const allDay = { untilReference: '2027-01-05', timezone: 'UTC', allDay: true };
+    const march2nd = BaseTemporal.PlainDate.from('2027-03-02');
+
+    it('should return a string as it is when the model has a string', () => {
+      const rrule = 'freq=daily;interval=1';
+      expect(getRRuleInModelShape(rrule, { ...timed, asObject: false })).to.equal(rrule);
+    });
+
+    it('should return a string as an object when the model has an object', () => {
+      expect(
+        getRRuleInModelShape('FREQ=DAILY;UNTIL=20270302T100000Z', { ...timed, asObject: true }),
+      ).to.deep.equal({ freq: 'DAILY', until: '2027-03-02T10:00:00.000Z' });
+    });
+
+    it('should write a date until as the end of its day on a timed event', () => {
+      const rule = { freq: 'DAILY' as const, until: march2nd };
+      expect(getRRuleInModelShape(rule, { ...timed, asObject: false })).to.equal(
+        'FREQ=DAILY;UNTIL=20270302T235959Z',
+      );
+      expect(getRRuleInModelShape(rule, { ...timed, asObject: true })).to.deep.equal({
+        freq: 'DAILY',
+        until: '2027-03-02T23:59:59.999Z',
+      });
+    });
+
+    it('should write a date until as a date on an all-day event', () => {
+      const rule = { freq: 'DAILY' as const, until: march2nd };
+      expect(getRRuleInModelShape(rule, { ...allDay, asObject: false })).to.equal(
+        'FREQ=DAILY;UNTIL=20270302',
+      );
+      expect(getRRuleInModelShape(rule, { ...allDay, asObject: true })).to.deep.equal({
+        freq: 'DAILY',
+        until: '2027-03-02',
+      });
+    });
+
+    it('should write a date string until as the end of its day on a timed event', () => {
+      const rule = { freq: 'DAILY' as const, until: '2027-03-02' };
+      expect(getRRuleInModelShape(rule, { ...timed, asObject: false })).to.equal(
+        'FREQ=DAILY;UNTIL=20270302T235959Z',
+      );
+    });
+
+    it('should keep a string until of the type of the start as it is', () => {
+      const rule = { freq: 'DAILY' as const, until: '2027-03-02T10:00:00+01:00' };
+      expect(getRRuleInModelShape(rule, { ...timed, asObject: true })).to.equal(rule);
     });
   });
 

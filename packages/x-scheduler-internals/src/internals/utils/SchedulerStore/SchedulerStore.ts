@@ -41,9 +41,19 @@ import type {
   SchedulerEditingMode,
   SchedulerEventEditingStartEventDetails,
   RequestEventDeletionParameters,
+  SchedulerVisibleDateChangeEventDetails,
+  SchedulerActions,
 } from './SchedulerStore.types';
-import { createProcessedDate } from '../../../process-date/processDate';
-import { normalizeAllDayBounds } from '../plain-date-utils/date';
+import {
+  toZonedDateTime,
+  addDaysToDayStart,
+  getStartOfDayMs,
+  toEpochMs,
+  toLocalDayNumber,
+  toPlainDate,
+} from '../plain-date-utils/timeZone';
+import { snapAllDayBounds, snapToOwnDays } from '../plain-date-utils/date';
+import { addDuration } from '../duration-utils';
 import type { SchedulerRecurringEventsPluginInterface } from '../../plugins/SchedulerRecurringEventsPlugin.types';
 import type { SchedulerSchedulingPluginInterface } from '../../plugins/SchedulerSchedulingPlugin.types';
 import type {
@@ -61,22 +71,72 @@ import {
   buildResourcesState,
   createEventModel,
   datesNotWritableReason,
-  getCustomEventProperties,
   getUpdatedEventModelFromChanges,
 } from './SchedulerStore.utils';
-import { getOccurrenceEnd, timestampToEventString } from '../date-utils';
+import { getAllDayDayCount, getOccurrenceEnd } from '../date-utils';
 import {
+  getDayTimezone,
+  getLastInstant,
+  getOccurrenceLastDayNumber,
   getOccurrenceKey,
   getRecurringOccurrenceKey,
   isEventOccurrence,
+  isPropertyMissingSetter,
+  getEventResourceIds,
   getPrimaryResourceId,
-  getOccurrenceModelEnd,
 } from '../event-utils';
 import { extractStandaloneEvent } from '../extractStandaloneEvent';
+import { stringifyEventDateChanges } from '../event-date-changes';
 import { TimeoutManager } from '../TimeoutManager';
 import { checkDateLocale, DEFAULT_DATE_LOCALE } from '../date-locale';
-import { getStartOfDayMs, toLocalDayNumber } from '../plain-date-utils/timeZone';
 import { MS_PER_MINUTE } from '../plain-date-utils/dayNumber';
+import { plainDateFromDayNumber } from '../plain-date-utils/plainDate';
+
+/**
+ * The bounds of an edited occurrence after a change: the changed ones, or its own when the change
+ * leaves one out, snapped to whole days when it is all-day. A timed occurrence made all-day without
+ * bounds keeps the days of `dayTimezone`, its timezone.
+ */
+function getEditedBounds(
+  changedStart: number | undefined,
+  changedEnd: number | undefined,
+  occurrence: Pick<SchedulerEventOccurrence, 'start' | 'end' | 'allDay'>,
+  allDay: boolean | undefined,
+  dayTimezone: string,
+  displayTimezone: string,
+): { start: number; end: number } {
+  let start = occurrence.start.epochMilliseconds;
+  let end = occurrence.end.epochMilliseconds;
+  if (allDay && !occurrence.allDay && changedStart === undefined && changedEnd === undefined) {
+    ({ start, end } = snapToOwnDays(start, end, dayTimezone, displayTimezone));
+  }
+  start = changedStart ?? start;
+  end = changedEnd ?? end;
+  return allDay ? snapAllDayBounds(start, end, displayTimezone) : { start, end };
+}
+
+/**
+ * The occurrence read again after the display timezone moved to `toTimezone`: an all-day
+ * occurrence keeps its days, a timed one its instants.
+ */
+function reprojectOccurrence<
+  TOccurrence extends Pick<SchedulerEventOccurrence, 'start' | 'end' | 'allDay'>,
+>(occurrence: TOccurrence, toTimezone: string): TOccurrence {
+  if (!occurrence.allDay) {
+    return {
+      ...occurrence,
+      start: occurrence.start.withTimeZone(toTimezone),
+      end: occurrence.end.withTimeZone(toTimezone),
+    };
+  }
+  const firstDay = occurrence.start.toPlainDate();
+  const lastDay = plainDateFromDayNumber(getOccurrenceLastDayNumber(occurrence));
+  return {
+    ...occurrence,
+    start: toZonedDateTime(toEpochMs(firstDay, toTimezone), toTimezone),
+    end: toZonedDateTime(toEpochMs(lastDay.add({ days: 1 }), toTimezone), toTimezone),
+  };
+}
 
 /**
  * The first instant of today in `timezone`. A day whose midnight a DST transition skips starts at
@@ -131,6 +191,39 @@ function getEventDeletionState(
 
   const confirmation = (typeof parameter === 'object' ? parameter.confirmation : undefined) ?? true;
   return previous && previous.confirmation === confirmation ? previous : { confirmation };
+}
+
+/**
+ * The display timezone of the state: the identifier of the timezone, as the zoned date-times of the
+ * occurrences spell it, where `default` becomes the timezone of the system. `Intl` reads it in tens
+ * of microseconds, so `previous` is kept while the parameter doesn't change: when the timezone of
+ * the system changes afterwards, the display keeps the previous one, while the events without a
+ * timezone, read through `Date`, follow it.
+ */
+function getDisplayTimezoneState(
+  parameter: string | undefined,
+  previous?: { parameter: string | undefined; displayTimezone: string },
+): string {
+  const displayTimezone = parameter ?? 'default';
+  if (previous !== undefined && (previous.parameter ?? 'default') === displayTimezone) {
+    return previous.displayTimezone;
+  }
+  if (displayTimezone === 'system') {
+    throw new Error(
+      'MUI X Scheduler: The `displayTimezone` "system" is not a supported timezone. ' +
+        'The "system" alias of the timezone of the system was removed, so the dates cannot be read in it. ' +
+        'Pass `displayTimezone="default"` instead.',
+    );
+  }
+  try {
+    return toZonedDateTime(0, displayTimezone).timeZoneId;
+  } catch {
+    throw new Error(
+      `MUI X Scheduler: The \`displayTimezone\` "${displayTimezone}" is not a supported timezone. ` +
+        'The dates of the occurrences are read in it, so the Scheduler cannot display them. ' +
+        'Pass an IANA timezone identifier such as "America/New_York", "UTC", an offset such as "+05:30", or "default" for the timezone of the system.',
+    );
+  }
 }
 
 function toUpdateEventResult(result: {
@@ -214,16 +307,18 @@ export class SchedulerStore<
     recurringEventsPlugin: SchedulerRecurringEventsPluginInterface | null = null,
   ) {
     const stateFromParameters = SchedulerStore.deriveStateFromParameters(parameters);
+    const displayTimezone = getDisplayTimezoneState(parameters.displayTimezone);
     const nowTimestamp = Date.now();
 
     const schedulerInitialState: Omit<SchedulerState<TEvent>, 'shouldEventRequireResource'> = {
       ...stateFromParameters,
+      displayTimezone,
       ...(hasDataSource(parameters)
         ? { ...MOCK_EVENT_STATE, eventModelStructure: parameters.eventModelStructure ?? {} }
         : buildEventsState({
             events: parameters.events,
             eventModelStructure: parameters.eventModelStructure,
-            displayTimezone: stateFromParameters.displayTimezone,
+            displayTimezone,
             recurringEventsPlugin,
           })),
       ...buildResourcesState(parameters),
@@ -241,7 +336,7 @@ export class SchedulerStore<
       visibleDate:
         parameters.visibleDate ??
         parameters.defaultVisibleDate ??
-        createStartOfToday(nowTimestamp, stateFromParameters.displayTimezone),
+        createStartOfToday(nowTimestamp, displayTimezone),
       errors: [],
       isLoading: hasDataSource(parameters),
       recurringEventsPlugin,
@@ -285,14 +380,6 @@ export class SchedulerStore<
   ) {
     const dateLocale = parameters.dateLocale ?? DEFAULT_DATE_LOCALE;
     checkDateLocale(dateLocale);
-    const displayTimezone = parameters.displayTimezone ?? 'default';
-    if (displayTimezone === 'system') {
-      throw new Error(
-        'MUI X Scheduler: The `displayTimezone` "system" is not a supported timezone. ' +
-          'The "system" alias of the timezone of the system was removed, so the dates cannot be read in it. ' +
-          'Pass `displayTimezone="default"` instead.',
-      );
-    }
     return {
       dateLocale,
       areEventsDraggable: parameters.areEventsDraggable ?? true,
@@ -303,9 +390,16 @@ export class SchedulerStore<
       showCurrentTimeIndicator: parameters.showCurrentTimeIndicator ?? true,
       readOnly: parameters.readOnly ?? false,
       eventCreation: parameters.eventCreation ?? true,
-      displayTimezone,
     };
   }
+
+  /**
+   * The `displayTimezone` parameter as given, `"default"` when it's left out, which the writes
+   * use: an all-day event made timed moves to the display timezone, and with the default one, it
+   * keeps no `timezone` and follows the timezone of the system like the other events.
+   * `state.displayTimezone` holds the identifier of the timezone instead.
+   */
+  public getDisplayTimezoneParameter = (): string => this.parameters.displayTimezone ?? 'default';
 
   /**
    * Updates the state of the calendar based on the new parameters provided to the root component.
@@ -356,11 +450,15 @@ export class SchedulerStore<
 
     // Kept out of `deriveStateFromParameters`, which has no previous state to compare against:
     // a fresh object on every call would make `update()` treat an unchanged `confirmation` as a
-    // change and notify every subscriber.
+    // change and notify every subscriber, and `Intl` would read the system timezone again.
     newSchedulerState.eventDeletion = getEventDeletionState(
       parameters.eventDeletion,
       this.state.eventDeletion,
     );
+    newSchedulerState.displayTimezone = getDisplayTimezoneState(parameters.displayTimezone, {
+      parameter: this.parameters.displayTimezone,
+      displayTimezone: this.state.displayTimezone,
+    });
 
     if (
       !hasDataSource(parameters) &&
@@ -383,6 +481,21 @@ export class SchedulerStore<
       parameters.resourceModelStructure !== this.parameters.resourceModelStructure
     ) {
       Object.assign(newSchedulerState, buildResourcesState(parameters));
+    }
+
+    const { editingOccurrence } = this.state;
+    if (
+      editingOccurrence != null &&
+      newSchedulerState.displayTimezone !== this.state.displayTimezone
+    ) {
+      // The surfaces read the edited occurrence in the display timezone.
+      newSchedulerState.editingOccurrence = {
+        ...editingOccurrence,
+        occurrence: reprojectOccurrence(
+          editingOccurrence.occurrence,
+          newSchedulerState.displayTimezone!,
+        ),
+      };
     }
 
     updateModel(newSchedulerState, 'visibleDate', 'defaultVisibleDate');
@@ -539,16 +652,18 @@ export class SchedulerStore<
   protected setVisibleDate = ({
     visibleDate,
     event,
+    reason = 'none',
   }: {
     visibleDate: Date;
     event?: React.UIEvent | null;
+    reason?: SchedulerVisibleDateChangeEventDetails['reason'];
   }) => {
     const { visibleDate: visibleDateProp, onVisibleDateChange } = this.parameters;
     const hasChange =
       visibleDate.getTime() !== schedulerOtherSelectors.visibleTimestamp(this.state);
 
     if (hasChange) {
-      const eventDetails = createChangeEventDetails('none', event?.nativeEvent);
+      const eventDetails = createChangeEventDetails(reason, event?.nativeEvent);
       onVisibleDateChange?.(visibleDate, eventDetails);
 
       if (!eventDetails.isCanceled && visibleDateProp === undefined) {
@@ -562,8 +677,8 @@ export class SchedulerStore<
    * A batch the scheduling plugin vetoes, or that moves a date `eventModelStructure` can't write
    * back, is not applied nor emitted: the result then carries the `rejection` for the caller to
    * surface, and empty lists. `updatedEntries` are the entries as applied — the dates the plugin
-   * clamped or cascaded, with any unwritable resize-style date of the caller's own entries
-   * already dropped (a cascaded one makes the plugin veto the batch instead) — in `id` order
+   * clamped or cascaded, with every property `eventModelStructure` can't write back dropped (a
+   * cascaded unwritable date makes the plugin veto the batch instead) — in `id` order
    * matching `updated`, which itself preserves the caller's own entries first, then the
    * plugin's. An entry stripped down to `{ id }` alone is still reported rather than dropped, so
    * this never returns fewer entries than `updated` had ids for. `onEventsChange` / `eventsUpdated`
@@ -610,19 +725,14 @@ export class SchedulerStore<
       };
     }
 
-    // A single-bound unwritable date (a resize, not a move — `removeUnwritableDates` only drops
-    // the one side) is stripped before the plugin ever sees it: otherwise the cascade computes
-    // from a value that's about to be discarded anyway, and can push a successor that wouldn't
-    // need to move once the strip is applied. A two-bound entry is left alone here — it might be
-    // a genuine move, and stripping just one side before that's even checked would apply only the
-    // writable side and invert the event's range; the post-merge move check and the main loop's
-    // own strip still cover it.
+    // Strip unwritable properties from a resize before the plugin computes its cascade. A move
+    // needs both dates, so check it as a whole after merging the plugin's changes.
     for (const [id, entry] of updated) {
       if ('start' in entry === 'end' in entry) {
         continue;
       }
       if (this.state.processedEventLookup.has(id)) {
-        updated.set(id, this.removeUnwritableDates(entry));
+        updated.set(id, this.removeUnwritableProperties(entry));
       }
     }
 
@@ -707,7 +817,7 @@ export class SchedulerStore<
         }
         if (updated.has(eventId)) {
           const processedEvent = this.state.processedEventLookup.get(eventId)!;
-          const changes = this.removeUnwritableDates(updated.get(eventId)!);
+          const changes = this.removeUnwritableProperties(updated.get(eventId)!);
           // Nothing survived the strip beyond `id`: a no-op, not an update.
           if (Object.keys(changes).length <= 1) {
             newEvents.push(originalEventModelLookup.get(eventId));
@@ -719,6 +829,8 @@ export class SchedulerStore<
             changes,
             this.state.eventModelStructure,
             processedEvent.modelInBuiltInFormat,
+            this.getDisplayTimezoneParameter(),
+            this.state.recurringEventsPlugin,
           );
           newEvents.push(newEvent);
           updatedEvents.push(newEvent);
@@ -746,13 +858,17 @@ export class SchedulerStore<
     const createdEvents: TEvent[] = [];
     for (const createdEvent of created) {
       // Events created from an existing one (split, duplicate, paste) inherit its custom fields.
-      const source =
-        createdEvent.extractedFromId == null
-          ? undefined
-          : originalEventModelLookup.get(createdEvent.extractedFromId);
+      const sourceId = createdEvent.extractedFromId;
+      const source = sourceId == null ? undefined : originalEventModelLookup.get(sourceId);
       const response = createEventModel(
-        source ? { ...getCustomEventProperties(source), ...createdEvent } : createdEvent,
+        createdEvent,
+        source,
         this.state.eventModelStructure,
+        this.state.displayTimezone,
+        this.state.recurringEventsPlugin,
+        sourceId == null
+          ? undefined
+          : this.state.processedEventLookup.get(sourceId)?.modelInBuiltInFormat,
       );
       newEvents.push(response.model);
       createdEvents.push(response.model);
@@ -841,22 +957,25 @@ export class SchedulerStore<
   };
 
   /**
-   * Drops from `changes` a date whose `eventModelStructure` entry has no setter, so it doesn't
-   * get written under the built-in key next to the custom fields while the real field keeps the
-   * old value. Only for a resize-style change (one bound present) — `updateEvents` refuses a move
-   * outright instead of calling this.
+   * Drops from `changes` the properties `eventModelStructure` declares with a getter but no
+   * setter, so an update made only of them is a no-op and `updatedEntries` reports only what was
+   * written. For a date, only for a resize-style change (one bound present) — `updateEvents`
+   * refuses a move outright instead of calling this.
+   * Only the dates warn: a drop or the event dialog re-sends an unchanged `allDay` or `resource`
+   * with every save, so dropping one doesn't mean the caller's change was lost.
    */
-  private removeUnwritableDates(
+  private removeUnwritableProperties(
     changes: SchedulerEventUpdatedProperties,
   ): SchedulerEventUpdatedProperties {
     let result: SchedulerEventUpdatedProperties | undefined;
 
-    for (const property of schedulerEventSelectors.unwritableDates(this.state)) {
-      if (!(property in changes)) {
+    for (const property of Object.keys(changes) as (keyof SchedulerEventUpdatedProperties)[]) {
+      // `id` identifies the event to update, it is never written.
+      if (property === 'id' || !isPropertyMissingSetter(this.state.eventModelStructure, property)) {
         continue;
       }
 
-      if (process.env.NODE_ENV !== 'production') {
+      if (process.env.NODE_ENV !== 'production' && (property === 'start' || property === 'end')) {
         warnOnce(
           [
             `MUI X Scheduler: An event's \`${property}\` date was not updated.`,
@@ -904,7 +1023,7 @@ export class SchedulerStore<
    * Refuses the whole `updateEvents` batch — like a scheduling veto — when a move (both bounds
    * present, per `isDatesMove`) of an updated event has a date `eventModelStructure` can't write
    * back: partially applying it would turn an intended shift into a stretch. A resize-style
-   * update of the caller's own — only one bound present — isn't a move; `removeUnwritableDates`
+   * update of the caller's own — only one bound present — isn't a move; `removeUnwritableProperties`
    * drops just the unwritable side for those instead.
    */
   private checkUpdatedDatesWritable(
@@ -1090,15 +1209,31 @@ export class SchedulerStore<
           this.pushUserFacingError(rejection, { transient: true });
           return;
         }
-        changes = this.removeUnwritableDates(changes);
+        changes = this.removeUnwritableProperties(changes);
       }
       updatedEvents = recurringEventsPlugin.updateRecurringEvent(
         original,
         occurrence,
         changes,
         scope,
+        this.getDisplayTimezoneParameter(),
       );
     }
+
+    // A deletion or split can require an exception date or a new end to the original series.
+    // Dropping that change would leave the old occurrence alongside its replacement.
+    if (
+      updatedEvents.updated?.some(
+        (entry) =>
+          ('exDates' in entry &&
+            isPropertyMissingSetter(this.state.eventModelStructure, 'exDates')) ||
+          ('rrule' in entry && isPropertyMissingSetter(this.state.eventModelStructure, 'rrule')),
+      )
+    ) {
+      this.pushUserFacingError({ code: 'recurrenceNotWritableError' }, { transient: true });
+      return;
+    }
+
     const { created: createdIds, rejection } = this.updateEvents(updatedEvents);
     if (rejection) {
       // No other surface for the rejection; the scope dialog already closed.
@@ -1194,12 +1329,14 @@ export class SchedulerStore<
     end: Date,
   ): SchedulerEventId | undefined => {
     const original = schedulerEventSelectors.processedEventRequired(this.state, eventId);
-    const originalModel = original.modelInBuiltInFormat;
-    const dataTimezone = originalModel.timezone ?? 'default';
-    const duplicatedEvent = extractStandaloneEvent(original, {
-      start: timestampToEventString(start.getTime(), originalModel.start, dataTimezone),
-      end: timestampToEventString(end.getTime(), originalModel.end, dataTimezone),
-    });
+    const duplicatedEvent = extractStandaloneEvent(
+      original,
+      stringifyEventDateChanges(
+        { start, end },
+        original.modelInBuiltInFormat,
+        this.getDisplayTimezoneParameter(),
+      ),
+    );
     return this.updateEvents({ created: [duplicatedEvent] }).created[0];
   };
 
@@ -1225,12 +1362,14 @@ export class SchedulerStore<
 
   /**
    * Pastes the copied or cut event with the provided changes.
-   * Returns `null` when nothing was copied, the destination resource is read-only, a cut would
-   * move a read-only event's own dates, a date `eventModelStructure` can't write back is
-   * involved, or the scheduling plugin vetoes the paste — the clipboard is kept in every case but
-   * the first. Otherwise returns the pasted event's id, even for a cut that ends up applying no
-   * real change (`updateEvents` still reports it, just not as a change to emit) — the clipboard
-   * clears either way.
+   * A paste that would change a read-only resource or all-day status returns `null` and keeps the clipboard.
+   * An all-day event pasted as timed lasts the default event duration.
+   * Returns `null` when nothing was copied, the destination resource is read-only (a cut event's
+   * own `readOnly: false` overrides it), a cut would move a read-only event's own dates, a date
+   * `eventModelStructure` can't write back is involved, or the scheduling plugin vetoes the
+   * paste — the clipboard is kept in every case but the first. Otherwise returns the pasted
+   * event's id, even for a cut that ends up applying no real change (`updateEvents` still reports
+   * it, just not as a change to emit) — the clipboard clears either way.
    */
   public pasteEvent = (changes: SchedulerEventPasteProperties): SchedulerEventId | null => {
     const { copiedEvent } = this.state;
@@ -1239,15 +1378,42 @@ export class SchedulerStore<
     }
 
     const original = schedulerEventSelectors.processedEventRequired(this.state, copiedEvent.id);
+    const { displayTimezone } = this.state;
     const cleanChanges: Partial<SchedulerEventUpdatedProperties> = { ...changes };
-    const isMovingDates = cleanChanges.start != null;
-    // Narrowed on the property directly (not `isMovingDates`) so TypeScript can see
-    // `cleanChanges.start` is defined here.
-    if (cleanChanges.start != null) {
+    const allDay = cleanChanges.allDay ?? original.allDay ?? false;
+    if (allDay && (cleanChanges.start != null || !original.allDay)) {
+      // An all-day paste covers the days of an all-day source, or one day for a timed one, from
+      // the pasted day, or from the own day of a timed source in its timezone.
+      const start =
+        cleanChanges.start?.getTime() ??
+        toEpochMs(
+          toPlainDate(original.start.epochMilliseconds, original.timezone),
+          displayTimezone,
+        );
+      cleanChanges.start = new Date(start);
       cleanChanges.end = new Date(
-        getOccurrenceEnd({ event: original, occurrenceStart: cleanChanges.start.getTime() }),
+        addDaysToDayStart(
+          start,
+          original.allDay ? getAllDayDayCount(original) : 1,
+          displayTimezone,
+        ),
+      );
+    } else if (!allDay && original.allDay) {
+      // An all-day source pasted as timed starts at the pasted instant, or at the first instant of
+      // its first day, and lasts the default event duration.
+      const start = cleanChanges.start?.getTime() ?? original.start.epochMilliseconds;
+      cleanChanges.start = new Date(start);
+      const { duration, durationUnit } = schedulerEventSelectors.defaultEventDuration(this.state);
+      cleanChanges.end = new Date(addDuration(start, duration, durationUnit, displayTimezone));
+    } else if (cleanChanges.start != null) {
+      // A timed source pasted as timed keeps its duration.
+      cleanChanges.end = new Date(
+        cleanChanges.start.getTime() +
+          original.end.epochMilliseconds -
+          original.start.epochMilliseconds,
       );
     }
+    const isMovingDates = cleanChanges.start != null;
 
     const refuse = (reason: string) => {
       if (process.env.NODE_ENV !== 'production') {
@@ -1261,17 +1427,47 @@ export class SchedulerStore<
       return null;
     };
 
+    // A change of row or all-day status must apply together with the new dates.
+    if (
+      allDay !== (original.allDay ?? false) &&
+      isPropertyMissingSetter(this.state.eventModelStructure, 'allDay')
+    ) {
+      return refuse(
+        'The all-day status is read-only. Add a setter to `eventModelStructure.allDay` to change it.',
+      );
+    }
+    if (
+      'resource' in cleanChanges &&
+      isPropertyMissingSetter(this.state.eventModelStructure, 'resource') &&
+      !isDeepEqual(
+        getEventResourceIds(cleanChanges.resource),
+        getEventResourceIds(original.resource),
+      )
+    ) {
+      return refuse(
+        'The resource is read-only. Add a setter to `eventModelStructure.resource` to change it.',
+      );
+    }
+
     // `null` is the documented "no resource" value, distinct from "not provided" (which keeps
     // the source's resource) — `??` would treat an explicit `resource: null` as the latter.
     const destinationResourceId = getPrimaryResourceId(
       'resource' in cleanChanges ? cleanChanges.resource : original.modelInBuiltInFormat.resource,
     );
-    // Checked for both cut and copy, and regardless of whether this paste moves a date: a cut
-    // that only changes properties like `allDay` or the resource is still a paste onto the
-    // destination, so it must respect the destination's `readOnly` too — not only a move.
-    if (schedulerResourceSelectors.isResourceReadOnly(this.state, destinationResourceId)) {
+    // A cut carries the event's own `readOnly: false` to the destination. Its source resource's
+    // permissions stay behind. A copy creates an event, so the destination always decides.
+    const overridesReadOnlyDestination =
+      copiedEvent.action === 'cut' && original.modelInBuiltInFormat.readOnly === false;
+    if (
+      !overridesReadOnlyDestination &&
+      schedulerResourceSelectors.isResourceReadOnly(this.state, destinationResourceId)
+    ) {
+      const reason =
+        'The destination is read-only. Remove `areEventsReadOnly` from its resource, or `readOnly` from the scheduler, to allow it.';
       return refuse(
-        'The destination is read-only. Remove `areEventsReadOnly` from its resource, or `readOnly` from the scheduler, to allow it.',
+        copiedEvent.action === 'cut'
+          ? `${reason} You can also set \`readOnly: false\` on the cut event.`
+          : reason,
       );
     }
 
@@ -1307,25 +1503,14 @@ export class SchedulerStore<
     }
 
     const { id, ...copiedEventWithoutId } = original.modelInBuiltInFormat;
-    const dataTimezone = original.modelInBuiltInFormat.timezone ?? 'default';
-    const stringifiedChanges: Record<string, any> = { ...cleanChanges };
-    if (cleanChanges.start != null) {
-      stringifiedChanges.start = timestampToEventString(
-        cleanChanges.start.getTime(),
-        original.modelInBuiltInFormat.start,
-        dataTimezone,
-      );
-    }
-    if (cleanChanges.end != null) {
-      stringifiedChanges.end = timestampToEventString(
-        cleanChanges.end.getTime(),
-        original.modelInBuiltInFormat.end,
-        dataTimezone,
-      );
-    }
     const createdEvent: SchedulerEventCreationProperties = {
       ...copiedEventWithoutId,
-      ...stringifiedChanges,
+      ...cleanChanges,
+      ...stringifyEventDateChanges(
+        cleanChanges,
+        original.modelInBuiltInFormat,
+        this.getDisplayTimezoneParameter(),
+      ),
       extractedFromId: id,
     };
     return this.updateEvents({ created: [createdEvent] }).created[0];
@@ -1512,16 +1697,13 @@ export class SchedulerStore<
 
   /**
    * Refreshes the edited occurrence's times so a later edit (e.g. opening the form from the
-   * armed toolbar) reflects a just-committed change such as a resize. The data-timezone bounds
-   * follow the same instants: a rule added from the form is built on them.
-   * A bound left out keeps its current value in both timezones: re-read from its display value
-   * it can land on another data-timezone day (an all-day occurrence is displayed on whole
-   * display days). No-op when nothing is being edited.
+   * armed toolbar) reflects a just-committed change such as a resize. A bound left out keeps its
+   * current value. No-op when nothing is being edited.
    */
   public setEditingOccurrenceTimes = (
     changes: Pick<SchedulerEventUpdatedProperties, 'start' | 'end' | 'allDay'>,
   ) => {
-    const { editingOccurrence } = this.state;
+    const { editingOccurrence, displayTimezone } = this.state;
     if (editingOccurrence == null) {
       return;
     }
@@ -1529,41 +1711,40 @@ export class SchedulerStore<
     const { start, end } = changes;
     const allDay = changes.allDay ?? occurrence.allDay;
     const liveEvent = schedulerEventSelectors.processedEvent(this.state, occurrence.id);
-    const { displayTimezone } = occurrence.unstable_internalInfos;
-    const displayBounds = normalizeAllDayBounds(
-      start?.getTime() ?? occurrence.start.timestamp,
-      end?.getTime() ?? getOccurrenceModelEnd(occurrence),
+    const displayBounds = getEditedBounds(
+      start?.getTime(),
+      end?.getTime(),
+      occurrence,
       allDay,
+      isEventOccurrence(occurrence) ? occurrence.timezone : 'default',
       displayTimezone,
     );
+    const becomesAllDay = allDay && !occurrence.allDay;
     const bounds = {
       start:
-        start == null
+        start == null && !becomesAllDay
           ? occurrence.start
-          : createProcessedDate(displayBounds.start, displayTimezone),
-      end: end == null ? occurrence.end : createProcessedDate(displayBounds.end, displayTimezone),
+          : toZonedDateTime(displayBounds.start, displayTimezone),
+      end:
+        end == null && !becomesAllDay
+          ? occurrence.end
+          : toZonedDateTime(displayBounds.end, displayTimezone),
     };
     this.set('editingOccurrence', {
       ...editingOccurrence,
       modelBounds:
         liveEvent == null
           ? undefined
-          : {
-              start: liveEvent.unstable_internalInfos.dataStart,
-              end: liveEvent.unstable_internalInfos.dataEnd,
-            },
-      occurrence: isEventOccurrence(occurrence)
-        ? {
-            ...occurrence,
-            ...bounds,
-            allDay,
-            unstable_internalInfos: {
-              ...occurrence.unstable_internalInfos,
-              dataStart: start?.getTime() ?? occurrence.unstable_internalInfos.dataStart,
-              dataEnd: end?.getTime() ?? occurrence.unstable_internalInfos.dataEnd,
-            },
-          }
-        : { ...occurrence, ...bounds, allDay },
+          : { start: liveEvent.start.epochMilliseconds, end: liveEvent.end.epochMilliseconds },
+      occurrence: {
+        ...occurrence,
+        ...bounds,
+        allDay,
+        // An all-day event made timed moves to the display timezone.
+        ...(isEventOccurrence(occurrence) && occurrence.allDay && !allDay
+          ? { timezone: this.getDisplayTimezoneParameter() }
+          : {}),
+      },
     });
   };
 
@@ -1583,32 +1764,38 @@ export class SchedulerStore<
     createdEventId: SchedulerEventId | undefined;
   }) => {
     const { original, changedOccurrence, changes, createdEvent, createdEventId } = parameters;
-    const dataTimezone = original.timezone;
-    const occurrenceStart = changedOccurrence.unstable_internalInfos.dataStart;
+    const { displayTimezone } = this.state;
+    const dayTimezone = getDayTimezone(original, displayTimezone);
+    const occurrenceStart = changedOccurrence.start.epochMilliseconds;
     const occurrence = this.state.editingOccurrence?.occurrence;
     // Only the armed occurrence follows its own change, else a sibling drag hijacks the surface.
     if (
       occurrence == null ||
       !isEventOccurrence(occurrence) ||
-      occurrence.key !== getRecurringOccurrenceKey(original.id, occurrenceStart, dataTimezone)
+      occurrence.key !== getRecurringOccurrenceKey(original.id, occurrenceStart, dayTimezone)
     ) {
       return;
     }
 
-    const occurrenceEnd = getOccurrenceEnd({ event: original, occurrenceStart });
+    const occurrenceEnd = getOccurrenceEnd({ event: original, occurrenceStart, displayTimezone });
     const targetsCreatedEvent = createdEvent != null && createdEventId != null;
     // In place, the pattern decides where a day or rule change lands: only a change that keeps
-    // the occurrence on its own data-timezone day can keep the surface armed.
+    // the occurrence on its own day can keep the surface armed.
+    const allDay = changes.allDay ?? occurrence.allDay;
+    const nextDayTimezone = getDayTimezone(original, displayTimezone, allDay);
     const changedStart = changes.start?.getTime();
     const changedEnd = changes.end?.getTime();
     const bounds: [number | undefined, number][] = [
       [changedStart, occurrenceStart],
-      [changedEnd, occurrenceEnd],
+      [
+        changedEnd === undefined ? undefined : getLastInstant(changedEnd, allDay),
+        getLastInstant(occurrenceEnd, original.allDay),
+      ],
     ];
     const staysOnItsDay = bounds.every(
       ([changed, current]) =>
         changed === undefined ||
-        toLocalDayNumber(current, dataTimezone) === toLocalDayNumber(changed, dataTimezone),
+        toLocalDayNumber(current, dayTimezone) === toLocalDayNumber(changed, nextDayTimezone),
     );
     const keepsIdentity =
       targetsCreatedEvent ||
@@ -1618,23 +1805,25 @@ export class SchedulerStore<
       return;
     }
 
-    // A bound the submit left out keeps the occurrence's current value, in both timezones.
-    const allDay = changes.allDay ?? occurrence.allDay;
-    const displayBounds = normalizeAllDayBounds(
-      changedStart ?? occurrence.start.timestamp,
-      changedEnd ?? getOccurrenceModelEnd(occurrence),
+    const displayBounds = getEditedBounds(
+      changedStart,
+      changedEnd,
+      occurrence,
       allDay,
-      occurrence.unstable_internalInfos.displayTimezone,
+      dayTimezone,
+      displayTimezone,
     );
+    const becomesAllDay = allDay && !occurrence.allDay;
     this.repointEditingOccurrence({
       eventId: targetsCreatedEvent ? createdEventId : original.id,
-      start: changedStart == null ? occurrence.start.timestamp : displayBounds.start,
-      end: changedEnd == null ? occurrence.end.timestamp : displayBounds.end,
+      start:
+        changedStart == null && !becomesAllDay
+          ? occurrence.start.epochMilliseconds
+          : displayBounds.start,
+      end:
+        changedEnd == null && !becomesAllDay ? occurrence.end.epochMilliseconds : displayBounds.end,
       allDay,
       isRecurring: targetsCreatedEvent ? createdEvent.rrule != null : true,
-      dataStart: changedStart ?? occurrenceStart,
-      dataEnd: changedEnd ?? occurrenceEnd,
-      dataTimezone,
     });
   };
 
@@ -1651,41 +1840,42 @@ export class SchedulerStore<
     end: number;
     allDay: boolean | undefined;
     isRecurring: boolean;
-    /** The timestamps of the occurrence bounds read in the data timezone — the identity the key derives from. */
-    dataStart: number;
-    dataEnd: number;
-    dataTimezone: string;
   }) => {
-    const { eventId, start, end, allDay, isRecurring, dataStart, dataEnd, dataTimezone } =
-      parameters;
-    const { editingOccurrence } = this.state;
+    const { eventId, start, end, allDay, isRecurring } = parameters;
+    const { editingOccurrence, displayTimezone } = this.state;
     if (editingOccurrence == null) {
       return;
     }
     const { occurrence } = editingOccurrence;
-    const { displayTimezone } = occurrence.unstable_internalInfos;
+    let timezone = isEventOccurrence(occurrence) ? occurrence.timezone : 'default';
+    if (occurrence.allDay && !allDay) {
+      // An all-day event made timed moves to the display timezone.
+      timezone = this.getDisplayTimezoneParameter();
+    }
     const repointed = {
       id: eventId,
       key: isRecurring
-        ? // Key off the data-timezone day, matching occurrence expansion; the display-tz start can differ.
-          getRecurringOccurrenceKey(eventId, dataStart, dataTimezone)
+        ? // Keyed on the day of the occurrence, like the occurrence expansion.
+          getRecurringOccurrenceKey(
+            eventId,
+            start,
+            getDayTimezone({ allDay, timezone }, displayTimezone),
+          )
         : getOccurrenceKey(eventId),
-      start: createProcessedDate(start, displayTimezone),
-      end: createProcessedDate(end, displayTimezone),
+      start: toZonedDateTime(start, displayTimezone),
+      end: toZonedDateTime(end, displayTimezone),
       allDay,
     };
     this.set('editingOccurrence', {
       ...editingOccurrence,
-      // Keep the data-timezone identity in sync too, so a later edit or delete
-      // targets the day the occurrence actually lives on.
       occurrence: isEventOccurrence(occurrence)
         ? {
             ...occurrence,
             ...repointed,
+            timezone,
             // Cleared by a `only-this` detach so the surface reads as non-recurring; otherwise
             // the rule is the series' and the editor refreshes it from the store when it opens.
             rrule: isRecurring ? occurrence.rrule : undefined,
-            unstable_internalInfos: { ...occurrence.unstable_internalInfos, dataStart, dataEnd },
           }
         : { ...occurrence, ...repointed },
     });
@@ -1698,11 +1888,12 @@ export class SchedulerStore<
   };
 
   /**
-   * Builds an object containing the methods that should be exposed publicly by the scheduler components.
+   * Builds the imperative actions exposed through the `actionsRef` prop of the scheduler components.
    */
-  public buildPublicAPI() {
+  public buildActions(): SchedulerActions {
     return {
-      setVisibleDate: this.setVisibleDate,
+      setVisibleDate: (visibleDate) =>
+        this.setVisibleDate({ visibleDate, reason: 'imperative-action' }),
     };
   }
 }

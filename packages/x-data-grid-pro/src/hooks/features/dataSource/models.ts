@@ -92,6 +92,18 @@ export interface GridDataSourcePrivateApiPro {
    */
   fetchRowChildren: (id: GridRowId, fetchParams?: GridGetRowsParamsPro) => void;
   /**
+   * Fetches the rows like `dataSource.fetchRows()`, without replacing any request in flight:
+   * a root fetch does not abort the children requests, and a fetch for a range that is already
+   * being requested is skipped.
+   * @param {GridRowId} parentId The id of the parent node (default: `GRID_ROOT_GROUP_ID`).
+   * @param {GridDataSourceFetchRowsParams<GridGetRowsParamsPro>} params Request parameters override.
+   * @returns {Promise<void>} A promise that resolves when the rows are fetched.
+   */
+  fetchRowsIncremental: (
+    parentId?: GridRowId,
+    params?: GridDataSourceFetchRowsParams<GridGetRowsParamsPro>,
+  ) => Promise<void>;
+  /**
    * Resets the data source state.
    */
   resetDataSourceState: () => void;

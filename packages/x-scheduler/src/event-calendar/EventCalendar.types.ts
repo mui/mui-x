@@ -1,19 +1,15 @@
 import type { SxProps } from '@mui/system/styleFunctionSx';
 import type { Theme } from '@mui/material/styles';
 import type {
+  EventCalendarActions,
   EventCalendarParameters,
   EventCalendarSchedulerParametersOverrides,
-  EventCalendarStore,
 } from '@mui/x-scheduler-internals/use-event-calendar';
-import type { SchedulerPublicAPI } from '@mui/x-scheduler-internals/internals';
 import type { EventCalendarLocaleText } from '../models/translations';
 import type { SchedulerSlotsAndSlotProps } from '../models/slots';
 import type { EventCalendarClasses } from './eventCalendarClasses';
 
-export type EventCalendarApiRef<
-  TEvent extends object = any,
-  TResource extends object = any,
-> = React.RefObject<Partial<SchedulerPublicAPI<EventCalendarStore<TEvent, TResource>>> | undefined>;
+export type { EventCalendarActions } from '@mui/x-scheduler-internals/use-event-calendar';
 
 export interface EventCalendarProps<TEvent extends object, TResource extends object>
   extends
@@ -35,10 +31,10 @@ export interface EventCalendarProps<TEvent extends object, TResource extends obj
    */
   localeText?: Partial<EventCalendarLocaleText>;
   /**
-   * The ref object that allows Event Calendar manipulation.
-   * Can be instantiated with `useEventCalendarApiRef()`.
+   * A ref to imperative actions.
+   * - `setVisibleDate`: Sets the visible date.
    */
-  apiRef?: EventCalendarApiRef;
+  actionsRef?: React.RefObject<EventCalendarActions | null>;
   /**
    * The system prop that allows defining system overrides as well as additional CSS styles.
    */

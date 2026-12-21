@@ -69,6 +69,13 @@ const defaultAnchorByTrigger = {
   none: 'pointer',
 } as const;
 
+function getDefaultAnchor(trigger: TriggerOptions, axisSystem: 'none' | 'polar' | 'cartesian') {
+  if (trigger === 'axis' && axisSystem === 'polar') {
+    return 'node';
+  }
+  return defaultAnchorByTrigger[trigger];
+}
+
 // The axis and null selectors take a state the item selector's state is
 // assignable to, so they all converge to `TooltipItemPositionSelector`.
 const getPositionSelectorByAnchor = (
@@ -215,7 +222,7 @@ function ChartsTooltipContainer(inProps: ChartsTooltipContainerProps) {
   const lastInteraction = store.use(selectorChartsLastInteraction);
 
   const pointerAnchorUnavailable = lastInteraction === 'keyboard' || pointerType === null;
-  const computedAnchor = pointerAnchorUnavailable ? defaultAnchorByTrigger[trigger] : anchor;
+  const computedAnchor = pointerAnchorUnavailable ? getDefaultAnchor(trigger, axisSystem) : anchor;
 
   const tooltipItem = store.use(selectorChartsTooltipItem);
   const seriesConfig = store.use(selectorChartSeriesConfig);
@@ -389,11 +396,8 @@ ChartsTooltipContainer.propTypes /* remove-proptypes */ = {
    * It's used to set the position of the popper.
    * The return value will passed as the reference object of the Popper instance.
    */
-  anchorEl: PropTypes /* @typescript-to-proptypes-ignore */.oneOfType([
-    HTMLElementType,
-    PropTypes.object,
-    PropTypes.func,
-  ]),
+  anchorEl: PropTypes /* @typescript-to-proptypes-ignore */
+    .oneOfType([HTMLElementType, PropTypes.object, PropTypes.func]),
   /**
    * Popper render function or node.
    */

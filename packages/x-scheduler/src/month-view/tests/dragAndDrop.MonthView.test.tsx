@@ -1,4 +1,4 @@
-import { screen, act } from '@mui/internal-test-utils';
+import { screen, act, fireEvent } from '@mui/internal-test-utils';
 import {
   createSchedulerRenderer,
   EventBuilder,
@@ -9,11 +9,73 @@ import {
   setSystemTimezone,
 } from 'test/utils/scheduler';
 import { isJSDOM } from 'test/utils/skipIf';
+import { StandaloneEvent } from '@mui/x-scheduler/standalone-event';
 import { StandaloneMonthView } from '@mui/x-scheduler/month-view';
 import { vi, describe, it, expect } from 'vitest';
 
 describe('MonthView - Drag and Drop', () => {
   const { render } = createSchedulerRenderer({ clockConfig: new Date('2025-07-03Z') });
+
+  it('should allow a timed move but no new all-day event when allDay is read-only', async () => {
+    const onEventsChange = vi.fn();
+    const onEventEditingStart = vi.fn();
+    const event = EventBuilder.new()
+      .title('Standup')
+      .singleDay('2025-07-03T10:00:00Z', 60)
+      .draggable(true)
+      .build();
+    render(
+      <StandaloneMonthView
+        events={[event]}
+        resources={[]}
+        eventModelStructure={{ allDay: { getter: () => false } }}
+        onEventEditingStart={onEventEditingStart}
+        onEventsChange={onEventsChange}
+      />,
+    );
+
+    const target = getMonthViewCell(5);
+    fireEvent.click(target);
+    expect(onEventEditingStart).not.toHaveBeenCalled();
+
+    const source = screen.getByRole('button', { name: /Standup/i });
+    mockElementBounds(source, { left: 0, width: 100 });
+    await act(async () => {
+      simulateDragAndDrop({ source, target, sourceClientX: 50 });
+    });
+    expect(onEventsChange.mock.calls[0][0][0].start).to.equal('2025-07-05T10:00:00.000Z');
+  });
+
+  it('should accept a timed external drop when allDay is read-only', async () => {
+    const onEventsChange = vi.fn();
+    render(
+      <div>
+        <StandaloneEvent data={{ id: 'external', title: 'External job', duration: 60 }}>
+          External job
+        </StandaloneEvent>
+        <StandaloneMonthView
+          events={[]}
+          resources={[]}
+          displayTimezone="UTC"
+          eventModelStructure={{ allDay: { getter: () => false } }}
+          canDragEventsFromTheOutside
+          onEventsChange={onEventsChange}
+        />
+      </div>,
+    );
+
+    await act(async () => {
+      simulateDragAndDrop({
+        source: screen.getByText('External job'),
+        target: getMonthViewCell(5),
+      });
+    });
+
+    const [created] = onEventsChange.mock.calls[0][0];
+    expect(created.start).to.equal('2025-07-05T00:00:00.000Z');
+    expect(created.end).to.equal('2025-07-05T01:00:00.000Z');
+    expect(created).not.to.have.property('allDay');
+  });
 
   it('should move an all-day event to a different day', async () => {
     const handleEventsChange = vi.fn();
@@ -38,7 +100,8 @@ describe('MonthView - Drag and Drop', () => {
 
     expect(handleEventsChange.mock.calls.length).to.equal(1);
     const updatedEvents = handleEventsChange.mock.calls[0][0];
-    expect(updatedEvents[0].start).to.equal('2025-07-05T00:00:00.000Z');
+    expect(updatedEvents[0].start).to.equal('2025-07-05');
+    expect(updatedEvents[0].end).to.equal('2025-07-06');
   });
 
   it('should resize a multi-day event end to a later day', async () => {
@@ -46,7 +109,7 @@ describe('MonthView - Drag and Drop', () => {
     const event = EventBuilder.new()
       .id('event-1')
       .title('Multi Day Conference')
-      .span('2025-07-03T00:00:00Z', '2025-07-05T23:59:59Z', { allDay: true })
+      .span('2025-07-03', '2025-07-06', { allDay: true })
       .resizable(true)
       .build();
 
@@ -65,8 +128,8 @@ describe('MonthView - Drag and Drop', () => {
 
     expect(handleEventsChange.mock.calls.length).to.equal(1);
     const updatedEvents = handleEventsChange.mock.calls[0][0];
-    expect(updatedEvents[0].start).to.equal('2025-07-03T00:00:00Z');
-    expect(updatedEvents[0].end).to.equal('2025-07-07T23:59:59.999Z');
+    expect(updatedEvents[0].start).to.equal('2025-07-03');
+    expect(updatedEvents[0].end).to.equal('2025-07-08');
   });
 
   it('should resize a multi-day event start to an earlier day', async () => {
@@ -74,7 +137,7 @@ describe('MonthView - Drag and Drop', () => {
     const event = EventBuilder.new()
       .id('event-1')
       .title('Multi Day Conference')
-      .span('2025-07-03T00:00:00Z', '2025-07-05T23:59:59Z', { allDay: true })
+      .span('2025-07-03', '2025-07-06', { allDay: true })
       .resizable(true)
       .build();
 
@@ -93,8 +156,70 @@ describe('MonthView - Drag and Drop', () => {
 
     expect(handleEventsChange.mock.calls.length).to.equal(1);
     const updatedEvents = handleEventsChange.mock.calls[0][0];
-    expect(updatedEvents[0].start).to.equal('2025-07-02T00:00:00.000Z');
-    expect(updatedEvents[0].end).to.equal('2025-07-05T23:59:59Z');
+    expect(updatedEvents[0].start).to.equal('2025-07-02');
+    expect(updatedEvents[0].end).to.equal('2025-07-06');
+  });
+
+  describe('resizing an all-day event onto its own days', () => {
+    // July 2nd to 4th.
+    function renderAllDayConference() {
+      const handleEventsChange = vi.fn();
+      const event = EventBuilder.new()
+        .id('event-1')
+        .title('Multi Day Conference')
+        .span('2025-07-02', '2025-07-05', { allDay: true })
+        .resizable(true)
+        .build();
+      render(
+        <StandaloneMonthView events={[event]} resources={[]} onEventsChange={handleEventsChange} />,
+      );
+      const eventElement = screen.getByRole('button', { name: /Multi Day Conference/i });
+      mockElementBounds(eventElement, { left: 0, width: 100 });
+      return { handleEventsChange, eventElement };
+    }
+
+    it('should resize the start onto the last day', async () => {
+      const { handleEventsChange, eventElement } = renderAllDayConference();
+
+      await act(async () => {
+        simulateDragAndDrop({
+          source: getResizeHandle(eventElement, 'start'),
+          target: getMonthViewCell(4),
+        });
+      });
+
+      const updatedEvents = handleEventsChange.mock.calls[0][0];
+      expect(updatedEvents[0].start).to.equal('2025-07-04');
+      expect(updatedEvents[0].end).to.equal('2025-07-05');
+    });
+
+    it('should not resize the start past the last day', async () => {
+      const { handleEventsChange, eventElement } = renderAllDayConference();
+
+      await act(async () => {
+        simulateDragAndDrop({
+          source: getResizeHandle(eventElement, 'start'),
+          target: getMonthViewCell(5),
+        });
+      });
+
+      expect(handleEventsChange.mock.calls.length).to.equal(0);
+    });
+
+    it('should resize the end onto the first day', async () => {
+      const { handleEventsChange, eventElement } = renderAllDayConference();
+
+      await act(async () => {
+        simulateDragAndDrop({
+          source: getResizeHandle(eventElement, 'end'),
+          target: getMonthViewCell(2),
+        });
+      });
+
+      const updatedEvents = handleEventsChange.mock.calls[0][0];
+      expect(updatedEvents[0].start).to.equal('2025-07-02');
+      expect(updatedEvents[0].end).to.equal('2025-07-03');
+    });
   });
 
   it('should resize an event start onto the day of its end at the start of that day', async () => {

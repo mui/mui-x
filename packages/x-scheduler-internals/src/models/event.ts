@@ -26,16 +26,16 @@ interface SchedulerProcessedEventBase {
 
   /**
    * The start date and time of the event, as rendered in the display timezone.
-   * For all-day events, this value is normalized to the start of the day in the display timezone.
+   * For all-day events, the first instant of their first day in the display timezone.
    */
-  start: SchedulerProcessedDate;
+  start: BaseTemporal.ZonedDateTime;
 
   /**
    * The end date and time of the event, as rendered in the display timezone.
    * For all-day events, this value is exclusive: the start of the day after the last day,
    * in the display timezone.
    */
-  end: SchedulerProcessedDate;
+  end: BaseTemporal.ZonedDateTime;
 
   /**
    * Whether the event is an all-day event.
@@ -52,37 +52,6 @@ interface SchedulerProcessedEventBase {
    * A custom class name to apply to the event element.
    */
   className?: string;
-
-  /**
-   * Values the Scheduler computes for its internal work. They can change in any version.
-   */
-  unstable_internalInfos: SchedulerProcessedEventDraftInternalInfos;
-}
-
-/**
- * Values the Scheduler computes for its internal work on drafts. They can change in any version.
- */
-export interface SchedulerProcessedEventDraftInternalInfos {
-  /**
-   * The display timezone that `start` and `end` were read in.
-   */
-  displayTimezone: string;
-}
-
-/**
- * Values the Scheduler computes for its internal work. They can change in any version.
- */
-export interface SchedulerProcessedEventInternalInfos extends SchedulerProcessedEventDraftInternalInfos {
-  /**
-   * The timestamp of the start of the event, read in its timezone.
-   * It only differs from `start.timestamp` for all-day events.
-   */
-  dataStart: number;
-  /**
-   * The timestamp of the end of the event, read in its timezone.
-   * It only differs from `end.timestamp` for all-day events.
-   */
-  dataEnd: number;
 }
 
 /**
@@ -92,7 +61,8 @@ export interface SchedulerProcessedEventInternalInfos extends SchedulerProcessed
  * normalized by the store for rendering and interactions.
  *
  * - `start` and `end` are read in the display timezone, for rendering.
- * - `timezone`, `rrule` and `exDates` are the event's own data, read in its timezone.
+ * - `timezone`, `rrule` and `exDates` are the event's own data, read in its timezone for a timed
+ *   event and on its dates for an all-day one, the same in every display timezone.
  * - Always includes `modelInBuiltInFormat` (unlike drafts/placeholders).
  */
 export interface SchedulerProcessedEvent extends SchedulerProcessedEventBase {
@@ -103,6 +73,7 @@ export interface SchedulerProcessedEvent extends SchedulerProcessedEventBase {
 
   /**
    * The timezone of the event, which its recurrence rule and exception dates are read in.
+   * An all-day event only uses it to read a date-time `until` as its date.
    */
   timezone: string;
 
@@ -114,7 +85,7 @@ export interface SchedulerProcessedEvent extends SchedulerProcessedEventBase {
   rrule?: SchedulerProcessedEventRecurrenceRule;
 
   /**
-   * Exception dates for the event, in its timezone.
+   * Exception dates for the event: in its timezone for a timed event, days for an all-day one.
    * These dates will be excluded from the recurrence.
    */
   exDates?: BaseTemporal.PlainDateTime[];
@@ -162,9 +133,10 @@ export interface SchedulerProcessedEvent extends SchedulerProcessedEventBase {
   resizable?: boolean | SchedulerEventSide;
 
   /**
-   * Values the Scheduler computes for its internal work. They can change in any version.
+   * The `href` of the event model.
+   * Only used when the event is read-only.
    */
-  unstable_internalInfos: SchedulerProcessedEventInternalInfos;
+  href?: string;
 }
 
 /**
@@ -195,6 +167,7 @@ export interface SchedulerEvent {
    *
    * Strings ending with `"Z"` or an offset are instants;
    * other strings are wall-time (interpreted in `event.timezone` or `"default"`).
+   * For all-day events, a `YYYY-MM-DD` date, like `"2025-07-04"`.
    */
   start: string;
   /**
@@ -202,6 +175,8 @@ export interface SchedulerEvent {
    *
    * Strings ending with `"Z"` or an offset are instants;
    * other strings are wall-time (interpreted in `event.timezone` or `"default"`).
+   * For all-day events, a `YYYY-MM-DD` date, exclusive: the day after the last day,
+   * like `"2025-07-05"` for an event on July 4th.
    */
   end: string;
   /**
@@ -210,6 +185,8 @@ export interface SchedulerEvent {
    * Accepts any valid IANA timezone name
    * (for example "America/New_York", "Europe/Paris", "Asia/Tokyo"),
    * "default" (the timezone of the system), or "UTC".
+   * All-day events cover the same days in every timezone: they only use it to read a date-time
+   * `until` as its date. An all-day event made timed takes the display timezone.
    * @default "default"
    */
   timezone?: string;
@@ -229,11 +206,11 @@ export interface SchedulerEvent {
    * Exception dates for the event.
    * These dates will be excluded from the recurrence.
    *
-   * Same string semantics as `start`/`end`.
+   * Same string semantics as `start`/`end`: `YYYY-MM-DD` dates for all-day events.
    */
   exDates?: string[];
   /**
-   * Whether the event is an all-day event.
+   * Whether the event is an all-day event: a span of dates with no time or timezone.
    * @default false
    */
   allDay?: boolean;
@@ -269,6 +246,11 @@ export interface SchedulerEvent {
    * A custom class name to apply to the event element.
    */
   className?: string;
+  /**
+   * The URL the event links to.
+   * Only used when the event is read-only: the event then renders as a link instead of opening the event dialog.
+   */
+  href?: string;
 }
 
 /**
@@ -355,6 +337,11 @@ export interface SchedulerOccurrencePlaceholderCreation extends SchedulerOccurre
    * When true, the surfaceType will not be updated when editing the placeholder.
    */
   lockSurfaceType?: boolean;
+  /**
+   * Whether the created event is all-day. Only read on the timeline: a creation is always all-day
+   * in the day grid, and never in the time grid.
+   */
+  allDay?: boolean;
 }
 
 export interface SchedulerOccurrencePlaceholderInternalDragOrResize extends SchedulerOccurrencePlaceholderBase {
@@ -362,6 +349,10 @@ export interface SchedulerOccurrencePlaceholderInternalDragOrResize extends Sche
    * The type of placeholder.
    */
   type: 'internal-drag' | 'internal-resize';
+  /**
+   * Whether the occurrence is all-day where it is dropped.
+   */
+  allDay: boolean;
   /**
    * The id of the event being changed.
    */
@@ -406,38 +397,6 @@ export type SchedulerOccurrencePlaceholder =
   | SchedulerOccurrencePlaceholderInternalDragOrResize
   | SchedulerOccurrencePlaceholderExternalDrag;
 
-export interface SchedulerProcessedDate {
-  /**
-   * The date and wall-clock time, in the display timezone.
-   */
-  plainDateTime: BaseTemporal.PlainDateTime;
-  /**
-   * The instant, in milliseconds since the Unix epoch, like `Date.getTime()`.
-   */
-  timestamp: number;
-}
-
-/**
- * A day of a view: a cell, a column or a row, starting at the first instant of its date.
- * Its date is `plainDate`, so it has no time of day.
- */
-export interface SchedulerProcessedDay {
-  /**
-   * The date of the day in the display timezone, which the day list is built in: consumers compare
-   * its day number, from `getDayNumber()`, with the day numbers of instants in that timezone, from
-   * `toLocalDayNumber()`.
-   */
-  plainDate: BaseTemporal.PlainDate;
-  /**
-   * The key of `plainDate`, from `getPlainDateKey()`, which keys the maps of the views by day.
-   */
-  key: string;
-  /**
-   * The timestamp of the first instant of the day in the display timezone.
-   */
-  timestamp: number;
-}
-
 /**
  * Properties to pass to the methods that update an event (recurring or not).
  * The `id`, `start` and `end` properties are required in order to identify the event to update and the new dates.
@@ -448,9 +407,19 @@ export type SchedulerEventUpdatedProperties = Omit<
   'start' | 'end' | 'exDates' | 'rrule'
 > & {
   id: SchedulerEventId;
+  /**
+   * For an all-day event, the first instant of its first day in the display timezone.
+   */
   start?: Date;
+  /**
+   * For an all-day event, the first instant of the day after its last day in the display timezone.
+   */
   end?: Date;
-  exDates?: Date[];
+  /**
+   * For an all-day event, the first instants of its days in the display timezone, or its
+   * `YYYY-MM-DD` dates. A string is written as is.
+   */
+  exDates?: (string | Date)[];
   rrule?: SchedulerProcessedEventRecurrenceRule | string;
 };
 
@@ -462,14 +431,27 @@ export type SchedulerEventCreationProperties = Omit<
   SchedulerEvent,
   'id' | 'start' | 'end' | 'exDates' | 'rrule'
 > & {
+  /**
+   * For an all-day event, a `YYYY-MM-DD` date or the first instant of its first day in the
+   * display timezone.
+   */
   start: string | Date;
+  /**
+   * For an all-day event, a `YYYY-MM-DD` date or the first instant of the day after its last day
+   * in the display timezone.
+   */
   end: string | Date;
+  /**
+   * For an all-day event, `YYYY-MM-DD` dates or the first instants of its days in the display
+   * timezone.
+   */
   exDates?: (string | Date)[];
   rrule?: SchedulerEventRecurrenceRule | SchedulerProcessedEventRecurrenceRule | string;
 };
 
 /**
  * Properties to pass to the methods that paste an event.
+ * For an all-day event, `start` is the first instant of its first day in the display timezone.
  */
 export type SchedulerEventPasteProperties = Partial<
   Pick<SchedulerEvent, 'resource' | 'allDay'> & { start: Date }
@@ -495,6 +477,11 @@ export type SchedulerEventModelStructure<TEvent extends object> = {
   };
 };
 
+/**
+ * The unit of a duration.
+ */
+export type SchedulerDurationUnit = 'minute' | 'hour' | 'day' | 'week';
+
 export interface SchedulerEventCreationConfig {
   /**
    * The interaction required to create an event.
@@ -502,10 +489,17 @@ export interface SchedulerEventCreationConfig {
    */
   interaction: 'click' | 'double-click';
   /**
-   * The default duration (in minutes) of the created event.
+   * The default duration of the created event, in `durationUnit`.
+   * An all-day event, created in a day cell or in an Event Timeline preset without hours, lasts
+   * the duration when it is in days or weeks, and one day otherwise.
    * @default 30
    */
   duration: number;
+  /**
+   * The unit of `duration`. It is only read when `duration` is set.
+   * @default 'minute'
+   */
+  durationUnit: SchedulerDurationUnit;
   /**
    * Whether newly created events can be assigned more than one resource.
    * Decides the picker for every newly created event — even one whose creation placeholder
