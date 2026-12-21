@@ -112,7 +112,7 @@ const trTRGrid: Partial<GridLocaleText> = {
   computedColumnErrorNameRequired: 'Bir ad girin.',
   computedColumnErrorFieldRequired: 'Bir alan adı girin.',
   computedColumnErrorFieldInvalid:
-    'Yalnızca harf, rakam ve alt çizgi kullanın. İlk karakter harf veya alt çizgi olmalıdır.',
+    'Yalnızca İngiliz alfabesindeki harfleri (A-Z, a-z), rakamları ve alt çizgiyi (_) kullanın. Alan adı rakamla başlayamaz.',
   computedColumnErrorFieldExists: (field) => `"${field}" alanını kullanan bir sütun zaten var.`,
   computedColumnErrorFieldA1Like:
     'Bu alan adı bir hücre adresine benziyor. Daha uzun bir ad seçin.',
