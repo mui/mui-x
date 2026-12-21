@@ -10,7 +10,7 @@ interface Phase extends SchedulerEvent {
 const phases: Phase[] = [];
 
 function PhaseContent({ occurrence, eventModel }: TimelineEventContentProps<Phase>) {
-  // @ts-expect-error the event is `null` in the placeholder of a creation
+  // @ts-expect-error the event is `null` in a placeholder that matches no event
   const isDone: boolean = eventModel.done;
   // @ts-expect-error unknown field
   const owner = eventModel?.owner;

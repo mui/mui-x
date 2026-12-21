@@ -245,13 +245,13 @@ A property declared with a `getter` but no `setter` is read-only: the Event Time
 
 Use the `timelineEventContent` slot to replace the text rendered inside an event block.
 The slot receives the `occurrence`, the `resource` of the row it is rendered in and the `variant` of the block.
-It also receives `eventModel`, the event as it was given in the `events` prop, to read the custom fields that the `occurrence` doesn't carry.
+It also receives `eventModel`, the event as it was provided in the `events` prop or by the `dataSource`, to read the custom fields that the `occurrence` doesn't carry.
 It is placed inside the block, so the block keeps its geometry, its drag and resize handles, and its role: a button, or a link for a read-only event with an `href`.
 
 {{"demo": "EventContentSlot.js", "bg": "inline", "defaultCodeOpen": false}}
 
 The slot also renders in the placeholder that previews a drag, a resize or a creation, with `variant` set to `"placeholder"` and an `occurrence` carrying the pending dates.
-The placeholder of a creation matches no event yet, so its `eventModel` is `null`.
+The placeholder of a creation or of a drag from the outside matches no event yet, so its `eventModel` is `null`.
 
 The slot doesn't change the accessible name of the event, which is built from its title, dates, resource, and recurrence.
 To announce the details the slot adds, pass `getEventAriaLabel`: it receives the `occurrence`, its `eventModel`, the row `resource` and the `defaultAriaLabel`, and returns the name to use.

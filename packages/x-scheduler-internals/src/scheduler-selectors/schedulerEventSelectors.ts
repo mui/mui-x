@@ -223,7 +223,7 @@ export const schedulerEventSelectors = {
   modelList: (state: State) => state.eventModelList,
   modelLookup: (state: State) => state.eventModelLookup,
   /**
-   * Returns the event as it was given in the `events` prop, or `null` if no event has this id.
+   * Returns the event as it was provided, or `null` if no event has this id.
    */
   model: (state: State, eventId: SchedulerEventId) => state.eventModelLookup.get(eventId) ?? null,
   processedEventLookup: (state: State) => state.processedEventLookup,

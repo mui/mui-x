@@ -25,8 +25,9 @@ export interface TimelineEventContentProps<TEvent extends object = any> {
    */
   occurrence: SchedulerRenderableEventOccurrence;
   /**
-   * The event as it was given in the `events` prop, with its custom fields.
+   * The event as it was provided in the `events` prop or by the `dataSource`, with its custom fields.
    * For a recurring event, it is the series.
+   * Its type is the one given to `TimelineEventContentProps`, it is not checked against the `events` prop.
    * `null` while the block previews an event that doesn't exist yet: a creation or a drag from the outside.
    */
   eventModel: TEvent | null;

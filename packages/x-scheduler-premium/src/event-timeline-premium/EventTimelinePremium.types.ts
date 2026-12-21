@@ -23,7 +23,7 @@ export interface EventTimelineGetEventAriaLabelParameters<TEvent extends object 
    */
   occurrence: SchedulerRenderableEventOccurrence;
   /**
-   * The event as it was given in the `events` prop, with its custom fields.
+   * The event as it was provided in the `events` prop or by the `dataSource`, with its custom fields.
    * For a recurring event, it is the series.
    */
   eventModel: TEvent;

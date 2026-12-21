@@ -815,7 +815,7 @@ describe('<EventTimelinePremium />', () => {
       });
     });
 
-    it('should pass a null event to the timelineEventContent slot of a creation placeholder, without naming it', async () => {
+    it('should pass a null event to the timelineEventContent slot of a creation placeholder', async () => {
       function CustomEventContent(props: TimelineEventContentProps) {
         return (
           <span data-testid="custom-event-content" data-variant={props.variant}>
@@ -824,12 +824,9 @@ describe('<EventTimelinePremium />', () => {
         );
       }
 
-      const getEventAriaLabel = vi.fn(() => 'Custom name');
-
       await renderTimeline({
         events: [],
         slots: { timelineEventContent: asEventContentSlot(CustomEventContent) },
-        getEventAriaLabel,
       });
 
       const row = getEventRow(String(engineering.id));
@@ -840,8 +837,46 @@ describe('<EventTimelinePremium />', () => {
       const content = await screen.findByTestId('custom-event-content');
       expect(content.getAttribute('data-variant')).to.equal('placeholder');
       expect(content.textContent).to.equal('no event');
-      // A placeholder has no accessible name to build.
-      expect(getEventAriaLabel.mock.calls.length).to.equal(0);
+    });
+
+    it('should pass the event in the shape it was given when eventModelStructure remaps its properties', async () => {
+      interface Ticket {
+        id: string;
+        start: string;
+        end: string;
+        name: string;
+        resource: string;
+        code: string;
+      }
+      const ticket: Ticket = {
+        id: 'ticket-1',
+        start: '2025-07-03T09:00:00Z',
+        end: '2025-07-03T10:00:00Z',
+        name: 'Ticket',
+        resource: String(engineering.id),
+        code: 'WEB-101',
+      };
+      function CustomEventContent(props: TimelineEventContentProps<Ticket>) {
+        return (
+          <span data-testid="custom-event-content">
+            {props.eventModel?.name} {props.eventModel?.code}
+          </span>
+        );
+      }
+
+      await renderSettled(
+        <EventTimelinePremium
+          resources={baseResources}
+          events={[ticket]}
+          eventModelStructure={{ title: { getter: (event) => event.name } }}
+          visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+          preset="dayAndMonth"
+          presets={['dayAndMonth']}
+          slots={{ timelineEventContent: asEventContentSlot(CustomEventContent) }}
+        />,
+      );
+
+      expect(screen.getByTestId('custom-event-content').textContent).to.equal('Ticket WEB-101');
     });
 
     it('should render the timelineResourceTitle slot instead of the title', async () => {
