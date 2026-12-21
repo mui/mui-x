@@ -436,9 +436,6 @@ importers:
       '@mui/internal-api-docs-builder':
         specifier: https://pkg.pr.new/mui/material-ui/@mui/internal-api-docs-builder@e533ae3
         version: https://pkg.pr.new/mui/material-ui/@mui/internal-api-docs-builder@e533ae3(supports-color@11.0.0)
-      '@mui/internal-babel-plugin-minify-errors':
-        specifier: https://pkg.pr.new/mui/mui-public/@mui/internal-babel-plugin-minify-errors@9087cc205a2c44f30a9f7eb10531f115c5d0b1b8
-        version: https://pkg.pr.new/mui/mui-public/@mui/internal-babel-plugin-minify-errors@9087cc205a2c44f30a9f7eb10531f115c5d0b1b8(@babel/core@8.1.8)
       '@mui/internal-bundle-size-checker':
         specifier: 1.1.1-canary.13
         version: 1.1.1-canary.13(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(rolldown@1.2.16)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
