@@ -124,11 +124,6 @@ export const schedulerEventSelectors = {
     return { duration, durationUnit };
   },
   /**
-   * The deletion config, or `false` when deleting from the UI is disabled (`eventDeletion={false}`
-   * or a read-only scheduler). Programmatic deletion through the store ignores it.
-   */
-  deletionConfig: (state: State) => (state.readOnly ? false : state.eventDeletion),
-  /**
    * Whether an occurrence whose own `resource` carries no shape (`null`/`undefined`) should
    * be edited/created as multi-resource. Reads `eventCreation.canHaveMultipleResources`
    * directly off the raw prop — not through `creationConfig` — so it still resolves when
@@ -223,9 +218,11 @@ export const schedulerEventSelectors = {
   modelList: (state: State) => state.eventModelList,
   modelLookup: (state: State) => state.eventModelLookup,
   processedEventLookup: (state: State) => state.processedEventLookup,
+  // Dragging in creates an event, so the scheduler's readOnly prop always applies.
+  // Dragging out moves an existing event whose own permissions were checked by isDraggable.
   canDragEventsFromTheOutside: (state: State) =>
     state.canDragEventsFromTheOutside && !state.readOnly,
-  canDropEventsToTheOutside: (state: State) => state.canDropEventsToTheOutside && !state.readOnly,
+  canDropEventsToTheOutside: (state: State) => state.canDropEventsToTheOutside,
   isDraggable: (state: State, eventId: SchedulerEventId) => {
     if (!canMoveDatesSelector(state, eventId)) {
       return false;
@@ -244,6 +241,13 @@ export const schedulerEventSelectors = {
       valueInState: state.areEventsDraggable,
     });
   },
+  /**
+   * Whether the UI can offer Delete for this event. Confirmation checks the event again.
+   */
+  isDeletable: (state: State, eventId: SchedulerEventId) =>
+    state.eventDeletion !== false &&
+    state.processedEventLookup.has(eventId) &&
+    !isEventReadOnlySelector(state, eventId),
   isResizable: (state: State, eventId: SchedulerEventId, side: SchedulerEventSide) => {
     if (isEventReadOnlySelector(state, eventId)) {
       return false;

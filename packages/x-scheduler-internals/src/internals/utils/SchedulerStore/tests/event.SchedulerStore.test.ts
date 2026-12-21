@@ -40,6 +40,7 @@ const READ_ONLY_EVENT_REASON =
   'The event is read-only. Remove `readOnly` from it, `areEventsReadOnly` from its resource, or `readOnly` from the scheduler, to allow it to move.';
 const READ_ONLY_RESOURCE_REASON =
   'The destination is read-only. Remove `areEventsReadOnly` from its resource, or `readOnly` from the scheduler, to allow it.';
+const READ_ONLY_CUT_DESTINATION_REASON = `${READ_ONLY_RESOURCE_REASON} You can also set \`readOnly: false\` on the cut event.`;
 
 storeClasses.forEach((storeClass) => {
   describe(`Event - ${storeClass.name}`, () => {
@@ -2055,7 +2056,7 @@ storeClasses.forEach((storeClass) => {
           expect(() => {
             expect(store.pasteEvent({ allDay: true })).to.equal(null);
           }).toWarnDev([
-            `MUI X Scheduler: The event with id="2" was not pasted.\n${READ_ONLY_RESOURCE_REASON}`,
+            `MUI X Scheduler: The event with id="2" was not pasted.\n${READ_ONLY_CUT_DESTINATION_REASON}`,
           ]);
 
           expect(onEventsChange.mock.calls.length).to.equal(0);
@@ -2088,7 +2089,7 @@ storeClasses.forEach((storeClass) => {
           expect(() => {
             expect(store.pasteEvent({ allDay: true })).to.equal(null);
           }).toWarnDev([
-            `MUI X Scheduler: The event with id="1" was not pasted.\n${READ_ONLY_RESOURCE_REASON}`,
+            `MUI X Scheduler: The event with id="1" was not pasted.\n${READ_ONLY_CUT_DESTINATION_REASON}`,
           ]);
 
           expect(onEventsChange.mock.calls.length).to.equal(0);
@@ -2112,6 +2113,65 @@ storeClasses.forEach((storeClass) => {
           expect(pastedId!).to.equal('1');
           expect(onEventsChange.mock.calls.length).to.equal(0);
           expect(store.state.copiedEvent).to.equal(null);
+        });
+
+        describe('event with `readOnly: false`', () => {
+          const editableEvent = { ...writableEvent, readOnly: false };
+
+          it('should paste a cut of the event onto a new date when the scheduler is read-only', () => {
+            const onEventsChange = vi.fn();
+            const store = createStoreWithWritableEvent(onEventsChange, {
+              events: [editableEvent],
+              readOnly: true,
+            });
+            store.cutEvent('1');
+
+            expect(() => {
+              expect(store.pasteEvent({ start: createDate('2025-07-02T09:00:00.000Z') })).to.equal(
+                '1',
+              );
+            }).not.toWarnDev();
+
+            const pasted = onEventsChange.mock.lastCall?.[0][0];
+            expect(pasted.start).to.equal('2025-07-02T09:00:00.000Z');
+            expect(pasted.end).to.equal('2025-07-02T10:00:00.000Z');
+          });
+
+          it('should paste a cut of the event onto a read-only resource', () => {
+            const onEventsChange = vi.fn();
+            const store = createStoreWithWritableEvent(onEventsChange, {
+              events: [editableEvent],
+              resources: [readOnlyResource],
+            });
+            store.cutEvent('1');
+
+            expect(() => {
+              expect(store.pasteEvent({ resource: readOnlyResource.id })).to.equal('1');
+            }).not.toWarnDev();
+
+            expect(onEventsChange.mock.lastCall?.[0][0].resource).to.equal(readOnlyResource.id);
+          });
+
+          // A copy creates a new event, which the `readOnly` prop forbids whatever the source says.
+          it('should refuse to paste a copy of the event when the scheduler is read-only', () => {
+            const onEventsChange = vi.fn();
+            const store = createStoreWithWritableEvent(onEventsChange, {
+              events: [editableEvent],
+              readOnly: true,
+            });
+            store.copyEvent('1');
+
+            expect(() => {
+              expect(store.pasteEvent({ start: createDate('2025-07-02T09:00:00.000Z') })).to.equal(
+                null,
+              );
+            }).toWarnDev([
+              `MUI X Scheduler: The event with id="1" was not pasted.\n${READ_ONLY_RESOURCE_REASON}`,
+            ]);
+
+            expect(onEventsChange.mock.calls.length).to.equal(0);
+            expect(store.state.copiedEvent).to.deep.equal({ id: '1', action: 'copy' });
+          });
         });
       });
     });
