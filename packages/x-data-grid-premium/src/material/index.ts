@@ -36,7 +36,7 @@ import {
   GridSyncIcon,
 } from './icons';
 
-const iconsSlots: GridPremiumIconSlotsComponent = {
+const iconSlots: GridPremiumIconSlotsComponent = {
   collapsibleIcon: GridExpandMoreIcon,
   columnMenuUngroupIcon: GridWorkspacesIcon,
   columnMenuGroupIcon: GridGroupWorkIcon,
@@ -85,8 +85,4 @@ const iconsSlots: GridPremiumIconSlotsComponent = {
   chartsSyncDisabledIcon: GridSyncDisabledIcon,
 };
 
-const materialSlots: GridPremiumIconSlotsComponent = {
-  ...iconsSlots,
-};
-
-export default materialSlots;
+export default iconSlots;

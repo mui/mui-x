@@ -194,19 +194,11 @@ export function getColumnReorderStepStatus(
   });
 }
 
-// The inferred type imports a community file that isn't exported, so name the state type.
-type KeyboardReorderSelector<Args> = (
-  apiRef: RefObject<{ state: GridStatePro } | null>,
-  args: Args,
-) => boolean;
-
 /**
  * Whether the row is marked: the keyboard is in use, a cell of the row has the focus,
  * and a step could move the row.
  */
-export const gridRowKeyboardReorderTargetSelector: KeyboardReorderSelector<
-  RowReorderStepProps & { rowId: GridRowId }
-> = createSelector(
+export const gridRowKeyboardReorderTargetSelector = createSelector(
   gridKeyboardUseActiveSelector,
   gridFocusCellSelector,
   gridSortModelSelector,
@@ -240,9 +232,7 @@ export const gridRowKeyboardReorderTargetSelector: KeyboardReorderSelector<
  * Whether the column header is marked: the keyboard is in use, a cell of the column or its header
  * has the focus, and a step could move the column.
  */
-export const gridColumnKeyboardReorderTargetSelector: KeyboardReorderSelector<
-  ColumnReorderStepProps & { field: string }
-> = createSelector(
+export const gridColumnKeyboardReorderTargetSelector = createSelector(
   gridKeyboardUseActiveSelector,
   gridFocusCellSelector,
   gridFocusColumnHeaderSelector,
@@ -297,9 +287,7 @@ export const gridKeyboardReorderUnreadDescriptionsSelector = createRootSelector(
  * Whether the column header describes the reorder keys: a step could move the column.
  * Unlike the marker, it doesn't wait for a key press, so the description is there when the focus lands.
  */
-export const gridColumnKeyboardReorderDescribedSelector: KeyboardReorderSelector<
-  ColumnReorderStepProps & { field: string }
-> = createSelector(
+export const gridColumnKeyboardReorderDescribedSelector = createSelector(
   gridEditRowsStateSelector,
   gridVisiblePinnedColumnDefinitionsSelector,
   gridColumnLookupSelector,

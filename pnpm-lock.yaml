@@ -2315,6 +2315,9 @@ importers:
       '@mui/x-data-grid':
         specifier: workspace:^
         version: link:../packages/x-data-grid/build
+      '@mui/x-data-grid-premium':
+        specifier: workspace:^
+        version: link:../packages/x-data-grid-premium/build
       '@mui/x-data-grid-pro':
         specifier: workspace:^
         version: link:../packages/x-data-grid-pro/build
@@ -2339,6 +2342,9 @@ importers:
       '@mui/x-scheduler-premium':
         specifier: workspace:^
         version: link:../packages/x-scheduler-premium/build
+      '@mui/x-tree-view-pro':
+        specifier: workspace:^
+        version: link:../packages/x-tree-view-pro/build
       '@react-spring/web':
         specifier: 'catalog:'
         version: 10.1.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

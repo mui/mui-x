@@ -1,14 +1,10 @@
-import type {
-  CreateStepNavigationReturnValue,
-  DateOrTimeViewWithMeridiem,
-  RangePosition,
-} from '@mui/x-date-pickers/internals';
+import type { DateOrTimeViewWithMeridiem, RangePosition } from '@mui/x-date-pickers/internals';
 import { createStepNavigation } from '@mui/x-date-pickers/internals';
 import type { UseRangePositionResponse } from '../hooks/useRangePosition';
 
 export function createRangePickerStepNavigation(
   parameters: CreateRangePickerStepNavigationParameters,
-): CreateStepNavigationReturnValue {
+) {
   const { steps, rangePositionResponse } = parameters;
 
   return createStepNavigation({

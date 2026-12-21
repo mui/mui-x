@@ -10,7 +10,7 @@ import {
   gridSortedRowIdsSelector,
   gridVisibleColumnFieldsSelector,
 } from '@mui/x-data-grid-pro';
-import type { GridRowId, GridRowTreeConfig, OutputSelector } from '@mui/x-data-grid-pro';
+import type { GridRowId, GridRowTreeConfig } from '@mui/x-data-grid-pro';
 import {
   GRID_TREE_DATA_GROUPING_FIELD,
   isGroupingColumn,
@@ -224,11 +224,7 @@ export function arePositionArraysEqual<T>(a: readonly T[], b: readonly T[]): boo
  * (only when position-dependent formulas exist) and replaced by rebind passes —
  * it can be `null` at edit time and lags the view by one pass.
  */
-export const gridFormulaA1PositionContextSelector: OutputSelector<
-  GridStatePremium,
-  unknown,
-  FormulaPositionContext
-> = createSelectorMemoized(
+export const gridFormulaA1PositionContextSelector = createSelectorMemoized(
   gridDataRowIdsSelector,
   gridSortedRowIdsSelector,
   gridFilteredSortedRowIdsSelector,
@@ -273,10 +269,7 @@ export function getFormulaColumnLetter(context: FormulaPositionContext, field: s
  * column letters, in contrast, are visibility-gated through the position
  * context — a hidden column has no letter.)
  */
-export const gridFormulaReferenceableFieldsSelector: OutputSelector<
-  GridStatePremium,
-  unknown,
-  string[]
-> = createSelectorMemoized(gridColumnFieldsSelector, (fields): string[] =>
-  fields.filter(isPositionedDataField),
+export const gridFormulaReferenceableFieldsSelector = createSelectorMemoized(
+  gridColumnFieldsSelector,
+  (fields): string[] => fields.filter(isPositionedDataField),
 );

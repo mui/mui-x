@@ -6,8 +6,4 @@ const iconSlots: GridProIconSlotsComponent = {
   columnMenuPinLeftIcon: GridPushPinLeftIcon,
 };
 
-const materialSlots: GridProIconSlotsComponent = {
-  ...iconSlots,
-};
-
-export default materialSlots;
+export default iconSlots;

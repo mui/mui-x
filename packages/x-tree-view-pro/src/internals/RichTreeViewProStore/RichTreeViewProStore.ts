@@ -31,15 +31,7 @@ export class RichTreeViewProStore<
     this.lazyLoading = new TreeViewLazyLoadingPlugin(this);
   }
 
-  public buildPublicAPI(): ReturnType<
-    ExtendableRichTreeViewStore<
-      R,
-      Multiple,
-      RichTreeViewProState<R, Multiple>,
-      RichTreeViewProStoreParameters<R, Multiple>
-    >['buildPublicAPI']
-  > &
-    ReturnType<TreeViewLazyLoadingPlugin<R>['buildPublicAPI']> {
+  public buildPublicAPI() {
     return {
       ...super.buildPublicAPI(),
       ...this.lazyLoading.buildPublicAPI(),
