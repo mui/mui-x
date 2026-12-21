@@ -103,13 +103,7 @@ const focusIndicatorSelector = 'path[fill="none"][stroke-width="2"]';
 function surrounds(outer: Element | null, inner: Element) {
   const o = outer!.getBoundingClientRect();
   const i = inner.getBoundingClientRect();
-  return (
-    o.left <= i.left &&
-    o.top <= i.top &&
-    o.right >= i.right &&
-    o.bottom >= i.bottom &&
-    o.width * o.height > i.width * i.height
-  );
+  return o.left < i.left && o.top < i.top && o.right > i.right && o.bottom > i.bottom;
 }
 
 describe('<RadialBarChart /> - focus indicator', () => {
