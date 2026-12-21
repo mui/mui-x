@@ -1251,7 +1251,7 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
       expect(created.priority).to.equal('high');
     });
 
-    it('should omit an untouched default when creating an event', async () => {
+    it('should save an untouched default when creating an event', async () => {
       const onEventsChange = vi.fn();
       const { user } = renderCreation(CustomSection, onEventsChange);
 
@@ -1261,7 +1261,20 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
 
       expect(onEventsChange.mock.calls.length).to.equal(1);
       const [created] = onEventsChange.mock.calls[0][0];
-      expect(created).not.to.have.property('priority');
+      expect(created.priority).to.equal('normal');
+    });
+
+    it('should omit an untouched default when editing an event', async () => {
+      const onEventsChange = vi.fn();
+      const { user } = renderWithSlot({ eventDialogGeneralTab: CustomSection }, { onEventsChange });
+
+      expect(screen.getByRole('textbox', { name: 'Priority' })).to.have.value('normal');
+      await user.type(screen.getByRole('textbox', { name: /event title/i }), ' (renamed)');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(onEventsChange.mock.calls.length).to.equal(1);
+      const saved = onEventsChange.mock.calls[0][0].find((event) => event.id === DEFAULT_EVENT.id);
+      expect(saved).not.to.have.property('priority');
     });
 
     it('should not re-render the slot content when a creation keystroke pushes the placeholder', () => {

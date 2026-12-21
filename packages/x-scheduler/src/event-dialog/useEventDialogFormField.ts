@@ -40,9 +40,9 @@ export interface UseEventDialogFormFieldParameters<T> {
   ) => EventDialogFormValidatorResult | Promise<EventDialogFormValidatorResult>;
   /**
    * Seeds the field when the key is not present in the form values
-   * (e.g. a custom field absent from the event model). Seeding does not
-   * mark the field dirty, so an untouched default is not submitted — but any
-   * written value is, including the default itself when explicitly re-picked.
+   * (e.g. a custom field absent from the event model). A new event is saved
+   * with the default. When editing, an untouched default is not submitted — but
+   * any written value is, including the default itself when explicitly re-picked.
    */
   defaultValue?: T;
 }
