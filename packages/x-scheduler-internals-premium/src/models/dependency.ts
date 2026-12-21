@@ -1,4 +1,5 @@
 import type {
+  SchedulerDurationUnit,
   SchedulerEventId,
   SchedulerEventSide,
   SchedulerResourceId,
@@ -26,7 +27,7 @@ export type SchedulerDependencyType =
 /**
  * The units a dependency lag can be expressed in.
  */
-export type SchedulerDependencyLagUnit = 'minute' | 'hour' | 'day' | 'week';
+export type SchedulerDependencyLagUnit = SchedulerDurationUnit;
 
 /**
  * The lag of a dependency once resolved, as the amount and unit the engine applies.

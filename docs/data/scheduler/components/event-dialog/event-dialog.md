@@ -69,6 +69,7 @@ It is what renders when the slot is not provided, and you can render it from you
 
 `<EventDialogDateTimeSection />` edits the start and end date and time and the all-day switch.
 It takes no props: it reads its form fields from context.
+Its date and time fields are native inputs, so they follow the language of the browser, not the `dateLocale` of the component.
 
 ### Event dialog resource and color section
 

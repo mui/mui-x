@@ -126,7 +126,7 @@ function getHasEval() {
   try {
     // eslint-disable-next-line no-new-func
     hasEval = new Function('return true')() as boolean;
-  } catch (_: unknown) {
+  } catch {
     hasEval = false;
   }
 
