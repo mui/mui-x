@@ -6,7 +6,25 @@ import { ellipsize, getRotatedTextBounds } from '../internals/ellipsize';
 import { getStringSize } from '../internals/domUtils';
 import { useDrawingArea } from '../hooks/useDrawingArea';
 import type { TickItem } from '../hooks/useTicks';
+import { getWordsByLines } from '../internals/getWordsByLines';
 import type { ChartsTextStyle } from '../internals/getWordsByLines';
+
+function measureTickLabel(text: string, style: ChartsTextStyle | undefined) {
+  if (!text.includes('\n')) {
+    return getStringSize(text, style);
+  }
+
+  // ChartsText advances every tspan by the height of the first line, including blank lines.
+  const lines = getWordsByLines({ text, style, needsComputation: true });
+  let width = 0;
+  let height = 0;
+  for (const line of lines) {
+    width = Math.max(width, line.width);
+    height = Math.max(height, line.height);
+  }
+
+  return { width, height: height + (lines.length - 1) * lines[0].height };
+}
 
 export function useTickLabels(
   direction: 'x' | 'y',
@@ -43,7 +61,7 @@ export function useTickLabels(
       const remaining = svgSize - anchor;
 
       const doesTextFit = (text: string) => {
-        const bounds = getRotatedTextBounds(getStringSize(text, tickLabelStyle), boundsConfig);
+        const bounds = getRotatedTextBounds(measureTickLabel(text, tickLabelStyle), boundsConfig);
 
         return bounds.width <= maxSize && bounds.above <= anchor && bounds.below <= remaining;
       };

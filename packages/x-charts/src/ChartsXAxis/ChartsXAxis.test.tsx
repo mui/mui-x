@@ -79,6 +79,34 @@ describe('<ChartsXAxis />', () => {
     },
   );
 
+  it.skipIf(isJSDOM)('measures rotated tick labels line by line at the SVG edge', () => {
+    const { container } = render(
+      <ChartsContainer
+        width={400}
+        height={300}
+        margin={{ left: 12, right: 12 }}
+        series={[{ type: 'line', data: [1, 2, 3] }]}
+        yAxis={[{ position: 'none' }]}
+        xAxis={[
+          {
+            scaleType: 'point',
+            data: ['First', 'January\nFebruary', 'A\nB\nC\nD\nE'],
+            height: 110,
+            tickLabelStyle: { angle: 90, fontSize: 16, fontFamily: 'monospace' },
+          },
+        ]}
+      >
+        <ChartsXAxis />
+      </ChartsContainer>,
+    );
+
+    const svg = container.querySelector('svg')!.getBoundingClientRect();
+    const labels = screen.getAllByTestId('ChartsXAxisTickLabel');
+    expect(labels[1].textContent).to.equal('JanuaryFebruary');
+    expect(labels[2].getBoundingClientRect().right).to.be.at.most(svg.right);
+    expect(labels[2].textContent).to.equal('A…');
+  });
+
   it('should apply className to root element', () => {
     const { container } = render(
       <ChartsContainer {...defaultProps}>
