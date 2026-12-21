@@ -68,6 +68,7 @@
     "@atlaskit/pragmatic-drag-and-drop-unit-testing": "2.1.0",
     "@babel/core": "catalog:",
     "@babel/plugin-syntax-typescript": "8.1.5",
+    "@babel/plugin-transform-object-rest-spread": "8.1.5",
     "@babel/traverse": "catalog:",
     "@babel/types": "8.1.6",
     "@base-ui/utils": "catalog:",

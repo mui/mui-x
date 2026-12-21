@@ -415,6 +415,9 @@ importers:
       '@babel/plugin-syntax-typescript':
         specifier: 8.1.5
         version: 8.1.5(@babel/core@8.1.8)
+      '@babel/plugin-transform-object-rest-spread':
+        specifier: 8.1.5
+        version: 8.1.5(@babel/core@8.1.8)
       '@babel/traverse':
         specifier: 'catalog:'
         version: 8.1.8
