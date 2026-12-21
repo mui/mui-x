@@ -2115,12 +2115,7 @@ storeClasses.forEach((storeClass) => {
         });
 
         describe('event with `readOnly: false`', () => {
-          const editableEvent = EventBuilder.new()
-            .id('1')
-            .title('Event 1')
-            .span('2025-07-01T09:00:00.000Z', '2025-07-01T10:00:00.000Z')
-            .readOnly(false)
-            .build();
+          const editableEvent = { ...writableEvent, readOnly: false };
 
           it('should paste a cut of the event onto a new date when the scheduler is read-only', () => {
             const onEventsChange = vi.fn();

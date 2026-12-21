@@ -149,7 +149,7 @@ describe('WeekView - Drag and Drop', () => {
     }
   });
 
-  it('should drag an event with `readOnly: false` out of a read-only scheduler', async () => {
+  it('should hide the placeholder when an editable event leaves a read-only scheduler', async () => {
     const event = EventBuilder.new()
       .id('event-1')
       .title('Morning Meeting')

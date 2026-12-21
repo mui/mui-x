@@ -6,14 +6,22 @@ import { styled } from '@mui/material/styles';
 import { useRtl } from '@mui/system/RtlProvider';
 import Paper from '@mui/material/Paper';
 import IconButton from '@mui/material/IconButton';
+import SearchRounded from '@mui/icons-material/SearchRounded';
 import EditRounded from '@mui/icons-material/EditRounded';
 import DeleteRounded from '@mui/icons-material/DeleteRounded';
 import type { SchedulerRenderableEventOccurrence } from '@mui/x-scheduler-internals/models';
-import { schedulerEventSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
+import {
+  schedulerEventSelectors,
+  schedulerOtherSelectors,
+} from '@mui/x-scheduler-internals/scheduler-selectors';
 import { useSchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
 import { useEventEditingContext, useEventEditingStyledContext } from '../event-editing';
 import { useDisarmOnEscape } from '../armed-occurrence';
-import { deleteOccurrenceAndRestoreFocus, isFocusOnDocument } from '../../utils/focus-utils';
+import {
+  deleteOccurrenceAndRestoreFocus,
+  isFocusLostFor,
+  isFocusOnDocument,
+} from '../../utils/focus-utils';
 
 // `Paper` (elevation 3) supplies the `background.paper` fill and `shadows[3]` box shadow.
 const EventToolbarRoot = styled(Paper, {
@@ -55,6 +63,8 @@ export function EventToolbar(props: EventToolbarProps) {
   const { occurrence } = props;
 
   const store = useSchedulerStoreContext();
+  const isReadOnly = useStore(store, schedulerEventSelectors.isReadOnly, occurrence.id);
+  const isConfirming = useStore(store, schedulerOtherSelectors.isDeleteConfirmationDialogOpen);
   const isDeletable = useStore(store, schedulerEventSelectors.isDeletable, occurrence.id);
   const { stopEditing, anchor, stableAnchorRef } = useEventEditingContext();
   const { classes, localeText } = useEventEditingStyledContext();
@@ -79,7 +89,10 @@ export function EventToolbar(props: EventToolbarProps) {
     );
   };
 
-  const handleDelete = () => {
+  const restoreDeleteFocus = React.useRef(false);
+  const handleDelete = (event: React.MouseEvent<HTMLButtonElement>) => {
+    const button = event.currentTarget;
+    restoreDeleteFocus.current = contains(button, activeElement(button.ownerDocument));
     deleteOccurrenceAndRestoreFocus(store, occurrence, anchor, stopEditing);
   };
 
@@ -146,9 +159,8 @@ export function EventToolbar(props: EventToolbarProps) {
     };
   }, [anchor]);
 
-  // Delete unmounts while the toolbar stays armed once its event becomes read-only, so focus on it
-  // moves to Edit instead of being lost to the document. React detaches the ref before removing the
-  // element, so whether it is focused can still be read then.
+  // Delete can disappear while the toolbar stays armed. The ref detaches before the button
+  // leaves the DOM, so we can still tell whether it had focus.
   const editButtonRef = React.useRef<HTMLButtonElement>(null);
   const deleteButtonNodeRef = React.useRef<HTMLButtonElement | null>(null);
   const deleteButtonRef = React.useCallback((node: HTMLButtonElement | null) => {
@@ -169,6 +181,22 @@ export function EventToolbar(props: EventToolbarProps) {
     });
   }, []);
 
+  // The dialog normally restores focus to Delete. If that button disappeared while the dialog
+  // had focus, wait for the focus trap to release before focusing the remaining action.
+  React.useEffect(() => {
+    if (isConfirming || !restoreDeleteFocus.current) {
+      return;
+    }
+    restoreDeleteFocus.current = false;
+    queueMicrotask(() => {
+      const editButton = editButtonRef.current;
+      if (!deleteButtonNodeRef.current && editButton?.isConnected && isFocusLostFor(editButton)) {
+        editButton.focus();
+      }
+    });
+  }, [isConfirming]);
+
+  const EditIcon = isReadOnly ? SearchRounded : EditRounded;
   const getButtonProps = (index: number) => ({
     tabIndex: index === tabStopIndex ? 0 : -1,
     onFocus: () => setActiveIndex(index),
@@ -186,11 +214,11 @@ export function EventToolbar(props: EventToolbarProps) {
       <EventToolbarButton
         className={classes.eventToolbarEditButton}
         ref={editButtonRef}
-        aria-label={localeText.editEventButtonAriaLabel}
+        aria-label={isReadOnly ? localeText.showEventDetails : localeText.editEventButtonAriaLabel}
         onClick={handleEdit}
         {...getButtonProps(0)}
       >
-        <EditRounded fontSize="small" />
+        <EditIcon fontSize="small" />
       </EventToolbarButton>
       {isDeletable && (
         <EventToolbarButton

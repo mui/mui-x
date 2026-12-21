@@ -218,10 +218,10 @@ export const schedulerEventSelectors = {
   modelList: (state: State) => state.eventModelList,
   modelLookup: (state: State) => state.eventModelLookup,
   processedEventLookup: (state: State) => state.processedEventLookup,
+  // Dragging in creates an event, so the scheduler's readOnly prop always applies.
+  // Dragging out moves an existing event whose own permissions were checked by isDraggable.
   canDragEventsFromTheOutside: (state: State) =>
     state.canDragEventsFromTheOutside && !state.readOnly,
-  // Not gated on the `readOnly` prop: only an event `isDraggable` allows can be dragged, and that
-  // already resolves its read-only state through the event, its resource and the prop.
   canDropEventsToTheOutside: (state: State) => state.canDropEventsToTheOutside,
   isDraggable: (state: State, eventId: SchedulerEventId) => {
     if (!canMoveDatesSelector(state, eventId)) {
@@ -242,11 +242,12 @@ export const schedulerEventSelectors = {
     });
   },
   /**
-   * Whether the UI offers to delete the event: deletion is enabled (`eventDeletion`) and the event
-   * isn't read-only. Programmatic deletion through the store ignores it.
+   * Whether the UI can offer Delete for this event. Confirmation checks the event again.
    */
   isDeletable: (state: State, eventId: SchedulerEventId) =>
-    state.eventDeletion !== false && !isEventReadOnlySelector(state, eventId),
+    state.eventDeletion !== false &&
+    state.processedEventLookup.has(eventId) &&
+    !isEventReadOnlySelector(state, eventId),
   isResizable: (state: State, eventId: SchedulerEventId, side: SchedulerEventSide) => {
     if (isEventReadOnlySelector(state, eventId)) {
       return false;

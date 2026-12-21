@@ -1416,18 +1416,20 @@ export class SchedulerStore<
     const destinationResourceId = getPrimaryResourceId(
       'resource' in cleanChanges ? cleanChanges.resource : original.modelInBuiltInFormat.resource,
     );
-    // The destination gates every paste, even one that moves no date: a cut that only changes
-    // properties like `allDay` or the resource still lands on it. A cut event's own
-    // `readOnly: false` wins over the destination, like it lets the event be dragged anywhere. A
-    // copy creates a new event, so the destination always decides.
+    // A cut carries the event's own `readOnly: false` to the destination. Its source resource's
+    // permissions stay behind. A copy creates an event, so the destination always decides.
     const overridesReadOnlyDestination =
       copiedEvent.action === 'cut' && original.modelInBuiltInFormat.readOnly === false;
     if (
       !overridesReadOnlyDestination &&
       schedulerResourceSelectors.isResourceReadOnly(this.state, destinationResourceId)
     ) {
+      const reason =
+        'The destination is read-only. Remove `areEventsReadOnly` from its resource, or `readOnly` from the scheduler, to allow it.';
       return refuse(
-        'The destination is read-only. Remove `areEventsReadOnly` from its resource, or `readOnly` from the scheduler, to allow it.',
+        copiedEvent.action === 'cut'
+          ? `${reason} You can also set \`readOnly: false\` on the cut event.`
+          : reason,
       );
     }
 
