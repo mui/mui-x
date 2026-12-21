@@ -2,7 +2,7 @@ import { imageMimeTypes } from './utils/imageMimeTypes';
 import type { ChartsLocaleText } from './utils/chartsLocaleTextApi';
 import { getChartsLocalization } from './utils/getChartsLocalization';
 
-export const arLocaleText: Partial<ChartsLocaleText> = {
+export const arLocalText: Partial<ChartsLocaleText> = {
   // Overlay
   loading: 'جارٍ تحميل البيانات…',
   noData: 'لا توجد بيانات لعرضها',
@@ -242,4 +242,4 @@ export const arLocaleText: Partial<ChartsLocaleText> = {
   },
 };
 
-export const ar = getChartsLocalization(arLocaleText);
+export const ar = getChartsLocalization(arLocalText);
