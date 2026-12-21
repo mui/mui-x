@@ -133,14 +133,15 @@ describe('DayView - event toolbar', () => {
     expect(screen.getByRole('textbox', { name: /Event title/i })).not.to.equal(null);
   });
 
-  it('should open the delete confirmation dialog instead of deleting immediately when the toolbar Delete is tapped', () => {
+  it('should open the delete confirmation dialog instead of deleting immediately when the toolbar Delete is tapped', async () => {
     window.matchMedia = createMatchMedia(true);
     const { onEventsChange } = renderEvent();
 
     fireEvent.click(getEvent());
     fireEvent.click(screen.getByRole('button', { name: 'Delete event' }));
+    // The dialog opens with focus on Cancel: waiting for it flushes the focus ripple of that button.
+    await screen.findByRole('dialog', { name: /delete this event/i });
 
-    expect(screen.getByRole('dialog', { name: /delete this event/i })).not.to.equal(null);
     expect(onEventsChange.mock.calls.length).to.equal(0);
     // The toolbar stays armed/mounted behind the confirmation dialog (which leaves it
     // `aria-hidden`, so it's queried by DOM presence rather than through a role query).
@@ -316,9 +317,11 @@ describe('DayView - event toolbar', () => {
 
     fireEvent.click(getEvent());
     fireEvent.click(screen.getByRole('button', { name: 'Delete event' }));
-    // MUI focuses the dialog paper itself, not a specific action, once it opens.
-    const dialog = screen.getByRole('dialog', { name: /delete this event/i });
-    fireEvent.keyDown(dialog, { key: 'Escape' });
+    // The dialog opens with focus on Cancel: waiting for it flushes the focus ripple of that button.
+    await screen.findByRole('dialog', { name: /delete this event/i });
+    const cancelButton = screen.getByRole('button', { name: 'Cancel' });
+    expect(document.activeElement).to.equal(cancelButton);
+    fireEvent.keyDown(cancelButton, { key: 'Escape' });
 
     expect(onEventsChange.mock.calls.length).to.equal(0);
     await waitFor(() => {

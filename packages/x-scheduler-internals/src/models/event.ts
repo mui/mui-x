@@ -337,6 +337,11 @@ export interface SchedulerOccurrencePlaceholderCreation extends SchedulerOccurre
    * When true, the surfaceType will not be updated when editing the placeholder.
    */
   lockSurfaceType?: boolean;
+  /**
+   * Whether the created event is all-day. Only read on the timeline: a creation is always all-day
+   * in the day grid, and never in the time grid.
+   */
+  allDay?: boolean;
 }
 
 export interface SchedulerOccurrencePlaceholderInternalDragOrResize extends SchedulerOccurrencePlaceholderBase {
@@ -472,6 +477,11 @@ export type SchedulerEventModelStructure<TEvent extends object> = {
   };
 };
 
+/**
+ * The unit of a duration.
+ */
+export type SchedulerDurationUnit = 'minute' | 'hour' | 'day' | 'week';
+
 export interface SchedulerEventCreationConfig {
   /**
    * The interaction required to create an event.
@@ -479,10 +489,17 @@ export interface SchedulerEventCreationConfig {
    */
   interaction: 'click' | 'double-click';
   /**
-   * The default duration (in minutes) of the created event.
+   * The default duration of the created event, in `durationUnit`.
+   * An all-day event, created in a day cell or in an Event Timeline preset without hours, lasts
+   * the duration when it is in days or weeks, and one day otherwise.
    * @default 30
    */
   duration: number;
+  /**
+   * The unit of `duration`. It is only read when `duration` is set.
+   * @default 'minute'
+   */
+  durationUnit: SchedulerDurationUnit;
   /**
    * Whether newly created events can be assigned more than one resource.
    * Decides the picker for every newly created event — even one whose creation placeholder

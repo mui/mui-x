@@ -12,7 +12,6 @@ import Divider from '@mui/material/Divider';
 import Tabs from '@mui/material/Tabs';
 import Tab from '@mui/material/Tab';
 import type {
-  SchedulerEventId,
   SchedulerEventUpdatedProperties,
   RecurringEventFrequency,
   SchedulerProcessedEventRecurrenceRule,
@@ -348,7 +347,7 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
       let isValid: boolean;
       try {
         isValid = await formStore.validateAll();
-      } catch (error) {
+      } catch {
         // Recover the dialog and warn, like the grid does for processRowUpdate errors.
         if (isSessionAliveRef.current) {
           setTabValue('general');
@@ -605,23 +604,25 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
           <RecurrenceTabRenderer occurrence={occurrence} tabValue={tabValue} />
         )}
         <Divider className={classes.eventDialogFormDivider} />
-        <FormActionButtons eventId={occurrence.id} onDelete={handleDelete} />
+        <FormActionButtons onDelete={handleDelete} />
       </EventDialogForm>
     </EventDialogContentRoot>
   );
 }
 
 // Subscribes to isSubmitting and whether the event is deletable on its own so a change only re-renders the buttons.
-function FormActionButtons(props: { eventId: SchedulerEventId; onDelete: () => void }) {
+function FormActionButtons(props: { onDelete: () => void }) {
   const { classes, localeText } = useEventEditingStyledContext();
   const store = useSchedulerStoreContext();
   const formStore = useEventDialogFormContext();
   const isSubmitting = useStore(formStore, eventDialogFormSelectors.isSubmitting);
-  const isDeletable = useStore(store, schedulerEventSelectors.isDeletable, props.eventId);
+  const isDeletable = useStore(store, schedulerEventSelectors.isDeletable, formStore.occurrence.id);
+  const isCreating = useStore(store, schedulerOccurrencePlaceholderSelectors.isCreating);
 
   return (
     <EventDialogFormActions className={classes.eventDialogFormActions}>
-      {isDeletable && (
+      {/* A new event has nothing to delete yet: the close button and Escape already discard the draft. */}
+      {isDeletable && !isCreating && (
         <Button
           className={classes.eventDialogDeleteButton}
           color="error"

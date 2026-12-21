@@ -1,6 +1,6 @@
 {
   "name": "@mui/x-license",
-  "version": "9.19.0",
+  "version": "9.20.0",
   "author": "MUI Team",
   "description": "MUI X License verification.",
   "license": "SEE LICENSE IN LICENSE",
@@ -28,7 +28,6 @@
   },
   "dependencies": {
     "@babel/runtime": "catalog:",
-    "@mui/utils": "catalog:",
     "@mui/x-internals": "workspace:*",
     "@mui/x-telemetry": "workspace:^"
   },

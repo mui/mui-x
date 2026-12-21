@@ -10,6 +10,8 @@ import type { SchedulerState as State } from '../internals/utils/SchedulerStore/
 import { resolveResourceProperty } from './schedulerResourceSelectors';
 import { DEFAULT_EVENT_CREATION_CONFIG } from '../constants';
 import { getPrimaryResourceId } from '../internals/utils/event-utils';
+import { resolveDuration } from '../internals/utils/duration-utils';
+import type { SchedulerDuration } from '../internals/utils/duration-utils';
 import { createEventRangeIndex } from '../internals/utils/event-range-index';
 
 /**
@@ -103,23 +105,23 @@ export const schedulerEventSelectors = {
       if (creationConfig === true) {
         return DEFAULT_EVENT_CREATION_CONFIG;
       }
-      return {
-        ...DEFAULT_EVENT_CREATION_CONFIG,
-        ...creationConfig,
-      };
+      const { duration, durationUnit } = resolveDuration(
+        creationConfig,
+        DEFAULT_EVENT_CREATION_CONFIG,
+      );
+      return { ...DEFAULT_EVENT_CREATION_CONFIG, ...creationConfig, duration, durationUnit };
     },
   ),
   /**
-   * Gets the default duration (in minutes) for newly created events.
-   * This can be used when you need the value event on read-only calendar.
+   * Gets the default duration for newly created events.
+   * This can be used when you need the value even on a read-only calendar.
    */
-  defaultEventDuration: (state: State) => {
-    const eventCreation = state.eventCreation;
-    if (typeof eventCreation === 'boolean') {
-      return DEFAULT_EVENT_CREATION_CONFIG.duration;
-    }
-
-    return eventCreation?.duration ?? DEFAULT_EVENT_CREATION_CONFIG.duration;
+  defaultEventDuration: (state: State): SchedulerDuration => {
+    const { duration, durationUnit } = resolveDuration(
+      typeof state.eventCreation === 'boolean' ? undefined : state.eventCreation,
+      DEFAULT_EVENT_CREATION_CONFIG,
+    );
+    return { duration, durationUnit };
   },
   /**
    * Whether an occurrence whose own `resource` carries no shape (`null`/`undefined`) should

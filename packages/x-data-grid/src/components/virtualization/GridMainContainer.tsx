@@ -23,6 +23,7 @@ const GridPanelAnchor = styled('div', {
 type OwnerState = Pick<DataGridProcessedProps, 'classes'> & {
   hasScrollX: boolean;
   hasPinnedRight: boolean;
+  layoutControlled: boolean;
   overlayType: GridOverlayType;
   loadingOverlayVariant: GridLoadingOverlayVariant | null;
 };
@@ -37,6 +38,7 @@ const Element = styled('div', {
       styles.main,
       ownerState.hasPinnedRight && styles['main--hasPinnedRight'],
       hideContent && styles['main--hiddenContent'],
+      ownerState.layoutControlled && styles['virtualizer--layoutControlled'],
     ];
   },
 })<{ ownerState: OwnerState }>({

@@ -36,7 +36,7 @@ You only need to import `ChatMessageActions` directly when building a custom lay
 The action bar is hidden by default and becomes visible when:
 
 - The user hovers over the parent `ChatMessage` row
-- The user drills into the focused message with <kbd>Enter</kbd> (the message list sets `data-actionable="true"` on the row — see [keyboard navigation](/x/react-chat/material/message-list/#keyboard-navigation))
+- The user drills into the focused message with <kbd>Enter</kbd> (the message list sets `data-actionable="true"` on the row — see [keyboard navigation](/x/react-chat/accessibility/#keyboard-navigation))
 - Focus is inside the action bar itself (`:focus-within`)
 
 Inside a message list with roving focus (the default), the hidden bar also uses `visibility: hidden`, so the action buttons stay out of the tab order until the user drills into the message — tabbing through the chat never stops on an invisible control.
@@ -129,4 +129,4 @@ The standalone `ChatMessageActions` component forwards the message context as ow
 ## See also
 
 - [Message appearance](/x/react-chat/display/message-appearance/) for the overall message layout and visual presentation
-- [Message list—Accessibility](/x/react-chat/material/message-list/#accessibility) for the keyboard navigation model that reveals the action bar (<kbd>Enter</kbd> to drill in, <kbd>Escape</kbd> to leave)
+- [Accessibility](/x/react-chat/accessibility/) for the keyboard navigation model that reveals the action bar (<kbd>Enter</kbd> to drill in, <kbd>Escape</kbd> to leave)

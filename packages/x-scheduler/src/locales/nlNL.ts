@@ -119,7 +119,12 @@ const nlNLEvent: SchedulerEventTranslations = {
   // eventAriaLabelDateRange: (start, end) => `From ${start} to ${end}`,
   // eventAriaLabelAllDay: 'All day',
   // eventAriaLabelRecurring: 'Recurring',
-  // resourceAriaLabel: resourceName => `Resource: ${resourceName}`,
+  // resourceAriaLabel: (resourceName, position) => {
+  //   if (position === 'following') {
+  //     return resourceName;
+  //   }
+  //   return `${position === 'first' ? 'Resources' : 'Resource'}: ${resourceName}`;
+  // },
   // eventAriaLabel: ({
   //   title,
   //   when,
@@ -196,6 +201,7 @@ const nlNLCalendar: SchedulerCalendarTranslations = {
 
   // EventItem
   // eventItemMultiDayLabel: endDate => `Ends ${endDate}`,
+  // eventItemEndTimeLabel: endTime => `Until ${endTime}`,
 
   // MiniCalendar
   // miniCalendarLabel: 'Calendar',
