@@ -856,9 +856,19 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
       expect(document.activeElement).to.equal(deleteButton);
     });
 
-    it('should delete the event immediately, with no confirmation, when `eventDeletion.confirmation` is `false`', async () => {
+    it.each([
+      ['in an editable scheduler', {}],
+      [
+        'with an editable event in a read-only scheduler',
+        {
+          events: [{ ...DEFAULT_EVENT, readOnly: false }],
+          readOnly: true,
+        },
+      ],
+    ] as const)('should delete without confirmation %s', async (_, props) => {
       const onEventsChange = vi.fn();
       const { user } = renderDialogProvider({
+        ...props,
         onEventsChange,
         eventDeletion: { confirmation: false },
       });

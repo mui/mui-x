@@ -141,6 +141,44 @@ describe('<EventTimelinePremium />', () => {
       expect(created.end).to.equal('2025-07-23');
     });
 
+    it.each([
+      { property: 'allDay', getter: () => false, allowsTimedCreation: true },
+      { property: 'resource', getter: () => undefined, allowsTimedCreation: false },
+    ])(
+      'should disable creation where a new event needs a read-only $property',
+      async ({ property, getter, allowsTimedCreation }) => {
+        const onEventEditingStart = vi.fn();
+        const { setProps } = await renderSettled(
+          <EventTimelinePremium
+            resources={[engineering]}
+            events={[]}
+            eventModelStructure={{ [property]: { getter } }}
+            visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+            preset="dayAndMonth"
+            presets={['dayAndMonth', 'dayAndHour']}
+            onEventEditingStart={onEventEditingStart}
+          />,
+        );
+
+        mockAllEventRowBounds(1000);
+        const row = getEventRow(String(engineering.id));
+        expect(row).to.have.attribute('data-creation-disabled');
+        fireEvent.click(row, { clientX: 333 });
+        expect(onEventEditingStart.mock.calls.length).to.equal(0);
+
+        act(() => row.focus());
+        fireEvent.keyDown(row, { key: 'Enter' });
+        expect(onEventEditingStart.mock.calls.length).to.equal(0);
+
+        setProps({ preset: 'dayAndHour' });
+        mockAllEventRowBounds(1000);
+        const timedRow = getEventRow(String(engineering.id));
+        expect(timedRow.hasAttribute('data-creation-disabled')).to.equal(!allowsTimedCreation);
+        fireEvent.click(timedRow, { clientX: 333 });
+        expect(onEventEditingStart).toHaveBeenCalledTimes(allowsTimedCreation ? 1 : 0);
+      },
+    );
+
     it('should create a timed event that lasts the duration when the preset shows hours', async () => {
       const created = await createEventAt333('dayAndHour');
 
