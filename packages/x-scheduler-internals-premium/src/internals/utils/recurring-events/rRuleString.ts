@@ -1,6 +1,7 @@
 import type {
   RecurringEventByDayValue,
   RecurringEventFrequency,
+  SchedulerEvent,
   SchedulerProcessedEventRecurrenceRule,
   SchedulerEventRecurrenceRule,
 } from '@mui/x-scheduler-internals/models';
@@ -12,6 +13,7 @@ import {
   toEpochMs,
   toPlainDate,
   toPlainDateTime,
+  untilToEventString,
 } from '@mui/x-scheduler-internals/internals';
 import { resolveEventTimestamp } from '@mui/x-scheduler-internals/process-event';
 import {
@@ -241,6 +243,33 @@ function readRuleObject(
 }
 
 /**
+ * Drops the BYDAY of a daily rule that has an ordinal, with a warning.
+ */
+function ignoreUnsupportedDailyByDay(
+  rule: SchedulerProcessedEventRecurrenceRule,
+): SchedulerProcessedEventRecurrenceRule {
+  if (rule.freq !== 'DAILY' || !rule.byDay?.length) {
+    return rule;
+  }
+  // Every value is read, so an invalid one throws even after an ordinal.
+  const tokens = rule.byDay.map((value) => tokenizeByDay(value));
+  if (tokens.every((token) => token.ord === null)) {
+    return rule;
+  }
+  if (process.env.NODE_ENV !== 'production') {
+    warnOnce(
+      [
+        `MUI X Scheduler: The byDay "${rule.byDay.join(',')}" of a daily recurrence rule only supports plain weekday codes (MO..SU).`,
+        'RFC 5545 only allows ordinals like "1MO" or "-1FR" with a monthly or yearly frequency, so the byDay is ignored and the event repeats every day.',
+        'Remove the ordinal prefixes from the byDay values, or use a monthly frequency.',
+      ].join('\n'),
+    );
+  }
+  const { byDay, ...ruleWithoutByDay } = rule;
+  return ruleWithoutByDay;
+}
+
+/**
  * Reads and validates a recurrence rule, from an RRULE string or a rule object.
  * The occurrences of the rules it returns can be computed. The `until` has the type of the start
  * of the series: a date on an all-day series, a date-time on a timed one. The other type is read
@@ -251,10 +280,11 @@ export function parseRRule(
   timezone: string,
   allDay: boolean = false,
 ): SchedulerProcessedEventRecurrenceRule {
-  const rule =
+  const rule = ignoreUnsupportedDailyByDay(
     typeof input === 'object'
       ? readRuleObject(input, timezone, allDay)
-      : readRuleString(input, timezone, allDay);
+      : readRuleString(input, timezone, allDay),
+  );
   validateRule(rule);
   return rule;
 }
@@ -406,13 +436,50 @@ export function serializeRRule(
   }
 
   if (rule.until instanceof BaseTemporal.PlainDateTime) {
-    const isoString = new Date(toEpochMs(rule.until, timezone)).toISOString();
+    // A rule runs on the wall clock: a time that a DST transition repeats covers both instants.
+    const isoString = new Date(toEpochMs(rule.until, timezone, 'later')).toISOString();
     parts.push(`UNTIL=${isoString.slice(0, 19).replace(/[-:]/g, '')}Z`);
   } else if (rule.until) {
     parts.push(`UNTIL=${rule.until.toString().replace(/-/g, '')}`);
   }
 
   return parts.join(';');
+}
+
+/**
+ * Writes a rule in the shape of the model: an object when the event it comes from had an object
+ * (`asObject`), an RRULE string otherwise.
+ */
+export function getRRuleInModelShape(
+  rrule: SchedulerEventRecurrenceRule | SchedulerProcessedEventRecurrenceRule | string,
+  parameters: { asObject: boolean; untilReference: string; timezone: string; allDay: boolean },
+): NonNullable<SchedulerEvent['rrule']> {
+  const { asObject, untilReference, timezone, allDay } = parameters;
+
+  let rule = rrule;
+  if (typeof rule === 'string') {
+    if (!asObject) {
+      return rule;
+    }
+    rule = parseRRule(rule, timezone, allDay);
+  }
+
+  let until = rule.until;
+  if (typeof until === 'string' && isDateOnlyString(until) !== allDay) {
+    // A string of the other type than the start of the event: read it to write it with that type.
+    until = isDateOnlyString(until)
+      ? BaseTemporal.PlainDate.from(until)
+      : toPlainDateTime(resolveEventTimestamp(until, timezone), timezone);
+  }
+  const ruleObject: SchedulerEventRecurrenceRule =
+    until != null && typeof until !== 'string'
+      ? { ...rule, until: untilToEventString(until, untilReference, timezone, allDay) }
+      : (rule as SchedulerEventRecurrenceRule);
+  if (asObject) {
+    return ruleObject;
+  }
+  // `serializeRRule()` takes a processed rule.
+  return serializeRRule(parseRRule(ruleObject, timezone, allDay), timezone);
 }
 
 export function isSameRRule(
