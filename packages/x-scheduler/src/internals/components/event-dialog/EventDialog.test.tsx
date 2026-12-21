@@ -1264,6 +1264,25 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
       expect(created.priority).to.equal('normal');
     });
 
+    it('should not let an untouched default write a built-in event property when creating an event', async () => {
+      const onEventsChange = vi.fn();
+      function CollidingSection() {
+        // The wide `string` models a JS consumer: the literal is a type error.
+        useEventDialogFormField('readOnly' as string, { defaultValue: true });
+        return null;
+      }
+
+      await expect(async () => {
+        const { user } = renderCreation(CollidingSection, onEventsChange);
+        await user.type(screen.getByRole('textbox', { name: /event title/i }), 'Meeting');
+        await user.click(screen.getByRole('button', { name: 'Save' }));
+      }).toWarnDev(['MUI X Scheduler: useEventDialogFormField() received the key "readOnly"']);
+
+      expect(onEventsChange.mock.calls.length).to.equal(1);
+      const [created] = onEventsChange.mock.calls[0][0];
+      expect(created).not.to.have.property('readOnly');
+    });
+
     it('should omit an untouched default when editing an event', async () => {
       const onEventsChange = vi.fn();
       const { user } = renderWithSlot({ eventDialogGeneralTab: CustomSection }, { onEventsChange });

@@ -386,9 +386,9 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
       const isCreation = rawPlaceholder?.type === 'creation';
 
       const dirtyValues = formStore.getDirtyValues();
-      // Only the custom fields the user actually edited enter the changes payload,
+      // When editing, only the custom fields the user actually edited enter the changes payload,
       // so untouched fields keep resolving against the live model on the recurring paths.
-      // A new event has no model, so it also gets the defaults left untouched.
+      // A new event has no model, so it also submits the untouched defaults.
       // A custom field named after a built-in event property (`id`, `readOnly`, ...)
       // must not rewrite it; the hook already warns about these keys in dev.
       const submittedCustomValues = Object.fromEntries(
