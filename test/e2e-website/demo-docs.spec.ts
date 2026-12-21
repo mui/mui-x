@@ -359,7 +359,7 @@ test.describe('Migrated demo docs', () => {
     await page.keyboard.press('End');
     await expect(demo.getByRole('button', { name: 'See more' })).toBeFocused();
     await page.keyboard.press('Home');
-    await expect(demo.getByRole('button', { name: 'Edit in Chat', exact: true })).toBeFocused();
+    await expect(showCode).toBeFocused();
   });
 
   test('resets focus to the demo start', async ({ page }) => {

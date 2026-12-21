@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Locator } from '@playwright/test';
 
 const MAX_OFFSET_PX = 1;
+const CHART_SURFACE = '.MuiChartsSurface-root';
 
 async function expectColors(demo: Locator) {
   await expect(async () => {
@@ -157,7 +158,7 @@ test.describe('Demo source variants', () => {
         await expect(demo.locator('pre').first()).toBeVisible();
       }
 
-      const preview = await demo.getByRole('img').first().elementHandle();
+      const preview = await demo.locator(CHART_SURFACE).first().elementHandle();
 
       await demo.getByRole('button', { name: 'Hide code', exact: true }).click();
 
@@ -195,7 +196,7 @@ test.describe('Demo source variants', () => {
     await page.getByRole('option', { name: 'Bar', exact: true }).click();
     await expect(type).toHaveText('Bar');
 
-    const plot = await demo.getByRole('img').first().elementHandle();
+    const plot = await demo.locator(CHART_SURFACE).first().elementHandle();
 
     async function toggle(name: 'Show code' | 'Hide code') {
       await demo.getByRole('button', { name, exact: true }).click();
@@ -223,7 +224,7 @@ test.describe('Demo source variants', () => {
     await page.getByRole('option', { name: 'Bar', exact: true }).click();
     await demo.getByRole('button', { name: 'Show code', exact: true }).click();
 
-    const plot = await demo.getByRole('img').first().elementHandle();
+    const plot = await demo.locator(CHART_SURFACE).first().elementHandle();
 
     await demo.getByRole('group', { name: 'Editable code' }).first().click();
 
