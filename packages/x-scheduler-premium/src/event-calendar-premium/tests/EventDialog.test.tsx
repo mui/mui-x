@@ -3,9 +3,9 @@ import * as React from 'react';
 import { isJSDOM } from 'test/utils/skipIf';
 import type { AnyEventCalendarStore } from 'test/utils/scheduler';
 import {
-  addDays,
   createDate,
   createSchedulerRenderer,
+  createZonedDate,
   EventBuilder,
   ResourceBuilder,
   SchedulerStoreRunner,
@@ -1947,8 +1947,8 @@ describe('<EventDialogContent open />', () => {
       expect(payload.description).to.equal('Some details');
       expect(payload.allDay).to.equal(false);
       expect(payload.resource).to.deep.equal([workResource.id]);
-      expect(payload.start).toEqualDateTime(start);
-      expect(payload.end).toEqualDateTime(end);
+      expect(payload.start.epochMilliseconds).to.equal(start.getTime());
+      expect(payload.end.epochMilliseconds).to.equal(end.getTime());
       expect(payload.rrule).to.deep.equal({ freq: 'DAILY', interval: 1 });
     });
 
@@ -2021,8 +2021,8 @@ describe('<EventDialogContent open />', () => {
       const expectedStart = createDate('2025-06-10T09:00:00', displayTimezone);
       const expectedEnd = createDate('2025-06-10T10:00:00', displayTimezone);
 
-      expect(payload.start.getTime()).to.equal(expectedStart.getTime());
-      expect(payload.end.getTime()).to.equal(expectedEnd.getTime());
+      expect(payload.start.epochMilliseconds).to.equal(expectedStart.getTime());
+      expect(payload.end.epochMilliseconds).to.equal(expectedEnd.getTime());
     });
 
     it("should anchor a weekly rule on the created event's own weekday from another timezone", async () => {
@@ -2190,8 +2190,12 @@ describe('<EventDialogContent open />', () => {
         expect(openPayload.changes.title).to.equal('Daily standup');
         expect(openPayload.changes.description).to.equal('sync');
         expect(openPayload.changes.allDay).to.equal(false);
-        expect(openPayload.changes.start).to.toEqualDateTime(createDate('2025-06-11T10:05:00'));
-        expect(openPayload.changes.end).to.toEqualDateTime(createDate('2025-06-11T10:35:00'));
+        expect(openPayload.changes.start.epochMilliseconds).to.equal(
+          createDate('2025-06-11T10:05:00').getTime(),
+        );
+        expect(openPayload.changes.end.epochMilliseconds).to.equal(
+          createDate('2025-06-11T10:35:00').getTime(),
+        );
         expect(openPayload.changes).to.not.have.property('rrule');
 
         expect(selectRecurringEventScopeSpy?.mock.calls.length).to.equal(1);
@@ -2773,8 +2777,11 @@ describe('<EventDialogContent open />', () => {
         // The range was validated as a pair in New York, so the untouched start follows the
         // edited end instead of keeping its UTC instant next to a New York end.
         const payload = updateRecurringEventSpy!.mock.lastCall![0];
-        expect(payload.changes.start).toEqualDateTime('2025-07-04T04:00:00.000Z'); // July 4th 00:00 EDT
-        expect(payload.changes.end).toEqualDateTime('2025-07-06T04:00:00.000Z'); // July 6th 00:00 EDT
+        // July 4th 00:00 EDT, and July 6th 00:00 EDT.
+        expect(payload.changes.start.epochMilliseconds).to.equal(
+          Date.parse('2025-07-04T04:00:00Z'),
+        );
+        expect(payload.changes.end.epochMilliseconds).to.equal(Date.parse('2025-07-06T04:00:00Z'));
       });
 
       it('should build a preset on the stored start when only the display timezone moved', async () => {
@@ -3056,8 +3063,8 @@ describe('<EventDialogContent open />', () => {
         // the stored model keeps 11:00 until the host answers.
         await act(async () => {
           store.startEditing(resizedOccurrence, 'edit');
-          store.updateEvent({ id: event.id, end: resizedEnd });
-          store.setEditingOccurrenceTimes({ end: resizedEnd });
+          store.updateEvent({ id: event.id, end: resizedOccurrence.end });
+          store.setEditingOccurrenceTimes({ end: resizedOccurrence.end });
         });
         await waitFor(() => expect(persistCalls).to.have.length(1));
 
@@ -4815,8 +4822,10 @@ describe('<EventDialogContent open />', () => {
           .withDisplayTimezone('America/New_York')
           .singleDay('2025-07-08T23:00:00Z', 60);
         const event = builder.build();
-        const resizedStart = createDate('2025-07-08T21:00:00', 'America/New_York');
-        const resizedEnd = createDate('2025-07-08T22:00:00', 'America/New_York');
+        const resize = {
+          start: createZonedDate('2025-07-08T21:00:00', 'America/New_York'),
+          end: createZonedDate('2025-07-08T22:00:00', 'America/New_York'),
+        };
         const onEventsChange = vi.fn();
 
         const { user } = renderEditedAfterResize({
@@ -4824,8 +4833,8 @@ describe('<EventDialogContent open />', () => {
           onEventsChange,
           commitResize: (store) => {
             store.startEditing(builder.toOccurrence(), 'armed');
-            store.updateEvent({ id: event.id, start: resizedStart, end: resizedEnd });
-            store.setEditingOccurrenceTimes({ start: resizedStart, end: resizedEnd });
+            store.updateEvent({ id: event.id, ...resize });
+            store.setEditingOccurrenceTimes(resize);
             store.setEditingMode('edit');
           },
         });
@@ -4849,7 +4858,7 @@ describe('<EventDialogContent open />', () => {
         const event = builder.build();
         const occurrence = builder.toOccurrence();
         // One more day.
-        const resizedEnd = addDays(new Date(occurrence.end.epochMilliseconds), 1);
+        const resizedEnd = createZonedDate('2025-07-06', 'America/New_York');
         const onEventsChange = vi.fn();
 
         const { user } = renderEditedAfterResize({

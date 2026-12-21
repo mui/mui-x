@@ -1,7 +1,7 @@
 import { getMinutesInDay, getTimezoneId, toMsInDay } from '@mui/x-scheduler-internals/internals';
 import {
-  addDays,
   createDate,
+  createZonedDate,
   EventBuilder,
   ResourceBuilder,
   setSystemTimezone,
@@ -295,10 +295,13 @@ describe('Core - EventCalendarStore', () => {
           EventBuilder.new().id('event-1').singleDay('2024-01-15T09:00:00').toOccurrence(),
           'armed',
         );
-        const start = createDate('2024-01-15T10:00:00');
-        const end = createDate('2024-01-15T11:30:00');
+        const start = createZonedDate('2024-01-15T10:00:00');
+        const end = createZonedDate('2024-01-15T11:30:00');
 
-        store.setEditingOccurrenceTimes({ start, end });
+        store.setEditingOccurrenceTimes({
+          start,
+          end,
+        });
 
         const editing = store.state.editingOccurrence!;
         expect(editing.occurrence.start.toPlainDateTime().toString()).to.equal(
@@ -312,8 +315,8 @@ describe('Core - EventCalendarStore', () => {
         const store = new EventCalendarStore(DEFAULT_PARAMS);
 
         store.setEditingOccurrenceTimes({
-          start: createDate('2024-01-15T10:00:00'),
-          end: createDate('2024-01-15T11:30:00'),
+          start: createZonedDate('2024-01-15T10:00:00'),
+          end: createZonedDate('2024-01-15T11:30:00'),
         });
 
         expect(store.state.editingOccurrence).to.equal(null);
@@ -330,14 +333,17 @@ describe('Core - EventCalendarStore', () => {
           .singleDay('2024-01-15T15:00:00Z', 60)
           .toOccurrence();
         store.startEditing(edited, 'armed');
-        const start = createDate('2024-01-15T14:00:00Z');
-        const end = createDate('2024-01-15T16:00:00Z');
+        const start = createZonedDate('2024-01-15T14:00:00Z');
+        const end = createZonedDate('2024-01-15T16:00:00Z');
 
-        store.setEditingOccurrenceTimes({ start, end });
+        store.setEditingOccurrenceTimes({
+          start,
+          end,
+        });
 
         const editing = store.state.editingOccurrence!.occurrence as SchedulerEventOccurrence;
-        expect(editing.start.epochMilliseconds).to.equal(start.getTime());
-        expect(editing.end.epochMilliseconds).to.equal(end.getTime());
+        expect(editing.start.epochMilliseconds).to.equal(start.epochMilliseconds);
+        expect(editing.end.epochMilliseconds).to.equal(end.epochMilliseconds);
         // Read in the data timezone: 14:00 UTC.
         expect(toMsInDay(editing.start.epochMilliseconds, editing.timezone)).to.equal(
           14 * 3_600_000,
@@ -359,13 +365,13 @@ describe('Core - EventCalendarStore', () => {
           .toOccurrence();
         store.startEditing(edited, 'armed');
         // One more day: the exclusive end moves from July 5th to July 6th.
-        const end = addDays(new Date(edited.end.epochMilliseconds), 1);
+        const end = createZonedDate('2025-07-06', 'America/New_York');
 
         store.setEditingOccurrenceTimes({ end });
 
         const editing = store.state.editingOccurrence!.occurrence as SchedulerEventOccurrence;
         expect(editing.start).to.equal(edited.start);
-        expect(editing.end.epochMilliseconds).to.equal(end.getTime());
+        expect(editing.end.epochMilliseconds).to.equal(end.epochMilliseconds);
       });
     });
 

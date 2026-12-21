@@ -32,6 +32,7 @@ import {
   isBuiltInEventProperty,
   isEventOccurrence,
   plainDateFromDayNumber,
+  toZonedDateTime,
 } from '@mui/x-scheduler-internals/internals';
 import { useEventEditingStyledContext } from './EventEditingStyledContext';
 import { useEventEditingOptionalRenderers } from './EventEditingOptionalRenderersContext';
@@ -476,46 +477,43 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
         rruleToSubmit = recurrencePresets[values.recurrenceSelection];
       }
 
-      // The store receives the instants of the fields, read in the display timezone.
-      const start = new Date(range.start);
-      const end = new Date(range.end);
       if (isCreation) {
-        store.createEvent({ ...metaChanges, start, end, rrule: rruleToSubmit });
-      } else if (current.showRecurrence && isEventOccurrence(occurrence) && occurrence.rrule) {
-        const recurrenceModified = !schedulerRecurringEventSelectors.isSameRRule(
-          store.state,
-          occurrence.rrule,
-          rruleToSubmit,
-        );
-
-        // Per-bound on the recurring path: the plugin defaults a missing bound to the
-        // occurrence's own, so an untouched start (re-read in the display timezone) cannot reach the
-        // pattern math (where it would move DTSTART and realign BYDAY).
-        const changes: SchedulerEventUpdatedProperties = {
+        store.createEvent({
           ...metaChanges,
-          id: occurrence.id,
-          ...(submitStart ? { start } : {}),
-          ...(submitEnd ? { end } : {}),
-          ...(recurrenceModified ? { rrule: rruleToSubmit } : {}),
-        };
-
-        await store.updateRecurringEvent({
-          occurrence,
-          changes,
-          onSubmit: onClose,
+          start: toZonedDateTime(range.start, current.displayTimezone),
+          end: toZonedDateTime(range.end, current.displayTimezone),
+          rrule: rruleToSubmit,
         });
-
-        // don't close the dialog
-        return;
       } else {
-        const result = store.updateEvent({
-          ...metaChanges,
-          id: occurrence.id,
-          ...(submitStart ? { start } : {}),
-          ...(submitEnd ? { end } : {}),
-          // Without the Recurrence tab, the event keeps its `rrule` untouched.
-          ...(current.showRecurrence ? { rrule: rruleToSubmit } : {}),
-        });
+        // Leave untouched bounds out. Re-reading them in the display timezone can move DTSTART
+        // and change the weekdays of a recurring series.
+        const changes: SchedulerEventUpdatedProperties = { ...metaChanges, id: occurrence.id };
+        if (submitStart) {
+          changes.start = toZonedDateTime(range.start, current.displayTimezone);
+        }
+        if (submitEnd) {
+          changes.end = toZonedDateTime(range.end, current.displayTimezone);
+        }
+
+        if (current.showRecurrence && isEventOccurrence(occurrence) && occurrence.rrule) {
+          if (
+            !schedulerRecurringEventSelectors.isSameRRule(
+              store.state,
+              occurrence.rrule,
+              rruleToSubmit,
+            )
+          ) {
+            changes.rrule = rruleToSubmit;
+          }
+          await store.updateRecurringEvent({ occurrence, changes, onSubmit: onClose });
+          return;
+        }
+
+        // Without the Recurrence tab, the event keeps its `rrule` untouched.
+        if (current.showRecurrence) {
+          changes.rrule = rruleToSubmit;
+        }
+        const result = store.updateEvent(changes);
         if (!result.applied) {
           // A vetoed save keeps the dialog open; the rejection sits on the range field and
           // editing the dates clears it.

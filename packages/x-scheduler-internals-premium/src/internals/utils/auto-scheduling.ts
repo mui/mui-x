@@ -16,6 +16,7 @@ import {
   snapToOwnDays,
   toLocalDayNumber,
   toLocalMs,
+  toZonedDateTime,
 } from '@mui/x-scheduler-internals/internals';
 import { resolveEventTimestamp } from '@mui/x-scheduler-internals/process-event';
 import type { SchedulerDependency } from '../../models';
@@ -57,7 +58,7 @@ export interface ComputeAutoSchedulingCascadeParameters {
   enforcedDependencies?: readonly SchedulerDependency[];
   /**
    * The display timezone as the `displayTimezone` parameter gives it, `"default"` included: the
-   * `Date`s of all-day entries are read and written in it, and an all-day event made timed takes
+   * bounds of all-day entries are read and written in it, and an all-day event made timed takes
    * it. Between an all-day event and a timed event, the dates of the all-day event are read in it
    * only when the timed event has no timezone.
    */
@@ -337,30 +338,19 @@ export function computeAutoSchedulingCascade(
     }
     // Mirrors the store: the entries of a timed event are serialized in the data timezone
     // (`timestampToEventString`) and the model is then read in the (new) timezone.
-    const resolveEntryTimestamp = (
-      value: Date | undefined,
-      modelString: string,
-      currentTimestamp: number,
-    ) => {
+    const resolveEntryTimestamp = (side: SchedulerEventSide) => {
+      const value = entry[side];
       if (!changesTimezone) {
-        return value == null ? currentTimestamp : value.getTime();
+        return value?.epochMilliseconds ?? processedEvent[side].epochMilliseconds;
       }
       const nextString =
         value == null
-          ? modelString
-          : timestampToEventString(value.getTime(), modelString, dataTimezone);
+          ? model[side]
+          : timestampToEventString(value.epochMilliseconds, model[side], dataTimezone);
       return resolveEventTimestamp(nextString, nextTimezone, entry.id);
     };
-    let entryStart = resolveEntryTimestamp(
-      entry.start,
-      model.start,
-      processedEvent.start.epochMilliseconds,
-    );
-    let entryEnd = resolveEntryTimestamp(
-      entry.end,
-      model.end,
-      processedEvent.end.epochMilliseconds,
-    );
+    let entryStart = resolveEntryTimestamp('start');
+    let entryEnd = resolveEntryTimestamp('end');
     if (allDay && !processedEvent.allDay && entry.start == null && entry.end == null) {
       // Like the store, a timed event made all-day without bounds keeps the dates of its timezone.
       const ownDays = snapToOwnDays(entryStart, entryEnd, dataTimezone, displayTimezone);
@@ -468,12 +458,14 @@ export function computeAutoSchedulingCascade(
       const endChanged = shifted.end !== base.end;
       newDates.set(eventId, shifted);
       if (startChanged || endChanged) {
-        const dates = toEntryDates(eventId, shifted);
-        cascaded.push({
-          id: eventId,
-          ...(startChanged ? { start: dates.start } : {}),
-          ...(endChanged ? { end: dates.end } : {}),
-        });
+        const entry: SchedulerEventUpdatedProperties = { id: eventId };
+        if (startChanged) {
+          entry.start = toEntryDate(eventId, shifted, 'start');
+        }
+        if (endChanged) {
+          entry.end = toEntryDate(eventId, shifted, 'end');
+        }
+        cascaded.push(entry);
       }
     }
 
@@ -504,28 +496,22 @@ export function computeAutoSchedulingCascade(
 
   return { updated: cascaded, blocked };
 
-  // Inverse of `resolveEntryTimestamp` for a seed changing timezone: the store serializes the
-  // entry in the old timezone and the model is then read in the new one, so the entry
-  // carries the instant whose old-zone wall time is the intended new-zone wall time.
-  function toEntryDates(eventId: SchedulerEventId, dates: ResolvedDates) {
-    if (dates.allDay) {
-      // The exclusive end of the occurrences, which the store writes as a date.
-      return { start: new Date(dates.start), end: new Date(dates.end + 1) };
-    }
+  function toEntryDate(eventId: SchedulerEventId, dates: ResolvedDates, side: SchedulerEventSide) {
+    let epochMs = dates[side];
     const timezoneChange = timezoneChanges.get(eventId);
-    if (timezoneChange === undefined) {
-      return { start: new Date(dates.start), end: new Date(dates.end) };
-    }
-    const { model, dataTimezone, nextTimezone } = timezoneChange;
-    const encode = (epochMs: number, modelString: string) =>
-      new Date(
-        resolveEventTimestamp(
-          timestampToEventString(epochMs, modelString, nextTimezone),
-          dataTimezone,
-          eventId,
-        ),
+    if (dates.allDay && side === 'end') {
+      // The store expects an exclusive end. The cascade uses the last instant of the day.
+      epochMs += 1;
+    } else if (timezoneChange !== undefined) {
+      // Invert resolveEntryTimestamp: the store writes in the old timezone, then reads in the new one.
+      const { model, dataTimezone, nextTimezone } = timezoneChange;
+      epochMs = resolveEventTimestamp(
+        timestampToEventString(epochMs, model[side], nextTimezone),
+        dataTimezone,
+        eventId,
       );
-    return { start: encode(dates.start, model.start), end: encode(dates.end, model.end) };
+    }
+    return toZonedDateTime(epochMs, processedEventLookup.get(eventId)!.start.timeZoneId);
   }
 
   function resolveCurrentDates(eventId: SchedulerEventId): ResolvedDates | null {

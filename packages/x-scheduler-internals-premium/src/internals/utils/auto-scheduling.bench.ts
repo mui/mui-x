@@ -1,5 +1,6 @@
 import { describe, test } from 'vitest';
-import { addDays, EventBuilder } from 'test/utils/scheduler';
+import { addDaysOnWallClock, toZonedDateTime } from '@mui/x-scheduler-internals/internals';
+import { EventBuilder } from 'test/utils/scheduler';
 import type { SchedulerDependency } from '../../models';
 import { groupByEventId } from './dependency-utils';
 import { computeAutoSchedulingCascade } from './auto-scheduling';
@@ -38,6 +39,10 @@ describe.each([
     lag: 1,
     lagUnit: 'day',
   }));
+  const moveThreeDays = (bound: 'start' | 'end') => {
+    const { epochMilliseconds, timeZoneId } = events[0][bound];
+    return toZonedDateTime(addDaysOnWallClock(epochMilliseconds, 3, timeZoneId), timeZoneId);
+  };
   const parameters = {
     processedEventLookup: new Map(events.map((event) => [event.id, event])),
     activeDependenciesBySource: groupByEventId(dependencies, 'source'),
@@ -46,13 +51,7 @@ describe.each([
     deleted: new Set<number>(),
     displayTimezone: 'default',
     // Moving the first task 3 days later pushes the whole chain.
-    updated: [
-      {
-        id: 0,
-        start: addDays(new Date(events[0].start.epochMilliseconds), 3),
-        end: addDays(new Date(events[0].end.epochMilliseconds), 3),
-      },
-    ],
+    updated: [{ id: 0, start: moveThreeDays('start'), end: moveThreeDays('end') }],
   };
 
   test('push a chain of 300 tasks', { timeout: 0 }, async ({ bench }) => {

@@ -1,3 +1,4 @@
+import type { BaseTemporal } from '@mui/x-scheduler-internals/internals';
 import {
   addToDate,
   createStartOfPlainDate,
@@ -7,11 +8,10 @@ import {
   localToEpochMs,
   toLocalDayNumber,
   toPlainDate,
+  toZonedDateTime,
 } from '@mui/x-scheduler-internals/internals';
 
-// Builds and moves the dates of the tests: plain `Date` objects, read with the timezone helpers of
-// the Scheduler. The calendar operations work on the wall clock of a timezone, the timezone of the
-// system by default.
+// Calendar operations use the wall clock of the given timezone, the system timezone by default.
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -26,7 +26,7 @@ const INSTANT_REGEXP = /(?:Z|T.*[+-]\d{2}:?\d{2})$/i;
  * moves forward by the length of the gap, and a repeated one resolves to its first instant.
  * Throws for a string that isn't a date.
  */
-export function createDate(value: string, timezone = 'default'): Date {
+function parseDate(value: string, timezone: string): number {
   let epochMs: number;
   if (INSTANT_REGEXP.test(value)) {
     epochMs = Date.parse(value);
@@ -39,7 +39,22 @@ export function createDate(value: string, timezone = 'default'): Date {
   if (Number.isNaN(epochMs)) {
     throw new Error(`createDate: "${value}" is not an ISO date.`);
   }
-  return new Date(epochMs);
+  return epochMs;
+}
+
+export function createDate(value: string, timezone = 'default'): Date {
+  return new Date(parseDate(value, timezone));
+}
+
+/** The zoned date-time for a store edit, from an ISO string or an existing instant. */
+export function createZonedDate(
+  value: string | Date,
+  timezone = 'default',
+): BaseTemporal.ZonedDateTime {
+  return toZonedDateTime(
+    typeof value === 'string' ? parseDate(value, timezone) : value.getTime(),
+    timezone,
+  );
 }
 
 function addMilliseconds(date: Date, amount: number): Date {

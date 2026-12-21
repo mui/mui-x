@@ -1,4 +1,9 @@
-import { createStoreOccurrence, premiumStoreClasses, ResourceBuilder } from 'test/utils/scheduler';
+import {
+  createStoreOccurrence,
+  createZonedDate,
+  premiumStoreClasses,
+  ResourceBuilder,
+} from 'test/utils/scheduler';
 import type {
   RecurringEventScope,
   SchedulerEvent,
@@ -86,8 +91,8 @@ const OPERATIONS: {
           updateSeries(
             store,
             {
-              start: new Date('2027-01-20T08:00:00Z'),
-              end: new Date('2027-01-20T08:45:00Z'),
+              start: createZonedDate('2027-01-20T08:00:00Z'),
+              end: createZonedDate('2027-01-20T08:45:00Z'),
             },
             scope,
           ),
@@ -121,7 +126,7 @@ const OPERATIONS: {
     name: 'copy and paste',
     run: (store) => {
       store.copyEvent(SERIES_ID);
-      store.pasteEvent({ start: new Date('2027-01-07T08:00:00Z') });
+      store.pasteEvent({ start: createZonedDate('2027-01-07T08:00:00Z') });
     },
     expectedRuleCount: 2,
   },
@@ -214,7 +219,10 @@ premiumStoreClasses.forEach((storeClass) => {
 
         updateSeries(
           store,
-          { start: new Date('2027-01-20T08:00:00Z'), end: new Date('2027-01-20T08:45:00Z') },
+          {
+            start: createZonedDate('2027-01-20T08:00:00Z'),
+            end: createZonedDate('2027-01-20T08:45:00Z'),
+          },
           'all',
         );
 
@@ -227,7 +235,10 @@ premiumStoreClasses.forEach((storeClass) => {
 
         updateSeries(
           store,
-          { start: new Date('2027-01-26T08:00:00Z'), end: new Date('2027-01-26T08:45:00Z') },
+          {
+            start: createZonedDate('2027-01-26T08:00:00Z'),
+            end: createZonedDate('2027-01-26T08:45:00Z'),
+          },
           'all',
         );
 
@@ -321,8 +332,8 @@ premiumStoreClasses.forEach((storeClass) => {
         store.createEvent({
           title: 'New',
           resource: RESOURCES[0].id,
-          start: new Date('2027-01-05T08:00:00Z'),
-          end: new Date('2027-01-05T08:45:00Z'),
+          start: createZonedDate('2027-01-05T08:00:00Z'),
+          end: createZonedDate('2027-01-05T08:45:00Z'),
           rrule: NEW_RULE_WITH_UNTIL,
         });
 
