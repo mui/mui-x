@@ -1230,7 +1230,7 @@ export class SchedulerStore<
           ('rrule' in entry && isPropertyMissingSetter(this.state.eventModelStructure, 'rrule')),
       )
     ) {
-      this.pushUserFacingError(DATES_NOT_WRITABLE_ERROR, { transient: true });
+      this.pushUserFacingError({ code: 'recurrenceNotWritableError' }, { transient: true });
       return;
     }
 

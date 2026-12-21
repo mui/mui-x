@@ -768,7 +768,7 @@ describe('EventTimelinePremium - Drag and Drop', () => {
       return { element, left, right: left + width, pxPerMinute: width / (dayCount * 1440) };
     }
 
-    it('should resize the end of an all-day event to the next whole day', async () => {
+    it('should resize an all-day event to the next whole day and keep its row when released over another row', async () => {
       const handleEventsChange = vi.fn();
       const event = EventBuilder.new()
         .title('Holiday')
@@ -784,7 +784,7 @@ describe('EventTimelinePremium - Drag and Drop', () => {
       await act(async () => {
         simulateDragAndDrop({
           source: getResizeHandle(element, 'end'),
-          target: getEventRow(engineering.id),
+          target: getEventRow(design.id),
           sourceClientX: right,
           targetClientX: right + 720 * pxPerMinute,
         });
@@ -794,6 +794,7 @@ describe('EventTimelinePremium - Drag and Drop', () => {
       const updatedEvents = handleEventsChange.mock.calls[0][0];
       expect(updatedEvents[0].start).to.equal('2025-07-03');
       expect(updatedEvents[0].end).to.equal('2025-07-05');
+      expect(updatedEvents[0].resource).to.equal(engineering.id);
     });
 
     it('should resize the start of an all-day event to a whole day and keep its end', async () => {

@@ -3416,7 +3416,7 @@ premiumStoreClasses.forEach((storeClass) => {
           expect(onSubmit).not.toHaveBeenCalled();
           expect(onEventsChange).not.toHaveBeenCalled();
           expect(store.state.errors.map((error) => error.code)).to.deep.equal([
-            'datesNotWritableError',
+            'recurrenceNotWritableError',
           ]);
         },
       );
