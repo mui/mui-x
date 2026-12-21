@@ -2,7 +2,14 @@ import { createRenderer, waitFor } from '@mui/internal-test-utils/createRenderer
 import { isJSDOM } from 'test/utils/skipIf';
 import { chartsTooltipClasses } from '@mui/x-charts/ChartsTooltip';
 import { chartsRadialAxisHighlightClasses } from '@mui/x-charts/ChartsRadialAxisHighlight';
-import { RadialBarChart, radialBarClasses } from '@mui/x-charts-premium/RadialBarChart';
+import {
+  RadialBarChart,
+  RadialBarPlot,
+  FocusedRadialBar,
+  radialBarClasses,
+} from '@mui/x-charts-premium/RadialBarChart';
+import { ChartsRadialDataProviderPremium } from '@mui/x-charts-premium/ChartsRadialDataProviderPremium';
+import { ChartsSurface } from '@mui/x-charts-premium/ChartsSurface';
 import { describe, it, expect } from 'vitest';
 
 function getTooltipRect() {
@@ -91,33 +98,53 @@ describe.skipIf(isJSDOM)('<RadialBarChart /> - keyboard axis tooltip', () => {
   });
 });
 
+const focusIndicatorSelector = 'path[fill="none"][stroke-width="2"]';
+
+function surrounds(outer: Element | null, inner: Element) {
+  const o = outer!.getBoundingClientRect();
+  const i = inner.getBoundingClientRect();
+  return (
+    o.left <= i.left &&
+    o.top <= i.top &&
+    o.right >= i.right &&
+    o.bottom >= i.bottom &&
+    o.width * o.height > i.width * i.height
+  );
+}
+
 describe('<RadialBarChart /> - focus indicator', () => {
   const { render } = createRenderer();
 
-  it('outlines the focused bar', async () => {
+  it('renders only while a bar is focused', async () => {
     const { container, user } = render(
       <RadialBarChart height={300} width={300} series={[{ data: [10, 20, 30] }]} />,
     );
-    const focusIndicatorSelector = 'path[fill="none"][stroke-width="2"]';
 
     expect(container.querySelector(focusIndicatorSelector)).to.equal(null);
 
     await user.keyboard('{Tab}');
     await user.keyboard('[ArrowRight]');
 
-    const bars = container.querySelectorAll(`.${radialBarClasses.element}`);
-    expect(container.querySelector(focusIndicatorSelector)?.getAttribute('d')).to.equal(
-      bars[0].getAttribute('d'),
+    expect(container.querySelector(focusIndicatorSelector)).not.to.equal(null);
+  });
+
+  it.skipIf(isJSDOM)('outlines the focused bar', async () => {
+    const { container, user } = render(
+      <RadialBarChart height={300} width={300} series={[{ data: [10, 20, 30] }]} />,
     );
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+
+    const bars = container.querySelectorAll(`.${radialBarClasses.element}`);
+    expect(surrounds(container.querySelector(focusIndicatorSelector), bars[0])).to.equal(true);
 
     await user.keyboard('[ArrowRight]');
 
-    expect(container.querySelector(focusIndicatorSelector)?.getAttribute('d')).to.equal(
-      bars[1].getAttribute('d'),
-    );
+    expect(surrounds(container.querySelector(focusIndicatorSelector), bars[1])).to.equal(true);
   });
 
-  it('outlines the focused bar of a stacked series', async () => {
+  it.skipIf(isJSDOM)('outlines the focused bar of a stacked series', async () => {
     const { container, user } = render(
       <RadialBarChart
         height={300}
@@ -128,15 +155,47 @@ describe('<RadialBarChart /> - focus indicator', () => {
         ]}
       />,
     );
-    const focusIndicatorSelector = 'path[fill="none"][stroke-width="2"]';
 
     await user.keyboard('{Tab}');
     await user.keyboard('[ArrowRight]');
     await user.keyboard('[ArrowUp]');
 
     const bar = container.querySelector(`[data-series="B"] .${radialBarClasses.element}`)!;
-    expect(container.querySelector(focusIndicatorSelector)?.getAttribute('d')).to.equal(
-      bar.getAttribute('d'),
+    expect(surrounds(container.querySelector(focusIndicatorSelector), bar)).to.equal(true);
+  });
+
+  it.skipIf(isJSDOM)('outlines a focused bar with a 0 value', async () => {
+    const { container, user } = render(
+      <RadialBarChart height={300} width={300} series={[{ data: [10, 0, 30] }]} />,
     );
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+    await user.keyboard('[ArrowRight]');
+
+    const indicator = container.querySelector(focusIndicatorSelector)!.getBoundingClientRect();
+    expect(indicator.width).to.be.above(0);
+    expect(indicator.height).to.be.above(0);
+  });
+
+  it('outlines the focused bar when composed with ChartsRadialDataProviderPremium', async () => {
+    const { container, user } = render(
+      <ChartsRadialDataProviderPremium
+        height={300}
+        width={300}
+        series={[{ type: 'radialBar', data: [10, 20, 30] }]}
+        rotationAxis={[{ scaleType: 'band', data: [0, 1, 2] }]}
+      >
+        <ChartsSurface>
+          <RadialBarPlot />
+          <FocusedRadialBar />
+        </ChartsSurface>
+      </ChartsRadialDataProviderPremium>,
+    );
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+
+    expect(container.querySelector(focusIndicatorSelector)).not.to.equal(null);
   });
 });

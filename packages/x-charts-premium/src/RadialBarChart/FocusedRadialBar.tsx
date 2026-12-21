@@ -20,7 +20,14 @@ export function FocusedRadialBar(props: React.SVGAttributes<SVGPathElement>) {
   const bar = completedData
     .find((series) => series.seriesId === focusedItem.seriesId)
     ?.data.find((item) => item.dataIndex === focusedItem.dataIndex);
-  const d = bar && !bar.hidden ? d3Arc()(bar) : null;
+  const d =
+    bar && !bar.hidden
+      ? d3Arc()({
+          ...bar,
+          innerRadius: Math.max(0, bar.innerRadius - 3),
+          outerRadius: bar.outerRadius + 3,
+        })
+      : null;
 
   if (!d) {
     return null;
