@@ -83,9 +83,8 @@ catalog:
 engineStrict: true
 updateNotifier: false
 autoDedupe: true
-# TODO: restore to `true` once `@mui/internal-code-infra` and `@mui/internal-api-docs-builder` come
-# from npm again. The pkg.pr.new builds of https://github.com/mui/mui-public/pull/2219 and
-# https://github.com/mui/material-ui/pull/50134 depend on sibling packages by URL.
+# TODO: restore to `true` once `@mui/internal-api-docs-builder` comes from npm again. The pkg.pr.new
+# build of https://github.com/mui/material-ui/pull/50134 depends on `@mui/internal-docs-utils` by URL.
 blockExoticSubdeps: false
 minimumReleaseAge: 4320
 minimumReleaseAgeExclude:

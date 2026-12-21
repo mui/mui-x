@@ -77,7 +77,7 @@
     "@inquirer/prompts": "8.8.2",
     "@mui/internal-api-docs-builder": "https://pkg.pr.new/mui/material-ui/@mui/internal-api-docs-builder@e533ae3",
     "@mui/internal-bundle-size-checker": "1.1.1-canary.13",
-    "@mui/internal-code-infra": "https://pkg.pr.new/mui/mui-public/@mui/internal-code-infra@9087cc2",
+    "@mui/internal-code-infra": "0.1.1-canary.58",
     "@mui/internal-core-docs": "catalog:",
     "@mui/internal-markdown": "4.0.1-canary.3",
     "@mui/internal-netlify-cache": "0.1.1-canary.4",
