@@ -140,7 +140,7 @@ To pass props to every default icon at once, use `slotProps.baseIcon`, described
 Material UI icons need to be passed like `Icon as any` due to typing issues that might be resolved in a later version.
 :::
 
-#### Default icons
+### Default icons
 
 The Data Grid renders its default icons with the `baseIcon` slot.
 Props in `slotProps.baseIcon` go to all of them, so a theme can set the icon size once:
