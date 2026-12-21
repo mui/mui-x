@@ -15,11 +15,8 @@ import type {
 import { processEvent } from '../../../process-event';
 import type { SchedulerParameters, SchedulerState } from './SchedulerStore.types';
 import type { SchedulerRecurringEventsPluginInterface } from '../../plugins/SchedulerRecurringEventsPlugin.types';
-import {
-  allDayBoundToEventString,
-  untilToEventString,
-  getUntilReferenceString,
-} from '../date-utils';
+import { allDayBoundToEventString, getUntilReferenceString } from '../date-utils';
+import { getEventPropertyStructure } from '../event-utils';
 import { stringifyEventDateChanges } from '../event-date-changes';
 import { schedulerEventSelectors } from '../../../scheduler-selectors/schedulerEventSelectors';
 
@@ -163,22 +160,19 @@ export function getUpdatedEventModelFromChanges<TEvent extends object>(
   eventModelStructure: SchedulerEventModelStructure<TEvent> | undefined,
   originalBuiltInModel: SchedulerEvent,
   displayTimezone: string,
+  recurringEventsPlugin: SchedulerRecurringEventsPluginInterface | null,
 ): TEvent {
   const stringified: Record<string, any> = {
     ...changes,
     ...stringifyEventDateChanges(changes, originalBuiltInModel, displayTimezone),
   };
-  const dataTimezone = stringified.timezone ?? originalBuiltInModel.timezone ?? 'default';
-  if (changes.rrule != null && typeof changes.rrule === 'object' && changes.rrule.until != null) {
-    stringified.rrule = {
-      ...changes.rrule,
-      until: untilToEventString(
-        changes.rrule.until,
-        getUntilReferenceString(originalBuiltInModel),
-        dataTimezone,
-        changes.allDay ?? originalBuiltInModel.allDay ?? false,
-      ),
-    };
+  if (stringified.rrule && recurringEventsPlugin != null) {
+    stringified.rrule = recurringEventsPlugin.getRRuleInModelShape(stringified.rrule, {
+      asObject: isRuleObject(originalBuiltInModel.rrule),
+      untilReference: getUntilReferenceString(originalBuiltInModel),
+      timezone: stringified.timezone ?? originalBuiltInModel.timezone ?? 'default',
+      allDay: changes.allDay ?? originalBuiltInModel.allDay ?? false,
+    });
   }
 
   return createOrUpdateEventModelFromBuiltInEventModel<TEvent, false>(
@@ -188,14 +182,23 @@ export function getUpdatedEventModelFromChanges<TEvent extends object>(
   );
 }
 
+function isRuleObject(rrule: SchedulerEvent['rrule'] | null): boolean {
+  return rrule != null && typeof rrule === 'object';
+}
+
 /**
  * Creates an event model from the creation properties using the provided model structure.
  * The dates of an all-day event are the days of its instants in the display timezone.
+ * `sourceBuiltInModel` is the event the new one is extracted from, if any: the rule of the new
+ * event is written like its rule.
  */
 export function createEventModel<TEvent extends object>(
   event: SchedulerEventCreationProperties,
+  sourceModel: TEvent | undefined,
   eventModelStructure: SchedulerEventModelStructure<TEvent> | undefined,
   displayTimezone: string,
+  recurringEventsPlugin: SchedulerRecurringEventsPluginInterface | null,
+  sourceBuiltInModel?: SchedulerEvent,
 ) {
   const id = generateId('event');
 
@@ -209,25 +212,19 @@ export function createEventModel<TEvent extends object>(
   };
   const start = formatNewDate(event.start);
 
-  // Internal callers (e.g. FormContent) may pass a processed rule, whose `until` is a plain date or date-time.
-  // Convert it to a string in the format of `start`, so the built-in model stays in SchedulerEvent
-  // format.
-  const rrule: SchedulerEvent['rrule'] =
-    typeof event.rrule === 'object' &&
-    event.rrule.until != null &&
-    typeof event.rrule.until !== 'string'
-      ? {
-          ...event.rrule,
-          until: untilToEventString(
-            event.rrule.until,
-            start,
-            event.timezone ?? 'default',
-            !!event.allDay,
-          ),
-        }
-      : (event.rrule as SchedulerEvent['rrule']);
+  const rrule =
+    !event.rrule || recurringEventsPlugin == null
+      ? (event.rrule as SchedulerEvent['rrule'])
+      : recurringEventsPlugin.getRRuleInModelShape(event.rrule, {
+          asObject: isRuleObject(sourceBuiltInModel?.rrule),
+          untilReference:
+            sourceBuiltInModel == null ? start : getUntilReferenceString(sourceBuiltInModel),
+          timezone: event.timezone ?? 'default',
+          allDay: !!event.allDay,
+        });
 
   const builtInEvent: SchedulerEvent = {
+    ...(sourceModel && getCustomEventProperties(sourceModel)),
     ...event,
     id,
     start,
@@ -240,6 +237,7 @@ export function createEventModel<TEvent extends object>(
     null,
     builtInEvent,
     eventModelStructure,
+    sourceModel,
   );
 
   return { id, model };
@@ -252,16 +250,31 @@ function createOrUpdateEventModelFromBuiltInEventModel<
   oldModel: TIsCreating extends true ? null : TEvent,
   changes: TIsCreating extends true ? SchedulerEvent : SchedulerEventUpdatedProperties,
   eventModelStructure: SchedulerEventModelStructure<any> | undefined,
+  sourceModel?: TEvent,
 ) {
   let eventModel = oldModel == null ? {} : { ...oldModel };
   const propertiesWithSetter: [AnyEventSetter<TEvent>, any][] = [];
 
   for (const key in changes) {
     if (Object.prototype.hasOwnProperty.call(changes, key)) {
-      const typedKey = key as keyof SchedulerEvent;
-      const setter = eventModelStructure?.[typedKey]?.setter;
-      if (setter) {
-        propertiesWithSetter.push([setter, changes[key]]);
+      const propertyStructure = getEventPropertyStructure(
+        eventModelStructure,
+        key as keyof SchedulerEvent,
+      );
+      if (propertyStructure?.setter) {
+        propertiesWithSetter.push([propertyStructure.setter, changes[key]]);
+      } else if (oldModel == null && key === 'id') {
+        // A new event needs its generated id even when a getter normalizes it.
+        setOwnProperty(eventModel, key, changes[key]);
+      } else if (propertyStructure) {
+        // A copy inherits the raw value behind a getter, never its computed result.
+        if (
+          sourceModel &&
+          changes[key] !== undefined &&
+          Object.prototype.hasOwnProperty.call(sourceModel, key)
+        ) {
+          setOwnProperty(eventModel, key, sourceModel[key as keyof TEvent]);
+        }
       } else if (changes[key] === undefined) {
         // @ts-expect-error Custom event models do not declare an index signature for property names.
         delete eventModel[key];

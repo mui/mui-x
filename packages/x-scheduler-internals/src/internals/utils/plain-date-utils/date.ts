@@ -24,7 +24,8 @@ export function createStartOfPlainDate(plainDate: BaseTemporal.PlainDate, timezo
 
 // A string that ends with `Z`, or a date-time that ends with an offset, like
 // `2025-01-01T09:00:00+02:00`. `Date.parse()` also reads a lowercase `t` or `z`.
-const INSTANT_REGEXP = /(?:Z|T.*[+-]\d{2}:?\d{2})$/i;
+// `[^T...]` instead of `.` stops each attempt at the next `T`, so matching stays linear.
+const INSTANT_REGEXP = /(?:Z|T[^T\n\r\u2028\u2029]*[+-]\d{2}:?\d{2})$/i;
 
 /**
  * Whether an event date string is an instant: it ends with `Z` or with an offset.

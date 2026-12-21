@@ -130,6 +130,7 @@ const idIDDialog: SchedulerDialogTranslations = {
   eventChangedWhileConfirmingError:
     'Acara ini berubah saat konfirmasi penghapusan terbuka, sehingga penghapusan tidak diterapkan. Coba hapus lagi.',
   datesNotWritableError: 'Tanggal ini tidak dapat diubah, sehingga perubahan tidak diterapkan.',
+  // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
   eventNotCreatableError:
     'Ini tidak dapat disimpan sebagai acara baru, sehingga perubahan tidak diterapkan.',
   readOnlyEventMovedError: (title) =>
@@ -154,7 +155,8 @@ const idIDEvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `Dari ${start} sampai ${end}`,
   eventAriaLabelAllDay: 'Sepanjang hari',
   eventAriaLabelRecurring: 'Berulang',
-  resourceAriaLabel: (resourceName) => `Sumber daya: ${resourceName}`,
+  resourceAriaLabel: (resourceName, position) =>
+    position === 'following' ? resourceName : `Sumber daya: ${resourceName}`,
   eventAriaLabel: ({ title, when, date, resource, recurring }) =>
     [title, when, date, resource, recurring].filter(Boolean).join(', '),
 };

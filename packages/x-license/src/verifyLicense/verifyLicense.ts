@@ -50,7 +50,7 @@ function decodeLicenseVersion1(license: string): NullableLicenseDetails {
     if (!orderId || Number.isNaN(orderId)) {
       orderId = null;
     }
-  } catch (err) {
+  } catch {
     expiryTimestamp = null;
     orderId = null;
   }

@@ -396,6 +396,29 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
         expect(updated.end).to.equal('2025-07-04T07:30:00');
       });
 
+      it.each([
+        [{ duration: 2, durationUnit: 'hour' }, '09:00'],
+        // The times stay on the day of the event.
+        [{ duration: 1, durationUnit: 'day' }, '23:59'],
+      ] as const)(
+        'should fill the end time of an all-day event made timed with the default duration %j',
+        async (eventCreation, expectedEndTime) => {
+          const { user, getUpdatedEvent } = renderEditDialog(
+            EventBuilder.new().title('Trip').span('2025-07-04', '2025-07-05', { allDay: true }),
+            'America/New_York',
+            { eventCreation },
+          );
+
+          await user.click(screen.getByRole('switch', { name: /all day/i }));
+
+          expect(screen.getByLabelText(/start time/i)).to.have.value('07:00');
+          expect(screen.getByLabelText(/end time/i)).to.have.value(expectedEndTime);
+          await user.click(screen.getByRole('button', { name: 'Save' }));
+
+          expect(getUpdatedEvent().end).to.equal(`2025-07-04T${expectedEndTime}:00`);
+        },
+      );
+
       it('should keep both dates of a multi-day all-day event made timed', async () => {
         const { user, getUpdatedEvent } = renderEditDialog(
           EventBuilder.new().title('Trip').span('2025-07-04', '2025-07-06', { allDay: true }),
@@ -833,9 +856,19 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
       expect(document.activeElement).to.equal(deleteButton);
     });
 
-    it('should delete the event immediately, with no confirmation, when `eventDeletion.confirmation` is `false`', async () => {
+    it.each([
+      ['in an editable scheduler', {}],
+      [
+        'with an editable event in a read-only scheduler',
+        {
+          events: [{ ...DEFAULT_EVENT, readOnly: false }],
+          readOnly: true,
+        },
+      ],
+    ] as const)('should delete without confirmation %s', async (_, props) => {
       const onEventsChange = vi.fn();
       const { user } = renderDialogProvider({
+        ...props,
         onEventsChange,
         eventDeletion: { confirmation: false },
       });

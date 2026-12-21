@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { act, screen, waitFor, within } from '@mui/internal-test-utils';
+import { act, fireEvent, screen, waitFor, within } from '@mui/internal-test-utils';
 import {
   EventTimelinePremium,
   eventTimelinePremiumClasses,
@@ -31,6 +31,7 @@ import type {
   TimelineResourceTitlePropsOverrides,
 } from '@mui/x-scheduler-premium/models';
 import { vi, describe, it, expect } from 'vitest';
+import { getEventRow, mockAllEventRowBounds } from './tests/dependencyTestUtils';
 
 const engineering = ResourceBuilder.new().build();
 const design = ResourceBuilder.new().build();
@@ -99,6 +100,100 @@ describe('<EventTimelinePremium />', () => {
     );
     return view;
   }
+
+  describe('event creation', () => {
+    async function createEventAt333(
+      preset: EventTimelinePremiumPreset,
+      toggleAllDay = false,
+    ): Promise<SchedulerEvent> {
+      const handleEventsChange = vi.fn();
+      const { user } = await renderSettled(
+        <EventTimelinePremium
+          resources={[engineering]}
+          events={[]}
+          visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+          displayTimezone="UTC"
+          preset={preset}
+          presets={[preset]}
+          eventCreation={{ duration: 2, durationUnit: 'day' }}
+          onEventsChange={handleEventsChange}
+        />,
+      );
+      mockAllEventRowBounds(1000);
+      fireEvent.click(getEventRow(String(engineering.id)), { clientX: 333 });
+
+      const dialogs = await screen.findAllByRole('dialog');
+      const dialog = within(dialogs[dialogs.length - 1]);
+      if (toggleAllDay) {
+        await user.click(dialog.getByRole('switch', { name: /all day/i }));
+      }
+      await user.type(dialog.getByLabelText(/event title/i), 'Phase');
+      await user.click(dialog.getByRole('button', { name: /save/i }));
+      return handleEventsChange.mock.lastCall![0][0];
+    }
+
+    it('should create an all-day event of the days of the duration when the preset shows no hours', async () => {
+      const created = await createEventAt333('dayAndMonth');
+
+      expect(created.allDay).to.equal(true);
+      expect(created.start).to.equal('2025-07-21');
+      expect(created.end).to.equal('2025-07-23');
+    });
+
+    it.each([
+      { property: 'allDay', getter: () => false, allowsTimedCreation: true },
+      { property: 'resource', getter: () => undefined, allowsTimedCreation: false },
+    ])(
+      'should disable creation where a new event needs a read-only $property',
+      async ({ property, getter, allowsTimedCreation }) => {
+        const onEventEditingStart = vi.fn();
+        const { setProps } = await renderSettled(
+          <EventTimelinePremium
+            resources={[engineering]}
+            events={[]}
+            eventModelStructure={{ [property]: { getter } }}
+            visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+            preset="dayAndMonth"
+            presets={['dayAndMonth', 'dayAndHour']}
+            onEventEditingStart={onEventEditingStart}
+          />,
+        );
+
+        mockAllEventRowBounds(1000);
+        const row = getEventRow(String(engineering.id));
+        expect(row).to.have.attribute('data-creation-disabled');
+        fireEvent.click(row, { clientX: 333 });
+        expect(onEventEditingStart.mock.calls.length).to.equal(0);
+
+        act(() => row.focus());
+        fireEvent.keyDown(row, { key: 'Enter' });
+        expect(onEventEditingStart.mock.calls.length).to.equal(0);
+
+        setProps({ preset: 'dayAndHour' });
+        mockAllEventRowBounds(1000);
+        const timedRow = getEventRow(String(engineering.id));
+        expect(timedRow.hasAttribute('data-creation-disabled')).to.equal(!allowsTimedCreation);
+        fireEvent.click(timedRow, { clientX: 333 });
+        expect(onEventEditingStart).toHaveBeenCalledTimes(allowsTimedCreation ? 1 : 0);
+      },
+    );
+
+    it('should create a timed event that lasts the duration when the preset shows hours', async () => {
+      const created = await createEventAt333('dayAndHour');
+
+      expect(created.allDay).not.to.equal(true);
+      expect(Date.parse(created.end as string) - Date.parse(created.start as string)).to.equal(
+        48 * 3_600_000,
+      );
+    });
+
+    it('should create a timed event when the all-day switch is turned off in a preset without hours', async () => {
+      const created = await createEventAt333('dayAndMonth', true);
+
+      expect(created.allDay).not.to.equal(true);
+      expect(created.start).to.have.length.greaterThan(10);
+    });
+  });
 
   describe('resources', () => {
     it('renders all resource titles', async () => {
