@@ -148,6 +148,18 @@ export const applyLocalizedDigits = (valueStr: string, localizedDigits: string[]
 };
 
 /**
+ * Returns the form of a letter option or of a typed value that the letter editing compares.
+ * It ignores the case, the type of space and the digit system, so `ربيع 2` matches `ربيع ٢`.
+ */
+export const getComparableLetterValue = (value: string) =>
+  value
+    .toLowerCase()
+    // Chromium types a space as U+00A0 in an editable section.
+    .replace(/\s/g, ' ')
+    // The short Hijri month names end with an Arabic-Indic digit, even when the numbers use Latin digits.
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660));
+
+/**
  * Returns `true` when each character is a Latin digit or a localized digit.
  */
 export const isStringNumber = (valueStr: string, localizedDigits: string[]) =>

@@ -7,6 +7,7 @@ import {
   getDateSectionConfigFromFormatToken,
   getDaysInWeekStr,
   getLetterEditingOptions,
+  getComparableLetterValue,
   applyLocalizedDigits,
   removeLocalizedDigits,
   isStringNumber,
@@ -98,8 +99,9 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
       options: string[],
       queryValue: string,
     ): ReturnType<QueryApplier<TValue>> => {
+      const comparableQueryValue = getComparableLetterValue(queryValue);
       const matchingValues = options.filter((option) =>
-        option.toLowerCase().startsWith(queryValue),
+        getComparableLetterValue(option).startsWith(comparableQueryValue),
       );
 
       if (matchingValues.length === 0) {
@@ -351,9 +353,9 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
       return false;
     }
 
-    const queryValue = `${query.value}${digit}`;
+    const queryValue = getComparableLetterValue(`${query.value}${digit}`);
     return getLetterEditingOptions(adapter, timezone, section.type, section.format).some((option) =>
-      option.toLowerCase().startsWith(queryValue),
+      getComparableLetterValue(option).startsWith(queryValue),
     );
   };
 

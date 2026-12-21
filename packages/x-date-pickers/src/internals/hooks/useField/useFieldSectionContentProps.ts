@@ -7,6 +7,7 @@ import { usePickerAdapter, usePickerTranslations } from '../../../hooks';
 import { syncSelectionToDOM } from './syncSelectionToDOM';
 import {
   applyLocalizedDigits,
+  getComparableLetterValue,
   getLetterEditingOptions,
   isStringNumber,
   removeLocalizedDigits,
@@ -133,7 +134,8 @@ export function useFieldSectionContentProps(
     const letterOption =
       activeSection.contentType === 'letter'
         ? getLetterEditingOptions(adapter, timezone, activeSection.type, activeSection.format).find(
-            (option) => option.toLowerCase() === localizedPastedValue.toLowerCase(),
+            (option) =>
+              getComparableLetterValue(option) === getComparableLetterValue(localizedPastedValue),
           )
         : undefined;
     const isValidPastedValue =

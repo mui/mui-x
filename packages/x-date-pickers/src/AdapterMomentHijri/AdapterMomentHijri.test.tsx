@@ -15,7 +15,7 @@ import {
   buildFieldInteractions,
 } from 'test/utils/pickers';
 import 'moment/locale/ar-sa';
-import { vi, beforeAll, describe, it, expect } from 'vitest';
+import { vi, beforeAll, beforeEach, afterEach, describe, it, expect } from 'vitest';
 import { isJSDOM } from 'test/utils/skipIf';
 
 describe('<AdapterMomentHijri />', () => {
@@ -382,6 +382,66 @@ describe('<AdapterMomentHijri />', () => {
 
           expect(view.getSection(1)).to.have.text('ربيع ٢');
           expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-01-16T09:35:00');
+        });
+
+        // Chromium types a space as U+00A0 in an editable section.
+        it('should select a short month name when a space is typed as U+00A0', async () => {
+          const onChange = vi.fn();
+          const view = renderDateFieldWithProps({
+            defaultValue: adapter.date(testDate),
+            format: 'iDD iMMM iYYYY',
+            onChange,
+          });
+
+          await view.selectSection('month');
+          await view.user.keyboard('ربيع\u00A0٢');
+
+          expect(view.getSection(1)).to.have.text('ربيع ٢');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-01-16T09:35:00');
+        });
+
+        // Vite does not load `moment/locale/ar-sa`, so the numbers use Latin digits.
+        // The short month names of moment-hijri keep their Arabic-Indic digits.
+        describe('with Latin digits', () => {
+          beforeEach(() => {
+            const locale = moment.localeData('ar-sa');
+            vi.spyOn(locale, 'postformat').mockImplementation((input) => input);
+            vi.spyOn(locale, 'preparse').mockImplementation((input) => input);
+          });
+
+          afterEach(() => {
+            vi.restoreAllMocks();
+          });
+
+          it('should select a short month name when its digit is typed as a Latin digit', async () => {
+            const onChange = vi.fn();
+            const view = renderDateFieldWithProps({
+              defaultValue: adapter.date(testDate),
+              format: 'iDD iMMM iYYYY',
+              onChange,
+            });
+
+            await view.selectSection('month');
+            await view.user.keyboard('ربيع 2');
+
+            expect(view.getSection(1)).to.have.text('ربيع ٢');
+            expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-01-16T09:35:00');
+          });
+
+          it('should paste a short month name with a Latin digit', async () => {
+            const onChange = vi.fn();
+            const view = renderDateFieldWithProps({
+              defaultValue: adapter.date(testDate),
+              format: 'iDD iMMM iYYYY',
+              onChange,
+            });
+
+            await view.selectSection('month');
+            await view.user.paste('جمادى 1');
+
+            expect(view.getSection(1)).to.have.text('جمادى ١');
+            expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-02-15T09:35:00');
+          });
         });
 
         // The week numbers must use the same digits as the day numbers.
