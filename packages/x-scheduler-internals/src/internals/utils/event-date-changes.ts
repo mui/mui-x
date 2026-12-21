@@ -1,15 +1,12 @@
 import type { SchedulerEvent, SchedulerEventUpdatedProperties } from '../../models';
-import {
-  readEventTimestamp,
-  resolveEventTimestamp,
-} from '../../process-event/resolveEventTimestamp';
+import { resolveEventTimestamp } from '../../process-event/resolveEventTimestamp';
 import {
   allDayBoundToEventString,
   getAllDayUntil,
   timestampToEventString,
   untilToEventString,
 } from './date-utils';
-import { isDateOnlyString, parseDateOnlyString, snapAllDayBounds } from './plain-date-utils/date';
+import { isDateOnlyString, snapAllDayBounds } from './plain-date-utils/date';
 import {
   moveTimestampToPlainDate,
   toEpochMs,
@@ -31,7 +28,7 @@ const UNTIL_DATE_TIME_REGEX = /(UNTIL\s*=\s*)(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2}
 
 /**
  * Rewrites the date-time UNTIL of an RRULE string, read on the wall clock of `dataTimezone`, as a
- * date. An UNTIL that is not an existing date-time is left as it is.
+ * date.
  */
 function replaceDateTimeUntil(
   rrule: string,
@@ -41,9 +38,6 @@ function replaceDateTimeUntil(
   return rrule.replace(
     UNTIL_DATE_TIME_REGEX,
     (match, prefix, year, month, day, hour, minute, second, utc) => {
-      if (+month === 0 || +day === 0) {
-        return match;
-      }
       const wallTime = BaseTemporal.PlainDateTime.from({
         year: +year,
         month: +month,
@@ -52,15 +46,6 @@ function replaceDateTimeUntil(
         minute: +minute,
         second: +second,
       });
-      if (
-        wallTime.month !== +month ||
-        wallTime.day !== +day ||
-        wallTime.hour !== +hour ||
-        wallTime.minute !== +minute ||
-        wallTime.second !== +second
-      ) {
-        return match;
-      }
       const until = utc ? toPlainDateTime(toEpochMs(wallTime, 'UTC'), dataTimezone) : wallTime;
       return `${prefix}${getDate(until).toString().replaceAll('-', '')}`;
     },
@@ -84,7 +69,7 @@ export const ALL_DAY_IGNORED_RRULE_KEYS: ReadonlySet<string> = new Set([
  * The rule of an all-day event made timed: the date of its `until` is written as the last instant
  * of that date in `timezone`, the timezone the event is written in, and the time parts an all-day
  * RRULE string ignores are dropped. A date-time `until` counts by its date in `dataTimezone`, like
- * the all-day series reads it. An `until` that cannot be read is left as it is.
+ * the all-day series reads it.
  */
 function getTimedRRule(
   rrule: NonNullable<SchedulerEvent['rrule']>,
@@ -96,16 +81,9 @@ function getTimedRRule(
     if (rrule.until == null) {
       return rrule;
     }
-    let until: BaseTemporal.PlainDate | null;
-    if (isDateOnlyString(rrule.until)) {
-      until = parseDateOnlyString(rrule.until);
-    } else {
-      const untilMs = readEventTimestamp(rrule.until, dataTimezone);
-      until = Number.isNaN(untilMs) ? null : toPlainDate(untilMs, dataTimezone);
-    }
-    if (until == null) {
-      return rrule;
-    }
+    const until = isDateOnlyString(rrule.until)
+      ? BaseTemporal.PlainDate.from(rrule.until)
+      : toPlainDate(resolveEventTimestamp(rrule.until, dataTimezone), dataTimezone);
     return { ...rrule, until: untilToEventString(until, start, timezone, false) };
   }
   const parts = rrule.split(';');
@@ -118,13 +96,7 @@ function getTimedRRule(
     (until) => until.toPlainDate(),
   );
   return timedRRule.replace(UNTIL_DATE_REGEX, (match, prefix, year, month, day) => {
-    if (+month === 0 || +day === 0) {
-      return match;
-    }
     const until = BaseTemporal.PlainDate.from({ year: +year, month: +month, day: +day });
-    if (until.month !== +month || until.day !== +day) {
-      return match;
-    }
     const lastSecond = Math.floor((toEpochMs(until.add({ days: 1 }), timezone) - 1) / 1000);
     // The UTC date-time form, like `20250708T145959Z`.
     const utc = new Date(lastSecond * 1000).toISOString().replace(/[-:]|\.000/g, '');
@@ -134,7 +106,7 @@ function getTimedRRule(
 
 /**
  * The rule of a timed event made all-day: a date-time `until` is written as the last date it
- * covers in the event timezone. An `until` that cannot be read is left as it is.
+ * covers in the event timezone.
  */
 function getAllDayRRule(
   rrule: NonNullable<SchedulerEvent['rrule']>,
@@ -146,11 +118,7 @@ function getAllDayRRule(
     if (rrule.until == null || isDateOnlyString(rrule.until)) {
       return rrule;
     }
-    const untilMs = readEventTimestamp(rrule.until, dataTimezone);
-    if (Number.isNaN(untilMs)) {
-      return rrule;
-    }
-    const until = toPlainDateTime(untilMs, dataTimezone);
+    const until = toPlainDateTime(resolveEventTimestamp(rrule.until, dataTimezone), dataTimezone);
     return { ...rrule, until: getAllDayUntil(until, seriesStart, dataTimezone).toString() };
   }
   return replaceDateTimeUntil(rrule, dataTimezone, (until) =>
@@ -168,6 +136,7 @@ function getAllDayRRule(
  * becomes the last instant of that date.
  * `displayTimezone` is the parameter as given: with `"default"`, an event made timed keeps no
  * `timezone`, and follows the timezone of the system like the other events.
+ * With `keepsRRule`, the rule of the event is not rewritten.
  */
 export function stringifyEventDateChanges(
   changes: Pick<
@@ -177,9 +146,12 @@ export function stringifyEventDateChanges(
   model: SchedulerEvent,
   displayTimezone: string,
   bounds?: { start: number; end: number },
+  keepsRRule: boolean = false,
 ): EventDateChangeStrings {
   const dataTimezone = model.timezone ?? 'default';
   const allDay = changes.allDay ?? model.allDay ?? false;
+  const rewritesRRule =
+    !keepsRRule && model.rrule != null && !Object.prototype.hasOwnProperty.call(changes, 'rrule');
   const result: EventDateChangeStrings = {};
   let start = changes.start?.getTime() ?? bounds?.start;
   let end = changes.end?.getTime() ?? bounds?.end;
@@ -223,14 +195,10 @@ export function stringifyEventDateChanges(
         ),
       );
     }
-    if (
-      becomesTimed &&
-      model.rrule != null &&
-      !Object.prototype.hasOwnProperty.call(changes, 'rrule')
-    ) {
+    if (becomesTimed && rewritesRRule) {
       // In the timezone the written wall times are read in, a given one included.
       const rrule = getTimedRRule(
-        model.rrule,
+        model.rrule!,
         model.start,
         dataTimezone,
         changes.timezone ?? timezone,
@@ -277,12 +245,8 @@ export function stringifyEventDateChanges(
       toPlainDate(resolveEventTimestamp(exDate, dataTimezone), dataTimezone).toString(),
     );
   }
-  if (
-    becomesAllDay &&
-    model.rrule != null &&
-    !Object.prototype.hasOwnProperty.call(changes, 'rrule')
-  ) {
-    const rrule = getAllDayRRule(model.rrule, model.start, dataTimezone);
+  if (becomesAllDay && rewritesRRule) {
+    const rrule = getAllDayRRule(model.rrule!, model.start, dataTimezone);
     if (rrule !== model.rrule) {
       result.rrule = rrule;
     }

@@ -72,6 +72,7 @@ import {
   datesNotWritableReason,
   getCustomEventProperties,
   getUpdatedEventModelFromChanges,
+  hasInvalidRRule,
 } from './SchedulerStore.utils';
 import { getAllDayDayCount, getOccurrenceEnd } from '../date-utils';
 import {
@@ -834,6 +835,7 @@ export class SchedulerStore<
             processedEvent.modelInBuiltInFormat,
             this.getDisplayTimezoneParameter(),
             this.state.recurringEventsPlugin,
+            hasInvalidRRule(processedEvent, this.state.recurringEventsPlugin),
           );
           newEvents.push(newEvent);
           updatedEvents.push(newEvent);
@@ -863,14 +865,16 @@ export class SchedulerStore<
       // Events created from an existing one (split, duplicate, paste) inherit its custom fields.
       const sourceId = createdEvent.extractedFromId;
       const source = sourceId == null ? undefined : originalEventModelLookup.get(sourceId);
+      const processedSource =
+        sourceId == null ? undefined : this.state.processedEventLookup.get(sourceId);
       const response = createEventModel(
         source ? { ...getCustomEventProperties(source), ...createdEvent } : createdEvent,
         this.state.eventModelStructure,
         this.state.displayTimezone,
         this.state.recurringEventsPlugin,
-        sourceId == null
-          ? undefined
-          : this.state.processedEventLookup.get(sourceId)?.modelInBuiltInFormat,
+        processedSource?.modelInBuiltInFormat,
+        processedSource != null &&
+          hasInvalidRRule(processedSource, this.state.recurringEventsPlugin),
       );
       newEvents.push(response.model);
       createdEvents.push(response.model);
@@ -1464,6 +1468,8 @@ export class SchedulerStore<
         cleanChanges,
         original.modelInBuiltInFormat,
         this.getDisplayTimezoneParameter(),
+        undefined,
+        hasInvalidRRule(original, this.state.recurringEventsPlugin),
       ),
       extractedFromId: id,
     };

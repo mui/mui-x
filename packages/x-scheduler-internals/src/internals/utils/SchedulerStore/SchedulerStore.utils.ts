@@ -149,9 +149,21 @@ export function getProcessedEventFromModel<TEvent extends object>(
 }
 
 /**
+ * Whether the recurrence rule of the event is not valid: its model has one that could not be read.
+ * Such a rule is written back as it is.
+ */
+export function hasInvalidRRule(
+  event: SchedulerProcessedEvent,
+  recurringEventsPlugin: SchedulerRecurringEventsPluginInterface | null,
+): boolean {
+  return recurringEventsPlugin != null && !!event.modelInBuiltInFormat.rrule && event.rrule == null;
+}
+
+/**
  * Updates an event model based on the provided changes and model structure.
  * Converts the `Date` objects to strings before applying them to the user's model, because
  * `SchedulerEvent` date fields are strings, with `stringifyEventDateChanges()`.
+ * With `keepsRRule`, the rule of the event is not rewritten.
  */
 export function getUpdatedEventModelFromChanges<TEvent extends object>(
   oldModel: TEvent,
@@ -160,10 +172,17 @@ export function getUpdatedEventModelFromChanges<TEvent extends object>(
   originalBuiltInModel: SchedulerEvent,
   displayTimezone: string,
   recurringEventsPlugin: SchedulerRecurringEventsPluginInterface | null,
+  keepsRRule: boolean = false,
 ): TEvent {
   const stringified: Record<string, any> = {
     ...changes,
-    ...stringifyEventDateChanges(changes, originalBuiltInModel, displayTimezone),
+    ...stringifyEventDateChanges(
+      changes,
+      originalBuiltInModel,
+      displayTimezone,
+      undefined,
+      keepsRRule,
+    ),
   };
   if (stringified.rrule && recurringEventsPlugin != null) {
     stringified.rrule = recurringEventsPlugin.getRRuleInModelShape(stringified.rrule, {
@@ -189,7 +208,7 @@ function isRuleObject(rrule: SchedulerEvent['rrule'] | null): boolean {
  * Creates an event model from the creation properties using the provided model structure.
  * The dates of an all-day event are the days of its instants in the display timezone.
  * `sourceBuiltInModel` is the event the new one is extracted from, if any: the rule of the new
- * event is written like its rule.
+ * event is written like its rule, or as it is with `keepsRRule`.
  */
 export function createEventModel<TEvent extends object>(
   event: SchedulerEventCreationProperties,
@@ -197,6 +216,7 @@ export function createEventModel<TEvent extends object>(
   displayTimezone: string,
   recurringEventsPlugin: SchedulerRecurringEventsPluginInterface | null,
   sourceBuiltInModel?: SchedulerEvent,
+  keepsRRule: boolean = false,
 ) {
   const id = generateId('event');
 
@@ -211,7 +231,7 @@ export function createEventModel<TEvent extends object>(
   const start = formatNewDate(event.start);
 
   const rrule =
-    !event.rrule || recurringEventsPlugin == null
+    !event.rrule || recurringEventsPlugin == null || keepsRRule
       ? (event.rrule as SchedulerEvent['rrule'])
       : recurringEventsPlugin.getRRuleInModelShape(event.rrule, {
           asObject: isRuleObject(sourceBuiltInModel?.rrule),
