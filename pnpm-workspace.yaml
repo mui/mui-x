@@ -83,9 +83,7 @@ catalog:
 engineStrict: true
 updateNotifier: false
 autoDedupe: true
-# TODO: restore to `true` once `@mui/internal-api-docs-builder` comes from npm again. The pkg.pr.new
-# build of https://github.com/mui/material-ui/pull/50134 depends on `@mui/internal-docs-utils` by URL.
-blockExoticSubdeps: false
+blockExoticSubdeps: true
 minimumReleaseAge: 4320
 minimumReleaseAgeExclude:
   - '@mui/*'
