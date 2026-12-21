@@ -347,7 +347,7 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
       let isValid: boolean;
       try {
         isValid = await formStore.validateAll();
-      } catch (error) {
+      } catch {
         // Recover the dialog and warn, like the grid does for processRowUpdate errors.
         if (isSessionAliveRef.current) {
           setTabValue('general');

@@ -63,9 +63,62 @@ describe('<CalendarGrid.TimeColumn />', () => {
         '2025-07-03T04:45:00.000Z', // 10:30 in Kathmandu
       );
     });
+
+    it('should end a creation after the duration of the `eventCreation` prop in its unit', () => {
+      let store: AnyEventCalendarStore | null = null;
+
+      render(
+        <TimeColumnWrapper
+          displayTimezone="Europe/Paris"
+          eventCreation={{ duration: 1, durationUnit: 'day' }}
+        >
+          {/* Europe/Paris falls back from 03:00 to 02:00 on October 25th, 2026. */}
+          <CalendarGrid.TimeColumn value={BaseTemporal.PlainDate.from('2026-10-24')} />
+          <SchedulerStoreRunner<AnyEventCalendarStore>
+            context={SchedulerStoreContext as any}
+            onMount={(s) => {
+              store = s;
+            }}
+          />
+        </TimeColumnWrapper>,
+      );
+
+      const cell = screen.getByRole('gridcell');
+      mockElementBounds(cell, { top: 0, height: 24 * 60 });
+      fireEvent.click(cell, { clientY: 10 * 60 });
+
+      const placeholder = store!.state.occurrencePlaceholder!;
+      expect(new Date(placeholder.start).toISOString()).to.equal('2026-10-24T08:00:00.000Z');
+      // 10:00 on the next day, 25 hours later.
+      expect(new Date(placeholder.end).toISOString()).to.equal('2026-10-25T09:00:00.000Z');
+    });
   });
 
   describe('keyboard interactions', () => {
+    it('should end a creation on C after the duration of the `eventCreation` prop in its unit', async () => {
+      let store: AnyEventCalendarStore | null = null;
+
+      const { user } = render(
+        <TimeColumnWrapper eventCreation={{ duration: 2, durationUnit: 'hour' }}>
+          <CalendarGrid.TimeColumn value={plainDate} />
+          <SchedulerStoreRunner<AnyEventCalendarStore>
+            context={SchedulerStoreContext as any}
+            onMount={(s) => {
+              store = s;
+            }}
+          />
+        </TimeColumnWrapper>,
+      );
+
+      act(() => {
+        screen.getByRole('gridcell').focus();
+      });
+      await user.keyboard('c');
+
+      const placeholder = store!.state.occurrencePlaceholder!;
+      expect(placeholder.end - placeholder.start).to.equal(2 * 3_600_000);
+    });
+
     it('should create a timed event placeholder on C', async () => {
       let store: AnyEventCalendarStore | null = null;
 

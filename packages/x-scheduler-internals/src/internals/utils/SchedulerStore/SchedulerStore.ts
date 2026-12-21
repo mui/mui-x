@@ -53,6 +53,7 @@ import {
   toPlainDate,
 } from '../plain-date-utils/timeZone';
 import { snapAllDayBounds, snapToOwnDays } from '../plain-date-utils/date';
+import { addDuration } from '../duration-utils';
 import type { SchedulerRecurringEventsPluginInterface } from '../../plugins/SchedulerRecurringEventsPlugin.types';
 import type { SchedulerSchedulingPluginInterface } from '../../plugins/SchedulerSchedulingPlugin.types';
 import type {
@@ -1390,9 +1391,8 @@ export class SchedulerStore<
       // its first day, and lasts the default event duration.
       const start = cleanChanges.start?.getTime() ?? original.start.epochMilliseconds;
       cleanChanges.start = new Date(start);
-      cleanChanges.end = new Date(
-        start + schedulerEventSelectors.defaultEventDuration(this.state) * MS_PER_MINUTE,
-      );
+      const { duration, durationUnit } = schedulerEventSelectors.defaultEventDuration(this.state);
+      cleanChanges.end = new Date(addDuration(start, duration, durationUnit, displayTimezone));
     } else if (cleanChanges.start != null) {
       // A timed source pasted as timed keeps its duration.
       cleanChanges.end = new Date(
