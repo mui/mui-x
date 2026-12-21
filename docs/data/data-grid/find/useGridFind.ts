@@ -409,13 +409,14 @@ function replaceInCell(
   if (text === String(value)) {
     return null; // The match is in the formatted value only, like the `$` of a price
   }
-  // The parser of a select column returns `undefined` when the text is not one of its options
+  // A parser returns `undefined` or `null` for a text that it rejects, like the one of a select
+  // column when the text is not one of its options
   const parser = column.pastedValueParser ?? column.valueParser;
   let newValue = parser ? parser(text, row, column, apiRef) : text;
-  if (typeof value === 'number') {
+  if (typeof value === 'number' && newValue != null) {
     newValue = text.trim() === '' ? NaN : Number(newValue);
   }
-  if (newValue === undefined || Number.isNaN(newValue)) {
+  if (newValue == null || Number.isNaN(newValue)) {
     return null;
   }
   return column.valueSetter
@@ -648,15 +649,22 @@ export function useGridFind(apiRef: GridFindApiRef, params: GridFindParams = {})
       }
     }
 
+    // What `updateRows()` gets: `processRowUpdate()` can return a `{ _action: 'replace', row }` update
+    const updates = new Map<GridRowId, GridValidRowModel>(newRows);
     const { processRowUpdate } = params;
     if (processRowUpdate) {
       setPending(true); // No other replace while the rows are saved
       await Promise.all(
         Array.from(newRows, async ([id, newRow]) => {
           try {
-            newRows.set(id, await processRowUpdate(newRow, oldRows.get(id)!, { rowId: id }));
+            const update = await processRowUpdate(newRow, oldRows.get(id)!, { rowId: id });
+            updates.set(id, update);
+            // The undo step stores the row, not the update
+            // eslint-disable-next-line no-underscore-dangle
+            newRows.set(id, update._action === 'replace' ? update.row : update);
           } catch {
             // The row is rejected: it keeps its values
+            updates.delete(id);
             newRows.delete(id);
             oldRows.delete(id);
           }
@@ -670,7 +678,7 @@ export function useGridFind(apiRef: GridFindApiRef, params: GridFindParams = {})
       replaced += cellCounts.get(id)!;
     });
     if (replaced > 0) {
-      ref.current.updateRows(Array.from(newRows.values()));
+      ref.current.updateRows(Array.from(updates.values()));
       // One step for undo and redo (Premium), see `createFindHistoryHandlers()`
       replaceSteps.add(newRows);
       ref.current.publishEvent('clipboardPasteEnd', { oldRows, newRows, createdRows: new Map() });
