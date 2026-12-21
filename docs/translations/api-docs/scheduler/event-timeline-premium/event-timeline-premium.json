@@ -1,8 +1,8 @@
 {
   "componentDescription": "",
   "propDescriptions": {
-    "apiRef": {
-      "description": "The ref object that allows Event Timeline manipulation. Can be instantiated with <code>useEventTimelinePremiumApiRef()</code>."
+    "actionsRef": {
+      "description": "<p>A ref to imperative actions.</p>\n<ul>\n<li><code>setVisibleDate</code>: Sets the visible date.</li>\n<li><code>goToNextVisibleDate</code>: Goes to the next visible date span based on the current preset.</li>\n<li><code>goToPreviousVisibleDate</code>: Goes to the previous visible date span based on the current preset.</li>\n</ul>\n"
     },
     "areEventsDraggable": {
       "description": "Whether the event can be dragged to change its start and end dates without changing the duration."
@@ -521,6 +521,14 @@
       "nodeName": "the armed-event toolbar edit button element"
     },
     "grid": { "description": "Styles applied to {{nodeName}}.", "nodeName": "the grid element" },
+    "gridContextMenu": {
+      "description": "Styles applied to {{nodeName}}.",
+      "nodeName": "the grid context menu root element"
+    },
+    "gridContextMenuNewEventItem": {
+      "description": "Styles applied to {{nodeName}}.",
+      "nodeName": "the grid context menu new event item element"
+    },
     "header": {
       "description": "Styles applied to {{nodeName}}.",
       "nodeName": "the generic header (wraps all level rows)"

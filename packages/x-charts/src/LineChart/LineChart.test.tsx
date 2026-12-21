@@ -92,6 +92,30 @@ describe('<LineChart />', () => {
     expect(labelY).toBeVisible();
   });
 
+  it('should reference an existing gradient when the axis id contains spaces', () => {
+    render(
+      <LineChart
+        {...config}
+        series={[{ dataKey: 'v1', yAxisId: 'Sales axis' }]}
+        xAxis={[{ scaleType: 'band', dataKey: 'x' }]}
+        yAxis={[
+          {
+            id: 'Sales axis',
+            position: 'none',
+            colorMap: { type: 'piecewise', thresholds: [5], colors: ['red', 'blue'] },
+          },
+        ]}
+        skipAnimation
+      />,
+    );
+
+    const line = document.querySelector(`.${lineClasses.line}`)!;
+    const gradientId = line.getAttribute('stroke')!.slice('url(#'.length, -1);
+
+    expect(gradientId).not.to.match(/\s/);
+    expect(document.querySelector(`[id="${gradientId}"]`)).not.to.equal(null);
+  });
+
   describe('data-series', () => {
     it('should add data-series to area elements', () => {
       render(

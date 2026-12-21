@@ -89,10 +89,13 @@ const koKRDialog: SchedulerDialogTranslations = {
   editEvent: '일정 편집',
   showEventDetails: '세부 정보 보기',
   eventContextMenuAriaLabel: '일정 작업',
+  gridContextMenuAriaLabel: '일정표 작업',
+  newEvent: '새 일정',
   descriptionLabel: '설명',
   endDateLabel: '종료 날짜',
   endTimeLabel: '종료 시간',
   eventTitleAriaLabel: '일정 제목',
+  newEventDialogLabel: (date) => `새 일정, ${date}`,
   generalTabLabel: '일반',
   labelNoResource: '리소스 없음',
   labelInvalidResource: '잘못된 리소스',
@@ -156,6 +159,7 @@ const koKRDialog: SchedulerDialogTranslations = {
   eventChangedWhileConfirmingError:
     '삭제 확인 창이 열려 있는 동안 이 일정이 바뀌어 삭제되지 않았습니다. 다시 삭제해 보세요.',
   datesNotWritableError: '이 날짜는 바꿀 수 없어 변경 사항이 적용되지 않았습니다.',
+  // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
   eventNotCreatableError: '새 일정으로 저장할 수 없어 변경 사항이 적용되지 않았습니다.',
   readOnlyEventMovedError: (title) =>
     `이 변경은 읽기 전용 일정 "${title}"까지 옮기게 되어 적용되지 않았습니다.`,
@@ -177,7 +181,8 @@ const koKREvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `${start}부터 ${end}까지`,
   eventAriaLabelAllDay: '종일',
   eventAriaLabelRecurring: '반복',
-  resourceAriaLabel: (resourceName) => `리소스: ${resourceName}`,
+  resourceAriaLabel: (resourceName, position) =>
+    position === 'following' ? resourceName : `리소스: ${resourceName}`,
   eventAriaLabel: ({ title, when, date, resource, recurring }) =>
     [title, when, date, resource, recurring].filter(Boolean).join(', '),
 };
@@ -221,9 +226,19 @@ const koKRCalendar: SchedulerCalendarTranslations = {
   weekdayMonday: '월요일',
   weekdaySaturday: '토요일',
 
+  // Grid cells
+  calendarGridAriaLabel: (range) => `${range}, 일정 달력`,
+  gridCellAriaLabel: (date, eventCount) =>
+    eventCount === 0 ? `${date}, 일정 없음` : `${date}, 일정 ${eventCount}개`,
+
   // WeekView
   allDay: '종일',
   dayGridLabel: '종일 및 여러 날 일정',
+  timeGridLabel: '시간이 지정된 일정',
+  gridHeaderRowLabel: '날짜',
+
+  // MonthView
+  goToDay: (date) => `${date} 일정 보기`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount}개 더보기`,
   nextTimeSpan: (view) => nextTimeSpanNames[view] ?? `다음 ${view}`,
   previousTimeSpan: (view) => previousTimeSpanNames[view] ?? `이전 ${view}`,
@@ -235,6 +250,7 @@ const koKRCalendar: SchedulerCalendarTranslations = {
 
   // EventItem
   eventItemMultiDayLabel: (endDate) => `${endDate}에 종료`,
+  // eventItemEndTimeLabel: endTime => `Until ${endTime}`,
 
   // MiniCalendar
   miniCalendarLabel: '달력',
@@ -243,6 +259,7 @@ const koKRCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   calendarContentAriaLabel: '달력 내용',
+  visibleRangeAnnouncement: (view, range) => `${view} 보기, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: '리소스 이름',

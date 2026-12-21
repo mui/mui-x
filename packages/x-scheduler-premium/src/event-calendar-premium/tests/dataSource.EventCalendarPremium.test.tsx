@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@mui/internal-test-utils';
+import { screen, waitFor, within } from '@mui/internal-test-utils';
 import {
   createSchedulerRenderer,
   DEFAULT_TESTING_VISIBLE_DATE,
@@ -94,7 +94,9 @@ describe('<EventCalendarPremium /> - Data Source', () => {
     }).toErrorDev([
       'MUI X Scheduler: The user was shown the `somethingWentWrongError` error, caused by: Error: Network down',
     ]);
-    expect(screen.getByRole('status')).to.have.text('No upcoming events');
+    // The calendar has another status region, for its announcements.
+    const content = within(screen.getByRole('region', { name: 'Calendar content' }));
+    expect(content.getByRole('status')).to.have.text('No upcoming events');
   });
 
   it('should render the data source error from the localeText', async () => {

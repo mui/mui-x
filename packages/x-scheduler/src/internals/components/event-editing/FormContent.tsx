@@ -347,7 +347,7 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
       let isValid: boolean;
       try {
         isValid = await formStore.validateAll();
-      } catch (error) {
+      } catch {
         // Recover the dialog and warn, like the grid does for processRowUpdate errors.
         if (isSessionAliveRef.current) {
           setTabValue('general');
@@ -610,17 +610,19 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
   );
 }
 
-// Subscribes to isSubmitting and the deletion config on its own so a change only re-renders the buttons.
+// Subscribes to isSubmitting and whether the event is deletable on its own so a change only re-renders the buttons.
 function FormActionButtons(props: { onDelete: () => void }) {
   const { classes, localeText } = useEventEditingStyledContext();
   const store = useSchedulerStoreContext();
   const formStore = useEventDialogFormContext();
   const isSubmitting = useStore(formStore, eventDialogFormSelectors.isSubmitting);
-  const deletionConfig = useStore(store, schedulerEventSelectors.deletionConfig);
+  const isDeletable = useStore(store, schedulerEventSelectors.isDeletable, formStore.occurrence.id);
+  const isCreating = useStore(store, schedulerOccurrencePlaceholderSelectors.isCreating);
 
   return (
     <EventDialogFormActions className={classes.eventDialogFormActions}>
-      {deletionConfig !== false && (
+      {/* A new event has nothing to delete yet: the close button and Escape already discard the draft. */}
+      {isDeletable && !isCreating && (
         <Button
           className={classes.eventDialogDeleteButton}
           color="error"

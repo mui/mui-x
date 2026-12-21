@@ -3,6 +3,13 @@ import * as React from 'react';
 import { styled } from '@mui/material/styles';
 import { inputBaseClasses } from '@mui/material/InputBase';
 import TextField from '@mui/material/TextField';
+import { useStore } from '@base-ui/utils/store';
+import { formatWeekdayMonthAndDayOfMonth } from '@mui/x-scheduler-internals/internals';
+import { useSchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
+import {
+  schedulerOccurrencePlaceholderSelectors,
+  schedulerOtherSelectors,
+} from '@mui/x-scheduler-internals/scheduler-selectors';
 import { useEventEditingStyledContext } from '../event-editing';
 import { useEventDialogFormContext } from './form/EventDialogFormContext';
 import { useEventDialogFormField } from '../../../event-dialog/useEventDialogFormField';
@@ -25,6 +32,9 @@ export default function TitleSection() {
   // Context hooks
   const { occurrence } = useEventDialogFormContext();
   const { schedulerId, localeText } = useEventEditingStyledContext();
+  const store = useSchedulerStoreContext();
+  const isCreating = useStore(store, schedulerOccurrencePlaceholderSelectors.isCreating);
+  const locale = useStore(store, schedulerOtherSelectors.dateLocale);
 
   const title = useEventDialogFormField('title');
   // `preventScroll` so focusing the title doesn't scroll a still-off-screen drawer into view
@@ -40,7 +50,12 @@ export default function TitleSection() {
         id={`${schedulerId}-event-dialog-title`}
         style={{ position: 'absolute', width: 0, height: 0, overflow: 'hidden' }}
       >
-        {occurrence.title}
+        {/* A new event has no title yet. */}
+        {isCreating
+          ? localeText.newEventDialogLabel(
+              formatWeekdayMonthAndDayOfMonth(locale, occurrence.start.toPlainDate()),
+            )
+          : occurrence.title}
       </span>
       <TitleTextField
         name="title"

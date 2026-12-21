@@ -1,6 +1,5 @@
 ---
 productId: x-scheduler
-title: React Scheduler component
 packageName: '@mui/x-scheduler-premium'
 githubLabel: 'scope: scheduler'
 components: EventTimelinePremium
@@ -240,7 +239,20 @@ function Timeline() {
 
 {{"demo": "TitleProperty.js", "bg": "inline", "defaultCodeOpen": false}}
 
-A property declared with a `getter` but no `setter` is read-only: the Event Timeline displays it but never writes it back to your model. When `start` or `end` is read-only, events can't be dragged or created, and only the other edge can be resized. Saving an occurrence of a recurring event with the "Only this event" or "This and following events" scope is refused with an error, since it needs to write a new date. With [dependencies](/x/react-scheduler/event-timeline/dependencies/), a change whose cascade would need to write such a date is refused as a whole.
+A property with a `getter` but no `setter` is read-only, even if the getter reads the built-in property.
+The Event Timeline assigns a generated `id` to new events. If you store the ID under another name, provide an `id` setter.
+
+When `start` or `end` is read-only, users can't drag or create events, and they can resize only the other edge.
+The Event Timeline also rejects edits to **Only this event** or **This and following events** that require a new event.
+With [dependencies](/x/react-scheduler/event-timeline/dependencies/), the Event Timeline rejects the entire change if it would move a read-only date.
+
+When `resource` is read-only, users can move and resize events within their row, but they can't move events to another row, create events in a row, or drop external events into it.
+
+When `allDay` is read-only, use a preset with hours to create events.
+For external drops on a preset without hours, set `allDay: false` on the external event.
+
+To edit or delete individual occurrences, provide a setter for `exDates` if you define a getter for it.
+For **This and following events**, provide a setter for `rrule` if you define a getter for it.
 
 ## Custom event content
 

@@ -3,8 +3,9 @@ import type { DescribeJalaliAdapterTestSuite } from './describeJalaliAdapter.typ
 
 export const testLocalization: DescribeJalaliAdapterTestSuite = ({ adapter }) => {
   it('Method: formatNumber', () => {
-    expect(adapter.formatNumber('1')).to.equal('۱');
-    expect(adapter.formatNumber('2')).to.equal('۲');
+    // The digits follow the date library configuration, so they match the formatted dates.
+    const date = adapter.date('2020-02-01T23:44:00.000Z')!;
+    expect(adapter.formatNumber('12')).to.equal(adapter.format(date, 'dayOfMonth'));
   });
 
   it('Method: getCurrentLocaleCode', () => {

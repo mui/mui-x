@@ -19,7 +19,7 @@ import type { ChatAdapter } from '@mui/x-chat/headless';
 
 The following demo shows a minimal adapter in action:
 
-{{"demo": "../examples/minimal-chat/MinimalHeadlessChat.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
+{{"demo": "../MinimalHeadlessChat.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
 
 ## Minimal adapter
 
@@ -361,11 +361,10 @@ You do not need to catch errors inside adapter methods—the runtime handles the
 
 ## See also
 
-- [Streaming](/x/react-chat/core/streaming/) for the full stream chunk protocol.
-- [Realtime](/x/react-chat/core/realtime/) for the event types used by `subscribe()`.
+- [Streaming](/x/react-chat/behavior/streaming/) for the full stream chunk protocol.
+- [Real-time sync](/x/react-chat/multi-conversation/real-time-sync/) for the event types used by `subscribe()`.
 - [Hooks](/x/react-chat/core/hooks/) for the runtime actions that trigger adapter methods.
-- [Minimal core chat](/x/react-chat/core/examples/minimal-chat/) for the smallest working adapter.
-- [Conversation history](/x/react-chat/core/examples/conversation-history/) for adapter-driven history loading.
+- [History and pagination](/x/react-chat/multi-conversation/history-and-pagination/) for adapter-driven history loading.
 
 ## API
 

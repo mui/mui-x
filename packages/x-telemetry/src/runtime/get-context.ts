@@ -71,7 +71,7 @@ const getBrowserFingerprint =
           const result = { fullHash, coreHash };
           setWindowStorageItem('localStorage', fingerprintLCKey, JSON.stringify(result));
           return result;
-        } catch (_) {
+        } catch {
           return null;
         }
       };
@@ -123,7 +123,7 @@ async function getRuntimePackageHash(): Promise<string | null> {
           return hashString(pkg.name);
         }
       }
-    } catch (_) {
+    } catch {
       // Not served by this dev server, skip
     }
   }
