@@ -16,6 +16,7 @@ import { processEvent } from '../../../process-event';
 import type { SchedulerParameters, SchedulerState } from './SchedulerStore.types';
 import type { SchedulerRecurringEventsPluginInterface } from '../../plugins/SchedulerRecurringEventsPlugin.types';
 import { allDayBoundToEventString, getUntilReferenceString } from '../date-utils';
+import { getEventPropertyStructure } from '../event-utils';
 import { stringifyEventDateChanges } from '../event-date-changes';
 import { schedulerEventSelectors } from '../../../scheduler-selectors/schedulerEventSelectors';
 
@@ -198,6 +199,7 @@ function isRuleObject(rrule: SchedulerEvent['rrule'] | null): boolean {
  */
 export function createEventModel<TEvent extends object>(
   event: SchedulerEventCreationProperties,
+  sourceModel: TEvent | undefined,
   eventModelStructure: SchedulerEventModelStructure<TEvent> | undefined,
   displayTimezone: string,
   recurringEventsPlugin: SchedulerRecurringEventsPluginInterface | null,
@@ -227,6 +229,7 @@ export function createEventModel<TEvent extends object>(
         });
 
   const builtInEvent: SchedulerEvent = {
+    ...(sourceModel && getCustomEventProperties(sourceModel)),
     ...event,
     id,
     start,
@@ -239,6 +242,7 @@ export function createEventModel<TEvent extends object>(
     null,
     builtInEvent,
     eventModelStructure,
+    sourceModel,
   );
 
   return { id, model };
@@ -251,16 +255,31 @@ function createOrUpdateEventModelFromBuiltInEventModel<
   oldModel: TIsCreating extends true ? null : TEvent,
   changes: TIsCreating extends true ? SchedulerEvent : SchedulerEventUpdatedProperties,
   eventModelStructure: SchedulerEventModelStructure<any> | undefined,
+  sourceModel?: TEvent,
 ) {
   let eventModel = oldModel == null ? {} : { ...oldModel };
   const propertiesWithSetter: [AnyEventSetter<TEvent>, any][] = [];
 
   for (const key in changes) {
     if (Object.prototype.hasOwnProperty.call(changes, key)) {
-      const typedKey = key as keyof SchedulerEvent;
-      const setter = eventModelStructure?.[typedKey]?.setter;
-      if (setter) {
-        propertiesWithSetter.push([setter, changes[key]]);
+      const propertyStructure = getEventPropertyStructure(
+        eventModelStructure,
+        key as keyof SchedulerEvent,
+      );
+      if (propertyStructure?.setter) {
+        propertiesWithSetter.push([propertyStructure.setter, changes[key]]);
+      } else if (oldModel == null && key === 'id') {
+        // A new event needs its generated id even when a getter normalizes it.
+        setOwnProperty(eventModel, key, changes[key]);
+      } else if (propertyStructure) {
+        // A copy inherits the raw value behind a getter, never its computed result.
+        if (
+          sourceModel &&
+          changes[key] !== undefined &&
+          Object.prototype.hasOwnProperty.call(sourceModel, key)
+        ) {
+          setOwnProperty(eventModel, key, sourceModel[key as keyof TEvent]);
+        }
       } else if (changes[key] === undefined) {
         // @ts-expect-error Custom event models do not declare an index signature for property names.
         delete eventModel[key];
