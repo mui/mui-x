@@ -142,7 +142,7 @@ function ChartsToolbarPro({
       <Tooltip key="zoom-in" {...slotProps.baseTooltip} title={localeText.zoomIn}>
         <span>
           <ChartsToolbarZoomInTrigger render={<ToolbarButton size="small" />}>
-            <ZoomInIcon fontSize="small" {...slotProps.zoomInIcon} />
+            <ZoomInIcon fontSize="small" {...slotProps.baseIcon} {...slotProps.zoomInIcon} />
           </ChartsToolbarZoomInTrigger>
         </span>
       </Tooltip>,
@@ -151,7 +151,7 @@ function ChartsToolbarPro({
       <Tooltip key="zoom-out" {...slotProps.baseTooltip} title={localeText.zoomOut}>
         <span>
           <ChartsToolbarZoomOutTrigger render={<ToolbarButton size="small" />}>
-            <ZoomOutIcon fontSize="small" {...slotProps.zoomOutIcon} />
+            <ZoomOutIcon fontSize="small" {...slotProps.baseIcon} {...slotProps.zoomOutIcon} />
           </ChartsToolbarZoomOutTrigger>
         </span>
       </Tooltip>,
@@ -192,7 +192,7 @@ function ChartsToolbarPro({
             onClick={() => setExportMenuOpen(!exportMenuOpen)}
             size="small"
           >
-            <ExportIcon fontSize="small" />
+            <ExportIcon fontSize="small" {...slotProps.baseIcon} />
           </ToolbarButton>
         </Tooltip>
 

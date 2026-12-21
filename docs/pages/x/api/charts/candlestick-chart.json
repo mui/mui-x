@@ -206,6 +206,12 @@
       "class": null
     },
     {
+      "name": "baseIcon",
+      "description": "The component used to render the default icons.",
+      "default": "SvgIcon",
+      "class": null
+    },
+    {
       "name": "baseIconButton",
       "description": "The component used for icon buttons.",
       "default": "IconButton",

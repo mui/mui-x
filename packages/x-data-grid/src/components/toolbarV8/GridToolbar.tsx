@@ -121,7 +121,10 @@ function GridToolbar(props: GridToolbarProps) {
           {!rootProps.disableColumnSelector && (
             <rootProps.slots.baseTooltip title={apiRef.current.getLocaleText('toolbarColumns')}>
               <ColumnsPanelTrigger render={<ToolbarButton />}>
-                <rootProps.slots.columnSelectorIcon fontSize="small" />
+                <rootProps.slots.columnSelectorIcon
+                  fontSize="small"
+                  {...rootProps.slotProps?.baseIcon}
+                />
               </ColumnsPanelTrigger>
             </rootProps.slots.baseTooltip>
           )}
@@ -139,7 +142,10 @@ function GridToolbar(props: GridToolbarProps) {
                       color="primary"
                       variant="dot"
                     >
-                      <rootProps.slots.openFilterButtonIcon fontSize="small" />
+                      <rootProps.slots.openFilterButtonIcon
+                        fontSize="small"
+                        {...rootProps.slotProps?.baseIcon}
+                      />
                     </rootProps.slots.baseBadge>
                   </ToolbarButton>
                 )}
@@ -167,7 +173,7 @@ function GridToolbar(props: GridToolbarProps) {
               aria-expanded={exportMenuOpen ? 'true' : undefined}
               onClick={() => setExportMenuOpen(!exportMenuOpen)}
             >
-              <rootProps.slots.exportIcon fontSize="small" />
+              <rootProps.slots.exportIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
             </ToolbarButton>
           </rootProps.slots.baseTooltip>
 

@@ -73,6 +73,7 @@ import {
   GridLongTextCellExpandIcon,
   GridLongTextCellCollapseIcon,
 } from './icons';
+import { BaseIcon } from './icons/BaseIcon';
 import type { GridIconSlotsComponent } from '../models';
 import type { GridBaseSlots } from '../models/gridSlotsComponent';
 import type { GridSlotProps as P } from '../models/gridSlotsComponentsProps';
@@ -859,6 +860,7 @@ const baseSlots: GridBaseSlots = {
   baseModal: BaseModal,
   baseTextField: BaseTextField,
   baseButton: BaseButton,
+  baseIcon: BaseIcon,
   baseIconButton: BaseIconButton,
   baseToggleButton: BaseToggleButton,
   baseTooltip: BaseTooltip,

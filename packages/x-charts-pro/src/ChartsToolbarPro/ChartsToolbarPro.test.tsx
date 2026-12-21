@@ -1,6 +1,10 @@
+import type * as React from 'react';
 import { createRenderer, screen } from '@mui/internal-test-utils';
+import { ThemeProvider, createTheme } from '@mui/material/styles';
+import type {} from '@mui/x-charts-pro/themeAugmentation';
 import { describe, it, expect } from 'vitest';
 import { BarChartPro } from '../BarChartPro';
+import { ScatterChartPro } from '../ScatterChartPro';
 
 describe('<ChartsToolbarPro />', () => {
   const { render } = createRenderer();
@@ -21,6 +25,86 @@ describe('<ChartsToolbarPro />', () => {
 
       expect(screen.getByRole('menu')).not.to.equal(null);
       expect(screen.queryByRole('tooltip')).to.equal(null);
+    });
+  });
+
+  describe('baseIcon', () => {
+    const zoomProps = {
+      series: [
+        {
+          data: [
+            { x: 1, y: 1 },
+            { x: 2, y: 2 },
+          ],
+        },
+      ],
+      xAxis: [{ zoom: true }],
+      width: 200,
+      height: 130,
+      showToolbar: true,
+    } as const;
+
+    function getToolbarIcon(name: string) {
+      return screen.getByLabelText(name).querySelector('svg')!;
+    }
+
+    it('should render the toolbar icons unchanged when baseIcon is not set', () => {
+      render(<ScatterChartPro {...zoomProps} />);
+
+      expect(getToolbarIcon('Zoom in')).to.have.class('MuiSvgIcon-fontSizeSmall');
+      expect(getToolbarIcon('Zoom out')).to.have.class('MuiSvgIcon-fontSizeSmall');
+      expect(getToolbarIcon('Export')).to.have.class('MuiSvgIcon-fontSizeSmall');
+    });
+
+    it('should apply slotProps.baseIcon to the toolbar icons', () => {
+      render(<ScatterChartPro {...zoomProps} slotProps={{ baseIcon: { fontSize: 'medium' } }} />);
+
+      expect(getToolbarIcon('Zoom in')).to.have.class('MuiSvgIcon-fontSizeMedium');
+      expect(getToolbarIcon('Zoom out')).to.have.class('MuiSvgIcon-fontSizeMedium');
+      expect(getToolbarIcon('Export')).to.have.class('MuiSvgIcon-fontSizeMedium');
+    });
+
+    it('should let the slot props of a specific icon win over slotProps.baseIcon', () => {
+      render(
+        <ScatterChartPro
+          {...zoomProps}
+          slotProps={{ baseIcon: { fontSize: 'medium' }, zoomInIcon: { fontSize: 'large' } }}
+        />,
+      );
+
+      expect(getToolbarIcon('Zoom in')).to.have.class('MuiSvgIcon-fontSizeLarge');
+      expect(getToolbarIcon('Zoom out')).to.have.class('MuiSvgIcon-fontSizeMedium');
+    });
+
+    it('should apply slotProps.baseIcon from the theme', () => {
+      const theme = createTheme({
+        components: {
+          MuiScatterChartPro: { defaultProps: { slotProps: { baseIcon: { fontSize: 'medium' } } } },
+        },
+      });
+      render(
+        <ThemeProvider theme={theme}>
+          <ScatterChartPro {...zoomProps} />
+        </ThemeProvider>,
+      );
+
+      expect(getToolbarIcon('Zoom in')).to.have.class('MuiSvgIcon-fontSizeMedium');
+    });
+
+    it('should render the default icons with slots.baseIcon', () => {
+      function CustomIcon(props: { children?: React.ReactNode; fontSize?: string }) {
+        return (
+          <svg data-testid="custom-base-icon" data-font-size={props.fontSize}>
+            {props.children}
+          </svg>
+        );
+      }
+      render(<ScatterChartPro {...zoomProps} slots={{ baseIcon: CustomIcon }} />);
+
+      const zoomInIcon = getToolbarIcon('Zoom in');
+      expect(zoomInIcon).to.have.attribute('data-testid', 'custom-base-icon');
+      expect(zoomInIcon).to.have.attribute('data-font-size', 'small');
+      expect(zoomInIcon.querySelector('path')).not.to.equal(null);
     });
   });
 });

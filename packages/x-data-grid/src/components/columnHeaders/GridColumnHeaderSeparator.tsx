@@ -1,4 +1,5 @@
 import * as React from 'react';
+import clsx from 'clsx';
 import PropTypes from 'prop-types';
 import composeClasses from '@mui/utils/composeClasses';
 import capitalize from '@mui/utils/capitalize';
@@ -58,7 +59,10 @@ function GridColumnHeaderSeparatorRaw(props: GridColumnHeaderSeparatorProps) {
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events,jsx-a11y/no-static-element-interactions
     <div className={classes.root} style={{ minHeight: height }} {...other} onClick={stopClick}>
-      <rootProps.slots.columnResizeIcon className={classes.icon} />
+      <rootProps.slots.columnResizeIcon
+        {...rootProps.slotProps?.baseIcon}
+        className={clsx(classes.icon, rootProps.slotProps?.baseIcon?.className)}
+      />
     </div>
   );
 }

@@ -71,6 +71,16 @@ export interface GridBaseSlots {
    */
   baseButton: React.JSXElementConstructor<GridSlotProps['baseButton']>;
   /**
+   * The custom SvgIcon component used to render the default icons.
+   * @default SvgIcon
+   */
+  baseIcon: React.JSXElementConstructor<
+    GridSlotProps['baseIcon'] & {
+      children?: React.ReactNode;
+      ref?: React.Ref<SVGSVGElement>;
+    }
+  >;
+  /**
    * The custom IconButton component used in the grid.
    * @default IconButton
    */
