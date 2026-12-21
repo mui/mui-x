@@ -28,6 +28,7 @@ import { getPrimaryResourceId } from './event-utils';
 import { getAllDayDayCount } from './date-utils';
 import { snapAllDayBounds } from './plain-date-utils/date';
 import { addDaysToDayStart, getStartOfDayMs } from './plain-date-utils/timeZone';
+import { addDuration, getAllDayDurationBounds, resolveDuration } from './duration-utils';
 
 /**
  * The bounds of a drop as whole days of the display timezone when its result is all-day: a move
@@ -103,6 +104,7 @@ export function useDropTarget<Targets extends keyof EventDropDataLookup>(
     getEventDropData,
     isValidDropTarget,
     addPropertiesToDroppedEvent,
+    isAllDayByDefault = false,
   } = parameters;
 
   const store = useSchedulerStoreContext();
@@ -143,7 +145,7 @@ export function useDropTarget<Targets extends keyof EventDropDataLookup>(
     };
 
     const isExternalDropAllDay = (eventData: Pick<SchedulerEvent, 'allDay'>) =>
-      addPropertiesToDroppedEvent?.().allDay ?? eventData.allDay ?? false;
+      addPropertiesToDroppedEvent?.().allDay ?? eventData.allDay ?? isAllDayByDefault;
 
     const getDataFromOutside: useDropTarget.GetDataFromOutside = (data, start) => {
       const eventCreationConfig = schedulerEventSelectors.creationConfig(store.state);
@@ -151,21 +153,31 @@ export function useDropTarget<Targets extends keyof EventDropDataLookup>(
         return undefined;
       }
 
-      const bounds = snapDropBounds(
-        'external-drag',
-        isExternalDropAllDay(data.eventData),
-        start,
-        // TODO: Improve the start and end time of a non all-day event dropped in the Month View.
-        start + (data.eventData.duration ?? eventCreationConfig.duration) * 60_000,
-        schedulerOtherSelectors.displayTimezone(store.state),
-      );
+      // The data of the event decides when it says, then the surface.
+      const eventData =
+        data.eventData.allDay == null && isAllDayByDefault
+          ? { ...data.eventData, allDay: true }
+          : data.eventData;
+      const allDay = isExternalDropAllDay(eventData);
+      const timezone = schedulerOtherSelectors.displayTimezone(store.state);
+      const { duration, durationUnit } = resolveDuration(eventData, eventCreationConfig);
+      // TODO: Improve the start and end time of a non all-day event dropped in the Month View.
+      const bounds = allDay
+        ? getAllDayDurationBounds(start, duration, durationUnit, timezone)
+        : snapDropBounds(
+            'external-drag',
+            allDay,
+            start,
+            addDuration(start, duration, durationUnit, timezone),
+            timezone,
+          );
 
       return {
         type: 'external-drag',
         surfaceType,
         start: bounds.start,
         end: bounds.end,
-        eventData: data.eventData,
+        eventData,
         onEventDrop: data.onEventDrop,
         resourceId:
           resourceId === undefined
@@ -255,6 +267,7 @@ export function useDropTarget<Targets extends keyof EventDropDataLookup>(
     getEventDropData,
     isValidDropTarget,
     addPropertiesToDroppedEvent,
+    isAllDayByDefault,
     store,
   ]);
 }
@@ -269,6 +282,11 @@ export namespace useDropTarget {
      * Add properties to the event dropped in the element before storing it in the store.
      */
     addPropertiesToDroppedEvent?: () => Partial<SchedulerEvent>;
+    /**
+     * Whether an event dropped from outside is all-day when its data does not say.
+     * @default false
+     */
+    isAllDayByDefault?: boolean;
     /**
      * The id of the resource onto which to drop the event.
      * If null, the event will be dropped outside of any resource.
@@ -429,10 +447,11 @@ export function applyExternalDragOccurrencePlaceholder(
     placeholder.end,
     schedulerOtherSelectors.displayTimezone(store.state),
   );
+  const { duration, durationUnit, ...eventData } = placeholder.eventData;
   const event = {
     start: new Date(start),
     end: new Date(end),
-    ...placeholder.eventData,
+    ...eventData,
   };
 
   // If `undefined`, we want to set the event resource to `undefined` (no resource).

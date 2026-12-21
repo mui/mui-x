@@ -1,6 +1,7 @@
 /* v8 ignore next */
 import type { Moment } from 'moment-hijri';
 import defaultHMoment from 'moment-hijri';
+import type { LongDateFormatKey } from 'moment';
 import { AdapterMoment } from '../AdapterMoment';
 import type {
   AdapterFormats,
@@ -161,6 +162,18 @@ export class AdapterMomentHijri extends AdapterMoment implements MuiPickersAdapt
     }
 
     return this.moment(value, format, true).locale('ar-SA');
+  };
+
+  // `ar-SA` uses a 24-hour clock. In some bundles (for example Vite), the `ar-sa` locale
+  // on the moment copy of moment-hijri has the 12-hour default `LT` and `LTS`.
+  protected getLongDateFormat = (token: LongDateFormatKey) => {
+    if (token === 'LT') {
+      return 'HH:mm';
+    }
+    if (token === 'LTS') {
+      return 'HH:mm:ss';
+    }
+    return this.moment.localeData('ar-SA').longDateFormat(token);
   };
 
   public formatNumber = (numberToFormat: string) => {

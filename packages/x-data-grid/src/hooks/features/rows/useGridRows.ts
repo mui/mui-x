@@ -97,7 +97,7 @@ export const useGridRows = (
     try {
       // Freeze the `rows` prop so developers have a fast failure if they try to use Array.prototype.push().
       Object.freeze(props.rows);
-    } catch (error) {
+    } catch {
       // Sometimes, it's impossible to freeze, so we give up on it.
     }
   }

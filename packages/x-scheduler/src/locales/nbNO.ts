@@ -108,7 +108,12 @@ const nbNOEvent: SchedulerEventTranslations = {
   // eventAriaLabelDateRange: (start, end) => `From ${start} to ${end}`,
   // eventAriaLabelAllDay: 'All day',
   // eventAriaLabelRecurring: 'Recurring',
-  resourceAriaLabel: (resourceName) => `Ressurs: ${resourceName}`,
+  resourceAriaLabel: (resourceName, position) => {
+    if (position === 'following') {
+      return resourceName;
+    }
+    return `${position === 'first' ? 'Ressurser' : 'Ressurs'}: ${resourceName}`;
+  },
   // eventAriaLabel: ({
   //   title,
   //   when,
@@ -185,6 +190,7 @@ const nbNOCalendar: SchedulerCalendarTranslations = {
 
   // EventItem
   eventItemMultiDayLabel: (endDate) => `Slutter ${endDate}`,
+  // eventItemEndTimeLabel: endTime => `Until ${endTime}`,
 
   // MiniCalendar
   miniCalendarLabel: 'Kalender',

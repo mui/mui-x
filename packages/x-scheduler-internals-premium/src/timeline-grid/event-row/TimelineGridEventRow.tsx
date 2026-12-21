@@ -3,9 +3,12 @@ import * as React from 'react';
 import { useStore } from '@base-ui/utils/store';
 import type { BaseUIComponentProps } from '@base-ui/react/internals/types';
 import { useRenderElement } from '@base-ui/react/internals/useRenderElement';
+import { schedulerEventSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
 import { useEventOccurrencesWithTimelinePosition } from '@mui/x-scheduler-internals/use-event-occurrences-with-timeline-position';
 import {
+  addDuration,
   floorToWallClockMinutes,
+  getAllDayDurationBounds,
   useEventCreation,
   useEventCreationContextMenu,
   useKeyboardEventCreation,
@@ -13,7 +16,10 @@ import {
 } from '@mui/x-scheduler-internals/internals';
 import type { GetCreationPlaceholderParams } from '@mui/x-scheduler-internals/internals';
 import { EVENT_CREATION_PRECISION_MINUTE } from '@mui/x-scheduler-internals/constants';
-import type { SchedulerResourceId } from '@mui/x-scheduler-internals/models';
+import type {
+  SchedulerEventCreationConfig,
+  SchedulerResourceId,
+} from '@mui/x-scheduler-internals/models';
 import { TimelineGridEventRowContext } from './TimelineGridEventRowContext';
 import { useEventRowDropTarget } from './useEventRowDropTarget';
 import { usePlaceholderInRow } from './usePlaceholderInRow';
@@ -61,6 +67,7 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
 
   // Selector hooks
   const config = useStore(store, eventTimelinePremiumPresetSelectors.config);
+  const canCreateAllDayEvents = useStore(store, schedulerEventSelectors.canCreateAllDayEvents);
   // Occurrences fully inside the hidden hours would render as zero-width slivers and
   // inflate the lane count, so the selector excludes them before positioning.
   const occurrences = useStore(
@@ -95,6 +102,23 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
     addPropertiesToDroppedEvent,
   });
 
+  const createsTimedEvents = config.timeResolution === 'hour';
+  const getCreationBounds = (
+    creationStart: number,
+    { duration, durationUnit }: SchedulerEventCreationConfig,
+    timezone: string,
+  ) =>
+    createsTimedEvents
+      ? {
+          start: creationStart,
+          end: addDuration(creationStart, duration, durationUnit, timezone),
+          allDay: false,
+        }
+      : {
+          ...getAllDayDurationBounds(creationStart, duration, durationUnit, timezone),
+          allDay: true,
+        };
+
   const getPointerPlaceholderFields = ({
     event,
     creationConfig,
@@ -115,35 +139,40 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
     );
     return {
       surfaceType: 'timeline' as const,
-      start: startTimestamp,
-      end: startTimestamp + creationConfig.duration * 60_000,
+      ...getCreationBounds(startTimestamp, creationConfig, timezone),
       resourceId,
       lockSurfaceType: true,
     };
   };
 
   const eventCreationProps = useEventCreation(getPointerPlaceholderFields);
-  const contextMenuProps = useEventCreationContextMenu(getPointerPlaceholderFields);
 
-  const triggerKeyboardCreation = useKeyboardEventCreation(({ creationConfig }) => {
+  const triggerKeyboardCreation = useKeyboardEventCreation(({ creationConfig, timezone }) => {
     // Start at the first visible hour: with a trimmed window an event created at
     // midnight would be hidden. Offset 0 resolves it as a wall-clock hour, which
     // `addMinutes` from midnight would miss on a DST day.
     const creationStart = timelineAxisOffsetToTimestamp(config, 0);
     return {
       surfaceType: 'timeline' as const,
-      start: creationStart,
-      end: creationStart + creationConfig.duration * 60_000,
+      ...getCreationBounds(creationStart, creationConfig, timezone),
       resourceId,
       lockSurfaceType: true,
     };
   });
 
+  const contextMenuProps = useEventCreationContextMenu(
+    getPointerPlaceholderFields,
+    triggerKeyboardCreation,
+  );
+
+  const canCreateEvent =
+    triggerKeyboardCreation != null && (createsTimedEvents || canCreateAllDayEvents);
+
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (handleKeyDown(event)) {
       return;
     }
-    if (event.key === 'Enter' && event.target === event.currentTarget && triggerKeyboardCreation) {
+    if (event.key === 'Enter' && event.target === event.currentTarget && canCreateEvent) {
       event.preventDefault();
       triggerKeyboardCreation(event.nativeEvent);
     }
@@ -172,7 +201,7 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
 
   const state: TimelineGridEventRow.State = {
     resourceId,
-    creationDisabled: !triggerKeyboardCreation,
+    creationDisabled: !canCreateEvent,
   };
 
   const keyboardProps = {
@@ -194,8 +223,8 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
         } as React.CSSProperties,
       },
       keyboardProps,
-      eventCreationProps,
-      contextMenuProps,
+      canCreateEvent ? eventCreationProps : undefined,
+      canCreateEvent ? contextMenuProps : undefined,
     ],
   });
 

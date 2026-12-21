@@ -12,7 +12,7 @@ export function setWindowStorageItem(type: WindowStorageType, key: string, value
       window[type].setItem(getStorageKey(key), value);
       return true;
     }
-  } catch (_) {
+  } catch {
     // Storage is unavailable, skip it
   }
 
@@ -24,7 +24,7 @@ export function getWindowStorageItem(type: WindowStorageType, key: string): stri
     if (typeof window !== 'undefined' && window[type]) {
       return window[type].getItem(getStorageKey(key));
     }
-  } catch (_) {
+  } catch {
     // Storage is unavailable, skip it
   }
 

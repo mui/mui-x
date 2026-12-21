@@ -1,6 +1,13 @@
 import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
-import { getGridLocalization } from '../utils/getGridLocalization';
+import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocalization';
 import type { Localization } from '../utils/getGridLocalization';
+
+const localeFormatNumber = buildLocaleFormat('is-IS');
+
+// Icelandic uses the singular for counts ending in 1, except those ending in 11
+function isSingular(count: number) {
+  return count % 10 === 1 && count % 100 !== 11;
+}
 
 const isISGrid: Partial<GridLocaleText> = {
   // Root
@@ -31,7 +38,7 @@ const isISGrid: Partial<GridLocaleText> = {
   toolbarFiltersTooltipHide: 'Fela síur',
   toolbarFiltersTooltipShow: 'Sjá síur',
   toolbarFiltersTooltipActive: (count) =>
-    count !== 1 ? `${count} virk sía` : `${count} virkar síur`,
+    isSingular(count) ? `${count} virk sía` : `${count} virkar síur`,
 
   // Quick filter toolbar field
   toolbarQuickFilterPlaceholder: 'Leita…',
@@ -211,8 +218,12 @@ const isISGrid: Partial<GridLocaleText> = {
   // columnMenuManageCharts: 'Manage charts',
 
   // Column header text
-  columnHeaderFiltersTooltipActive: (count) =>
-    count !== 1 ? `${count} virkar síur` : `Ein virk sía`,
+  columnHeaderFiltersTooltipActive: (count) => {
+    if (count === 1) {
+      return 'Ein virk sía';
+    }
+    return isSingular(count) ? `${count} virk sía` : `${count} virkar síur`;
+  },
   columnHeaderFiltersLabel: 'Sýna síur',
   columnHeaderSortIconLabel: 'Raða',
   // columnHeaderSortIconAriaLabel: (columnName, direction) => {
@@ -225,16 +236,25 @@ const isISGrid: Partial<GridLocaleText> = {
   //   return `Remove sorting from ${columnName}`;
   // },
 
+  // Number format of the footer and pagination texts
+  formatNumber: localeFormatNumber,
+
   // Rows selected footer text
-  footerRowSelected: (count) =>
-    count !== 1 ? `${count.toLocaleString()} raðir valdar` : `Ein röð valin`,
+  footerRowSelected: (count, formatNumber = localeFormatNumber) => {
+    if (count === 1) {
+      return 'Ein röð valin';
+    }
+    return isSingular(count)
+      ? `${formatNumber(count)} röð valin`
+      : `${formatNumber(count)} raðir valdar`;
+  },
 
   // Total row amount footer text
   footerTotalRows: 'Heildarfjöldi lína:',
 
   // Total visible row amount footer text
-  footerTotalVisibleRows: (visibleCount, totalCount) =>
-    `${visibleCount.toLocaleString()} af ${totalCount.toLocaleString()}`,
+  footerTotalVisibleRows: (visibleCount, totalCount, formatNumber = localeFormatNumber) =>
+    `${formatNumber(visibleCount)} af ${formatNumber(totalCount)}`,
 
   // Checkbox selection text
   checkboxSelectionHeaderName: 'Val á gátreit',
@@ -283,7 +303,8 @@ const isISGrid: Partial<GridLocaleText> = {
   //   from,
   //   to,
   //   count,
-  //   estimated
+  //   estimated,
+  //   formatNumber = localeFormatNumber
   // }) => {
   //   const unknownRowCount = count == null || count === -1;
   //   if (!estimated) {
@@ -311,7 +332,7 @@ const isISGrid: Partial<GridLocaleText> = {
   // rowReorderingAnnouncementMoved: ({
   //   position,
   //   total
-  // }) => `Row moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // rowReorderingAnnouncementEdge: ({
   //   direction
   // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
@@ -327,7 +348,7 @@ const isISGrid: Partial<GridLocaleText> = {
   //   columnName,
   //   position,
   //   total
-  // }) => `Column ${columnName} moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // columnReorderingAnnouncementEdge: ({
   //   columnName,
   //   direction

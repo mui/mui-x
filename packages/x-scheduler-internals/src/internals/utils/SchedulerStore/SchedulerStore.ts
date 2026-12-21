@@ -41,6 +41,8 @@ import type {
   SchedulerEditingMode,
   SchedulerEventEditingStartEventDetails,
   RequestEventDeletionParameters,
+  SchedulerVisibleDateChangeEventDetails,
+  SchedulerActions,
 } from './SchedulerStore.types';
 import {
   toZonedDateTime,
@@ -51,6 +53,7 @@ import {
   toPlainDate,
 } from '../plain-date-utils/timeZone';
 import { snapAllDayBounds, snapToOwnDays } from '../plain-date-utils/date';
+import { addDuration } from '../duration-utils';
 import type { SchedulerRecurringEventsPluginInterface } from '../../plugins/SchedulerRecurringEventsPlugin.types';
 import type { SchedulerSchedulingPluginInterface } from '../../plugins/SchedulerSchedulingPlugin.types';
 import type {
@@ -649,16 +652,18 @@ export class SchedulerStore<
   protected setVisibleDate = ({
     visibleDate,
     event,
+    reason = 'none',
   }: {
     visibleDate: Date;
     event?: React.UIEvent | null;
+    reason?: SchedulerVisibleDateChangeEventDetails['reason'];
   }) => {
     const { visibleDate: visibleDateProp, onVisibleDateChange } = this.parameters;
     const hasChange =
       visibleDate.getTime() !== schedulerOtherSelectors.visibleTimestamp(this.state);
 
     if (hasChange) {
-      const eventDetails = createChangeEventDetails('none', event?.nativeEvent);
+      const eventDetails = createChangeEventDetails(reason, event?.nativeEvent);
       onVisibleDateChange?.(visibleDate, eventDetails);
 
       if (!eventDetails.isCanceled && visibleDateProp === undefined) {
@@ -830,6 +835,7 @@ export class SchedulerStore<
             this.state.eventModelStructure,
             processedEvent.modelInBuiltInFormat,
             this.getDisplayTimezoneParameter(),
+            this.state.recurringEventsPlugin,
           );
           newEvents.push(newEvent);
           updatedEvents.push(newEvent);
@@ -857,14 +863,16 @@ export class SchedulerStore<
     const createdEvents: TEvent[] = [];
     for (const createdEvent of created) {
       // Events created from an existing one (split, duplicate, paste) inherit its custom fields.
-      const source =
-        createdEvent.extractedFromId == null
-          ? undefined
-          : originalEventModelLookup.get(createdEvent.extractedFromId);
+      const sourceId = createdEvent.extractedFromId;
+      const source = sourceId == null ? undefined : originalEventModelLookup.get(sourceId);
       const response = createEventModel(
         source ? { ...getCustomEventProperties(source), ...createdEvent } : createdEvent,
         this.state.eventModelStructure,
         this.state.displayTimezone,
+        this.state.recurringEventsPlugin,
+        sourceId == null
+          ? undefined
+          : this.state.processedEventLookup.get(sourceId)?.modelInBuiltInFormat,
       );
       newEvents.push(response.model);
       createdEvents.push(response.model);
@@ -1383,9 +1391,8 @@ export class SchedulerStore<
       // its first day, and lasts the default event duration.
       const start = cleanChanges.start?.getTime() ?? original.start.epochMilliseconds;
       cleanChanges.start = new Date(start);
-      cleanChanges.end = new Date(
-        start + schedulerEventSelectors.defaultEventDuration(this.state) * MS_PER_MINUTE,
-      );
+      const { duration, durationUnit } = schedulerEventSelectors.defaultEventDuration(this.state);
+      cleanChanges.end = new Date(addDuration(start, duration, durationUnit, displayTimezone));
     } else if (cleanChanges.start != null) {
       // A timed source pasted as timed keeps its duration.
       cleanChanges.end = new Date(
@@ -1839,11 +1846,12 @@ export class SchedulerStore<
   };
 
   /**
-   * Builds an object containing the methods that should be exposed publicly by the scheduler components.
+   * Builds the imperative actions exposed through the `actionsRef` prop of the scheduler components.
    */
-  public buildPublicAPI() {
+  public buildActions(): SchedulerActions {
     return {
-      setVisibleDate: this.setVisibleDate,
+      setVisibleDate: (visibleDate) =>
+        this.setVisibleDate({ visibleDate, reason: 'imperative-action' }),
     };
   }
 }

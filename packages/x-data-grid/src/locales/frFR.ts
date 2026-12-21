@@ -2,7 +2,7 @@ import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
 import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocalization';
 import type { Localization } from '../utils/getGridLocalization';
 
-const formatNumber = buildLocaleFormat('fr-FR');
+const localeFormatNumber = buildLocaleFormat('fr-FR');
 
 const frFRGrid: Partial<GridLocaleText> = {
   // Root
@@ -10,7 +10,8 @@ const frFRGrid: Partial<GridLocaleText> = {
   noResultsOverlayLabel: 'Aucun résultat.',
   noColumnsOverlayLabel: 'Aucune colonne',
   noColumnsOverlayManageColumns: 'Gérer les colonnes',
-  // emptyPivotOverlayLabel: 'Add fields to rows, columns, and values to create a pivot table',
+  emptyPivotOverlayLabel:
+    'Ajoutez des champs aux lignes, aux colonnes et aux valeurs pour créer un tableau croisé dynamique',
 
   // Density selector toolbar button text
   toolbarDensity: 'Densité',
@@ -48,85 +49,89 @@ const frFRGrid: Partial<GridLocaleText> = {
   toolbarExportExcel: 'Télécharger pour Excel',
 
   // Toolbar pivot button
-  // toolbarPivot: 'Pivot',
+  toolbarPivot: 'Tableau croisé dynamique',
 
   // Toolbar charts button
-  // toolbarCharts: 'Charts',
+  toolbarCharts: 'Graphiques',
 
   // Toolbar AI Assistant button
   toolbarAssistant: 'Assistant IA',
 
   // Formula bar (Premium formulas)
-  // formulaBarLabel: 'Formula bar',
-  // formulaBarInputLabel: 'Formula',
-  // formulaBarAddressLabel: 'Active cell',
+  formulaBarLabel: 'Barre de formule',
+  formulaBarInputLabel: 'Formule',
+  formulaBarAddressLabel: 'Cellule active',
 
   // Computed columns (Premium)
-  // columnMenuAddComputedColumn: 'Add computed column',
-  // columnMenuEditComputedColumn: 'Edit computed column',
-  // columnMenuViewComputedColumn: 'View computed column',
-  // columnMenuRemoveComputedColumn: 'Remove computed column',
-  // toolbarComputedColumns: 'Computed columns',
-  // computedColumnsPanelTitle: 'Computed columns',
-  // computedColumnsPanelCloseButton: 'Close computed columns panel',
-  // computedColumnsPanelBackButton: 'Back to the list',
-  // computedColumnsPanelEmpty: 'No computed columns yet',
-  // computedColumnsPanelAddButton: 'Add computed column',
-  // computedColumnsPanelItemMenuLabel: 'Computed column actions',
-  // computedColumnsPanelItemReadOnlyLabel: 'Read-only',
-  // computedColumnEditorNewTitle: 'New computed column',
-  // computedColumnEditorEditTitle: 'Edit computed column',
-  // computedColumnEditorViewTitle: 'View computed column',
-  // computedColumnReadOnlyHint: 'This computed column cannot be edited.',
-  // computedColumnNameLabel: 'Name',
-  // computedColumnFieldLabel: 'Field',
-  // computedColumnFormulaLabel: 'Formula',
-  // computedColumnTypeLabel: 'Result type',
-  // computedColumnTypeNumber: 'Number',
-  // computedColumnTypeString: 'Text',
-  // computedColumnTypeBoolean: 'Boolean',
-  // computedColumnTypeDate: 'Date',
-  // computedColumnTypeDateTime: 'Date and time',
-  // computedColumnFormatLabel: 'Format',
-  // computedColumnFormatStyleDecimal: 'Number',
-  // computedColumnFormatStylePercent: 'Percent',
-  // computedColumnFormatStyleCurrency: 'Currency',
-  // computedColumnFormatCurrencyLabel: 'Currency code',
-  // computedColumnFormatDecimalsLabel: 'Decimals',
-  // computedColumnFormatGroupingLabel: 'Thousands separator',
-  // computedColumnPreviewLabel: 'Preview',
-  // computedColumnPreviewRow: rowIndex => `Row ${rowIndex}`,
-  // computedColumnPreviewNoRows: 'No rows to preview',
-  // computedColumnReferenceTitle: 'Insert',
-  // computedColumnReferenceColumns: 'Columns',
-  // computedColumnReferenceFunctions: 'Functions',
-  // computedColumnReferenceSearchPlaceholder: 'Search',
-  // computedColumnReferenceNoResults: 'No matches',
-  // computedColumnApplyButton: 'Apply',
-  // computedColumnAddButton: 'Add column',
-  // computedColumnCancelButton: 'Cancel',
-  // computedColumnCloseButton: 'Close',
-  // computedColumnDeleteButton: 'Delete column',
-  // computedColumnHeaderLabel: 'Computed column',
-  // computedColumnHeaderInvalidLabel: 'Computed column with an invalid formula',
-  // computedColumnErrorNameRequired: 'Enter a name.',
-  // computedColumnErrorFieldRequired: 'Enter a field name.',
-  // computedColumnErrorFieldInvalid: 'Use letters, digits and underscores, starting with a letter or an underscore.',
-  // computedColumnErrorFieldExists: field => `A column with the field "${field}" already exists.`,
-  // computedColumnErrorFieldA1Like: 'This field name reads as a cell address. Choose a longer name.',
-  // computedColumnErrorFormulaRequired: 'Enter a formula.',
-  // computedColumnErrorParse: message => `Formula error: ${message}`,
-  // computedColumnErrorUnknownFunction: name => `Unknown function ${name}.`,
-  // computedColumnErrorUnsupportedReference: 'Computed columns can only reference columns of the same row. Use bare field names.',
-  // computedColumnErrorUnknownField: field => `Column "${field}" does not exist.`,
-  // computedColumnErrorSelfReference: 'A computed column cannot reference itself.',
-  // computedColumnErrorCycle: path => `Circular reference: ${path}.`,
-  // computedCellErrorDivByZero: 'Division by zero in this row. Wrap the division in IFERROR(…, 0) to provide a fallback.',
-  // computedCellErrorValue: 'A value in this row has the wrong type for this operation.',
-  // computedCellErrorRef: 'A referenced column does not exist.',
-  // computedCellErrorName: 'The formula uses an unknown function.',
-  // computedCellErrorCycle: 'The formula depends on itself.',
-  // computedCellErrorGeneric: 'The formula could not be evaluated for this row.',
+  columnMenuAddComputedColumn: 'Ajouter une colonne calculée',
+  columnMenuEditComputedColumn: 'Modifier la colonne calculée',
+  columnMenuViewComputedColumn: 'Voir la colonne calculée',
+  columnMenuRemoveComputedColumn: 'Supprimer la colonne calculée',
+  toolbarComputedColumns: 'Colonnes calculées',
+  computedColumnsPanelTitle: 'Colonnes calculées',
+  computedColumnsPanelCloseButton: 'Fermer le panneau des colonnes calculées',
+  computedColumnsPanelBackButton: 'Retour à la liste',
+  computedColumnsPanelEmpty: 'Aucune colonne calculée pour le moment',
+  computedColumnsPanelAddButton: 'Ajouter une colonne calculée',
+  computedColumnsPanelItemMenuLabel: 'Actions de la colonne calculée',
+  computedColumnsPanelItemReadOnlyLabel: 'Lecture seule',
+  computedColumnEditorNewTitle: 'Nouvelle colonne calculée',
+  computedColumnEditorEditTitle: 'Modifier la colonne calculée',
+  computedColumnEditorViewTitle: 'Voir la colonne calculée',
+  computedColumnReadOnlyHint: 'Cette colonne calculée ne peut pas être modifiée.',
+  computedColumnNameLabel: 'Nom',
+  computedColumnFieldLabel: 'Champ',
+  computedColumnFormulaLabel: 'Formule',
+  computedColumnTypeLabel: 'Type de résultat',
+  computedColumnTypeNumber: 'Nombre',
+  computedColumnTypeString: 'Texte',
+  computedColumnTypeBoolean: 'Booléen',
+  computedColumnTypeDate: 'Date',
+  computedColumnTypeDateTime: 'Date et heure',
+  computedColumnFormatLabel: 'Format',
+  computedColumnFormatStyleDecimal: 'Nombre',
+  computedColumnFormatStylePercent: 'Pourcentage',
+  computedColumnFormatStyleCurrency: 'Devise',
+  computedColumnFormatCurrencyLabel: 'Code de devise',
+  computedColumnFormatDecimalsLabel: 'Décimales',
+  computedColumnFormatGroupingLabel: 'Séparateur de milliers',
+  computedColumnPreviewLabel: 'Aperçu',
+  computedColumnPreviewRow: (rowIndex) => `Ligne ${rowIndex}`,
+  computedColumnPreviewNoRows: 'Aucune ligne à afficher',
+  computedColumnReferenceTitle: 'Insérer',
+  computedColumnReferenceColumns: 'Colonnes',
+  computedColumnReferenceFunctions: 'Fonctions',
+  computedColumnReferenceSearchPlaceholder: 'Rechercher',
+  computedColumnReferenceNoResults: 'Aucun résultat',
+  computedColumnApplyButton: 'Appliquer',
+  computedColumnAddButton: 'Ajouter la colonne',
+  computedColumnCancelButton: 'Annuler',
+  computedColumnCloseButton: 'Fermer',
+  computedColumnDeleteButton: 'Supprimer',
+  computedColumnHeaderLabel: 'Colonne calculée',
+  computedColumnHeaderInvalidLabel: 'Colonne calculée avec une formule non valide',
+  computedColumnErrorNameRequired: 'Saisissez un nom.',
+  computedColumnErrorFieldRequired: 'Saisissez un nom de champ.',
+  computedColumnErrorFieldInvalid:
+    'Utilisez des lettres non accentuées (A-Z, a-z), des chiffres et des tirets bas, en commençant par une lettre ou un tiret bas.',
+  computedColumnErrorFieldExists: (field) => `Une colonne avec le champ « ${field} » existe déjà.`,
+  computedColumnErrorFieldA1Like:
+    'Ce nom de champ ressemble à une référence de cellule. Choisissez un nom plus long.',
+  computedColumnErrorFormulaRequired: 'Saisissez une formule.',
+  computedColumnErrorParse: (message) => `Erreur de formule : ${message}`,
+  computedColumnErrorUnknownFunction: (name) => `Fonction inconnue : ${name}.`,
+  computedColumnErrorUnsupportedReference:
+    "Les colonnes calculées ne peuvent faire référence qu'aux colonnes de la même ligne. Utilisez uniquement des noms de champ.",
+  computedColumnErrorUnknownField: (field) => `La colonne « ${field} » n'existe pas.`,
+  computedColumnErrorSelfReference: 'Une colonne calculée ne peut pas faire référence à elle-même.',
+  computedColumnErrorCycle: (path) => `Référence circulaire : ${path}.`,
+  computedCellErrorDivByZero:
+    'Division par zéro dans cette ligne. Placez la division dans IFERROR(…, 0) pour obtenir une valeur de repli.',
+  computedCellErrorValue: "Une valeur de cette ligne n'a pas le bon type pour cette opération.",
+  computedCellErrorRef: "Une colonne référencée n'existe pas.",
+  computedCellErrorName: 'La formule utilise une fonction inconnue.',
+  computedCellErrorCycle: "La formule dépend d'elle-même.",
+  computedCellErrorGeneric: "La formule n'a pas pu être évaluée pour cette ligne.",
 
   // Columns management text
   columnsManagementSearchTitle: 'Rechercher',
@@ -209,8 +214,8 @@ const frFRGrid: Partial<GridLocaleText> = {
   columnMenuUnsort: 'Annuler le tri',
   columnMenuSortAsc: 'Tri ascendant',
   columnMenuSortDesc: 'Tri descendant',
-  // columnMenuManagePivot: 'Manage pivot',
-  // columnMenuManageCharts: 'Manage charts',
+  columnMenuManagePivot: 'Gérer le tableau croisé dynamique',
+  columnMenuManageCharts: 'Gérer les graphiques',
 
   // Column header text
   columnHeaderFiltersTooltipActive: (count) =>
@@ -227,18 +232,21 @@ const frFRGrid: Partial<GridLocaleText> = {
     return `Supprimer le tri de la colonne ${columnName}`;
   },
 
+  // Number format of the footer and pagination texts
+  formatNumber: localeFormatNumber,
+
   // Rows selected footer text
-  footerRowSelected: (count) =>
+  footerRowSelected: (count, formatNumber = localeFormatNumber) =>
     count > 1
-      ? `${count.toLocaleString()} lignes sélectionnées`
-      : `${count.toLocaleString()} ligne sélectionnée`,
+      ? `${formatNumber(count)} lignes sélectionnées`
+      : `${formatNumber(count)} ligne sélectionnée`,
 
   // Total row amount footer text
   footerTotalRows: 'Total de lignes :',
 
   // Total visible row amount footer text
-  footerTotalVisibleRows: (visibleCount, totalCount) =>
-    `${visibleCount.toLocaleString()} sur ${totalCount.toLocaleString()}`,
+  footerTotalVisibleRows: (visibleCount, totalCount, formatNumber = localeFormatNumber) =>
+    `${formatNumber(visibleCount)} sur ${formatNumber(totalCount)}`,
 
   // Checkbox selection text
   checkboxSelectionHeaderName: 'Sélection',
@@ -252,7 +260,7 @@ const frFRGrid: Partial<GridLocaleText> = {
   booleanCellFalseLabel: 'faux',
 
   // Cell editor text
-  // emptyCellLabel: 'Empty',
+  emptyCellLabel: 'Vide',
 
   // Long text cell
   longTextCellExpandLabel: 'Afficher',
@@ -283,7 +291,7 @@ const frFRGrid: Partial<GridLocaleText> = {
 
   // Pagination
   paginationRowsPerPage: 'Lignes par page :',
-  paginationDisplayedRows: ({ from, to, count, estimated }) => {
+  paginationDisplayedRows: ({ from, to, count, estimated, formatNumber = localeFormatNumber }) => {
     if (!estimated) {
       return `${formatNumber(from)}–${formatNumber(to)} sur ${count !== -1 ? formatNumber(count) : `plus de ${formatNumber(to)}`}`;
     }
@@ -309,40 +317,30 @@ const frFRGrid: Partial<GridLocaleText> = {
 
   // Row reordering text
   rowReorderingHeaderName: 'Positionnement des lignes',
-  // rowReorderingAnnouncementMoved: ({
-  //   position,
-  //   total
-  // }) => `Row moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
-  // rowReorderingAnnouncementEdge: ({
-  //   direction
-  // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
-  // rowReorderingAnnouncementSorted: () => "Rows can't be reordered while the grid is sorted.",
-  // rowReorderingAnnouncementInvalid: () => "The row can't be moved there.",
-  // rowReorderingAnnouncementDisabled: () => "This row can't be reordered.",
-  // rowReorderingKeyboardDescription: ({
-  //   modifierKey
-  // }) => `Press ${modifierKey}+Up Arrow or ${modifierKey}+Down Arrow to move the row.`,
+  rowReorderingAnnouncementMoved: ({ position, total }) =>
+    `Ligne déplacée en position ${localeFormatNumber(position)} sur ${localeFormatNumber(total)}.`,
+  rowReorderingAnnouncementEdge: ({ direction }) =>
+    `Impossible de déplacer la ligne plus ${direction === 'up' ? 'haut' : 'bas'}.`,
+  rowReorderingAnnouncementSorted: () =>
+    'Les lignes ne peuvent pas être réordonnées tant que la grille est triée.',
+  rowReorderingAnnouncementInvalid: () => 'La ligne ne peut pas être déplacée à cet endroit.',
+  rowReorderingAnnouncementDisabled: () => 'Cette ligne ne peut pas être réordonnée.',
+  rowReorderingKeyboardDescription: ({ modifierKey }) =>
+    `Appuyez sur ${modifierKey}+Flèche haut ou ${modifierKey}+Flèche bas pour déplacer la ligne.`,
 
   // Column reordering text
-  // columnReorderingAnnouncementMoved: ({
-  //   columnName,
-  //   position,
-  //   total
-  // }) => `Column ${columnName} moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
-  // columnReorderingAnnouncementEdge: ({
-  //   columnName,
-  //   direction
-  // }) => `Can't move column ${columnName} further ${direction === 'left' ? 'left' : 'right'}.`,
-  // columnReorderingAnnouncementDisabled: ({
-  //   columnName
-  // }) => `Column ${columnName} can't be reordered.`,
-  // columnReorderingKeyboardDescription: ({
-  //   modifierKey
-  // }) => `Press ${modifierKey}+Left Arrow or ${modifierKey}+Right Arrow to move the column.`,
+  columnReorderingAnnouncementMoved: ({ columnName, position, total }) =>
+    `Colonne ${columnName} déplacée en position ${localeFormatNumber(position)} sur ${localeFormatNumber(total)}.`,
+  columnReorderingAnnouncementEdge: ({ columnName, direction }) =>
+    `Impossible de déplacer la colonne ${columnName} plus à ${direction === 'left' ? 'gauche' : 'droite'}.`,
+  columnReorderingAnnouncementDisabled: ({ columnName }) =>
+    `La colonne ${columnName} ne peut pas être réordonnée.`,
+  columnReorderingKeyboardDescription: ({ modifierKey }) =>
+    `Appuyez sur ${modifierKey}+Flèche gauche ou ${modifierKey}+Flèche droite pour déplacer la colonne.`,
 
   // Aggregation
   aggregationMenuItemHeader: 'Agrégation',
-  // aggregationFunctionLabelNone: 'none',
+  aggregationFunctionLabelNone: 'Aucune',
   aggregationFunctionLabelSum: 'Somme',
   aggregationFunctionLabelAvg: 'Moyenne',
   aggregationFunctionLabelMin: 'Minimum',
@@ -350,33 +348,33 @@ const frFRGrid: Partial<GridLocaleText> = {
   aggregationFunctionLabelSize: "Nombre d'éléments",
 
   // Pivot panel
-  // pivotToggleLabel: 'Pivot',
-  // pivotRows: 'Rows',
-  // pivotColumns: 'Columns',
-  // pivotValues: 'Values',
-  // pivotCloseButton: 'Close pivot settings',
-  // pivotSearchButton: 'Search fields',
-  // pivotSearchControlPlaceholder: 'Search fields',
-  // pivotSearchControlLabel: 'Search fields',
-  // pivotSearchControlClear: 'Clear search',
-  // pivotNoFields: 'No fields',
-  // pivotMenuMoveUp: 'Move up',
-  // pivotMenuMoveDown: 'Move down',
-  // pivotMenuMoveToTop: 'Move to top',
-  // pivotMenuMoveToBottom: 'Move to bottom',
-  // pivotMenuRows: 'Rows',
-  // pivotMenuColumns: 'Columns',
-  // pivotMenuValues: 'Values',
-  // pivotMenuOptions: 'Field options',
-  // pivotMenuAddToRows: 'Add to Rows',
-  // pivotMenuAddToColumns: 'Add to Columns',
-  // pivotMenuAddToValues: 'Add to Values',
-  // pivotMenuRemove: 'Remove',
-  // pivotDragToRows: 'Drag here to create rows',
-  // pivotDragToColumns: 'Drag here to create columns',
-  // pivotDragToValues: 'Drag here to create values',
-  // pivotYearColumnHeaderName: '(Year)',
-  // pivotQuarterColumnHeaderName: '(Quarter)',
+  pivotToggleLabel: 'Tableau croisé dynamique',
+  pivotRows: 'Lignes',
+  pivotColumns: 'Colonnes',
+  pivotValues: 'Valeurs',
+  pivotCloseButton: 'Fermer les paramètres du tableau croisé dynamique',
+  pivotSearchButton: 'Rechercher des champs',
+  pivotSearchControlPlaceholder: 'Rechercher des champs',
+  pivotSearchControlLabel: 'Rechercher des champs',
+  pivotSearchControlClear: 'Effacer la recherche',
+  pivotNoFields: 'Aucun champ',
+  pivotMenuMoveUp: 'Déplacer vers le haut',
+  pivotMenuMoveDown: 'Déplacer vers le bas',
+  pivotMenuMoveToTop: 'Déplacer en haut',
+  pivotMenuMoveToBottom: 'Déplacer en bas',
+  pivotMenuRows: 'Lignes',
+  pivotMenuColumns: 'Colonnes',
+  pivotMenuValues: 'Valeurs',
+  pivotMenuOptions: 'Options du champ',
+  pivotMenuAddToRows: 'Ajouter aux lignes',
+  pivotMenuAddToColumns: 'Ajouter aux colonnes',
+  pivotMenuAddToValues: 'Ajouter aux valeurs',
+  pivotMenuRemove: 'Supprimer',
+  pivotDragToRows: 'Faites glisser ici pour créer des lignes',
+  pivotDragToColumns: 'Faites glisser ici pour créer des colonnes',
+  pivotDragToValues: 'Faites glisser ici pour créer des valeurs',
+  pivotYearColumnHeaderName: '(Année)',
+  pivotQuarterColumnHeaderName: '(Trimestre)',
 
   // Charts configuration panel
   chartsNoCharts: 'Aucun graphique disponible',
@@ -390,7 +388,7 @@ const frFRGrid: Partial<GridLocaleText> = {
   chartsSearchLabel: 'Rechercher des champs',
   chartsSearchClear: 'Effacer la recherche',
   chartsNoFields: 'Aucun champ',
-  // chartsFieldBlocked: 'This field cannot be added to any section',
+  chartsFieldBlocked: 'Ce champ ne peut être ajouté à aucune section',
   chartsCategories: 'Catégories',
   chartsSeries: 'Séries',
   chartsMenuAddToDimensions: (dimensionLabel: string) => `Ajouter aux ${dimensionLabel}`,
@@ -407,53 +405,70 @@ const frFRGrid: Partial<GridLocaleText> = {
     `Faites glisser ici pour utiliser la colonne comme ${valuesLabel}`,
 
   // AI Assistant panel
-  // aiAssistantPanelTitle: 'AI Assistant',
-  // aiAssistantPanelClose: 'Close AI Assistant',
-  // aiAssistantPanelNewConversation: 'New conversation',
-  // aiAssistantPanelConversationHistory: 'Conversation history',
-  // aiAssistantPanelEmptyConversation: 'No prompt history',
-  // aiAssistantSuggestions: 'Suggestions',
+  aiAssistantPanelTitle: 'Assistant IA',
+  aiAssistantPanelClose: "Fermer l'assistant IA",
+  aiAssistantPanelNewConversation: 'Nouvelle conversation',
+  aiAssistantPanelConversationHistory: 'Historique des conversations',
+  aiAssistantPanelEmptyConversation: 'Aucun historique de requêtes',
+  aiAssistantSuggestions: 'Suggestions',
 
   // Prompt field
-  // promptFieldLabel: 'Prompt',
-  // promptFieldPlaceholder: 'Type a prompt…',
-  // promptFieldPlaceholderWithRecording: 'Type or record a prompt…',
-  // promptFieldPlaceholderListening: 'Listening for prompt…',
-  // promptFieldSpeechRecognitionNotSupported: 'Speech recognition is not supported in this browser',
-  // promptFieldSend: 'Send',
-  // promptFieldRecord: 'Record',
-  // promptFieldStopRecording: 'Stop recording',
+  promptFieldLabel: 'Requête',
+  promptFieldPlaceholder: 'Saisissez une requête…',
+  promptFieldPlaceholderWithRecording: 'Saisissez ou enregistrez une requête…',
+  promptFieldPlaceholderListening: 'Écoute en cours…',
+  promptFieldSpeechRecognitionNotSupported:
+    "La reconnaissance vocale n'est pas prise en charge par ce navigateur",
+  promptFieldSend: 'Envoyer',
+  promptFieldRecord: "Démarrer l'enregistrement",
+  promptFieldStopRecording: "Arrêter l'enregistrement",
 
   // Prompt
-  // promptRerun: 'Run again',
-  // promptProcessing: 'Processing…',
-  // promptAppliedChanges: 'Applied changes',
+  promptRerun: 'Relancer',
+  promptProcessing: 'Traitement en cours…',
+  promptAppliedChanges: 'Modifications appliquées',
 
   // Prompt changes
-  // promptChangeGroupDescription: (column: string) => `Group by ${column}`,
-  // promptChangeAggregationLabel: (column: string, aggregation: string) => `${column} (${aggregation})`,
-  // promptChangeAggregationDescription: (column: string, aggregation: string) => `Aggregate ${column} (${aggregation})`,
-  // promptChangeFilterLabel: (column: string, operator: string, value: string, operatorValue?: string) => {
-  //   if (operatorValue === 'isAnyOf') {
-  //     return `${column} ${operator}: ${value}`;
-  //   }
-  //   return `${column} ${operator} ${value}`;
-  // },
-  // promptChangeFilterDescription: (column: string, operator: string, value: string, operatorValue?: string) => {
-  //   if (operatorValue === 'isAnyOf') {
-  //     return `Filter where ${column} ${operator}: ${value}`;
-  //   }
-  //   return `Filter where ${column} ${operator} ${value}`;
-  // },
-  // promptChangeSortDescription: (column: string, direction: string) => `Sort by ${column} (${direction})`,
-  // promptChangePivotEnableLabel: 'Pivot',
-  // promptChangePivotEnableDescription: 'Enable pivot',
-  // promptChangePivotColumnsLabel: (count: number) => `Columns (${count})`,
-  // promptChangePivotColumnsDescription: (column: string, direction: string) => `${column}${direction ? ` (${direction})` : ''}`,
-  // promptChangePivotRowsLabel: (count: number) => `Rows (${count})`,
-  // promptChangePivotValuesLabel: (count: number) => `Values (${count})`,
-  // promptChangePivotValuesDescription: (column: string, aggregation: string) => `${column} (${aggregation})`,
-  // promptChangeChartsLabel: (dimensionsCount: number, valuesCount: number) => `Dimensions (${dimensionsCount}), Values (${valuesCount})`,
+  promptChangeGroupDescription: (column: string) => `Grouper par ${column}`,
+  promptChangeAggregationLabel: (column: string, aggregation: string) =>
+    `${column} (${aggregation})`,
+  promptChangeAggregationDescription: (column: string, aggregation: string) =>
+    `Agréger ${column} (${aggregation})`,
+  promptChangeFilterLabel: (
+    column: string,
+    operator: string,
+    value: string,
+    operatorValue?: string,
+  ) => {
+    if (operatorValue === 'isAnyOf') {
+      return `${column} ${operator} : ${value}`;
+    }
+    return `${column} ${operator} ${value}`;
+  },
+  promptChangeFilterDescription: (
+    column: string,
+    operator: string,
+    value: string,
+    operatorValue?: string,
+  ) => {
+    if (operatorValue === 'isAnyOf') {
+      return `Filtrer les lignes où ${column} ${operator} : ${value}`;
+    }
+    return `Filtrer les lignes où ${column} ${operator} ${value}`;
+  },
+  promptChangeSortDescription: (column: string, direction: string) =>
+    `Trier par ${column} (${direction})`,
+  promptChangePivotEnableLabel: 'Tableau croisé dynamique',
+  promptChangePivotEnableDescription: 'Activer le tableau croisé dynamique',
+  promptChangePivotColumnsLabel: (count: number) => `Colonnes (${count})`,
+  promptChangePivotColumnsDescription: (column: string, direction: string) =>
+    `${column}${direction ? ` (${direction})` : ''}`,
+  promptChangePivotRowsLabel: (count: number) => `Lignes (${count})`,
+  promptChangePivotValuesLabel: (count: number) => `Valeurs (${count})`,
+  promptChangePivotValuesDescription: (column: string, aggregation: string) =>
+    `${column} (${aggregation})`,
+  promptChangeChartsLabel: (dimensionsCount: number, valuesCount: number) =>
+    `Dimensions (${dimensionsCount}), Valeurs (${valuesCount})`,
 };
 
 export const frFR: Localization = getGridLocalization(frFRGrid);

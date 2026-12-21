@@ -50,6 +50,27 @@ const adapter: ChatAdapter = {
 };
 ```
 
+To reuse the pattern, put it in a helper that takes the chunks and an optional delay between them:
+
+```tsx
+function createStream(
+  chunks: ChatMessageChunk[],
+  delayMs = 0,
+): ReadableStream<ChatMessageChunk> {
+  return new ReadableStream({
+    async start(controller) {
+      for (const chunk of chunks) {
+        if (delayMs > 0) {
+          await new Promise((r) => setTimeout(r, delayMs));
+        }
+        controller.enqueue(chunk);
+      }
+      controller.close();
+    },
+  });
+}
+```
+
 Or convert a server-sent event stream into chunks:
 
 ```tsx

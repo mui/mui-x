@@ -120,7 +120,12 @@ const plPLEvent: SchedulerEventTranslations = {
   // eventAriaLabelDateRange: (start, end) => `From ${start} to ${end}`,
   // eventAriaLabelAllDay: 'All day',
   // eventAriaLabelRecurring: 'Recurring',
-  resourceAriaLabel: (resourceName) => `Zasób: ${resourceName}`,
+  resourceAriaLabel: (resourceName, position) => {
+    if (position === 'following') {
+      return resourceName;
+    }
+    return `${position === 'first' ? 'Zasoby' : 'Zasób'}: ${resourceName}`;
+  },
   // eventAriaLabel: ({
   //   title,
   //   when,
@@ -197,6 +202,7 @@ const plPLCalendar: SchedulerCalendarTranslations = {
 
   // EventItem
   eventItemMultiDayLabel: (endDate) => `Kończy się ${endDate}`,
+  // eventItemEndTimeLabel: endTime => `Until ${endTime}`,
 
   // MiniCalendar
   miniCalendarLabel: 'Kalendarz',

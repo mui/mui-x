@@ -109,7 +109,12 @@ const deDEEvent: SchedulerEventTranslations = {
   // eventAriaLabelDateRange: (start, end) => `From ${start} to ${end}`,
   // eventAriaLabelAllDay: 'All day',
   // eventAriaLabelRecurring: 'Recurring',
-  resourceAriaLabel: (resourceName) => `Ressource: ${resourceName}`,
+  resourceAriaLabel: (resourceName, position) => {
+    if (position === 'following') {
+      return resourceName;
+    }
+    return `${position === 'first' ? 'Ressourcen' : 'Ressource'}: ${resourceName}`;
+  },
   // eventAriaLabel: ({
   //   title,
   //   when,
@@ -186,6 +191,7 @@ const deDECalendar: SchedulerCalendarTranslations = {
 
   // EventItem
   eventItemMultiDayLabel: (endDate) => `Endet am ${endDate}`,
+  // eventItemEndTimeLabel: endTime => `Until ${endTime}`,
 
   // MiniCalendar
   miniCalendarLabel: 'Kalender',

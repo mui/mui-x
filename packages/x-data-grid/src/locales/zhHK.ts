@@ -1,7 +1,7 @@
 import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
 import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocalization';
 
-const formatNumber = buildLocaleFormat('zh-HK');
+const localeFormatNumber = buildLocaleFormat('zh-HK');
 
 const zhHKGrid: Partial<GridLocaleText> = {
   // Root
@@ -226,16 +226,19 @@ const zhHKGrid: Partial<GridLocaleText> = {
   //   return `Remove sorting from ${columnName}`;
   // },
 
+  // Number format of the footer and pagination texts
+  formatNumber: localeFormatNumber,
+
   // Rows selected footer text
-  footerRowSelected: (count) =>
-    count !== 1 ? `已選擇 ${count.toLocaleString()} 行` : `已選擇 ${count.toLocaleString()} 行`,
+  footerRowSelected: (count, formatNumber = localeFormatNumber) =>
+    count !== 1 ? `已選擇 ${formatNumber(count)} 行` : `已選擇 ${formatNumber(count)} 行`,
 
   // Total row amount footer text
   footerTotalRows: '總行數：',
 
   // Total visible row amount footer text
-  footerTotalVisibleRows: (visibleCount, totalCount) =>
-    `${totalCount.toLocaleString()} 的 ${visibleCount.toLocaleString()}`,
+  footerTotalVisibleRows: (visibleCount, totalCount, formatNumber = localeFormatNumber) =>
+    `${formatNumber(totalCount)} 的 ${formatNumber(visibleCount)}`,
 
   // Checkbox selection text
   checkboxSelectionHeaderName: '複選框選擇',
@@ -280,7 +283,7 @@ const zhHKGrid: Partial<GridLocaleText> = {
 
   // Pagination
   paginationRowsPerPage: '每頁行數:',
-  paginationDisplayedRows: ({ from, to, count, estimated }) => {
+  paginationDisplayedRows: ({ from, to, count, estimated, formatNumber = localeFormatNumber }) => {
     if (!estimated) {
       return `${formatNumber(from)}–${formatNumber(to)} 共 ${count !== -1 ? formatNumber(count) : `超過 ${formatNumber(to)}`}`;
     }
@@ -306,7 +309,7 @@ const zhHKGrid: Partial<GridLocaleText> = {
   // rowReorderingAnnouncementMoved: ({
   //   position,
   //   total
-  // }) => `Row moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // rowReorderingAnnouncementEdge: ({
   //   direction
   // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
@@ -322,7 +325,7 @@ const zhHKGrid: Partial<GridLocaleText> = {
   //   columnName,
   //   position,
   //   total
-  // }) => `Column ${columnName} moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // columnReorderingAnnouncementEdge: ({
   //   columnName,
   //   direction

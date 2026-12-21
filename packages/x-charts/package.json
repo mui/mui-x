@@ -1,6 +1,6 @@
 {
   "name": "@mui/x-charts",
-  "version": "9.19.0",
+  "version": "9.20.0",
   "author": "MUI Team",
   "description": "The community edition of MUI X Charts components.",
   "license": "MIT",
@@ -24,8 +24,8 @@
   ],
   "scripts": {
     "typescript": "tsc -p tsconfig.json",
-    "build": "code-infra build --tsgo --ignore 'src/**/*.bench.ts'",
-    "prebuild": "rimraf build tsconfig.build.tsbuildinfo",
+    "build": "code-infra build --tsgo --ignore 'src/**/*.bench.ts' --copy \"published-docs/**:docs\"",
+    "prebuild": "rimraf build tsconfig.build.tsbuildinfo && node ../../scripts/stagePublishedDocs.mjs charts",
     "bench:jsdom": "pnpm vitest bench -c ./vitest.config.jsdom.mts",
     "bench:browser": "pnpm vitest bench -c ./vitest.config.browser.mts"
   },
@@ -43,8 +43,7 @@
     "@mui/x-internals": "workspace:*",
     "bezier-easing": "^3.2.0",
     "clsx": "catalog:",
-    "prop-types": "catalog:",
-    "use-sync-external-store": "catalog:"
+    "prop-types": "catalog:"
   },
   "peerDependencies": {
     "@emotion/react": "^11.9.0",
@@ -67,7 +66,6 @@
     "@mui/material": "catalog:",
     "@mui/system": "catalog:",
     "@types/prop-types": "catalog:",
-    "@types/use-sync-external-store": "catalog:",
     "csstype": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

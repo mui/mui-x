@@ -38,7 +38,6 @@ import type {
 } from '../PickersTextField';
 import type { PickersSectionListClassKey } from '../PickersSectionList';
 
-// prettier-ignore
 export interface PickersComponentNameToClassKey {
   MuiClock: ClockClassKey;
   MuiClockNumber: ClockNumberClassKey;
@@ -69,11 +68,11 @@ export interface PickersComponentNameToClassKey {
 
   // Picker's TextField
   MuiPickersTextField: PickersTextFieldClassKey;
-  MuiPickersInputBase: PickersInputBaseClassKey
-  MuiPickersInput: PickersInputClassKey
-  MuiPickersFilledInput: PickersFilledInputClassKey
-  MuiPickersOutlinedInput: PickersOutlinedInputClassKey
-  MuiPickersSectionList: PickersSectionListClassKey
+  MuiPickersInputBase: PickersInputBaseClassKey;
+  MuiPickersInput: PickersInputClassKey;
+  MuiPickersFilledInput: PickersFilledInputClassKey;
+  MuiPickersOutlinedInput: PickersOutlinedInputClassKey;
+  MuiPickersSectionList: PickersSectionListClassKey;
 }
 
 declare module '@mui/material/styles' {

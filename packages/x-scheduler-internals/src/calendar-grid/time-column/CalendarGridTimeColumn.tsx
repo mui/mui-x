@@ -12,6 +12,7 @@ import {
   floorToWallClockMinutes,
   toEpochMs,
 } from '../../internals/utils/plain-date-utils/timeZone';
+import { addDuration } from '../../internals/utils/duration-utils';
 import { FULL_DAY_MINUTES, getPlainDateTimelineAxis } from '../../internals/utils/timeline-axis';
 import type { BaseTemporal } from '../../internals/utils/base-temporal';
 import { getDayNumber } from '../../internals/utils/plain-date-utils/plainDate';
@@ -81,13 +82,17 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
     return {
       surfaceType: 'time-grid' as const,
       start: startTimestamp,
-      end: startTimestamp + creationConfig.duration * 60_000,
+      end: addDuration(
+        startTimestamp,
+        creationConfig.duration,
+        creationConfig.durationUnit,
+        timezone,
+      ),
       resourceId: null,
     };
   };
 
   const eventCreationProps = useEventCreation(getPointerPlaceholderFields);
-  const contextMenuProps = useEventCreationContextMenu(getPointerPlaceholderFields);
 
   const triggerKeyboardCreation = useKeyboardEventCreation(({ creationConfig, timezone }) => {
     const noon = toEpochMs(value.toPlainDateTime({ hour: 12 }), timezone);
@@ -96,10 +101,15 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
     return {
       surfaceType: 'time-grid' as const,
       start: anchor,
-      end: anchor + creationConfig.duration * 60_000,
+      end: addDuration(anchor, creationConfig.duration, creationConfig.durationUnit, timezone),
       resourceId: null,
     };
   });
+
+  const contextMenuProps = useEventCreationContextMenu(
+    getPointerPlaceholderFields,
+    triggerKeyboardCreation,
+  );
 
   const keyboardProps = useCalendarGridCellKeyboard({
     rowType: 'time-grid',

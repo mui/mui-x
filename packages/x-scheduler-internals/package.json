@@ -1,6 +1,6 @@
 {
   "name": "@mui/x-scheduler-internals",
-  "version": "9.0.0-beta.17",
+  "version": "9.0.0-beta.18",
   "author": "MUI Team",
   "description": "The community edition of the MUI X Scheduler internals.",
   "license": "MIT",
@@ -34,8 +34,7 @@
     "./use-event-occurrences-with-day-grid-position": "./src/use-event-occurrences-with-day-grid-position/index.ts",
     "./use-event-occurrences-with-timeline-position": "./src/use-event-occurrences-with-timeline-position/index.ts",
     "./use-scheduler-store-context": "./src/use-scheduler-store-context/index.ts",
-    "./use-draggable-dialog": "./src/use-draggable-dialog/index.ts",
-    "./use-event-calendar-api-ref": "./src/use-event-calendar-api-ref/index.ts"
+    "./use-draggable-dialog": "./src/use-draggable-dialog/index.ts"
   },
   "sideEffects": false,
   "publishConfig": {

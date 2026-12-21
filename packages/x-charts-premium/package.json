@@ -1,6 +1,6 @@
 {
   "name": "@mui/x-charts-premium",
-  "version": "9.19.0",
+  "version": "9.20.0",
   "author": "MUI Team",
   "description": "The Premium plan edition of the MUI X Charts components.",
   "license": "SEE LICENSE IN LICENSE",
@@ -24,8 +24,8 @@
   ],
   "scripts": {
     "typescript": "tsc -p tsconfig.json",
-    "build": "code-infra build --tsgo",
-    "prebuild": "rimraf build tsconfig.build.tsbuildinfo"
+    "build": "code-infra build --tsgo --copy \"published-docs/**:docs\"",
+    "prebuild": "rimraf build tsconfig.build.tsbuildinfo && node ../../scripts/stagePublishedDocs.mjs charts --pointer"
   },
   "repository": {
     "type": "git",
@@ -68,7 +68,6 @@
     "@mui/material": "catalog:",
     "@mui/system": "catalog:",
     "@types/prop-types": "catalog:",
-    "csstype": "catalog:",
     "rasterizehtml": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
