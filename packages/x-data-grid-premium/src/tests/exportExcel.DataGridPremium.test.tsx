@@ -981,6 +981,74 @@ describe('<DataGridPremium /> - Export Excel', () => {
       expect(worksheet.getCell('A2').value).to.equal('#CYCLE!');
     });
 
+    it('exports a column that reads its own whole column as values', async () => {
+      const count = 30;
+      const worksheet = await exportSheet({
+        columns: [
+          { field: 'amount', type: 'number' },
+          { field: 'pct', allowFormulas: true },
+        ],
+        rows: Array.from({ length: count }, (_, index) => ({
+          id: index,
+          amount: index + 1,
+          pct: '=amount / SUM(COLUMN_VALUES("pct"))',
+        })),
+      });
+      for (let rowNumber = 2; rowNumber <= count + 1; rowNumber += 1) {
+        expect(isLive(worksheet.getCell(`B${rowNumber}`))).to.equal(false);
+      }
+    });
+
+    it('exports a long cycle as values', async () => {
+      const count = 5000;
+      const worksheet = await exportSheet({
+        columns: [{ field: 'v', type: 'number', allowFormulas: true }],
+        rows: Array.from({ length: count }, (_, index) => ({
+          id: index,
+          v: `=REF(COLUMN("v"), ROW(${(index + count - 1) % count})) + 1`,
+        })),
+        autoHeight: false,
+      });
+      expect(isLive(worksheet.getCell('A2'))).to.equal(false);
+      expect(isLive(worksheet.getCell(`A${count + 1}`))).to.equal(false);
+    });
+
+    describe('windows over a chain column', () => {
+      const chainColumns: GridColDef[] = [
+        { field: 'x', type: 'number' },
+        { field: 'bal', type: 'number', allowFormulas: true },
+        { field: 'sum3', type: 'number', allowFormulas: true },
+      ];
+      const chainRows = Array.from({ length: 6 }, (_, index) => ({
+        id: index,
+        x: index + 1,
+        bal: index === 0 ? 1 : `=REF(COLUMN("bal"), ROW(${index - 1})) + x`,
+        sum3:
+          index < 2
+            ? null
+            : '=SUM(RANGE_REF(COLUMN_FROM(2), ROW_FROM(ANCHOR(-2)), COLUMN_TO(2), ROW_TO(ANCHOR(0))))',
+      }));
+
+      it('keeps every window live', async () => {
+        const worksheet = await exportSheet({ columns: chainColumns, rows: chainRows });
+        expect(
+          [4, 5, 6, 7].map(
+            (rowNumber) => (worksheet.getCell(`C${rowNumber}`).value as any).formula,
+          ),
+        ).to.deep.equal(['SUM(B2:B4)', 'SUM(B3:B5)', 'SUM(B4:B6)', 'SUM(B5:B7)']);
+      });
+
+      it('exports the value of the windows over a row left out of the export', async () => {
+        const worksheet = await exportSheet(
+          { columns: chainColumns, rows: chainRows },
+          { getRowsToExport: () => [0, 2, 3, 4, 5] },
+        );
+        expect(
+          [3, 4, 5, 6].map((rowNumber) => isLive(worksheet.getCell(`C${rowNumber}`))),
+        ).to.deep.equal([false, false, true, true]);
+      });
+    });
+
     it('keeps a long reverse chain live', async () => {
       const count = 3000;
       const rows = Array.from({ length: count }, (_, index) => ({

@@ -76,6 +76,8 @@ export interface FormulaExcelExportLayout {
   cellChecks: Map<string, boolean>;
   /** Per export memo: the sorted view positions where the field's cell doesn't hold its raw value. */
   columnChecks: Map<string, number[]>;
+  /** The fields whose whole column scan could not be memoized: narrower reads check their window only. */
+  partialColumns: Set<string>;
   /** The pending cells read so far: an answer that read one is not memoized. */
   pendingReads: FormulaCellKey[];
 }
@@ -125,6 +127,7 @@ export function createFormulaExcelExportLayout(
     formulaCells: new Map(),
     cellChecks: new Map(),
     columnChecks: new Map(),
+    partialColumns: new Set(),
     pendingReads: [],
   };
 
@@ -204,7 +207,7 @@ export function doesExcelCellHoldFormulaValue(
   }
   const formulaResult = gridCellFormulaResultSelector(apiRef, { id, field });
   if (formulaResult !== null && layout.formulaCells.get(cellKey) === PENDING) {
-    // Only a cycle reads a cell being resolved, and a real cycle is `#CYCLE!` in the grid.
+    // Defensive: `#CYCLE!` cells exit before reading, so the graph has no such read.
     layout.pendingReads.push(cellKey);
     return formulaResult.type !== 'error';
   }
@@ -262,6 +265,24 @@ function doesExcelColumnHoldRawValues(
   }
   const { positionContext } = layout;
   let mismatches = layout.columnChecks.get(field);
+  if (
+    mismatches === undefined &&
+    layout.partialColumns.has(field) &&
+    (fromIndex > positionContext.dataFromIndex || toIndex < positionContext.dataToIndex)
+  ) {
+    // Rescanning the whole column for each reader is quadratic over a chain.
+    for (let index = fromIndex; index <= toIndex; index += 1) {
+      const rowId = positionContext.getRowIdAtPosition(index);
+      if (
+        rowId !== undefined &&
+        (!layout.rowIdToRowNumber.has(String(rowId)) ||
+          !doesExcelCellHoldFormulaValue(apiRef, layout, rowId, field, false))
+      ) {
+        return false;
+      }
+    }
+    return true;
+  }
   if (mismatches === undefined) {
     mismatches = [];
     let complete = true;
@@ -290,6 +311,8 @@ function doesExcelColumnHoldRawValues(
     }
     if (!hasPendingReadsSince(layout, mark) && complete) {
       layout.columnChecks.set(field, mismatches);
+    } else {
+      layout.partialColumns.add(field);
     }
   }
   let low = 0;
@@ -405,7 +428,7 @@ export function getCellExcelFormula(
   const key = createFormulaCellKey(id, field);
   const cached = layout.formulaCells.get(key);
   if (cached === PENDING) {
-    // A reference cycle: its cells are `#CYCLE!` errors, exported as values.
+    // Defensive, like the pending read in `doesExcelCellHoldFormulaValue`.
     layout.pendingReads.push(key);
     return null;
   }
@@ -430,7 +453,8 @@ function computeCellExcelFormula(
   field: string,
 ): ExcelFormulaCell | null {
   const result = apiRef.current.getCellFormulaResult!(id, field);
-  if (result === null) {
+  // A cycle exports as values: walking its references would recurse through the whole cycle.
+  if (result === null || (result.type === 'error' && result.code === '#CYCLE!')) {
     return null;
   }
   const source = apiRef.current.getCellFormula!(id, field);
