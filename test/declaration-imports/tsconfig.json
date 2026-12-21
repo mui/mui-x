@@ -11,9 +11,5 @@
   },
   "files": ["consumer.mts"],
   // The build copies hand-written declarations with skipLibCheck enabled.
-  "include": [
-    "../../packages/*/src/**/*.d.ts",
-    "../../packages/*/src/**/*.d.mts",
-    "../../packages/*/src/**/*.d.cts"
-  ]
+  "include": ["../../packages/*/src/**/*.d.*ts"]
 }

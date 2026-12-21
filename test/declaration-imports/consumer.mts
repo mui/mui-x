@@ -1,21 +1,16 @@
-import type * as React from 'react';
-import type proSlots from '@mui/x-data-grid-pro/material';
-import type premiumSlots from '@mui/x-data-grid-premium/material';
+import * as React from 'react';
+import proSlots from '@mui/x-data-grid-pro/material';
+import premiumSlots from '@mui/x-data-grid-premium/material';
 import '@mui/x-date-pickers-pro';
 import type { useRichTreeViewProApiRef } from '@mui/x-tree-view-pro';
 
 // Keep the Grid roots out of this fixture. Their module augmentations can mask errors in /material.
-declare function renderPin(
-  props: React.ComponentProps<typeof proSlots.columnMenuPinLeftIcon>,
-): void;
-declare function renderPivot(props: React.ComponentProps<typeof premiumSlots.pivotIcon>): void;
-
-renderPin({ fontSize: 'small' });
-renderPivot({ titleAccess: 'Pivot' });
+React.createElement(proSlots.columnMenuPinLeftIcon, { fontSize: 'small' });
+React.createElement(premiumSlots.pivotIcon, { titleAccess: 'Pivot' });
 // @ts-expect-error The icon size must reject numbers.
-renderPin({ fontSize: 42 });
+React.createElement(proSlots.columnMenuPinLeftIcon, { fontSize: 42 });
 // @ts-expect-error The icon title must be a string.
-renderPivot({ titleAccess: 42 });
+React.createElement(premiumSlots.pivotIcon, { titleAccess: 42 });
 
 interface Item {
   id: string;
