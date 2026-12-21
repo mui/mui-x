@@ -8,8 +8,9 @@ import type { TimelineEventContentProps } from '@mui/x-scheduler-premium/models'
 import { defaultVisibleDate } from '../../datasets/company-roadmap';
 
 interface DemoEvent extends SchedulerEvent {
-  kind: 'milestone' | 'task';
-  code: string;
+  // An event created from the UI has no custom field.
+  kind?: 'milestone' | 'task';
+  code?: string;
 }
 
 const resources: SchedulerResource[] = [
@@ -60,7 +61,9 @@ function EventContent({
     <React.Fragment>
       <Icon fontSize="inherit" aria-hidden style={{ verticalAlign: 'middle' }} />{' '}
       {occurrence.title}
-      {eventModel && <span style={{ opacity: 0.7 }}> · {eventModel.code}</span>}
+      {eventModel?.code && (
+        <span style={{ opacity: 0.7 }}> · {eventModel.code}</span>
+      )}
     </React.Fragment>
   );
 }
@@ -69,7 +72,9 @@ function getEventAriaLabel({
   eventModel,
   defaultAriaLabel,
 }: EventTimelineGetEventAriaLabelParameters<DemoEvent>) {
-  return `${defaultAriaLabel}, ${eventModel.code}`;
+  return eventModel.code
+    ? `${defaultAriaLabel}, ${eventModel.code}`
+    : defaultAriaLabel;
 }
 
 export default function EventContentSlot() {

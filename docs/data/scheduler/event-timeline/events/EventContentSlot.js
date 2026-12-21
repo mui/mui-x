@@ -49,13 +49,17 @@ function EventContent({ occurrence, eventModel }) {
     <React.Fragment>
       <Icon fontSize="inherit" aria-hidden style={{ verticalAlign: 'middle' }} />{' '}
       {occurrence.title}
-      {eventModel && <span style={{ opacity: 0.7 }}> · {eventModel.code}</span>}
+      {eventModel?.code && (
+        <span style={{ opacity: 0.7 }}> · {eventModel.code}</span>
+      )}
     </React.Fragment>
   );
 }
 
 function getEventAriaLabel({ eventModel, defaultAriaLabel }) {
-  return `${defaultAriaLabel}, ${eventModel.code}`;
+  return eventModel.code
+    ? `${defaultAriaLabel}, ${eventModel.code}`
+    : defaultAriaLabel;
 }
 
 export default function EventContentSlot() {

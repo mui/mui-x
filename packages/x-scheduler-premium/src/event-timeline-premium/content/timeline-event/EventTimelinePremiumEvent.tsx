@@ -208,10 +208,10 @@ export const EventTimelinePremiumEvent = React.forwardRef(function EventTimeline
   const href = useEventHref(occurrence);
   // A placeholder is hidden from assistive technologies, and the one of a creation has no event.
   const accessibleName =
-    getEventAriaLabel && variant !== 'placeholder'
+    getEventAriaLabel && variant !== 'placeholder' && eventModel !== null
       ? getEventAriaLabel({
           occurrence,
-          eventModel: eventModel!,
+          eventModel,
           resource: rowResource!,
           defaultAriaLabel: defaultAccessibleName,
         })
