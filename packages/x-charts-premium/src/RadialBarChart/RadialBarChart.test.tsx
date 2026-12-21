@@ -178,6 +178,25 @@ describe('<RadialBarChart /> - focus indicator', () => {
     expect(indicator.height).to.be.above(0);
   });
 
+  it.skipIf(isJSDOM)('outlines a focused bar with a 0 value in the horizontal layout', async () => {
+    const { container, user } = render(
+      <RadialBarChart
+        height={300}
+        width={300}
+        series={[{ data: [0, 50, 80], layout: 'horizontal' }]}
+        radiusAxis={[{ scaleType: 'band', data: ['A', 'B', 'C'] }]}
+        rotationAxis={[{ scaleType: 'linear', min: 0, max: 100 }]}
+      />,
+    );
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+
+    const indicator = container.querySelector(focusIndicatorSelector)!.getBoundingClientRect();
+    expect(indicator.width).to.be.above(4);
+    expect(indicator.height).to.be.above(4);
+  });
+
   it('outlines the focused bar when composed with ChartsRadialDataProviderPremium', async () => {
     const { container, user } = render(
       <ChartsRadialDataProviderPremium
