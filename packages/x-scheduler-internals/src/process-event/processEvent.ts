@@ -39,6 +39,35 @@ function readEventDate(
 }
 
 /**
+ * Reads the exception dates of an event, with `read` returning `null` for one that cannot be read.
+ * Returns them with the model of the event, without the exception dates that cannot be read.
+ */
+function readExDates(
+  model: SchedulerEvent,
+  read: (exDate: string) => BaseTemporal.PlainDateTime | null,
+): { exDates: BaseTemporal.PlainDateTime[] | undefined; model: SchedulerEvent } {
+  if (model.exDates == null) {
+    return { exDates: undefined, model };
+  }
+  const exDates: BaseTemporal.PlainDateTime[] = [];
+  const readableExDates: string[] = [];
+  for (const exDate of model.exDates) {
+    const date = read(exDate);
+    if (date != null) {
+      exDates.push(date);
+      readableExDates.push(exDate);
+    }
+  }
+  return {
+    exDates,
+    model:
+      readableExDates.length === model.exDates.length
+        ? model
+        : { ...model, exDates: readableExDates },
+  };
+}
+
+/**
  * Converts an event to its processed form.
  * Returns `null`, with an error in the console, when the event cannot be placed on the calendar:
  * its timezone is not supported, its start or its end cannot be read, or it is an all-day event
@@ -72,7 +101,7 @@ export function processEvent(
 
   let start: BaseTemporal.ZonedDateTime;
   let end: BaseTemporal.ZonedDateTime;
-  let exDates: BaseTemporal.PlainDateTime[] | undefined;
+  let exDates: ReturnType<typeof readExDates>;
   if (model.allDay) {
     // An all-day event is a span of dates: it covers the same days in every timezone, so its
     // bounds are the first instants of those days in the display timezone.
@@ -82,8 +111,9 @@ export function processEvent(
     }
     start = toZonedDateTime(toEpochMs(bounds.start, displayTimezone), displayTimezone);
     end = toZonedDateTime(toEpochMs(bounds.end, displayTimezone), displayTimezone);
-    exDates = model.exDates?.flatMap(
-      (exDate) => readAllDayExDate(exDate, model.id)?.toPlainDateTime() ?? [],
+    exDates = readExDates(
+      model,
+      (exDate) => readAllDayExDate(exDate, model.id)?.toPlainDateTime() ?? null,
     );
   } else {
     const startMs = readEventDate('start', model.start, dataTimezone, model.id);
@@ -93,9 +123,9 @@ export function processEvent(
     }
     start = toZonedDateTime(startMs, displayTimezone);
     end = toZonedDateTime(endMs, displayTimezone);
-    exDates = model.exDates?.flatMap((exDate) => {
+    exDates = readExDates(model, (exDate) => {
       const exDateMs = readEventDate('exception date', exDate, dataTimezone, model.id);
-      return exDateMs == null ? [] : toPlainDateTime(exDateMs, dataTimezone);
+      return exDateMs == null ? null : toPlainDateTime(exDateMs, dataTimezone);
     });
   }
 
@@ -124,12 +154,12 @@ export function processEvent(
     end,
     timezone: dataTimezone,
     rrule: parsedDataRRule,
-    exDates,
+    exDates: exDates.exDates,
     resource: model.resource,
     allDay: model.allDay ?? false,
     readOnly: model.readOnly ?? false,
     extractedFromId: model.extractedFromId,
-    modelInBuiltInFormat: model,
+    modelInBuiltInFormat: exDates.model,
     color: model.color,
     draggable: model.draggable,
     resizable: model.resizable,

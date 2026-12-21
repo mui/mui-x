@@ -91,7 +91,8 @@ export interface SchedulerProcessedEvent extends SchedulerProcessedEventBase {
   exDates?: BaseTemporal.PlainDateTime[];
 
   /**
-   * The event model in the `SchedulerEvent` format.
+   * The event model in the `SchedulerEvent` format, without the exception dates that cannot be
+   * read.
    */
   modelInBuiltInFormat: SchedulerEvent;
 
