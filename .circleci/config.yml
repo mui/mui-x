@@ -218,7 +218,7 @@ jobs:
           name: Build packages
           command: pnpm release:build --concurrency 2
       - run:
-          name: Check consumer types with and without skipLibCheck
+          name: Check consumer types
           command: pnpm test:types:consumer
       - run:
           name: Check charts consumer declarations

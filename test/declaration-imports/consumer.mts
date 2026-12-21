@@ -12,7 +12,7 @@ declare function renderPivot(props: React.ComponentProps<typeof premiumSlots.piv
 
 renderPin({ fontSize: 'small' });
 renderPivot({ titleAccess: 'Pivot' });
-// @ts-expect-error The icon size must remain typed when consumers skip library checks.
+// @ts-expect-error The icon size must reject numbers.
 renderPin({ fontSize: 42 });
 // @ts-expect-error The icon title must be a string.
 renderPivot({ titleAccess: 42 });
