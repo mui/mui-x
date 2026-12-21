@@ -7,16 +7,17 @@
  *   throw new Error(`My message: ${foo}` + 'another string');
  *   ...
  *
- * In development, the last argument is the message template. The other ones replace its `%s`.
+ * In development, the plugin passes the message template after the runtime values, with a `%s`
+ * for each value.
  */
 export default function formatErrorMessage(code: number, ...args: string[]): string {
   if (process.env.NODE_ENV !== 'production') {
-    const template = args[args.length - 1];
-    let index = 0;
+    // Without a template, return '' rather than throw while an error is being constructed.
+    const template = args[args.length - 1] ?? '';
+    let index = -1;
     return template.replace(/%s/g, () => {
-      const value = String(args[index]);
       index += 1;
-      return value;
+      return `${args[index]}`;
     });
   }
 
