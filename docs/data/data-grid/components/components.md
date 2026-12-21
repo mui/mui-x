@@ -164,6 +164,7 @@ These props also reach an icon slot that you replace, such as `slots.columnSorte
 
 Some icons take their size from CSS instead of the `fontSize` prop.
 The sort and filter icons in the column headers and the icons at the start of a button keep the size of their button.
+The chart type illustrations in the charts panel don't use `baseIcon`.
 
 To render the default icons with your own component, pass it to `slots.baseIcon`.
 The component receives the icon path as `children`.
