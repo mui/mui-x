@@ -2,7 +2,7 @@ import type * as React from 'react';
 import { createRenderer, screen, within } from '@mui/internal-test-utils';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import type {} from '@mui/x-data-grid/themeAugmentation';
-import { DataGrid, GridAddIcon, gridClasses } from '@mui/x-data-grid';
+import { DataGrid, GridActionsCellItem, GridAddIcon, gridClasses } from '@mui/x-data-grid';
 import type { DataGridProps } from '@mui/x-data-grid';
 import { getCell, getColumnHeaderCell } from 'test/utils/helperFn';
 import { describe, it, expect } from 'vitest';
@@ -45,31 +45,11 @@ describe('<DataGrid /> - baseIcon', () => {
     expect(getColumnMenuIcon()).to.have.class('MuiSvgIcon-fontSizeInherit');
   });
 
-  it('should apply slotProps.baseIcon over the default size', () => {
+  it('should apply slotProps.baseIcon over the default size and keep a required inherit size', () => {
     render(<TestCase slotProps={{ baseIcon: { fontSize: 'medium' } }} />);
 
     expect(getSortIcon()).to.have.class('MuiSvgIcon-fontSizeMedium');
-  });
-
-  it('should keep the inherit size required by an icon', () => {
-    render(<TestCase slotProps={{ baseIcon: { fontSize: 'medium' } }} />);
-
     expect(getColumnMenuIcon()).to.have.class('MuiSvgIcon-fontSizeInherit');
-  });
-
-  it('should apply slotProps.baseIcon from the theme', () => {
-    const theme = createTheme({
-      components: {
-        MuiDataGrid: { defaultProps: { slotProps: { baseIcon: { fontSize: 'medium' } } } },
-      },
-    });
-    render(
-      <ThemeProvider theme={theme}>
-        <TestCase />
-      </ThemeProvider>,
-    );
-
-    expect(getSortIcon()).to.have.class('MuiSvgIcon-fontSizeMedium');
   });
 
   it('should merge slotProps.baseIcon from the prop over the theme one key at a time', () => {
@@ -158,17 +138,50 @@ describe('<DataGrid /> - baseIcon', () => {
     const { user } = render(
       <TestCase
         showToolbar
+        columns={[
+          { field: 'brand' },
+          { field: 'isAdmin', type: 'boolean' },
+          { field: 'notes', type: 'longText' },
+          {
+            field: 'actions',
+            type: 'actions',
+            getActions: () => [<GridActionsCellItem key="delete" label="Delete" showInMenu />],
+          },
+        ]}
+        rows={[
+          { id: 0, brand: 'Nike', isAdmin: true, notes: 'Long note' },
+          { id: 1, brand: 'Adidas', isAdmin: false, notes: 'Short note' },
+        ]}
         filterModel={{ items: [{ field: 'brand', operator: 'contains', value: 'i' }] }}
         slotProps={{ baseIcon: { 'data-base-icon': '' } }}
       />,
     );
-    await user.click(within(getColumnHeaderCell(0)).getByLabelText('brand column menu'));
 
-    const iconsWithoutBaseIcon = Array.from(document.querySelectorAll('svg'))
-      .filter((icon) => !icon.hasAttribute('data-base-icon'))
-      .map((icon) => icon.getAttribute('data-testid'));
-    expect(document.querySelectorAll('svg[data-base-icon]').length).to.be.greaterThan(0);
-    expect(iconsWithoutBaseIcon).to.deep.equal([]);
+    function expectEveryIconToHaveBaseIcon() {
+      const iconsWithoutBaseIcon = Array.from(document.querySelectorAll('svg'))
+        .filter((icon) => !icon.closest('.MuiSelect-icon, .MuiCheckbox-root'))
+        .filter((icon) => !icon.hasAttribute('data-base-icon'))
+        .map((icon) => icon.getAttribute('data-testid'));
+      expect(document.querySelectorAll('svg[data-base-icon]').length).to.be.greaterThan(0);
+      expect(iconsWithoutBaseIcon).to.deep.equal([]);
+    }
+
+    expectEveryIconToHaveBaseIcon();
+
+    await user.click(within(getColumnHeaderCell(0)).getByLabelText('brand column menu'));
+    expectEveryIconToHaveBaseIcon();
+    await user.keyboard('{Escape}');
+
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    expectEveryIconToHaveBaseIcon();
+    await user.keyboard('{Escape}');
+
+    await user.click(screen.getByRole('button', { name: 'Columns' }));
+    expectEveryIconToHaveBaseIcon();
+    await user.keyboard('{Escape}');
+
+    await user.click(screen.getAllByLabelText('more')[0]);
+    expectEveryIconToHaveBaseIcon();
   });
 
   it('should render an exported icon outside a grid', () => {
