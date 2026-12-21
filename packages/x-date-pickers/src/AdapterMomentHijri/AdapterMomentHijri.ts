@@ -173,12 +173,13 @@ export class AdapterMomentHijri extends AdapterMoment implements MuiPickersAdapt
       return null;
     }
 
-    let latinValue = toLatinDigits(value);
-    let hijriFormat = format;
+    // `ar-sa` formats a comma as `،`, but moment-hijri needs the same comma in the value and in the format.
+    let latinValue = toLatinDigits(value).replace(/،/g, ',');
+    let hijriFormat = format.replace(/،/g, ',');
 
     // moment-hijri parses a month name as the next month: https://github.com/xsoh/moment-hijri/issues/60
     // So replace the month name with its number.
-    if (MONTH_NAME_TOKEN_REGEX.test(format)) {
+    if (MONTH_NAME_TOKEN_REGEX.test(hijriFormat)) {
       // @ts-expect-error moment-hijri does not declare the month names of the locale.
       const { _iMonths: longNames, _iMonthsShort: shortNames } = this.moment.localeData('ar-SA');
       const monthNames = [...longNames, ...shortNames].map(toLatinDigits);
@@ -189,7 +190,7 @@ export class AdapterMomentHijri extends AdapterMoment implements MuiPickersAdapt
 
       const month = String((nameIndex % 12) + 1).padStart(2, '0');
       latinValue = latinValue.replace(monthNames[nameIndex], month);
-      hijriFormat = format.replace(MONTH_NAME_TOKEN_REGEX, 'iMM');
+      hijriFormat = hijriFormat.replace(MONTH_NAME_TOKEN_REGEX, 'iMM');
     }
 
     // moment-hijri uses the year 0 when the format has no year: https://github.com/xsoh/moment-hijri/issues/83

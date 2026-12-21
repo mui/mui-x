@@ -167,6 +167,16 @@ describe('<AdapterMomentHijri />', () => {
       expect(isValid('1441/02/DD')).to.equal(false);
       expect(isValid('1441/02/00')).to.equal(false);
     });
+
+    // `ar-sa` formats a comma as `،`.
+    it('should parse a date with an Arabic comma', () => {
+      const adapter = new AdapterMomentHijri();
+      const date = adapter.date('2025-02-01T00:00:00') as Moment;
+
+      [adapter.formats.fullDate, 'iDD iMMMM، iYYYY'].forEach((format) => {
+        expect(adapter.parse(adapter.formatByString(date, format), format)).toEqualDateTime(date);
+      });
+    });
   });
 
   describe('Picker localization', () => {
