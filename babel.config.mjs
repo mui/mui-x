@@ -10,6 +10,10 @@ export default function getBabelConfig(api) {
       'babel-plugin-search-and-replace',
       { rules: [{ search: '__RELEASE_INFO__', replace: generateReleaseInfo() }] },
     ]);
+    baseConfig.plugins.push([
+      'babel-plugin-transform-replace-expressions',
+      { replace: [['__ALLOW_TEST_LICENSES__', 'false']] },
+    ]);
   }
 
   return baseConfig;

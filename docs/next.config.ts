@@ -88,6 +88,11 @@ const stringReplaceRules = [
     flags: 'g',
   },
   {
+    search: '__ALLOW_TEST_LICENSES__',
+    replace: 'false',
+    flags: 'g',
+  },
+  {
     search: String.raw`\(process\.env\s*(as any\s*)?\)\.MUI_VERSION`,
     replace: JSON.stringify(pkg.version),
     flags: 'g',

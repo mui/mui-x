@@ -523,6 +523,9 @@ importers:
       babel-plugin-search-and-replace:
         specifier: 1.1.1
         version: 1.1.1
+      babel-plugin-transform-replace-expressions:
+        specifier: 0.2.0
+        version: 0.2.0(@babel/core@8.1.8)
       concurrently:
         specifier: 10.1.0
         version: 10.1.0
@@ -6990,6 +6993,11 @@ packages:
 
   babel-plugin-transform-remove-imports@1.8.3:
     resolution: {integrity: sha512-gb03PwgpJmvstAVFo9LeG+dY4gbVhfoj87R7Ly5Nn7whqUxIiHjA3LUYXYEXAgwk+N8BOnvDgW1wZskeTManSw==}
+    peerDependencies:
+      '@babel/core': ^7.0.0-0
+
+  babel-plugin-transform-replace-expressions@0.2.0:
+    resolution: {integrity: sha512-Eh1rRd9hWEYgkgoA3D0kGp7xJ/wgVshgsqmq60iC4HVWD+Lux+fNHSHBa2v1Hsv+dHflShC71qKhiH40OiPtDA==}
     peerDependencies:
       '@babel/core': ^7.0.0-0
 
@@ -16744,6 +16752,11 @@ snapshots:
   babel-plugin-transform-remove-imports@1.8.3(@babel/core@8.1.8):
     dependencies:
       '@babel/core': 8.1.8
+
+  babel-plugin-transform-replace-expressions@0.2.0(@babel/core@8.1.8):
+    dependencies:
+      '@babel/core': 8.1.8
+      '@babel/parser': 7.29.17
 
   bail@2.0.2: {}
 
