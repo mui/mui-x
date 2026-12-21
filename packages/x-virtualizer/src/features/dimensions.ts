@@ -586,8 +586,9 @@ function useRowsMeta(
       const dimensions = selectors.dimensions(store.state);
       const baseRowHeight = dimensions.rowHeight;
 
+      // A new entry was not read by the last render, so its flag change needs no re-render.
+      const wasAutoHeight = heightCache.get(row.id)?.autoHeight;
       const entry = getRowHeightEntry(row.id);
-      const wasAutoHeight = entry.autoHeight;
 
       if (!getRowHeightProp) {
         entry.content = baseRowHeight;
@@ -626,7 +627,7 @@ function useRowsMeta(
       }
 
       applyRowHeight?.(entry, row);
-      if (wasAutoHeight !== entry.autoHeight) {
+      if (wasAutoHeight !== undefined && wasAutoHeight !== entry.autoHeight) {
         autoHeightChanged.current = true;
       }
 
@@ -634,6 +635,7 @@ function useRowsMeta(
     },
     [
       store,
+      heightCache,
       getRowHeightProp,
       getRowHeightEntry,
       getEstimatedRowHeight,
@@ -749,8 +751,13 @@ function useRowsMeta(
   };
 
   const resetRowHeights = () => {
+    // Clearing the cache discards the flags of rows that have already rendered.
+    const hadAutoHeight = hasRowWithAutoHeight.current;
     heightCache.clear();
     hydrateRowsMeta();
+    if (hadAutoHeight || hasRowWithAutoHeight.current) {
+      forceRerender();
+    }
   };
 
   const resizeObserver = useLazyRef(() =>

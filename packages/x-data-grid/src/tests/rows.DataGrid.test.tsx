@@ -1409,6 +1409,29 @@ describe('<DataGrid /> - Rows', () => {
         expect(getRow(0).clientHeight).to.be.greaterThan(52);
       });
 
+      it('should pass auto height to a custom row slot on a new page', () => {
+        const { setProps } = render(
+          <TestCase
+            getBioContentHeight={() => 100}
+            getRowHeight={() => 'auto'}
+            paginationModel={{ page: 0, pageSize: 1 }}
+            pageSizeOptions={[1]}
+            slots={{
+              row: ({ rowId, rowHeight }) => (
+                <div style={{ height: rowHeight }}>
+                  <div style={{ height: 100 }}>{rowId}</div>
+                </div>
+              ),
+            }}
+          />,
+        );
+        expect(screen.getByText('c1').parentElement!.clientHeight).to.equal(100);
+
+        setProps({ paginationModel: { page: 1, pageSize: 1 } });
+
+        expect(screen.getByText('c2').parentElement!.clientHeight).to.equal(100);
+      });
+
       it('should measure all rows and update the content size', async () => {
         const border = 1;
         const contentHeight = 100;
