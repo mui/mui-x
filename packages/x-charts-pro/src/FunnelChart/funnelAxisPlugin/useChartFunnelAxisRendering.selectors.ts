@@ -17,8 +17,6 @@ import type { UseChartFunnelAxisSignature } from './useChartFunnelAxis.types';
 export const selectorFunnel = (state: ChartState<[], [UseChartFunnelAxisSignature]>) =>
   state.funnel;
 
-// Keep references to the exported selectors' state types in declarations instead of expanding
-// them into imports of private Community modules that are not package entry points.
 export const selectorFunnelGap: (state: Parameters<typeof selectorFunnel>[0]) => number =
   createSelector(selectorFunnel, (funnel) => funnel?.gap ?? 0);
 

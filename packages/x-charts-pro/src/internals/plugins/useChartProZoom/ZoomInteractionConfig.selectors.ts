@@ -6,8 +6,6 @@ import type {
   PanInteractionName,
 } from './ZoomInteractionConfig.types';
 
-// Keep references to the exported selectors' state types in declarations instead of expanding
-// them into imports of private Community modules that are not package entry points.
 export const selectorZoomInteractionConfig: (
   state: Parameters<typeof selectorChartZoomState>[0],
   interactionName: ZoomInteractionName,
