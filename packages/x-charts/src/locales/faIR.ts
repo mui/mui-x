@@ -83,6 +83,7 @@ export const faIRLocaleText: Partial<ChartsLocaleText> = {
   chartConfigurationPieTooltipTrigger: 'فعال‌ساز',
   chartConfigurationPieLegendPosition: 'موقعیت',
   chartConfigurationPieLegendDirection: 'جهت',
+
   // Common option labels
   chartConfigurationOptionNone: 'هیچ‌کدام',
   chartConfigurationOptionValue: 'مقدار',
