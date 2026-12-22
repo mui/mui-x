@@ -157,7 +157,7 @@ Use the `readOnly` prop to disable all editing interactions (event creation, dra
 
 A read-only event has no default style: it has a `data-readonly` attribute to style it, and its accessible name ends with "Read-only".
 
-A read-only event with an `href` renders as a link instead of opening the event dialog, and its accessible name doesn't include "Read-only".
+A read-only event with an `href` renders as a link instead of opening the event dialog.
 See [Events—Link](/x/react-scheduler/event-calendar/events/#link) for details.
 
 ### Only set on some events
