@@ -39,6 +39,7 @@ import { EventSkeleton } from '../internals/components/event-skeleton';
 import { useEventCalendarStyledContext } from '../event-calendar/EventCalendarStyledContext';
 import { getSiblingMonthStart } from '../internals/utils/date-utils';
 import { EventContextMenuTrigger } from '../internals/components/event-context-menu';
+import { eventCalendarContentCompactQuery } from '../internals/constants';
 
 const AgendaViewRoot = styled('div', {
   name: 'MuiEventCalendar',
@@ -59,6 +60,10 @@ const AgendaViewRow = styled('section', {
 })(({ theme }) => ({
   display: 'grid',
   gridTemplateColumns: '190px 1fr',
+  // On a narrow calendar, the day goes above its events.
+  [eventCalendarContentCompactQuery]: {
+    gridTemplateColumns: 'minmax(0, 1fr)',
+  },
   '&:not(:last-child)': {
     borderBottom: `1px solid ${(theme.vars || theme).palette.divider}`,
   },
@@ -73,6 +78,11 @@ const DayHeaderCell = styled('header', {
   borderInlineEnd: `1px solid ${(theme.vars || theme).palette.divider}`,
   padding: theme.spacing(2),
   gap: theme.spacing(0.5),
+  [eventCalendarContentCompactQuery]: {
+    alignItems: 'baseline',
+    borderInlineEnd: 'none',
+    padding: theme.spacing(1.5, 1, 1),
+  },
   '&[data-current]': {
     backgroundColor: theme.alpha((theme.vars || theme).palette.primary.light, 0.05),
     color: (theme.vars || theme).palette.primary.main,
@@ -101,6 +111,13 @@ const WeekDayCell = styled('div', {
   display: 'flex',
   flexDirection: 'column',
   gap: theme.spacing(1),
+  // On a narrow calendar, the weekday and the month share a line.
+  [eventCalendarContentCompactQuery]: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    gap: theme.spacing(0.5, 1),
+  },
 }));
 
 const AgendaWeekDayNameLabel = styled('span', {
@@ -147,6 +164,10 @@ const EventsList = styled('ul', {
   margin: 0,
   listStyle: 'none',
   flexGrow: 1,
+  // On a narrow calendar, the day keeps the same space above and below, with or without events.
+  [eventCalendarContentCompactQuery]: {
+    padding: theme.spacing(0, 1, 0.5),
+  },
 }));
 
 const AgendaViewWeekNumberLabel = styled('span', {
