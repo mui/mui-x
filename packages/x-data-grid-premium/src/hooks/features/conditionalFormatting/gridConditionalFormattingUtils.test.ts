@@ -116,12 +116,20 @@ describe('gridConditionalFormattingUtils', () => {
     });
 
     it('only reads ISO strings as dates', () => {
-      expect(
-        getFormula({ type: 'cell', operator: 'greaterThan', value: 'Item 5' }, 'day'),
-      ).to.equal('AND(ISTEXT(C2),C2>"Item 5")');
-      expect(
-        getFormula({ type: 'cell', operator: 'greaterThan', value: '2026-02-03T04:05:06' }, 'day'),
-      ).to.equal('AND(ISNUMBER(C2),C2>(DATE(2026,2,3)+TIME(4,5,6)))');
+      const getDayFormula = (value: string) =>
+        getFormula({ type: 'cell', operator: 'greaterThan', value }, 'day');
+      expect(getDayFormula('Item 5')).to.equal('AND(ISTEXT(C2),C2>"Item 5")');
+
+      const local = new Date(2026, 1, 3, 4, 5);
+      const expected = 'AND(ISNUMBER(C2),C2>(DATE(2026,2,3)+TIME(4,5,0)))';
+      const iso = local.toISOString();
+      [
+        iso,
+        iso.replace('.000Z', 'Z'),
+        iso.replace('.000Z', '+00:00'),
+        '2026-02-03T04:05',
+        '2026-02-03T04:05:00',
+      ].forEach((value) => expect(getDayFormula(value), value).to.equal(expected));
     });
 
     it('exports the automatic text color unless a later rule of the column sets one', () => {
