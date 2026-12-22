@@ -492,11 +492,7 @@ function useDimensions(store: Store<BaseState>, params: ParamsWithDefaults, _api
     if (!node || isFirstSizing.current) {
       return;
     }
-    const bounds = node.getBoundingClientRect();
-    const rootSize = {
-      width: roundToDecimalPlaces(bounds.width, 1),
-      height: roundToDecimalPlaces(bounds.height, 1),
-    };
+    const rootSize = measureRootSize(node);
     if (rootSize.width === 0 && rootSize.height === 0) {
       // The root collapsed (for example `display: none`): keep the last dimensions.
       return;
@@ -857,6 +853,28 @@ function uniformPositions(rowCount: number, rowHeight: number) {
   return Array.from({ length: rowCount }, (_, index) => index * rowHeight);
 }
 
+/**
+ * Measures the root without its border and padding, like the `contentRect` of its ResizeObserver.
+ */
+function measureRootSize(node: Element): Size {
+  const bounds = node.getBoundingClientRect();
+  const computed = ownerDocument(node).defaultView?.getComputedStyle(node);
+  const horizontalInset =
+    parseCSSPixelValue(computed?.borderLeftWidth) +
+    parseCSSPixelValue(computed?.borderRightWidth) +
+    parseCSSPixelValue(computed?.paddingLeft) +
+    parseCSSPixelValue(computed?.paddingRight);
+  const verticalInset =
+    parseCSSPixelValue(computed?.borderTopWidth) +
+    parseCSSPixelValue(computed?.borderBottomWidth) +
+    parseCSSPixelValue(computed?.paddingTop) +
+    parseCSSPixelValue(computed?.paddingBottom);
+  return {
+    width: roundToDecimalPlaces(Math.max(0, bounds.width - horizontalInset), 1),
+    height: roundToDecimalPlaces(Math.max(0, bounds.height - verticalInset), 1),
+  };
+}
+
 export function observeRootNode(
   node: Element | null,
   store: Store<BaseState>,
@@ -865,11 +883,7 @@ export function observeRootNode(
   if (!node) {
     return undefined;
   }
-  const bounds = node.getBoundingClientRect();
-  const initialSize = {
-    width: roundToDecimalPlaces(bounds.width, 1),
-    height: roundToDecimalPlaces(bounds.height, 1),
-  };
+  const initialSize = measureRootSize(node);
   if (store.state.rootSize === Size.EMPTY || !Size.equals(initialSize, store.state.rootSize)) {
     setRootSize(initialSize);
   }
