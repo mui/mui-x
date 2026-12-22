@@ -31,7 +31,7 @@ import {
 import { useGridRegisterPipeProcessor } from '../../core/pipeProcessing';
 import type { GridPipeProcessor } from '../../core/pipeProcessing';
 import { isEventTargetInPortal } from '../../../utils/domUtils';
-import { getLeftColumnIndex, getRightColumnIndex, findNonRowSpannedCell } from './utils';
+import { getAdjacentColumnIndex, findNonRowSpannedCell } from './utils';
 import { createSelectorMemoized } from '../../../utils/createSelector';
 import { gridVisibleRowsSelector } from '../pagination';
 import { gridPinnedRowsSelector } from '../rows/gridRowsSelector';
@@ -149,171 +149,120 @@ export const useGridKeyboardNavigation = (
     [getCurrentPageRows],
   );
 
-  const handleColumnHeaderKeyDown = React.useCallback<GridEventListener<'columnHeaderKeyDown'>>(
-    (params, event) => {
-      const headerTitleNode = event.currentTarget.querySelector(
-        `.${gridClasses.columnHeaderTitleContainerContent}`,
-      );
-      const isFromInsideContent =
-        !!headerTitleNode && headerTitleNode.contains(event.target as Node | null);
-
-      if (isFromInsideContent && params.field !== GRID_CHECKBOX_SELECTION_COL_DEF.field) {
-        // When focus is on a nested input, keyboard events have no effect to avoid conflicts with native events.
-        // There is one exception for the checkBoxHeader
+  const handleHeaderKeyDown = React.useCallback(
+    (field: string, event: React.KeyboardEvent<HTMLElement>, source: 'column' | 'filter') => {
+      const isFilter = source === 'filter';
+      if (event.key === 'Tab') {
+        if (props.tabNavigation === 'none') {
+          return;
+        }
+        // With content-only navigation, Tab enters the grid and Shift+Tab leaves it.
+        if (props.tabNavigation === 'content') {
+          if (!event.shiftKey && getCurrentPageRows().length > 0) {
+            goToCell(0, getRowIdFromIndex(0));
+            event.preventDefault();
+          }
+          return;
+        }
+      } else if (!isNavigationKey(event.key) && (isFilter || event.key !== 'Enter')) {
         return;
       }
 
-      if (!isNavigationKey(event.key) && event.key !== 'Tab' && event.key !== 'Enter') {
-        return;
-      }
-
-      // Tab key is only allowed if tabbing is enabled for header/all, or if we are tabbing to the content area while `tabNavigation` is enabled for content only
-      if (
-        event.key === 'Tab' &&
-        (props.tabNavigation === 'none' || (props.tabNavigation === 'content' && event.shiftKey))
-      ) {
-        return;
-      }
-
-      const currentPageRows = getCurrentPageRows();
-
-      const viewportPageSize = apiRef.current.getViewportPageSize();
-      const colIndexBefore = params.field ? apiRef.current.getColumnIndex(params.field) : 0;
-      const firstRowIndexInPage = currentPageRows.length > 0 ? 0 : null;
-      const lastRowIndexInPage = currentPageRows.length > 0 ? currentPageRows.length - 1 : null;
+      const focusHeader = isFilter ? goToHeaderFilter : goToHeader;
+      const currentColIndex = field ? apiRef.current.getColumnIndex(field) : 0;
       const firstColIndex = 0;
       const lastColIndex = Math.max(0, gridVisibleColumnDefinitionsSelector(apiRef).length - 1);
-      const columnGroupMaxDepth = gridColumnGroupsHeaderMaxDepthSelector(apiRef);
-      let shouldPreventDefault = true;
-
-      // If we are tabbing inside the header area while only content `tabNavigation` is enabled, go to the first cell
-      if (event.key === 'Tab' && props.tabNavigation === 'content' && !event.shiftKey) {
-        if (firstRowIndexInPage !== null) {
-          goToCell(firstColIndex, getRowIdFromIndex(firstRowIndexInPage));
-          event.preventDefault();
-        }
-        return;
-      }
 
       switch (event.key) {
         case 'ArrowDown': {
-          if (headerFilteringEnabled) {
-            goToHeaderFilter(colIndexBefore, event);
-          } else if (firstRowIndexInPage !== null) {
-            goToCell(colIndexBefore, getRowIdFromIndex(firstRowIndexInPage));
+          if (!isFilter && headerFilteringEnabled) {
+            goToHeaderFilter(currentColIndex, event);
+          } else if (getCurrentPageRows().length > 0) {
+            goToCell(currentColIndex, getRowIdFromIndex(0));
           }
-
           break;
         }
 
-        case 'ArrowRight': {
-          const rightColIndex = getRightColumnIndex({
-            currentColIndex: colIndexBefore,
-            firstColIndex,
-            lastColIndex,
-            isRtl,
-          });
-
-          if (rightColIndex !== null) {
-            goToHeader(rightColIndex, event);
-          }
-
-          break;
-        }
-
+        case 'ArrowRight':
         case 'ArrowLeft': {
-          const leftColIndex = getLeftColumnIndex({
-            currentColIndex: colIndexBefore,
-            firstColIndex,
-            lastColIndex,
-            isRtl,
-          });
-          if (leftColIndex !== null) {
-            goToHeader(leftColIndex, event);
+          const nextIndex = getAdjacentColumnIndex(event.key, isRtl, currentColIndex, lastColIndex);
+          if (nextIndex !== null) {
+            focusHeader(nextIndex, event);
+          } else if (isFilter && event.key === 'ArrowLeft') {
+            apiRef.current.setColumnHeaderFilterFocus(field, event);
           }
           break;
         }
 
         case 'ArrowUp': {
-          if (columnGroupMaxDepth > 0) {
-            goToGroupHeader(colIndexBefore, columnGroupMaxDepth - 1, event);
+          if (isFilter) {
+            goToHeader(currentColIndex, event);
+          } else {
+            const depth = gridColumnGroupsHeaderMaxDepthSelector(apiRef);
+            if (depth > 0) {
+              goToGroupHeader(currentColIndex, depth - 1, event);
+            }
           }
           break;
         }
 
         case 'PageDown': {
-          if (firstRowIndexInPage !== null && lastRowIndexInPage !== null) {
-            goToCell(
-              colIndexBefore,
-              getRowIdFromIndex(
-                Math.min(firstRowIndexInPage + viewportPageSize, lastRowIndexInPage),
-              ),
-            );
+          const rowCount = getCurrentPageRows().length;
+          if (rowCount > 0) {
+            const rowIndex = Math.min(apiRef.current.getViewportPageSize(), rowCount - 1);
+            goToCell(currentColIndex, getRowIdFromIndex(rowIndex));
           }
           break;
         }
 
-        case 'Home': {
-          goToHeader(firstColIndex, event);
+        case 'Home':
+          focusHeader(firstColIndex, event);
           break;
-        }
 
-        case 'End': {
-          goToHeader(lastColIndex, event);
+        case 'End':
+          focusHeader(lastColIndex, event);
           break;
-        }
 
-        case 'Enter': {
+        case 'Enter':
           if (event.ctrlKey || event.metaKey) {
-            apiRef.current.toggleColumnMenu(params.field);
+            apiRef.current.toggleColumnMenu(field);
           }
           break;
-        }
 
         case 'Tab': {
-          if (event.shiftKey) {
-            // if the key is pressed on the first column header, Shift+Tab should go to the group header if it is there or allow default behavior
-            if (colIndexBefore === firstColIndex) {
-              if (columnGroupMaxDepth > 0) {
-                goToGroupHeader(lastColIndex, columnGroupMaxDepth - 1, event);
-              } else {
-                shouldPreventDefault = false;
+          if (event.shiftKey && currentColIndex === firstColIndex) {
+            if (isFilter) {
+              goToHeader(lastColIndex, event);
+            } else {
+              const depth = gridColumnGroupsHeaderMaxDepthSelector(apiRef);
+              if (depth === 0) {
+                return;
               }
-            } else {
-              goToHeader(colIndexBefore - 1, event);
+              goToGroupHeader(lastColIndex, depth - 1, event);
             }
-          } else if (colIndexBefore === lastColIndex) {
-            // the key is pressed at the last column header. go to the first header filter or the first cell
-            if (headerFilteringEnabled) {
+          } else if (!event.shiftKey && currentColIndex === lastColIndex) {
+            if (!isFilter && headerFilteringEnabled) {
               goToHeaderFilter(firstColIndex, event);
-            }
-            // this point can be reached if tabbing is enabled for all content or just header.
-            // if it is not enabled for all content or there is no data, then do not focus on the first cell
-            else if (props.tabNavigation === 'all' && firstRowIndexInPage !== null) {
-              goToCell(firstColIndex, getRowIdFromIndex(firstRowIndexInPage));
+            } else if (props.tabNavigation === 'all' && getCurrentPageRows().length > 0) {
+              goToCell(firstColIndex, getRowIdFromIndex(0));
             } else {
-              shouldPreventDefault = false;
+              return;
             }
           } else {
-            goToHeader(colIndexBefore + 1, event);
+            focusHeader(currentColIndex + (event.shiftKey ? -1 : 1), event);
           }
-
           break;
         }
 
-        case ' ': {
-          // prevent Space event from scrolling
+        case ' ':
+          // Prevent Space from scrolling.
           break;
-        }
 
-        default: {
-          shouldPreventDefault = false;
-        }
+        default:
+          return;
       }
 
-      if (shouldPreventDefault) {
-        event.preventDefault();
-      }
+      event.preventDefault();
     },
     [
       apiRef,
@@ -326,161 +275,6 @@ export const useGridKeyboardNavigation = (
       isRtl,
       goToHeader,
       goToGroupHeader,
-    ],
-  );
-
-  const handleHeaderFilterKeyDown = React.useCallback<GridEventListener<'headerFilterKeyDown'>>(
-    (params, event) => {
-      const isEditing = gridHeaderFilteringEditFieldSelector(apiRef) === params.field;
-      const isHeaderMenuOpen = gridHeaderFilteringMenuSelector(apiRef) === params.field;
-
-      if (isHeaderMenuOpen || (isEditing && event.key !== 'Tab')) {
-        return;
-      }
-
-      if (!isNavigationKey(event.key) && event.key !== 'Tab') {
-        return;
-      }
-
-      // Tab key is only allowed if tabbing is enabled for header/all, or if we are tabbing to the content area while `tabNavigation` is enabled for content only
-      if (
-        event.key === 'Tab' &&
-        (props.tabNavigation === 'none' || (props.tabNavigation === 'content' && event.shiftKey))
-      ) {
-        return;
-      }
-
-      const currentPageRows = getCurrentPageRows();
-
-      const viewportPageSize = apiRef.current.getViewportPageSize();
-      const colIndexBefore = params.field ? apiRef.current.getColumnIndex(params.field) : 0;
-      const firstRowIndexInPage = currentPageRows.length > 0 ? 0 : null;
-      const lastRowIndexInPage = currentPageRows.length > 0 ? currentPageRows.length - 1 : null;
-      const firstColIndex = 0;
-      const lastColIndex = Math.max(0, gridVisibleColumnDefinitionsSelector(apiRef).length - 1);
-      let shouldPreventDefault = true;
-
-      // If we are tabbing inside the header area while only content `tabNavigation` is enabled, go to the first cell
-      if (event.key === 'Tab' && props.tabNavigation === 'content' && !event.shiftKey) {
-        if (firstRowIndexInPage !== null) {
-          goToCell(firstColIndex, getRowIdFromIndex(firstRowIndexInPage));
-          event.preventDefault();
-        }
-        return;
-      }
-
-      switch (event.key) {
-        case 'ArrowDown': {
-          if (firstRowIndexInPage !== null) {
-            goToCell(colIndexBefore, getRowIdFromIndex(firstRowIndexInPage));
-          }
-          break;
-        }
-
-        case 'ArrowRight': {
-          const rightColIndex = getRightColumnIndex({
-            currentColIndex: colIndexBefore,
-            firstColIndex,
-            lastColIndex,
-            isRtl,
-          });
-
-          if (rightColIndex !== null) {
-            goToHeaderFilter(rightColIndex, event);
-          }
-
-          break;
-        }
-
-        case 'ArrowLeft': {
-          const leftColIndex = getLeftColumnIndex({
-            currentColIndex: colIndexBefore,
-            firstColIndex,
-            lastColIndex,
-            isRtl,
-          });
-          if (leftColIndex !== null) {
-            goToHeaderFilter(leftColIndex, event);
-          } else {
-            apiRef.current.setColumnHeaderFilterFocus(params.field, event);
-          }
-          break;
-        }
-
-        case 'ArrowUp': {
-          goToHeader(colIndexBefore, event);
-          break;
-        }
-
-        case 'PageDown': {
-          if (firstRowIndexInPage !== null && lastRowIndexInPage !== null) {
-            goToCell(
-              colIndexBefore,
-              getRowIdFromIndex(
-                Math.min(firstRowIndexInPage + viewportPageSize, lastRowIndexInPage),
-              ),
-            );
-          }
-          break;
-        }
-
-        case 'Home': {
-          goToHeaderFilter(firstColIndex, event);
-          break;
-        }
-
-        case 'End': {
-          goToHeaderFilter(lastColIndex, event);
-          break;
-        }
-
-        case 'Tab': {
-          if (event.shiftKey) {
-            // if the key is pressed on the first header filter, Shift+Tab should go to the column header
-            if (colIndexBefore === firstColIndex) {
-              goToHeader(lastColIndex, event);
-            } else {
-              goToHeaderFilter(colIndexBefore - 1, event);
-            }
-          } else if (colIndexBefore === lastColIndex) {
-            // the key is pressed at the last header filter.
-            // this point can be reached if `tabNavigation` is enabled for all content or just header.
-            // if it is not enabled for all content or there is no data, then do not focus on the first cell
-            if (props.tabNavigation === 'all' && firstRowIndexInPage !== null) {
-              goToCell(firstColIndex, getRowIdFromIndex(firstRowIndexInPage));
-            } else {
-              shouldPreventDefault = false;
-            }
-          } else {
-            goToHeaderFilter(colIndexBefore + 1, event);
-          }
-
-          break;
-        }
-
-        case ' ': {
-          // prevent Space event from scrolling
-          break;
-        }
-
-        default: {
-          shouldPreventDefault = false;
-        }
-      }
-
-      if (shouldPreventDefault) {
-        event.preventDefault();
-      }
-    },
-    [
-      apiRef,
-      props.tabNavigation,
-      getCurrentPageRows,
-      goToHeaderFilter,
-      isRtl,
-      goToHeader,
-      goToCell,
-      getRowIdFromIndex,
     ],
   );
 
@@ -722,28 +516,15 @@ export const useGridKeyboardNavigation = (
           break;
         }
 
-        case 'ArrowRight': {
-          const rightColIndex = getRightColumnIndex({
-            currentColIndex: colIndexBefore,
-            firstColIndex,
-            lastColIndex,
-            isRtl,
-          });
-          if (rightColIndex !== null) {
-            goToCell(rightColIndex, getRowIdFromIndex(rowIndexBefore), isRtl ? 'left' : 'right');
-          }
-          break;
-        }
-
+        case 'ArrowRight':
         case 'ArrowLeft': {
-          const leftColIndex = getLeftColumnIndex({
-            currentColIndex: colIndexBefore,
-            firstColIndex,
-            lastColIndex,
-            isRtl,
-          });
-          if (leftColIndex !== null) {
-            goToCell(leftColIndex, getRowIdFromIndex(rowIndexBefore), isRtl ? 'right' : 'left');
+          const nextIndex = getAdjacentColumnIndex(event.key, isRtl, colIndexBefore, lastColIndex);
+          if (nextIndex !== null) {
+            goToCell(
+              nextIndex,
+              getRowIdFromIndex(rowIndexBefore),
+              nextIndex > colIndexBefore ? 'right' : 'left',
+            );
           }
           break;
         }
@@ -876,8 +657,27 @@ export const useGridKeyboardNavigation = (
 
   useGridRegisterPipeProcessor(apiRef, 'canStartEditing', checkIfCanStartEditing);
 
-  useGridEvent(apiRef, 'columnHeaderKeyDown', handleColumnHeaderKeyDown);
-  useGridEvent(apiRef, 'headerFilterKeyDown', handleHeaderFilterKeyDown);
+  useGridEvent(apiRef, 'columnHeaderKeyDown', (params, event) => {
+    // Leave keyboard input to nested controls, except for the selection checkbox.
+    const content = event.currentTarget.querySelector(
+      `.${gridClasses.columnHeaderTitleContainerContent}`,
+    );
+    if (
+      params.field !== GRID_CHECKBOX_SELECTION_COL_DEF.field &&
+      content?.contains(event.target as Node | null)
+    ) {
+      return;
+    }
+    handleHeaderKeyDown(params.field, event, 'column');
+  });
+  useGridEvent(apiRef, 'headerFilterKeyDown', (params, event) => {
+    const isEditing = gridHeaderFilteringEditFieldSelector(apiRef) === params.field;
+    const isHeaderMenuOpen = gridHeaderFilteringMenuSelector(apiRef) === params.field;
+    if (isHeaderMenuOpen || (isEditing && event.key !== 'Tab')) {
+      return;
+    }
+    handleHeaderKeyDown(params.field, event, 'filter');
+  });
   useGridEvent(apiRef, 'columnGroupHeaderKeyDown', handleColumnGroupHeaderKeyDown);
   useGridEvent(apiRef, 'cellKeyDown', handleCellKeyDown);
 };

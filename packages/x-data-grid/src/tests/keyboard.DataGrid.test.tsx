@@ -1,4 +1,5 @@
 import { createRenderer, fireEvent, screen, act, within } from '@mui/internal-test-utils';
+import RtlProvider from '@mui/system/RtlProvider';
 import type { RefObject } from '@mui/x-internals/types';
 import {
   getActiveCell,
@@ -383,6 +384,24 @@ describe('<DataGrid /> - Keyboard', () => {
       expect(getActiveColumnHeader()).to.equal('1');
       fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
       expect(getActiveCell()).to.equal('10-1');
+    });
+
+    it('mirrors horizontal movement in both headers and cells in RTL', async () => {
+      const { user } = render(
+        <RtlProvider value>
+          <NavigationTestCaseNoScrollX />
+        </RtlProvider>,
+      );
+      await act(async () => getColumnHeaderCell(1).focus());
+
+      await user.keyboard('{ArrowRight}{ArrowRight}');
+      expect(getActiveColumnHeader()).to.equal('0');
+
+      await user.keyboard('{ArrowDown}{ArrowLeft}');
+      expect(getActiveCell()).to.equal('0-1');
+
+      await user.keyboard('{ArrowUp}{ArrowLeft}');
+      expect(getActiveColumnHeader()).to.equal('2');
     });
 
     it('should move to the column header right when pressing "ArrowRight" on a column header', async () => {
