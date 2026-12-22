@@ -222,4 +222,54 @@ describe.skipIf(isJSDOM)('useChartCartesianAxis - axis highlight', () => {
       expect(highlight.length).to.equal(1);
     });
   });
+
+  // https://github.com/mui/mui-x/issues/24594
+  it('should keep tracking the pointer when a gesture event targets a non-element', async () => {
+    const onHighlightedAxisChange = vi.fn();
+    const { container } = render(
+      <ChartsDataProvider<'bar', [UseChartInteractionSignature, UseChartCartesianAxisSignature]>
+        plugins={[useChartInteraction, useChartCartesianAxis]}
+        xAxis={[{ id: 'x-axis', scaleType: 'band', data: ['A', 'B'], position: 'none' }]}
+        yAxis={[{ position: 'none' }]}
+        width={100}
+        height={100}
+        margin={0}
+        onHighlightedAxisChange={onHighlightedAxisChange}
+      >
+        <ChartsSurface />
+      </ChartsDataProvider>,
+    );
+
+    const svg = container.querySelector('svg')!;
+    const pointer = (type: string, target: EventTarget, clientX: number) =>
+      target.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId: 1,
+          pointerType: 'mouse',
+          isPrimary: true,
+          buttons: 1,
+          clientX,
+          clientY: 50,
+          bubbles: true,
+        }),
+      );
+
+    pointer('pointerdown', svg, 75);
+    pointer('pointermove', svg, 70);
+    pointer('pointermove', svg, 65);
+    await waitFor(() =>
+      expect(onHighlightedAxisChange.mock.lastCall?.[0]).to.deep.equal([
+        { axisId: 'x-axis', dataIndex: 1 },
+      ]),
+    );
+
+    pointer('pointermove', document, 25);
+    await waitFor(() =>
+      expect(onHighlightedAxisChange.mock.lastCall?.[0]).to.deep.equal([
+        { axisId: 'x-axis', dataIndex: 0 },
+      ]),
+    );
+
+    pointer('pointerup', svg, 25);
+  });
 });

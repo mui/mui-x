@@ -193,7 +193,7 @@ export function verifyLicense({
   const packageMajorVersion = parseInt(packageVersion ?? '', 10);
   if (!releaseDate) {
     throw new Error(
-      'MUI X: The release information is missing and license validation cannot proceed. ' +
+      'The release information is missing and license validation cannot proceed. ' +
         'This is an internal error that should not occur in normal usage. ' +
         'Please report this issue if you encounter it.',
     );
@@ -244,7 +244,7 @@ export function verifyLicense({
       // TODO: fix mui/no-guarded-throw
       // eslint-disable-next-line mui/no-guarded-throw
       throw new Error(
-        'MUI X: The release information is invalid and license validation cannot proceed. ' +
+        'The release information is invalid and license validation cannot proceed. ' +
           'The package release timestamp could not be parsed. ' +
           'This may indicate a corrupted package. Try reinstalling the MUI X packages.',
       );

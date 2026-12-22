@@ -239,7 +239,6 @@ export default withDeploymentConfig({
               {
                 resourceQuery: /muiMarkdown/,
                 use: [
-                  options.defaultLoaders.babel,
                   {
                     loader: '@mui/internal-markdown/loader',
                     options: {

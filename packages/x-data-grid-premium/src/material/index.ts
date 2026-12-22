@@ -12,7 +12,7 @@ import {
   GridArrowUpwardIcon,
   GridFilterAltIcon,
 } from '@mui/x-data-grid-pro';
-import type { GridPremiumIconSlotsComponent } from '../models';
+import type { GridPremiumIconSlotsComponent } from '../models/gridPremiumIconSlotsComponent';
 import {
   GridWorkspacesIcon,
   GridGroupWorkIcon,
@@ -36,7 +36,7 @@ import {
   GridSyncIcon,
 } from './icons';
 
-const iconsSlots: GridPremiumIconSlotsComponent = {
+const iconSlots: GridPremiumIconSlotsComponent = {
   collapsibleIcon: GridExpandMoreIcon,
   columnMenuUngroupIcon: GridWorkspacesIcon,
   columnMenuGroupIcon: GridGroupWorkIcon,
@@ -85,8 +85,4 @@ const iconsSlots: GridPremiumIconSlotsComponent = {
   chartsSyncDisabledIcon: GridSyncDisabledIcon,
 };
 
-const materialSlots = {
-  ...iconsSlots,
-};
-
-export default materialSlots;
+export default iconSlots;

@@ -15,8 +15,7 @@ interface DemoEvent extends SchedulerEvent {
 }
 
 function MeetingLinkSection() {
-  const link = useEventDialogFormField('meetingLink', {
-    defaultValue: '',
+  const link = useEventDialogFormField<'meetingLink', string>('meetingLink', {
     validate: (value) =>
       value && !/^https?:\/\//.test(value)
         ? 'The meeting link must start with http:// or https://'
@@ -27,7 +26,7 @@ function MeetingLinkSection() {
       <EventDialogSectionHeaderTitle>Meeting link</EventDialogSectionHeaderTitle>
       <TextField
         label="Link"
-        value={link.value}
+        value={link.value ?? ''}
         onChange={(event) => link.setValue(event.target.value)}
         // Marks the input as invalid: a failed save focuses it, and screen readers then
         // read the error as its description.

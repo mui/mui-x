@@ -856,9 +856,19 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
       expect(document.activeElement).to.equal(deleteButton);
     });
 
-    it('should delete the event immediately, with no confirmation, when `eventDeletion.confirmation` is `false`', async () => {
+    it.each([
+      ['in an editable scheduler', {}],
+      [
+        'with an editable event in a read-only scheduler',
+        {
+          events: [{ ...DEFAULT_EVENT, readOnly: false }],
+          readOnly: true,
+        },
+      ],
+    ] as const)('should delete without confirmation %s', async (_, props) => {
       const onEventsChange = vi.fn();
       const { user } = renderDialogProvider({
+        ...props,
         onEventsChange,
         eventDeletion: { confirmation: false },
       });
@@ -1241,7 +1251,7 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
       expect(created.priority).to.equal('high');
     });
 
-    it('should omit an untouched default when creating an event', async () => {
+    it('should save an untouched default when creating an event', async () => {
       const onEventsChange = vi.fn();
       const { user } = renderCreation(CustomSection, onEventsChange);
 
@@ -1251,7 +1261,39 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
 
       expect(onEventsChange.mock.calls.length).to.equal(1);
       const [created] = onEventsChange.mock.calls[0][0];
-      expect(created).not.to.have.property('priority');
+      expect(created.priority).to.equal('normal');
+    });
+
+    it('should not let an untouched default write a built-in event property when creating an event', async () => {
+      const onEventsChange = vi.fn();
+      function CollidingSection() {
+        // The wide `string` models a JS consumer: the literal is a type error.
+        useEventDialogFormField('readOnly' as string, { defaultValue: true });
+        return null;
+      }
+
+      await expect(async () => {
+        const { user } = renderCreation(CollidingSection, onEventsChange);
+        await user.type(screen.getByRole('textbox', { name: /event title/i }), 'Meeting');
+        await user.click(screen.getByRole('button', { name: 'Save' }));
+      }).toWarnDev(['MUI X Scheduler: useEventDialogFormField() received the key "readOnly"']);
+
+      expect(onEventsChange.mock.calls.length).to.equal(1);
+      const [created] = onEventsChange.mock.calls[0][0];
+      expect(created).not.to.have.property('readOnly');
+    });
+
+    it('should omit an untouched default when editing an event', async () => {
+      const onEventsChange = vi.fn();
+      const { user } = renderWithSlot({ eventDialogGeneralTab: CustomSection }, { onEventsChange });
+
+      expect(screen.getByRole('textbox', { name: 'Priority' })).to.have.value('normal');
+      await user.type(screen.getByRole('textbox', { name: /event title/i }), ' (renamed)');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(onEventsChange.mock.calls.length).to.equal(1);
+      const saved = onEventsChange.mock.calls[0][0].find((event) => event.id === DEFAULT_EVENT.id);
+      expect(saved).not.to.have.property('priority');
     });
 
     it('should not re-render the slot content when a creation keystroke pushes the placeholder', () => {

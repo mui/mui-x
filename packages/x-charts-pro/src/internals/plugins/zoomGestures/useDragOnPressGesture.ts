@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
 import { rafThrottle } from '@mui/x-internals/rafThrottle';
+import { isElement } from '@mui/x-charts/internals';
 import type { PanEvent } from '@mui/x-internal-gestures/core';
 import type { ChartPoint, GestureInstance, PanGestureConfig } from './zoomGestures.types';
 
@@ -70,7 +71,8 @@ export function useDragOnPressGesture(
     const accumulated = { x: 0, y: 0 };
 
     const handlePanStart = (event: PanEvent) => {
-      if (!(event.detail.target as SVGElement)?.closest('[data-charts-zoom-slider]')) {
+      const target = event.detail.target;
+      if (!(isElement(target) && target.closest('[data-charts-zoom-slider]'))) {
         isInteracting = true;
         handlersRef.current.onPanStart?.(event);
       }

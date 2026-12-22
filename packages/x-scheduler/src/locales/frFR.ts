@@ -119,6 +119,7 @@ const frFRDialog: SchedulerDialogTranslations = {
     "Cet événement a changé pendant que la confirmation de suppression était ouverte : la suppression n'a donc pas été appliquée. Essayez de le supprimer à nouveau.",
   datesNotWritableError:
     "Cette date ne peut pas être modifiée : la modification n'a donc pas été appliquée.",
+  // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
   eventNotCreatableError:
     "Ceci ne peut pas être enregistré comme nouvel événement : la modification n'a donc pas été appliquée.",
   readOnlyEventMovedError: (title) =>

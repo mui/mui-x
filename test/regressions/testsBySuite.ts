@@ -48,6 +48,8 @@ const docsImports = import.meta.glob<React.ComponentType>(
     '!docs/data/data-grid/server-side-data/{,demos/*/}NestedPaginationGroupingCell.{js,tsx}',
     '!docs/data/data-grid/tree-data/utils/{,demos/*/}TreeDataSyncRowDataGroupingCell.{js,tsx}',
     '!docs/data/data-grid/tree-data/utils/{,demos/*/}DataStore.{js,tsx}',
+    '!docs/data/data-grid/context-menu/{,demos/*/}GridContextMenu.{js,tsx}', // sub-component for demo purpose
+    '!docs/data/data-grid/find/{,demos/*/}GridFindBar.{js,tsx}', // sub-component for demo purpose
     '!docs/data/charts/export/{,demos/*/}ExportOptionSelector.{js,tsx}', // sub-component for demo purpose
     '!docs/data/charts/axis-ticks/{,demos/*/}SelectTimeFrequency.{js,tsx}', // sub-component for demo purpose
     '!docs/data/charts/sankey/{,demos/*/}CustomNodeLabelPlot.{js,tsx}', // sub-component for demo purpose

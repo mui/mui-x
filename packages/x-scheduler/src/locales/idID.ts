@@ -130,6 +130,7 @@ const idIDDialog: SchedulerDialogTranslations = {
   eventChangedWhileConfirmingError:
     'Acara ini berubah saat konfirmasi penghapusan terbuka, sehingga penghapusan tidak diterapkan. Coba hapus lagi.',
   datesNotWritableError: 'Tanggal ini tidak dapat diubah, sehingga perubahan tidak diterapkan.',
+  // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
   eventNotCreatableError:
     'Ini tidak dapat disimpan sebagai acara baru, sehingga perubahan tidak diterapkan.',
   readOnlyEventMovedError: (title) =>

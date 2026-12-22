@@ -96,6 +96,25 @@ In the following demo, the `firstName` column is not sortable by the default gri
 
 {{"component": "file://./demos/read-only-sorting-grid/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
+## Value used for sorting
+
+For client-side sorting, the Data Grid compares `row[field]` or the result of [`valueGetter()`](/x/react-data-grid/column-definition/#value-getter) when defined.
+Neither [`renderCell()`](/x/react-data-grid/column-definition/#rendering-cells) nor [`valueFormatter()`](/x/react-data-grid/column-definition/#value-formatter) changes the sort value.
+
+To sort by a nested vendor name, return it from `valueGetter()`.
+
+```tsx
+const columns: GridColDef[] = [
+  {
+    field: 'vendor',
+    headerName: 'Vendor',
+    valueGetter: (value, row) => row.order?.vendor?.name,
+  },
+];
+```
+
+If the cell value is an object, or its type doesn't match the column's `type`, provide a [custom comparator](#custom-comparator) so the column sorts correctly.
+
 ## Custom comparator
 
 A comparator determines how two cell values should be sorted.

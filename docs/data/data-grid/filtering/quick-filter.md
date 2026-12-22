@@ -10,6 +10,8 @@ The quick filter is displayed by default when `showToolbar` is passed to the `<D
 
 {{"component": "file://./demos/quick-filtering-grid/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
+To search the rows without hiding the ones that do not match, see the [find and replace recipe](/x/react-data-grid/find/).
+
 ## Initialize the quick filter values
 
 The quick filter values can be initialized by setting the `filter.filterModel.quickFilterValues` property of the `initialState` prop.
