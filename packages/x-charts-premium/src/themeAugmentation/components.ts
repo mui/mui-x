@@ -7,6 +7,9 @@ export interface ChartsPremiumComponents {
   MuiCandlestickChart?: {
     defaultProps?: ComponentsProps['MuiCandlestickChart'];
   };
+  MuiChartsGeoDataProviderPremium?: {
+    defaultProps?: ComponentsProps['MuiChartsGeoDataProviderPremium'];
+  };
   MuiHeatmapPremium?: {
     defaultProps?: ComponentsProps['MuiHeatmapPremium'];
   };

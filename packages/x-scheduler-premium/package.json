@@ -1,6 +1,6 @@
 {
   "name": "@mui/x-scheduler-premium",
-  "version": "9.0.0-beta.17",
+  "version": "9.0.0-beta.18",
   "author": "MUI Team",
   "description": "The Premium plan edition of the scheduler components (MUI X).",
   "license": "SEE LICENSE IN LICENSE",
@@ -22,8 +22,6 @@
     "./event-timeline-premium": "./src/event-timeline-premium/index.ts",
     "./month-view-premium": "./src/month-view-premium/index.ts",
     "./recurring-events": "./src/recurring-events/index.ts",
-    "./use-event-calendar-premium-api-ref": "./src/use-event-calendar-premium-api-ref/index.ts",
-    "./use-event-timeline-premium-api-ref": "./src/use-event-timeline-premium-api-ref/index.ts",
     "./week-view-premium": "./src/week-view-premium/index.ts",
     "./locales": "./src/locales/index.ts",
     "./theme-augmentation": "./src/theme-augmentation/index.ts",

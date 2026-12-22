@@ -23,11 +23,8 @@ describe.skipIf(isJSDOM)('<EventTimelinePremium /> arrow-key row navigation', ()
     clockConfig: new Date(DEFAULT_TESTING_VISIBLE_DATE_STR),
   });
 
-  // Zero-padded so the title sort keeps the declaration order.
   const resources = Array.from({ length: 40 }, (_, index) =>
-    ResourceBuilder.new()
-      .title(`Resource ${String(index).padStart(2, '0')}`)
-      .build(),
+    ResourceBuilder.new().title(`Resource ${index}`).build(),
   );
 
   // Overlapping events stack into lanes, so this row is taller than the viewport.

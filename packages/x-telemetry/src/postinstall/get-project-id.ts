@@ -14,7 +14,7 @@ async function execCLI(command: string): Promise<string | null> {
     });
 
     return String(response.stdout).trim();
-  } catch (_) {
+  } catch {
     return null;
   }
 }
@@ -31,7 +31,7 @@ export function getPackageName(): string | null {
       if (pkg.name && typeof pkg.name === 'string') {
         return pkg.name;
       }
-    } catch (_) {
+    } catch {
       // No package.json at this level, continue walking up
     }
   }

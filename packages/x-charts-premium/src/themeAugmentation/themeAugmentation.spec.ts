@@ -16,6 +16,13 @@ createTheme({
         someRandomProp: true,
       },
     },
+    MuiChartsGeoDataProviderPremium: {
+      defaultProps: {
+        localeText: { noData: 'toto' },
+        // @ts-expect-error invalid MuiChartsGeoDataProviderPremium prop
+        someRandomProp: true,
+      },
+    },
     MuiHeatmapPremium: {
       defaultProps: {
         hideLegend: true,

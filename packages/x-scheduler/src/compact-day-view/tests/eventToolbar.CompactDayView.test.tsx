@@ -144,12 +144,13 @@ describe('CompactDayView - event toolbar', () => {
     expect(eventElement).to.have.attribute('data-editing');
   });
 
-  it('should open the delete confirmation dialog instead of deleting immediately when the toolbar Delete is tapped', () => {
+  it('should open the delete confirmation dialog instead of deleting immediately when the toolbar Delete is tapped', async () => {
     const { onEventsChange } = renderEvent();
     fireEvent.click(getEvent());
     fireEvent.click(screen.getByRole('button', { name: 'Delete event' }));
+    // The dialog opens with focus on Cancel: waiting for it flushes the focus ripple of that button.
+    await screen.findByRole('dialog', { name: /delete this event/i });
 
-    expect(screen.getByRole('dialog', { name: /delete this event/i })).not.to.equal(null);
     expect(onEventsChange.mock.calls.length).to.equal(0);
   });
 
@@ -220,10 +221,12 @@ describe('CompactDayView - event toolbar', () => {
     });
   });
 
-  it('should open a single confirmation dialog', () => {
+  it('should open a single confirmation dialog', async () => {
     renderEvent();
     fireEvent.click(getEvent());
     fireEvent.click(screen.getByRole('button', { name: 'Delete event' }));
+    // The dialog opens with focus on Cancel: waiting for it flushes the focus ripple of that button.
+    await screen.findByRole('dialog', { name: /delete this event/i });
 
     // The compact grid sits inside the community `EventDialogProvider`, and both it and the drawer
     // could mount the dialog. A second one would double the backdrop and the title `id`. Queried
@@ -284,13 +287,14 @@ describe('CompactDayView - event toolbar', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Edit event' }));
     }
 
-    it('should open the delete confirmation dialog instead of deleting immediately when the form Delete event is clicked', () => {
+    it('should open the delete confirmation dialog instead of deleting immediately when the form Delete event is clicked', async () => {
       const { onEventsChange } = renderEvent();
       openForm();
 
       fireEvent.click(screen.getByRole('button', { name: 'Delete event' }));
+      // The dialog opens with focus on Cancel: waiting for it flushes the focus ripple of that button.
+      await screen.findByRole('dialog', { name: /delete this event/i });
 
-      expect(screen.getByRole('dialog', { name: /delete this event/i })).not.to.equal(null);
       expect(onEventsChange.mock.calls.length).to.equal(0);
     });
 
@@ -345,6 +349,19 @@ describe('CompactDayView - event toolbar', () => {
       expect(screen.getByRole('textbox', { name: /Event title/i })).not.to.equal(null);
       expect(screen.getByRole('button', { name: 'Save' })).not.to.equal(null);
       expect(screen.queryByRole('button', { name: 'Delete event' })).to.equal(null);
+    });
+
+    it('should not render the form Delete event button when creating an event', async () => {
+      const { user } = renderEvent();
+      const column = screen.getAllByRole('gridcell').at(-1)!;
+      act(() => {
+        column.focus();
+      });
+      await user.keyboard('c');
+
+      const drawer = await screen.findByRole('dialog');
+      expect(within(drawer).getByRole('button', { name: 'Save' })).not.to.equal(null);
+      expect(within(drawer).queryByRole('button', { name: 'Delete event' })).to.equal(null);
     });
 
     it('should return focus to the form Delete event button after Cancel', async () => {

@@ -32,6 +32,7 @@ export interface SchedulerErrorLocaleText {
   eventNotLoadedError: string;
   eventChangedWhileConfirmingError: string;
   datesNotWritableError: string;
+  recurrenceNotWritableError: string;
   eventNotCreatableError: string;
   /**
    * Shown when a change would move a read-only event through its dependencies.
@@ -79,7 +80,7 @@ export interface EventEditingLocaleText extends SchedulerErrorLocaleText {
   // says so instead of promising an edit that can't happen.
   showEventDetails: string;
   eventContextMenuAriaLabel: string;
-  // GridContextMenu (shown on right-click of the grid outside any event)
+  // GridContextMenu (shown on right-click of the grid outside any event, or on Shift+F10 or the Menu key while a cell is focused)
   gridContextMenuAriaLabel: string;
   newEvent: string;
   descriptionLabel: string;
@@ -181,7 +182,7 @@ export interface SchedulerEventAriaLabelParts {
    */
   date: string;
   /**
-   * The resource the event belongs to. Not set when it has none.
+   * The resources the event belongs to. Not set when it has none.
    */
   resource?: string;
   /**
@@ -215,10 +216,10 @@ export interface SchedulerEventLocaleText {
    */
   eventAriaLabelRecurring: string;
   /**
-   * Resource the event belongs to.
+   * Formats one assigned resource title. For a list, the position lets the locale prefix only the first title.
    * @example "Resource: Sport"
    */
-  resourceAriaLabel: (resourceName: string) => string;
+  resourceAriaLabel: (resourceName: string, position?: 'first' | 'following') => string;
   /**
    * Composes the parts into the event name. Locales can reorder them or change the separator.
    * @example "Running, 7:30 AM to 8:30 AM, Monday, May 26th, 2025, Resource: Sport, Recurring"
@@ -288,6 +289,7 @@ export interface EventCalendarLocaleText extends EventEditingLocaleText, Schedul
 
   // EventItem
   eventItemMultiDayLabel: (endDate: string) => string;
+  eventItemEndTimeLabel: (endTime: string) => string;
 
   // MiniCalendar
   miniCalendarLabel: string;

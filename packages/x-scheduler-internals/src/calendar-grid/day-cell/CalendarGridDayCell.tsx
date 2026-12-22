@@ -3,7 +3,12 @@ import * as React from 'react';
 import { useRenderElement } from '@base-ui/react/internals/useRenderElement';
 import type { BaseUIComponentProps } from '@base-ui/react/internals/types';
 import { useCompositeListItem } from '@base-ui/react/internals/composite';
+import { useStore } from '@base-ui/utils/store';
+import { useSchedulerStoreContext } from '../../use-scheduler-store-context';
+import type { SchedulerEventCreationConfig } from '../../models';
+import { schedulerEventSelectors } from '../../scheduler-selectors';
 import { toEpochMs } from '../../internals/utils/plain-date-utils/timeZone';
+import { getAllDayDurationBounds } from '../../internals/utils/duration-utils';
 import { useEventCreation } from '../../internals/utils/useEventCreation';
 import { getCalendarGridHeaderCellId } from '../../internals/utils/accessibility-utils';
 import { useKeyboardEventCreation } from '../../internals/utils/useKeyboardEventCreation';
@@ -31,6 +36,7 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
     ...elementProps
   } = componentProps;
 
+  const store = useSchedulerStoreContext();
   const { id: rootId } = useCalendarGridRootContext();
   const { rowIndex } = useCalendarGridDayRowContext();
   const { ref: listItemRef, index } = useCompositeListItem();
@@ -38,20 +44,42 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
 
   const cellRef = React.useRef<HTMLDivElement>(null);
 
-  const getPlaceholderFields = ({ timezone }: { timezone: string }) => {
-    // One all-day day, ending at the start of the next one.
+  const getPlaceholderFields = ({
+    creationConfig,
+    timezone,
+  }: {
+    creationConfig: SchedulerEventCreationConfig;
+    timezone: string;
+  }) => {
     return {
       surfaceType: 'day-grid' as const,
-      start: toEpochMs(value, timezone),
-      end: toEpochMs(value.add({ days: 1 }), timezone),
+      ...getAllDayDurationBounds(
+        toEpochMs(value, timezone),
+        creationConfig.duration,
+        creationConfig.durationUnit,
+        timezone,
+      ),
       lockSurfaceType,
       resourceId: null,
     };
   };
 
-  const eventCreationProps = useEventCreation(getPlaceholderFields);
-  const triggerKeyboardCreation = useKeyboardEventCreation(getPlaceholderFields);
-  const contextMenuProps = useEventCreationContextMenu(getPlaceholderFields);
+  const targetCreationConfig = useStore(
+    store,
+    schedulerEventSelectors.creationConfigForTarget,
+    true,
+    null,
+  );
+  const eventCreationProps = useEventCreation(targetCreationConfig, getPlaceholderFields);
+  const triggerKeyboardCreation = useKeyboardEventCreation(
+    targetCreationConfig,
+    getPlaceholderFields,
+  );
+  const contextMenuProps = useEventCreationContextMenu(
+    targetCreationConfig,
+    getPlaceholderFields,
+    triggerKeyboardCreation,
+  );
 
   const keyboardProps = useCalendarGridCellKeyboard({
     rowType: 'day-grid',
