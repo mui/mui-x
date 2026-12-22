@@ -146,14 +146,15 @@ const frFREvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `Du ${start} au ${end}`,
   eventAriaLabelAllDay: 'Toute la journée',
   eventAriaLabelRecurring: 'Récurrent',
+  eventAriaLabelReadOnly: 'Lecture seule',
   resourceAriaLabel: (resourceName, position) => {
     if (position === 'following') {
       return resourceName;
     }
     return `${position === 'first' ? 'Ressources' : 'Ressource'} : ${resourceName}`;
   },
-  eventAriaLabel: ({ title, when, date, resource, recurring }) =>
-    [title, when, date, resource, recurring].filter(Boolean).join(', '),
+  eventAriaLabel: ({ title, when, date, resource, recurring, readOnly }) =>
+    [title, when, date, resource, recurring, readOnly].filter(Boolean).join(', '),
 };
 
 const frFRCalendar: SchedulerCalendarTranslations = {

@@ -16,6 +16,10 @@ export enum CalendarGridTimeEventDataAttributes {
    */
   resizing = 'data-resizing',
   /**
+   * Present when the event is read-only.
+   */
+  readOnly = 'data-readonly',
+  /**
    * Present when the event renders as a link.
    */
   link = 'data-link',

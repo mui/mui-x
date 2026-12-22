@@ -3,6 +3,7 @@ import { useStore } from '@base-ui/utils/store';
 import type { SchedulerRenderableEventOccurrence } from '@mui/x-scheduler-internals/models';
 import { useSchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
 import {
+  schedulerEventSelectors,
   schedulerOtherSelectors,
   schedulerPreferenceSelectors,
 } from '@mui/x-scheduler-internals/scheduler-selectors';
@@ -33,6 +34,7 @@ export function useEventAccessibleName(parameters: UseEventAccessibleNameParamet
   const store = useSchedulerStoreContext();
   const ampm = useStore(store, schedulerPreferenceSelectors.ampm);
   const locale = useStore(store, schedulerOtherSelectors.dateLocale);
+  const isReadOnly = useStore(store, schedulerEventSelectors.isReadOnly, occurrence.id);
   const resourceLookup = useStore(store, (state) =>
     resourceNameProp === undefined && occurrence.resource != null
       ? state.processedResourceLookup
@@ -58,7 +60,17 @@ export function useEventAccessibleName(parameters: UseEventAccessibleNameParamet
       ampm,
       localeText,
       isRecurring,
+      isReadOnly,
       resourceNames,
     });
-  }, [occurrence, locale, ampm, localeText, isRecurring, resourceLookup, resourceNameProp]);
+  }, [
+    occurrence,
+    locale,
+    ampm,
+    localeText,
+    isRecurring,
+    isReadOnly,
+    resourceLookup,
+    resourceNameProp,
+  ]);
 }

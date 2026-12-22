@@ -181,10 +181,11 @@ const koKREvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `${start}부터 ${end}까지`,
   eventAriaLabelAllDay: '종일',
   eventAriaLabelRecurring: '반복',
+  // eventAriaLabelReadOnly: 'Read-only',
   resourceAriaLabel: (resourceName, position) =>
     position === 'following' ? resourceName : `리소스: ${resourceName}`,
-  eventAriaLabel: ({ title, when, date, resource, recurring }) =>
-    [title, when, date, resource, recurring].filter(Boolean).join(', '),
+  eventAriaLabel: ({ title, when, date, resource, recurring, readOnly }) =>
+    [title, when, date, resource, recurring, readOnly].filter(Boolean).join(', '),
 };
 
 const koKRCalendar: SchedulerCalendarTranslations = {

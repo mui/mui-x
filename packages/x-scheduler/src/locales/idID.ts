@@ -155,10 +155,11 @@ const idIDEvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `Dari ${start} sampai ${end}`,
   eventAriaLabelAllDay: 'Sepanjang hari',
   eventAriaLabelRecurring: 'Berulang',
+  // eventAriaLabelReadOnly: 'Read-only',
   resourceAriaLabel: (resourceName, position) =>
     position === 'following' ? resourceName : `Sumber daya: ${resourceName}`,
-  eventAriaLabel: ({ title, when, date, resource, recurring }) =>
-    [title, when, date, resource, recurring].filter(Boolean).join(', '),
+  eventAriaLabel: ({ title, when, date, resource, recurring, readOnly }) =>
+    [title, when, date, resource, recurring, readOnly].filter(Boolean).join(', '),
 };
 
 const idIDCalendar: SchedulerCalendarTranslations = {

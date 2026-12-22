@@ -1618,6 +1618,28 @@ describe('<EventTimelinePremium />', () => {
       );
     });
 
+    it('should announce a read-only event and mark it with data-readonly', async () => {
+      const booked = EventBuilder.new()
+        .title('Booked')
+        .singleDay('2025-07-03T09:00:00Z')
+        .resource(engineering)
+        .readOnly()
+        .build();
+      const standup = EventBuilder.new()
+        .title('Standup')
+        .singleDay('2025-07-04T09:00:00Z')
+        .resource(engineering)
+        .build();
+
+      await renderTimeline({ events: [booked, standup] });
+
+      expect(getEventByTitle('Booked')).toHaveAccessibleName(
+        `Booked, 9:00 AM to 10:00 AM, Thursday, July 3, 2025, Resource: ${engineering.title}, Read-only`,
+      );
+      expect(getEventByTitle('Booked')).to.have.attribute('data-readonly');
+      expect(getEventByTitle('Standup')).not.to.have.attribute('data-readonly');
+    });
+
     it('should name events with the locale text of the timeline', async () => {
       const standup = EventBuilder.new()
         .title('Reunión')

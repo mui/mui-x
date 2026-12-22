@@ -127,6 +127,50 @@ describe('EventCalendar', () => {
     });
   });
 
+  describe('read-only events', () => {
+    const booked = EventBuilder.new()
+      .title('Booked')
+      .span('2025-05-26T07:30:00Z', '2025-05-26T08:15:00Z')
+      .readOnly()
+      .build();
+    const closed = EventBuilder.new().title('Closed').fullDay('2025-05-27').readOnly().build();
+
+    it.each(['week', 'month', 'agenda'] as const)(
+      'should announce read-only events and mark them with data-readonly in the %s view',
+      (view) => {
+        render(<EventCalendar events={[booked, closed, event2]} defaultView={view} />);
+
+        const bookedEvent = screen.getByRole('button', { name: /^Booked,/ });
+        const closedEvent = screen.getByRole('button', { name: /^Closed,/ });
+        const editableEvent = screen.getByRole('button', { name: /^Weekly,/ });
+
+        expect(bookedEvent).toHaveAccessibleName(
+          'Booked, 7:30 AM to 8:15 AM, Monday, May 26, 2025, Read-only',
+        );
+        expect(closedEvent).toHaveAccessibleName(
+          'Closed, All day, Tuesday, May 27, 2025, Read-only',
+        );
+        expect(bookedEvent).to.have.attribute('data-readonly');
+        expect(closedEvent).to.have.attribute('data-readonly');
+
+        expect(editableEvent).toHaveAccessibleName(
+          'Weekly, 4:00 PM to 5:00 PM, Tuesday, May 27, 2025',
+        );
+        expect(editableEvent).not.to.have.attribute('data-readonly');
+      },
+    );
+
+    it('should treat every event as read-only when the calendar is read-only', () => {
+      render(<EventCalendar events={[event1]} readOnly />);
+
+      const event = screen.getByRole('button', { name: /^Running,/ });
+      expect(event).toHaveAccessibleName(
+        'Running, 7:30 AM to 8:15 AM, Monday, May 26, 2025, Read-only',
+      );
+      expect(event).to.have.attribute('data-readonly');
+    });
+  });
+
   it('should translate the event accessible name through localeText', () => {
     render(
       <EventCalendar

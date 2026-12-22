@@ -22,6 +22,10 @@ export enum TimelineGridEventDataAttributes {
    */
   resizing = 'data-resizing',
   /**
+   * Present when the event is read-only.
+   */
+  readOnly = 'data-readonly',
+  /**
    * Present when the event is hovered as a valid target of the pending
    * create-dependency gesture.
    */

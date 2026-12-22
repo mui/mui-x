@@ -131,14 +131,15 @@ const arEvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `من ${start} إلى ${end}`,
   eventAriaLabelAllDay: 'طوال اليوم',
   eventAriaLabelRecurring: 'متكرر',
+  // eventAriaLabelReadOnly: 'Read-only',
   resourceAriaLabel: (resourceName, position) => {
     if (position === 'following') {
       return resourceName;
     }
     return `${position === 'first' ? 'الموارد' : 'المورد'}: ${resourceName}`;
   },
-  eventAriaLabel: ({ title, when, date, resource, recurring }) =>
-    [title, when, date, resource, recurring].filter(Boolean).join('، '),
+  eventAriaLabel: ({ title, when, date, resource, recurring, readOnly }) =>
+    [title, when, date, resource, recurring, readOnly].filter(Boolean).join('، '),
 };
 
 const arCalendar: SchedulerCalendarTranslations = {

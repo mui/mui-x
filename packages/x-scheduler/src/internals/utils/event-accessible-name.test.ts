@@ -23,6 +23,7 @@ function getName(
     ampm: true,
     localeText,
     isRecurring: false,
+    isReadOnly: false,
     resourceNames: [],
     ...overrides,
   });
@@ -82,6 +83,14 @@ describe('getEventAccessibleName', () => {
 
     expect(getName(occurrence, { isRecurring: true })).to.equal(
       'Running, 7:30 AM to 8:30 AM, Thursday, July 3, 2025, Recurring',
+    );
+  });
+
+  it('should append "Read-only" after "Recurring" for a read-only event', () => {
+    const occurrence = timedOccurrence('Running', '2025-07-03T07:30:00', '2025-07-03T08:30:00');
+
+    expect(getName(occurrence, { isRecurring: true, isReadOnly: true })).to.equal(
+      'Running, 7:30 AM to 8:30 AM, Thursday, July 3, 2025, Recurring, Read-only',
     );
   });
 
