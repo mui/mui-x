@@ -14,14 +14,16 @@ describe('formatErrorMessage', () => {
 
   it('returns the message filled with its values in development', () => {
     process.env.NODE_ENV = 'development';
-    expect(formatErrorMessage(12, 'foo', '$&', 'MUI X: Field %s has value %s.')).to.equal(
-      'MUI X: Field foo has value $&.',
+    expect(formatErrorMessage(12, 'foo', '$&', 'Field %s has value %s.')).to.equal(
+      'MUI X error #12: Field foo has value $&.',
     );
   });
 
   it('returns a message without values as is in development', () => {
     process.env.NODE_ENV = 'development';
-    expect(formatErrorMessage(12, 'MUI X: Something failed.')).to.equal('MUI X: Something failed.');
+    expect(formatErrorMessage(12, 'Something failed.')).to.equal(
+      'MUI X error #12: Something failed.',
+    );
   });
 
   it('links to the error page with the values in production', () => {
