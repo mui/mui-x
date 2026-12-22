@@ -131,8 +131,7 @@ Try it by hovering a cell with the mouse and it should display the number of cha
 
 ### Icons
 
-As any component slot, every icon can be customized.
-To pass props to every default icon at once, use `slotProps.baseIcon`, described in [Default icons](#default-icons).
+As any component slot, every icon can be customized. However, it is not yet possible to use the `slotProps` with icons.
 
 {{"demo": "CustomSortIcons.js", "bg": "inline"}}
 
@@ -140,9 +139,9 @@ To pass props to every default icon at once, use `slotProps.baseIcon`, described
 Material UI icons need to be passed like `Icon as any` due to typing issues that might be resolved in a later version.
 :::
 
-### Default icons
+#### Base icon
 
-The Data Grid renders its default icons with the `baseIcon` slot.
+All the default icons in DataGrid rely on the `baseIcon` slot.
 Props in `slotProps.baseIcon` go to all of them, so a theme can set the icon size once:
 
 ```tsx
@@ -157,17 +156,10 @@ const theme = createTheme({
 });
 ```
 
-Most icons start at `fontSize="small"`, and `slotProps.baseIcon` replaces that default.
-Props that an icon needs to work stay in place, such as `fontSize="inherit"` on the column menu icon and the title of the boolean cell icon.
-A `className` in `slotProps.baseIcon` is added to the icon's own class.
-These props also reach an icon slot that you replace, such as `slots.columnSortedAscendingIcon`.
-
-Some icons take their size from CSS instead of the `fontSize` prop.
-The sort and filter icons in the column headers and the icons at the start of a button keep the size of their button.
-The chart type illustrations in the charts panel don't use `baseIcon`.
+`slotProps.baseIcon` replaces the default `fontSize="small"`.
+The sort and filter icons in the column headers keep the size of their button.
 
 To render the default icons with your own component, pass it to `slots.baseIcon`.
-The component receives the icon path as `children`.
 
 ### Overlays
 
