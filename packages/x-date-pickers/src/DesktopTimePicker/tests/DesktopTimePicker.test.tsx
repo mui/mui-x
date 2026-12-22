@@ -58,6 +58,38 @@ describe('<DesktopTimePicker />', () => {
   });
 
   describe('selecting behavior', () => {
+    it('should accept the same time again after the parent resets the value', async () => {
+      const onChange = vi.fn();
+      const onAccept = vi.fn();
+      const { user, setProps } = render(
+        <DesktopTimePicker
+          value={adapterToUse.date('2018-01-01T08:00:00')}
+          timeSteps={{ minutes: 60 }}
+          slotProps={{ digitalClockItem: { disableRipple: true } }}
+          onChange={onChange}
+          onAccept={onAccept}
+        />,
+      );
+
+      async function selectNine() {
+        await openPicker(user, { type: 'time' });
+        await user.click(screen.getByRole('option', { name: '09:00 AM' }));
+        setProps({ value: onChange.mock.lastCall?.[0] });
+      }
+
+      await selectNine();
+      expect(onAccept.mock.calls.length).to.equal(0);
+      await user.click(screen.getByRole('button', { name: 'OK' }));
+      expect(onAccept.mock.calls.length).to.equal(1);
+
+      setProps({ value: adapterToUse.date('2018-01-01T08:00:00') });
+      await selectNine();
+      expect(onAccept.mock.calls.length).to.equal(1);
+      await user.click(screen.getByRole('button', { name: 'OK' }));
+      expect(onAccept.mock.calls.length).to.equal(2);
+      expect(onAccept.mock.lastCall?.[0]).toEqualDateTime(new Date(2018, 0, 1, 9));
+    });
+
     it('should call "onAccept", "onChange", and "onClose" when selecting a single option', async () => {
       const onChange = vi.fn();
       const onAccept = vi.fn();
