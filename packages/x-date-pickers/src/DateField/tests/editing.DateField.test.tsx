@@ -434,6 +434,17 @@ describe('<DateField /> - Editing', () => {
         });
       });
 
+      it.skipIf(adapter.lib !== 'date-fns')(
+        'should select the first matching week day (digit format)',
+        async () => {
+          await testFieldChange({
+            // Sunday is "1" in this format, so Friday is "6"
+            format: 'e',
+            keyStrokes: [{ value: 'f', expected: '6' }],
+          });
+        },
+      );
+
       it('should not edit when props.readOnly = true and no value is provided (letter)', async () => {
         await testFieldKeyPress({
           format: adapter.formats.month,
@@ -1182,6 +1193,39 @@ describe('<DateField /> - Editing', () => {
         await view.user.keyboard('5');
         expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2010, 3, 9));
       });
+
+      it('should select the week day when the first letters of its name are typed', async () => {
+        const onChange = vi.fn();
+        const view = renderWithProps({
+          format: 'd YYYY-MM-DD',
+          // Thursday
+          defaultValue: adapter.date('2010-04-08'),
+          onChange,
+        });
+
+        await view.selectSection('weekDay');
+        // "الجمعة" (Friday) is the only week day name that starts with "الج"
+        await view.user.keyboard('الج');
+        expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2010, 3, 9));
+      });
+
+      ['3', '٣'].forEach((pastedValue) => {
+        it(`should select the pasted week day "${pastedValue}"`, async () => {
+          const onChange = vi.fn();
+          const view = renderWithProps({
+            // "0" is a week day (Sunday) in this format
+            format: 'd YYYY-MM-DD',
+            // Thursday
+            defaultValue: adapter.date('2010-04-08'),
+            onChange,
+          });
+
+          await view.selectSection('weekDay');
+          // Wednesday
+          await firePasteEvent(view.getActiveSection(0), pastedValue);
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2010, 3, 7));
+        });
+      });
     });
 
     describe('adapter: luxon, locale: ar-EG', () => {
@@ -1212,6 +1256,21 @@ describe('<DateField /> - Editing', () => {
 
           await view.selectSection('weekDay');
           await view.user.keyboard('{ArrowUp}');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2010, 3, 9));
+        });
+
+        it(`should select the pasted week day using the "${format}" format`, async () => {
+          const onChange = vi.fn();
+          const view = renderWithProps({
+            format,
+            // Thursday
+            defaultValue: adapter.date('2010-04-08'),
+            onChange,
+          });
+
+          await view.selectSection('weekDay');
+          // Friday
+          await firePasteEvent(view.getActiveSection(0), '5');
           expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2010, 3, 9));
         });
       });

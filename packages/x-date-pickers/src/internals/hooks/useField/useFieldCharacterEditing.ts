@@ -177,8 +177,9 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
         }
 
         case 'weekDay': {
+          // The number of a week day depends on the token, and its digits depend on the locale.
           const formatFallbackValue = (fallbackValue: string, fallbackOptions: string[]) =>
-            fallbackOptions.indexOf(fallbackValue).toString();
+            getDaysInWeekStr(adapter, activeSection.format)[fallbackOptions.indexOf(fallbackValue)];
 
           return testQueryOnFormatAndFallbackFormat(
             queryValue,
