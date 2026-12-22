@@ -1,3 +1,4 @@
+import { eu } from 'date-fns/locale/eu';
 import moment from 'moment';
 import { DateField } from '@mui/x-date-pickers/DateField';
 import type { DateFieldProps } from '@mui/x-date-pickers/DateField';
@@ -13,6 +14,29 @@ import {
 import { describeAdapters } from 'test/utils/pickers/describeAdapters';
 import { vi, describe, it, expect, afterAll } from 'vitest';
 import 'moment/locale/ar';
+
+const firePasteEvent = async (element: HTMLElement, pastedValue: string) => {
+  const clipboardEvent = new window.Event('paste', {
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+  });
+
+  // @ts-expect-error The synthetic Event supplies clipboardData, which only ClipboardEvent declares.
+  clipboardEvent.clipboardData = {
+    getData: () => pastedValue,
+  };
+  let canContinue = true;
+  await act(() => {
+    // canContinue is `false` if default have been prevented
+    canContinue = element.dispatchEvent(clipboardEvent);
+  });
+  if (!canContinue) {
+    return;
+  }
+
+  fireEvent.input(element, { target: { textContent: pastedValue } });
+};
 
 describe('<DateField /> - Editing', () => {
   describeAdapters(
@@ -573,29 +597,6 @@ describe('<DateField /> - Editing', () => {
   );
 
   describeAdapters('Pasting', DateField, ({ adapter, renderWithProps }) => {
-    const firePasteEvent = async (element: HTMLElement, pastedValue: string) => {
-      const clipboardEvent = new window.Event('paste', {
-        bubbles: true,
-        cancelable: true,
-        composed: true,
-      });
-
-      // @ts-expect-error The synthetic Event supplies clipboardData, which only ClipboardEvent declares.
-      clipboardEvent.clipboardData = {
-        getData: () => pastedValue,
-      };
-      let canContinue = true;
-      await act(() => {
-        // canContinue is `false` if default have been prevented
-        canContinue = element.dispatchEvent(clipboardEvent);
-      });
-      if (!canContinue) {
-        return;
-      }
-
-      fireEvent.input(element, { target: { textContent: pastedValue } });
-    };
-
     it('should set the date when all sections are selected, the pasted value is valid and a value is provided', async () => {
       const onChange = vi.fn();
       const view = renderWithProps({
@@ -728,6 +729,25 @@ describe('<DateField /> - Editing', () => {
         // Friday
         await firePasteEvent(view.getActiveSection(0), '5');
         expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2010, 3, 9));
+      },
+    );
+
+    it.skipIf(adapter.lib !== 'date-fns')(
+      'should keep the pasted date when the narrow week day names are not unique',
+      async () => {
+        const onChange = vi.fn();
+
+        const view = renderWithProps({
+          format: 'EEEEE yyyy-MM-dd',
+          defaultValue: adapter.date('2010-04-08'),
+          onChange,
+        });
+
+        await view.selectSection('weekDay');
+        await view.user.keyboard('{Control>}a{/Control}');
+        // Thursday, the narrow name "T" is the same as Tuesday
+        await firePasteEvent(view.getSectionsContainer(), 'T 2010-04-15');
+        expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2010, 3, 15));
       },
     );
 
@@ -930,6 +950,45 @@ describe('<DateField /> - Editing', () => {
         },
       );
 
+      it.skipIf(adapter.lib !== 'luxon')(
+        'should keep the week when typing a week day with a leading zero',
+        async () => {
+          const onChange = vi.fn();
+
+          const view = renderWithProps({
+            format: 'yyyy-MM-dd E',
+            // Thursday
+            defaultValue: adapter.date('2010-04-08'),
+            onChange,
+          });
+
+          await view.selectSection('weekDay');
+          // Friday
+          await view.user.keyboard('05');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2010, 3, 9));
+        },
+      );
+
+      it.skipIf(adapter.lib !== 'date-fns')(
+        'should not use the cleared week day when editing the day',
+        async () => {
+          const onChange = vi.fn();
+
+          const view = renderWithProps({
+            format: 'EEEE yyyy-MM-dd',
+            // Thursday
+            defaultValue: adapter.date('2010-04-08'),
+            onChange,
+          });
+
+          await view.selectSection('weekDay');
+          await view.user.keyboard('{Backspace}');
+          await view.selectSection('day');
+          await view.user.keyboard('{ArrowUp}');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2010, 3, 9));
+        },
+      );
+
       it.skipIf(adapter.lib !== 'date-fns')(
         'should select the right week day when the narrow week day names are not unique',
         async () => {
@@ -1046,6 +1105,29 @@ describe('<DateField /> - Editing', () => {
     });
   });
 
+  describe('Week day pasting with duplicate names', () => {
+    const { render, adapter } = createPickerRenderer({
+      adapterName: 'date-fns',
+      locale: eu,
+    });
+    const { renderWithProps } = buildFieldInteractions({ render, Component: DateField });
+
+    it('should keep the pasted date when several week days have the same short name', async () => {
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        format: 'EEE yyyy-MM-dd',
+        defaultValue: adapter.date('2010-04-08'),
+        onChange,
+      });
+
+      await view.selectSection('weekDay');
+      await view.user.keyboard('{Control>}a{/Control}');
+      // Wednesday, Monday and Tuesday are also "ast"
+      await firePasteEvent(view.getSectionsContainer(), 'ast 2010-04-14');
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2010, 3, 14));
+    });
+  });
+
   describe('Week day editing with localized digits', () => {
     describe('adapter: moment, locale: ar', () => {
       afterAll(() => {
@@ -1070,6 +1152,20 @@ describe('<DateField /> - Editing', () => {
         await view.selectSection('weekDay');
         await view.user.keyboard('{ArrowUp}');
         expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2010, 3, 9));
+      });
+
+      it('should go from the last to the first week day with ArrowUp', async () => {
+        const onChange = vi.fn();
+        const view = renderWithProps({
+          format: 'E YYYY-MM-DD',
+          // Sunday
+          defaultValue: adapter.date('2010-04-04'),
+          onChange,
+        });
+
+        await view.selectSection('weekDay');
+        await view.user.keyboard('{ArrowUp}');
+        expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2010, 3, 5));
       });
 
       it('should select the typed week day', async () => {

@@ -400,7 +400,9 @@ export const getSectionsBoundaries = (
     }),
     weekDay: ({ format, contentType }) => {
       if (contentType === 'digit') {
-        const daysInWeek = getDaysInWeekStr(adapter, format).map(Number);
+        const daysInWeek = getDaysInWeekStr(adapter, format).map((dayInWeekStr) =>
+          Number(removeLocalizedDigits(dayInWeekStr, localizedDigits)),
+        );
         return {
           minimum: Math.min(...daysInWeek),
           maximum: Math.max(...daysInWeek),
@@ -530,15 +532,24 @@ const transferDateSectionValue = (
         );
       };
 
-      const formattedDaysInWeek = getDaysInWeekStr(adapter, section.format).map(cleanDayInWeekStr);
+      const activeDayInWeekStr = cleanDayInWeekStr(
+        adapter.formatByString(dateToTransferTo, section.format),
+      );
+      const newDayInWeekStr = cleanDayInWeekStr(section.value);
+      const dayInWeekOfNewSectionValue = getDaysInWeekStr(adapter, section.format)
+        .map(cleanDayInWeekStr)
+        .indexOf(newDayInWeekStr);
+
+      // Keep the date if the section value is not a week day (for example "0" when typing "05"),
+      // or if it already matches the date (several days can have the same name).
+      if (dayInWeekOfNewSectionValue === -1 || activeDayInWeekStr === newDayInWeekStr) {
+        return dateToTransferTo;
+      }
+
       // The week day names can be the same for several days (for example "T" for Tuesday and Thursday),
       // so we use the position of the active date in its week instead of its formatted value.
-      const weekDays = getWeekdays(adapter, dateToTransferTo);
-      const dayInWeekOfActiveDate = weekDays.findIndex((weekDay) =>
+      const dayInWeekOfActiveDate = getWeekdays(adapter, dateToTransferTo).findIndex((weekDay) =>
         adapter.isSameDay(weekDay, dateToTransferTo),
-      );
-      const dayInWeekOfNewSectionValue = formattedDaysInWeek.indexOf(
-        cleanDayInWeekStr(section.value),
       );
       const diff = dayInWeekOfNewSectionValue - dayInWeekOfActiveDate;
       return adapter.addDays(dateToTransferTo, diff);
