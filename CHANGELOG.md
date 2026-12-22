@@ -1,5 +1,206 @@
 # Changelog
 
+## 9.20.0
+
+<!-- generated comparing v9.19.0...master -->
+
+_Dec 18, 2026_
+
+We'd like to extend a big thank you to the 28 contributors who made this release possible. Here are some highlights ✨:
+
+- 🧮 Read formatted cell values in Data Grid Premium formulas with `FORMATTED()`
+- 📊 Set a `baseline` for bar series in Charts
+- 📅 Create a new event from the Scheduler's grid context menu, including from the keyboard
+- ⚠️ The Scheduler's `apiRef` is renamed to `actionsRef` (a breaking change)
+- 🌐 Add Standard Arabic (ar) locales to Data Grid, Date and Time Pickers, and Scheduler, and improve Arabic (ar-SD), Brazilian Portuguese (pt-BR), Croatian (hr-HR), French (fr-FR), Icelandic (is-IS), Indonesian (id-ID), Korean (ko-KR), Russian (ru-RU), and Spanish (es-ES) locales
+- 🐛 Bugfixes
+
+Special thanks go out to these community members for their valuable contributions:
+@Anexus5919, @arba-octo, @costajohnt, @dhananjay6561, @filipelinemburger, @junkerderprovinz, @matedor159, @Maxiemad, @moamen-ui, @mountaa, @mustafajw07, @quatrecentdouze, @rasidi3112, @Roman178, @sagar7993, @Satya522, @shaurya703, @sviat-barbutsa, @thyroscope-jihun, @Ultranmus
+
+The following team members contributed to this release:
+@aemartos, @arminmeh, @Janpot, @JCQuintas, @LukasTy, @rita-codes, @sai6855, @siriwatknp
+
+### Data Grid
+
+#### `@mui/x-data-grid@9.20.0`
+
+- [DataGrid] Add the `formatNumber` locale text for the footer numbers (#24460) @LukasTy
+- [DataGrid] Apply the `classes` prop to the filler elements and support them in `styleOverrides` (#24388) @sagar7993
+- [DataGrid] Fix the row type in `isCellEditable` and `getCellClassName` params (#24253) @junkerderprovinz
+- [DataGrid] Keep the row reorder drop target when React's root is the document (#24457) @Ultranmus
+- [DataGrid] Preserve indeterminate selection in collapsed server-side groups (#24171) @Roman178
+- [DataGrid] Remove native event listeners when the grid unmounts (#24474) @Anexus5919
+- [l10n] Add Standard Arabic (ar) locale (#24453) @LukasTy
+- [l10n] Fix the range order in the Arabic (ar-SD) pagination label (#24472) @LukasTy
+- [l10n] Improve Brazilian Portuguese (pt-BR) locale (#24525) @filipelinemburger
+- [l10n] Improve Croatian (hr-HR) and Icelandic (is-IS) locales (#24511) @shaurya703
+- [l10n] Improve Indonesian (id-ID) locale (#24442) @rasidi3112
+- [l10n] Improve Spanish (es-ES) locale (#24538) @matedor159
+
+#### `@mui/x-data-grid-pro@9.20.0` [![pro](https://mui.com/r/x-pro-svg)](https://mui.com/r/x-pro-svg-link 'Pro plan')
+
+Same changes as in `@mui/x-data-grid@9.20.0`, plus:
+
+- [DataGridPro] Use fixed `useGridNativeEventListener` (#24559) @Anexus5919
+
+#### `@mui/x-data-grid-premium@9.20.0` [![premium](https://mui.com/r/x-premium-svg)](https://mui.com/r/x-premium-svg-link 'Premium plan')
+
+Same changes as in `@mui/x-data-grid-pro@9.20.0`, plus:
+
+- [DataGridPremium] Add `FORMATTED()` to read formatted values in formulas (#24345) @JCQuintas
+- [DataGridPremium] Preview cell formulas that read the edited computed column from another row (#24249) @JCQuintas
+
+### Date and Time Pickers
+
+#### `@mui/x-date-pickers@9.20.0`
+
+- [l10n] Add Standard Arabic (ar) locale (#24417) @moamen-ui
+- [l10n] Improve French (fr-FR) locale (#24570) @mountaa
+- [l10n] Improve Russian (ru-RU) locale (#24425) @arba-octo
+- [l10n] Improve Spanish (es-ES) locale (#24538) @matedor159
+- [pickers] Fix the hour option aria-labels with non-Latin digits (#24433) @LukasTy
+- [pickers] Match the `formatNumber` digits with the formatted dates (#24445) @LukasTy
+- [pickers] Read the locale data from the moment instance in `AdapterMoment` (#24528) @LukasTy
+- [pickers] Use the adapter digits for the calendar week numbers (#24441) @LukasTy
+
+#### `@mui/x-date-pickers-pro@9.20.0` [![pro](https://mui.com/r/x-pro-svg)](https://mui.com/r/x-pro-svg-link 'Pro plan')
+
+Same changes as in `@mui/x-date-pickers@9.20.0`.
+
+### Charts
+
+#### `@mui/x-charts@9.20.0`
+
+- [charts] Add `baseline` to bar series (#24272) @JCQuintas
+- [charts] Fix `ChartsLayerContainer` root class (#24507) @quatrecentdouze
+- [charts] Fix color map gradients when the axis id contains spaces (#24431) @dhananjay6561
+- [charts] Fix theme augmentation typings (#24498) @Satya522
+- [charts] Follow-up fixes for theme augmentation typings (#24277) @costajohnt
+- [charts] Hide overlapping tick labels on grouped x-axes (#24275) @JCQuintas
+- [charts] Improve Brazilian Portuguese (pt-BR) locale (#24526) @filipelinemburger
+- [charts] Show the radar axis tooltip on keyboard focus (#24412) @siriwatknp
+- [l10n] Improve French (fr-FR) locale in charts (#24581) @mountaa
+
+#### `@mui/x-charts-pro@9.20.0` [![pro](https://mui.com/r/x-pro-svg)](https://mui.com/r/x-pro-svg-link 'Pro plan')
+
+Same changes as in `@mui/x-charts@9.20.0`, plus:
+
+- [charts-pro] Let the Tab key leave the Sankey chart (#24411) @siriwatknp
+
+#### `@mui/x-charts-premium@9.20.0` [![premium](https://mui.com/r/x-premium-svg)](https://mui.com/r/x-premium-svg-link 'Premium plan')
+
+Same changes as in `@mui/x-charts-pro@9.20.0`.
+
+### Tree View
+
+#### `@mui/x-tree-view@9.20.0`
+
+Internal changes.
+
+#### `@mui/x-tree-view-pro@9.20.0` [![pro](https://mui.com/r/x-pro-svg)](https://mui.com/r/x-pro-svg-link 'Pro plan')
+
+Same changes as in `@mui/x-tree-view@9.20.0`.
+
+### Scheduler
+
+#### Breaking changes
+
+- The `apiRef` prop is renamed `actionsRef`. The `useEventCalendarApiRef()`, `useEventCalendarPremiumApiRef()` and `useEventTimelinePremiumApiRef()` hooks are removed, with their `use-*-api-ref` entry points. Create the ref with `React.useRef()`:
+
+  ```diff
+  -import { useEventCalendarApiRef } from '@mui/x-scheduler/use-event-calendar-api-ref';
+  +import type { EventCalendarActions } from '@mui/x-scheduler/event-calendar';
+
+  -const apiRef = useEventCalendarApiRef();
+  +const actionsRef = React.useRef<EventCalendarActions>(null);
+
+  -<EventCalendar apiRef={apiRef} />
+  +<EventCalendar actionsRef={actionsRef} />
+  ```
+
+- The `EventCalendarApiRef`, `EventCalendarPremiumApiRef` and `EventTimelinePremiumApiRef` types are replaced by `EventCalendarActions`, `EventCalendarPremiumActions` and `EventTimelinePremiumActions`, which describe the content of the ref.
+
+- The actions no longer take the DOM event:
+
+  ```diff
+  -apiRef.current?.setVisibleDate({ visibleDate, event });
+  +actionsRef.current?.setVisibleDate(visibleDate);
+
+  -apiRef.current?.goToNextVisibleDate(event);
+  +actionsRef.current?.goToNextVisibleDate();
+  ```
+
+- The ref is `null`, instead of `undefined`, while the component is not mounted.
+
+#### `@mui/x-scheduler@9.0.0-beta.18`
+
+- [l10n] Add Standard Arabic (ar) locale (#24453) @LukasTy
+- [l10n] Improve Brazilian Portuguese (pt-BR) locale (#24527) @filipelinemburger
+- [l10n] Improve French (fr-FR) locale (#24586) @mountaa
+- [l10n] Improve Indonesian (id-ID) locale (#24443) @rasidi3112
+- [l10n] Improve Korean (ko-KR) locale (#24533) @thyroscope-jihun
+- [scheduler] Create the `GridContextMenu` with a "New event" action (#24344) @mustafajw07
+- [scheduler] Document how recurring event exceptions are stored (#24419) @mustafajw07
+- [scheduler] Follow the APG grid pattern for keyboard navigation in the Event Calendar (#24338) @rita-codes
+- [scheduler] Hide "Delete event" button when creating a new event (#24486) @mustafajw07
+- [scheduler] Identify month-view dates and day buttons to screen readers (#24288) @sviat-barbutsa
+- [scheduler] Include all assigned resources in calendar event names (#24497) @sviat-barbutsa
+- [scheduler] Keep the line breaks of the description in the read-only event dialog (#24502) @rita-codes
+- [scheduler] Open the delete confirmation dialog with focus on Cancel (#24503) @rita-codes
+- [scheduler] Open the grid context menu from the keyboard (#24418) @rita-codes
+- [scheduler] Replace `apiRef` with `actionsRef` (#24532) @rita-codes
+- [scheduler] Show the times of a timed event that crosses midnight in the agenda view (#24530) @rita-codes
+- [scheduler] Stop painting the corner cell of the day and week views with the paper color (#24495) @rita-codes
+- [scheduler] Test that a recurring event without occurrences renders nothing (#24552) @rita-codes
+- [scheduler][mcp] Fix polynomial regular expressions on uncontrolled data (#24584) @JCQuintas
+
+#### `@mui/x-scheduler-premium@9.0.0-beta.18` [![premium](https://mui.com/r/x-premium-svg)](https://mui.com/r/x-premium-svg-link 'Premium plan')
+
+Same changes as in `@mui/x-scheduler@9.0.0-beta.18`, plus:
+
+- [scheduler-premium] Filter a daily recurrence by BYDAY (#24504) @rita-codes
+- [scheduler-premium] Give the Event Timeline events the focus ring of the Event Calendar (#24524) @rita-codes
+- [scheduler-premium] Preserve resources prop order in EventTimeline (#24555) @mustafajw07
+- [scheduler-premium] Return the rule in the shape it was given (#24561) @rita-codes
+
+### Chat
+
+#### `@mui/x-chat@9.0.0-alpha.24`
+
+- [chat] Do not submit on the Enter that confirms an IME composition in Safari (#24413) @LukasTy
+
+#### `@mui/x-chat-headless@9.0.0-alpha.24`
+
+Internal changes.
+
+### Docs
+
+- [docs] Fix Ahrefs Site Audit issues: redirected links (#24583) @JCQuintas
+- [docs] Fix page title of the Chat layout page (#24383) @Maxiemad
+- [docs] Give documentation pages distinct, descriptive titles (#24387) @LukasTy
+- [docs] Use the `latest` tag for core packages in demo sandboxes (#24477) @LukasTy
+- [docs][chat] Fix stale API references in the headless docs (#24459) @LukasTy
+- [docs][chat] Remove duplicate off-nav docs pages (#24458) @LukasTy
+- [docs][chat] Remove superseded Chat docs pages (#24396) @LukasTy
+- [docs][chat] Show a visible change in the grouped timeline window toggle (#24471) @LukasTy
+- [docs][pickers] Keep the global moment locale in the localization demo (#24483) @LukasTy
+- [docs][pickers] Load the Persian locale in the moment Jalali demo (#24500) @LukasTy
+- [docs][scheduler] Explain how auto-scheduling keeps the duration across a DST change (#24553) @rita-codes
+
+### Core
+
+- [code-infra] Fix language-only headings in the localization report (#24434) @LukasTy
+- [code-infra] Remove the commented-out pull_request_target trigger (#24414) @Janpot
+- [code-infra] Ship docs markdown inside packages (#23743) @Janpot
+- [core] Remove unused direct dependencies from seven manifests (#24585) @sai16855
+
+### Miscellaneous
+
+- [mcp] List `useMuiDocs` in the first `tools/list` (#24420) @aemartos
+- [test] Disable telemetry in the test setup (#24550) @aemartos
+- [virtualizer] Keep columns meta in the state instead of requiring columns to be passed (#23640) @arminmeh
+
 ## 9.19.0
 
 <!-- generated comparing v9.18.0...master -->

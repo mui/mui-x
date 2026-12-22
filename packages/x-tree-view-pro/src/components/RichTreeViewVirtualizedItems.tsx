@@ -53,7 +53,7 @@ export function RichTreeViewVirtualizedItems<TProps extends object>(
 
   const domStructure = useStore(store, itemsSelectors.domStructure);
   if (domStructure === 'nested') {
-    throw new Error('MUI X: RichTreeViewItems only supports flat DOM structure when virtualized.');
+    throw new Error('RichTreeViewItems only supports flat DOM structure when virtualized.');
   }
 
   const items = useStore(store, expandedItemsIdSelectors);

@@ -314,6 +314,11 @@ const pages: MuiPage[] = [
             plan: 'premium',
           },
           {
+            pathname: '/x/react-data-grid/find',
+            title: 'Find and replace',
+            plan: 'premium',
+          },
+          {
             pathname: '/x/react-data-grid/undo-redo',
             title: 'Undo and redo',
             plan: 'premium',

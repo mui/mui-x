@@ -1,6 +1,6 @@
 {
   "name": "@mui/x-scheduler-internals",
-  "version": "9.0.0-beta.17",
+  "version": "9.0.0-beta.18",
   "author": "MUI Team",
   "description": "The community edition of the MUI X Scheduler internals.",
   "license": "MIT",
@@ -34,8 +34,7 @@
     "./use-event-occurrences-with-day-grid-position": "./src/use-event-occurrences-with-day-grid-position/index.ts",
     "./use-event-occurrences-with-timeline-position": "./src/use-event-occurrences-with-timeline-position/index.ts",
     "./use-scheduler-store-context": "./src/use-scheduler-store-context/index.ts",
-    "./use-draggable-dialog": "./src/use-draggable-dialog/index.ts",
-    "./use-event-calendar-api-ref": "./src/use-event-calendar-api-ref/index.ts"
+    "./use-draggable-dialog": "./src/use-draggable-dialog/index.ts"
   },
   "sideEffects": false,
   "publishConfig": {
@@ -55,7 +54,7 @@
   ],
   "scripts": {
     "typescript": "tsc -p tsconfig.json",
-    "build": "code-infra build --tsgo --copy \"src/**/*.css\" --copy \"src/**/*.css:esm\" --ignore 'src/**/*.bench.ts'",
+    "build": "code-infra build --tsgo --ignore 'src/**/*.bench.ts'",
     "prebuild": "rimraf build tsconfig.build.tsbuildinfo",
     "bench:jsdom": "pnpm vitest bench -c ./vitest.config.jsdom.mts"
   },

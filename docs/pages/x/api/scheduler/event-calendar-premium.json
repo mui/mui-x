@@ -1,7 +1,7 @@
 {
   "props": {
-    "apiRef": {
-      "type": { "name": "shape", "description": "{ current?: { setVisibleDate?: func } }" }
+    "actionsRef": {
+      "type": { "name": "shape", "description": "{ current?: { setVisibleDate: func } }" }
     },
     "areEventsDraggable": { "type": { "name": "bool" }, "default": "true" },
     "areEventsResizable": {
@@ -56,7 +56,7 @@
     "eventCreation": {
       "type": {
         "name": "union",
-        "description": "{ canHaveMultipleResources?: bool, duration?: number, interaction?: 'click'<br>&#124;&nbsp;'double-click' }<br>&#124;&nbsp;bool"
+        "description": "{ canHaveMultipleResources?: bool, duration?: number, durationUnit?: 'day'<br>&#124;&nbsp;'hour'<br>&#124;&nbsp;'minute'<br>&#124;&nbsp;'week', interaction?: 'click'<br>&#124;&nbsp;'double-click' }<br>&#124;&nbsp;bool"
       }
     },
     "eventDeletion": {

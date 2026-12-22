@@ -15,6 +15,14 @@ export function isOccurrenceMultiDay(occurrence: SchedulerRenderableEventOccurre
   return getOccurrenceFirstDayNumber(occurrence) !== getOccurrenceLastDayNumber(occurrence);
 }
 
+/**
+ * Whether the occurrence lasts at least a day on the wall clock of the display timezone.
+ */
+export function doesOccurrenceLastAtLeastOneDay(occurrence: SchedulerRenderableEventOccurrence) {
+  const { start, end } = occurrence;
+  return end.epochMilliseconds >= addDaysOnWallClock(start.epochMilliseconds, 1, start.timeZoneId);
+}
+
 export function isOccurrenceAllDayOrMultipleDay(occurrence: SchedulerRenderableEventOccurrence) {
   return !!occurrence.allDay || isOccurrenceMultiDay(occurrence);
 }
@@ -29,13 +37,7 @@ export function isOccurrenceInDayGrid(
       return isOccurrenceAllDayOrMultipleDay(occurrence);
     // Invalid values fall back to the default.
     case 'shorter-than-one-day':
-    default: {
-      // All-day, or lasts at least a day on the wall clock of the display timezone.
-      const { start, end } = occurrence;
-      return (
-        !!occurrence.allDay ||
-        end.epochMilliseconds >= addDaysOnWallClock(start.epochMilliseconds, 1, start.timeZoneId)
-      );
-    }
+    default:
+      return !!occurrence.allDay || doesOccurrenceLastAtLeastOneDay(occurrence);
   }
 }

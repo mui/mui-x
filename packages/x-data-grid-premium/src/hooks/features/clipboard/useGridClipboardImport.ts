@@ -691,7 +691,7 @@ export const useGridClipboardImport = (
       let rows: GridValidRowModel[] = [];
       try {
         rows = await createRows({ count: data.length, data });
-      } catch (error) {
+      } catch {
         logger.debug('The paste did not add rows, because `createRows()` was rejected');
       }
       if (!Array.isArray(rows) || rows.length === 0) {
@@ -740,7 +740,7 @@ export const useGridClipboardImport = (
       if (onBeforeClipboardPasteStart) {
         try {
           await onBeforeClipboardPasteStart({ data: pastedData });
-        } catch (error) {
+        } catch {
           logger.debug('Clipboard paste operation cancelled');
           return;
         }

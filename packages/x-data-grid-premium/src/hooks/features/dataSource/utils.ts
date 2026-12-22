@@ -132,7 +132,7 @@ export const getPropsOverrides = (
         }
         if (typeof headerName !== 'string') {
           throw new Error(
-            `MUI X: Header name for a column group based on ${currentField} cannot be converted to a string.`,
+            `Header name for a column group based on ${currentField} cannot be converted to a string.`,
           );
         }
 

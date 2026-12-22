@@ -155,6 +155,20 @@ describe('timeZone', () => {
       );
     });
 
+    it("should resolve a repeated time to its later instant with the 'later' disambiguation", () => {
+      const toIso = (dateTime: string, timezone: string) =>
+        new Date(
+          toEpochMs(BaseTemporal.PlainDateTime.from(dateTime), timezone, 'later'),
+        ).toISOString();
+
+      expect(toIso('2025-11-02T01:30', 'America/New_York')).to.equal('2025-11-02T06:30:00.000Z');
+      // 01:45 happens twice, half an hour apart.
+      expect(toIso('2025-04-06T01:45', 'Australia/Lord_Howe')).to.equal('2025-04-05T15:15:00.000Z');
+      // Not repeated, and skipped: like 'compatible'.
+      expect(toIso('2025-11-02T03:00', 'America/New_York')).to.equal('2025-11-02T08:00:00.000Z');
+      expect(toIso('2025-03-09T02:30', 'America/New_York')).to.equal('2025-03-09T07:30:00.000Z');
+    });
+
     it('should resolve a wall-clock time with an offset between -01:00 and 00:00', () => {
       // Africa/Monrovia used -00:44:30 until 1972.
       expect(epochMsOf('1970-01-01', '00:00', 'Africa/Monrovia')).to.equal(
