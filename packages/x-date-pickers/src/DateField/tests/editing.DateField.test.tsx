@@ -669,6 +669,46 @@ describe('<DateField /> - Editing', () => {
       expect(onChange.mock.calls.length).to.equal(0);
     });
 
+    it('should not set the date when all sections are selected and the pasted day does not exist in the year of the value', async () => {
+      // The current year is a leap year, but the year of the value is not.
+      vi.setSystemTime(new Date(2028, 0, 15));
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        format: adapter.formats.shortDate,
+        defaultValue: adapter.date('2027-02-28'),
+        onChange,
+      });
+
+      await view.selectSection('month');
+
+      // Select all sections
+      await view.user.keyboard('{Control>}a{/Control}');
+
+      await firePasteEvent(view.getSectionsContainer(), 'Feb 29');
+      expect(onChange.mock.calls.length).to.equal(1);
+      expect(onChange.mock.lastCall?.[0]).to.equal(null);
+    });
+
+    it('should set the date when all sections are selected and the pasted day exists in the year of the value', async () => {
+      // The year of the value is a leap year, but the current year is not.
+      vi.setSystemTime(new Date(2027, 0, 15));
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        format: adapter.formats.shortDate,
+        defaultValue: adapter.date('2028-02-28'),
+        onChange,
+      });
+
+      await view.selectSection('month');
+
+      // Select all sections
+      await view.user.keyboard('{Control>}a{/Control}');
+
+      await firePasteEvent(view.getSectionsContainer(), 'Feb 29');
+      expect(onChange.mock.calls.length).to.equal(1);
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2028, 1, 29));
+    });
+
     it('should set the section when one section is selected, the pasted value has the correct type and no value is provided', async () => {
       const onChange = vi.fn();
 
@@ -849,6 +889,74 @@ describe('<DateField /> - Editing', () => {
       });
     },
   );
+
+  describeAdapters('Format without a year', DateField, ({ adapter, renderWithProps }) => {
+    it('should publish an invalid date when the typed day does not exist in the year of the value', async () => {
+      // The current year is a leap year, but the year of the value is not.
+      vi.setSystemTime(new Date(2028, 0, 15));
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        format: adapter.formats.shortDate,
+        defaultValue: adapter.date('2027-02-28'),
+        onChange,
+      });
+
+      await view.selectSection('day');
+      await view.user.keyboard('29');
+
+      expectFieldValue(view.getSectionsContainer(), 'Feb 29');
+      expect(adapter.isValid(onChange.mock.lastCall?.[0])).to.equal(false);
+    });
+
+    it('should publish an invalid date when the new month does not have the day in the year of the value', async () => {
+      // The current year is a leap year, but the year of the value is not.
+      vi.setSystemTime(new Date(2028, 0, 15));
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        format: adapter.formats.shortDate,
+        defaultValue: adapter.date('2027-03-29'),
+        onChange,
+      });
+
+      await view.selectSection('month');
+      await view.user.keyboard('{ArrowDown}');
+
+      expectFieldValue(view.getSectionsContainer(), 'Feb 29');
+      expect(adapter.isValid(onChange.mock.lastCall?.[0])).to.equal(false);
+    });
+
+    it('should publish the date when the typed day exists in the year of the value', async () => {
+      // The year of the value is a leap year, but the current year is not.
+      vi.setSystemTime(new Date(2027, 0, 15));
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        format: adapter.formats.shortDate,
+        defaultValue: adapter.date('2028-02-28'),
+        onChange,
+      });
+
+      await view.selectSection('day');
+      await view.user.keyboard('29');
+
+      expectFieldValue(view.getSectionsContainer(), 'Feb 29');
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2028, 1, 29));
+    });
+
+    it('should publish an invalid date when the typed day does not exist in the month of the value', async () => {
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        format: adapter.formats.dayOfMonth,
+        defaultValue: adapter.date('2027-02-15'),
+        onChange,
+      });
+
+      await view.selectSection('day');
+      await view.user.keyboard('30');
+
+      expectFieldValue(view.getSectionsContainer(), '30');
+      expect(adapter.isValid(onChange.mock.lastCall?.[0])).to.equal(false);
+    });
+  });
 
   describeAdapters(
     'Imperative change (without any section selected)',

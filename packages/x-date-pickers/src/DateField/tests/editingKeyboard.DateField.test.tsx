@@ -184,6 +184,16 @@ describe('<DateField /> - Editing Keyboard', () => {
       });
     });
 
+    it('should move the date to the next week day when the format has a day', async () => {
+      await testFieldKeyPress({
+        format: `${adapter.formats.weekday} ${adapter.formats.dayOfMonth} ${adapter.formats.month} ${adapter.formats.year}`,
+        defaultValue: adapter.date('2022-06-15'),
+        key: 'ArrowUp',
+        expectedValue: 'Thursday 16 June 2022',
+        selectedSection: 'weekDay',
+      });
+    });
+
     it('should not edit the value when props.readOnly = true and no value is provided (ArrowUp)', async () => {
       await testFieldKeyPress({
         format: adapter.formats.year,
