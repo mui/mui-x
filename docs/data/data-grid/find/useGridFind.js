@@ -459,6 +459,7 @@ export function useGridFind(apiRef, params = {}) {
   const [result, setResult] = React.useState(EMPTY_RESULT);
   const [activeIndex, setActiveIndex] = React.useState(-1);
   const [pending, setPending] = React.useState(false);
+  const [saving, setSaving] = React.useState(false);
   const [message, setMessage] = React.useState('');
   const inputRef = React.useRef(null);
   const barRef = React.useRef(null);
@@ -552,7 +553,8 @@ export function useGridFind(apiRef, params = {}) {
 
   const goTo = (matchIndex) => {
     const cell = getMatchCell(result, matchIndex);
-    if (cell) {
+    // The grid can be unmounted when a replace ends
+    if (cell && apiRef.current) {
       activeCellRef.current = cell;
       setActiveIndex(matchIndex);
       revealCell(apiRef, cell, barRef.current);
@@ -605,7 +607,8 @@ export function useGridFind(apiRef, params = {}) {
     const ref = apiRef;
     const { index } = result;
     const regExpAll = buildFindRegExp(query, options, true);
-    if (!ref.current || !index || !regExpAll || pending) {
+    // No other replace while the rows are saved: it would read the rows before they are updated
+    if (!ref.current || !index || !regExpAll || pending || saving) {
       return 0;
     }
     // Only a regular expression can use `$1` or `$&` in its replacement
@@ -631,7 +634,7 @@ export function useGridFind(apiRef, params = {}) {
     const updates = new Map(newRows);
     const { processRowUpdate } = params;
     if (processRowUpdate) {
-      setPending(true); // No other replace while the rows are saved
+      setSaving(true);
       await Promise.all(
         Array.from(newRows, async ([id, newRow]) => {
           try {
@@ -650,7 +653,22 @@ export function useGridFind(apiRef, params = {}) {
           }
         }),
       );
-      setPending(false);
+      setSaving(false);
+      const api = ref.current;
+      if (!api) {
+        return 0; // The grid was unmounted during the save
+      }
+      // A row that was edited during the save keeps that edit
+      newRows.forEach((_, id) => {
+        if (
+          gridEditRowsStateSelector(ref)[id] !== undefined ||
+          api.getRow(id) !== oldRows.get(id)
+        ) {
+          updates.delete(id);
+          newRows.delete(id);
+          oldRows.delete(id);
+        }
+      });
     }
 
     let replaced = 0;
@@ -677,7 +695,7 @@ export function useGridFind(apiRef, params = {}) {
   };
 
   const replace = async (replacement) => {
-    if (activeIndex < 0 || pending) {
+    if (activeIndex < 0 || pending || saving) {
       return;
     }
     if ((await replaceCells([result.matches[activeIndex]], replacement)) > 0) {
@@ -734,8 +752,10 @@ export function useGridFind(apiRef, params = {}) {
     activeIndex,
     /** `true` when the regular expression of the user is not valid. */
     invalidQuery: query !== '' && !regExp,
-    /** `true` while a search is scheduled or the rows of a replace are being saved. */
+    /** `true` while a search is scheduled. */
     pending,
+    /** `true` while the rows of a replace are being saved: `replace()` and `replaceAll()` do nothing. */
+    saving,
     next: () => goTo(count === 0 ? -1 : (activeIndex + 1) % count),
     previous: () => goTo(count === 0 ? -1 : (activeIndex - 1 + count) % count),
     /** Replaces the matching text of the active match, then goes to the next match. */

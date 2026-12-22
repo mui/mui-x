@@ -145,6 +145,7 @@ function GridFindBar({ find }: { find: GridFind }) {
 
   // "No results" only once a search has found nothing, not while the first one is pending
   const noResults = find.query !== '' && find.count === 0 && !find.pending;
+  const message = find.saving ? 'Saving…' : find.message;
   let status = '';
   if (find.invalidQuery) {
     status = 'Invalid';
@@ -264,9 +265,9 @@ function GridFindBar({ find }: { find: GridFind }) {
         variant="caption"
         role="status"
         color="text.secondary"
-        sx={{ display: 'block', px: 0.5, mt: find.message ? 0.5 : 0 }}
+        sx={{ display: 'block', px: 0.5, mt: message ? 0.5 : 0 }}
       >
-        {find.message}
+        {message}
       </Typography>
     </Paper>
   );
