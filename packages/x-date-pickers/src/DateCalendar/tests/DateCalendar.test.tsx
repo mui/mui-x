@@ -646,6 +646,26 @@ describe('<DateCalendar />', () => {
       expect(screen.getByTestId('calendar-month-and-year-text')).to.have.text('April 2019');
     });
 
+    it('limits the search to the selected month after choosing a year', async () => {
+      const onChange = vi.fn();
+      const { user } = render(
+        <DateCalendar
+          defaultValue={adapterToUse.date('2019-01-15')}
+          onChange={onChange}
+          shouldDisableDate={(date) => adapterToUse.getMonth(date) === 3}
+          views={['year', 'month', 'day']}
+          openTo="year"
+        />,
+      );
+
+      await user.click(screen.getByText('2022', { selector: 'button' }));
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2022, 0, 15));
+
+      await user.click(screen.getByText('Apr', { selector: 'button' }));
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('calendar-month-and-year-text')).to.have.text('April 2022');
+    });
+
     it('should use `referenceDate` when no value defined', async () => {
       const onChange = vi.fn();
 
