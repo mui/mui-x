@@ -7,6 +7,7 @@ import {
   gridVisibleColumnFieldsSelector,
   useGridEventPriority,
   useGridEvent,
+  useGridApiMethod,
   gridPaginatedVisibleSortedGridRowIdsSelector,
   gridExpandedSortedRowIdsSelector,
   gridRowSelectionIdsSelector,
@@ -44,6 +45,7 @@ import { isPlainObject } from '@mui/utils/deepmerge';
 import { GRID_DETAIL_PANEL_TOGGLE_FIELD, GRID_REORDER_COL_DEF } from '@mui/x-data-grid-pro';
 import type { GridApiPremium, GridPrivateApiPremium } from '../../../models/gridApiPremium';
 import type { DataGridPremiumProcessedProps } from '../../../models/dataGridPremiumProps';
+import type { GridClipboardImportApi } from './gridClipboardImportInterfaces';
 
 const columnFieldsToExcludeFromPaste = [
   GRID_CHECKBOX_SELECTION_FIELD,
@@ -702,39 +704,30 @@ export const useGridClipboardImport = (
     [apiRef, createRows, dataSource, treeData, pagination, paginationMode, logger],
   );
 
-  const handlePaste = React.useCallback<GridEventListener<'cellKeyDown'>>(
-    async (params, event) => {
-      // Ignore portal
-      // Do not apply shortcuts if the focus is not on the cell root component
-      if (isEventTargetInPortal(event)) {
-        return;
-      }
-      // Let the browser paste into a text field rendered inside the cell
-      if (isEventTargetTextEntryElement(event)) {
-        return;
-      }
-      if (!enableClipboardPaste) {
-        return;
-      }
-      if (!isPasteShortcut(event)) {
-        return;
-      }
+  /**
+   * Returns `true` if the paste is enabled and the focused cell is not in edit mode.
+   */
+  const canPaste = React.useCallback(() => {
+    if (!enableClipboardPaste) {
+      return false;
+    }
 
-      const focusedCell = gridFocusCellSelector(apiRef);
-      if (focusedCell !== null) {
-        const cellMode = apiRef.current.getCellMode(focusedCell.id, focusedCell.field);
-        if (cellMode === 'edit') {
-          // Do not paste data when the cell is in edit mode
-          return;
-        }
+    const focusedCell = gridFocusCellSelector(apiRef);
+    if (focusedCell !== null) {
+      const cellMode = apiRef.current.getCellMode(focusedCell.id, focusedCell.field);
+      if (cellMode === 'edit') {
+        // Do not paste data when the cell is in edit mode
+        return false;
       }
+    }
+    return true;
+  }, [apiRef, enableClipboardPaste]);
 
-      const rootEl = apiRef.current.rootElementRef?.current;
-      if (!rootEl) {
-        return;
-      }
-
-      const text = await getTextFromClipboard(rootEl);
+  /**
+   * Runs the paste with a text that was already read, from the clipboard or from the caller of `pasteText()`.
+   */
+  const pasteClipboardText = React.useCallback(
+    async (text: string) => {
       if (!text) {
         return;
       }
@@ -798,7 +791,6 @@ export const useGridClipboardImport = (
       processRowUpdate,
       onProcessRowUpdateError,
       getRowId,
-      enableClipboardPaste,
       splitClipboardPastedText,
       clipboardCopyCellDelimiter,
       pagination,
@@ -807,6 +799,45 @@ export const useGridClipboardImport = (
       getRowIdsToCreate,
       logger,
     ],
+  );
+
+  const handlePaste = React.useCallback<GridEventListener<'cellKeyDown'>>(
+    async (params, event) => {
+      // Ignore portal
+      // Do not apply shortcuts if the focus is not on the cell root component
+      if (isEventTargetInPortal(event)) {
+        return;
+      }
+      // Let the browser paste into a text field rendered inside the cell
+      if (isEventTargetTextEntryElement(event)) {
+        return;
+      }
+      if (!isPasteShortcut(event)) {
+        return;
+      }
+      if (!canPaste()) {
+        return;
+      }
+
+      const rootEl = apiRef.current.rootElementRef?.current;
+      if (!rootEl) {
+        return;
+      }
+
+      const text = await getTextFromClipboard(rootEl);
+      await pasteClipboardText(text);
+    },
+    [apiRef, canPaste, pasteClipboardText],
+  );
+
+  const pasteText = React.useCallback<GridClipboardImportApi['pasteText']>(
+    async (text) => {
+      if (!canPaste()) {
+        return;
+      }
+      await pasteClipboardText(text);
+    },
+    [canPaste, pasteClipboardText],
   );
 
   const checkIfCanStartEditing = React.useCallback<GridPipeProcessor<'canStartEditing'>>(
@@ -821,6 +852,8 @@ export const useGridClipboardImport = (
   );
 
   useGridEvent(apiRef, 'cellKeyDown', handlePaste);
+
+  useGridApiMethod(apiRef, { pasteText }, 'public');
 
   useGridEventPriority(apiRef, 'clipboardPasteStart', props.onClipboardPasteStart);
   useGridEventPriority(apiRef, 'clipboardPasteEnd', props.onClipboardPasteEnd);
