@@ -88,15 +88,7 @@ function warnUntilOfOtherType(value: string, allDay: boolean) {
   }
 }
 
-const SUPPORTED_RRULE_KEYS = new Set([
-  'FREQ',
-  'INTERVAL',
-  'BYDAY',
-  'BYMONTHDAY',
-  'BYMONTH',
-  'UNTIL',
-  'COUNT',
-]);
+const SUPPORTED_RRULE_KEYS = new Set(['FREQ', 'INTERVAL', 'BYDAY', 'BYMONTHDAY', 'UNTIL', 'COUNT']);
 
 // Fails to compile if `RecurringEventFrequency` gains or loses a member, keeping the runtime check in sync with the type.
 const SUPPORTED_FREQUENCIES: Record<RecurringEventFrequency, true> = {
@@ -157,6 +149,8 @@ function validateRule(rule: SchedulerProcessedEventRecurrenceRule): void {
     );
   }
 
+  const hasByMonth =
+    rule.byMonth != null && (!Array.isArray(rule.byMonth) || rule.byMonth.length > 0);
   switch (rule.freq) {
     case 'WEEKLY': {
       parsesByDayForWeeklyFrequency(rule.byDay);
@@ -185,7 +179,7 @@ function validateRule(rule: SchedulerProcessedEventRecurrenceRule): void {
     }
     case 'YEARLY': {
       // Only exact "same month + same day" recurrence is supported.
-      if (rule.byMonth?.length || rule.byMonthDay?.length || rule.byDay?.length) {
+      if (hasByMonth || rule.byMonthDay?.length || rule.byDay?.length) {
         throw new Error(
           'MUI X Scheduler: Yearly recurrences only support exact same date recurrence. ' +
             'The yearly frequency repeats on the same month and day as DTSTART. ' +
@@ -196,6 +190,15 @@ function validateRule(rule: SchedulerProcessedEventRecurrenceRule): void {
     }
     default:
       break;
+  }
+
+  // `RecurringSeries` doesn't read BYMONTH, so the rule would repeat in every month.
+  if (hasByMonth) {
+    throw new Error(
+      'MUI X Scheduler: Recurrence rules do not support the byMonth property. ' +
+        'The occurrences cannot be limited to the months it lists. ' +
+        'Remove byMonth (BYMONTH in an RRULE string) from the recurrence rule.',
+    );
   }
 }
 
@@ -317,7 +320,8 @@ function readRuleString(
       continue;
     }
 
-    if (!SUPPORTED_RRULE_KEYS.has(key)) {
+    // Parse BYMONTH so both input formats get the same frequency-specific error.
+    if (key !== 'BYMONTH' && !SUPPORTED_RRULE_KEYS.has(key)) {
       throw new Error(
         `MUI X Scheduler: Unsupported RRULE property "${key}". ` +
           `Supported properties are: ${Array.from(SUPPORTED_RRULE_KEYS).join(', ')}. ` +
@@ -362,15 +366,7 @@ function readRuleString(
   }
 
   if (rruleObject.BYMONTH) {
-    const months = rruleObject.BYMONTH.split(',').map((m) => Number(m.trim()));
-    if (months.some((m) => Number.isNaN(m) || m < 1 || m > 12)) {
-      throw new Error(
-        `MUI X Scheduler: Invalid BYMONTH values "${rruleObject.BYMONTH}". ` +
-          'BYMONTH values must be integers between 1 and 12. ' +
-          'Provide valid month values.',
-      );
-    }
-    rrule.byMonth = months.toSorted((a, b) => a - b);
+    rrule.byMonth = rruleObject.BYMONTH.split(',').map(Number);
   }
 
   if (rruleObject.COUNT) {

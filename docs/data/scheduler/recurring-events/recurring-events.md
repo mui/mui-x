@@ -83,6 +83,9 @@ The two fundamental properties are:
 - `INTERVAL` _(optional, defaults to `1`)_: at which intervals the recurrence repeats, as a positive integer.
   For example, within a `DAILY` rule, a value of `8` means every eight days.
 
+Omit `BYMONTH` from all recurrence rules.
+The Scheduler doesn't support filtering occurrences by month.
+
 ### Daily frequency
 
 No extra property is required:
@@ -151,7 +154,8 @@ rrule: 'FREQ=YEARLY;INTERVAL=2';
 ```
 
 :::success
-Advanced selectors (`BYMONTH`, `BYMONTHDAY`, `BYDAY`) are not supported yet for the yearly frequency.
+Use the event's start date to set the month and day of a yearly event.
+Omit `BYMONTHDAY` and `BYDAY` for this frequency.
 :::
 
 ## End boundary

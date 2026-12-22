@@ -39,7 +39,7 @@ export type RecurringEventByDayValue =
 
 /**
  * The recurrence rule to convert a single event into a series of occurrences.
- * This is a subset of the RFC 5545 RRULE specification that only contains the properties supported by the Event Calendar and the Event Timeline Premium components.
+ * The Event Calendar and the Event Timeline Premium components support a subset of the RFC 5545 RRULE specification.
  * (read the full specification for more information: https://datatracker.ietf.org/doc/html/rfc5545).
  */
 export interface SchedulerProcessedEventRecurrenceRule {
@@ -69,8 +69,7 @@ export interface SchedulerProcessedEventRecurrenceRule {
    */
   byMonthDay?: number[];
   /**
-   * List of months of the year (1..12).
-   * Corresponds to the BYMONTH property of the string-based RRULE.
+   * The Scheduler doesn't support `byMonth` (`BYMONTH` in an RRULE string) at any frequency.
    */
   byMonth?: number[];
   /**

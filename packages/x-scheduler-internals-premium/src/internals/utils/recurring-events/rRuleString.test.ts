@@ -330,7 +330,7 @@ describe('recurring-events/rRuleString', () => {
 
     it('should throw when the RRULE contains unsupported properties', () => {
       expect(() => parseRRule('FREQ=DAILY;FOO=bar', 'default')).to.throw(
-        'MUI X Scheduler: Unsupported RRULE property "FOO". Supported properties are: FREQ, INTERVAL, BYDAY, BYMONTHDAY, BYMONTH, UNTIL, COUNT. Remove or replace the unsupported property.',
+        'MUI X Scheduler: Unsupported RRULE property "FOO". Supported properties are: FREQ, INTERVAL, BYDAY, BYMONTHDAY, UNTIL, COUNT. Remove or replace the unsupported property.',
       );
     });
 
@@ -378,9 +378,10 @@ describe('recurring-events/rRuleString', () => {
       }
     });
 
-    it('should throw for invalid BYMONTH values', () => {
-      expect(() => parseRRule('FREQ=YEARLY;BYMONTH=0,13', 'default')).to.throw(
-        'MUI X Scheduler: Invalid BYMONTH values "0,13". BYMONTH values must be integers between 1 and 12. Provide valid month values.',
+    it('should reject a scalar byMonth passed from JavaScript', () => {
+      // @ts-expect-error JavaScript callers can supply a single month.
+      expect(() => parseRRule({ freq: 'DAILY', byMonth: 6 }, 'default')).to.throw(
+        /do not support the byMonth property/,
       );
     });
 
@@ -421,6 +422,24 @@ describe('recurring-events/rRuleString', () => {
           'FREQ=MONTHLY;BYMONTHDAY=1,15;COUNT=5',
           { freq: 'MONTHLY', byMonthDay: [1, 15], count: 5 },
           /single byMonthDay value/,
+        ],
+        [
+          'BYMONTH in a daily rule',
+          'FREQ=DAILY;BYMONTH=6',
+          { freq: 'DAILY', byMonth: [6] },
+          /do not support the byMonth property/,
+        ],
+        [
+          'BYMONTH in a weekly rule',
+          'FREQ=WEEKLY;BYMONTH=13',
+          { freq: 'WEEKLY', byMonth: [13] },
+          /do not support the byMonth property/,
+        ],
+        [
+          'BYMONTH in a monthly rule',
+          'FREQ=MONTHLY;BYMONTH=1,3',
+          { freq: 'MONTHLY', byMonth: [1, 3] },
+          /do not support the byMonth property/,
         ],
         [
           'BYMONTH in a yearly rule',
