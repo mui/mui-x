@@ -80,7 +80,7 @@ Add `children` to turn an item into a submenu, and `'divider'` to separate two g
 ## Limitations
 
 - The **Delete row**, **Cut**, and **Convert to value** items call `apiRef.current.updateRows()`, which does not call `processRowUpdate()` and is not a step of the [undo and redo](/x/react-data-grid/undo-redo/) history. If your rows are stored on a server, save them from the `onClick` handler of the item.
-- The **Paste** item reads the clipboard with `navigator.clipboard.readText()` and passes the text to [`apiRef.current.pasteText()`](/x/react-data-grid/clipboard/#triggering-a-paste-without-the-keyboard-shortcut). The browser can refuse the read, and an iframe (such as an online editor) needs the `clipboard-read` permission.
+- The **Paste** item reads the clipboard with `navigator.clipboard.readText()` and passes the text to [`apiRef.current.pasteText()`](/x/react-data-grid/clipboard/#triggering-a-paste-without-the-keyboard-shortcut). The browser can refuse the read, and an iframe (such as an online editor) needs the `clipboard-read` permission. The item is disabled on a single cell while rows are selected, because a [paste with several values](/x/react-data-grid/clipboard/#clipboard-paste) targets the selected rows.
 - The context menu of the browser is kept on links, inputs, cells in edit mode, selected text, and column headers.
 - The menu does not open on touch devices. It should never be the only way to reach an action.
 

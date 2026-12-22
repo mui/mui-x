@@ -21,6 +21,7 @@ import {
   gridExpandedSortedRowIdsSelector,
   gridFilterModelSelector,
   gridRowGroupingSanitizedModelSelector,
+  gridRowSelectionCountSelector,
 } from '@mui/x-data-grid-premium';
 import type {
   GridApiPremium,
@@ -152,8 +153,18 @@ export const copyCellsWithHeadersItem: Item = {
   },
 };
 
+// Ctrl+V writes into the selected cells when there is more than one. Otherwise, a text with
+// several values goes to the selected rows, not to the cell that was right-clicked.
+function isPasteForSelectedRows({ api, targetCells }: Context) {
+  return (
+    targetCells.length === 1 && gridRowSelectionCountSelector({ current: api }) > 0
+  );
+}
+
 /**
- * Runs the same paste as Ctrl+V, from the cell that was right-clicked.
+ * Runs the same paste as Ctrl+V, into the selected cells or from the cell that was
+ * right-clicked. Disabled when the paste could go to the selected rows instead: the text is
+ * only known after the click.
  * The browser decides if the page can read the clipboard: Chrome asks for the permission
  * once, Firefox and Safari show a "Paste" button each time, and an iframe needs the
  * `clipboard-read` permission. `onBlocked` is called when the read is refused.
@@ -165,7 +176,8 @@ export function createPasteItem(onBlocked: () => void): Item {
     icon: <ContentPasteIcon fontSize="small" />,
     shortcut: 'V',
     visible: isDataCell,
-    disabled: (context) => getEditableCells(context).length === 0,
+    disabled: (context) =>
+      isPasteForSelectedRows(context) || getEditableCells(context).length === 0,
     onClick: ({ api, id, field }) => {
       navigator.clipboard.readText().then((text) => {
         // The paste starts from the focused cell, which the Data Grid clears when a
