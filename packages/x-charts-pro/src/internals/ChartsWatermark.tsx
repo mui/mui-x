@@ -10,17 +10,12 @@ interface ChartsWatermarkProps {
 }
 export function ChartsWatermark(props: ChartsWatermarkProps) {
   const layerContainerRef = useChartsLayerContainerRef();
-  // Keep the container in state: the ref is attached after this component renders, and attaching
-  // it doesn't render again. Reading `layerContainerRef.current` during render leaves the
-  // watermark outside the chart until something else happens to re-render this component.
-  const [layerContainer, setLayerContainer] = React.useState<HTMLDivElement | null>(null);
 
-  React.useEffect(() => {
-    setLayerContainer(layerContainerRef.current);
-  }, [layerContainerRef]);
-
-  if (!layerContainer) {
+  if (!layerContainerRef.current) {
     return <Watermark packageInfo={props.packageInfo} />;
   }
-  return ReactDOM.createPortal(<Watermark packageInfo={props.packageInfo} />, layerContainer);
+  return ReactDOM.createPortal(
+    <Watermark packageInfo={props.packageInfo} />,
+    layerContainerRef.current,
+  );
 }
