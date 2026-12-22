@@ -21,6 +21,7 @@ export interface SchedulerRecurringEventsPluginInterface {
    * timed one (`allDay` false, the default) a date-time, its exact cutoff. The other type is read
    * leniently, with a warning: a date-time on an all-day series counts by its date in `timezone`,
    * and a date on a timed series covers its whole day.
+   * Throws when the rule is not valid.
    */
   parseRRule(
     input: string | SchedulerEventRecurrenceRule,

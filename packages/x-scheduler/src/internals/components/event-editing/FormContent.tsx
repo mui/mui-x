@@ -380,15 +380,21 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
       const values = formStore.state.values;
       const range = computeRange(values, current.displayTimezone);
 
+      // Read directly instead of subscribing: the placeholder changes on every
+      // creation keystroke and would re-render the whole dialog.
+      const rawPlaceholder = schedulerOccurrencePlaceholderSelectors.value(store.state);
+      const isCreation = rawPlaceholder?.type === 'creation';
+
       const dirtyValues = formStore.getDirtyValues();
-      // Only the custom fields the user actually edited enter the changes payload,
+      // When editing, only the custom fields the user actually edited enter the changes payload,
       // so untouched fields keep resolving against the live model on the recurring paths.
+      // A new event has no model, so it also submits the untouched defaults.
       // A custom field named after a built-in event property (`id`, `readOnly`, ...)
       // must not rewrite it; the hook already warns about these keys in dev.
-      const editedCustomValues = Object.fromEntries(
-        Object.entries(dirtyValues).filter(
-          ([key]) => !BUILT_IN_FORM_KEYS.has(key) && !isBuiltInEventProperty(key),
-        ),
+      const submittedCustomValues = Object.fromEntries(
+        Object.entries(
+          isCreation ? { ...formStore.getDefaultSeededValues(), ...dirtyValues } : dirtyValues,
+        ).filter(([key]) => !BUILT_IN_FORM_KEYS.has(key) && !isBuiltInEventProperty(key)),
       );
 
       // The form edits the range as display-timezone day/time strings, so resending
@@ -413,10 +419,6 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
         isEventOccurrence(occurrence) &&
         modelBounds?.[bound] === liveEvent[bound].epochMilliseconds &&
         occurrence[bound].epochMilliseconds !== liveEvent[bound].epochMilliseconds;
-      // Read directly instead of subscribing: the placeholder changes on every
-      // creation keystroke and would re-render the whole dialog.
-      const rawPlaceholder = schedulerOccurrencePlaceholderSelectors.value(store.state);
-      const isCreation = rawPlaceholder?.type === 'creation';
       const submitStart = isCreation || startResent || boundPending('start');
       const submitEnd = isCreation || endResent || boundPending('end');
 
@@ -442,7 +444,7 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
       }
 
       const metaChanges = {
-        ...editedCustomValues,
+        ...submittedCustomValues,
         title: values.title.trim(),
         description: values.description.trim(),
         allDay: values.allDay,
@@ -513,8 +515,11 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
           id: occurrence.id,
           ...(submitStart ? { start } : {}),
           ...(submitEnd ? { end } : {}),
-          // Without the Recurrence tab, the event keeps its `rrule` untouched.
-          ...(current.showRecurrence ? { rrule: rruleToSubmit } : {}),
+          // Without the Recurrence tab or a rule to set, the event keeps its `rrule` untouched: an
+          // invalid rule is not rendered, and must not be removed by an unrelated change.
+          ...(current.showRecurrence && rruleToSubmit !== undefined
+            ? { rrule: rruleToSubmit }
+            : {}),
         });
         if (!result.applied) {
           // A vetoed save keeps the dialog open; the rejection sits on the range field and

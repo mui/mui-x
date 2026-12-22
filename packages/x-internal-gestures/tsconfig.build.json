@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    "paths": {},
     "composite": true,
     "declaration": true,
     "noEmit": false,

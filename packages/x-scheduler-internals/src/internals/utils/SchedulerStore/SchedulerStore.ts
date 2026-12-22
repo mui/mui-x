@@ -71,7 +71,9 @@ import {
   buildResourcesState,
   createEventModel,
   datesNotWritableReason,
+  getProcessedEventOfModel,
   getUpdatedEventModelFromChanges,
+  hasInvalidRRule,
 } from './SchedulerStore.utils';
 import { getAllDayDayCount, getOccurrenceEnd } from '../date-utils';
 import {
@@ -795,7 +797,6 @@ export class SchedulerStore<
     // cleanup for a deleted event) must not have happened if either refusal above fired.
     contributions?.commit?.();
 
-    const originalEventIds = schedulerEventSelectors.idList(this.state);
     const originalEventModelLookup = schedulerEventSelectors.modelLookup(this.state);
     const newEvents: TEvent[] = [];
     const updatedEvents: TEvent[] = [];
@@ -811,7 +812,21 @@ export class SchedulerStore<
     let hasRealUpdate = false;
 
     if (deleted.size > 0 || updated.size > 0) {
-      for (const eventId of originalEventIds) {
+      const { processedEventLookup } = this.state;
+      const visitedEventIds = new Set<SchedulerEventId>();
+      for (const eventModel of schedulerEventSelectors.modelList(this.state)) {
+        const processedEvent = getProcessedEventOfModel(processedEventLookup, eventModel);
+        // The events that are not rendered stay in the list, so the changes don't remove them.
+        if (processedEvent == null) {
+          newEvents.push(eventModel);
+          continue;
+        }
+        // The events that share an id are handled once, as the last of them.
+        const eventId = processedEvent.id;
+        if (visitedEventIds.has(eventId)) {
+          continue;
+        }
+        visitedEventIds.add(eventId);
         if (deleted.has(eventId)) {
           continue;
         }
@@ -831,6 +846,7 @@ export class SchedulerStore<
             processedEvent.modelInBuiltInFormat,
             this.getDisplayTimezoneParameter(),
             this.state.recurringEventsPlugin,
+            hasInvalidRRule(processedEvent, this.state.recurringEventsPlugin),
           );
           newEvents.push(newEvent);
           updatedEvents.push(newEvent);
@@ -860,15 +876,17 @@ export class SchedulerStore<
       // Events created from an existing one (split, duplicate, paste) inherit its custom fields.
       const sourceId = createdEvent.extractedFromId;
       const source = sourceId == null ? undefined : originalEventModelLookup.get(sourceId);
+      const processedSource =
+        sourceId == null ? undefined : this.state.processedEventLookup.get(sourceId);
       const response = createEventModel(
         createdEvent,
         source,
         this.state.eventModelStructure,
         this.state.displayTimezone,
         this.state.recurringEventsPlugin,
-        sourceId == null
-          ? undefined
-          : this.state.processedEventLookup.get(sourceId)?.modelInBuiltInFormat,
+        processedSource?.modelInBuiltInFormat,
+        processedSource != null &&
+          hasInvalidRRule(processedSource, this.state.recurringEventsPlugin),
       );
       newEvents.push(response.model);
       createdEvents.push(response.model);
@@ -1510,6 +1528,8 @@ export class SchedulerStore<
         cleanChanges,
         original.modelInBuiltInFormat,
         this.getDisplayTimezoneParameter(),
+        undefined,
+        hasInvalidRRule(original, this.state.recurringEventsPlugin),
       ),
       extractedFromId: id,
     };
