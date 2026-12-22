@@ -1,8 +1,18 @@
+import moment from 'moment';
 import { DateField } from '@mui/x-date-pickers/DateField';
+import type { DateFieldProps } from '@mui/x-date-pickers/DateField';
+import { AdapterLuxon } from '@mui/x-date-pickers/AdapterLuxon';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { act, fireEvent, waitFor } from '@mui/internal-test-utils';
-import { expectFieldValue, getCleanedSelectedContent } from 'test/utils/pickers';
+import {
+  buildFieldInteractions,
+  createPickerRenderer,
+  expectFieldValue,
+  getCleanedSelectedContent,
+} from 'test/utils/pickers';
 import { describeAdapters } from 'test/utils/pickers/describeAdapters';
-import { vi, describe, it, expect } from 'vitest';
+import { vi, describe, it, expect, afterAll } from 'vitest';
+import 'moment/locale/ar';
 
 describe('<DateField /> - Editing', () => {
   describeAdapters(
@@ -702,6 +712,25 @@ describe('<DateField /> - Editing', () => {
       expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2018, 11, 13));
     });
 
+    it.skipIf(adapter.lib !== 'dayjs' && adapter.lib !== 'luxon')(
+      'should set the week day when the pasted value has no leading zeros',
+      async () => {
+        const onChange = vi.fn();
+
+        const view = renderWithProps({
+          format: adapter.lib === 'dayjs' ? 'd YYYY-MM-DD' : 'E yyyy-MM-dd',
+          // Thursday
+          defaultValue: adapter.date('2010-04-08'),
+          onChange,
+        });
+
+        await view.selectSection('weekDay');
+        // Friday
+        await firePasteEvent(view.getActiveSection(0), '5');
+        expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2010, 3, 9));
+      },
+    );
+
     it('should not update the section when one section is selected and the pasted value has incorrect type', async () => {
       const onChange = vi.fn();
 
@@ -879,6 +908,45 @@ describe('<DateField /> - Editing', () => {
         await view.user.keyboard('{ArrowDown}');
         expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2010, 3, 2, 3, 3, 3));
       });
+
+      // dayjs can't parse a date from a week day only
+      it.skipIf(adapter.lib === 'dayjs')(
+        'should select a week day in the current week when using the weekday format and no value is provided',
+        async () => {
+          const onChange = vi.fn();
+
+          const view = renderWithProps({
+            format: adapter.formats.weekday,
+            onChange,
+          });
+
+          await view.selectSection('weekDay');
+          // Selects the last day of the week
+          await view.user.keyboard('{ArrowDown}');
+          const today = adapter.date('2022-06-15');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime(
+            adapter.startOfDay(adapter.endOfWeek(today)),
+          );
+        },
+      );
+
+      it.skipIf(adapter.lib !== 'date-fns')(
+        'should select the right week day when the narrow week day names are not unique',
+        async () => {
+          const onChange = vi.fn();
+
+          const view = renderWithProps({
+            format: 'EEEEE',
+            // Thursday, the narrow name "T" is the same as Tuesday
+            defaultValue: adapter.date('2010-04-08T03:03:03'),
+            onChange,
+          });
+
+          await view.selectSection('weekDay');
+          await view.user.keyboard('f');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2010, 3, 9, 3, 3, 3));
+        },
+      );
     },
   );
 
@@ -975,6 +1043,82 @@ describe('<DateField /> - Editing', () => {
       await view.user.keyboard('9');
 
       expectFieldValue(view.getSectionsContainer(), '09/DD/YYYY');
+    });
+  });
+
+  describe('Week day editing with localized digits', () => {
+    describe('adapter: moment, locale: ar', () => {
+      afterAll(() => {
+        moment.locale('en');
+      });
+
+      const { render, adapter } = createPickerRenderer({
+        adapterName: 'moment',
+        locale: { code: 'ar' },
+      });
+      const { renderWithProps } = buildFieldInteractions({ render, Component: DateField });
+
+      it('should select the next week day with ArrowUp', async () => {
+        const onChange = vi.fn();
+        const view = renderWithProps({
+          format: 'E',
+          // Thursday
+          defaultValue: adapter.date('2010-04-08'),
+          onChange,
+        });
+
+        await view.selectSection('weekDay');
+        await view.user.keyboard('{ArrowUp}');
+        expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2010, 3, 9));
+      });
+
+      it('should select the typed week day', async () => {
+        const onChange = vi.fn();
+        const view = renderWithProps({
+          format: 'E',
+          // Thursday
+          defaultValue: adapter.date('2010-04-08'),
+          onChange,
+        });
+
+        await view.selectSection('weekDay');
+        // Friday
+        await view.user.keyboard('5');
+        expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2010, 3, 9));
+      });
+    });
+
+    describe('adapter: luxon, locale: ar-EG', () => {
+      const { render, adapter } = createPickerRenderer({ adapterName: 'luxon' });
+
+      function ArabicEgyptDateField(props: DateFieldProps) {
+        return (
+          <LocalizationProvider dateAdapter={AdapterLuxon} adapterLocale="ar-EG">
+            <DateField {...props} />
+          </LocalizationProvider>
+        );
+      }
+
+      const { renderWithProps } = buildFieldInteractions({
+        render,
+        Component: ArabicEgyptDateField,
+      });
+
+      ['E', 'c'].forEach((format) => {
+        it(`should select the next week day with ArrowUp using the "${format}" format`, async () => {
+          const onChange = vi.fn();
+          const view = renderWithProps({
+            format,
+            // Thursday
+            defaultValue: adapter.date('2010-04-08'),
+            onChange,
+          });
+
+          await view.selectSection('weekDay');
+          await view.user.keyboard('{ArrowUp}');
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2010, 3, 9));
+        });
+      });
     });
   });
 });

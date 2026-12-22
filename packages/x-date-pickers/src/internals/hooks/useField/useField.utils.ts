@@ -16,7 +16,7 @@ import type {
   PickerValueType,
   InferFieldSection,
 } from '../../../models';
-import { getMonthsInYear } from '../../utils/date-utils';
+import { getMonthsInYear, getWeekdays } from '../../utils/date-utils';
 import { convertToMeridiem } from '../../utils/time-utils';
 import type { PickerValidValue } from '../../models';
 
@@ -504,6 +504,7 @@ const transferDateSectionValue = (
   section: FieldSection,
   dateToTransferFrom: PickerValidDate,
   dateToTransferTo: PickerValidDate,
+  localizedDigits: string[],
 ) => {
   switch (section.type) {
     case 'year': {
@@ -515,17 +516,30 @@ const transferDateSectionValue = (
     }
 
     case 'weekDay': {
-      let dayInWeekStrOfActiveDate = adapter.formatByString(dateToTransferTo, section.format);
-      let formattedDaysInWeek = getDaysInWeekStr(adapter, section.format);
-      if (section.hasLeadingZerosInInput) {
-        dayInWeekStrOfActiveDate = cleanLeadingZeros(dayInWeekStrOfActiveDate, section.maxLength!);
-        formattedDaysInWeek = formattedDaysInWeek.map((dayInWeekStr) =>
-          cleanLeadingZeros(dayInWeekStr, section.maxLength!),
-        );
-      }
+      const cleanDayInWeekStr = (dayInWeekStr: string) => {
+        if (!section.hasLeadingZerosInInput || dayInWeekStr === '') {
+          return dayInWeekStr;
+        }
 
-      const dayInWeekOfActiveDate = formattedDaysInWeek.indexOf(dayInWeekStrOfActiveDate);
-      const dayInWeekOfNewSectionValue = formattedDaysInWeek.indexOf(section.value);
+        return applyLocalizedDigits(
+          cleanLeadingZeros(
+            removeLocalizedDigits(dayInWeekStr, localizedDigits),
+            section.maxLength!,
+          ),
+          localizedDigits,
+        );
+      };
+
+      const formattedDaysInWeek = getDaysInWeekStr(adapter, section.format).map(cleanDayInWeekStr);
+      // The week day names can be the same for several days (for example "T" for Tuesday and Thursday),
+      // so we use the position of the active date in its week instead of its formatted value.
+      const weekDays = getWeekdays(adapter, dateToTransferTo);
+      const dayInWeekOfActiveDate = weekDays.findIndex((weekDay) =>
+        adapter.isSameDay(weekDay, dateToTransferTo),
+      );
+      const dayInWeekOfNewSectionValue = formattedDaysInWeek.indexOf(
+        cleanDayInWeekStr(section.value),
+      );
       const diff = dayInWeekOfNewSectionValue - dayInWeekOfActiveDate;
       return adapter.addDays(dateToTransferTo, diff);
     }
@@ -575,6 +589,7 @@ export const mergeDateIntoReferenceDate = (
   sections: FieldSection[],
   referenceDate: PickerValidDate,
   shouldLimitToEditedSections: boolean,
+  localizedDigits: string[],
 ): PickerValidDate =>
   // cloning sections before sort to avoid mutating it
   [...sections]
@@ -583,7 +598,13 @@ export const mergeDateIntoReferenceDate = (
     )
     .reduce((mergedDate, section) => {
       if (!shouldLimitToEditedSections || section.modified) {
-        return transferDateSectionValue(adapter, section, dateToTransferFrom, mergedDate);
+        return transferDateSectionValue(
+          adapter,
+          section,
+          dateToTransferFrom,
+          mergedDate,
+          localizedDigits,
+        );
       }
 
       return mergedDate;
