@@ -37,7 +37,7 @@ export function iterate(
   const rangeEnd = getDayNumber(range.endPlainDate);
   if (rangeEnd <= rangeStart) {
     throw new Error(
-      `TimelineGridHeader.iterate() received a range whose end date is not after its start date. ` +
+      `Scheduler: TimelineGridHeader.iterate() received a range whose end date is not after its start date. ` +
         `The iteration would silently produce an empty header, masking the misconfiguration. ` +
         `Check the preset's \`getStartPlainDate\` / \`getEndPlainDate\` so they return ordered dates.`,
     );
@@ -91,7 +91,7 @@ export function iterate(
  */
 function throwTooManyCells(unit: PresetHeaderUnit, tickUnit: PresetHeaderUnit): never {
   throw new Error(
-    `TimelineGridHeader.iterate() produced more than 10,000 cells ` +
+    `Scheduler: TimelineGridHeader.iterate() produced more than 10,000 cells ` +
       `for unit "${unit}" over a range ticked in "${tickUnit}". ` +
       `This usually means the preset's \`unitCount\`/\`timeResolution\` span an unreasonably large period. ` +
       `Reduce \`unitCount\` or pick a coarser \`timeResolution\`.`,
@@ -104,7 +104,7 @@ function throwTooManyCells(unit: PresetHeaderUnit, tickUnit: PresetHeaderUnit): 
  */
 function throwUnsupportedUnit(unit: never): never {
   throw new Error(
-    `Unsupported header unit "${unit}". ` +
+    `Scheduler: Unsupported header unit "${unit}". ` +
       `TimelineGridHeader cannot iterate cells for an unknown unit, so the header would render incorrectly. ` +
       `Use one of: 'hour', 'day', 'week', 'month', 'year'.`,
   );

@@ -137,7 +137,7 @@ export const useGridDataSourceTreeDataPreProcessors = (
       const getGroupKey = props.dataSource?.getGroupKey;
       if (!getGroupKey) {
         throw new Error(
-          'No getGroupKey method provided with the dataSource. ' +
+          'Data Grid: No getGroupKey method provided with the dataSource. ' +
             'Server-side tree data requires a getGroupKey method to determine row hierarchy. ' +
             'Add getGroupKey to your dataSource configuration.',
         );
@@ -146,7 +146,7 @@ export const useGridDataSourceTreeDataPreProcessors = (
       const getChildrenCount = props.dataSource?.getChildrenCount;
       if (!getChildrenCount) {
         throw new Error(
-          'No getChildrenCount method provided with the dataSource. ' +
+          'Data Grid: No getChildrenCount method provided with the dataSource. ' +
             'Server-side tree data requires a getChildrenCount method to determine expandable rows. ' +
             'Add getChildrenCount to your dataSource configuration.',
         );
@@ -167,7 +167,7 @@ export const useGridDataSourceTreeDataPreProcessors = (
 
       const onDuplicatePath: GridTreePathDuplicateHandler = (firstId, secondId, path) => {
         throw new Error(
-          `The values returned by getGroupKey for sibling rows must be unique. ` +
+          `Data Grid: The values returned by getGroupKey for sibling rows must be unique. ` +
             `Rows with id "${firstId}" and "${secondId}" have the same path: ${JSON.stringify(path.map((step) => step.key))}. ` +
             'Ensure getGroupKey returns unique values for each sibling row.',
         );

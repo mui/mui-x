@@ -20,7 +20,7 @@ export function useCalendarGridTimeEventContext() {
   const context = React.useContext(CalendarGridTimeEventContext);
   if (context === undefined) {
     throw new Error(
-      '`CalendarGridTimeEventContext` is missing. CalendarGrid TimeEvent parts must be placed within <CalendarGrid.TimeEvent />.',
+      'Scheduler: `CalendarGridTimeEventContext` is missing. CalendarGrid TimeEvent parts must be placed within <CalendarGrid.TimeEvent />.',
     );
   }
   return context;

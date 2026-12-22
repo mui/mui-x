@@ -114,7 +114,7 @@ export const useGridRowsOverridableMethods = (apiRef: RefObject<GridPrivateApiCo
 
       if (!node) {
         throw new Error(
-          `No row with id "${rowId}" found. ` +
+          `Data Grid: No row with id "${rowId}" found. ` +
             'The row to reorder does not exist in the grid. ' +
             'Verify the row id is correct and the row exists.',
         );
@@ -122,7 +122,7 @@ export const useGridRowsOverridableMethods = (apiRef: RefObject<GridPrivateApiCo
 
       if (node.type !== 'leaf') {
         throw new Error(
-          'Row reordering does not support reordering of footer or grouping rows. ' +
+          'Data Grid: Row reordering does not support reordering of footer or grouping rows. ' +
             'Only leaf (data) rows can be reordered. ' +
             'Ensure you are only reordering data rows.',
         );

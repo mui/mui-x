@@ -102,7 +102,7 @@ function SankeyPlot(props: SankeyPlotProps) {
 
   if (!sankeySeries) {
     throw new Error(
-      `Sankey series context is missing. Ensure the SankeyPlot is used inside a properly configured ChartsDataProviderPro.`,
+      `Charts: Sankey series context is missing. Ensure the SankeyPlot is used inside a properly configured ChartsDataProviderPro.`,
     );
   }
 

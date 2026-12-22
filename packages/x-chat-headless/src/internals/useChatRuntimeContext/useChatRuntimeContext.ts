@@ -29,7 +29,7 @@ export function useChatRuntimeContext<Cursor = string>(optional = false) {
   const context = React.useContext(ChatRuntimeContext);
 
   if (context == null && !optional) {
-    throw new Error('useChatRuntimeContext must be used within a <ChatProvider> component');
+    throw new Error('Chat: useChatRuntimeContext must be used within a <ChatProvider> component');
   }
 
   return context as ChatRuntimeContextValue<Cursor> | null;

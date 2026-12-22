@@ -85,7 +85,7 @@ Every error message must:
 
 Format:
 
-- Don't prefix minified errors: the formatter starts the message with `MUI X error #<code>: ` in development and production
+- Start minified errors with the product name, without `MUI X` (for example, `Charts:` or `Data Grid:`), and give errors of internal or generic packages no prefix: the formatter starts the message with `MUI X error #<code>: ` in development and production
 - Prefix errors that aren't minified with `MUI X:` (for internal or generic packages) and `MUI X PackageName:` (for example, `MUI X Charts:` or `MUI X Data Grid:`) for specific packages. This covers errors with `/* minify-error-disabled */`, errors in `process.env.NODE_ENV !== 'production'` branches, and packages without a `#formatErrorMessage` import
 - Use string concatenation for readability
 - Include a documentation link when applicable (`https://mui.com/x/...`)
@@ -94,7 +94,7 @@ Example:
 
 ```tsx
 throw new Error(
-  `The series configuration is missing a required serializer.
+  `Charts: The series configuration is missing a required serializer.
 This prevents the chart from identifying series items correctly.
 Ensure each series type registers its serializer in the seriesConfig.`,
 );

@@ -18,7 +18,7 @@ const seriesProcessor: SeriesProcessor<'ohlc'> = (params, dataset, isItemVisible
 
     if (seriesData.data === undefined && dataset === undefined) {
       throw new Error(
-        `OHLC series with id='${id}' has no data.
+        `Charts: OHLC series with id='${id}' has no data.
 Either provide a data property to the series or use the dataset prop.`,
       );
     }

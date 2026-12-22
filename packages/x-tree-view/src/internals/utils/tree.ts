@@ -238,7 +238,7 @@ export const getNonDisabledItemsInRange = (
     }
 
     throw new Error(
-      'Invalid range - unable to find a path between the two items. ' +
+      'Tree View: Invalid range - unable to find a path between the two items. ' +
         'This may occur if the items are not in the same tree or the tree structure is invalid. ' +
         'Verify that both items exist in the tree.',
     );

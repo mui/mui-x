@@ -25,7 +25,7 @@ export function useRadarRotationIndex() {
       if (!element || !rotationAxis) {
         // Should never append
         throw new Error(
-          `The ${!element ? 'SVG element' : 'rotation axis'} was not found. ` +
+          `Charts: The ${!element ? 'SVG element' : 'rotation axis'} was not found. ` +
             'This is required to compute the radar chart dataIndex. ' +
             'Ensure the radar chart is properly initialized with all required axes.',
         );

@@ -49,7 +49,7 @@ export const eventTimelinePremiumPresetSelectors = {
       const config = EVENT_TIMELINE_PREMIUM_PRESET_DEFINITIONS[preset];
       if (!config) {
         throw new Error(
-          `No configuration registered for preset "${preset}". ` +
+          `Scheduler: No configuration registered for preset "${preset}". ` +
             `TimelineGridHeader cannot derive header rows or grid sizing without a config, so the timeline would render incorrectly. ` +
             `Use one of the built-in presets ("dayAndHour", "dayAndMonth", "dayAndWeek", "monthAndYear", "year").`,
         );

@@ -277,7 +277,7 @@ export const getReplaceRow = (update: GridRowModelReplace): GridRowModel => {
   const { row } = update;
   if (row == null) {
     throw new Error(
-      `A row update with \`_action: 'replace'\` was provided without a \`row\` property.
+      `Data Grid: A row update with \`_action: 'replace'\` was provided without a \`row\` property.
 Without it, the Data Grid does not know which object to store for that row.
 Provide the replacement object in the \`row\` property, for example \`updateRows([{ _action: 'replace', row }])\`.
 For more detail, see https://mui.com/x/react-data-grid/row-updates/.`,

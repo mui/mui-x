@@ -54,7 +54,7 @@ describe('checkBarChartScaleErrors', () => {
           },
         );
       }).throws(
-        'The first `xAxis` should be of type "band" to display the bar series of id "seriesId".',
+        'Charts: The first `xAxis` should be of type "band" to display the bar series of id "seriesId".',
       );
     });
 
@@ -74,7 +74,7 @@ describe('checkBarChartScaleErrors', () => {
           },
         );
       }).throws(
-        'The first `xAxis` should have a data property. The axis needs data to define the categories for the bar chart. Provide a data array to the axis configuration.',
+        'Charts: The first `xAxis` should have a data property. The axis needs data to define the categories for the bar chart. Provide a data array to the axis configuration.',
       );
     });
 
@@ -110,7 +110,7 @@ describe('checkBarChartScaleErrors', () => {
           { [yKey]: { scaleType: 'band' } },
         );
       }).throws(
-        'The first `yAxis` should be a continuous type to display the bar series of id "seriesId".',
+        'Charts: The first `yAxis` should be a continuous type to display the bar series of id "seriesId".',
       );
     });
 
@@ -148,7 +148,7 @@ describe('checkBarChartScaleErrors', () => {
           },
         );
       }).throws(
-        'The first `yAxis` should be of type "band" to display the bar series of id "seriesId".',
+        'Charts: The first `yAxis` should be of type "band" to display the bar series of id "seriesId".',
       );
     });
 
@@ -168,7 +168,7 @@ describe('checkBarChartScaleErrors', () => {
           },
         );
       }).throws(
-        'The first `yAxis` should have a data property. The axis needs data to define the categories for the bar chart. Provide a data array to the axis configuration.',
+        'Charts: The first `yAxis` should have a data property. The axis needs data to define the categories for the bar chart. Provide a data array to the axis configuration.',
       );
     });
 
@@ -188,7 +188,7 @@ describe('checkBarChartScaleErrors', () => {
           },
         );
       }).throws(
-        'The first `xAxis` should be a continuous type to display the bar series of id "seriesId".',
+        'Charts: The first `xAxis` should be a continuous type to display the bar series of id "seriesId".',
       );
     });
 
@@ -227,7 +227,7 @@ describe('checkBarChartScaleErrors', () => {
         },
       );
     }).throws(
-      'The x-axis with id "x-test" should be of type "band" to display the bar series of id "seriesId".',
+      'Charts: The x-axis with id "x-test" should be of type "band" to display the bar series of id "seriesId".',
     );
   });
 
@@ -247,7 +247,7 @@ describe('checkBarChartScaleErrors', () => {
         },
       );
     }).throws(
-      'The y-axis with id "y-test" should be of type "band" to display the bar series of id "seriesId".',
+      'Charts: The y-axis with id "y-test" should be of type "band" to display the bar series of id "seriesId".',
     );
   });
 });

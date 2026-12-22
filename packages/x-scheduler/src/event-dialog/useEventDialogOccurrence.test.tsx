@@ -10,7 +10,7 @@ describe('useEventDialogOccurrence', () => {
   it('should throw when used outside of the event dialog form', () => {
     const errorRef = React.createRef<any>();
 
-    const errorMessage1 = 'The component must be rendered inside the event dialog form.';
+    const errorMessage1 = 'Scheduler: The component must be rendered inside the event dialog form.';
     const errorMessage2 = 'The above error occurred in the <Consumer> component';
     const expectedError = reactMajor < 19 ? [errorMessage2] : [errorMessage1];
 

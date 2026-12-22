@@ -8,7 +8,7 @@ export const useGridRootProps = () => {
 
   if (!contextValue) {
     throw new Error(
-      'useGridRootProps should only be used inside a Data Grid component. ' +
+      'Data Grid: useGridRootProps should only be used inside a Data Grid component. ' +
         'The component must be a child of DataGrid, DataGridPro, or DataGridPremium. ' +
         'Ensure your component is properly nested within a Data Grid.',
     );

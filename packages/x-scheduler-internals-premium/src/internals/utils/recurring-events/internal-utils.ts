@@ -86,7 +86,7 @@ export function tokenizeByDay(byDay: RecurringEventByDayValue): {
   const match = String(byDay).match(/^(-?[1-5])?(MO|TU|WE|TH|FR|SA|SU)$/);
   if (!match) {
     throw new Error(
-      `"${byDay}" is not a valid value for the byDay property. ` +
+      `Scheduler: "${byDay}" is not a valid value for the byDay property. ` +
         'Valid values are weekday codes (MO, TU, WE, TH, FR, SA, SU) optionally prefixed with an ordinal (-5 to 5). ' +
         'Examples: "MO", "2TU", "-1FR".',
     );
@@ -109,7 +109,7 @@ export function parsesByDayForWeeklyFrequency(
   const parsed = ruleByDay.map(tokenizeByDay);
   if (parsed.some((item) => item.ord !== null)) {
     throw new Error(
-      'The byDay property must contain plain weekday codes (MO..SU) without ordinals when used with weekly frequency. ' +
+      'Scheduler: The byDay property must contain plain weekday codes (MO..SU) without ordinals when used with weekly frequency. ' +
         'Ordinals like "1MO" or "-1FR" are only valid for monthly recurrence. ' +
         'Remove the ordinal prefixes from the byDay values.',
     );
@@ -132,7 +132,7 @@ export function parsesByDayForMonthlyFrequency(ruleByDay: RecurringEventByDayVal
 
   if (ord == null) {
     throw new Error(
-      'The byDay property for monthly recurrence must contain a single element with an ordinal. ' +
+      'Scheduler: The byDay property for monthly recurrence must contain a single element with an ordinal. ' +
         'Examples: ["2TU"] for the second Tuesday or ["-1FR"] for the last Friday. ' +
         'Provide exactly one byDay value with an ordinal.',
     );

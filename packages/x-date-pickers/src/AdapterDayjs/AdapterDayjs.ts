@@ -104,7 +104,7 @@ const defaultFormats: AdapterFormats = {
 
 function throwMissingUTCPluginError() {
   throw new Error(
-    'Missing dayjs UTC plugin. ' +
+    'Date Pickers: Missing dayjs UTC plugin. ' +
       'UTC and timezone support requires the dayjs UTC plugin to be enabled. ' +
       'See https://mui.com/x/react-date-pickers/timezone/#day-js-and-utc for setup instructions.',
   );
@@ -112,7 +112,7 @@ function throwMissingUTCPluginError() {
 
 function throwMissingTimezonePluginError() {
   throw new Error(
-    'Missing dayjs timezone plugin. ' +
+    'Date Pickers: Missing dayjs timezone plugin. ' +
       'Timezone support requires both the dayjs UTC and timezone plugins to be enabled. ' +
       'See https://mui.com/x/react-date-pickers/timezone/#day-js-and-timezone for setup instructions.',
   );

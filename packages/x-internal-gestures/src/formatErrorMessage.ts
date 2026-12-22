@@ -8,7 +8,8 @@
  *   ...
  *
  * In development, the plugin passes the message template after the runtime values, with a `%s`
- * for each value. Messages carry no `MUI X:` prefix: this function adds `MUI X error #<code>: `.
+ * for each value. Messages start with the product name, like `Charts: `, but not with `MUI X`:
+ * this function adds `MUI X error #<code>: `.
  */
 export default function formatErrorMessage(code: number, ...args: string[]): string {
   if (process.env.NODE_ENV !== 'production') {

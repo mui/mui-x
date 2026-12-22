@@ -182,7 +182,7 @@ export function computeAxisValue({
 
     if (isPointScaleConfig(axis)) {
       throw new Error(
-        'Point scale is not supported in FunnelChart. Please use band scale instead.',
+        'Charts: Point scale is not supported in FunnelChart. Please use band scale instead.',
       );
     }
 

@@ -94,7 +94,7 @@ export const useGridRowEditing = (
       const params = apiRef.current.getCellParams(id, field);
       if (!apiRef.current.isCellEditable(params)) {
         throw new Error(
-          `The cell with id=${id} and field=${field} is not editable. ` +
+          `Data Grid: The cell with id=${id} and field=${field} is not editable. ` +
             'Cell editing requires the cell to be marked as editable. ' +
             'Check the column definition and ensure editable is set to true, or verify the isCellEditable callback.',
         );
@@ -107,7 +107,7 @@ export const useGridRowEditing = (
     (id: GridRowId, mode: GridRowModes) => {
       if (apiRef.current.getRowMode(id) !== mode) {
         throw new Error(
-          `The row with id=${id} is not in ${mode} mode. ` +
+          `Data Grid: The row with id=${id} is not in ${mode} mode. ` +
             'The operation requires the row to be in a specific editing mode. ' +
             `Ensure the row is in ${mode} mode before performing this operation.`,
         );

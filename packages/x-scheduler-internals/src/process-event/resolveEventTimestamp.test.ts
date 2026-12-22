@@ -50,17 +50,17 @@ describe('resolveEventTimestamp', () => {
 
   it('should throw when the date is invalid', () => {
     expect(() => resolveEventTimestamp('not-a-date', 'default', 'event-1')).to.throw(
-      /The date "not-a-date" of event "event-1" is not a valid date/,
+      /Scheduler: The date "not-a-date" of event "event-1" is not a valid date/,
     );
     expect(() => resolveEventTimestamp('not-a-date', 'America/New_York', 'event-1')).to.throw(
-      /The date "not-a-date" of event "event-1" is not a valid date/,
+      /Scheduler: The date "not-a-date" of event "event-1" is not a valid date/,
     );
   });
 
   it('should throw when the timezone is unknown', () => {
     expect(() =>
       resolveEventTimestamp('2025-01-01T09:00:00', 'Not/A_Timezone', 'event-1'),
-    ).to.throw(/The date "2025-01-01T09:00:00" of event "event-1" is not a valid date/);
+    ).to.throw(/Scheduler: The date "2025-01-01T09:00:00" of event "event-1" is not a valid date/);
   });
 
   // Browsers cannot change their timezone through process.env.TZ.

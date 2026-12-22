@@ -9,7 +9,7 @@ class CartesianSeriesTypes {
   constructor() {
     if (cartesianInstance) {
       throw new Error(
-        'Only one CartesianSeriesTypes instance can be created. ' +
+        'Charts: Only one CartesianSeriesTypes instance can be created. ' +
           'This is a singleton class used internally for series type registration. ' +
           'Use the existing instance instead of creating a new one.',
       );
@@ -32,7 +32,7 @@ class PolarSeriesTypes {
   constructor() {
     if (polarInstance) {
       throw new Error(
-        'Only one PolarSeriesTypes instance can be created. ' +
+        'Charts: Only one PolarSeriesTypes instance can be created. ' +
           'This is a singleton class used internally for series type registration. ' +
           'Use the existing instance instead of creating a new one.',
       );

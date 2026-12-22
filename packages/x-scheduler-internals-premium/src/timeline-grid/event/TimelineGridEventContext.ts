@@ -20,7 +20,7 @@ export function useTimelineGridEventContext() {
   const context = React.useContext(TimelineGridEventContext);
   if (context === undefined) {
     throw new Error(
-      '`TimelineGridEventContext` is missing. TimelineGrid Event parts must be placed within <TimelineGrid.Event />.',
+      'Scheduler: `TimelineGridEventContext` is missing. TimelineGrid Event parts must be placed within <TimelineGrid.Event />.',
     );
   }
   return context;

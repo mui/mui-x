@@ -22,7 +22,7 @@ describe('serializeIdentifier', () => {
     const emptyConfig = {} as ChartSeriesConfig<'bar'>;
 
     expect(() => serializeIdentifier(emptyConfig, { type: 'bar', seriesId: 's1' })).toThrowError(
-      'No identifier serializer found for series type "bar".',
+      'Charts: No identifier serializer found for series type "bar".',
     );
   });
 });

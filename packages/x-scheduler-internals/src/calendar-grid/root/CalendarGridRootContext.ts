@@ -64,7 +64,7 @@ export function useCalendarGridRootContext() {
   const context = React.useContext(CalendarGridRootContext);
   if (context === undefined) {
     throw new Error(
-      '`CalendarGridRootContext` is missing. CalendarGrid parts must be placed within <CalendarGrid.Root />.',
+      'Scheduler: `CalendarGridRootContext` is missing. CalendarGrid parts must be placed within <CalendarGrid.Root />.',
     );
   }
   return context;

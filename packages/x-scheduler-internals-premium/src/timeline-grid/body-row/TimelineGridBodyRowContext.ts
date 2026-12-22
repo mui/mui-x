@@ -18,7 +18,7 @@ export function useTimelineGridBodyRowContext() {
   const context = React.useContext(TimelineGridBodyRowContext);
   if (context === undefined) {
     throw new Error(
-      '<TimelineGrid.TitleRow /> and <TimelineGrid.EventRow /> must be rendered inside a <TimelineGrid.BodyRow />.',
+      'Scheduler: <TimelineGrid.TitleRow /> and <TimelineGrid.EventRow /> must be rendered inside a <TimelineGrid.BodyRow />.',
     );
   }
   return context;

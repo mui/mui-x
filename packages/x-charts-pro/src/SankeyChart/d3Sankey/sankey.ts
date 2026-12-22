@@ -73,7 +73,7 @@ function defaultLinks<WithPosition extends boolean>(graph: SankeyGraph<WithPosit
 function find(nodeById: Map<any, SankeyNodeMinimal<{}, {}>>, id: string | number) {
   const node = nodeById.get(id);
   if (!node) {
-    throw new Error(`Sankey node with id='${id}' is missing.`);
+    throw new Error(`Charts: Sankey node with id='${id}' is missing.`);
   }
   return node;
 }

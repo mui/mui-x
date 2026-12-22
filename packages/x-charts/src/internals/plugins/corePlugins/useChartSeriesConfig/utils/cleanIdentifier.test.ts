@@ -23,7 +23,7 @@ describe('cleanIdentifier', () => {
     const emptyConfig = {} as ChartSeriesConfig<'bar'>;
 
     expect(() => cleanIdentifier(emptyConfig, { type: 'bar', seriesId: 's1' })).toThrowError(
-      'No identifier cleaner found for series type "bar".',
+      'Charts: No identifier cleaner found for series type "bar".',
     );
   });
 });

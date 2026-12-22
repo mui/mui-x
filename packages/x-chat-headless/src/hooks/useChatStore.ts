@@ -6,7 +6,7 @@ export function useChatStore<Cursor = string>(): ChatStore<Cursor> {
   const store = useChatStoreContext<Cursor>(true);
 
   if (store == null) {
-    throw new Error('useChatStore must be used within a <ChatProvider> component');
+    throw new Error('Chat: useChatStore must be used within a <ChatProvider> component');
   }
 
   return store;

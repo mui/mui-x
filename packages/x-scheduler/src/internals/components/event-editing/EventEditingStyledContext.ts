@@ -19,7 +19,7 @@ export function useEventEditingStyledContext(): EventEditingStyledContextValue {
   const value = React.useContext(EventEditingStyledContext);
   if (!value) {
     throw new Error(
-      'useEventEditingStyledContext must be used within an EventEditingStyledContext.Provider. ' +
+      'Scheduler: useEventEditingStyledContext must be used within an EventEditingStyledContext.Provider. ' +
         'The component requires access to the editing surface styling and locale information. ' +
         'Ensure the component is rendered inside an EventCalendar (or premium) provider.',
     );
