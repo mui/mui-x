@@ -127,6 +127,25 @@ describe('<DigitalClock />', () => {
       expect(document.activeElement).to.equal(options[0]);
     });
 
+    it('pages over rendered options when disabled times are skipped', async () => {
+      const handleChange = vi.fn();
+      const { user } = render(
+        <DigitalClock
+          autoFocus
+          skipDisabled
+          shouldDisableTime={(time) => adapterToUse.getHours(time) === 1}
+          onChange={handleChange}
+        />,
+      );
+      const options = screen.getAllByRole('option');
+
+      await user.keyboard('{PageDown}');
+      expect(document.activeElement).to.equal(options[5]);
+      await user.keyboard('{PageUp}');
+      expect(document.activeElement).to.equal(options[0]);
+      expect(handleChange).not.toHaveBeenCalled();
+    });
+
     it('should move focus down by 5 on PageDown press', async () => {
       const handleChange = vi.fn();
       const { user } = render(<DigitalClock autoFocus onChange={handleChange} />);
