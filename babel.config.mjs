@@ -5,6 +5,13 @@ import generateReleaseInfo from './scripts/generateReleaseInfo.mjs';
 export default function getBabelConfig(api) {
   const baseConfig = getBaseConfig(api);
 
+  if (process.env.NODE_ENV === 'production' && !process.env.TEST_BUILD) {
+    baseConfig.plugins.push([
+      'babel-plugin-react-remove-properties',
+      { properties: ['data-testid'] },
+    ]);
+  }
+
   if (process.env.NODE_ENV === 'production' && process.env.BABEL_ENV) {
     baseConfig.plugins.push([
       'babel-plugin-transform-replace-expressions',

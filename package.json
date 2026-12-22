@@ -104,6 +104,7 @@
     "@vitest/browser-playwright": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "axe-core": "4.14.1",
+    "babel-plugin-react-remove-properties": "catalog:",
     "babel-plugin-transform-replace-expressions": "0.2.0",
     "concurrently": "10.1.0",
     "cross-env": "catalog:",

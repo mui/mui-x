@@ -304,6 +304,9 @@ catalogs:
     '@vitest/coverage-v8':
       specifier: ^5.1.2
       version: 5.1.2
+    babel-plugin-react-remove-properties:
+      specifier: ^0.3.1
+      version: 0.3.1
     chance:
       specifier: ^1.1.13
       version: 1.1.13
@@ -523,6 +526,9 @@ importers:
       axe-core:
         specifier: 4.14.1
         version: 4.14.1
+      babel-plugin-react-remove-properties:
+        specifier: 'catalog:'
+        version: 0.3.1
       babel-plugin-transform-replace-expressions:
         specifier: 0.2.0
         version: 0.2.0(@babel/core@8.1.8)
@@ -6969,6 +6975,9 @@ packages:
 
   babel-plugin-react-compiler@1.0.0:
     resolution: {integrity: sha512-Ixm8tFfoKKIPYdCCKYTsqv+Fd4IJ0DQqMyEimo+pxUOMUR9cVPlwTrFt9Avu+3cb6Zp3mAzl+t1MrG2fxxKsxw==}
+
+  babel-plugin-react-remove-properties@0.3.1:
+    resolution: {integrity: sha512-JQ0oEgC4P6TZxSqEaoPZdbgE2L38Kz7RgTgGcOUUR24Z19OiGhnhdXkXkwwsYyx6LOr/bMY5ljDADhxDr/JQug==}
 
   babel-plugin-transform-import-meta@3.1.0:
     resolution: {integrity: sha512-2OecCfO/6alqJf+ZISiJclv9n5ujX7DG05wa6iohXRn4pcuL2+sIFITXBWPTAj+Gc3uWcQh4Yf9vO1P1RPD/jQ==}
@@ -16719,6 +16728,8 @@ snapshots:
   babel-plugin-react-compiler@1.0.0:
     dependencies:
       '@babel/types': 7.29.17
+
+  babel-plugin-react-remove-properties@0.3.1: {}
 
   babel-plugin-transform-import-meta@3.1.0(@babel/core@8.1.8):
     dependencies:
