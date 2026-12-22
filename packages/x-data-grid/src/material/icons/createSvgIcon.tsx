@@ -1,10 +1,10 @@
 'use client';
 import * as React from 'react';
+import MUISvgIcon from '@mui/material/SvgIcon';
 import { createSvgIcon as createSvgIconMaterial } from '@mui/material/utils';
 import { GridRootPropsContext } from '../../context/GridRootPropsContext';
 import type { GridBaseSlots } from '../../models/gridSlotsComponent';
 import type { GridBaseIconProps } from '../../models/gridSlotsComponentsProps';
-import { BaseIcon } from './BaseIcon';
 
 export function createSvgIcon(
   path: React.ReactNode,
@@ -17,7 +17,7 @@ export function createSvgIcon(
       { slots: Pick<GridBaseSlots, 'baseIcon'> } | undefined;
     const SlotIcon = rootProps?.slots.baseIcon;
 
-    if (!SlotIcon || SlotIcon === BaseIcon) {
+    if (!SlotIcon || SlotIcon === MUISvgIcon) {
       return <MaterialIcon {...(props as React.ComponentProps<typeof MaterialIcon>)} ref={ref} />;
     }
 
