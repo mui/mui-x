@@ -1,10 +1,13 @@
-import type * as React from 'react';
+import * as React from 'react';
 import { createRenderer, screen } from '@mui/internal-test-utils';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import type {} from '@mui/x-charts-pro/themeAugmentation';
 import { describe, it, expect } from 'vitest';
 import { BarChartPro } from '../BarChartPro';
 import { ScatterChartPro } from '../ScatterChartPro';
+import { LineChartPro } from '../LineChartPro';
+import { PieChartPro } from '../PieChartPro';
+import { Heatmap } from '../Heatmap';
 
 describe('<ChartsToolbarPro />', () => {
   const { render } = createRenderer();
@@ -105,6 +108,50 @@ describe('<ChartsToolbarPro />', () => {
       expect(zoomInIcon).to.have.attribute('data-testid', 'custom-base-icon');
       expect(zoomInIcon).to.have.attribute('data-font-size', 'small');
       expect(zoomInIcon.querySelector('path')).not.to.equal(null);
+    });
+  });
+});
+
+describe('<ChartsToolbarPro /> - slotProps from the chart', () => {
+  const { render } = createRenderer();
+
+  const toolbarProps = {
+    width: 300,
+    height: 200,
+    showToolbar: true,
+    slotProps: { baseIcon: { fontSize: 'medium' } },
+  } as const;
+
+  const charts: Record<string, React.JSX.Element> = {
+    BarChartPro: (
+      <BarChartPro
+        {...toolbarProps}
+        series={[{ data: [1, 2] }]}
+        xAxis={[{ scaleType: 'band', data: ['A', 'B'] }]}
+      />
+    ),
+    LineChartPro: (
+      <LineChartPro {...toolbarProps} series={[{ data: [1, 2] }]} xAxis={[{ data: [1, 2] }]} />
+    ),
+    ScatterChartPro: <ScatterChartPro {...toolbarProps} series={[{ data: [{ x: 1, y: 1 }] }]} />,
+    PieChartPro: <PieChartPro {...toolbarProps} series={[{ data: [{ id: 0, value: 1 }] }]} />,
+    Heatmap: (
+      <Heatmap
+        {...toolbarProps}
+        series={[{ data: [[0, 0, 1]] }]}
+        xAxis={[{ data: [1] }]}
+        yAxis={[{ data: [1] }]}
+      />
+    ),
+  };
+
+  Object.entries(charts).forEach(([name, chart]) => {
+    it(`should pass slotProps.baseIcon from ${name} to the toolbar icons`, () => {
+      render(chart);
+
+      expect(screen.getByLabelText('Export').querySelector('svg')).to.have.class(
+        'MuiSvgIcon-fontSizeMedium',
+      );
     });
   });
 });

@@ -39,6 +39,7 @@ export function useCandlestickChartProps(props: CandlestickChartProps) {
     loading,
     className,
     axisHighlight,
+    showToolbar,
     ...other
   } = props;
 
@@ -86,6 +87,8 @@ export function useCandlestickChartProps(props: CandlestickChartProps) {
     className,
     skipAnimation,
     plugins: CANDLESTICK_CHART_PLUGINS,
+    slots,
+    slotProps,
   };
 
   const candlestickPlotProps: CandlestickPlotProps = {
