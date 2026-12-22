@@ -248,6 +248,22 @@ describe('<AdapterMoment />', () => {
         expect(view.getSection(2)).to.have.text('٢٠٢١');
       });
 
+      it('should respect the leading zeros of a typed year', async () => {
+        const onChange = vi.fn();
+        const view = renderWithProps({
+          defaultValue: adapter.date('2018-05-15T21:35'),
+          format: 'DD/MM/YYYY',
+          shouldRespectLeadingZeros: true,
+          onChange,
+        });
+
+        await view.selectSection('year');
+        await view.user.keyboard('2');
+
+        expect(view.getSection(2)).to.have.text('٠٠٠٢');
+        expect(onChange.mock.lastCall?.[0]).toEqualDateTime('0002-05-15T21:35:00');
+      });
+
       it('should select a week day when its number is typed', async () => {
         const onChange = vi.fn();
         const view = renderWithProps({

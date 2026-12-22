@@ -97,6 +97,10 @@ describe('<AdapterLuxon />', () => {
 
     const { render, adapter } = createPickerRenderer({ Adapter: AdapterLuxonArEG });
     const { renderWithProps } = buildFieldInteractions({ render, Component: TimeField });
+    const { renderWithProps: renderDateField } = buildFieldInteractions({
+      render,
+      Component: DateField,
+    });
 
     // Luxon formats the digits of `ar-EG`, but it parses only Latin digits.
     it('should publish the typed minutes', async () => {
@@ -127,6 +131,21 @@ describe('<AdapterLuxon />', () => {
 
       expectFieldValue(view.getSectionsContainer(), '٢١:٤٢');
       expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-15T21:42:00');
+    });
+
+    it('should publish a valid date with a two-digit year', async () => {
+      const onChange = vi.fn();
+      const view = renderDateField({
+        defaultValue: adapter.date('2005-05-15T00:00:00'),
+        format: 'dd/MM/yy',
+        onChange,
+      });
+
+      await view.selectSection('day');
+      await view.user.keyboard('{ArrowUp}');
+
+      expectFieldValue(view.getSectionsContainer(), '١٦/٠٥/٠٥');
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2005-05-16T00:00:00');
     });
   });
 

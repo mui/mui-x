@@ -232,7 +232,6 @@ describe('<AdapterMomentJalaali />', () => {
       expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-15T21:42:00');
     });
 
-    // The field gives `parse` Latin digits for the year and for the sections without leading zeros in the format.
     it('should publish a valid date in a year-only field', async () => {
       const onChange = vi.fn();
       const view = renderDateField({
@@ -248,6 +247,7 @@ describe('<AdapterMomentJalaali />', () => {
       expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2019-05-15T00:00:00');
     });
 
+    // The field gives `parse` Latin digits for the sections without leading zeros in the format.
     it('should publish a valid date in a field without leading zeros', async () => {
       const onChange = vi.fn();
       const view = renderDateField({
