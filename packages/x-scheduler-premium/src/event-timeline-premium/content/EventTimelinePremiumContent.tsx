@@ -472,33 +472,6 @@ const HeaderRowContent = React.forwardRef<HTMLDivElement, { showCurrentTimeIndic
   },
 );
 
-function EventTimelinePremiumResourceRow(props: {
-  resourceId: SchedulerResourceId;
-  index: number;
-  children: React.ReactNode;
-}) {
-  const { resourceId, index, children } = props;
-  const store = useEventTimelinePremiumStoreContext();
-  const hasNestedResources = useStore(store, schedulerResourceSelectors.hasNestedResources);
-  const depth = useStore(store, schedulerResourceSelectors.resourceDepth, resourceId);
-  const hasVisibleChildren = useStore(
-    store,
-    schedulerResourceSelectors.resourceHasVisibleChildren,
-    resourceId,
-  );
-  const isCollapsed = useStore(store, schedulerResourceSelectors.isResourceCollapsed, resourceId);
-
-  return (
-    <EventTimelinePremiumBodyRow
-      index={index}
-      aria-level={hasNestedResources ? depth + 1 : undefined}
-      aria-expanded={hasVisibleChildren ? !isCollapsed : undefined}
-    >
-      {children}
-    </EventTimelinePremiumBodyRow>
-  );
-}
-
 function FillerRow() {
   const virtualizerStore = useEventTimelinePremiumVirtualizerStore();
   const pinnedLeftOffset = virtualizerStore.use(Virtualization.selectors.pinnedLeftOffsetSelector);
@@ -522,6 +495,26 @@ function FillerRow() {
     </EventTimelinePremiumFillerRow>
   );
 }
+
+// Memoized, so that scrolling only renders the events that enter the visible range.
+const EventListItem = React.memo(function EventListItem({
+  occurrence,
+  resourceId,
+}: {
+  occurrence: EventTimelinePremiumLayoutOccurrence;
+  resourceId: SchedulerResourceId;
+}) {
+  return (
+    <EventContextMenuTrigger occurrence={occurrence}>
+      <EventTimelinePremiumEvent
+        occurrence={occurrence}
+        elementPosition={occurrence.timelinePosition}
+        variant="regular"
+        resourceId={resourceId}
+      />
+    </EventContextMenuTrigger>
+  );
+});
 
 /**
  * Renders only the events that intersect the virtualizer's visible column range.
@@ -561,14 +554,7 @@ function EventList({
   return (
     <React.Fragment>
       {visibleOccurrences.map(({ occurrence }) => (
-        <EventContextMenuTrigger key={occurrence.key} occurrence={occurrence}>
-          <EventTimelinePremiumEvent
-            occurrence={occurrence}
-            elementPosition={occurrence.timelinePosition}
-            variant="regular"
-            resourceId={resourceId}
-          />
-        </EventContextMenuTrigger>
+        <EventListItem key={occurrence.key} occurrence={occurrence} resourceId={resourceId} />
       ))}
     </React.Fragment>
   );
@@ -622,6 +608,52 @@ function EventRowContent({
     </React.Fragment>
   );
 }
+
+// Memoized, so that the updates of the content, such as a new title column width or the current
+// time, don't re-render every row.
+const EventTimelinePremiumResourceRow = React.memo(function EventTimelinePremiumResourceRow({
+  resourceId,
+  index,
+}: {
+  resourceId: SchedulerResourceId;
+  index: number;
+}) {
+  const store = useEventTimelinePremiumStoreContext();
+  const { classes } = useEventTimelinePremiumStyledContext();
+  const hasNestedResources = useStore(store, schedulerResourceSelectors.hasNestedResources);
+  const depth = useStore(store, schedulerResourceSelectors.resourceDepth, resourceId);
+  const hasVisibleChildren = useStore(
+    store,
+    schedulerResourceSelectors.resourceHasVisibleChildren,
+    resourceId,
+  );
+  const isCollapsed = useStore(store, schedulerResourceSelectors.isResourceCollapsed, resourceId);
+
+  return (
+    <EventTimelinePremiumBodyRow
+      index={index}
+      aria-level={hasNestedResources ? depth + 1 : undefined}
+      aria-expanded={hasVisibleChildren ? !isCollapsed : undefined}
+    >
+      <EventTimelinePremiumTitleCell resourceId={resourceId} />
+      <div role="none" style={{ width: 'var(--title-column-width)' }} />
+      <EventTimelinePremiumEventsCell resourceId={resourceId} className={classes.eventsCell}>
+        {({ occurrences, placeholder }) => (
+          <EventRowContent
+            resourceId={resourceId}
+            occurrences={occurrences}
+            placeholder={placeholder}
+          />
+        )}
+      </EventTimelinePremiumEventsCell>
+      <EventTimelinePremiumBodyRowFiller role="none" />
+    </EventTimelinePremiumBodyRow>
+  );
+});
+
+const renderRow = ({ id, rowIndex }: { id: any; rowIndex: number }) => (
+  <EventTimelinePremiumResourceRow key={id} resourceId={id} index={rowIndex} />
+);
 
 /**
  * Measures one dimension (`'width'` or `'height'`) of an element via
@@ -727,22 +759,6 @@ export const EventTimelinePremiumContent = React.forwardRef(function EventTimeli
   const range = React.useMemo(
     () => ({ firstRowIndex: 0, lastRowIndex: rows.length }),
     [rows.length],
-  );
-
-  const renderRow = React.useCallback(
-    ({ id, rowIndex }: { id: any; rowIndex: number }) => (
-      <EventTimelinePremiumResourceRow key={id} resourceId={id} index={rowIndex}>
-        <EventTimelinePremiumTitleCell resourceId={id} />
-        <div role="none" style={{ width: titleColumnWidth }} />
-        <EventTimelinePremiumEventsCell resourceId={id} className={classes.eventsCell}>
-          {({ occurrences, placeholder }) => (
-            <EventRowContent resourceId={id} occurrences={occurrences} placeholder={placeholder} />
-          )}
-        </EventTimelinePremiumEventsCell>
-        <EventTimelinePremiumBodyRowFiller role="none" />
-      </EventTimelinePremiumResourceRow>
-    ),
-    [classes.eventsCell, titleColumnWidth],
   );
 
   // Build virtualizer column model: one pinned title column + one column per tick.

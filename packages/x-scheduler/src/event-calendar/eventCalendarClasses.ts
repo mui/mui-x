@@ -1,3 +1,4 @@
+import * as React from 'react';
 import generateUtilityClass from '@mui/utils/generateUtilityClass';
 import generateUtilityClasses from '@mui/utils/generateUtilityClasses';
 import composeClasses from '@mui/utils/composeClasses';
@@ -632,5 +633,9 @@ const slots = {
 export const useEventCalendarUtilityClasses = (
   classes: Partial<EventCalendarClasses> | undefined,
 ): EventCalendarClasses => {
-  return composeClasses(slots, getEventCalendarUtilityClass, classes);
+  // Every event reads the classes from a context, so a new object would re-render all of them.
+  return React.useMemo(
+    () => composeClasses(slots, getEventCalendarUtilityClass, classes),
+    [classes],
+  );
 };
