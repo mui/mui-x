@@ -626,12 +626,21 @@ function EventRowContent({
 /**
  * Measures one dimension (`'width'` or `'height'`) of an element via
  * ResizeObserver and returns it as state.
+ * The observer reports a resize one frame late: call `measure` in a layout effect to read
+ * the size before the paint.
  */
 function useElementSize(
   ref: React.RefObject<HTMLElement | null>,
   dimension: 'width' | 'height',
-): number {
+): { size: number; measure: () => void } {
   const [size, setSize] = React.useState(0);
+
+  const measure = React.useCallback(() => {
+    const element = ref.current;
+    if (element) {
+      setSize(dimension === 'width' ? element.offsetWidth : element.offsetHeight);
+    }
+  }, [ref, dimension]);
 
   useIsoLayoutEffect(() => {
     const element = ref.current;
@@ -639,21 +648,18 @@ function useElementSize(
       return undefined;
     }
 
-    const measure = (el: HTMLElement) => (dimension === 'width' ? el.offsetWidth : el.offsetHeight);
-
+    measure();
     if (typeof ResizeObserver === 'undefined') {
-      setSize(measure(element));
       return undefined;
     }
 
-    setSize(measure(element));
     return observeResizeNextFrame(element, (entry) => {
       const box = entry.borderBoxSize[0];
       setSize(dimension === 'width' ? box.inlineSize : box.blockSize);
     });
-  }, [ref, dimension]);
+  }, [ref, dimension, measure]);
 
-  return size;
+  return { size, measure };
 }
 
 export const EventTimelinePremiumContent = React.forwardRef(function EventTimelinePremiumContent(
@@ -689,10 +695,13 @@ export const EventTimelinePremiumContent = React.forwardRef(function EventTimeli
   );
 
   // Measure header height for the virtualizer's headerHeight
-  const headerHeight = useElementSize(headerRowRef, 'height');
+  const { size: headerHeight, measure: measureHeaderHeight } = useElementSize(
+    headerRowRef,
+    'height',
+  );
 
   // Measure the container so the title column can be capped at half its width.
-  const containerWidth = useElementSize(containerRef, 'width');
+  const { size: containerWidth } = useElementSize(containerRef, 'width');
 
   // Virtualizer setup
   const scrollbarTitleRef = React.useRef<HTMLDivElement | null>(null);
@@ -814,6 +823,14 @@ export const EventTimelinePremiumContent = React.forwardRef(function EventTimeli
     LayoutDataGrid.selectors.scrollbarHorizontalProps,
   );
   const dimensions = virtualizer.store.use(Dimensions.selectors.dimensions);
+  const renderContext = virtualizer.store.use(Virtualization.selectors.renderContext);
+
+  // The ticks give the header its height. They only render once the virtualizer has measured the
+  // container, and each preset has its own number of header levels.
+  const hasTicks = renderContext.lastColumnIndex > renderContext.firstColumnIndex;
+  useIsoLayoutEffect(() => {
+    measureHeaderHeight();
+  }, [measureHeaderHeight, hasTicks, config]);
 
   const containerMergedRef = useMergedRefs(
     forwardedRef,

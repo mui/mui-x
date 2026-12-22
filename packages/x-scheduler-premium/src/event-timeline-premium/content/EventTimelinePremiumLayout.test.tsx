@@ -22,10 +22,18 @@ import type { EventTimelinePremiumPresetConfig } from '@mui/x-scheduler-internal
 import { isJSDOM } from 'test/utils/skipIf';
 import { describe, it, expect } from 'vitest';
 
-function getTitleColumnWidth(): number {
+function getContentVariable(name: string): number {
   const grid = screen.getByRole('grid');
   const container = grid.closest('section')!;
-  return parseFloat(container.style.getPropertyValue('--title-column-width'));
+  return parseFloat(container.style.getPropertyValue(name));
+}
+
+function getTitleColumnWidth(): number {
+  return getContentVariable('--title-column-width');
+}
+
+function getHeaderRowHeight(): number {
+  return document.querySelector<HTMLElement>(`.${classes.headerRow}`)!.offsetHeight;
 }
 
 // Title column width is driven by ResizeObserver measurements on the rendered
@@ -158,6 +166,36 @@ describe.skipIf(isJSDOM)('<EventTimelinePremium /> layout', () => {
         // collapse below the floor.
         expect(getTitleColumnWidth()).to.be.greaterThanOrEqual(50);
       });
+    });
+  });
+
+  describe('header height', () => {
+    it('should measure the header with its ticks before the first paint', async () => {
+      render(timeline([ResourceBuilder.new().title('A').build()]));
+
+      // No frame has run yet, so the height comes from the mount measurements only.
+      expect(getContentVariable('--header-height')).to.equal(getHeaderRowHeight());
+    });
+
+    it('should measure the new header before the next paint when the preset changes', async () => {
+      const resource = ResourceBuilder.new().title('A').build();
+      const timelineWithPreset = (preset: 'dayAndHour' | 'year') => (
+        <div style={{ width: 1200, height: 600 }}>
+          <EventTimelinePremium
+            resources={[resource]}
+            events={[]}
+            visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+            preset={preset}
+          />
+        </div>
+      );
+      const { rerender } = await renderSettled(timelineWithPreset('dayAndHour'));
+      const dayAndHourHeight = getHeaderRowHeight();
+
+      rerender(timelineWithPreset('year'));
+
+      expect(getHeaderRowHeight()).not.to.equal(dayAndHourHeight);
+      expect(getContentVariable('--header-height')).to.equal(getHeaderRowHeight());
     });
   });
 
