@@ -66,26 +66,25 @@ describe('gridConditionalFormattingUtils', () => {
       ];
       expect(Object.entries(getConditionalFormattingStyles(model, 7))).to.deep.equal([
         [
-          '.MuiDataGrid-root .MuiDataGrid-cell.MuiDataGrid-conditionalFormatting-7-1:where(.MuiDataGrid-row:not(.Mui-selected) > :not(.Mui-selected))',
+          '.MuiDataGrid-root .MuiDataGrid-cell.MuiDataGrid-conditionalFormatting-7-1:not(.MuiDataGrid-cell--editing):where(.MuiDataGrid-row:not(.Mui-selected) > :not(.Mui-selected))',
           { color: '#ffffff' },
         ],
         [
-          '.MuiDataGrid-root .MuiDataGrid-row:not(.Mui-selected) > .MuiDataGrid-cell.MuiDataGrid-conditionalFormatting-7-1:not(.Mui-selected)',
+          '.MuiDataGrid-root .MuiDataGrid-row:not(.Mui-selected) > .MuiDataGrid-cell.MuiDataGrid-conditionalFormatting-7-1:not(.MuiDataGrid-cell--editing):not(.Mui-selected)',
           { backgroundColor: '#222' },
         ],
         [
-          '.MuiDataGrid-root .MuiDataGrid-cell.MuiDataGrid-conditionalFormatting-7-0',
+          '.MuiDataGrid-root .MuiDataGrid-cell.MuiDataGrid-conditionalFormatting-7-0:not(.MuiDataGrid-cell--editing)',
           { color: '#111' },
         ],
       ]);
     });
   });
 
-  it('keeps only plain class name tokens', () => {
-    expect(getConditionalFormattingRuleClassNames(' low-stock  warn_1 a{b} "x" ')).to.deep.equal([
-      'low-stock',
-      'warn_1',
-    ]);
+  it('splits the class names, and keeps utility classes', () => {
+    expect(
+      getConditionalFormattingRuleClassNames(' bg-red-500/20  dark:text-white !font-bold '),
+    ).to.deep.equal(['bg-red-500/20', 'dark:text-white', '!font-bold']);
     expect(getConditionalFormattingRuleClassNames(undefined)).to.deep.equal([]);
     expect(getConditionalFormattingRuleClassNames({})).to.deep.equal([]);
   });
@@ -114,6 +113,40 @@ describe('gridConditionalFormattingUtils', () => {
           'day',
         ),
       ).to.equal('AND(ISNUMBER(C2),C2<(DATE(2026,2,3)+TIME(4,5,6)))');
+    });
+
+    it('only reads ISO strings as dates', () => {
+      expect(
+        getFormula({ type: 'cell', operator: 'greaterThan', value: 'Item 5' }, 'day'),
+      ).to.equal('AND(ISTEXT(C2),C2>"Item 5")');
+      expect(
+        getFormula({ type: 'cell', operator: 'greaterThan', value: '2026-02-03T04:05:06' }, 'day'),
+      ).to.equal('AND(ISNUMBER(C2),C2>(DATE(2026,2,3)+TIME(4,5,6)))');
+    });
+
+    it('exports the automatic text color unless a later rule of the column sets one', () => {
+      const getColors = (model: GridConditionalFormattingModel) =>
+        getConditionalFormattingExcelOptions(model, layout, undefined).map(
+          ({ rules: [rule] }) => rule.style?.font?.color?.argb,
+        );
+      const rule = (
+        field: string,
+        style: GridConditionalFormattingModel[number]['style'],
+      ): GridConditionalFormattingModel[number] => ({
+        type: 'highlight',
+        fields: [field],
+        condition: { type: 'text', operator: 'isEmpty' },
+        style,
+      });
+      const background = rule('price', { backgroundColor: '#1b5e20' });
+      expect(getColors([background, rule('name', { color: '#ff0000' })])).to.deep.equal([
+        'FFFFFFFF',
+        'FFFF0000',
+      ]);
+      expect(getColors([background, rule('price', { color: '#ff0000' })])).to.deep.equal([
+        undefined,
+        'FFFF0000',
+      ]);
     });
 
     it('keeps number rules off date columns and date rules off number columns', () => {
@@ -193,7 +226,7 @@ describe('gridConditionalFormattingUtils', () => {
               priority: 2,
               formulae: [formula],
               style: {
-                font: { bold: true },
+                font: { color: { argb: 'FF000000' }, bold: true },
                 fill: {
                   type: 'pattern',
                   pattern: 'solid',

@@ -8,7 +8,8 @@ import {
   serializeFormulaAstToExcel,
   toFormulaBoolean,
 } from './engine';
-import type { FormulaAstNode } from './engine';
+import type { FormulaAstNode, FormulaScalar } from './engine';
+import { gridAggregationLookupSelector } from '../aggregation/gridAggregationSelectors';
 import { getStaticDependencies } from './createFormulaEvaluation';
 import { createSameRowEvaluationContext } from './gridComputedColumnsRuntime';
 import type { GridFormulaInternalCache } from './gridFormulaInterfaces';
@@ -50,10 +51,18 @@ export function evaluateCellFormulaCondition(
   }
   // The condition belongs to the row, not to a cell: no field of its own.
   const id = gridRowIdSelector(apiRef, row);
-  const result = evaluateFormula(
-    ast,
-    createSameRowEvaluationContext(apiRef, cache, row, id, '', false),
-  );
+  const context = createSameRowEvaluationContext(apiRef, cache, row, id, '', false);
+  const aggregatedCells = gridAggregationLookupSelector(apiRef)?.[id];
+  const result = evaluateFormula(ast, {
+    ...context,
+    // A tree data parent shows and exports its aggregated values.
+    getCellValue: (ref) => {
+      const aggregated = aggregatedCells?.[ref.field];
+      return aggregated?.position === 'inline'
+        ? (aggregated.value as FormulaScalar)
+        : context.getCellValue(ref);
+    },
+  });
   return result.type === 'value' && toFormulaBoolean(result.value) === true;
 }
 

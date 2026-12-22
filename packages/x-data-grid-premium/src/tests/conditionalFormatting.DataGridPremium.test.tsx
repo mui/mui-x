@@ -206,7 +206,7 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
             type: 'highlight',
             fields: ['price'],
             condition: { type: 'cell', operator: 'greaterThan', value: 5 },
-            className: 'low-stock  warn a{b}',
+            className: 'low-stock  warn',
           },
         ]}
       />,
@@ -214,7 +214,6 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
 
     expect(getCell(1, 1).classList.contains('low-stock')).to.equal(true);
     expect(getCell(1, 1).classList.contains('warn')).to.equal(true);
-    expect(getCell(1, 1).className).not.to.include('a{b}');
     expect(getCell(0, 1).classList.contains('low-stock')).to.equal(false);
   });
 
@@ -333,6 +332,79 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
     expect(getComputedStyle(getCell(2, 1)).backgroundColor).to.equal('rgb(255, 0, 0)');
   });
 
+  it.skipIf(isJSDOM)('drops the text color that goes with a background on selected rows', () => {
+    render(
+      <Test
+        conditionalFormatting={[
+          {
+            ...expensive[0],
+            style: { backgroundColor: '#b71c1c', color: '#ffffff', fontWeight: 'bold' },
+          },
+        ]}
+        rowSelectionModel={{ type: 'include', ids: new Set([1]) }}
+      />,
+    );
+
+    expect(getComputedStyle(getCell(1, 1)).color).not.to.equal('rgb(255, 255, 255)');
+    expect(getComputedStyle(getCell(1, 1)).fontWeight).to.equal('700');
+    expect(getComputedStyle(getCell(2, 1)).color).to.equal('rgb(255, 255, 255)');
+  });
+
+  it.skipIf(isJSDOM)('does not style a cell in edit mode', () => {
+    render(
+      <Test
+        columns={columns.map((column) => ({ ...column, editable: true }))}
+        conditionalFormatting={[{ ...expensive[0], style: { backgroundColor: '#1b5e20' } }]}
+      />,
+    );
+    expect(getComputedStyle(getCell(1, 1)).backgroundColor).to.equal('rgb(27, 94, 32)');
+
+    act(() => apiRef.current?.startCellEditMode({ id: 1, field: 'price' }));
+    expect(getComputedStyle(getCell(1, 1)).backgroundColor).not.to.equal('rgb(27, 94, 32)');
+  });
+
+  it.skipIf(isJSDOM)('styles pinned cells with modularCssLayers', () => {
+    render(
+      <ThemeProvider theme={createTheme({ modularCssLayers: true })}>
+        <Test
+          initialState={{ pinnedColumns: { left: ['price'] } }}
+          conditionalFormatting={[{ ...expensive[0], style: { backgroundColor: '#1b5e20' } }]}
+        />
+      </ThemeProvider>,
+    );
+    expect(getComputedStyle(getCell(1, 0)).backgroundColor).to.equal('rgb(27, 94, 32)');
+  });
+
+  it('passes the nonce to the styles', () => {
+    render(<Test nonce="abc" conditionalFormatting={expensive} />);
+    const style = Array.from(document.querySelectorAll('style')).find((element) =>
+      element.textContent?.includes('MuiDataGrid-conditionalFormatting-'),
+    );
+    expect(style?.nonce).to.equal('abc');
+  });
+
+  it('keeps the rules changed while pivoting', async () => {
+    const onConditionalFormattingChange = vi.fn();
+    const { setProps } = render(
+      <Test
+        initialState={{ conditionalFormatting: { model: expensive } }}
+        onConditionalFormattingChange={onConditionalFormattingChange}
+        pivotModel={{ rows: [{ field: 'item' }], columns: [], values: [] }}
+        pivotActive
+      />,
+    );
+    await microtasks();
+    const changed: GridConditionalFormattingModel = [
+      { ...expensive[0], style: { color: '#00ff00' } },
+    ];
+    act(() => apiRef.current?.setConditionalFormatting(changed));
+    setProps({ pivotActive: false });
+    await microtasks();
+
+    expect(apiRef.current?.exportState().conditionalFormatting?.model).to.equal(changed);
+    expect(onConditionalFormattingChange.mock.calls.length).to.equal(1);
+  });
+
   describe('formula conditions', () => {
     const formulaRule: GridConditionalFormattingModel = [
       {
@@ -379,6 +451,35 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
       expect(getRuleIndexes(0, 0)).to.deep.equal([1]);
       expect(getRuleIndexes(1, 3)).to.deep.equal([0]);
       expect(getRuleIndexes(0, 3)).to.deep.equal([]);
+    });
+
+    it('reads the aggregated value of a tree data parent, as the export does', async () => {
+      render(
+        <Test
+          treeData
+          getTreeDataPath={(row) => row.path}
+          rows={[
+            { id: 0, path: ['a'], price: 1 },
+            { id: 1, path: ['a', 'b'], price: 60 },
+            { id: 2, path: ['a', 'c'], price: 50 },
+          ]}
+          columns={[{ field: 'price', type: 'number' }]}
+          aggregationModel={{ price: 'sum' }}
+          defaultGroupingExpansionDepth={-1}
+          featureDependencies={{ formula: formulaFeature }}
+          conditionalFormatting={[
+            {
+              ...expensive[0],
+              condition: { type: 'formula', formula: '=price > 100' },
+            },
+          ]}
+        />,
+      );
+      await microtasks();
+      const getPriceClassName = (id: number) =>
+        document.querySelector(`[data-id="${id}"] [data-field="price"]`)?.className;
+      expect(getPriceClassName(0)).to.match(/MuiDataGrid-conditionalFormatting-\d+-0/);
+      expect(getPriceClassName(1)).not.to.match(/MuiDataGrid-conditionalFormatting/);
     });
 
     it('does not match formulas that reference other rows', () => {

@@ -86,15 +86,11 @@ export function sanitizeConditionalFormattingStyle(
 export const getConditionalFormattingClassName = (instanceId: number, index: number) =>
   `MuiDataGrid-conditionalFormatting-${instanceId}-${index}`;
 
-const CLASS_NAME_TOKEN = /^[\w-]+$/;
-
 /**
- * The class names of a rule, as plain tokens: the model can be restored from untrusted data.
+ * The class names of a rule. The model can be restored from untrusted data.
  */
 export const getConditionalFormattingRuleClassNames = (className: unknown): string[] =>
-  typeof className === 'string'
-    ? className.split(/\s+/).filter((token) => CLASS_NAME_TOKEN.test(token))
-    : [];
+  typeof className === 'string' ? className.split(/\s+/).filter(Boolean) : [];
 
 const toHexDigits = (color: string) =>
   color.length === 4
@@ -114,12 +110,11 @@ export const getContrastTextColor = (backgroundColor: string) =>
     : '#ffffff';
 
 /**
- * The global styles of the rules. The first rule is written last so it wins
- * when several rules set the same property. The background skips selected
- * cells and rows, so the selection stays visible.
+ * The styles of the rules. The first rule is written last so it wins when several
+ * rules set the same property. The background, and the text color that goes with it,
+ * skip selected cells and rows, so the selection stays visible and readable.
  * A rule with a background and no text color gets a readable one, so it works in
- * light and dark mode. It is written first and without specificity, so any rule
- * that sets a text color wins.
+ * light and dark mode. It is written first, so any rule that sets a text color wins.
  */
 export function getConditionalFormattingStyles(
   model: GridConditionalFormattingModel,
@@ -136,8 +131,11 @@ export function getConditionalFormattingStyles(
     if (!isConditionalFormattingHighlightRule(rule)) {
       continue;
     }
-    const { backgroundColor, ...textStyle } = sanitizeConditionalFormattingStyle(rule.style);
-    const cell = `.${gridClasses.cell}.${getConditionalFormattingClassName(instanceId, i)}`;
+    const { backgroundColor, color, ...fontStyle } = sanitizeConditionalFormattingStyle(rule.style);
+    // The editor has its own background and text color.
+    const cell = `.${gridClasses.cell}.${getConditionalFormattingClassName(instanceId, i)}:not(.${gridClasses['cell--editing']})`;
+    const textStyle =
+      color !== undefined && backgroundColor === undefined ? { color, ...fontStyle } : fontStyle;
     if (Object.keys(textStyle).length > 0) {
       styles[`.${gridClasses.root} ${cell}`] = textStyle;
     }
@@ -145,15 +143,36 @@ export function getConditionalFormattingStyles(
       styles[
         `.${gridClasses.root} .${gridClasses.row}:not(.Mui-selected) > ${cell}:not(.Mui-selected)`
       ] = { backgroundColor };
-      if (textStyle.color === undefined) {
-        contrastStyles[
-          `.${gridClasses.root} ${cell}:where(.${gridClasses.row}:not(.Mui-selected) > :not(.Mui-selected))`
-        ] = { color: getContrastTextColor(backgroundColor) };
+      // `:where()` keeps the specificity of the other text colors: the order of the rules decides.
+      const colorSelector = `.${gridClasses.root} ${cell}:where(.${gridClasses.row}:not(.Mui-selected) > :not(.Mui-selected))`;
+      if (color === undefined) {
+        contrastStyles[colorSelector] = { color: getContrastTextColor(backgroundColor) };
+      } else {
+        styles[colorSelector] = { color };
       }
     }
   }
   return { ...contrastStyles, ...styles };
 }
+
+/**
+ * The styles as CSS text. The values are sanitized: hex colors and known keywords.
+ */
+export const getConditionalFormattingCss = (
+  model: GridConditionalFormattingModel,
+  instanceId: number,
+) =>
+  Object.entries(getConditionalFormattingStyles(model, instanceId))
+    .map(([selector, declarations]) => {
+      const body = Object.entries(declarations)
+        .map(
+          ([property, value]) =>
+            `${property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}:${value};`,
+        )
+        .join('');
+      return `${selector}{${body}}`;
+    })
+    .join('');
 
 const toArgb = (color: string) => `FF${toHexDigits(color).toUpperCase()}`;
 
@@ -188,6 +207,27 @@ export function getConditionalFormattingExcelStyle(
     excelStyle.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb }, bgColor: { argb } };
   }
   return Object.keys(excelStyle).length > 0 ? excelStyle : null;
+}
+
+/**
+ * The style to export: a background-only rule gets the text color the grid gives it. Not when
+ * a later rule sets one on a shared column: it wins in the grid, and would lose in Excel.
+ */
+function getExportedStyle(model: GridConditionalFormattingModel, index: number) {
+  const rule = model[index];
+  const style = sanitizeConditionalFormattingStyle(rule.style);
+  if (style.backgroundColor === undefined || style.color !== undefined) {
+    return style;
+  }
+  const hasLaterColor = model
+    .slice(index + 1)
+    .some(
+      (other) =>
+        isConditionalFormattingHighlightRule(other) &&
+        other.fields.some((field) => rule.fields.includes(field)) &&
+        sanitizeConditionalFormattingStyle(other.style).color !== undefined,
+    );
+  return hasLaterColor ? style : { ...style, color: getContrastTextColor(style.backgroundColor) };
 }
 
 export interface ConditionalFormattingExcelLayout {
@@ -225,7 +265,7 @@ export function getConditionalFormattingExcelOptions(
     if (!isConditionalFormattingHighlightRule(rule)) {
       return;
     }
-    const style = getConditionalFormattingExcelStyle(rule.style);
+    const style = getConditionalFormattingExcelStyle(getExportedStyle(model, index));
     if (style === null) {
       return;
     }

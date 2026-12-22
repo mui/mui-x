@@ -1,10 +1,10 @@
 'use client';
 import * as React from 'react';
-import GlobalStyles from '@mui/material/GlobalStyles';
 import { useGridSelector } from '@mui/x-data-grid-pro';
 import { useGridPrivateApiContext } from '../hooks/utils/useGridPrivateApiContext';
+import { useGridRootProps } from '../hooks/utils/useGridRootProps';
 import { gridConditionalFormattingSelector } from '../hooks/features/conditionalFormatting/gridConditionalFormattingSelectors';
-import { getConditionalFormattingStyles } from '../hooks/features/conditionalFormatting/gridConditionalFormattingUtils';
+import { getConditionalFormattingCss } from '../hooks/features/conditionalFormatting/gridConditionalFormattingUtils';
 
 /**
  * The styles of the conditional formatting rules, kept out of the root styles
@@ -12,13 +12,16 @@ import { getConditionalFormattingStyles } from '../hooks/features/conditionalFor
  */
 export function GridConditionalFormattingStyles() {
   const apiRef = useGridPrivateApiContext();
+  const rootProps = useGridRootProps();
   const model = useGridSelector(apiRef, gridConditionalFormattingSelector);
-  const styles = React.useMemo(
-    () => getConditionalFormattingStyles(model, apiRef.current.instanceId.id),
+  const css = React.useMemo(
+    () => getConditionalFormattingCss(model, apiRef.current.instanceId.id),
     [apiRef, model],
   );
-  if (Object.keys(styles).length === 0) {
+  if (css === '') {
     return null;
   }
-  return <GlobalStyles styles={styles} />;
+  // As a child, React 18 escapes the `>` of the selectors on the server.
+  // eslint-disable-next-line react/no-danger
+  return <style nonce={rootProps.nonce} dangerouslySetInnerHTML={{ __html: css }} />;
 }

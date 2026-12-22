@@ -18,6 +18,11 @@ Each `highlight` rule names the columns it applies to, a condition, and the styl
 }
 ```
 
+:::info
+To style cells from code only, `getCellClassName` and `cellClassName` are enough, see [Styling cells](/x/react-data-grid/style/#styling-cells).
+Use conditional formatting when the rules are data: saved with the grid state, edited by your users, or exported to Excel as conditional formats.
+:::
+
 The demo below has three rules:
 
 - **Stock** below 10 is red and bold.
@@ -65,7 +70,7 @@ It uses the [formula syntax](/x/react-data-grid/formula-syntax/) and can only re
 { type: 'formula', formula: '=AND(stock < 10, status = "Active")' }
 ```
 
-A formula reads the values of the cells, not their formatted text.
+A formula reads the values of the cells, not their formatted text. On the parent rows of tree data, it reads the aggregated values.
 To compare the formatted text, like the label of a single select option, use [`FORMATTED()`](/x/react-data-grid/formula-syntax/#formatted-values):
 
 ```ts
@@ -82,7 +87,8 @@ Colors are hex strings, such as `#e53935`. Other values are ignored.
 A rule that sets a background and no text color also gets black or white text, whichever reads better on that background, so it stays readable in light and dark mode.
 
 When several rules match a cell and set the same property, the first rule wins.
-Selected cells and rows keep the selection background.
+Selected cells and rows keep the selection background, without the text color of a rule that also sets a background.
+A cell in edit mode is not styled.
 
 The rules apply to data rows, including pinned rows and the parent rows of tree data. Row grouping rows and aggregation rows are not formatted.
 

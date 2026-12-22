@@ -41,12 +41,18 @@ const NEGATED_OPERATORS = {
   isNotEmpty: 'isEmpty',
 } as const;
 
+const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?$/;
+
 const parseDateString = (value: GridCellConditionValue | undefined) => {
   if (typeof value !== 'string') {
     return value;
   }
   // `new Date('2024-01-01')` is UTC midnight: a date-only string is a local day, like the cells.
   const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  // `new Date()` reads any text it can: `Item 5` is a date in Chrome.
+  if (!dateOnly && !ISO_TIMESTAMP.test(value)) {
+    return value;
+  }
   const date = dateOnly
     ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
     : new Date(value);
