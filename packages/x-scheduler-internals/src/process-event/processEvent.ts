@@ -68,6 +68,30 @@ function readExDates(
 }
 
 /**
+ * Reads the recurrence rule of an event.
+ * Returns `undefined`, with an error in the console, when the rule is not valid.
+ */
+function readRRule(
+  model: SchedulerEvent,
+  dataTimezone: string,
+  recurringEventsPlugin: SchedulerRecurringEventsPluginInterface,
+): SchedulerProcessedEvent['rrule'] {
+  try {
+    return recurringEventsPlugin.parseRRule(model.rrule!, dataTimezone, model.allDay);
+  } catch (error) {
+    if (process.env.NODE_ENV !== 'production') {
+      errorOnce(
+        [
+          `MUI X Scheduler: The recurrence rule of the event "${model.id}" is not valid, so the event is rendered without its recurrence.`,
+          (error instanceof Error ? error.message : String(error)).replace('MUI X Scheduler: ', ''),
+        ].join('\n'),
+      );
+    }
+    return undefined;
+  }
+}
+
+/**
  * Converts an event to its processed form.
  * Returns `null`, with an error in the console, when the event cannot be placed on the calendar:
  * its timezone is not supported, its start or its end cannot be read, or it is an all-day event
@@ -143,7 +167,7 @@ export function processEvent(
 
   const parsedDataRRule =
     recurringEventsPlugin && model.rrule
-      ? recurringEventsPlugin.parseRRule(model.rrule, dataTimezone, model.allDay)
+      ? readRRule(model, dataTimezone, recurringEventsPlugin)
       : undefined;
 
   return {

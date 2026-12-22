@@ -136,6 +136,7 @@ function getAllDayRRule(
  * becomes the last instant of that date.
  * `displayTimezone` is the parameter as given: with `"default"`, an event made timed keeps no
  * `timezone`, and follows the timezone of the system like the other events.
+ * With `keepsRRule`, the rule of the event is not rewritten.
  */
 export function stringifyEventDateChanges(
   changes: Pick<
@@ -145,9 +146,12 @@ export function stringifyEventDateChanges(
   model: SchedulerEvent,
   displayTimezone: string,
   bounds?: { start: number; end: number },
+  keepsRRule: boolean = false,
 ): EventDateChangeStrings {
   const dataTimezone = model.timezone ?? 'default';
   const allDay = changes.allDay ?? model.allDay ?? false;
+  const rewritesRRule =
+    !keepsRRule && model.rrule != null && !Object.prototype.hasOwnProperty.call(changes, 'rrule');
   const result: EventDateChangeStrings = {};
   let start = changes.start?.getTime() ?? bounds?.start;
   let end = changes.end?.getTime() ?? bounds?.end;
@@ -191,14 +195,10 @@ export function stringifyEventDateChanges(
         ),
       );
     }
-    if (
-      becomesTimed &&
-      model.rrule != null &&
-      !Object.prototype.hasOwnProperty.call(changes, 'rrule')
-    ) {
+    if (becomesTimed && rewritesRRule) {
       // In the timezone the written wall times are read in, a given one included.
       const rrule = getTimedRRule(
-        model.rrule,
+        model.rrule!,
         model.start,
         dataTimezone,
         changes.timezone ?? timezone,
@@ -245,12 +245,8 @@ export function stringifyEventDateChanges(
       toPlainDate(resolveEventTimestamp(exDate, dataTimezone), dataTimezone).toString(),
     );
   }
-  if (
-    becomesAllDay &&
-    model.rrule != null &&
-    !Object.prototype.hasOwnProperty.call(changes, 'rrule')
-  ) {
-    const rrule = getAllDayRRule(model.rrule, model.start, dataTimezone);
+  if (becomesAllDay && rewritesRRule) {
+    const rrule = getAllDayRRule(model.rrule!, model.start, dataTimezone);
     if (rrule !== model.rrule) {
       result.rrule = rrule;
     }

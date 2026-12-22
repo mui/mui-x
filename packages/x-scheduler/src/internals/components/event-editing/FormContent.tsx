@@ -515,8 +515,11 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
           id: occurrence.id,
           ...(submitStart ? { start } : {}),
           ...(submitEnd ? { end } : {}),
-          // Without the Recurrence tab, the event keeps its `rrule` untouched.
-          ...(current.showRecurrence ? { rrule: rruleToSubmit } : {}),
+          // Without the Recurrence tab or a rule to set, the event keeps its `rrule` untouched: an
+          // invalid rule is not rendered, and must not be removed by an unrelated change.
+          ...(current.showRecurrence && rruleToSubmit !== undefined
+            ? { rrule: rruleToSubmit }
+            : {}),
         });
         if (!result.applied) {
           // A vetoed save keeps the dialog open; the rejection sits on the range field and
