@@ -1431,6 +1431,17 @@ describe('<EventTimelinePremium />', () => {
       expect(screen.queryByText('Mon, Jun 30')).not.to.equal(null);
       expect(screen.queryByText('Fri, Jul 4')).to.equal(null);
     });
+
+    it('should name the grid after the visible range', async () => {
+      await renderTimeline({
+        preset: 'dayAndHour',
+        visibleDate: createDate('2025-07-01T00:00:00', 'UTC'),
+      });
+
+      expect(screen.getByRole('grid')).toHaveAccessibleName(
+        'July 1\u2009–\u20094, 2025, events timeline',
+      );
+    });
   });
 
   describe('onEventEditingStart', () => {

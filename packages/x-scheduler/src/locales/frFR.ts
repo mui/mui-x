@@ -245,6 +245,9 @@ const frFRTimeline: SchedulerTimelineTranslations = {
   timelineResourceExpand: 'Développer la ressource',
   timelineResourceCollapse: 'Réduire la ressource',
 
+  // Timeline grid
+  timelineGridAriaLabel: (range) => `${range}, chronologie des événements`,
+
   // Dependency dialog
   dependencyEditTitle: 'Modifier la dépendance',
   dependencyDetailsTitle: 'Détails de la dépendance',

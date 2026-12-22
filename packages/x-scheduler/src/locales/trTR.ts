@@ -236,6 +236,9 @@ const trTRTimeline: SchedulerTimelineTranslations = {
   // timelineResourceExpand: 'Expand resource',
   // timelineResourceCollapse: 'Collapse resource',
 
+  // Timeline grid
+  // timelineGridAriaLabel: range => `${range}, events timeline`,
+
   // Dependency dialog
   // dependencyEditTitle: 'Edit dependency',
   // dependencyDetailsTitle: 'Dependency details',

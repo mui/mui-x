@@ -329,6 +329,14 @@ export interface EventTimelineLocaleText extends EventEditingLocaleText, Schedul
   timelineResourceExpand: string;
   timelineResourceCollapse: string;
 
+  // Timeline grid
+  /**
+   * Accessible name of the timeline grid.
+   * @param {string} range The visible range of dates.
+   * @example "July 1 – 31, 2025, events timeline"
+   */
+  timelineGridAriaLabel: (range: string) => string;
+
   // Dependency dialog
   dependencyEditTitle: string;
   dependencyDetailsTitle: string;

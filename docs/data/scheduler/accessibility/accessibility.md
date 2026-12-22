@@ -89,6 +89,10 @@ Instead, each successor describes the dependencies it waits on, for example "Can
 Each day group in the agenda carries `aria-labelledby` pointing to its day header cell. The day header cell itself has an `aria-label` composed of the weekday name and day-of-month (for example, `"Monday 26"`).
 Today's day header cell carries `aria-current="date"`.
 
+### Event Timeline
+
+The timeline is exposed as a `role="grid"` (a `role="treegrid"` when the resources are nested) named after the range of dates it displays, for example "July 1 – 31, 2025, events timeline".
+
 ### Main calendar region
 
 The main calendar view area is rendered as a `<section>` element with a localized `aria-label` (default: `"Calendar content"`), providing a named landmark region that assistive technology users can navigate to directly.

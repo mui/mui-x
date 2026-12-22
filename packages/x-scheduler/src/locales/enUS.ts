@@ -222,6 +222,8 @@ const enUSTimeline: Omit<
   timelineResourceTitleHeader: 'Resource title',
   timelineResourceExpand: 'Expand resource',
   timelineResourceCollapse: 'Collapse resource',
+  // Timeline grid
+  timelineGridAriaLabel: (range) => `${range}, events timeline`,
   // Dependency dialog
   dependencyEditTitle: 'Edit dependency',
   dependencyDetailsTitle: 'Dependency details',

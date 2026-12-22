@@ -240,6 +240,9 @@ const ptBRTimeline: SchedulerTimelineTranslations = {
   timelineResourceExpand: 'Expandir recurso',
   timelineResourceCollapse: 'Recolher recurso',
 
+  // Timeline grid
+  timelineGridAriaLabel: (range) => `${range}, linha do tempo de eventos`,
+
   // Dependency dialog
   dependencyEditTitle: 'Editar dependência',
   dependencyDetailsTitle: 'Detalhes da dependência',

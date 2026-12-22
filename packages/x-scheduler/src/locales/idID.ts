@@ -250,6 +250,9 @@ const idIDTimeline: SchedulerTimelineTranslations = {
   timelineResourceExpand: 'Perluas sumber daya',
   timelineResourceCollapse: 'Ciutkan sumber daya',
 
+  // Timeline grid
+  // timelineGridAriaLabel: range => `${range}, events timeline`,
+
   // Dependency dialog
   dependencyEditTitle: 'Edit dependensi',
   dependencyDetailsTitle: 'Detail dependensi',

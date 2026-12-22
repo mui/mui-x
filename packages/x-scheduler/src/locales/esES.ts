@@ -215,6 +215,9 @@ const esESTimeline: SchedulerTimelineTranslations = {
   // timelineResourceExpand: 'Expand resource',
   // timelineResourceCollapse: 'Collapse resource',
 
+  // Timeline grid
+  timelineGridAriaLabel: (range) => `${range}, línea de tiempo de eventos`,
+
   // Dependency dialog
   // dependencyEditTitle: 'Edit dependency',
   // dependencyDetailsTitle: 'Dependency details',

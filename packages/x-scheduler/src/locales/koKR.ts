@@ -272,6 +272,9 @@ const koKRTimeline: SchedulerTimelineTranslations = {
   timelineResourceExpand: '리소스 펼치기',
   timelineResourceCollapse: '리소스 접기',
 
+  // Timeline grid
+  // timelineGridAriaLabel: range => `${range}, events timeline`,
+
   // Dependency dialog
   dependencyEditTitle: '종속 관계 편집',
   dependencyDetailsTitle: '종속 관계 세부 정보',
