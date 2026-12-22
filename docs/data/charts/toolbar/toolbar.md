@@ -48,7 +48,6 @@ const theme = createTheme({
 
 Props for a single icon, such as `slotProps.zoomInIcon`, take precedence over `slotProps.baseIcon`.
 To render the icons with your own component, pass it to `slots.baseIcon`.
-The component receives the icon path as `children`.
 
 ## Custom element rendering
 
