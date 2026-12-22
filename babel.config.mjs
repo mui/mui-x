@@ -5,6 +5,12 @@ import generateReleaseInfo from './scripts/generateReleaseInfo.mjs';
 export default function getBabelConfig(api) {
   const baseConfig = getBaseConfig(api);
 
+  // Hoisting static JSX lets React skip re-rendering elements such as `<ChartsWatermark />`. Those
+  // components rely on that re-render to pick up refs attached after their first render.
+  baseConfig.plugins = baseConfig.plugins.filter(
+    (plugin) => plugin[2] !== '@babel/plugin-transform-react-constant-elements',
+  );
+
   if (process.env.NODE_ENV === 'production' && !process.env.TEST_BUILD) {
     baseConfig.plugins.push([
       'babel-plugin-react-remove-properties',
