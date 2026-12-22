@@ -2645,6 +2645,9 @@ importers:
       '@mui/x-tree-view-pro':
         specifier: workspace:^
         version: link:../../packages/x-tree-view-pro/build
+      '@tailwindcss/browser':
+        specifier: 4.3.5
+        version: 4.3.5
       '@types/moment-jalaali':
         specifier: 'catalog:'
         version: 0.7.9
@@ -5907,6 +5910,9 @@ packages:
 
   '@swc/helpers@0.5.24':
     resolution: {integrity: sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==}
+
+  '@tailwindcss/browser@4.3.5':
+    resolution: {integrity: sha512-jm+efl1BzNaCMLSd1gSApQjaXYbuiwUtJLVPA2JVEZqN1MluOlZLR2LVnWvokY9B6Di1uJKq4SGMS/rupr0kbg==}
 
   '@tanstack/query-core@5.108.7':
     resolution: {integrity: sha512-xtKF9iDnfshAv9PCytGLAjt7CmZASPhDLa+7CacrrvvAo4ZEMyIlYxM0hcXHsWjoMzbLuPlqcgungQibpaDsyA==}
@@ -15515,6 +15521,8 @@ snapshots:
   '@standard-schema/spec@1.1.0': {}
 
   '@swc/helpers@0.5.24': {}
+
+  '@tailwindcss/browser@4.3.5': {}
 
   '@tanstack/query-core@5.108.7': {}
 
