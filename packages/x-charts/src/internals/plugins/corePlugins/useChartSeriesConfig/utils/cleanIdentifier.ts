@@ -18,7 +18,7 @@ export const cleanIdentifier = <SeriesType extends ChartSeriesType, U extends { 
   const cleaner = seriesConfig[identifier.type]?.identifierCleaner;
   if (!cleaner) {
     throw new Error(
-      `MUI X Charts: No identifier cleaner found for series type "${identifier.type}". ` +
+      `No identifier cleaner found for series type "${identifier.type}". ` +
         'This internal error occurs when the series configuration is incomplete.',
     );
   }

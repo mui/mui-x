@@ -12,7 +12,7 @@ export const getDrawDocument = async () => {
     return (module.default || module).drawDocument;
   } catch (error) {
     throw new Error(
-      `MUI X Charts: Failed to import 'rasterizehtml' module. This dependency is mandatory when exporting a chart as an image. Make sure you have it installed as a dependency.`,
+      `Failed to import 'rasterizehtml' module. This dependency is mandatory when exporting a chart as an image. Make sure you have it installed as a dependency.`,
       { cause: error },
     );
   }
@@ -45,7 +45,7 @@ export function checkStyleSheetsLoaded(exportDoc: Document, nonce?: string) {
 
   if (blockedStyle || (hasLink && isInlineStyleBlocked(exportDoc, nonce))) {
     throw new Error(
-      `MUI X Charts: The Content Security Policy blocked the styles copied to the export document.\n` +
+      `The Content Security Policy blocked the styles copied to the export document.\n` +
         `The chart cannot be exported because the export process needs to read those styles.\n` +
         `Set the \`nonce\` export option to the nonce used by your Content Security Policy, or set the \`copyStyles\` export option to \`false\` to export the chart without the page styles.\n` +
         `A policy that allows styles by hash instead of by nonce always blocks them, because the export rebuilds the styles from the page rules and their hashes no longer match, so \`copyStyles\` is the only option there.\n` +
@@ -166,7 +166,7 @@ export async function exportImage(
 
     if (canvas.width === 0 || canvas.height === 0) {
       throw new Error(
-        `MUI X Charts: Cannot export an image with zero width or height. Width: ${canvas.width}px. Height: ${canvas.height}px.`,
+        `Cannot export an image with zero width or height. Width: ${canvas.width}px. Height: ${canvas.height}px.`,
       );
     }
 
@@ -179,7 +179,7 @@ export async function exportImage(
     } catch (error) {
       /* `rasterizehtml` rejects with a plain object, which gives the caller no stack. */
       throw new Error(
-        `MUI X Charts: Failed to render the chart as an image.\n` +
+        `Failed to render the chart as an image.\n` +
           `The chart is drawn through an image with a \`data:\` or \`blob:\` URL, so a Content Security Policy needs \`img-src 'self' data: blob:\`.\n` +
           `See https://mui.com/x/react-charts/content-security-policy/ for more details.`,
         { cause: error },
@@ -200,11 +200,11 @@ export async function exportImage(
     canvas.toBlob((b) => resolveBlobPromise(b), type, quality);
     blob = await blobPromise;
   } catch (error) {
-    throw new Error('MUI X Charts: Failed to create blob from canvas.', { cause: error });
+    throw new Error('Failed to create blob from canvas.', { cause: error });
   }
 
   if (!blob) {
-    throw new Error('MUI X Charts: Failed to create blob from canvas.');
+    throw new Error('Failed to create blob from canvas.');
   }
 
   const url = URL.createObjectURL(blob);

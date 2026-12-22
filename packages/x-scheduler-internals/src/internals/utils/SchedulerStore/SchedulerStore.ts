@@ -212,7 +212,7 @@ function getDisplayTimezoneState(
   }
   if (displayTimezone === 'system') {
     throw new Error(
-      'MUI X Scheduler: The `displayTimezone` "system" is not a supported timezone. ' +
+      'The `displayTimezone` "system" is not a supported timezone. ' +
         'The "system" alias of the timezone of the system was removed, so the dates cannot be read in it. ' +
         'Pass `displayTimezone="default"` instead.',
     );
@@ -221,7 +221,7 @@ function getDisplayTimezoneState(
     return toZonedDateTime(0, displayTimezone).timeZoneId;
   } catch {
     throw new Error(
-      `MUI X Scheduler: The \`displayTimezone\` "${displayTimezone}" is not a supported timezone. ` +
+      `The \`displayTimezone\` "${displayTimezone}" is not a supported timezone. ` +
         'The dates of the occurrences are read in it, so the Scheduler cannot display them. ' +
         'Pass an IANA timezone identifier such as "America/New_York", "UTC", an offset such as "+05:30", or "default" for the timezone of the system.',
     );
@@ -1079,7 +1079,7 @@ export class SchedulerStore<
     const original = schedulerEventSelectors.processedEventRequired(this.state, calendarEvent.id);
     if (this.state.recurringEventsPlugin != null && original.rrule) {
       throw new Error(
-        'MUI X Scheduler: This event is recurring and cannot be updated with updateEvent(). ' +
+        'This event is recurring and cannot be updated with updateEvent(). ' +
           'Recurring events require special handling to manage series and exceptions. ' +
           'Use updateRecurringEvent() instead to update recurring events.',
       );
@@ -1200,7 +1200,7 @@ export class SchedulerStore<
     }
     if (!original.rrule) {
       throw new Error(
-        'MUI X Scheduler: The event targeted by the recurring scope dialog is not recurring. ' +
+        'The event targeted by the recurring scope dialog is not recurring. ' +
           'Recurring scope changes require an event with a recurrence rule. ' +
           'Use updateEvent() or deleteEvent() for non-recurring events.',
       );

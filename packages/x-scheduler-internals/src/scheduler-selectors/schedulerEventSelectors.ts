@@ -144,7 +144,7 @@ export const schedulerEventSelectors = {
     const event = processedEventSelector(state, eventId);
     if (!event) {
       throw new Error(
-        `MUI X Scheduler: Event with id="${eventId}" was not found. ` +
+        `Event with id="${eventId}" was not found. ` +
           'The requested event does not exist in the scheduler state. ' +
           'Verify the event id is correct and the event has been added.',
       );

@@ -300,7 +300,7 @@ export class ZonedDateTime implements BaseTemporal.ZonedDateTime {
       dayNumber > LAST_SUPPORTED_DAY
     ) {
       throw new Error(
-        'MUI X Scheduler: The zoned date-time is outside the supported range. ' +
+        'The zoned date-time is outside the supported range. ' +
           'Its instant must be one of the instants of `Date`, and its date must be from -271821-04-20 to +275760-09-13. ' +
           'Use a date-time inside this range.',
       );

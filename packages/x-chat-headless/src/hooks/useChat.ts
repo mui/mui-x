@@ -110,7 +110,7 @@ export function useChat<Cursor = string>(): UseChatValue<Cursor> {
         process.env.NODE_ENV !== 'production'
           ? async () => {
               throw new Error(
-                'MUI X Chat: reloadConversations is not yet implemented.\n' +
+                'reloadConversations is not yet implemented.\n' +
                   'This method is a planned API stub. Remove the call until it is implemented.',
               );
             }
@@ -119,7 +119,7 @@ export function useChat<Cursor = string>(): UseChatValue<Cursor> {
         process.env.NODE_ENV !== 'production'
           ? async (_arg?: string) => {
               throw new Error(
-                'MUI X Chat: reloadMessages is not yet implemented.\n' +
+                'reloadMessages is not yet implemented.\n' +
                   'This method is a planned API stub. Remove the call until it is implemented.',
               );
             }
@@ -128,7 +128,7 @@ export function useChat<Cursor = string>(): UseChatValue<Cursor> {
         process.env.NODE_ENV !== 'production'
           ? async () => {
               throw new Error(
-                'MUI X Chat: reconnectRealtime is not yet implemented.\n' +
+                'reconnectRealtime is not yet implemented.\n' +
                   'This method is a planned API stub. Remove the call until it is implemented.',
               );
             }

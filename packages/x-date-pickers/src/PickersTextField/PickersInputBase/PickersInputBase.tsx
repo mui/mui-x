@@ -340,9 +340,7 @@ const PickersInputBase = React.forwardRef(function PickersInputBase(
   const handleRootRef = useForkRef(ref, rootRef);
   const muiFormControl = useFormControl();
   if (!muiFormControl) {
-    throw new Error(
-      'MUI X: PickersInputBase should always be used inside a PickersTextField component',
-    );
+    throw new Error('PickersInputBase should always be used inside a PickersTextField component');
   }
 
   const ownerState = ownerStateProp ?? ownerStateContext;

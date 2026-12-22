@@ -292,7 +292,7 @@ export const useGridPrintExport = (
 
       if (!apiRef.current.rootElementRef!.current) {
         throw new Error(
-          'MUI X Data Grid: No grid root element available for print export. ' +
+          'No grid root element available for print export. ' +
             'The grid must be mounted before exporting. ' +
             'Ensure the DataGrid component is rendered and visible before calling exportDataAsPrint.',
         );

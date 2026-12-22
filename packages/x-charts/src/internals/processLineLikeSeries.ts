@@ -70,7 +70,7 @@ export function processLineLikeSeries<SeriesType extends LineLikeChartType>(
       // TODO: fix mui/no-guarded-throw
       // eslint-disable-next-line mui/no-guarded-throw
       throw new Error(
-        `MUI X Charts: ${titleCase} series with id="${id}" has no data. ` +
+        `${titleCase} series with id="${id}" has no data. ` +
           'The chart cannot render this series without data. ' +
           'Provide a data property to the series or use the dataset prop.',
       );

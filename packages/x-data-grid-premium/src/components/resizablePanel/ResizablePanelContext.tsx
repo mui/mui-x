@@ -15,7 +15,7 @@ export function useResizablePanelContext() {
 
   if (context === undefined) {
     throw new Error(
-      'MUI X: Missing context. ResizablePanel subcomponents must be placed within a <ResizablePanel /> component.',
+      'Missing context. ResizablePanel subcomponents must be placed within a <ResizablePanel /> component.',
     );
   }
 

@@ -109,14 +109,14 @@ const SUPPORTED_FREQUENCIES: Record<RecurringEventFrequency, true> = {
 function validateFreq(freq: string): RecurringEventFrequency {
   if (!freq) {
     throw new Error(
-      'MUI X Scheduler: The recurrence rule must include a FREQ value. ' +
+      'The recurrence rule must include a FREQ value. ' +
         'The frequency (DAILY, WEEKLY, MONTHLY, or YEARLY) is required for recurrence rules. ' +
         'Provide a freq value.',
     );
   }
   if (!Object.prototype.hasOwnProperty.call(SUPPORTED_FREQUENCIES, freq)) {
     throw new Error(
-      `MUI X Scheduler: Invalid FREQ value "${freq}". ` +
+      `Invalid FREQ value "${freq}". ` +
         'The frequency must be one of DAILY, WEEKLY, MONTHLY, or YEARLY. ' +
         'Provide a supported frequency value.',
     );
@@ -126,7 +126,7 @@ function validateFreq(freq: string): RecurringEventFrequency {
 
 function throwInvalidInterval(value: string | number): never {
   throw new Error(
-    `MUI X Scheduler: Invalid INTERVAL value "${value}". ` +
+    `Invalid INTERVAL value "${value}". ` +
       'INTERVAL must be a positive integer (1 or greater). ' +
       'Provide a valid interval value.',
   );
@@ -134,7 +134,7 @@ function throwInvalidInterval(value: string | number): never {
 
 function throwInvalidByMonthDay(value: string): never {
   throw new Error(
-    `MUI X Scheduler: Invalid BYMONTHDAY values "${value}". ` +
+    `Invalid BYMONTHDAY values "${value}". ` +
       'BYMONTHDAY values must be integers between 1 and 31. ' +
       'Provide valid day of month values.',
   );
@@ -151,7 +151,7 @@ function validateRule(rule: SchedulerProcessedEventRecurrenceRule): void {
   const hasCount = typeof rule.count === 'number' && rule.count > 0;
   if (hasCount && rule.until) {
     throw new Error(
-      'MUI X Scheduler: The recurring rule cannot have both count and until properties. ' +
+      'The recurring rule cannot have both count and until properties. ' +
         'A recurrence rule should specify either a count (number of occurrences) or an until date, but not both. ' +
         'Remove one of these properties from the recurrence rule.',
     );
@@ -165,7 +165,7 @@ function validateRule(rule: SchedulerProcessedEventRecurrenceRule): void {
     case 'MONTHLY': {
       if (rule.byDay?.length && rule.byMonthDay?.length) {
         throw new Error(
-          'MUI X Scheduler: Monthly recurrences cannot have both byDay and byMonthDay properties. ' +
+          'Monthly recurrences cannot have both byDay and byMonthDay properties. ' +
             'Specify either specific weekdays (byDay) or specific dates (byMonthDay), but not both. ' +
             'Remove one of these properties from the recurrence rule.',
         );
@@ -176,7 +176,7 @@ function validateRule(rule: SchedulerProcessedEventRecurrenceRule): void {
       // Without COUNT, only the first value is used.
       if (hasCount && (rule.byMonthDay?.length ?? 0) > 1) {
         throw new Error(
-          'MUI X Scheduler: Monthly recurrences only support a single byMonthDay value. ' +
+          'Monthly recurrences only support a single byMonthDay value. ' +
             'Multiple byMonthDay values are not supported. ' +
             'Provide only one day of the month value.',
         );
@@ -187,7 +187,7 @@ function validateRule(rule: SchedulerProcessedEventRecurrenceRule): void {
       // Only exact "same month + same day" recurrence is supported.
       if (rule.byMonth?.length || rule.byMonthDay?.length || rule.byDay?.length) {
         throw new Error(
-          'MUI X Scheduler: Yearly recurrences only support exact same date recurrence. ' +
+          'Yearly recurrences only support exact same date recurrence. ' +
             'The yearly frequency repeats on the same month and day as DTSTART. ' +
             'Remove byMonth, byMonthDay, and byDay properties for yearly recurrence.',
         );
@@ -307,7 +307,7 @@ function readRuleString(
 
     if (!key || !value) {
       throw new Error(
-        `MUI X Scheduler: Invalid RRULE part "${part}". ` +
+        `Invalid RRULE part "${part}". ` +
           'Each RRULE part must be in the format "KEY=VALUE". ' +
           'Check the recurrence rule string format.',
       );
@@ -319,7 +319,7 @@ function readRuleString(
 
     if (!SUPPORTED_RRULE_KEYS.has(key)) {
       throw new Error(
-        `MUI X Scheduler: Unsupported RRULE property "${key}". ` +
+        `Unsupported RRULE property "${key}". ` +
           `Supported properties are: ${Array.from(SUPPORTED_RRULE_KEYS).join(', ')}. ` +
           'Remove or replace the unsupported property.',
       );
@@ -330,7 +330,7 @@ function readRuleString(
 
   if (!rruleObject.FREQ) {
     throw new Error(
-      'MUI X Scheduler: RRULE must include a FREQ property. ' +
+      'RRULE must include a FREQ property. ' +
         'The frequency (DAILY, WEEKLY, MONTHLY, or YEARLY) is required for recurrence rules. ' +
         'Add a FREQ property to the RRULE string.',
     );
@@ -365,7 +365,7 @@ function readRuleString(
     const months = rruleObject.BYMONTH.split(',').map((m) => Number(m.trim()));
     if (months.some((m) => Number.isNaN(m) || m < 1 || m > 12)) {
       throw new Error(
-        `MUI X Scheduler: Invalid BYMONTH values "${rruleObject.BYMONTH}". ` +
+        `Invalid BYMONTH values "${rruleObject.BYMONTH}". ` +
           'BYMONTH values must be integers between 1 and 12. ' +
           'Provide valid month values.',
       );
@@ -377,7 +377,7 @@ function readRuleString(
     const count = Number(rruleObject.COUNT);
     if (Number.isNaN(count) || count < 1) {
       throw new Error(
-        `MUI X Scheduler: Invalid COUNT value "${rruleObject.COUNT}". ` +
+        `Invalid COUNT value "${rruleObject.COUNT}". ` +
           'COUNT must be a positive integer (1 or greater). ' +
           'Provide a valid count value.',
       );
@@ -390,7 +390,7 @@ function readRuleString(
 
     if (until === null) {
       throw new Error(
-        `MUI X Scheduler: Invalid UNTIL date "${rruleObject.UNTIL}". ` +
+        `Invalid UNTIL date "${rruleObject.UNTIL}". ` +
           'The recurrence rule cannot tell when the series ends. ' +
           'Use a date like 20250315 or a UTC date-time like 20250315T093000Z.',
       );

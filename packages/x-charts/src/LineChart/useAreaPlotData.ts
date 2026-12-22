@@ -85,7 +85,7 @@ export function useAreaPlotData(
             // TODO: fix mui/no-guarded-throw
             // eslint-disable-next-line mui/no-guarded-throw
             throw new Error(
-              `MUI X Charts: ${
+              `${
                 xAxisId === DEFAULT_X_AXIS_KEY
                   ? 'The first `xAxis`'
                   : `The x-axis with id "${xAxisId}"`

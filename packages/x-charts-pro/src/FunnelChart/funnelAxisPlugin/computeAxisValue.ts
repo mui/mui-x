@@ -182,7 +182,7 @@ export function computeAxisValue({
 
     if (isPointScaleConfig(axis)) {
       throw new Error(
-        'MUI X Charts: Point scale is not supported in FunnelChart. Please use band scale instead.',
+        'Point scale is not supported in FunnelChart. Please use band scale instead.',
       );
     }
 

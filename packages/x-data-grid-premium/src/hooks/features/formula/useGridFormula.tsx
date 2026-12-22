@@ -630,7 +630,7 @@ export const useGridFormula = (
       const colDef = apiRef.current.getColumn(field);
       if (!colDef || !colDef.allowFormulas) {
         throw new Error(
-          `MUI X Data Grid: The column "${field}" does not allow formulas. ` +
+          `The column "${field}" does not allow formulas. ` +
             'Writing a formula to it would store a string rendered as-is instead of an evaluated value. ' +
             'Set `allowFormulas: true` on the column definition. ' +
             'See https://mui.com/x/react-data-grid/formulas/.',
@@ -638,14 +638,14 @@ export const useGridFormula = (
       }
       if (typeof formula !== 'string' || !isFormulaSource(formula)) {
         throw new Error(
-          'MUI X Data Grid: `setCellFormula()` expects a formula source starting with `=`, for example `=price * quantity`. ' +
+          '`setCellFormula()` expects a formula source starting with `=`, for example `=price * quantity`. ' +
             'Other values would not be recognized as formulas. ' +
             'To store a plain value, use `updateRows()` instead.',
         );
       }
       const row = apiRef.current.getRow(id);
       if (!row) {
-        throw new Error(`MUI X: No row with id #${id} found.`);
+        throw new Error(`No row with id #${id} found.`);
       }
       apiRef.current.updateRows([{ ...row, [field]: formula }]);
     },

@@ -78,7 +78,7 @@ export function buildItemsLookups<R extends TreeViewValidItem<R>>(
       : (item as any).label;
     if (label == null) {
       throw new Error(
-        'MUI X Tree View: All items must have a `label` property. ' +
+        'All items must have a `label` property. ' +
           'You can use the `getItemLabel` prop to specify a custom label for each item. ' +
           `An item was provided without a label: ${JSON.stringify(item)}`,
       );
@@ -217,7 +217,7 @@ function checkId<R extends TreeViewValidItem<R>>({
 }) {
   if (id == null) {
     throw new Error(
-      'MUI X Tree View: All items must have a unique `id` property. ' +
+      'All items must have a unique `id` property. ' +
         'You can use the `getItemId` prop to specify a custom id for each item. ' +
         `An item was provided without an id: ${JSON.stringify(item)}`,
     );
@@ -229,7 +229,7 @@ function checkId<R extends TreeViewValidItem<R>>({
     (itemMetaLookup[id] != null && itemMetaLookup[id]!.parentId !== parentId)
   ) {
     throw new Error(
-      `MUI X Tree View: All items must have a unique \`id\` property. ` +
+      `All items must have a unique \`id\` property. ` +
         `The id "${id}" is used by multiple items. ` +
         'Use the `getItemId` prop to specify a custom id for each item if needed.',
     );

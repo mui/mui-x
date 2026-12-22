@@ -48,7 +48,7 @@ function seriesProcessor(
       // TODO: fix mui/no-guarded-throw
       // eslint-disable-next-line mui/no-guarded-throw
       throw new Error(
-        `MUI X Charts: Radial bar series with id="${id}" has no data. ` +
+        `Radial bar series with id="${id}" has no data. ` +
           'The chart cannot render this series without data. ' +
           'Provide a data property to the series or use the dataset prop.',
       );

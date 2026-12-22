@@ -360,7 +360,7 @@ export const DayGridEvent = React.forwardRef(function DayGridEvent(
         );
       default:
         throw new Error(
-          'MUI X Scheduler: Unsupported variant provided to DayGridEvent component. ' +
+          'Unsupported variant provided to DayGridEvent component. ' +
             'The DayGridEvent component only supports specific variant values. ' +
             'Check the component documentation for supported variants.',
         );

@@ -63,7 +63,7 @@ export function checkGridRowIdIsValid(
 ) {
   if (id == null) {
     throw new Error(
-      `MUI X: The Data Grid component requires all rows to have a unique \`id\` property.
+      `The Data Grid component requires all rows to have a unique \`id\` property.
 Alternatively, you can use the \`getRowId\` prop to specify a custom id for each row.
 ${detailErrorMessage}
 ${JSON.stringify(row)}`,
@@ -277,7 +277,7 @@ export const getReplaceRow = (update: GridRowModelReplace): GridRowModel => {
   const { row } = update;
   if (row == null) {
     throw new Error(
-      `MUI X Data Grid: A row update with \`_action: 'replace'\` was provided without a \`row\` property.
+      `A row update with \`_action: 'replace'\` was provided without a \`row\` property.
 Without it, the Data Grid does not know which object to store for that row.
 Provide the replacement object in the \`row\` property, for example \`updateRows([{ _action: 'replace', row }])\`.
 For more detail, see https://mui.com/x/react-data-grid/row-updates/.`,
@@ -374,9 +374,7 @@ export const updateCacheWithNewRows = ({
   replaceChildrenOf?: GridRowId;
 }): GridRowsInternalCache => {
   if (previousCache.updates.type === 'full') {
-    throw new Error(
-      'MUI X: Unable to prepare a partial update if a full update is not applied yet.',
-    );
+    throw new Error('Unable to prepare a partial update if a full update is not applied yet.');
   }
 
   // Remove duplicate updates.

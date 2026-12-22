@@ -14,9 +14,7 @@ export function useChatStoreContext<Cursor = string>(optional = false) {
   const context = React.useContext(ChatStoreContext);
 
   if (context == null && !optional) {
-    throw new Error(
-      'MUI X Chat: useChatStoreContext must be used within a <ChatProvider> component',
-    );
+    throw new Error('useChatStoreContext must be used within a <ChatProvider> component');
   }
 
   return context as ChatStoreInContext<Cursor> | null;

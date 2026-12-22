@@ -42,7 +42,7 @@ export function defaultizeAxis<TScale extends ScaleName = ScaleName>(
     }
     if (dataset === undefined) {
       throw new Error(
-        `MUI X Charts: The ${axisName}-axis uses \`dataKey\` or \`valueGetter\` but no \`dataset\` is provided. ` +
+        `The ${axisName}-axis uses \`dataKey\` or \`valueGetter\` but no \`dataset\` is provided. ` +
           'When using dataKey or valueGetter, a dataset must be provided to retrieve the axis data. ' +
           `Either provide a dataset prop or use the data property directly on the ${axisName}-axis.`,
       );

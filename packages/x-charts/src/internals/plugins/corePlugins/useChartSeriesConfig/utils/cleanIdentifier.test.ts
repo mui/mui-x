@@ -23,7 +23,7 @@ describe('cleanIdentifier', () => {
     const emptyConfig = {} as ChartSeriesConfig<'bar'>;
 
     expect(() => cleanIdentifier(emptyConfig, { type: 'bar', seriesId: 's1' })).toThrowError(
-      'MUI X Charts: No identifier cleaner found for series type "bar".',
+      'No identifier cleaner found for series type "bar".',
     );
   });
 });

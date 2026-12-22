@@ -46,7 +46,7 @@ export function useCalendarGridTimeColumnContext() {
   const context = React.useContext(CalendarGridTimeColumnContext);
   if (context === undefined) {
     throw new Error(
-      'MUI X Scheduler: `CalendarGridTimeColumnContext` is missing. <CalendarGrid.TimeEvent /> must be placed within <CalendarGrid.TimeColumn />.',
+      '`CalendarGridTimeColumnContext` is missing. <CalendarGrid.TimeEvent /> must be placed within <CalendarGrid.TimeColumn />.',
     );
   }
   return context;

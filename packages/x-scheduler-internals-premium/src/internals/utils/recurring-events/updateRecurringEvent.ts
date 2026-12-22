@@ -67,7 +67,7 @@ export function updateRecurringEvent(
 
     default: {
       throw new Error(
-        `MUI X Scheduler: The scope "${scope}" is not supported for recurring events. ` +
+        `The scope "${scope}" is not supported for recurring events. ` +
           'Supported scopes are "all", "only-this", and "this-and-following". ' +
           'Use one of the supported scope values.',
       );

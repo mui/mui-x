@@ -25,7 +25,7 @@ describe.skipIf(!isJSDOM)('exportImage when `rasterizehtml` fails to import', ()
     const iframeCount = document.querySelectorAll('iframe').length;
 
     await expect(exportImage(element, svg, { copyStyles: false })).rejects.toThrow(
-      "MUI X Charts: Failed to import 'rasterizehtml' module.",
+      "Failed to import 'rasterizehtml' module.",
     );
     expect(document.querySelectorAll('iframe').length).to.equal(iframeCount);
   });

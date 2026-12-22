@@ -10,7 +10,7 @@ export function useEventTimelinePremiumVirtualizerStore(): Virtualizer['store'] 
   const store = React.useContext(EventTimelinePremiumVirtualizerContext);
   if (!store) {
     throw new Error(
-      'MUI X Scheduler: EventTimelinePremiumVirtualizerContext is missing. ' +
+      'EventTimelinePremiumVirtualizerContext is missing. ' +
         'Make sure the calling component is rendered inside <EventTimelinePremiumContent />.',
     );
   }

@@ -258,7 +258,7 @@ export const EventItem = React.forwardRef(function EventItem(
         );
       default:
         throw new Error(
-          'MUI X Scheduler: Unsupported variant provided to EventItem component. ' +
+          'Unsupported variant provided to EventItem component. ' +
             'The EventItem component only supports specific variant values. ' +
             'Check the component documentation for supported variants.',
         );
