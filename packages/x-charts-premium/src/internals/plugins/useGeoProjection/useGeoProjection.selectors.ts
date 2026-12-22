@@ -21,8 +21,6 @@ import { getParallels, resolveProjectionInstance } from './projection.utils';
 
 const ZERO_COORDINATES: [number, number] = [0, 0];
 
-// Preserve the public ChartState alias in emitted declarations instead of importing private
-// Community state modules through paths that are not exported by the package.
 type GeoSelector<Result> = (
   state: ChartState<[], [UseGeoProjectionSignature, UseGeoProjectionZoomSignature]>,
 ) => Result;
