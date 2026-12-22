@@ -9,7 +9,7 @@ import ListItemText from '@mui/material/ListItemText';
 import Divider from '@mui/material/Divider';
 import ListSubheader from '@mui/material/ListSubheader';
 import type {
-  CalendarView,
+  EventCalendarView,
   EventCalendarPreferences,
   EventCalendarPreferencesMenuConfig,
 } from '@mui/x-scheduler-internals/models';
@@ -71,7 +71,7 @@ export function usePreferencesMenuModel() {
   const viewSpecificPreferenceOptions: {
     configKey: keyof EventCalendarPreferencesMenuConfig;
     preferenceKey: keyof EventCalendarPreferences;
-    view: CalendarView;
+    view: EventCalendarView;
     label: string;
   }[] = [
     {

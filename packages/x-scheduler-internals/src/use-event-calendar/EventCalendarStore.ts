@@ -3,7 +3,7 @@ import { EMPTY_OBJECT } from '@base-ui/utils/empty';
 import { createChangeEventDetails } from '@base-ui/react/internals/createBaseUIEventDetails';
 import type {
   EventCalendarPreferences,
-  CalendarView,
+  EventCalendarView,
   EventCalendarViewDefinition,
   EventCalendarPreferencesMenuConfig,
 } from '../models';
@@ -19,8 +19,8 @@ import {
 import type { SchedulerRecurringEventsPluginInterface } from '../internals/plugins/SchedulerRecurringEventsPlugin.types';
 import type { EventCalendarState, EventCalendarParameters } from './EventCalendarStore.types';
 
-const DEFAULT_VIEWS: CalendarView[] = ['day', 'week', 'month', 'agenda'];
-const DEFAULT_VIEW: CalendarView = 'week';
+const DEFAULT_VIEWS: EventCalendarView[] = ['day', 'week', 'month', 'agenda'];
+const DEFAULT_VIEW: EventCalendarView = 'week';
 export const DEFAULT_SHOULD_EVENT_REQUIRE_RESOURCE = false;
 
 export const DEFAULT_EVENT_CALENDAR_PREFERENCES: EventCalendarPreferences = {
@@ -132,7 +132,7 @@ export class ExtendableEventCalendarStore<
     }
   }
 
-  private assertViewValidity(view: CalendarView) {
+  private assertViewValidity(view: EventCalendarView) {
     const views = this.state.views;
     if (!views.includes(view)) {
       throw new Error(
@@ -144,7 +144,11 @@ export class ExtendableEventCalendarStore<
     }
   }
 
-  private setVisibleDateAndView = (visibleDate: Date, view: CalendarView, event: React.UIEvent) => {
+  private setVisibleDateAndView = (
+    visibleDate: Date,
+    view: EventCalendarView,
+    event: React.UIEvent,
+  ) => {
     const {
       visibleDate: visibleDateProp,
       view: viewProp,
@@ -201,7 +205,7 @@ export class ExtendableEventCalendarStore<
   /**
    * Sets the view of the calendar.
    */
-  public setView = (view: CalendarView, event: Event) => {
+  public setView = (view: EventCalendarView, event: Event) => {
     const { view: viewProp, onViewChange } = this.parameters;
     if (process.env.NODE_ENV !== 'production' && viewProp !== undefined && !onViewChange) {
       warnOnce(
