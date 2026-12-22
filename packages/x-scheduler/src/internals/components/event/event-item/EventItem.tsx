@@ -269,7 +269,7 @@ export const EventItem = React.forwardRef(function EventItem(
   const cardProps = {
     'data-variant': variant,
     'data-palette': color,
-    'data-editing': isEditing || undefined,
+    'data-editing': isEditing ? '' : undefined,
     'data-readonly': isReadOnly ? '' : undefined,
     // Read by the agenda's delete-focus fallback (`captureFocusFallback`).
     'data-event-id': occurrence.id,
