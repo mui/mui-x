@@ -252,20 +252,28 @@ describe('EventTimelinePremium - Drag and Drop', () => {
     expect(updatedEvents[0].resource).to.deep.equal([design.id]);
   });
 
-  it('should render the timelineEventContent slot in the drag placeholder', async () => {
-    function CustomEventContent(props: TimelineEventContentProps) {
+  it('should render the timelineEventContent slot in the drag placeholder, with the dragged event and without naming it', async () => {
+    function CustomEventContent(props: TimelineEventContentProps<{ code: string }>) {
       return (
-        <span data-testid="custom-event-content" data-variant={props.variant}>
+        <span
+          data-testid="custom-event-content"
+          data-variant={props.variant}
+          data-code={props.eventModel?.code}
+        >
           {props.occurrence.title}
         </span>
       );
     }
-    const event = EventBuilder.new()
-      .title('Team Standup')
-      .singleDay('2025-07-03T09:00:00Z', 60)
-      .resource(engineering)
-      .draggable(true)
-      .build();
+    const event = {
+      ...EventBuilder.new()
+        .title('Team Standup')
+        .singleDay('2025-07-03T09:00:00Z', 60)
+        .resource(engineering)
+        .draggable(true)
+        .build(),
+      code: 'WEB-101',
+    };
+    const namedResourceIds: SchedulerResource['id'][] = [];
 
     await renderSettled(
       <EventTimelinePremium
@@ -275,6 +283,10 @@ describe('EventTimelinePremium - Drag and Drop', () => {
         preset="dayAndMonth"
         presets={['dayAndMonth']}
         onEventsChange={() => {}}
+        getEventAriaLabel={({ resource, defaultAriaLabel }) => {
+          namedResourceIds.push(resource.id);
+          return defaultAriaLabel;
+        }}
         slots={{
           // The overrides interface is only populated through module augmentation on the consumer side.
           timelineEventContent: CustomEventContent as React.ComponentType<
@@ -309,9 +321,14 @@ describe('EventTimelinePremium - Drag and Drop', () => {
       const content = within(placeholder!).getByTestId('custom-event-content');
       expect(content.textContent).to.equal('Team Standup');
       expect(content.getAttribute('data-variant')).to.equal('placeholder');
+      // The placeholder of a drag gets the event it moves.
+      expect(content.getAttribute('data-code')).to.equal('WEB-101');
       // The placeholder is a preview: its content is neither announced nor focusable.
       expect(placeholder!.getAttribute('aria-hidden')).to.equal('true');
       expect(placeholder!.hasAttribute('inert')).to.equal(true);
+      // So `getEventAriaLabel` only names the block of the row the event is dragged from.
+      expect(namedResourceIds).to.include(engineering.id);
+      expect(namedResourceIds).not.to.include(design.id);
     } finally {
       // Finish the held drag even when an assertion fails, so it does not leak into the next test.
       fireEvent.dragEnd(eventElement);
@@ -503,6 +520,7 @@ describe('EventTimelinePremium - Drag and Drop', () => {
         typeof EventTimelinePremium
       >['eventModelStructure'],
       onEventDrop?: () => void,
+      slots?: React.ComponentProps<typeof EventTimelinePremium>['slots'],
     ) {
       const view = await renderSettled(
         <div>
@@ -524,6 +542,7 @@ describe('EventTimelinePremium - Drag and Drop', () => {
             eventCreation={eventCreation}
             eventModelStructure={eventModelStructure}
             onEventsChange={spyFn}
+            slots={slots}
           />
         </div>,
       );
@@ -867,6 +886,57 @@ describe('EventTimelinePremium - Drag and Drop', () => {
       expect(updatedEvents.length).to.equal(1);
       expect(updatedEvents[0].start).to.equal('2025-07-04T10:00:00.000Z');
       expect(updatedEvents[0].end).to.equal('2025-07-04T11:00:00.000Z');
+    });
+
+    it('should pass a null event to the timelineEventContent slot of the placeholder of a standalone event', async () => {
+      function CustomEventContent(props: TimelineEventContentProps) {
+        return (
+          <span data-testid="custom-event-content">
+            {props.eventModel === null ? 'no event' : 'event'}
+          </span>
+        );
+      }
+      await renderTimelineWithStandaloneEvent(
+        { duration: 60 },
+        () => {},
+        undefined,
+        'dayAndHour',
+        undefined,
+        undefined,
+        {
+          timelineEventContent: CustomEventContent as React.ComponentType<
+            TimelineEventContentProps & TimelineEventContentPropsOverrides
+          >,
+        },
+      );
+
+      const standaloneElement = screen.getByText('External Job');
+
+      await act(async () => {
+        simulateDragAndDrop({
+          source: standaloneElement,
+          target: getEventRow(engineering.id),
+          targetClientX: 840,
+          hold: true,
+        });
+        // pragmatic-drag-and-drop delivers `onDrag` on the next animation frame.
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => resolve());
+        });
+      });
+
+      try {
+        const placeholder = document.querySelector<HTMLElement>(
+          '.MuiEventTimeline-eventPlaceholder',
+        );
+        expect(placeholder).not.to.equal(null);
+        expect(within(placeholder!).getByTestId('custom-event-content').textContent).to.equal(
+          'no event',
+        );
+      } finally {
+        // Finish the held drag even when an assertion fails, so it does not leak into the next test.
+        fireEvent.dragEnd(standaloneElement);
+      }
     });
 
     it.each([
