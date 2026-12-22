@@ -6,7 +6,11 @@ import type { BaseUIComponentProps } from '@base-ui/react/internals/types';
 import { useCompositeListItem } from '@base-ui/react/internals/composite';
 import { useEventCalendarStoreContext } from '../../use-event-calendar-store-context';
 import type { SchedulerEvent } from '../../models';
-import { schedulerNowSelectors, schedulerOtherSelectors } from '../../scheduler-selectors';
+import {
+  schedulerEventSelectors,
+  schedulerNowSelectors,
+  schedulerOtherSelectors,
+} from '../../scheduler-selectors';
 import { EVENT_CREATION_PRECISION_MINUTE } from '../../constants';
 import {
   floorToWallClockMinutes,
@@ -92,7 +96,8 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
     };
   };
 
-  const eventCreationProps = useEventCreation(getPointerPlaceholderFields);
+  const targetCreationConfig = useStore(store, schedulerEventSelectors.creationConfig);
+  const eventCreationProps = useEventCreation(targetCreationConfig, getPointerPlaceholderFields);
 
   const getKeyboardPlaceholderFields = ({
     creationConfig,
@@ -109,8 +114,12 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
     };
   };
 
-  const triggerKeyboardCreation = useKeyboardEventCreation(getKeyboardPlaceholderFields);
+  const triggerKeyboardCreation = useKeyboardEventCreation(
+    targetCreationConfig,
+    getKeyboardPlaceholderFields,
+  );
   const contextMenuProps = useEventCreationContextMenu({
+    creationConfig: targetCreationConfig,
     getPointerTarget: (params) => ({ fields: getPointerPlaceholderFields(params) }),
     getKeyboardPlaceholder: getKeyboardPlaceholderFields,
     addPropertiesToDroppedEvent,

@@ -3,6 +3,7 @@ import * as React from 'react';
 import { useStore } from '@base-ui/utils/store';
 import type { BaseUIComponentProps } from '@base-ui/react/internals/types';
 import { useRenderElement } from '@base-ui/react/internals/useRenderElement';
+import { schedulerEventSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
 import { useEventOccurrencesWithTimelinePosition } from '@mui/x-scheduler-internals/use-event-occurrences-with-timeline-position';
 import {
   addDuration,
@@ -100,13 +101,13 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
     addPropertiesToDroppedEvent,
   });
 
-  // All-day in a preset without hours, timed from the creation otherwise.
+  const createsTimedEvents = config.timeResolution === 'hour';
   const getCreationBounds = (
     creationStart: number,
     { duration, durationUnit }: SchedulerEventCreationConfig,
     timezone: string,
   ) =>
-    config.timeResolution === 'hour'
+    createsTimedEvents
       ? {
           start: creationStart,
           end: addDuration(creationStart, duration, durationUnit, timezone),
@@ -143,7 +144,16 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
     };
   };
 
-  const eventCreationProps = useEventCreation((params) => getPointerTarget(params).fields);
+  const targetCreationConfig = useStore(
+    store,
+    schedulerEventSelectors.creationConfigForTarget,
+    !createsTimedEvents,
+    resourceId,
+  );
+  const eventCreationProps = useEventCreation(
+    targetCreationConfig,
+    (params) => getPointerTarget(params).fields,
+  );
 
   const getKeyboardPlaceholderFields = ({
     creationConfig,
@@ -161,8 +171,12 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
     };
   };
 
-  const triggerKeyboardCreation = useKeyboardEventCreation(getKeyboardPlaceholderFields);
+  const triggerKeyboardCreation = useKeyboardEventCreation(
+    targetCreationConfig,
+    getKeyboardPlaceholderFields,
+  );
   const contextMenuProps = useEventCreationContextMenu({
+    creationConfig: targetCreationConfig,
     getPointerTarget,
     getKeyboardPlaceholder: getKeyboardPlaceholderFields,
     isTargetValid: () => eventTimelinePremiumPresetSelectors.config(store.state) === config,

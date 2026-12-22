@@ -48,7 +48,7 @@ export function useEventContextMenuItems(
   const { startEditing } = useEventEditingContext();
 
   const isReadOnly = useStore(store, schedulerEventSelectors.isReadOnly, occurrence.id);
-  const deletionConfig = useStore(store, schedulerEventSelectors.deletionConfig);
+  const isDeletable = useStore(store, schedulerEventSelectors.isDeletable, occurrence.id);
   const creationConfig = useStore(store, schedulerEventSelectors.creationConfig);
   const canWriteId = useStore(store, schedulerEventSelectors.canWriteEventProperty, 'id');
   const canWriteRule = useStore(store, schedulerEventSelectors.canWriteEventProperty, 'rrule');
@@ -156,7 +156,7 @@ export function useEventContextMenuItems(
     );
   }
 
-  if (!isReadOnly && deletionConfig !== false) {
+  if (isDeletable) {
     items.push(
       <MenuItem className={classes.eventContextMenuDeleteItem} key="delete" onClick={handleDelete}>
         <ListItemIcon>

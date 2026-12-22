@@ -376,6 +376,63 @@ describe('EventTimelinePremium - Context menu', () => {
       });
     });
 
+    it('should move a secondary resource to a read-only row when the event overrides readOnly', async () => {
+      const onEventsChange = vi.fn();
+      const room = ResourceBuilder.new().areEventsReadOnly().build();
+      const meeting = { ...event, resource: [engineering.id, design.id], readOnly: false };
+      await renderSettled(
+        <EventTimelinePremium
+          resources={[engineering, design, room]}
+          events={[meeting]}
+          visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+          preset="dayAndHour"
+          presets={['dayAndHour']}
+          eventCreation={false}
+          onEventsChange={onEventsChange}
+        />,
+      );
+      mockAllEventRowBounds(4 * 1440);
+
+      await chooseEventAction(within(getEventRow(design.id)).getByText('Team Standup'), 'Cut');
+      fireEvent.contextMenu(getEventRow(room.id), { clientX: 14 * 60 });
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Paste' }));
+
+      expect(onEventsChange.mock.calls.length).to.equal(1);
+      const [moved] = onEventsChange.mock.calls[0][0];
+      expect(moved.id).to.equal(meeting.id);
+      expect(moved.resource).to.deep.equal([engineering.id, room.id]);
+    });
+
+    it('should allow a copy on the same row when the resource has no setter', async () => {
+      const onEventsChange = vi.fn();
+      await renderSettled(
+        <EventTimelinePremium
+          resources={[engineering, design]}
+          events={[event]}
+          eventModelStructure={{ resource: { getter: (item) => item.resource } }}
+          visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+          preset="dayAndHour"
+          presets={['dayAndHour']}
+          onEventsChange={onEventsChange}
+        />,
+      );
+      mockAllEventRowBounds(4 * 1440);
+
+      await chooseEventAction(getEventElement('Team Standup'), 'Copy');
+      fireEvent.contextMenu(getEventRow(design.id), { clientX: 14 * 60 });
+      expect(screen.queryByRole('menu')).to.equal(null);
+
+      fireEvent.contextMenu(getEventRow(engineering.id), { clientX: 14 * 60 });
+      expect(screen.queryByRole('menuitem', { name: 'New event' })).to.equal(null);
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Paste' }));
+
+      expect(onEventsChange.mock.calls.length).to.equal(1);
+      const events = onEventsChange.mock.calls[0][0];
+      expect(events).to.have.length(2);
+      expect(events[1].id).not.to.equal(event.id);
+      expect(events[1].resource).to.equal(engineering.id);
+    });
+
     it('should recheck the destination row even if the primary resource stays writable', async () => {
       const room = ResourceBuilder.new().areEventsReadOnly(false).build();
       const meeting = { ...event, resource: [room.id, design.id] };
@@ -526,7 +583,14 @@ describe('EventTimelinePremium - Context menu', () => {
       expect(screen.queryByRole('menuitem', { name: 'New event' })).to.equal(null);
     });
 
-    it('should not open an empty menu when `eventCreation` is `false`', async () => {
+    it.each([
+      ['event creation is disabled', { eventCreation: false }],
+      [
+        'allDay is read-only on a preset without hours',
+        { eventModelStructure: { allDay: { getter: () => false } } },
+      ],
+      ['resource is read-only', { eventModelStructure: { resource: { getter: () => undefined } } }],
+    ] as const)('should keep the native menu when %s', async (_, props) => {
       await renderSettled(
         <EventTimelinePremium
           resources={[engineering]}
@@ -534,12 +598,11 @@ describe('EventTimelinePremium - Context menu', () => {
           visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
           preset="dayAndMonth"
           presets={['dayAndMonth']}
-          eventCreation={false}
+          {...props}
         />,
       );
 
-      fireEvent.contextMenu(getEventRow(String(engineering.id)));
-
+      expect(fireEvent.contextMenu(getEventRow(String(engineering.id)))).to.equal(true);
       expect(screen.queryByRole('menu')).to.equal(null);
     });
   });

@@ -1,7 +1,10 @@
 'use client';
 import type * as React from 'react';
-import { useStore } from '@base-ui/utils/store';
-import type { SchedulerEvent, SchedulerEventPasteProperties } from '../../models';
+import type {
+  SchedulerEvent,
+  SchedulerEventCreationConfig,
+  SchedulerEventPasteProperties,
+} from '../../models';
 import type { SchedulerStoreInContext } from '../../use-scheduler-store-context';
 import { DEFAULT_EVENT_CREATION_CONFIG } from '../../constants';
 import { useSchedulerStoreContext } from '../../use-scheduler-store-context';
@@ -56,7 +59,12 @@ function getPasteChanges(
 
   if (fields.resourceId != null) {
     // The clicked row can be a secondary resource, which the store's primary check won't see.
-    if (schedulerResourceSelectors.isResourceReadOnly(store.state, fields.resourceId)) {
+    const overridesReadOnlyDestination =
+      copiedEvent.action === 'cut' && original.modelInBuiltInFormat.readOnly === false;
+    if (
+      !overridesReadOnlyDestination &&
+      schedulerResourceSelectors.isResourceReadOnly(store.state, fields.resourceId)
+    ) {
       return null;
     }
 
@@ -73,9 +81,6 @@ function getPasteChanges(
 
     const currentResourceId = Array.isArray(resource) ? sourceResourceId : resource;
     if (currentResourceId !== fields.resourceId) {
-      if (!schedulerEventSelectors.canWriteEventProperty(store.state, 'resource')) {
-        return null;
-      }
       Object.assign(changes, getResourceChange(resource, sourceResourceId, fields.resourceId));
     }
   }
@@ -95,6 +100,7 @@ function getPasteChanges(
  * read-only event link, whose native link menu is kept) or a button.
  */
 export function useEventCreationContextMenu(parameters: {
+  creationConfig: SchedulerEventCreationConfig | false;
   getPointerTarget: (params: GetCreationPlaceholderParams) => {
     fields: CreationPlaceholderFields;
     pasteStart?: number;
@@ -108,10 +114,14 @@ export function useEventCreationContextMenu(parameters: {
   onContextMenu?: React.MouseEventHandler<HTMLDivElement>;
   onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
 } {
-  const { getPointerTarget, getKeyboardPlaceholder, addPropertiesToDroppedEvent, isTargetValid } =
-    parameters;
+  const {
+    creationConfig,
+    getPointerTarget,
+    getKeyboardPlaceholder,
+    addPropertiesToDroppedEvent,
+    isTargetValid,
+  } = parameters;
   const store = useSchedulerStoreContext();
-  const creationConfig = useStore(store, schedulerEventSelectors.creationConfig);
   const menuContext = useGridContextMenuContext();
 
   if (!menuContext) {
@@ -122,7 +132,7 @@ export function useEventCreationContextMenu(parameters: {
     event: React.MouseEvent<HTMLDivElement> | React.KeyboardEvent<HTMLDivElement>,
   ) => {
     const { copiedEvent } = store.state;
-    if (creationConfig === false && copiedEvent?.action !== 'cut') {
+    if (creationConfig === false && !copiedEvent) {
       return;
     }
 
@@ -165,7 +175,11 @@ export function useEventCreationContextMenu(parameters: {
     // Parents can recreate the same events and resources. Recheck the actual target and actions.
     const isValid = () => {
       const state = store.state;
-      const currentConfig = schedulerEventSelectors.creationConfig(state);
+      const currentConfig = schedulerEventSelectors.creationConfigForTarget(
+        state,
+        fields.surfaceType === 'day-grid' || fields.allDay === true,
+        fields.resourceId,
+      );
       const targetRemoved =
         fields.resourceId != null &&
         !schedulerResourceSelectors.processedResource(state, fields.resourceId);

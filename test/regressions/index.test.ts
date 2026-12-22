@@ -3,6 +3,7 @@ import * as childProcess from 'child_process';
 import { chromium } from '@playwright/test';
 import type { Browser, ConsoleMessage, Page } from '@playwright/test';
 import fs from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it, test as base, afterAll, beforeEach, afterEach } from 'vitest';
 import { minimatch } from 'minimatch';
 
@@ -852,6 +853,13 @@ async function newTestPage(browser: Browser, newPageOptions: NewPageOptions = {}
       !allowedImages.some((allowed) => request.url().includes(allowed))
     ) {
       route.abort();
+    } else if (request.url() === 'https://unpkg.com/@tailwindcss/browser@4') {
+      // TailwindDemoContainer keeps the screenshot pending until the script loads.
+      // Serve the browser build locally so the demos don't depend on the CDN.
+      await route.fulfill({
+        path: fileURLToPath(import.meta.resolve('@tailwindcss/browser')),
+        contentType: 'text/javascript',
+      });
     } else {
       route.continue();
     }

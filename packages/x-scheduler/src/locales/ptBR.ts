@@ -120,6 +120,7 @@ const ptBRDialog: SchedulerDialogTranslations = {
   eventChangedWhileConfirmingError:
     'Este evento mudou enquanto a confirmação de exclusão estava aberta, então ele não foi excluído. Tente excluí-lo novamente.',
   datesNotWritableError: 'Esta data não pode ser alterada, então a alteração não foi aplicada.',
+  // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
   eventNotCreatableError:
     'Isto não pode ser salvo como um novo evento, então a alteração não foi aplicada.',
   readOnlyEventMovedError: (title) =>

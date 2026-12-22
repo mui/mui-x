@@ -31,6 +31,7 @@ export type SchedulerUserFacingErrorCode =
   | 'eventNotLoadedError'
   | 'eventChangedWhileConfirmingError'
   | 'datesNotWritableError'
+  | 'recurrenceNotWritableError'
   | 'eventNotCreatableError'
   | 'dependencyCascadeBlockedError'
   | 'dependencyDatesNotWritableError'

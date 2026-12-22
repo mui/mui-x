@@ -32,6 +32,7 @@ export interface SchedulerErrorLocaleText {
   eventNotLoadedError: string;
   eventChangedWhileConfirmingError: string;
   datesNotWritableError: string;
+  recurrenceNotWritableError: string;
   eventNotCreatableError: string;
   /**
    * Shown when a change would move a read-only event through its dependencies.
