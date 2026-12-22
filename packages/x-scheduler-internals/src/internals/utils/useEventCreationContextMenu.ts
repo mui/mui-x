@@ -1,8 +1,8 @@
 'use client';
 import type * as React from 'react';
-import { useStore } from '@base-ui/utils/store';
+import type { SchedulerEventCreationConfig } from '../../models';
 import { useSchedulerStoreContext } from '../../use-scheduler-store-context';
-import { schedulerEventSelectors, schedulerOtherSelectors } from '../../scheduler-selectors';
+import { schedulerOtherSelectors } from '../../scheduler-selectors';
 import { isCoarsePointer } from './pointer-utils';
 import { getVisibleCenter, isContextMenuKey } from './dom-utils';
 import { useGridContextMenuContext } from './GridContextMenuContext';
@@ -24,6 +24,7 @@ import type { CreationPlaceholderFields, GetCreationPlaceholderParams } from './
  * read-only event link, whose native link menu is kept) or a button.
  */
 export function useEventCreationContextMenu(
+  creationConfig: SchedulerEventCreationConfig | false,
   getCreationPlaceholder: (params: GetCreationPlaceholderParams) => CreationPlaceholderFields,
   createEventFromKeyboard?: (event?: Event) => void,
 ): {
@@ -31,10 +32,9 @@ export function useEventCreationContextMenu(
   onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
 } {
   const store = useSchedulerStoreContext();
-  const creationConfig = useStore(store, schedulerEventSelectors.creationConfig);
   const menuContext = useGridContextMenuContext();
 
-  if (!menuContext) {
+  if (!menuContext || creationConfig === false) {
     return {};
   }
 
@@ -53,27 +53,17 @@ export function useEventCreationContextMenu(
       return;
     }
 
-    let createEvent: ((nativeEvent?: Event) => void) | undefined;
-    if (creationConfig !== false) {
-      const fields = getCreationPlaceholder({
-        event,
-        creationConfig,
-        timezone: schedulerOtherSelectors.displayTimezone(store.state),
-      });
-      createEvent = (nativeEvent?: Event) => {
-        store.setOccurrencePlaceholder({ type: 'creation', ...fields }, nativeEvent);
-      };
-    }
-
-    // Don't open an empty menu.
-    if (!createEvent) {
-      return;
-    }
-
+    const fields = getCreationPlaceholder({
+      event,
+      creationConfig,
+      timezone: schedulerOtherSelectors.displayTimezone(store.state),
+    });
     event.preventDefault();
     menuContext.openMenu({
       anchorPosition: { top: event.clientY - 4, left: event.clientX - 2 },
-      createEvent,
+      createEvent: (nativeEvent?: Event) => {
+        store.setOccurrencePlaceholder({ type: 'creation', ...fields }, nativeEvent);
+      },
     });
   };
 

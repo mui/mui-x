@@ -1,12 +1,11 @@
 'use client';
 import type * as React from 'react';
-import { useStore } from '@base-ui/utils/store';
 import type {
   SchedulerEventCreationConfig,
   SchedulerOccurrencePlaceholderCreation,
 } from '../../models';
 import { useSchedulerStoreContext } from '../../use-scheduler-store-context';
-import { schedulerEventSelectors, schedulerOtherSelectors } from '../../scheduler-selectors';
+import { schedulerOtherSelectors } from '../../scheduler-selectors';
 
 export interface GetCreationPlaceholderParams {
   event: React.MouseEvent<HTMLDivElement>;
@@ -27,10 +26,10 @@ export const EVENT_CREATION_EXCLUDED_TARGET_SELECTOR = 'button, [role="button"],
 export type CreationPlaceholderFields = Omit<SchedulerOccurrencePlaceholderCreation, 'type'>;
 
 export function useEventCreation(
+  creationConfig: SchedulerEventCreationConfig | false,
   getCreationPlaceholder: (params: GetCreationPlaceholderParams) => CreationPlaceholderFields,
 ): Record<string, React.EventHandler<React.MouseEvent<HTMLDivElement>>> {
   const store = useSchedulerStoreContext();
-  const creationConfig = useStore(store, schedulerEventSelectors.creationConfig);
 
   if (creationConfig === false) {
     return {};

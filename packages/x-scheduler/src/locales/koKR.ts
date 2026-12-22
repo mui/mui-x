@@ -159,6 +159,7 @@ const koKRDialog: SchedulerDialogTranslations = {
   eventChangedWhileConfirmingError:
     '삭제 확인 창이 열려 있는 동안 이 일정이 바뀌어 삭제되지 않았습니다. 다시 삭제해 보세요.',
   datesNotWritableError: '이 날짜는 바꿀 수 없어 변경 사항이 적용되지 않았습니다.',
+  // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
   eventNotCreatableError: '새 일정으로 저장할 수 없어 변경 사항이 적용되지 않았습니다.',
   readOnlyEventMovedError: (title) =>
     `이 변경은 읽기 전용 일정 "${title}"까지 옮기게 되어 적용되지 않았습니다.`,
@@ -180,7 +181,8 @@ const koKREvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `${start}부터 ${end}까지`,
   eventAriaLabelAllDay: '종일',
   eventAriaLabelRecurring: '반복',
-  resourceAriaLabel: (resourceName) => `리소스: ${resourceName}`,
+  resourceAriaLabel: (resourceName, position) =>
+    position === 'following' ? resourceName : `리소스: ${resourceName}`,
   eventAriaLabel: ({ title, when, date, resource, recurring }) =>
     [title, when, date, resource, recurring].filter(Boolean).join(', '),
 };

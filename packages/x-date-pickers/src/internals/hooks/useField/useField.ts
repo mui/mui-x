@@ -264,7 +264,7 @@ export const useField = <
   React.useEffect(() => {
     if (sectionListRef.current == null) {
       throw new Error(
-        `MUI X: The \`sectionListRef\` prop has not been initialized by \`PickersSectionList\`
+        `The \`sectionListRef\` prop has not been initialized by \`PickersSectionList\`
 You probably tried to pass a component to the \`textField\` slot that contains an \`<input />\` element instead of a \`PickersSectionList\`.
 
 Learn more about the field accessible DOM structure on the MUI documentation: https://mui.com/x/react-date-pickers/fields/#fields-to-edit-a-single-element`,

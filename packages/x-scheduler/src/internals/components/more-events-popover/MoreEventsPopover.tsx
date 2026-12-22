@@ -80,7 +80,7 @@ export function useMoreEventsPopoverContext(): MoreEventsPopoverContextValue {
   const context = React.useContext(MoreEventsPopoverContext);
   if (!context) {
     throw new Error(
-      'MUI X Scheduler: `MoreEventsPopoverContext` is missing. Hook must be placed within its Provider.',
+      'Scheduler: `MoreEventsPopoverContext` is missing. Hook must be placed within its Provider.',
     );
   }
   return context;

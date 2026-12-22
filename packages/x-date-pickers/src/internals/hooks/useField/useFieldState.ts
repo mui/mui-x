@@ -312,7 +312,14 @@ export const useFieldState = <
         shouldRespectLeadingZeros,
         isRtl,
       });
-      return mergeDateIntoReferenceDate(adapter, date, sections, referenceDate, false);
+      return mergeDateIntoReferenceDate(
+        adapter,
+        date,
+        sections,
+        referenceDate,
+        false,
+        localizedDigits,
+      );
     };
 
     const newValue = fieldValueManager.parseValueStr(valueStr, state.referenceValue, parseDateStr);
@@ -356,6 +363,7 @@ export const useFieldState = <
         newActiveDateSections,
         fieldValueManager.getDateFromSection(state.referenceValue as any, section)!,
         true,
+        localizedDigits,
       );
 
       if (activeDate == null) {

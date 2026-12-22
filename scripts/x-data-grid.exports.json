@@ -550,7 +550,7 @@
   { "name": "GridSortingState", "kind": "Interface" },
   { "name": "GridSortModel", "kind": "TypeAlias" },
   { "name": "gridSortModelSelector", "kind": "Variable" },
-  { "name": "GridState", "kind": "TypeAlias" },
+  { "name": "GridState", "kind": "Interface" },
   { "name": "GridStateApi", "kind": "Interface" },
   { "name": "GridStatePersistenceApi", "kind": "Interface" },
   { "name": "gridStringOrNumberComparator", "kind": "Variable" },

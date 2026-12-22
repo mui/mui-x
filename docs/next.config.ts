@@ -103,7 +103,7 @@ let localSettings = {};
 try {
   // eslint-disable-next-line import/extensions
   localSettings = require('./next.config.local.js');
-} catch (_) {
+} catch {
   // Ignore
 }
 
@@ -214,7 +214,6 @@ export default withDeploymentConfig({
               {
                 resourceQuery: /muiMarkdown/,
                 use: [
-                  options.defaultLoaders.babel,
                   {
                     loader: '@mui/internal-markdown/loader',
                     options: {

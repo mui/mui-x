@@ -28,7 +28,7 @@ const getInitialSettings = () => {
   try {
     const storedSettings = localStorage.getItem(SETTINGS_STORAGE_KEY);
     return storedSettings ? JSON.parse(storedSettings) : SETTINGS_DEFAULT;
-  } catch (error) {
+  } catch {
     return SETTINGS_DEFAULT;
   }
 };

@@ -157,7 +157,7 @@ export function getOrdinalMonthCodes(count: 12 | 13): readonly string[] {
  */
 export function throwFieldsError(apiName: string, problem: string): never {
   throw new Error(
-    `MUI X Scheduler: \`BaseTemporal.${apiName}\` received date fields that ${problem}. ` +
+    `Scheduler: \`BaseTemporal.${apiName}\` received date fields that ${problem}. ` +
       "The fields don't name a single date of the calendar. " +
       'Pass a year (or an era and a year of era), a month (or a month code) and a day that exist in the calendar.',
   );
@@ -219,7 +219,7 @@ export function readCalendarFields(
   }
   if (missing !== undefined) {
     throw new TypeError(
-      `MUI X Scheduler: \`BaseTemporal.${apiName}\` received an object without ${missing}. ` +
+      `Scheduler: \`BaseTemporal.${apiName}\` received an object without ${missing}. ` +
         "A date can't be built without its year, month and day. " +
         'Pass an object such as `{ year: 2024, month: 5, day: 24 }`, with an era and a year of era together in place of the year if needed.',
     );
@@ -243,7 +243,7 @@ export function readCalendarFields(
 export function checkIsoDate(year: number, month: number, day: number) {
   if (!isValidIsoDate(year, month, day)) {
     throw new Error(
-      `MUI X Scheduler: \`PlainDate\` received the year ${year}, the month ${month} and the day ${day}, which don't name a supported date. ` +
+      `Scheduler: \`PlainDate\` received the year ${year}, the month ${month} and the day ${day}, which don't name a supported date. ` +
         'The month must be from 1 to 12, the day must exist in the month, and the date must be from -271821-04-20 to +275760-09-13, the days of `Date`. ' +
         'Pass a valid date, or create it with `BaseTemporal.PlainDate.from()` and an object to move a month or a day above its range to the closest valid value.',
     );
@@ -354,7 +354,7 @@ export function getCalendar(id: unknown): CalendarImplementation {
     return ISO_CALENDAR;
   }
   throw new Error(
-    `MUI X Scheduler: The "${String(id)}" calendar isn't supported. ` +
+    `Scheduler: The "${String(id)}" calendar isn't supported. ` +
       'The Scheduler has no arithmetic for it, so it cannot create or display its dates. ' +
       'Use the `iso8601` calendar.',
   );
@@ -393,7 +393,7 @@ export function getMonthOfCode(
 export function checkCalendarRange(calendar: CalendarImplementation, dayNumber: number) {
   if (dayNumber < calendar.firstDay || dayNumber > calendar.lastDay) {
     throw new Error(
-      `MUI X Scheduler: A date of the "${calendar.id}" calendar is outside the days it supports, from the ISO date ${formatIsoDate(calendar.firstDay)} to ${formatIsoDate(calendar.lastDay)}. ` +
+      `Scheduler: A date of the "${calendar.id}" calendar is outside the days it supports, from the ISO date ${formatIsoDate(calendar.firstDay)} to ${formatIsoDate(calendar.lastDay)}. ` +
         "Outside these days, `Intl.DateTimeFormat` doesn't label dates as the Scheduler computes them, or `Date` can't represent them. " +
         'Use a date inside the range.',
     );
