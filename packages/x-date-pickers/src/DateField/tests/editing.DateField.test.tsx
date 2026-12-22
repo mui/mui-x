@@ -369,6 +369,21 @@ describe('<DateField /> - Editing', () => {
         });
       });
 
+      it('should keep editing after an ambiguous restart and advance on a unique match', async () => {
+        const view = renderWithProps({
+          format: `${adapter.formats.month} ${adapter.formats.dayOfMonth}`,
+        });
+
+        await view.selectSection('month');
+        await view.user.keyboard('jm');
+        // "jm" matches nothing, so restart at "m" (March or May).
+        expect(getCleanedSelectedContent()).to.equal('March');
+
+        await view.user.keyboard('ay');
+        expectFieldValue(view.getSectionsContainer(), 'May DD');
+        expect(getCleanedSelectedContent()).to.equal('DD');
+      });
+
       it('should select the first matching month with no previous query and no value is provided (digit format)', async () => {
         await testFieldChange({
           format: 'MM', // This format is not present in any of the adapter formats

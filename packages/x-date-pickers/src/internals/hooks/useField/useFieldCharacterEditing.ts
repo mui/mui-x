@@ -49,52 +49,52 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
   ): ReturnType<CharacterEditingApplier> => {
     const cleanKeyPressed = keyPressed.toLowerCase();
     const activeSection = state.sections[sectionIndex];
+    const { characterQuery } = state;
+    const canAppend =
+      characterQuery?.sectionIndex === sectionIndex &&
+      (!isValidQueryValue || isValidQueryValue(characterQuery.value));
 
-    // The current query targets the section being editing
-    // We can try to concatenate the value
-    if (
-      state.characterQuery != null &&
-      (!isValidQueryValue || isValidQueryValue(state.characterQuery.value)) &&
-      state.characterQuery.sectionIndex === sectionIndex
-    ) {
-      const concatenatedQueryValue = `${state.characterQuery.value}${cleanKeyPressed}`;
+    let value = canAppend ? characterQuery.value + cleanKeyPressed : cleanKeyPressed;
+    let response = getFirstSectionValueMatchingWithQuery(value, activeSection);
 
-      const queryResponse = getFirstSectionValueMatchingWithQuery(
-        concatenatedQueryValue,
-        activeSection,
-      );
-      if (!isQueryResponseWithoutValue(queryResponse)) {
-        setCharacterQuery({
-          sectionIndex,
-          value: concatenatedQueryValue,
-          sectionType: activeSection.type,
-        });
-        return queryResponse;
-      }
+    // If the previous prefix no longer matches, start a new query with this key.
+    if (canAppend && isQueryResponseWithoutValue(response)) {
+      value = cleanKeyPressed;
+      response = getFirstSectionValueMatchingWithQuery(value, activeSection);
     }
 
-    const queryResponse = getFirstSectionValueMatchingWithQuery(cleanKeyPressed, activeSection);
-    if (isQueryResponseWithoutValue(queryResponse) && !queryResponse.saveQuery) {
-      setCharacterQuery(null);
+    const query = { sectionIndex, value, sectionType: activeSection.type };
+    if (isQueryResponseWithoutValue(response)) {
+      setCharacterQuery(response.saveQuery ? query : null);
       return null;
     }
 
-    setCharacterQuery({
-      sectionIndex,
-      value: cleanKeyPressed,
-      sectionType: activeSection.type,
-    });
-
-    if (isQueryResponseWithoutValue(queryResponse)) {
-      return null;
-    }
-
-    return queryResponse;
+    setCharacterQuery(query);
+    return response;
   };
 
   const applyLetterEditing: CharacterEditingApplier = (params) => {
+    const { type, format, contentType } = state.sections[params.sectionIndex];
+
+    // Also accept names when the field displays a numeric month or weekday.
+    let fallbackFormat: string | undefined;
+    if (contentType !== 'letter') {
+      if (type === 'month') {
+        fallbackFormat = adapter.formats.month;
+      } else if (type === 'weekDay') {
+        fallbackFormat = adapter.formats.weekday;
+      }
+
+      if (
+        !fallbackFormat ||
+        getDateSectionConfigFromFormatToken(adapter, fallbackFormat).contentType !== 'letter'
+      ) {
+        setCharacterQuery(null);
+        return null;
+      }
+    }
+
     const findMatchingOptions = (
-      format: string,
       options: string[],
       queryValue: string,
     ): ReturnType<QueryApplier<TValue>> => {
@@ -106,97 +106,20 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
         return { saveQuery: false };
       }
 
-      return {
-        sectionValue: matchingValues[0],
-        shouldGoToNextSection: matchingValues.length === 1,
-      };
-    };
-
-    const testQueryOnFormatAndFallbackFormat = (
-      queryValue: string,
-      activeSection: InferFieldSection<TValue>,
-      fallbackFormat?: string,
-      formatFallbackValue?: (fallbackValue: string, fallbackOptions: string[]) => string,
-    ) => {
-      const getOptions = (format: string) =>
-        getLetterEditingOptions(adapter, timezone, activeSection.type, format);
-
-      if (activeSection.contentType === 'letter') {
-        return findMatchingOptions(
-          activeSection.format,
-          getOptions(activeSection.format),
-          queryValue,
-        );
+      let sectionValue = matchingValues[0];
+      if (fallbackFormat) {
+        sectionValue =
+          type === 'month'
+            ? changeSectionValueFormat(adapter, sectionValue, fallbackFormat, format)
+            : options.indexOf(sectionValue).toString();
       }
 
-      // When editing a digit-format month / weekDay and the user presses a letter,
-      // We can support the letter editing by using the letter-format month / weekDay and re-formatting the result.
-      // We just have to make sure that the default month / weekDay format is a letter format,
-      if (
-        fallbackFormat &&
-        formatFallbackValue != null &&
-        getDateSectionConfigFromFormatToken(adapter, fallbackFormat).contentType === 'letter'
-      ) {
-        const fallbackOptions = getOptions(fallbackFormat);
-        const response = findMatchingOptions(fallbackFormat, fallbackOptions, queryValue);
-        if (isQueryResponseWithoutValue(response)) {
-          return { saveQuery: false };
-        }
-
-        return {
-          ...response,
-          sectionValue: formatFallbackValue(response.sectionValue, fallbackOptions),
-        };
-      }
-
-      return { saveQuery: false };
+      return { sectionValue, shouldGoToNextSection: matchingValues.length === 1 };
     };
 
-    const getFirstSectionValueMatchingWithQuery: QueryApplier<TValue> = (
-      queryValue,
-      activeSection,
-    ) => {
-      switch (activeSection.type) {
-        case 'month': {
-          const formatFallbackValue = (fallbackValue: string) =>
-            changeSectionValueFormat(
-              adapter,
-              fallbackValue,
-              adapter.formats.month,
-              activeSection.format,
-            );
-
-          return testQueryOnFormatAndFallbackFormat(
-            queryValue,
-            activeSection,
-            adapter.formats.month,
-            formatFallbackValue,
-          );
-        }
-
-        case 'weekDay': {
-          const formatFallbackValue = (fallbackValue: string, fallbackOptions: string[]) =>
-            fallbackOptions.indexOf(fallbackValue).toString();
-
-          return testQueryOnFormatAndFallbackFormat(
-            queryValue,
-            activeSection,
-            adapter.formats.weekday,
-            formatFallbackValue,
-          );
-        }
-
-        case 'meridiem': {
-          return testQueryOnFormatAndFallbackFormat(queryValue, activeSection);
-        }
-
-        default: {
-          return { saveQuery: false };
-        }
-      }
-    };
-
-    return applyQuery(params, getFirstSectionValueMatchingWithQuery);
+    // A failed prefix can retry the last key on its own. Both queries use the same options.
+    const options = getLetterEditingOptions(adapter, timezone, type, fallbackFormat ?? format);
+    return applyQuery(params, (queryValue) => findMatchingOptions(options, queryValue));
   };
 
   const applyNumericEditing: CharacterEditingApplier = (params) => {
