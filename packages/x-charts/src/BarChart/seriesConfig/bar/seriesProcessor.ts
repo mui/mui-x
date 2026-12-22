@@ -41,7 +41,7 @@ const seriesProcessor: SeriesProcessor<'bar'> = (params, dataset, isItemVisible)
       // TODO: fix mui/no-guarded-throw
       // eslint-disable-next-line mui/no-guarded-throw
       throw new Error(
-        `MUI X Charts: Bar series with id="${id}" has no data. ` +
+        `Charts: Bar series with id="${id}" has no data. ` +
           'The chart cannot render this series without data. ' +
           'Provide a data property to the series or use the dataset prop.',
       );

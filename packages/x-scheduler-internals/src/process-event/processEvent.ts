@@ -83,7 +83,11 @@ function readRRule(
       errorOnce(
         [
           `MUI X Scheduler: The recurrence rule of the event "${model.id}" is not valid, so the event is rendered without its recurrence.`,
-          (error instanceof Error ? error.message : String(error)).replace('MUI X Scheduler: ', ''),
+          // Built packages put `MUI X error #<code>: ` before the message of the parser error.
+          (error instanceof Error ? error.message : String(error)).replace(
+            /^(?:MUI X error #\d+: )?Scheduler: /,
+            '',
+          ),
         ].join('\n'),
       );
     }
