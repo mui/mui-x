@@ -71,7 +71,7 @@ import {
   buildResourcesState,
   createEventModel,
   datesNotWritableReason,
-  getCustomEventProperties,
+  getProcessedEventOfModel,
   getUpdatedEventModelFromChanges,
   hasInvalidRRule,
 } from './SchedulerStore.utils';
@@ -83,6 +83,8 @@ import {
   getOccurrenceKey,
   getRecurringOccurrenceKey,
   isEventOccurrence,
+  isPropertyMissingSetter,
+  getEventResourceIds,
   getPrimaryResourceId,
 } from '../event-utils';
 import { extractStandaloneEvent } from '../extractStandaloneEvent';
@@ -677,8 +679,8 @@ export class SchedulerStore<
    * A batch the scheduling plugin vetoes, or that moves a date `eventModelStructure` can't write
    * back, is not applied nor emitted: the result then carries the `rejection` for the caller to
    * surface, and empty lists. `updatedEntries` are the entries as applied — the dates the plugin
-   * clamped or cascaded, with any unwritable resize-style date of the caller's own entries
-   * already dropped (a cascaded one makes the plugin veto the batch instead) — in `id` order
+   * clamped or cascaded, with every property `eventModelStructure` can't write back dropped (a
+   * cascaded unwritable date makes the plugin veto the batch instead) — in `id` order
    * matching `updated`, which itself preserves the caller's own entries first, then the
    * plugin's. An entry stripped down to `{ id }` alone is still reported rather than dropped, so
    * this never returns fewer entries than `updated` had ids for. `onEventsChange` / `eventsUpdated`
@@ -725,19 +727,14 @@ export class SchedulerStore<
       };
     }
 
-    // A single-bound unwritable date (a resize, not a move — `removeUnwritableDates` only drops
-    // the one side) is stripped before the plugin ever sees it: otherwise the cascade computes
-    // from a value that's about to be discarded anyway, and can push a successor that wouldn't
-    // need to move once the strip is applied. A two-bound entry is left alone here — it might be
-    // a genuine move, and stripping just one side before that's even checked would apply only the
-    // writable side and invert the event's range; the post-merge move check and the main loop's
-    // own strip still cover it.
+    // Strip unwritable properties from a resize before the plugin computes its cascade. A move
+    // needs both dates, so check it as a whole after merging the plugin's changes.
     for (const [id, entry] of updated) {
       if ('start' in entry === 'end' in entry) {
         continue;
       }
       if (this.state.processedEventLookup.has(id)) {
-        updated.set(id, this.removeUnwritableDates(entry));
+        updated.set(id, this.removeUnwritableProperties(entry));
       }
     }
 
@@ -800,7 +797,6 @@ export class SchedulerStore<
     // cleanup for a deleted event) must not have happened if either refusal above fired.
     contributions?.commit?.();
 
-    const originalEventIds = schedulerEventSelectors.idList(this.state);
     const originalEventModelLookup = schedulerEventSelectors.modelLookup(this.state);
     const newEvents: TEvent[] = [];
     const updatedEvents: TEvent[] = [];
@@ -816,13 +812,27 @@ export class SchedulerStore<
     let hasRealUpdate = false;
 
     if (deleted.size > 0 || updated.size > 0) {
-      for (const eventId of originalEventIds) {
+      const { processedEventLookup } = this.state;
+      const visitedEventIds = new Set<SchedulerEventId>();
+      for (const eventModel of schedulerEventSelectors.modelList(this.state)) {
+        const processedEvent = getProcessedEventOfModel(processedEventLookup, eventModel);
+        // The events that are not rendered stay in the list, so the changes don't remove them.
+        if (processedEvent == null) {
+          newEvents.push(eventModel);
+          continue;
+        }
+        // The events that share an id are handled once, as the last of them.
+        const eventId = processedEvent.id;
+        if (visitedEventIds.has(eventId)) {
+          continue;
+        }
+        visitedEventIds.add(eventId);
         if (deleted.has(eventId)) {
           continue;
         }
         if (updated.has(eventId)) {
           const processedEvent = this.state.processedEventLookup.get(eventId)!;
-          const changes = this.removeUnwritableDates(updated.get(eventId)!);
+          const changes = this.removeUnwritableProperties(updated.get(eventId)!);
           // Nothing survived the strip beyond `id`: a no-op, not an update.
           if (Object.keys(changes).length <= 1) {
             newEvents.push(originalEventModelLookup.get(eventId));
@@ -869,7 +879,8 @@ export class SchedulerStore<
       const processedSource =
         sourceId == null ? undefined : this.state.processedEventLookup.get(sourceId);
       const response = createEventModel(
-        source ? { ...getCustomEventProperties(source), ...createdEvent } : createdEvent,
+        createdEvent,
+        source,
         this.state.eventModelStructure,
         this.state.displayTimezone,
         this.state.recurringEventsPlugin,
@@ -964,22 +975,25 @@ export class SchedulerStore<
   };
 
   /**
-   * Drops from `changes` a date whose `eventModelStructure` entry has no setter, so it doesn't
-   * get written under the built-in key next to the custom fields while the real field keeps the
-   * old value. Only for a resize-style change (one bound present) — `updateEvents` refuses a move
-   * outright instead of calling this.
+   * Drops from `changes` the properties `eventModelStructure` declares with a getter but no
+   * setter, so an update made only of them is a no-op and `updatedEntries` reports only what was
+   * written. For a date, only for a resize-style change (one bound present) — `updateEvents`
+   * refuses a move outright instead of calling this.
+   * Only the dates warn: a drop or the event dialog re-sends an unchanged `allDay` or `resource`
+   * with every save, so dropping one doesn't mean the caller's change was lost.
    */
-  private removeUnwritableDates(
+  private removeUnwritableProperties(
     changes: SchedulerEventUpdatedProperties,
   ): SchedulerEventUpdatedProperties {
     let result: SchedulerEventUpdatedProperties | undefined;
 
-    for (const property of schedulerEventSelectors.unwritableDates(this.state)) {
-      if (!(property in changes)) {
+    for (const property of Object.keys(changes) as (keyof SchedulerEventUpdatedProperties)[]) {
+      // `id` identifies the event to update, it is never written.
+      if (property === 'id' || !isPropertyMissingSetter(this.state.eventModelStructure, property)) {
         continue;
       }
 
-      if (process.env.NODE_ENV !== 'production') {
+      if (process.env.NODE_ENV !== 'production' && (property === 'start' || property === 'end')) {
         warnOnce(
           [
             `MUI X Scheduler: An event's \`${property}\` date was not updated.`,
@@ -1027,7 +1041,7 @@ export class SchedulerStore<
    * Refuses the whole `updateEvents` batch — like a scheduling veto — when a move (both bounds
    * present, per `isDatesMove`) of an updated event has a date `eventModelStructure` can't write
    * back: partially applying it would turn an intended shift into a stretch. A resize-style
-   * update of the caller's own — only one bound present — isn't a move; `removeUnwritableDates`
+   * update of the caller's own — only one bound present — isn't a move; `removeUnwritableProperties`
    * drops just the unwritable side for those instead.
    */
   private checkUpdatedDatesWritable(
@@ -1213,7 +1227,7 @@ export class SchedulerStore<
           this.pushUserFacingError(rejection, { transient: true });
           return;
         }
-        changes = this.removeUnwritableDates(changes);
+        changes = this.removeUnwritableProperties(changes);
       }
       updatedEvents = recurringEventsPlugin.updateRecurringEvent(
         original,
@@ -1223,6 +1237,21 @@ export class SchedulerStore<
         this.getDisplayTimezoneParameter(),
       );
     }
+
+    // A deletion or split can require an exception date or a new end to the original series.
+    // Dropping that change would leave the old occurrence alongside its replacement.
+    if (
+      updatedEvents.updated?.some(
+        (entry) =>
+          ('exDates' in entry &&
+            isPropertyMissingSetter(this.state.eventModelStructure, 'exDates')) ||
+          ('rrule' in entry && isPropertyMissingSetter(this.state.eventModelStructure, 'rrule')),
+      )
+    ) {
+      this.pushUserFacingError({ code: 'recurrenceNotWritableError' }, { transient: true });
+      return;
+    }
+
     const { created: createdIds, rejection } = this.updateEvents(updatedEvents);
     if (rejection) {
       // No other surface for the rejection; the scope dialog already closed.
@@ -1351,13 +1380,14 @@ export class SchedulerStore<
 
   /**
    * Pastes the copied or cut event with the provided changes.
+   * A paste that would change a read-only resource or all-day status returns `null` and keeps the clipboard.
    * An all-day event pasted as timed lasts the default event duration.
-   * Returns `null` when nothing was copied, the destination resource is read-only, a cut would
-   * move a read-only event's own dates, a date `eventModelStructure` can't write back is
-   * involved, or the scheduling plugin vetoes the paste — the clipboard is kept in every case but
-   * the first. Otherwise returns the pasted event's id, even for a cut that ends up applying no
-   * real change (`updateEvents` still reports it, just not as a change to emit) — the clipboard
-   * clears either way.
+   * Returns `null` when nothing was copied, the destination resource is read-only (a cut event's
+   * own `readOnly: false` overrides it), a cut would move a read-only event's own dates, a date
+   * `eventModelStructure` can't write back is involved, or the scheduling plugin vetoes the
+   * paste — the clipboard is kept in every case but the first. Otherwise returns the pasted
+   * event's id, even for a cut that ends up applying no real change (`updateEvents` still reports
+   * it, just not as a change to emit) — the clipboard clears either way.
    */
   public pasteEvent = (changes: SchedulerEventPasteProperties): SchedulerEventId | null => {
     const { copiedEvent } = this.state;
@@ -1415,17 +1445,47 @@ export class SchedulerStore<
       return null;
     };
 
+    // A change of row or all-day status must apply together with the new dates.
+    if (
+      allDay !== (original.allDay ?? false) &&
+      isPropertyMissingSetter(this.state.eventModelStructure, 'allDay')
+    ) {
+      return refuse(
+        'The all-day status is read-only. Add a setter to `eventModelStructure.allDay` to change it.',
+      );
+    }
+    if (
+      'resource' in cleanChanges &&
+      isPropertyMissingSetter(this.state.eventModelStructure, 'resource') &&
+      !isDeepEqual(
+        getEventResourceIds(cleanChanges.resource),
+        getEventResourceIds(original.resource),
+      )
+    ) {
+      return refuse(
+        'The resource is read-only. Add a setter to `eventModelStructure.resource` to change it.',
+      );
+    }
+
     // `null` is the documented "no resource" value, distinct from "not provided" (which keeps
     // the source's resource) — `??` would treat an explicit `resource: null` as the latter.
     const destinationResourceId = getPrimaryResourceId(
       'resource' in cleanChanges ? cleanChanges.resource : original.modelInBuiltInFormat.resource,
     );
-    // Checked for both cut and copy, and regardless of whether this paste moves a date: a cut
-    // that only changes properties like `allDay` or the resource is still a paste onto the
-    // destination, so it must respect the destination's `readOnly` too — not only a move.
-    if (schedulerResourceSelectors.isResourceReadOnly(this.state, destinationResourceId)) {
+    // A cut carries the event's own `readOnly: false` to the destination. Its source resource's
+    // permissions stay behind. A copy creates an event, so the destination always decides.
+    const overridesReadOnlyDestination =
+      copiedEvent.action === 'cut' && original.modelInBuiltInFormat.readOnly === false;
+    if (
+      !overridesReadOnlyDestination &&
+      schedulerResourceSelectors.isResourceReadOnly(this.state, destinationResourceId)
+    ) {
+      const reason =
+        'The destination is read-only. Remove `areEventsReadOnly` from its resource, or `readOnly` from the scheduler, to allow it.';
       return refuse(
-        'The destination is read-only. Remove `areEventsReadOnly` from its resource, or `readOnly` from the scheduler, to allow it.',
+        copiedEvent.action === 'cut'
+          ? `${reason} You can also set \`readOnly: false\` on the cut event.`
+          : reason,
       );
     }
 

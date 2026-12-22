@@ -217,14 +217,34 @@ describe('schedulerEventSelectors', () => {
     });
   });
 
-  describe('deletionConfig', () => {
-    it('should return false when the scheduler is read-only', () => {
-      const state = getEventCalendarStateFromParameters({
-        events: [],
-        readOnly: true,
-        eventDeletion: true,
-      });
-      expect(schedulerEventSelectors.deletionConfig(state)).to.equal(false);
+  describe('isDeletable', () => {
+    it.each([
+      { readOnly: false, resourceReadOnly: true, eventReadOnly: undefined, expected: false },
+      { readOnly: true, resourceReadOnly: false, eventReadOnly: undefined, expected: true },
+      { readOnly: true, resourceReadOnly: true, eventReadOnly: false, expected: true },
+      { readOnly: false, resourceReadOnly: false, eventReadOnly: true, expected: false },
+    ])(
+      'should return $expected for readOnly=$readOnly, resource=$resourceReadOnly, event=$eventReadOnly',
+      ({ readOnly, resourceReadOnly, eventReadOnly, expected }) => {
+        const resource = ResourceBuilder.new().areEventsReadOnly(resourceReadOnly).build();
+        const event = { ...defaultEvent, resource: resource.id, readOnly: eventReadOnly };
+        const state = getEventCalendarStateFromParameters({
+          events: [event],
+          resources: [resource],
+          readOnly,
+        });
+        expect(schedulerEventSelectors.isDeletable(state, event.id)).to.equal(expected);
+      },
+    );
+
+    it('should fall back to the readOnly prop when the event has no override', () => {
+      const state = getEventCalendarStateFromParameters({ events: [defaultEvent], readOnly: true });
+      expect(schedulerEventSelectors.isDeletable(state, defaultEvent.id)).to.equal(false);
+    });
+
+    it('should return false for an unknown event', () => {
+      const state = getEventCalendarStateFromParameters({ events: [] });
+      expect(schedulerEventSelectors.isDeletable(state, defaultEvent.id)).to.equal(false);
     });
   });
 

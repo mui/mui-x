@@ -227,7 +227,14 @@ describe('EventTimelinePremium - Context menu', () => {
       expect(screen.queryByRole('menuitem', { name: 'New event' })).to.equal(null);
     });
 
-    it('should not open an empty menu when `eventCreation` is `false`', async () => {
+    it.each([
+      ['event creation is disabled', { eventCreation: false }],
+      [
+        'allDay is read-only on a preset without hours',
+        { eventModelStructure: { allDay: { getter: () => false } } },
+      ],
+      ['resource is read-only', { eventModelStructure: { resource: { getter: () => undefined } } }],
+    ] as const)('should keep the native menu when %s', async (_, props) => {
       await renderSettled(
         <EventTimelinePremium
           resources={[engineering]}
@@ -235,12 +242,11 @@ describe('EventTimelinePremium - Context menu', () => {
           visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
           preset="dayAndMonth"
           presets={['dayAndMonth']}
-          eventCreation={false}
+          {...props}
         />,
       );
 
-      fireEvent.contextMenu(getEventRow(String(engineering.id)));
-
+      expect(fireEvent.contextMenu(getEventRow(String(engineering.id)))).to.equal(true);
       expect(screen.queryByRole('menu')).to.equal(null);
     });
   });

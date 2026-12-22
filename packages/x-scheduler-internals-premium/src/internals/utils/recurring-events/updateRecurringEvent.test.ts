@@ -426,7 +426,7 @@ describe('recurring-events/updateRecurringEvent', () => {
           { ...event, rrule },
           'default',
           schedulerRecurringEventsPlugin,
-        );
+        )!;
         const result = applyRecurringUpdateFollowing(
           original,
           createOccurrence(original, createDate('2025-01-05T00:00:00')),
