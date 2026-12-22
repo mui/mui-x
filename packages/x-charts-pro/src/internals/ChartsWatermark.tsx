@@ -15,7 +15,7 @@ export function ChartsWatermark(props: ChartsWatermarkProps) {
   const [layerContainer, setLayerContainer] = React.useState<HTMLDivElement | null>(null);
 
   // The ref is null during the first render, and its assignment does not cause a render.
-  // No dependency array: the layer container can mount later or be replaced.
+  // No dependency array: the next render picks up a late or replaced layer container.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEnhancedEffect(() => {
     setLayerContainer(layerContainerRef.current);

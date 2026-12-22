@@ -3,6 +3,7 @@ import { createRenderer, screen } from '@mui/internal-test-utils';
 import { LicenseInfo } from '@mui/x-license';
 import { clearLicenseStatusCache } from '@mui/x-license/internals';
 import { describe, it, expect, beforeEach } from 'vitest';
+import { isJSDOM } from 'test/utils/skipIf';
 import { chartsLayerContainerClasses } from '@mui/x-charts/ChartsLayerContainer';
 import { BarChartPro } from './BarChartPro';
 
@@ -49,5 +50,19 @@ describe('<BarChartPro /> - License', () => {
     );
     expect(containers).to.have.length(2);
     expect(watermarks.map((watermark) => watermark.parentElement)).to.deep.equal(containers);
+  });
+
+  it.skipIf(isJSDOM)('should center the watermark vertically in the chart', () => {
+    expect(() => render(<BarChartPro series={[]} width={320} height={160} />)).toErrorDev([
+      'MUI X: Missing license key.',
+    ]);
+
+    const watermark = screen.getByText('MUI X Missing license key');
+    const watermarkRect = watermark.getBoundingClientRect();
+    const containerRect = watermark.parentElement!.getBoundingClientRect();
+    expect(watermarkRect.top + watermarkRect.height / 2).to.be.closeTo(
+      containerRect.top + containerRect.height / 2,
+      1,
+    );
   });
 });
