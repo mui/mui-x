@@ -20,7 +20,7 @@ describe('processEvent', () => {
       .span('2025-01-01T10:00:00Z', '2025-01-01T12:00:00Z')
       .build();
 
-    const processed = processEvent(event, 'Pacific/Kiritimati');
+    const processed = processEvent(event, 'Pacific/Kiritimati')!;
 
     expect(processed.modelInBuiltInFormat.timezone).to.equal('America/New_York');
   });
@@ -28,7 +28,7 @@ describe('processEvent', () => {
   it('should fallback to "default" timezone when event.timezone is not provided', () => {
     const event = EventBuilder.new().build();
 
-    const processed = processEvent(event, 'Europe/Paris');
+    const processed = processEvent(event, 'Europe/Paris')!;
 
     expect(processed.timezone).to.equal('default');
   });
@@ -38,7 +38,7 @@ describe('processEvent', () => {
       const event = EventBuilder.new().span('2025-01-01T10:00:00Z', '2025-01-01T12:00:00Z').build();
 
       // Kiritimati is at UTC+14.
-      const processed = processEvent(event, 'Pacific/Kiritimati');
+      const processed = processEvent(event, 'Pacific/Kiritimati')!;
       const { start, end } = processed;
       expect(start.toPlainDateTime().toString()).to.equal('2025-01-02T00:00:00');
       expect(end.toPlainDateTime().toString()).to.equal('2025-01-02T02:00:00');
@@ -52,7 +52,7 @@ describe('processEvent', () => {
         .span('2025-01-01T10:00:00Z', '9999-12-31T23:30:00Z')
         .build();
 
-      const processed = processEvent(event, 'Asia/Tokyo');
+      const processed = processEvent(event, 'Asia/Tokyo')!;
 
       expect(toPlainDate(processed.end.epochMilliseconds, processed.timezone).toString()).to.equal(
         '+010000-01-01',
@@ -65,7 +65,7 @@ describe('processEvent', () => {
         .withDataTimezone('America/New_York')
         .exDates(['2025-01-05T00:00:00Z'])
         .build();
-      const processed = processEvent(event, 'Europe/Paris');
+      const processed = processEvent(event, 'Europe/Paris')!;
 
       expect(processed.exDates).to.have.length(1);
       expect(processed.exDates![0].toString()).to.equal('2025-01-04T19:00:00');
@@ -84,7 +84,7 @@ describe('processEvent', () => {
         { ...event, rrule },
         'Asia/Tokyo',
         schedulerRecurringEventsPlugin,
-      );
+      )!;
       // A plain date covers its whole day; a plain date-time is the exact cutoff of a timed series.
       expect(processed.rrule!.until).to.be.instanceOf(
         expected.includes('T') ? BaseTemporal.PlainDateTime : BaseTemporal.PlainDate,
@@ -111,7 +111,7 @@ describe('processEvent', () => {
             { ...event, rrule },
             'Asia/Tokyo',
             schedulerRecurringEventsPlugin,
-          );
+          )!;
         }).toWarnDev('of the recurrence rule of an all-day event is not a date.');
         expect(processed!.rrule!.until!.toString()).to.equal('2025-01-10');
       },
@@ -132,7 +132,7 @@ describe('processEvent', () => {
             { ...event, rrule },
             'Asia/Tokyo',
             schedulerRecurringEventsPlugin,
-          );
+          )!;
         }).toWarnDev('of the recurrence rule of a timed event is not a date-time.');
         expect(processed!.rrule!.until).to.be.instanceOf(BaseTemporal.PlainDate);
         expect(processed!.rrule!.until!.toString()).to.equal('2025-01-11');
@@ -144,7 +144,7 @@ describe('processEvent', () => {
     it.each(['UTC', 'America/New_York', 'Asia/Tokyo', 'Pacific/Kiritimati'])(
       'should place a plain-date all-day event on the same day displayed in %s',
       (displayTimezone) => {
-        const processed = processEvent(utcJuly4AllDayBuilder().build(), displayTimezone);
+        const processed = processEvent(utcJuly4AllDayBuilder().build(), displayTimezone)!;
 
         expect(processed.start.toPlainDateTime().toString()).to.equal('2025-07-04T00:00:00');
         expect(processed.end.toPlainDateTime().toString()).to.equal('2025-07-05T00:00:00');
@@ -160,7 +160,7 @@ describe('processEvent', () => {
         .span('2025-07-04', '2025-07-05', { allDay: true })
         .build();
 
-      const processed = processEvent(event, 'America/New_York');
+      const processed = processEvent(event, 'America/New_York')!;
 
       expect(processed.start.toPlainDateTime().toString()).to.equal('2025-07-04T00:00:00');
       expect(processed.end.toPlainDateTime().toString()).to.equal('2025-07-05T00:00:00');
@@ -174,7 +174,7 @@ describe('processEvent', () => {
         .rrule({ freq: 'DAILY' })
         .build();
 
-      const processed = processEvent(event, 'Asia/Tokyo', schedulerRecurringEventsPlugin);
+      const processed = processEvent(event, 'Asia/Tokyo', schedulerRecurringEventsPlugin)!;
 
       expect(processed.exDates).to.have.length(1);
       expect(processed.exDates![0].toString()).to.equal('2025-07-11T00:00:00');
@@ -184,7 +184,7 @@ describe('processEvent', () => {
       // Pacific/Apia skipped December 30th, 2011: the event has no day to cover there.
       const event = EventBuilder.new().span('2011-12-30', '2011-12-31', { allDay: true }).build();
 
-      const processed = processEvent(event, 'Pacific/Apia');
+      const processed = processEvent(event, 'Pacific/Apia')!;
 
       expect(processed.start.epochMilliseconds).to.equal(processed.end.epochMilliseconds);
     });
@@ -193,31 +193,28 @@ describe('processEvent', () => {
       [
         'the old inclusive format',
         { start: '2025-07-04T00:00:00', end: '2025-07-04T23:59:59' },
-        /is not an existing date in the YYYY-MM-DD format/,
+        [
+          'MUI X Scheduler: The start "2025-07-04T00:00:00" of the all-day event "event-1" is not an existing date in the YYYY-MM-DD format.',
+          'MUI X Scheduler: The end "2025-07-04T23:59:59" of the all-day event "event-1" is not an existing date in the YYYY-MM-DD format.',
+        ],
       ],
       [
         'a one-day span written as start === end',
         { start: '2025-07-04', end: '2025-07-04' },
-        /is not after its start/,
+        [
+          'MUI X Scheduler: The all-day event "event-1" ends on 2025-07-04, which is not after its start 2025-07-04.',
+        ],
       ],
-      [
-        'an instant exception date',
-        {
-          start: '2025-07-04',
-          end: '2025-07-05',
-          exDates: ['2025-07-11T00:00:00Z'],
-          rrule: { freq: 'DAILY' as const },
-        },
-        /exception date/,
-      ],
-    ])('should throw for %s', (_, overrides, message) => {
-      expect(() =>
-        processEvent(
-          { ...EventBuilder.new().allDay().build(), ...overrides },
+    ])('should not process %s', (_, overrides, messages) => {
+      let processed: ReturnType<typeof processEvent>;
+      expect(() => {
+        processed = processEvent(
+          { ...EventBuilder.new().id('event-1').allDay().build(), ...overrides },
           'UTC',
           schedulerRecurringEventsPlugin,
-        ),
-      ).to.throw(message);
+        );
+      }).toErrorDev(messages);
+      expect(processed!).to.equal(null);
     });
   });
 
@@ -228,13 +225,13 @@ describe('processEvent', () => {
         .span('2025-01-01T10:00:00Z', '2025-01-01T12:00:00Z')
         .build();
 
-      const processed = processEvent(event, 'Pacific/Kiritimati');
+      const processed = processEvent(event, 'Pacific/Kiritimati')!;
 
       expect(processed.timezone).to.equal('America/New_York');
     });
 
     it.each(['2025-01-01T10:00:00Z', '2025-01-01T10:00:00'])(
-      'should throw when the timezone is the removed "system" alias, for the date %s',
+      'should not process an event whose timezone is the removed "system" alias, for the date %s',
       (start) => {
         const event = EventBuilder.new()
           .id('event-1')
@@ -242,11 +239,114 @@ describe('processEvent', () => {
           .span(start, '2025-01-01T12:00:00Z')
           .build();
 
-        expect(() => processEvent(event, 'UTC')).to.throw(
+        let processed: ReturnType<typeof processEvent>;
+        expect(() => {
+          processed = processEvent(event, 'UTC');
+        }).toErrorDev(
           'MUI X Scheduler: The timezone "system" of the event "event-1" is not a supported timezone.',
         );
+        expect(processed!).to.equal(null);
       },
     );
+
+    it('should read the dates of an event whose timezone is an offset', () => {
+      const event = EventBuilder.new()
+        .withDataTimezone('+05:30')
+        .span('2025-01-01T10:00:00', '2025-01-01T12:00:00')
+        .build();
+
+      const processed = processEvent(event, 'UTC')!;
+
+      expect(processed.start.epochMilliseconds).to.equal(Date.UTC(2025, 0, 1, 4, 30));
+    });
+
+    it.each(['2025-01-01T10:00:00Z', '2025-01-01T10:00:00'])(
+      'should not process an event whose timezone does not exist, for the date %s',
+      (start) => {
+        const event = EventBuilder.new()
+          .id('event-1')
+          .withDataTimezone('Mars/Phobos')
+          .span(start, '2025-01-01T12:00:00Z')
+          .build();
+
+        let processed: ReturnType<typeof processEvent>;
+        expect(() => {
+          processed = processEvent(event, 'UTC');
+        }).toErrorDev(
+          'MUI X Scheduler: The timezone "Mars/Phobos" of the event "event-1" is not a supported timezone.',
+        );
+        expect(processed!).to.equal(null);
+      },
+    );
+  });
+
+  describe('invalid dates', () => {
+    it.each(['start', 'end'] as const)(
+      'should not process an event whose %s is not a valid date',
+      (property) => {
+        const event = {
+          ...EventBuilder.new()
+            .id('event-1')
+            .span('2025-01-01T10:00:00Z', '2025-01-01T12:00:00Z')
+            .build(),
+          [property]: 'not-a-date',
+        };
+
+        let processed: ReturnType<typeof processEvent>;
+        expect(() => {
+          processed = processEvent(event, 'UTC');
+        }).toErrorDev(
+          `MUI X Scheduler: The ${property} "not-a-date" of the event "event-1" is not a valid date.`,
+        );
+        expect(processed!).to.equal(null);
+      },
+    );
+
+    it('should not process an event without a start', () => {
+      const { start, ...event } = EventBuilder.new().id('event-1').build();
+
+      let processed: ReturnType<typeof processEvent>;
+      expect(() => {
+        processed = processEvent(event as SchedulerEvent, 'UTC');
+      }).toErrorDev(
+        'MUI X Scheduler: The start "undefined" of the event "event-1" is not a valid date.',
+      );
+      expect(processed!).to.equal(null);
+    });
+
+    it('should ignore the exception dates that are not valid dates', () => {
+      const event = EventBuilder.new()
+        .id('event-1')
+        .span('2025-01-01T10:00:00Z', '2025-01-01T12:00:00Z')
+        .exDates(['not-a-date', '2025-01-03T10:00:00Z'])
+        .build();
+
+      let processed: ReturnType<typeof processEvent>;
+      expect(() => {
+        processed = processEvent(event, 'UTC');
+      }).toErrorDev(
+        'MUI X Scheduler: The exception date "not-a-date" of the event "event-1" is not a valid date.',
+      );
+      expect(processed!.exDates).to.have.length(1);
+      expect(processed!.exDates![0].toString()).to.equal('2025-01-03T10:00:00');
+    });
+
+    it('should ignore the exception dates of an all-day series that are not dates', () => {
+      const event = EventBuilder.new()
+        .id('event-1')
+        .fullDay('2025-07-04')
+        .exDates(['2025-07-11T00:00:00Z', '2025-07-18'])
+        .build();
+
+      let processed: ReturnType<typeof processEvent>;
+      expect(() => {
+        processed = processEvent(event, 'UTC');
+      }).toErrorDev(
+        'MUI X Scheduler: The exception date "2025-07-11T00:00:00Z" of the all-day event "event-1" is not an existing date in the YYYY-MM-DD format.',
+      );
+      expect(processed!.exDates).to.have.length(1);
+      expect(processed!.exDates![0].toString()).to.equal('2025-07-18T00:00:00');
+    });
   });
 
   describe('string date resolution', () => {
@@ -257,7 +357,7 @@ describe('processEvent', () => {
         .withDataTimezone('America/New_York')
         .build();
 
-      const processed = processEvent(event, 'America/New_York');
+      const processed = processEvent(event, 'America/New_York')!;
 
       expect(processed.start.epochMilliseconds).to.equal(
         new Date('2025-01-01T14:00:00Z').getTime(),
@@ -278,8 +378,8 @@ describe('processEvent', () => {
         .withDataTimezone('Asia/Tokyo')
         .build();
 
-      const processedNY = processEvent(eventNY, 'UTC');
-      const processedTokyo = processEvent(eventTokyo, 'UTC');
+      const processedNY = processEvent(eventNY, 'UTC')!;
+      const processedTokyo = processEvent(eventTokyo, 'UTC')!;
 
       // 09:00 NY (UTC-5) = 14:00 UTC vs 09:00 Tokyo (UTC+9) = 00:00 UTC
       expect(processedNY.start.epochMilliseconds).to.not.equal(
@@ -301,7 +401,7 @@ describe('processEvent', () => {
         .recurrent('DAILY')
         .build();
 
-      const processed = processEvent(event, 'Europe/Paris', schedulerRecurringEventsPlugin);
+      const processed = processEvent(event, 'Europe/Paris', schedulerRecurringEventsPlugin)!;
 
       expect(processed.exDates).to.have.length(1);
       // 09:00 NY (UTC-5) = 14:00 UTC
@@ -318,7 +418,7 @@ describe('processEvent', () => {
         .recurrent('DAILY')
         .build();
 
-      const processed = processEvent(event, 'Europe/Paris', schedulerRecurringEventsPlugin);
+      const processed = processEvent(event, 'Europe/Paris', schedulerRecurringEventsPlugin)!;
 
       // Same instants; day and hour reads answer in the event's timezone.
       expect(processed.start.epochMilliseconds).to.equal(
@@ -348,8 +448,8 @@ describe('processEvent', () => {
         .withDataTimezone('America/New_York')
         .build();
 
-      const processedBefore = processEvent(eventBefore, 'America/New_York');
-      const processedAfter = processEvent(eventAfter, 'America/New_York');
+      const processedBefore = processEvent(eventBefore, 'America/New_York')!;
+      const processedAfter = processEvent(eventAfter, 'America/New_York')!;
 
       // Both should show 09:00 local
       expect(getMinutesInDay(processedBefore.start)).to.equal(9 * 60);
@@ -370,7 +470,7 @@ describe('processEvent', () => {
         .withDataTimezone('America/New_York')
         .build();
 
-      const processed = processEvent(event, 'Europe/Paris');
+      const processed = processEvent(event, 'Europe/Paris')!;
 
       expect(processed.modelInBuiltInFormat.start).to.equal('2025-01-01T09:00:00');
       expect(processed.modelInBuiltInFormat.end).to.equal('2025-01-01T10:00:00');
@@ -381,14 +481,14 @@ describe('processEvent', () => {
     it('should warn and leave rrule undefined on both timezones when no plugin is provided', () => {
       const event = EventBuilder.new().rrule({ freq: 'DAILY' }).build();
 
-      let processed!: ReturnType<typeof processEvent>;
+      let processed: ReturnType<typeof processEvent>;
       expect(() => {
         processed = processEvent(event, 'Europe/Paris');
       }).toWarnDev([
         'MUI X Scheduler: Recurring events are not enabled. The `rrule` property will be ignored.',
       ]);
 
-      expect(processed.rrule).to.equal(undefined);
+      expect(processed!.rrule).to.equal(undefined);
     });
   });
 });
