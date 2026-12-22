@@ -131,7 +131,7 @@ Try it by hovering a cell with the mouse and it should display the number of cha
 
 ### Icons
 
-As any component slot, every icon can be customized. However, it is not yet possible to use the `slotProps` with icons.
+As any component slot, every icon can be customized.
 
 {{"demo": "CustomSortIcons.js", "bg": "inline"}}
 
