@@ -74,6 +74,7 @@ describe('<EventTimelinePremium />', () => {
     slots?: EventTimelinePremiumSlots;
     slotProps?: EventTimelinePremiumSlotProps;
     getEventAriaLabel?: EventTimelinePremiumProps<any, any>['getEventAriaLabel'];
+    readOnly?: boolean;
   }) {
     const view = await renderSettled(
       <EventTimelinePremium
@@ -96,6 +97,7 @@ describe('<EventTimelinePremium />', () => {
         slots={options?.slots}
         slotProps={options?.slotProps}
         getEventAriaLabel={options?.getEventAriaLabel}
+        readOnly={options?.readOnly}
         features={{ recurringEvents: recurringEventsFeature }}
       />,
     );
@@ -1432,15 +1434,18 @@ describe('<EventTimelinePremium />', () => {
       expect(screen.queryByText('Fri, Jul 4')).to.equal(null);
     });
 
-    it('should name the grid after the visible range', async () => {
+    it('should name the grid after the visible range in the display timezone', async () => {
       await renderTimeline({
         preset: 'dayAndHour',
+        // July 1st at midnight in UTC is June 30th at 20:00 in New York.
         visibleDate: createDate('2025-07-01T00:00:00', 'UTC'),
+        displayTimezone: 'America/New_York',
       });
 
-      expect(screen.getByRole('grid')).toHaveAccessibleName(
-        'July 1\u2009–\u20094, 2025, events timeline',
-      );
+      // The range separator depends on the ICU version.
+      expect(
+        screen.getByRole('grid', { name: /^June 30\s–\sJuly 3, 2025, events timeline$/ }),
+      ).not.to.equal(null);
     });
   });
 
@@ -1649,6 +1654,21 @@ describe('<EventTimelinePremium />', () => {
       );
       expect(getEventByTitle('Booked')).to.have.attribute('data-readonly');
       expect(getEventByTitle('Standup')).not.to.have.attribute('data-readonly');
+    });
+
+    it('should treat every event as read-only when the timeline is read-only', async () => {
+      const standup = EventBuilder.new()
+        .title('Standup')
+        .singleDay('2025-07-03T09:00:00Z')
+        .resource(engineering)
+        .build();
+
+      await renderTimeline({ events: [standup], readOnly: true });
+
+      expect(getEventByTitle('Standup')).toHaveAccessibleName(
+        `Standup, 9:00 AM to 10:00 AM, Thursday, July 3, 2025, Resource: ${engineering.title}, Read-only`,
+      );
+      expect(getEventByTitle('Standup')).to.have.attribute('data-readonly');
     });
 
     it('should name events with the locale text of the timeline', async () => {

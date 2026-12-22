@@ -140,11 +140,15 @@ describe('getEventAccessibleName', () => {
 
     const reorderingLocaleText: SchedulerEventLocaleText = {
       ...localeText,
-      eventAriaLabel: ({ title, when, date }) => `${date} ${when} ${title}`,
+      eventAriaLabel: ({ title, when, date, readOnly }) =>
+        [readOnly, date, when, title].filter(Boolean).join(' '),
     };
 
     expect(getName(occurrence, { localeText: reorderingLocaleText })).to.equal(
       'Thursday, July 3, 2025 7:30 AM to 8:30 AM Running',
+    );
+    expect(getName(occurrence, { localeText: reorderingLocaleText, isReadOnly: true })).to.equal(
+      'Read-only Thursday, July 3, 2025 7:30 AM to 8:30 AM Running',
     );
   });
 

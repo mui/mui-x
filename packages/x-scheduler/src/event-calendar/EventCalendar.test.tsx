@@ -160,14 +160,47 @@ describe('EventCalendar', () => {
       },
     );
 
-    it('should treat every event as read-only when the calendar is read-only', () => {
-      render(<EventCalendar events={[event1]} readOnly />);
+    it('should update the events when the calendar becomes read-only', () => {
+      const { setProps } = render(<EventCalendar events={[event1]} />);
 
       const event = screen.getByRole('button', { name: /^Running,/ });
+      expect(event).not.to.have.attribute('data-readonly');
+
+      setProps({ readOnly: true });
+
       expect(event).toHaveAccessibleName(
         'Running, 7:30 AM to 8:15 AM, Monday, May 26, 2025, Read-only',
       );
       expect(event).to.have.attribute('data-readonly');
+    });
+
+    it('should use the read-only state of the resource unless the event overrides it', () => {
+      const room = ResourceBuilder.new().id('room').title('Room').areEventsReadOnly().build();
+      const inherited = EventBuilder.new()
+        .title('Inherited')
+        .span('2025-05-26T07:30:00Z', '2025-05-26T08:15:00Z')
+        .resource(room)
+        .build();
+      const overridden = EventBuilder.new()
+        .title('Overridden')
+        .span('2025-05-27T07:30:00Z', '2025-05-27T08:15:00Z')
+        .resource(room)
+        .readOnly(false)
+        .build();
+
+      render(<EventCalendar events={[inherited, overridden]} resources={[room]} />);
+
+      const inheritedEvent = screen.getByRole('button', { name: /^Inherited,/ });
+      expect(inheritedEvent).toHaveAccessibleName(
+        'Inherited, 7:30 AM to 8:15 AM, Monday, May 26, 2025, Resource: Room, Read-only',
+      );
+      expect(inheritedEvent).to.have.attribute('data-readonly');
+
+      const overriddenEvent = screen.getByRole('button', { name: /^Overridden,/ });
+      expect(overriddenEvent).toHaveAccessibleName(
+        'Overridden, 7:30 AM to 8:15 AM, Tuesday, May 27, 2025, Resource: Room',
+      );
+      expect(overriddenEvent).not.to.have.attribute('data-readonly');
     });
   });
 

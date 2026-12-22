@@ -71,6 +71,14 @@ describe('EventCalendar - Event links', () => {
       },
     );
 
+    it('should not announce a link as read-only', () => {
+      render(<EventCalendar events={[timedEvent]} />);
+
+      const link = getLink();
+      expect(link).to.have.attribute('data-readonly');
+      expect(link.getAttribute('aria-label')).not.to.contain('Read-only');
+    });
+
     it('should render a multi-day event as a single link per row', () => {
       const event = EventBuilder.new()
         .title('Order 1042')

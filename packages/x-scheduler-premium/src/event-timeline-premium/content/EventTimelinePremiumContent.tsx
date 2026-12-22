@@ -44,7 +44,6 @@ import {
 } from '@mui/x-scheduler/internals';
 import {
   formatMonthDayOfMonthAndYearRange,
-  toPlainDate,
   useTimelineDragAutoScroll,
 } from '@mui/x-scheduler-internals/internals';
 import { EventTimelinePremiumHeader } from './timeline-header';
@@ -951,7 +950,7 @@ export const EventTimelinePremiumContent = React.forwardRef(function EventTimeli
                 formatMonthDayOfMonthAndYearRange(
                   locale,
                   config.startPlainDate,
-                  toPlainDate(config.end, config.timezone),
+                  config.endPlainDate.add({ days: -1 }),
                 ),
               )}
               ref={gridMergedRef}

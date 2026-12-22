@@ -10,6 +10,7 @@ import {
 import { getEventResourceIds } from '@mui/x-scheduler-internals/internals';
 import type { SchedulerEventLocaleText } from '../../models/translations';
 import { getEventAccessibleName } from '../utils/event-accessible-name';
+import { useEventHref } from './useEventHref';
 
 export interface UseEventAccessibleNameParameters {
   /**
@@ -34,7 +35,10 @@ export function useEventAccessibleName(parameters: UseEventAccessibleNameParamet
   const store = useSchedulerStoreContext();
   const ampm = useStore(store, schedulerPreferenceSelectors.ampm);
   const locale = useStore(store, schedulerOtherSelectors.dateLocale);
-  const isReadOnly = useStore(store, schedulerEventSelectors.isReadOnly, occurrence.id);
+  const href = useEventHref(occurrence);
+  // A link is always read-only, so announcing it adds nothing.
+  const isReadOnly =
+    useStore(store, schedulerEventSelectors.isReadOnly, occurrence.id) && href == null;
   const resourceLookup = useStore(store, (state) =>
     resourceNameProp === undefined && occurrence.resource != null
       ? state.processedResourceLookup

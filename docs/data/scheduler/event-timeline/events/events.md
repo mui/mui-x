@@ -267,7 +267,7 @@ It is placed inside the block, so the block keeps its geometry, its drag and res
 The slot also renders in the placeholder that previews a drag, a resize or a creation, with `variant` set to `"placeholder"` and an `occurrence` carrying the pending dates.
 The placeholder of a creation or of a drag from the outside matches no event yet, so its `eventModel` is `null`.
 
-The slot doesn't change the accessible name of the event, which is built from its title, dates, resource, and recurrence.
+The slot doesn't change the accessible name of the event, which is built from its data.
 To announce the details the slot adds, pass `getEventAriaLabel`: it receives the `occurrence`, its `eventModel`, the row `resource` and the `defaultAriaLabel`, and returns the name to use.
 The demo above appends the ticket code to the default name.
 The block is a button or a link, so keep the content presentational (text, icons, a tooltip) rather than adding links or buttons of its own.
