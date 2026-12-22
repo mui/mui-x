@@ -131,6 +131,30 @@ describe('EventContextMenu', () => {
     expect(onEventsChange).not.toHaveBeenCalled();
   });
 
+  it('should close the menu when the event time changes and duplicate the new time on retry', async () => {
+    const { event, setProps, onEventsChange } = renderEvent();
+    fireEvent.contextMenu(getEvent());
+
+    setProps({ events: [{ ...event }] });
+    const duplicate = screen.getByRole('menuitem', { name: 'Duplicate' });
+
+    const end = '2025-07-03T12:00:00.000Z';
+    setProps({ events: [{ ...event, end }] });
+    fireEvent.click(duplicate);
+    expect(onEventsChange).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(screen.queryByRole('menu')).to.equal(null);
+    });
+
+    fireEvent.contextMenu(getEvent());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
+
+    expect(onEventsChange.mock.calls.length).to.equal(1);
+    const events = onEventsChange.mock.calls[0][0];
+    expect(events).to.have.length(2);
+    expect(events[1].end).to.equal(end);
+  });
+
   it('should restore focus if a resource change removes the focused Duplicate item', async () => {
     const { setProps, event } = renderEvent(vi.fn(), {
       resources: [{ id: 'booked', title: 'Booked', areEventsReadOnly: true }],

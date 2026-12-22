@@ -214,8 +214,15 @@ function EventButtonTrigger(props: EventTriggerVariantProps) {
     if (!menuContext || node === null) {
       return undefined;
     }
+    // Duplicate uses the occurrence times captured when the menu opened.
     return () => menuContext.closeMenuForAnchor(node);
-  }, [menuContext, editing.ref]);
+  }, [
+    menuContext,
+    editing.ref,
+    occurrence.start.epochMilliseconds,
+    occurrence.end.epochMilliseconds,
+    occurrence.allDay,
+  ]);
 
   // The "+N more" popover, which passes `getFocusFallback`, moves focus out of its own items.
   useMoveFocusOutOnUnmount(editing.ref, occurrence, getFocusFallback == null);
