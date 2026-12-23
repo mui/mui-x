@@ -96,7 +96,8 @@ StandaloneAgendaViewPremium.propTypes /* remove-proptypes */ = {
   canDropEventsToTheOutside: PropTypes.bool,
   /**
    * Data source for fetching events asynchronously.
-   * When provided, events are fetched through the data source instead of the `events` prop.
+   * When provided, events are fetched through the data source instead of the `events` prop,
+   * and the changes are saved with it instead of calling `onEventsChange`.
    */
   dataSource: PropTypes.shape({
     capabilities: PropTypes.shape({

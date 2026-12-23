@@ -12,6 +12,10 @@ import {
   buildEventsState,
   getEndOfDayMs,
   getEventPropertyStructure,
+  getOccurrenceEnd,
+  getOccurrencePlainDate,
+  getOccurrenceStart,
+  getProcessedEventFromModel,
   getStartOfDayMs,
   TimeoutManager,
 } from '@mui/x-scheduler-internals/internals';
@@ -38,7 +42,7 @@ import {
   settleChanges,
 } from '../data-source/changes';
 import type { LoadedData, SettledChanges } from '../data-source/changes';
-import { rebaseUpdates, resolveWrite } from '../data-source/pendingWrites';
+import { rebaseCopy, rebaseUpdates, resolveWrite } from '../data-source/pendingWrites';
 import type {
   MergeModel,
   PendingListChanges,
@@ -63,6 +67,10 @@ interface SourceSession<TEvent extends object> {
 }
 
 const TIME_PROPERTIES = ['start', 'end', 'allDay'] as const;
+
+const OCCURRENCE_TIME_PROPERTIES = [...TIME_PROPERTIES, 'timezone'] as const;
+
+const DAY_MS = 86_400_000;
 
 /**
  * A range of dates to fetch, as timestamps in milliseconds. `end` is inclusive.
@@ -267,18 +275,97 @@ export class SchedulerLazyLoadingPlugin<
       }
     }
     if (this.isChanged(update, 'exDates')) {
-      const [baseDates, before, after] = [base, update.before, update.after].map(
-        (event) => this.readProperty(event, 'exDates') ?? [],
-      );
-      const has = (dates: readonly unknown[], date: unknown) =>
-        dates.some((other) => isDeepEqual(other, date));
-      merged = this.writeProperty(merged, 'exDates', [
-        ...baseDates.filter((date) => has(after, date) || !has(before, date)),
-        ...after.filter((date) => !has(before, date) && !has(baseDates, date)),
-      ]);
+      merged = this.writeProperty(merged, 'exDates', this.mergeExDates(base, update));
     }
     return merged;
   };
+
+  private mergeExDates(base: TEvent, update: Pick<PendingUpdate<TEvent>, 'before' | 'after'>) {
+    const [baseDates, before, after] = [base, update.before, update.after].map(
+      (event) => this.readProperty(event, 'exDates') ?? [],
+    );
+    const has = (dates: readonly unknown[], date: unknown) =>
+      dates.some((other) => isDeepEqual(other, date));
+    return [
+      ...baseDates.filter((date) => has(after, date) || !has(before, date)),
+      ...after.filter((date) => !has(before, date) && !has(baseDates, date)),
+    ];
+  }
+
+  /**
+   * Updates an event taken out of a series once the change of the series it was made on is settled,
+   * so it does not keep a value the source rejected.
+   */
+  private rebaseExtractedEvent(event: TEvent, before: TEvent, after: TEvent): TEvent {
+    const update = { id: this.getEventId(after), before, after };
+    let rebased = rebaseCopy(event, before, after);
+    const write = <Key extends keyof SchedulerEvent>(property: Key, value: SchedulerEvent[Key]) => {
+      if (!isDeepEqual(this.readProperty(rebased, property), value)) {
+        rebased = this.writeProperty(rebased, property, value);
+      }
+    };
+    if (OCCURRENCE_TIME_PROPERTIES.some((property) => this.isChanged(update, property))) {
+      const times = this.getRebasedTimes(event, before, after);
+      for (const property of OCCURRENCE_TIME_PROPERTIES) {
+        write(property, times ? times[property] : this.readProperty(event, property));
+      }
+    }
+    if (this.isChanged(update, 'exDates')) {
+      // Only a series split from the other one has exception dates.
+      const isSeries = this.readProperty(event, 'rrule') != null;
+      write(
+        'exDates',
+        isSeries ? this.mergeExDates(event, update) : this.readProperty(event, 'exDates'),
+      );
+    }
+    return rebased;
+  }
+
+  /**
+   * The times that the occurrence of `before` in `event` has in `after`, or `null` when the user
+   * changed them or `after` has no occurrence on that day.
+   */
+  private getRebasedTimes(event: TEvent, before: TEvent, after: TEvent) {
+    const { displayTimezone, recurringEventsPlugin } = this.store.state;
+    const [extracted, seriesBefore, seriesAfter] = [event, before, after].map((model) =>
+      getProcessedEventFromModel(
+        model,
+        this.store.parameters.eventModelStructure,
+        displayTimezone,
+        recurringEventsPlugin,
+      ),
+    );
+    if (!recurringEventsPlugin || !extracted || !seriesBefore?.rrule || !seriesAfter?.rrule) {
+      return null;
+    }
+    const start = getOccurrenceStart(extracted, displayTimezone);
+    const end = getOccurrenceEnd({ event: extracted, occurrenceStart: start, displayTimezone });
+    const occurrence = recurringEventsPlugin
+      .getOccurrencesForVisibleDays(seriesBefore, start, start, displayTimezone)
+      .find((other) => getOccurrenceStart(other, displayTimezone) === start);
+    if (
+      !occurrence ||
+      Boolean(extracted.allDay) !== Boolean(seriesBefore.allDay) ||
+      end !== getOccurrenceEnd({ event: seriesBefore, occurrenceStart: start, displayTimezone })
+    ) {
+      return null;
+    }
+    const day = getOccurrencePlainDate(occurrence);
+    const rebasedOccurrence = recurringEventsPlugin
+      .getOccurrencesForVisibleDays(seriesAfter, start - DAY_MS, start + DAY_MS, displayTimezone)
+      .find((other) => getOccurrencePlainDate(other).equals(day));
+    if (!rebasedOccurrence) {
+      return null;
+    }
+    const [created] = recurringEventsPlugin.updateRecurringEvent(
+      seriesAfter,
+      rebasedOccurrence,
+      { id: seriesAfter.id },
+      'only-this',
+      displayTimezone,
+    ).created!;
+    return created as Pick<SchedulerEvent, (typeof OCCURRENCE_TIME_PROPERTIES)[number]>;
+  }
 
   /**
    * Shows what the source already holds for the range, if it holds all of it.
@@ -394,6 +481,7 @@ export class SchedulerLazyLoadingPlugin<
     const session = this.session!;
     // The changes from before the request was sent are in its response.
     request.isOutdated = false;
+    request.saved = [];
     try {
       const response = await this.loadFromSource(session.source, {
         query: toQuery(range),
@@ -621,20 +709,10 @@ export class SchedulerLazyLoadingPlugin<
     let outcome: SchedulerSaveOutcome = { status: 'discarded' };
     let isUnsure = false;
     try {
-      let canSave = true;
-      for (const { settled: requirement, isCreator, isSplit, isUnseen } of requirements) {
-        // They are all running already, so waiting for one does not delay the others.
-        // eslint-disable-next-line no-await-in-loop
-        const isSaved = (await requirement).status === 'saved';
-        if (isCreator && !isSaved) {
-          canSave = false;
-        } else if (isSplit && isSaved === isUnseen) {
-          // The series does not have the occurrences the user saw when splitting it.
-          canSave = false;
-          outcome = { status: isUnseen ? 'failed' : 'discarded' };
-        }
-      }
-      if (canSave) {
+      const blockedOutcome = requirements.length > 0 ? await waitForWrites(requirements) : null;
+      if (blockedOutcome) {
+        outcome = blockedOutcome;
+      } else {
         const changes = resolveWrite(write, session.loaded, this.getEventId, this.mergeEvent);
         if (!isEmpty(changes.events) || !isEmpty(changes.dependencies)) {
           const result: SchedulerDataSourcePersistResult<TEvent> | void =
@@ -681,7 +759,12 @@ export class SchedulerLazyLoadingPlugin<
 
     const isCurrent = session === this.session;
     session.pendingWrites = session.pendingWrites.filter((entry) => entry !== write);
+    let entersRange = false;
     if (settled) {
+      const loadedIds = new Set(session.loaded.events.map(this.getEventId));
+      entersRange =
+        this.hasSourceDependencies() &&
+        settled.changes.events.updated.some((event) => !loadedIds.has(this.getEventId(event)));
       session.loaded = applyChanges(session.loaded, settled.changes, this.getEventId);
       this.replaceIds(settled, session);
       if (isCurrent) {
@@ -708,7 +791,8 @@ export class SchedulerLazyLoadingPlugin<
     }
     const isLastAwaited =
       this.writesBeforeReload.delete(write) && this.writesBeforeReload.size === 0;
-    if ((isUnsure || isLastAwaited) && !this.disposables.disposed) {
+    // The dependencies of an event that was not in the range are not loaded.
+    if ((isUnsure || isLastAwaited || entersRange) && !this.disposables.disposed) {
       this.reload();
     }
   };
@@ -763,7 +847,7 @@ export class SchedulerLazyLoadingPlugin<
   private getRequiredWrites(
     { events, dependencies, unseenWrites }: PendingWrite<TEvent>,
     pendingWrites: PendingWrite<TEvent>[],
-  ) {
+  ): RequiredWrite[] {
     const changedEvents = new Set([
       ...events.updated.map(({ id }) => id),
       ...events.deleted.map(this.getEventId),
@@ -797,10 +881,11 @@ export class SchedulerLazyLoadingPlugin<
   }
 
   private rebasePendingWrites(
-    { events, dependencies }: PendingWrite<TEvent>,
+    settledWrite: PendingWrite<TEvent>,
     settled: SettledChanges<TEvent> | null,
     { pendingWrites }: SourceSession<TEvent>,
   ) {
+    const { events, dependencies } = settledWrite;
     const toLookup = <T extends object>(
       changes: { created: T[]; updated: T[] } | undefined,
       getId: (item: T) => string | number,
@@ -810,9 +895,28 @@ export class SchedulerLazyLoadingPlugin<
         : null;
     const savedEvents = toLookup(settled?.changes.events, this.getEventId);
     const savedDependencies = toLookup(settled?.changes.dependencies, getDependencyId);
+    const settledUpdates = new Map(events.updated.map((update) => [update.id, update]));
+    const rebaseCreated = ({ created, updated, deleted }: PendingListChanges<TEvent>) => {
+      const changedIds = new Set([...updated.map(({ id }) => id), ...deleted.map(this.getEventId)]);
+      return created.map((event) => {
+        const seriesId = this.getExtractedFromId(event);
+        // A copy does not change its original, and keeps what the user copied.
+        const update = changedIds.has(seriesId!) ? settledUpdates.get(seriesId!) : undefined;
+        return update
+          ? this.rebaseExtractedEvent(
+              event,
+              update.after,
+              savedEvents?.get(update.id) ?? update.before,
+            )
+          : event;
+      });
+    };
     for (const write of pendingWrites) {
       write.events = {
         ...write.events,
+        created: write.unseenWrites.includes(settledWrite)
+          ? write.events.created
+          : rebaseCreated(write.events),
         updated: rebaseUpdates(write.events.updated, events.updated, savedEvents, this.mergeEvent),
       };
       write.dependencies = {
@@ -927,6 +1031,35 @@ export class SchedulerLazyLoadingPlugin<
   ): Partial<State> | null {
     return null;
   }
+}
+
+interface RequiredWrite {
+  settled: Promise<SchedulerSaveOutcome>;
+  isCreator: boolean;
+  isSplit: boolean;
+  isUnseen: boolean;
+}
+
+/**
+ * Waits for the writes another one is made on. Returns its outcome when it can no longer be saved.
+ */
+function waitForWrites(requirements: RequiredWrite[]): Promise<SchedulerSaveOutcome | null> {
+  return new Promise((resolve) => {
+    const outcomes = requirements.map(
+      async ({ settled, isCreator, isSplit, isUnseen }): Promise<SchedulerSaveOutcome | null> => {
+        const isSaved = (await settled).status === 'saved';
+        if (isCreator && !isSaved) {
+          // Without waiting for the others, which would keep the missing event on screen.
+          resolve({ status: 'discarded' });
+        } else if (isSplit && isSaved === isUnseen) {
+          // The series does not have the occurrences the user saw when splitting it.
+          return { status: isUnseen ? 'failed' : 'discarded' };
+        }
+        return null;
+      },
+    );
+    Promise.all(outcomes).then((results) => resolve(results.find((result) => result) ?? null));
+  });
 }
 
 function getErrorMessages({ message, fields }: SchedulerChangeErrors = {}): string[] {

@@ -43,7 +43,7 @@ const dataSource = createCachedDataSource<SchedulerEvent>({
 `createCachedDataSource()` reuses the ranges that are already loaded.
 If your app has its own cache, pass the object directly instead: see [Caching](#caching).
 
-You don't need the `events` prop: the events come from the data source.
+You don't need the `events` and `onEventsChange` props: the events come from the data source, which also saves the changes.
 Load the resources yourself, and pass them to the `resources` prop.
 
 {{"demo": "BasicDataSource.js", "bg": "inline", "defaultCodeOpen": false}}

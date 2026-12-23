@@ -322,6 +322,8 @@ describe('Data source consistency', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: createDate('2025-07-01T00:00:00Z') });
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    // A new dependency can make a cycle with one that is not loaded.
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
   afterEach(() => {

@@ -81,6 +81,27 @@ export function rebaseModel<T extends object>(
   return merged;
 }
 
+/**
+ * Updates a model copied from `before` once it becomes `after`. The properties that no longer have
+ * the copied value are kept.
+ */
+export function rebaseCopy<T extends object>(copy: T, before: T, after: T): T {
+  const model = { ...copy } as Record<string, unknown>;
+  const from = before as Record<string, unknown>;
+  const to = after as Record<string, unknown>;
+  for (const key of new Set([...Object.keys(from), ...Object.keys(to)])) {
+    if (isDeepEqual(from[key], to[key]) || !isDeepEqual(model[key], from[key])) {
+      continue;
+    }
+    if (key in to) {
+      model[key] = to[key];
+    } else {
+      delete model[key];
+    }
+  }
+  return model as T;
+}
+
 function resolveListChanges<T extends object>(
   changes: PendingListChanges<T>,
   list: readonly T[] | undefined,

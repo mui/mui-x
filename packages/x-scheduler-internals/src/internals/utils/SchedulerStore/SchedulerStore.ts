@@ -960,8 +960,9 @@ export class SchedulerStore<
     const hasChanges = deleted.size > 0 || hasRealUpdate || createdIds.length > 0;
 
     if (hasChanges) {
+      const usesDataSource = hasDataSource(this.parameters);
       if (process.env.NODE_ENV !== 'production') {
-        if (!this.parameters.onEventsChange && !hasDataSource(this.parameters)) {
+        if (!this.parameters.onEventsChange && !usesDataSource) {
           warnOnce(
             [
               'MUI X Scheduler: An event update was ignored because no `onEventsChange` handler nor `dataSource` is provided.',
@@ -972,7 +973,9 @@ export class SchedulerStore<
         }
       }
 
-      this.parameters.onEventsChange?.(newEvents, eventDetails);
+      if (!usesDataSource) {
+        this.parameters.onEventsChange?.(newEvents, eventDetails);
+      }
 
       // Lets the premium plugins (e.g., lazy loading) show and save the change.
       this.publishEvent('eventsUpdated', {
