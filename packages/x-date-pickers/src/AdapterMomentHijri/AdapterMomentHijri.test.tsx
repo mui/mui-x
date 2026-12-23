@@ -259,6 +259,27 @@ describe('<AdapterMomentHijri />', () => {
           expect(daySection.getAttribute('aria-valuetext')).to.equal('٣٠');
         });
 
+        it('should keep day 30 when a month edit makes the new year valid', async () => {
+          const onChange = vi.fn();
+          const view = renderDateFieldWithProps({
+            defaultValue: adapter.date('2025-09-22T17:23:00'),
+            onChange,
+          });
+
+          // The third month has 30 days in 1447, but only 29 in 1448.
+          expectFieldValue(view.getSectionsContainer(), '١٤٤٧/٠٣/٣٠');
+          await view.selectSection('year');
+          await view.user.keyboard('{ArrowUp}');
+          expect(onChange.mock.lastCall?.[1].validationError).to.equal('invalidDate');
+
+          // Safar 1448 has 30 days. Changing the month must preserve the untouched day.
+          await view.selectSection('month');
+          await view.user.keyboard('{ArrowDown}');
+          expectFieldValue(view.getSectionsContainer(), '١٤٤٨/٠٢/٣٠');
+          expect(onChange.mock.lastCall?.[1].validationError).to.equal(null);
+          expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2026-08-13T17:23:00');
+        });
+
         // The sections hold localized digits, but moment-hijri only parses Latin digits.
         it('should publish a valid date when a section is edited with the keyboard', async () => {
           const onChange = vi.fn();

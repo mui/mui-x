@@ -627,7 +627,14 @@ export const mergeDateIntoReferenceDate = (
       (a, b) => reliableSectionModificationOrder[a.type] - reliableSectionModificationOrder[b.type],
     )
     .reduce((mergedDate, section) => {
-      if (!shouldLimitToEditedSections || section.modified) {
+      // The year is applied first, in the original month, so it can change an unedited day.
+      // For example, February 29 does not exist in 2025.
+      const shouldRestoreDay =
+        section.type === 'day' &&
+        sections.some((s) => s.type === 'year' && s.modified) &&
+        sections.some((s) => s.type === 'month' && s.modified);
+
+      if (!shouldLimitToEditedSections || section.modified || shouldRestoreDay) {
         return transferDateSectionValue(
           adapter,
           section,

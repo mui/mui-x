@@ -292,6 +292,24 @@ describe('<DateField /> - Editing', () => {
       });
     });
 
+    it('should preserve the day when changing the year and then the month of a leap day', async () => {
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        defaultValue: adapter.date('2024-02-29T17:23:00'),
+        onChange,
+      });
+
+      await view.selectSection('year');
+      await view.user.keyboard('{ArrowUp}');
+      expect(onChange.mock.lastCall?.[1].validationError).to.equal('invalidDate');
+
+      await view.selectSection('month');
+      await view.user.keyboard('{ArrowUp}');
+      expectFieldValue(view.getSectionsContainer(), '03/29/2025');
+      expect(onChange.mock.lastCall?.[1].validationError).to.equal(null);
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2025-03-29T17:23:00');
+    });
+
     it('should allow to type the date 29th of February for leap years', async () => {
       const view = renderWithProps({
         format: adapter.formats.keyboardDate,
