@@ -248,6 +248,35 @@ export function createSendMessageActions<Cursor = string>(params: {
     }
   }
 
+  // Call before any store write: a refused request must leave the thread untouched.
+  function isRequestRefused(
+    action: 'sendMessage' | 'retry' | 'regenerate',
+    conversationId: string | undefined,
+  ): boolean {
+    const { activeConversationId } = store.state;
+
+    // Without an id, the target is the active conversation, or the new chat when none is active.
+    if (conversationId != null && conversationId !== activeConversationId) {
+      if (process.env.NODE_ENV !== 'production') {
+        const activeDescription =
+          activeConversationId == null
+            ? 'no conversation is active'
+            : `the active conversation is "${activeConversationId}"`;
+        warnOnce(
+          [
+            `MUI X Chat: \`${action}()\` was ignored because it targets conversation "${conversationId}" while ${activeDescription}.`,
+            'The runtime only holds the messages of the active thread, so the adapter would receive the messages of another thread and the reply would appear in the wrong one.',
+            `Make "${conversationId}" the active conversation first: set the \`activeConversationId\` or \`initialActiveConversationId\` prop, or call \`setActiveConversation()\`.`,
+            'See https://mui.com/x/react-chat/resources/hooks/#usechat.',
+          ].join('\n'),
+        );
+      }
+      return true;
+    }
+
+    return false;
+  }
+
   async function sendExistingMessage(
     message: ChatMessage,
     attachments?: ChatDraftAttachment[],
@@ -367,6 +396,10 @@ export function createSendMessageActions<Cursor = string>(params: {
   }
 
   async function sendMessage(input: UseChatSendMessageInput): Promise<void> {
+    if (isRequestRefused('sendMessage', input.conversationId)) {
+      return;
+    }
+
     const message: ChatMessage = {
       id: input.id ?? createLocalId(),
       conversationId: input.conversationId ?? store.state.activeConversationId,
@@ -380,8 +413,12 @@ export function createSendMessageActions<Cursor = string>(params: {
     await sendExistingMessage(message, input.attachments);
   }
 
-  // Returns `null` instead of silently dropping the message when a send is already in progress.
+  // Returns null instead of silently dropping the message when a send is in progress or the target is refused.
   function sendMessageIfIdle(input: UseChatSendMessageInput): Promise<void> | null {
+    if (isRequestRefused('sendMessage', input.conversationId)) {
+      return null;
+    }
+
     if (isSending || store.state.isStreaming) {
       return null;
     }
@@ -390,16 +427,20 @@ export function createSendMessageActions<Cursor = string>(params: {
   }
 
   async function retry(messageId: string): Promise<void> {
+    const message = store.state.messagesById[messageId];
+
+    if (!message || message.role !== 'user') {
+      return;
+    }
+
+    if (isRequestRefused('retry', message.conversationId)) {
+      return;
+    }
+
     // Hoist the streaming guard above any destructive work so retrying while a
     // stream is in flight is a clean no-op rather than wiping prior assistant
     // messages and then silently bailing inside `sendExistingMessage` (#2).
     if (isSending || store.state.isStreaming) {
-      return;
-    }
-
-    const message = store.state.messagesById[messageId];
-
-    if (!message || message.role !== 'user') {
       return;
     }
 
@@ -420,6 +461,10 @@ export function createSendMessageActions<Cursor = string>(params: {
   }
 
   async function regenerate(messageId: string): Promise<void> {
+    if (isRequestRefused('regenerate', store.state.messagesById[messageId]?.conversationId)) {
+      return;
+    }
+
     // Hoist the streaming guard above any destructive work — same as `retry`.
     if (isSending || store.state.isStreaming) {
       return;
@@ -448,6 +493,11 @@ export function createSendMessageActions<Cursor = string>(params: {
     const anchorMessage = store.state.messagesById[anchorUserMessageId];
 
     if (!anchorMessage) {
+      return;
+    }
+
+    // The anchor is found by list position, so it can belong to another conversation than the reply.
+    if (isRequestRefused('regenerate', anchorMessage.conversationId)) {
       return;
     }
 

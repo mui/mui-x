@@ -129,6 +129,7 @@ function RetryButton({ messageId }: { messageId: string }) {
 
 `retry(messageId)` looks up the original user message by ID, re-submits it through the adapter's `sendMessage()`, and replaces any previous error state.
 `retry(messageId)` is a no-op while a send or stream is already in flight, and for messages whose `role` isn't `'user'`. The built-in `ChatMessageError` retry button disables itself in those cases.
+It also ignores a message whose `conversationId` isn't the active conversation, with a warning in development.
 
 The demo below fails the first send attempt, then succeeds when you click **Retry**:
 

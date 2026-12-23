@@ -125,6 +125,12 @@ const {
 
 The three planned-API stubs (`reloadConversations`, `reloadMessages`, `reconnectRealtime`) reject with an explanatory error in development builds and resolve as silent no-ops in production — do not rely on them until they are implemented.
 
+`sendMessage()`, `retry()`, and `regenerate()` only act on the active conversation.
+If you pass a `conversationId` to `sendMessage()`, it must be the active one.
+Omit it to target the active conversation, or the new chat when none is active.
+A call that targets another conversation is ignored, with a warning in development.
+To send to another conversation, open it first with `setActiveConversation()`, or set `activeConversationId` or `initialActiveConversationId`.
+
 Because `useChat()` subscribes to several store slices at once — messages, conversations, the active conversation ID, streaming, history, and error state — it re-renders whenever any of them change.
 For components that render long message lists or need fine-grained control over re-renders, prefer the narrower hooks below.
 
