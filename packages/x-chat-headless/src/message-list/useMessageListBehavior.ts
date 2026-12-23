@@ -64,6 +64,12 @@ function isScrollableToBottom(
   return root.scrollHeight - viewportHeight - root.scrollTop <= threshold;
 }
 
+// CSS zoom of the scroller (computed style before Chrome 128) times a browser zoom below 100%.
+function getZoomOutScale(root: HTMLElement) {
+  const cssZoom = root.currentCSSZoom || Number(getComputedStyle(root).zoom) || 1;
+  return Math.min(1, cssZoom * Math.min(1, window.devicePixelRatio || 1));
+}
+
 export function useMessageListBehavior(parameters: {
   itemIds: string[];
   /**
@@ -318,7 +324,7 @@ export function useMessageListBehavior(parameters: {
       // Not above the re-pin (WebKit can report an unchanged offset), and still at the bottom.
       root.scrollTop <= repinnedScrollTop &&
       // `scrollHeight` and `clientHeight` are rounded to CSS pixels, which are coarser when zoomed out.
-      maxScrollTop - root.scrollTop < 1 + 1 / Math.min(1, root.currentCSSZoom || 1);
+      maxScrollTop - root.scrollTop < 1 + 1 / getZoomOutScale(root);
     lastScrollTopRef.current = root.scrollTop;
 
     anchorRef.current = captureAnchor(itemIdsRef.current);
