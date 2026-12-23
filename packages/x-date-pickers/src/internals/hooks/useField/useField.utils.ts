@@ -234,8 +234,10 @@ export const getSectionVisibleValue = (
   const hasLeadingZeros =
     target === 'non-input' ? section.hasLeadingZerosInFormat : section.hasLeadingZerosInInput;
 
+  // A placeholder has no digits, and `Number('')` returns `0`, which can be a valid value.
   if (
     target === 'non-input' &&
+    section.value !== '' &&
     section.hasLeadingZerosInInput &&
     !section.hasLeadingZerosInFormat
   ) {

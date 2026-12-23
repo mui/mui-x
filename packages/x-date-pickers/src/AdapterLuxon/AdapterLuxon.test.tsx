@@ -133,6 +133,42 @@ describe('<AdapterLuxon />', () => {
       expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-15T21:42:00');
     });
 
+    // An empty section must not become `0`, because `0` is a valid hour.
+    it('should keep a cleared hour empty until the user enters an hour', async () => {
+      const onChange = vi.fn();
+      const view = renderWithProps({
+        defaultValue: adapter.date('2018-05-15T21:35:00'),
+        format: 'H:mm',
+        onChange,
+      });
+
+      await view.selectSection('hours');
+      await view.user.keyboard('{Delete}');
+      await view.selectSection('minutes');
+      await view.user.keyboard('{ArrowUp}');
+
+      expectFieldValue(view.getSectionsContainer(), 'hh:٣٦');
+      expect(onChange.mock.calls.length).to.equal(1);
+      expect(onChange.mock.lastCall?.[0]).to.equal(null);
+
+      await view.selectSection('hours');
+      await view.user.keyboard('00');
+
+      expectFieldValue(view.getSectionsContainer(), '٠٠:٣٦');
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-05-15T00:36:00');
+    });
+
+    it('should wait for the hour when the minutes are entered first', async () => {
+      const onChange = vi.fn();
+      const view = renderWithProps({ format: 'H:mm', onChange });
+
+      await view.selectSection('minutes');
+      await view.user.keyboard('42');
+
+      expectFieldValue(view.getSectionsContainer(), 'hh:٤٢');
+      expect(onChange.mock.calls.length).to.equal(0);
+    });
+
     it('should publish a valid date with a two-digit year', async () => {
       const onChange = vi.fn();
       const view = renderDateField({
