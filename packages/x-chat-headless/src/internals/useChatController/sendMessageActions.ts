@@ -125,7 +125,9 @@ export function createSendMessageActions<Cursor = string>(params: {
     run.canReconnect = shouldDeferFinish;
     // A conflicting `start` stops the reading; end the request as `stopStreaming` does, before `onFinish`.
     const endConflictingRequest = () => {
-      if (hasConversationConflict(run) && !abortController.signal.aborted) {
+      // Not `signal.aborted`: a `stopStreaming()` after the run finished aborts without calling `stop()`.
+      if (hasConversationConflict(run) && !run.isStopRequested) {
+        run.isStopRequested = true;
         abortController.abort();
         adapter.stop?.();
       }

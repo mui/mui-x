@@ -2145,6 +2145,40 @@ describe('useChat', () => {
       unsubscribe();
     });
 
+    it('calls `stop()` once when a store subscriber stops the cancelled adopted stream first', async () => {
+      const view = renderStreamingChat({ conversations: [] });
+      const store = view.result.current.store;
+      await view.send();
+      await view.switchTo({
+        activeConversationId: 'c-new',
+        conversations: [{ id: 'c-new' }],
+      });
+      const unsubscribe = store.registerStoreEffect(
+        (state) => state.isStreaming,
+        (_, isStreaming) => {
+          if (!isStreaming) {
+            view.result.current.chat.stopStreaming();
+          }
+        },
+      );
+
+      await expect(() =>
+        act(async () =>
+          view.stream.enqueue({
+            type: 'start',
+            messageId: 'assistant-new',
+            conversationId: 'c-other',
+          }),
+        ),
+      ).toWarnDev(
+        'MUI X Chat: The stream reported conversation "c-other" after the chat switched to the added conversation "c-new".',
+      );
+
+      expect(view.signals[0].aborted).toBe(true);
+      expect(view.adapter.stop).toHaveBeenCalledTimes(1);
+      unsubscribe();
+    });
+
     it('cancels an adopted stream without a disconnect error when its reconnect reports a different conversation', async () => {
       const reconnectSignals: AbortSignal[] = [];
       const reconnectStream = createControlledStream();
