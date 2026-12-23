@@ -1245,6 +1245,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await regenerate('a1');
