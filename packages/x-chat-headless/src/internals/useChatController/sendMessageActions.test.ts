@@ -3,7 +3,6 @@ import { clearWarningsCache } from '@mui/x-internals/warning';
 import { ChatStore } from '../../store/ChatStore';
 import { ChatStreamError } from '../../stream/ChatStreamError';
 import { createSendMessageActions } from './sendMessageActions';
-import { ChatStreamError } from '../../stream/ChatStreamError';
 import type { ChatAdapter } from '../../adapters';
 import type { ChatMessage } from '../../types/chat-entities';
 import type { ChatMessageChunk, ChatStreamEnvelope } from '../../types/chat-stream';
@@ -485,7 +484,9 @@ describe('createSendMessageActions', () => {
 
       await sendMessage(userMessageInput);
 
-      expect(setRuntimeError.mock.calls[0][0].message).toContain('adapter failed');
+      // The reply had started, so the failure is reported on it as a stream error.
+      expect(setRuntimeError).not.toHaveBeenCalled();
+      expect(store.state.error).toMatchObject({ code: 'STREAM_ERROR', message: 'adapter failed' });
     });
 
     it('calls an onFinish attached mid-stream when the first stream errors and reconnectToStream is set', async () => {
