@@ -398,8 +398,8 @@ export class ChatStore<Cursor = string> extends Store<ChatInternalState<Cursor>>
       return;
     }
 
-    // eslint-disable-next-line @typescript-eslint/naming-convention
-    const { [id]: _removedMessage, ...messagesById } = this.state.messagesById;
+    const messagesById = { ...this.state.messagesById };
+    delete messagesById[id];
     const nextMessageErrorsById = { ...this.state.messageErrorsById };
     delete nextMessageErrorsById[id];
 
@@ -499,8 +499,8 @@ export class ChatStore<Cursor = string> extends Store<ChatInternalState<Cursor>>
       return;
     }
 
-    // eslint-disable-next-line @typescript-eslint/naming-convention
-    const { [id]: _removedConversation, ...conversationsById } = this.state.conversationsById;
+    const conversationsById = { ...this.state.conversationsById };
+    delete conversationsById[id];
 
     this.dirtyControlledModels.add('conversations');
     this.update({
