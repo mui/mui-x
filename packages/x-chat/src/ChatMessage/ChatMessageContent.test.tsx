@@ -302,6 +302,39 @@ describe('ChatMessageContent', () => {
       expect(details().hasAttribute('open')).toBe(false);
     });
 
+    it('ignores toggles while slotProps override open, then follows the policy', () => {
+      function Harness({ forceOpen }: { forceOpen: boolean }) {
+        return (
+          <ChatRoot
+            adapter={createAdapter()}
+            initialMessages={[
+              {
+                id: 'm1',
+                role: 'assistant',
+                parts: [{ type: 'reasoning', text: 'hmm', state: 'streaming' }],
+              },
+            ]}
+          >
+            <MessageRoot messageId="m1">
+              <ChatMessageContent
+                partProps={{
+                  reasoning: { slotProps: { root: forceOpen ? { open: true } : {} } },
+                }}
+              />
+            </MessageRoot>
+          </ChatRoot>
+        );
+      }
+      const { setProps } = render(<Harness forceOpen />);
+      details().open = false;
+      fireEvent(details(), new Event('toggle'));
+      details().open = true;
+      fireEvent(details(), new Event('toggle'));
+      setProps({ forceOpen: false });
+      // Still streaming, so the built-in policy keeps it open.
+      expect(details().hasAttribute('open')).toBe(true);
+    });
+
     it('keeps a manual toggle across re-renders with an unchanged policy', () => {
       // `finishStreaming` on an already-done part re-renders without a transition.
       const { finishStreaming } = renderReasoning('done');

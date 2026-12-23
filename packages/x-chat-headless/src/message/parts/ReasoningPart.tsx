@@ -2,6 +2,7 @@
 import * as React from 'react';
 import useSlotProps from '@mui/utils/useSlotProps';
 import useForkRef from '@mui/utils/useForkRef';
+import resolveComponentProps from '@mui/utils/resolveComponentProps';
 import type { SlotComponentProps } from '@mui/utils/types';
 import type { ChatPartRenderer, ChatPartRendererProps } from '../../renderers/chatPartRenderer';
 import type { ChatReasoningMessagePart } from '../../types/chat-message-parts';
@@ -124,16 +125,18 @@ export const ReasoningPart = React.forwardRef(function ReasoningPart(
 
   // Chained here rather than via `additionalProps`, where a consumer's
   // `slotProps.root.onToggle` would replace it and desync the open state.
-  const { onToggle: onToggleProp, open: renderedOpen } =
-    rootProps as React.DetailsHTMLAttributes<HTMLDetailsElement>;
+  const { onToggle: onToggleProp } = rootProps as React.DetailsHTMLAttributes<HTMLDetailsElement>;
+  // A consumer `open` override owns the element; internal state keeps following the
+  // policy so it takes over cleanly once the override is removed.
+  const isOpenOverridden =
+    (resolveComponentProps(slotProps?.root, ownerState)?.open ??
+      (other as { open?: boolean }).open) !== undefined;
 
   return (
     <Root
       {...rootProps}
       onToggle={(event: React.ToggleEvent<HTMLDetailsElement>) => {
-        // Only a user toggle diverges from the rendered value; programmatic ones
-        // (e.g. a `slotProps.root.open` override) must not stick after it's removed.
-        if (event.currentTarget.open !== renderedOpen) {
+        if (!isOpenOverridden) {
           setOpen(event.currentTarget.open);
         }
         onToggleProp?.(event);
