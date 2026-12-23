@@ -1433,16 +1433,13 @@ export class SchedulerStore<
     }
     const isMovingDates = cleanChanges.start != null;
 
-    const refuse = (reason: string) => {
-      if (process.env.NODE_ENV !== 'production') {
-        warnOnce(
-          [
-            `MUI X Scheduler: The event with id="${String(copiedEvent.id)}" was not pasted.`,
-            reason,
-          ].join('\n'),
-        );
-      }
-      return null;
+    const warnRefusedPaste = (reason: string) => {
+      warnOnce(
+        [
+          `MUI X Scheduler: The event with id="${String(copiedEvent.id)}" was not pasted.`,
+          reason,
+        ].join('\n'),
+      );
     };
 
     // A change of row or all-day status must apply together with the new dates.
@@ -1450,9 +1447,12 @@ export class SchedulerStore<
       allDay !== (original.allDay ?? false) &&
       isPropertyMissingSetter(this.state.eventModelStructure, 'allDay')
     ) {
-      return refuse(
-        'The all-day status is read-only. Add a setter to `eventModelStructure.allDay` to change it.',
-      );
+      if (process.env.NODE_ENV !== 'production') {
+        warnRefusedPaste(
+          'The all-day status is read-only. Add a setter to `eventModelStructure.allDay` to change it.',
+        );
+      }
+      return null;
     }
     if (
       'resource' in cleanChanges &&
@@ -1462,9 +1462,12 @@ export class SchedulerStore<
         getEventResourceIds(original.resource),
       )
     ) {
-      return refuse(
-        'The resource is read-only. Add a setter to `eventModelStructure.resource` to change it.',
-      );
+      if (process.env.NODE_ENV !== 'production') {
+        warnRefusedPaste(
+          'The resource is read-only. Add a setter to `eventModelStructure.resource` to change it.',
+        );
+      }
+      return null;
     }
 
     // `null` is the documented "no resource" value, distinct from "not provided" (which keeps
@@ -1480,13 +1483,16 @@ export class SchedulerStore<
       !overridesReadOnlyDestination &&
       schedulerResourceSelectors.isResourceReadOnly(this.state, destinationResourceId)
     ) {
-      const reason =
-        'The destination is read-only. Remove `areEventsReadOnly` from its resource, or `readOnly` from the scheduler, to allow it.';
-      return refuse(
-        copiedEvent.action === 'cut'
-          ? `${reason} You can also set \`readOnly: false\` on the cut event.`
-          : reason,
-      );
+      if (process.env.NODE_ENV !== 'production') {
+        const reason =
+          'The destination is read-only. Remove `areEventsReadOnly` from its resource, or `readOnly` from the scheduler, to allow it.';
+        warnRefusedPaste(
+          copiedEvent.action === 'cut'
+            ? `${reason} You can also set \`readOnly: false\` on the cut event.`
+            : reason,
+        );
+      }
+      return null;
     }
 
     if (copiedEvent.action === 'cut') {
@@ -1494,12 +1500,18 @@ export class SchedulerStore<
       // itself not read-only and both dates writable — like a drag.
       if (isMovingDates) {
         if (schedulerEventSelectors.isReadOnly(this.state, copiedEvent.id)) {
-          return refuse(
-            'The event is read-only. Remove `readOnly` from it, `areEventsReadOnly` from its resource, or `readOnly` from the scheduler, to allow it to move.',
-          );
+          if (process.env.NODE_ENV !== 'production') {
+            warnRefusedPaste(
+              'The event is read-only. Remove `readOnly` from it, `areEventsReadOnly` from its resource, or `readOnly` from the scheduler, to allow it to move.',
+            );
+          }
+          return null;
         }
         if (!schedulerEventSelectors.canWriteEventDates(this.state)) {
-          return refuse(datesNotWritableReason(this.state));
+          if (process.env.NODE_ENV !== 'production') {
+            warnRefusedPaste(datesNotWritableReason(this.state));
+          }
+          return null;
         }
       }
 
@@ -1517,7 +1529,10 @@ export class SchedulerStore<
     // A copy writes the whole model into a brand new event, so it always needs both dates
     // writable, whether or not this particular paste moves them.
     if (!schedulerEventSelectors.canWriteEventDates(this.state)) {
-      return refuse(datesNotWritableReason(this.state));
+      if (process.env.NODE_ENV !== 'production') {
+        warnRefusedPaste(datesNotWritableReason(this.state));
+      }
+      return null;
     }
 
     const { id, ...copiedEventWithoutId } = original.modelInBuiltInFormat;
