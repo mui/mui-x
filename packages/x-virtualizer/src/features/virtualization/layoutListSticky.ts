@@ -8,12 +8,17 @@ import { RowsMeta } from '../../models';
 import { Dimensions } from '../../features/dimensions';
 import { padTopFor } from './anchor';
 import { Layout } from './layout';
-import type { BaseElements, RequiredAPI } from './layout';
+import type { RequiredAPI } from './layout';
 import { Virtualization } from './virtualization';
 import type { VirtualizationLayoutParams } from './virtualization';
 import type { BaseState, ParamsWithDefaults } from '../../useVirtualizer';
 
 /* eslint-disable react-hooks/rules-of-hooks */
+
+type ListElements = {
+  scroller: React.RefObject<HTMLElement | null>;
+  container: React.RefObject<HTMLElement | null>;
+};
 
 /**
  * List layout based on the "inverse sticky" technique
@@ -42,7 +47,7 @@ import type { BaseState, ParamsWithDefaults } from '../../useVirtualizer';
  * </div>
  * ```
  */
-export class LayoutListSticky extends Layout<BaseElements> {
+export class LayoutListSticky extends Layout<ListElements> {
   static elements = [
     'scroller',
     'container',

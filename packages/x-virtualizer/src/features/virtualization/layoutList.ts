@@ -6,14 +6,19 @@ import type { Store } from '@base-ui/utils/store';
 import { createSelectorMemoized } from '@base-ui/utils/store';
 import { Dimensions } from '../../features/dimensions';
 import { Layout } from './layout';
-import type { BaseElements, RequiredAPI } from './layout';
+import type { RequiredAPI } from './layout';
 import { Virtualization } from './virtualization';
 import type { VirtualizationLayoutParams } from './virtualization';
 import type { BaseState, ParamsWithDefaults } from '../../useVirtualizer';
 
 /* eslint-disable react-hooks/rules-of-hooks */
 
-export class LayoutList extends Layout<BaseElements> {
+type ListElements = {
+  scroller: React.RefObject<HTMLElement | null>;
+  container: React.RefObject<HTMLElement | null>;
+};
+
+export class LayoutList extends Layout<ListElements> {
   static elements = ['scroller', 'container', 'content', 'positioner'] as const;
 
   use(

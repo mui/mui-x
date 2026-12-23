@@ -14,7 +14,7 @@ import useRefCallback from '../../utils/useRefCallback';
 
 export type RequiredAPI = Dimensions.API;
 
-export type BaseElements = {
+type BaseElements = {
   scroller: React.RefObject<HTMLElement | null>;
   container: React.RefObject<HTMLElement | null>;
 };
