@@ -111,18 +111,15 @@ export function useChatController<Cursor = string>({
 
   const stopStreaming = React.useCallback(() => {
     const run = inFlightRunRef.current;
-    if (run?.isFinished) {
-      // The reply already ended or was stopped; its own cleanup releases the request.
-      return;
-    }
+    // A reply that already ended, or was stopped before, has nothing left to cancel on the server.
+    const isCancelling = run != null && !run.isFinished;
     if (run) {
       // The run stays in the slot until the adapter settles; a later stop or unmount must skip it.
       run.isFinished = true;
     }
-    // Without a run, this aborts a controller installed through `setActiveStreamAbortController`.
     store.state.activeStreamAbortController?.abort();
     store.setActiveStreamAbortController(null);
-    if (run) {
+    if (isCancelling) {
       runtimeRef.current.adapter.stop?.();
     }
   }, [store]);

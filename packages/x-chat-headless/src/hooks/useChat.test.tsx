@@ -394,12 +394,8 @@ describe('useChat', () => {
       act(() => {
         result.current.chat.stopStreaming();
       });
-      const { signal } = sendMessage.mock.calls[0][0];
-      expect(signal.aborted).toBe(false);
-
       unmount();
 
-      expect(signal.aborted).toBe(true);
       expect(stop).not.toHaveBeenCalled();
     });
 
@@ -473,7 +469,7 @@ describe('useChat', () => {
       });
     });
 
-    it('leaves a finished reply alone when a subscriber stops as it finishes', async () => {
+    it('is not called when a subscriber stops the reply as it finishes', async () => {
       const stop = vi.fn();
       const sendMessage = vi.fn<ChatAdapter['sendMessage']>(async () =>
         createStream([
@@ -508,8 +504,72 @@ describe('useChat', () => {
       });
 
       expect(stop).not.toHaveBeenCalled();
-      expect(sendMessage.mock.calls[0][0].signal.aborted).toBe(false);
-      expect(result.current.chat.messages[0]?.status).toBe('sent');
+    });
+
+    it('is not called for a controller set on the store, which is still aborted', () => {
+      const stop = vi.fn();
+      const { Wrapper } = createProviderWrapper({
+        adapter: createAdapter({ stop }),
+        initialActiveConversationId: 'c1',
+      });
+      const { result } = renderHook(() => ({ chat: useChat(), store: useChatStore() }), {
+        wrapper: Wrapper,
+      });
+      const controller = new AbortController();
+
+      act(() => {
+        result.current.store.setActiveStreamAbortController(controller);
+      });
+      act(() => {
+        result.current.chat.stopStreaming();
+      });
+
+      expect(controller.signal.aborted).toBe(true);
+      expect(result.current.store.state.activeStreamAbortController).toBeNull();
+      expect(stop).not.toHaveBeenCalled();
+    });
+
+    it('still aborts a finished reply on a switch, so a late onFinish failure stays out of the next conversation', async () => {
+      const stop = vi.fn();
+      let rejectFinish!: (error: Error) => void;
+      const onFinish = vi.fn(
+        () =>
+          new Promise<void>((_, reject) => {
+            rejectFinish = reject;
+          }),
+      );
+      const sendMessage = vi.fn<ChatAdapter['sendMessage']>(async () =>
+        createStream([
+          { type: 'start', messageId: 'a1' },
+          { type: 'finish', messageId: 'a1' },
+        ]),
+      );
+      const { Wrapper } = createProviderWrapper({
+        adapter: createAdapter({ sendMessage, stop }),
+        initialActiveConversationId: 'c1',
+        onFinish,
+      });
+      const { result } = renderHook(() => ({ chat: useChat(), store: useChatStore() }), {
+        wrapper: Wrapper,
+      });
+
+      act(() => {
+        void result.current.chat.sendMessage({ parts: [{ type: 'text', text: 'Hello' }] });
+      });
+      await waitFor(() => {
+        expect(onFinish).toHaveBeenCalledTimes(1);
+      });
+      await act(async () => {
+        await result.current.chat.setActiveConversation('c2');
+      });
+      await act(async () => {
+        rejectFinish(new Error('save failed'));
+      });
+
+      expect(sendMessage.mock.calls[0][0].signal.aborted).toBe(true);
+      expect(result.current.store.state.activeConversationId).toBe('c2');
+      expect(result.current.store.state.error).toBeNull();
+      expect(stop).not.toHaveBeenCalled();
     });
   });
 
