@@ -147,8 +147,13 @@ export async function processStream<Cursor = string>(
     if (expectedSequence != null) {
       resultWithProgress.nextSequence = expectedSequence;
     }
-    if (seenEventIds.size > 0) {
-      resultWithProgress.seenEventIds = Array.from(seenEventIds);
+    // An event still buffered was never applied, so a reconnect must be able to replay it.
+    const bufferedEventIds = new Set(
+      Array.from(bufferedEnvelopesBySequence.values(), (envelope) => envelope.eventId),
+    );
+    const appliedEventIds = Array.from(seenEventIds).filter((id) => !bufferedEventIds.has(id));
+    if (appliedEventIds.length > 0) {
+      resultWithProgress.seenEventIds = appliedEventIds;
     }
 
     if (options.onFinish) {
@@ -643,38 +648,26 @@ export async function processStream<Cursor = string>(
     }
   };
 
-  // Records the id on application, not arrival: a reconnect must be able to replay an event that
-  // was only buffered.
-  const applyEnvelope = async ({ chunk, eventId }: ChatStreamEnvelope) => {
-    if (eventId) {
-      if (seenEventIds.has(eventId)) {
-        return;
-      }
-
-      seenEventIds.add(eventId);
-    }
-
-    await processChunk(chunk);
-  };
-
   const processIncoming = async (value: ChatMessageChunk | ChatStreamEnvelope) => {
     if (!isStreamEnvelope(value)) {
       await processChunk(value);
       return;
     }
 
+    if (value.eventId) {
+      if (seenEventIds.has(value.eventId)) {
+        return;
+      }
+
+      seenEventIds.add(value.eventId);
+    }
+
     if (value.sequence == null) {
-      await applyEnvelope(value);
+      await processChunk(value.chunk);
       return;
     }
 
     if (expectedSequence == null) {
-      // A replay can start with events applied before the disconnect; the first new event sets
-      // the sequence to resume from.
-      if (value.eventId && seenEventIds.has(value.eventId)) {
-        return;
-      }
-
       expectedSequence = value.sequence;
     }
 
@@ -687,7 +680,7 @@ export async function processStream<Cursor = string>(
       return;
     }
 
-    await applyEnvelope(value);
+    await processChunk(value.chunk);
     expectedSequence += 1;
 
     while (bufferedEnvelopesBySequence.has(expectedSequence)) {
@@ -697,7 +690,7 @@ export async function processStream<Cursor = string>(
       const nextEnvelope = bufferedEnvelopesBySequence.get(expectedSequence)!;
       bufferedEnvelopesBySequence.delete(expectedSequence);
       // eslint-disable-next-line no-await-in-loop
-      await applyEnvelope(nextEnvelope);
+      await processChunk(nextEnvelope.chunk);
       expectedSequence += 1;
     }
   };

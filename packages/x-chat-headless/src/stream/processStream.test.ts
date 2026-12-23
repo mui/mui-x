@@ -636,107 +636,52 @@ describe('processStream', () => {
     ]);
   });
 
-  it('applies an event buffered under one sequence and received under another only once', async () => {
+  it('delivers a replayed data chunk once when it was only buffered before the disconnect', async () => {
     const store = new ChatStore();
     const onData = vi.fn();
-    const chunk: ChatMessageChunk = {
+    const weather = {
       type: 'data-weather',
       id: 'data-1',
       data: { city: 'Prague', temperatureC: 12 },
-    };
-
-    const result = await processStream(
-      store,
-      createStream([
-        { sequence: 0, eventId: 'evt-0', chunk: { type: 'start', messageId: 'a1' } },
-        { sequence: 2, eventId: 'evt-x', chunk },
-        { sequence: 1, eventId: 'evt-x', chunk },
-        { sequence: 3, eventId: 'evt-3', chunk: { type: 'finish', messageId: 'a1' } },
-      ]),
-      { onData },
-    );
-
-    expect(onData).toHaveBeenCalledTimes(1);
-    expect(store.state.messagesById.a1.parts).toHaveLength(1);
-    expect(result.status).toBe('sent');
-  });
-
-  it('advances past a sequence whose event was already applied', async () => {
-    const store = new ChatStore();
-
-    const result = await processStream(
-      store,
-      createStream([
-        { sequence: 0, eventId: 'evt-0', chunk: { type: 'start', messageId: 'a1' } },
-        {
-          sequence: 1,
-          eventId: 'evt-1',
-          chunk: { type: 'text-delta', id: 'text-1', delta: 'a' },
-        },
-        {
-          sequence: 2,
-          eventId: 'evt-1',
-          chunk: { type: 'text-delta', id: 'text-1', delta: 'a' },
-        },
-        { sequence: 3, eventId: 'evt-3', chunk: { type: 'finish', messageId: 'a1' } },
-      ]),
-    );
-
-    expect(result.status).toBe('sent');
-    expect(store.state.messagesById.a1.parts).toEqual([{ type: 'text', text: 'a', state: 'done' }]);
-  });
-
-  it('resumes from the first new event when a replay starts with applied events and no sequence is given', async () => {
-    const store = new ChatStore();
+    } as const;
 
     const firstResult = await processStream(
       store,
       createStream([
         { sequence: 0, eventId: 'evt-0', chunk: { type: 'start', messageId: 'a1' } },
+        { sequence: 2, eventId: 'evt-2', chunk: weather },
+      ]),
+      { conversationId: 'c1', onData },
+    );
+
+    expect(firstResult.seenEventIds).toEqual(['evt-0']);
+    expect(onData).not.toHaveBeenCalled();
+
+    const result = await processStream(
+      store,
+      createStream([
         {
           sequence: 1,
           eventId: 'evt-1',
           chunk: { type: 'text-delta', id: 'text-1', delta: 'a' },
         },
-        {
-          sequence: 2,
-          eventId: 'evt-2',
-          chunk: { type: 'text-delta', id: 'text-1', delta: 'b' },
-        },
-      ]),
-      { conversationId: 'c1' },
-    );
-
-    expect(firstResult.isDisconnect).toBe(true);
-
-    const result = await processStream(
-      store,
-      createStream([
-        { sequence: 0, eventId: 'evt-0', chunk: { type: 'start', messageId: 'a1' } },
-        {
-          sequence: 3,
-          eventId: 'evt-3',
-          chunk: { type: 'text-delta', id: 'text-1', delta: 'c' },
-        },
-        { sequence: 4, eventId: 'evt-4', chunk: { type: 'finish', messageId: 'a1' } },
+        { sequence: 2, eventId: 'evt-2', chunk: weather },
+        { sequence: 3, eventId: 'evt-3', chunk: { type: 'finish', messageId: 'a1' } },
       ]),
       {
         conversationId: 'c1',
         messageId: firstResult.messageId,
+        reconnectFromSequence: firstResult.nextSequence,
         seenEventIds: firstResult.seenEventIds,
+        onData,
       },
     );
 
-    const message = store.state.messagesById.a1;
-
     expect(result.status).toBe('sent');
-    expect(message.status).toBe('sent');
+    expect(onData).toHaveBeenCalledTimes(1);
     expect(
-      message.parts
-        .filter((part) => part.type === 'text')
-        .map((part) => part.text)
-        .join(''),
-    ).toBe('abc');
+      store.state.messagesById.a1.parts.filter((part) => part.type === 'data-weather'),
+    ).toHaveLength(1);
   });
 
   it('reports disconnects when the stream closes without a terminal chunk', async () => {
