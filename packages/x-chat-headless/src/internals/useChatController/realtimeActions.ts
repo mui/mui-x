@@ -10,7 +10,7 @@ export function createRealtimeActions(params: {
   store: ChatStore<unknown>;
   stopStreaming: () => void;
   inFlightRunRef: React.MutableRefObject<InFlightRun | null>;
-  conversationNavigationRequestIdRef: React.MutableRefObject<number>;
+  conversationNavigationRequestIdRef: React.MutableRefObject<string | undefined | null>;
   realtimeMessageBuffer: RealtimeMessageBuffer;
 }) {
   const {
@@ -76,11 +76,15 @@ export function createRealtimeActions(params: {
         store.removeConversation(event.conversationId);
 
         if (store.state.activeConversationId === event.conversationId) {
-          conversationNavigationRequestIdRef.current += 1;
           if (store.state.isStreaming) {
             stopStreaming();
           }
-          store.setActiveConversation(undefined);
+          conversationNavigationRequestIdRef.current = undefined;
+          try {
+            store.setActiveConversation(undefined);
+          } finally {
+            conversationNavigationRequestIdRef.current = null;
+          }
           if (store.state.activeConversationId == null) {
             store.resetMessages();
           }

@@ -80,7 +80,8 @@ export function useChatController<Cursor = string>({
   });
   const assistantMessageIdByUserMessageIdRef = React.useRef(new Map<string, string>());
   const inFlightRunRef = React.useRef<InFlightRun | null>(null);
-  const conversationNavigationRequestIdRef = React.useRef(0);
+  // Only skip the change the action handles itself. `undefined` is a destination, so null means idle.
+  const conversationNavigationRequestIdRef = React.useRef<string | undefined | null>(null);
   const conversationLoadRequestIdRef = React.useRef(0);
   const historyLoadRequestIdRef = React.useRef(0);
   const realtimeMessageBufferRef = React.useRef<AdapterRealtimeMessageBuffer | null>(null);
@@ -426,10 +427,9 @@ export function useChatController<Cursor = string>({
     store,
     (state) => state.activeConversationId,
     (_, nextActiveConversationId) => {
-      const navId = conversationNavigationRequestIdRef.current;
-
-      if (navId > 0) {
-        conversationNavigationRequestIdRef.current = 0;
+      const requestedId = conversationNavigationRequestIdRef.current;
+      conversationNavigationRequestIdRef.current = null;
+      if (requestedId === nextActiveConversationId) {
         return;
       }
 

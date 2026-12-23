@@ -38,7 +38,7 @@ describe('createRealtimeActions', () => {
         store: asUnknown(store),
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         realtimeMessageBuffer: createRealtimeMessageBuffer(),
       });
 
@@ -59,7 +59,7 @@ describe('createRealtimeActions', () => {
         store: asUnknown(store),
         stopStreaming,
         inFlightRunRef: { current: null },
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         realtimeMessageBuffer: createRealtimeMessageBuffer(),
       });
 
@@ -78,7 +78,7 @@ describe('createRealtimeActions', () => {
         store: asUnknown(store),
         stopStreaming,
         inFlightRunRef: { current: null },
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         realtimeMessageBuffer: createRealtimeMessageBuffer(),
       });
 
@@ -94,7 +94,7 @@ describe('createRealtimeActions', () => {
         store: asUnknown(store),
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         realtimeMessageBuffer: createRealtimeMessageBuffer(),
       });
 
@@ -110,7 +110,7 @@ describe('createRealtimeActions', () => {
         store: asUnknown(store),
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         realtimeMessageBuffer: createRealtimeMessageBuffer(),
       });
 
@@ -125,7 +125,7 @@ describe('createRealtimeActions', () => {
         store: asUnknown(store),
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         realtimeMessageBuffer: createRealtimeMessageBuffer(),
       });
 
@@ -160,7 +160,7 @@ describe('createRealtimeActions', () => {
           initialMessages: options.initialMessages,
           messages: options.messages,
         });
-        const conversationNavigationRequestIdRef = { current: 0 };
+        const conversationNavigationRequestIdRef = { current: null };
         const realtimeMessageBuffer = createRealtimeMessageBuffer();
         const adapter: ChatAdapter = {
           sendMessage: vi.fn().mockResolvedValue(new ReadableStream()),
@@ -248,7 +248,7 @@ describe('createRealtimeActions', () => {
           store: asUnknown(store),
           stopStreaming: vi.fn(),
           inFlightRunRef: { current: null },
-          conversationNavigationRequestIdRef: { current: 0 },
+          conversationNavigationRequestIdRef: { current: null },
           realtimeMessageBuffer: createRealtimeMessageBuffer(),
         });
 
@@ -717,7 +717,7 @@ describe('createRealtimeActions', () => {
         store: asUnknown(store),
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         realtimeMessageBuffer: createRealtimeMessageBuffer(),
       });
 
@@ -733,7 +733,7 @@ describe('createRealtimeActions', () => {
         store: asUnknown(store),
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         realtimeMessageBuffer: createRealtimeMessageBuffer(),
       });
 
@@ -751,7 +751,7 @@ describe('createRealtimeActions', () => {
         store: asUnknown(store),
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         realtimeMessageBuffer: createRealtimeMessageBuffer(),
       });
 
@@ -766,7 +766,7 @@ describe('createRealtimeActions', () => {
         store: asUnknown(store),
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         realtimeMessageBuffer: createRealtimeMessageBuffer(),
       });
 
@@ -787,7 +787,7 @@ describe('createRealtimeActions', () => {
         store: asUnknown(store),
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         realtimeMessageBuffer: createRealtimeMessageBuffer(),
       });
 
@@ -797,10 +797,12 @@ describe('createRealtimeActions', () => {
       expect(store.state.messageIds).toEqual([]);
     });
 
-    it('conversation-removed: increments the navigation request ID when the active conversation is removed', () => {
+    it('conversation-removed: marks the switch to undefined only while clearing the active conversation', () => {
       const store = new ChatStore({ initialConversations: [conversation1] });
       store.setActiveConversation('c1');
-      const conversationNavigationRequestIdRef = { current: 0 };
+      const conversationNavigationRequestIdRef = { current: null };
+      const onChange = vi.fn(() => conversationNavigationRequestIdRef.current);
+      store.subscribe(onChange);
 
       const { handleRealtimeEvent } = createRealtimeActions({
         store: asUnknown(store),
@@ -812,13 +814,14 @@ describe('createRealtimeActions', () => {
 
       handleRealtimeEvent({ type: 'conversation-removed', conversationId: 'c1' });
 
-      expect(conversationNavigationRequestIdRef.current).toBe(1);
+      expect(onChange).toHaveReturnedWith(undefined);
+      expect(conversationNavigationRequestIdRef.current).toBeNull();
     });
 
-    it('conversation-removed: does not increment navigation request ID when a non-active conversation is removed', () => {
+    it('conversation-removed: leaves navigation alone when a non-active conversation is removed', () => {
       const store = new ChatStore({ initialConversations: [conversation1, conversation2] });
       store.setActiveConversation('c2');
-      const conversationNavigationRequestIdRef = { current: 0 };
+      const conversationNavigationRequestIdRef = { current: 'c2' };
       const stopStreaming = vi.fn();
 
       const { handleRealtimeEvent } = createRealtimeActions({
@@ -831,7 +834,7 @@ describe('createRealtimeActions', () => {
 
       handleRealtimeEvent({ type: 'conversation-removed', conversationId: 'c1' });
 
-      expect(conversationNavigationRequestIdRef.current).toBe(0);
+      expect(conversationNavigationRequestIdRef.current).toBe('c2');
       expect(stopStreaming).not.toHaveBeenCalled();
     });
 
@@ -847,7 +850,7 @@ describe('createRealtimeActions', () => {
         store: asUnknown(store),
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         realtimeMessageBuffer: createRealtimeMessageBuffer(),
       });
 
@@ -869,7 +872,7 @@ describe('createRealtimeActions', () => {
         store: asUnknown(store),
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         realtimeMessageBuffer: createRealtimeMessageBuffer(),
       });
 
@@ -887,7 +890,7 @@ describe('createRealtimeActions', () => {
         store: asUnknown(store),
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         realtimeMessageBuffer: createRealtimeMessageBuffer(),
       });
 
@@ -904,7 +907,7 @@ describe('createRealtimeActions', () => {
 
       // Shared guard refs — wired into both action factories the same way the
       // controller wires them at runtime.
-      const conversationNavigationRequestIdRef = { current: 0 };
+      const conversationNavigationRequestIdRef = { current: null };
       const conversationLoadRequestIdRef = { current: 0 };
 
       let resolveListMessages!: (value: {
@@ -950,14 +953,10 @@ describe('createRealtimeActions', () => {
       // is intentionally held open so the realtime event can arrive first.
       const loadPromise = loadConversationMessages('c1');
 
-      // While the load is pending, the active conversation is removed via a
-      // realtime event. The handler bumps the navigation guard counter AND
-      // clears `activeConversationId`, which is the second guard the load
-      // checks after its await resolves.
+      // Clearing the active id invalidates the pending load.
       handleRealtimeEvent({ type: 'conversation-removed', conversationId: 'c1' });
 
       expect(store.state.activeConversationId).toBeUndefined();
-      expect(conversationNavigationRequestIdRef.current).toBe(1);
 
       // Now the held listMessages resolves with stale data. The load's guard
       // checks should discard the result.
@@ -987,7 +986,7 @@ describe('createRealtimeActions', () => {
         store: asUnknown(store),
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         realtimeMessageBuffer: createRealtimeMessageBuffer(),
       });
 

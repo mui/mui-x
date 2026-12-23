@@ -15,7 +15,7 @@ export function createConversationActions<Cursor = string>(params: {
   setRuntimeError: (error: ChatError | null) => void;
   stopStreaming: () => void;
   keepStreamOnSwitch: (conversationId: string | undefined) => boolean;
-  conversationNavigationRequestIdRef: React.MutableRefObject<number>;
+  conversationNavigationRequestIdRef: React.MutableRefObject<string | undefined | null>;
   conversationLoadRequestIdRef: React.MutableRefObject<number>;
   historyLoadRequestIdRef: React.MutableRefObject<number>;
   realtimeMessageBufferRef: React.RefObject<AdapterRealtimeMessageBuffer | null>;
@@ -224,11 +224,11 @@ export function createConversationActions<Cursor = string>(params: {
   }
 
   async function setActiveConversation(id: string | undefined): Promise<void> {
-    if (store.state.activeConversationId === id) {
+    const previousId = store.state.activeConversationId;
+    if (previousId === id) {
       return;
     }
 
-    const previousId = store.state.activeConversationId;
     const loadId = conversationLoadRequestIdRef.current;
     // A kept stream is the new conversation's reply, so its messages are not reloaded.
     const keepsStream = keepStreamOnSwitch(id);
@@ -236,23 +236,23 @@ export function createConversationActions<Cursor = string>(params: {
       stopStreaming();
     }
     // A listener notified by the stream change may have navigated already.
-    if (
-      store.state.activeConversationId !== previousId ||
-      conversationLoadRequestIdRef.current !== loadId
-    ) {
-      return;
-    }
-    conversationNavigationRequestIdRef.current += 1;
-    store.setActiveConversation(id);
-    // A change listener may have opened another conversation and even switched back.
     if (conversationLoadRequestIdRef.current !== loadId) {
       return;
     }
+    conversationNavigationRequestIdRef.current = id;
+    try {
+      store.setActiveConversation(id);
+    } finally {
+      conversationNavigationRequestIdRef.current = null;
+    }
+    // A change listener may have opened another conversation and even switched back.
     const activeId = store.state.activeConversationId;
+    if (conversationLoadRequestIdRef.current !== loadId || activeId === previousId) {
+      return;
+    }
     if (keepsStream && activeId === id) {
       replayHeldMessages(id);
     } else {
-      // Also after a listener changed the conversation in the store directly, which starts no load.
       await loadConversationMessages(activeId);
     }
   }
