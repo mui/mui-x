@@ -1,7 +1,12 @@
 import * as React from 'react';
 import { act, createRenderer, fireEvent, screen } from '@mui/internal-test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import type { ChatAdapter, ChatMessage, ChatToolExpand } from '@mui/x-chat-headless';
+import type {
+  ChatAdapter,
+  ChatMessage,
+  ChatReasoningExpand,
+  ChatToolExpand,
+} from '@mui/x-chat-headless';
 import { ChatRoot, MessageRoot, useChatStore } from '@mui/x-chat-headless';
 import { ChatMessageContent } from './ChatMessageContent';
 
@@ -97,6 +102,68 @@ describe('ChatMessageContent', () => {
         parts: [{ type: 'reasoning', text: 'My reasoning here', state: 'done' }],
       });
       expect(screen.getByText('My reasoning here')).not.toBe(null);
+    });
+  });
+
+  describe('reasoning part — defaultExpanded', () => {
+    function renderReasoning(
+      state: 'streaming' | 'done',
+      defaultExpanded?: ChatReasoningExpand,
+    ) {
+      let store!: ReturnType<typeof useChatStore>;
+      function CaptureStore() {
+        store = useChatStore();
+        return null;
+      }
+      render(
+        <ChatRoot
+          adapter={createAdapter()}
+          initialMessages={[
+            { id: 'm1', role: 'assistant', parts: [{ type: 'reasoning', text: 'hmm', state }] },
+          ]}
+        >
+          <CaptureStore />
+          <MessageRoot messageId="m1">
+            <ChatMessageContent partProps={{ reasoning: { defaultExpanded } }} />
+          </MessageRoot>
+        </ChatRoot>,
+      );
+      const finishStreaming = () =>
+        act(() => {
+          store.updateMessage('m1', { parts: [{ type: 'reasoning', text: 'hmm', state: 'done' }] });
+        });
+      return { finishStreaming };
+    }
+
+    const details = () => document.querySelector('details')!;
+
+    it('collapses by default once streaming ends', () => {
+      const { finishStreaming } = renderReasoning('streaming');
+      expect(details().hasAttribute('open')).toBe(true);
+      finishStreaming();
+      expect(details().hasAttribute('open')).toBe(false);
+    });
+
+    it('stays collapsed while streaming with defaultExpanded={false}', () => {
+      renderReasoning('streaming', false);
+      expect(details().hasAttribute('open')).toBe(false);
+    });
+
+    it('stays expanded after streaming with defaultExpanded={true}', () => {
+      const { finishStreaming } = renderReasoning('streaming', true);
+      finishStreaming();
+      expect(details().hasAttribute('open')).toBe(true);
+    });
+
+    it('falls back to the built-in default when the resolver returns undefined', () => {
+      renderReasoning('done', (ownerState) => (ownerState.streaming ? false : undefined));
+      expect(details().hasAttribute('open')).toBe(false);
+    });
+
+    it('respects a manual toggle', () => {
+      renderReasoning('done');
+      fireEvent.click(details().querySelector('summary')!);
+      expect(details().hasAttribute('open')).toBe(true);
     });
   });
 

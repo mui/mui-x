@@ -1,18 +1,29 @@
 'use client';
 import * as React from 'react';
 import useSlotProps from '@mui/utils/useSlotProps';
+import useForkRef from '@mui/utils/useForkRef';
 import type { SlotComponentProps } from '@mui/utils/types';
 import type { ChatPartRenderer, ChatPartRendererProps } from '../../renderers/chatPartRenderer';
 import type { ChatReasoningMessagePart } from '../../types/chat-message-parts';
 import type { ChatRole } from '../../types/chat-entities';
 import { useChatLocaleText } from '../../chat/internals/ChatLocaleContext';
 import { useMessageContentTabIndex } from '../../message-list/internals/MessageRovingContext';
+import { useDisclosure } from './useDisclosure';
 
 export interface ReasoningPartOwnerState {
   messageId: string;
   role: ChatRole;
   streaming: boolean;
 }
+
+/**
+ * Default expanded state of a reasoning block: a static `boolean`, or a resolver
+ * returning `true`/`false` to control the block or `undefined` to keep the built-in
+ * default (open while streaming, collapsed once done).
+ */
+export type ChatReasoningExpand =
+  | boolean
+  | ((ownerState: ReasoningPartOwnerState) => boolean | undefined);
 
 export interface ReasoningPartSlots {
   root: React.ElementType;
@@ -30,6 +41,15 @@ export interface ReasoningPartProps extends ChatPartRendererProps<ChatReasoningM
   className?: string;
   slots?: Partial<ReasoningPartSlots>;
   slotProps?: ReasoningPartSlotProps;
+  /**
+   * Default expanded state of the reasoning block. A static `boolean`, or a resolver
+   * `(ownerState) => boolean | undefined`. The resolved value is applied whenever it
+   * changes (for example when streaming ends); a manual toggle is respected until then.
+   * Returning `undefined` keeps the built-in default: open while streaming, collapsed once done.
+   * @example
+   * defaultExpanded={false} // stay collapsed, even while streaming
+   */
+  defaultExpanded?: ChatReasoningExpand;
 }
 
 export type ReasoningPartExternalProps = Omit<
@@ -45,7 +65,17 @@ export const ReasoningPart = React.forwardRef(function ReasoningPart(
   props: ReasoningPartProps,
   ref: React.Ref<HTMLDetailsElement>,
 ) {
-  const { className, index, message, onToolCall, part, slots, slotProps, ...other } = props;
+  const {
+    className,
+    defaultExpanded,
+    index,
+    message,
+    onToolCall,
+    part,
+    slots,
+    slotProps,
+    ...other
+  } = props;
   void index;
   void onToolCall;
   const localeText = useChatLocaleText();
@@ -57,6 +87,11 @@ export const ReasoningPart = React.forwardRef(function ReasoningPart(
     }),
     [message.id, message.role, part.state],
   );
+  const resolved =
+    typeof defaultExpanded === 'function' ? defaultExpanded(ownerState) : defaultExpanded;
+  const detailsRef = React.useRef<HTMLDetailsElement>(null);
+  const handleRef = useForkRef(ref, detailsRef);
+  const [open, setOpen] = useDisclosure(resolved ?? ownerState.streaming, true, detailsRef);
   const Root = slots?.root ?? 'details';
   const Summary = slots?.summary ?? 'summary';
   const Content = slots?.content ?? 'div';
@@ -66,8 +101,8 @@ export const ReasoningPart = React.forwardRef(function ReasoningPart(
     externalForwardedProps: other,
     ownerState,
     additionalProps: {
-      ref,
-      open: ownerState.streaming,
+      ref: handleRef,
+      open,
       className,
     },
   });
@@ -88,8 +123,18 @@ export const ReasoningPart = React.forwardRef(function ReasoningPart(
     ownerState,
   });
 
+  // Chained here rather than via `additionalProps`, where a consumer's
+  // `slotProps.root.onToggle` would replace it and desync the open state.
+  const { onToggle: onToggleProp } = rootProps as React.DetailsHTMLAttributes<HTMLDetailsElement>;
+
   return (
-    <Root {...rootProps}>
+    <Root
+      {...rootProps}
+      onToggle={(event: React.ToggleEvent<HTMLDetailsElement>) => {
+        setOpen(event.currentTarget.open);
+        onToggleProp?.(event);
+      }}
+    >
       <Summary {...summaryProps}>
         {ownerState.streaming
           ? localeText.messageReasoningStreamingLabel
