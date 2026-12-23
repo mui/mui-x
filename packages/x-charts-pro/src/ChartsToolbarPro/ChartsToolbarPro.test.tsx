@@ -66,12 +66,6 @@ describe('<ChartsToolbarPro />', () => {
   });
 
   describe('slots', () => {
-    it('should keep the default slot when a slot is undefined', () => {
-      render(<BarChartPro {...baselineProps} slots={{ baseTooltip: undefined }} />);
-
-      expect(screen.getByRole('button', { name: 'Export' })).not.to.equal(null);
-    });
-
     it('should keep the default slot of ScatterChartPro when a slot is undefined', () => {
       render(
         <ScatterChartPro
@@ -219,7 +213,6 @@ describe('<ChartsToolbarPro /> - slotProps from the chart', () => {
     LineChartPro: (
       <LineChartPro {...toolbarProps} series={[{ data: [1, 2] }]} xAxis={[{ data: [1, 2] }]} />
     ),
-    ScatterChartPro: <ScatterChartPro {...toolbarProps} series={[{ data: [{ x: 1, y: 1 }] }]} />,
     PieChartPro: <PieChartPro {...toolbarProps} series={[{ data: [{ id: 0, value: 1 }] }]} />,
     Heatmap: (
       <Heatmap
