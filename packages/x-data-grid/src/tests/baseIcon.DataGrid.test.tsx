@@ -74,6 +74,14 @@ describe('<DataGrid /> - baseIcon', () => {
     expect(getSortIcon()).to.have.class('theme-icon');
   });
 
+  it('should keep the size of the column separator', () => {
+    render(<TestCase slotProps={{ baseIcon: { fontSize: 'small', className: 'custom-icon' } }} />);
+
+    const separator = document.querySelector(`.${gridClasses.iconSeparator}`)!;
+    expect(separator).to.have.class('MuiSvgIcon-fontSizeMedium');
+    expect(separator).to.have.class('custom-icon');
+  });
+
   it('should keep the props an icon requires', () => {
     render(<TestCase slotProps={{ baseIcon: { titleAccess: 'theme title' } }} />);
 

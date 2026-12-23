@@ -61,6 +61,7 @@ function GridColumnHeaderSeparatorRaw(props: GridColumnHeaderSeparatorProps) {
     <div className={classes.root} style={{ minHeight: height }} {...other} onClick={stopClick}>
       <rootProps.slots.columnResizeIcon
         {...rootProps.slotProps?.baseIcon}
+        fontSize={undefined}
         className={clsx(classes.icon, rootProps.slotProps?.baseIcon?.className)}
       />
     </div>
