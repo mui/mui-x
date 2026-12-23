@@ -33,7 +33,7 @@ We track the following details pseudonymously during development mode:
 - **Fingerprint:** A browser-level device identifier using hardware and software signals. Used as a complementary signal to the machine ID.
 - **Package and version used**
 - **License info**
-- **Environment flags:** Whether the environment is a Docker container or CI system.
+- **Environment flags:** Whether the environment is a Docker container or CI system, and whether the browser is controlled by an automation tool.
 - **Timestamp** of the event occurrence (for example, license key verification)
 - **IP address** is not explicitly collected, but is inherent to any network request made to our servers.
 

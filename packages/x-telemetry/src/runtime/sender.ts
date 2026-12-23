@@ -1,6 +1,7 @@
 import type { TelemetryContextType } from '../context';
 import { getTelemetryEnvConfigValue } from './config';
 import type { TelemetryEvent } from '../types';
+import { isRuntimeCI } from './environment';
 import { fetchWithRetry } from './fetcher';
 
 const sendMuiXTelemetryRetries = 3;
@@ -19,7 +20,7 @@ function shouldSendTelemetry(telemetryContext: TelemetryContextType): boolean {
 
   // Disable collection of the telemetry in CI builds,
   // as it not related to development process
-  if (telemetryContext.traits.isCI) {
+  if (telemetryContext.traits.isCI || isRuntimeCI()) {
     return false;
   }
 
