@@ -41,7 +41,6 @@ function ChartsMenu(props: ChartsMenuProps) {
 
   return (
     <Popper
-      open={open}
       target={target}
       transition
       placement={position}
@@ -50,6 +49,7 @@ function ChartsMenu(props: ChartsMenuProps) {
       clickAwayMouseEvent="onMouseDown"
       {...other}
       {...slotProps?.basePopper}
+      open={open}
     >
       {children}
     </Popper>

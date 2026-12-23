@@ -29,6 +29,61 @@ describe('<ChartsToolbarPro />', () => {
       expect(screen.getByRole('menu')).not.to.equal(null);
       expect(screen.queryByRole('tooltip')).to.equal(null);
     });
+
+    const scatterProps = {
+      series: [{ data: [{ x: 1, y: 1 }] }],
+      width: 200,
+      height: 130,
+      showToolbar: true,
+    } as const;
+
+    it('should accept slotProps.basePopper without open', async () => {
+      const { user } = render(
+        <BarChartPro
+          {...baselineProps}
+          slotProps={{ basePopper: { placement: 'bottom-start' } }}
+        />,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Export' }));
+
+      expect(screen.getByRole('menu')).not.to.equal(null);
+    });
+
+    it('should open the export menu of ScatterChartPro when slotProps.basePopper sets open', async () => {
+      const { user } = render(
+        <ScatterChartPro
+          {...scatterProps}
+          slotProps={{ basePopper: { placement: 'bottom-start', open: false } }}
+        />,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Export' }));
+
+      expect(screen.getByRole('menu')).not.to.equal(null);
+    });
+  });
+
+  describe('slots', () => {
+    it('should keep the default slot when a slot is undefined', () => {
+      render(<BarChartPro {...baselineProps} slots={{ baseTooltip: undefined }} />);
+
+      expect(screen.getByRole('button', { name: 'Export' })).not.to.equal(null);
+    });
+
+    it('should keep the default slot of ScatterChartPro when a slot is undefined', () => {
+      render(
+        <ScatterChartPro
+          series={[{ data: [{ x: 1, y: 1 }] }]}
+          width={200}
+          height={130}
+          showToolbar
+          slots={{ baseTooltip: undefined }}
+        />,
+      );
+
+      expect(screen.getByRole('button', { name: 'Export' })).not.to.equal(null);
+    });
   });
 
   describe('baseIcon', () => {

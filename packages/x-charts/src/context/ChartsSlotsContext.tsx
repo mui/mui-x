@@ -47,7 +47,13 @@ export function ChartsSlotsProvider(props: React.PropsWithChildren<ChartsSlotsPr
   const { slots, slotProps = {}, defaultSlots, children } = props;
 
   const value = React.useMemo(
-    () => ({ slots: { ...defaultSlots, ...slots }, slotProps }),
+    () => ({
+      slots: {
+        ...defaultSlots,
+        ...Object.fromEntries(Object.entries(slots ?? {}).filter(([, slot]) => slot !== undefined)),
+      },
+      slotProps,
+    }),
     [defaultSlots, slots, slotProps],
   );
 
