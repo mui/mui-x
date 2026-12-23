@@ -188,8 +188,8 @@ settings:
 catalogs:
   default:
     '@atlaskit/pragmatic-drag-and-drop':
-      specifier: ^4.0.1
-      version: 4.0.1
+      specifier: ^4.0.2
+      version: 4.0.2
     '@babel/cli':
       specifier: ^8.1.7
       version: 8.1.8
@@ -410,8 +410,8 @@ importers:
   .:
     devDependencies:
       '@atlaskit/pragmatic-drag-and-drop-unit-testing':
-        specifier: 2.1.0
-        version: 2.1.0
+        specifier: 2.1.1
+        version: 2.1.1
       '@babel/core':
         specifier: 'catalog:'
         version: 8.1.8
@@ -642,7 +642,7 @@ importers:
     dependencies:
       '@atlaskit/pragmatic-drag-and-drop':
         specifier: 'catalog:'
-        version: 4.0.1
+        version: 4.0.2
       '@babel/core':
         specifier: 'catalog:'
         version: 8.1.8
@@ -1952,10 +1952,10 @@ importers:
     dependencies:
       '@atlaskit/pragmatic-drag-and-drop':
         specifier: 'catalog:'
-        version: 4.0.1
+        version: 4.0.2
       '@atlaskit/pragmatic-drag-and-drop-auto-scroll':
-        specifier: ^3.2.1
-        version: 3.2.1
+        specifier: ^3.2.3
+        version: 3.2.3
       '@babel/runtime':
         specifier: 'catalog:'
         version: 8.1.5
@@ -1993,7 +1993,7 @@ importers:
     dependencies:
       '@atlaskit/pragmatic-drag-and-drop':
         specifier: 'catalog:'
-        version: 4.0.1
+        version: 4.0.2
       '@babel/runtime':
         specifier: 'catalog:'
         version: 8.1.5
@@ -2813,14 +2813,14 @@ packages:
     resolution: {integrity: sha512-eawXILfbWNAsTFelUkVknL8kWkVvtfEzBGYZHzwZ+l2DuYF/BS16e68AxfHaMVmJOa6yWG2lIy6DU1FO8mKjLg==}
     engines: {node: '>=22.0.0'}
 
-  '@atlaskit/pragmatic-drag-and-drop-auto-scroll@3.2.1':
-    resolution: {integrity: sha512-2fhWAG48EjPoKhoHLG6RcT3/VaCzYEbRb6BtA/Vcfx4FrL0P1KrEgBJ6OAwB0X8MOV6UH22YgjFFHjv8fQD9rA==}
+  '@atlaskit/pragmatic-drag-and-drop-auto-scroll@3.2.3':
+    resolution: {integrity: sha512-+vLRqqasJd0KF02rbi3bn6S02PHaXsYgoFE0Z7msrYAvaFrnRUWs6lvfcXpEp35SAx3tF25H1l7Jb0mSytgaOQ==}
 
-  '@atlaskit/pragmatic-drag-and-drop-unit-testing@2.1.0':
-    resolution: {integrity: sha512-wgJ6NI5trVtZhtBep9sOBqRbNBdnjFrOc30bWJWitZuZe+H31UB21w2ry1UthpHdFeIesu3Arev8tU3GqDFa3g==}
+  '@atlaskit/pragmatic-drag-and-drop-unit-testing@2.1.1':
+    resolution: {integrity: sha512-hzcfuzmC+VvUWIzpTQncGGn+bJoWYUAqIBIPdgoKhcz3iEKjEoNBJcETgLEtQw6OuS1boDWnoVsv24GjYtzfAA==}
 
-  '@atlaskit/pragmatic-drag-and-drop@4.0.1':
-    resolution: {integrity: sha512-vDy5GW9XvwE8ponhrGFMgDb1DmsiHlbspmpE9B38uIIrhZ8YKVy6IvwKYgdDNnm8Sh4pMwdTIvBZT0lu0MC3JQ==}
+  '@atlaskit/pragmatic-drag-and-drop@4.0.2':
+    resolution: {integrity: sha512-ssmWpA0s+75v2VeWj0AYrybI+imf6SG0TJYjnV/t852/svtUobUqY+EF7pkTQmbqdnyMqeOvJI/HDDtK2RIOTQ==}
 
   '@babel/cli@8.1.8':
     resolution: {integrity: sha512-7B602GnJ8BEckiKy4/IupM5yF5SCaC7lxHTnNaQhlATV0t1NnBp3grijbona7VUihWJzhxMgnZbYSgYkHdEyXg==}
@@ -12304,16 +12304,16 @@ snapshots:
 
   '@argos-ci/util@5.1.0': {}
 
-  '@atlaskit/pragmatic-drag-and-drop-auto-scroll@3.2.1':
+  '@atlaskit/pragmatic-drag-and-drop-auto-scroll@3.2.3':
     dependencies:
-      '@atlaskit/pragmatic-drag-and-drop': 4.0.1
+      '@atlaskit/pragmatic-drag-and-drop': 4.0.2
       '@babel/runtime': 7.29.17
 
-  '@atlaskit/pragmatic-drag-and-drop-unit-testing@2.1.0':
+  '@atlaskit/pragmatic-drag-and-drop-unit-testing@2.1.1':
     dependencies:
       '@babel/runtime': 7.29.17
 
-  '@atlaskit/pragmatic-drag-and-drop@4.0.1':
+  '@atlaskit/pragmatic-drag-and-drop@4.0.2':
     dependencies:
       '@babel/runtime': 7.29.17
       bind-event-listener: 3.0.0
