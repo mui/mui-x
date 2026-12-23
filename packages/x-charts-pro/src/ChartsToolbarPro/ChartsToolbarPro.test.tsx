@@ -134,6 +134,36 @@ describe('<ChartsToolbarPro />', () => {
       expect(getToolbarIcon('Zoom out')).to.have.class('MuiSvgIcon-fontSizeMedium');
     });
 
+    it('should apply slotProps.exportIcon over slotProps.baseIcon', () => {
+      render(
+        <ScatterChartPro
+          {...zoomProps}
+          slotProps={{ baseIcon: { fontSize: 'medium' }, exportIcon: { fontSize: 'large' } }}
+        />,
+      );
+
+      expect(getToolbarIcon('Export')).to.have.class('MuiSvgIcon-fontSizeLarge');
+    });
+
+    it('should join the className of slotProps.baseIcon and of a specific icon', () => {
+      render(
+        <ScatterChartPro
+          {...zoomProps}
+          slotProps={{
+            baseIcon: { className: 'base-icon' },
+            zoomInIcon: { className: 'zoom-in-icon' },
+            exportIcon: { className: 'export-icon' },
+          }}
+        />,
+      );
+
+      expect(getToolbarIcon('Zoom in')).to.have.class('base-icon');
+      expect(getToolbarIcon('Zoom in')).to.have.class('zoom-in-icon');
+      expect(getToolbarIcon('Zoom out')).to.have.class('base-icon');
+      expect(getToolbarIcon('Export')).to.have.class('base-icon');
+      expect(getToolbarIcon('Export')).to.have.class('export-icon');
+    });
+
     it('should apply slotProps.baseIcon from the theme', () => {
       const theme = createTheme({
         components: {
