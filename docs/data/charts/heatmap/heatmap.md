@@ -98,7 +98,7 @@ See [Tooltip](/x/react-charts/tooltip/) for details.
 The heatmap package exports the default tooltip and its content if you want to reuse or extend them:
 
 ```js
-import { HeatmapTooltip, HeatmapTooltipContent } from '@mui/x-charts/Heatmap';
+import { HeatmapTooltip, HeatmapTooltipContent } from '@mui/x-charts-pro/Heatmap';
 ```
 
 ### Legend
