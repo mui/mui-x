@@ -157,7 +157,7 @@ const theme = createTheme({
 ```
 
 `slotProps.baseIcon` replaces the default `fontSize="small"`.
-The sort and filter icons in the column headers keep the size of their button.
+Some icons inherit their size and stay the same, for example the column menu icon and the sort and filter icons in the column headers.
 
 To render the default icons with your own component, pass it to `slots.baseIcon`.
 
