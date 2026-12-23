@@ -1,0 +1,168 @@
+import { applyListChanges } from './changes';
+import { getMissingRange } from './ranges';
+import type { TimeRange } from './ranges';
+
+type Id = string | number;
+
+interface ListChanges<T extends object> {
+  created: readonly T[];
+  updated: readonly T[];
+  deleted: readonly T[];
+}
+
+interface Segment extends TimeRange {
+  expiry: number;
+  keys: Set<unknown>;
+}
+
+interface Fetch<T extends object> {
+  promise: Promise<readonly T[]>;
+  controller: AbortController;
+  consumers: number;
+  /**
+   * The changes saved since the request was sent, which its response can miss.
+   */
+  saved: ListChanges<T>[];
+}
+
+interface CreateRangeCacheParameters<T extends object> {
+  ttl: number;
+  getId: (item: T) => Id;
+  fetchRange: (range: TimeRange, signal: AbortSignal) => Promise<readonly T[]>;
+}
+
+/**
+ * Keeps the items of the loaded ranges, and only requests the days that are missing.
+ */
+export function createRangeCache<T extends object>(parameters: CreateRangeCacheParameters<T>) {
+  const { ttl, getId, fetchRange } = parameters;
+
+  let segments: Segment[] = [];
+  const items = new Map<unknown, T>();
+  const fetches = new Map<string, Fetch<T>>();
+
+  // An item without an id is kept apart, for the component to warn about it.
+  const getKey = (item: T) => getId(item) ?? item;
+
+  const removeUnusedItems = () => {
+    const now = Date.now();
+    segments = segments.filter((segment) => segment.expiry > now);
+    for (const key of items.keys()) {
+      if (!segments.some((segment) => segment.keys.has(key))) {
+        items.delete(key);
+      }
+    }
+  };
+
+  const store = (range: TimeRange, result: readonly T[]) => {
+    segments = segments.filter((segment) => segment.start < range.start || segment.end > range.end);
+    segments.push({
+      start: range.start,
+      end: range.end,
+      expiry: Date.now() + ttl,
+      keys: new Set(result.map(getKey)),
+    });
+    result.forEach((item) => items.set(getKey(item), item));
+    removeUnusedItems();
+  };
+
+  const read = (range: TimeRange): readonly T[] | undefined => {
+    removeUnusedItems();
+    if (getMissingRange(range, segments) !== null) {
+      return undefined;
+    }
+    const used = segments.filter(
+      (segment) => segment.start < range.end && segment.end > range.start,
+    );
+    return Array.from(items)
+      .filter(([key]) => used.some((segment) => segment.keys.has(key)))
+      .map(([, item]) => item);
+  };
+
+  const load = (range: TimeRange, signal: AbortSignal) => {
+    const fetchKey = `${range.start}:${range.end}`;
+    let entry = fetches.get(fetchKey);
+    if (entry === undefined) {
+      const controller = new AbortController();
+      const created: Fetch<T> = {
+        controller,
+        consumers: 0,
+        saved: [],
+        promise: fetchRange(range, controller.signal)
+          .then((response) => {
+            const result = created.saved.reduce(
+              (current, changes) => applyListChanges(current, changes, getId),
+              response,
+            );
+            // Not when the request was aborted, or sent before `clear()`.
+            if (fetches.get(fetchKey) === created) {
+              store(range, result);
+            }
+            return result;
+          })
+          .finally(() => {
+            if (fetches.get(fetchKey) === created) {
+              fetches.delete(fetchKey);
+            }
+          }),
+      };
+      entry = created;
+      fetches.set(fetchKey, created);
+    }
+
+    const fetch = entry;
+    fetch.consumers += 1;
+    return new Promise<readonly T[]>((resolve, reject) => {
+      const handleAbort = () => {
+        fetch.consumers -= 1;
+        if (fetch.consumers === 0) {
+          if (fetches.get(fetchKey) === fetch) {
+            fetches.delete(fetchKey);
+          }
+          fetch.controller.abort();
+        }
+        reject(signal.reason);
+      };
+      signal.addEventListener('abort', handleAbort, { once: true });
+      fetch.promise
+        .then(resolve, reject)
+        .finally(() => signal.removeEventListener('abort', handleAbort));
+    });
+  };
+
+  return {
+    store,
+    read,
+    get: async (range: TimeRange, signal: AbortSignal): Promise<readonly T[]> => {
+      const cached = read(range);
+      if (cached) {
+        return cached;
+      }
+      const missing = getMissingRange(range, segments)!;
+      const result = await load(missing, signal);
+      if (missing.start === range.start && missing.end === range.end) {
+        return result;
+      }
+      // The part that was cached can expire or be cleared during the request.
+      return read(range) ?? load(range, signal);
+    },
+    applyChanges: (changes: ListChanges<T>) => {
+      for (const id of changes.deleted.map(getId)) {
+        items.delete(id);
+      }
+      // A saved item can move to any range, and the component filters by date, so every segment
+      // holds it until it expires.
+      for (const item of [...changes.created, ...changes.updated]) {
+        const id = getId(item);
+        items.set(id, item);
+        segments.forEach((segment) => segment.keys.add(id));
+      }
+      fetches.forEach((fetch) => fetch.saved.push(changes));
+    },
+    clear: () => {
+      segments = [];
+      items.clear();
+      fetches.clear();
+    },
+  };
+}

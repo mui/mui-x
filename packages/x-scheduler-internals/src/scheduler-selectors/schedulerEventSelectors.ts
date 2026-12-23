@@ -35,8 +35,24 @@ function inferCanHaveMultipleResourcesFromEvents(
   return undefined;
 }
 
+/**
+ * The id an event has now, for one that can be the temporary id it was created with. For example a
+ * drag can start before the data source replaces the id, and end after it.
+ */
+const currentIdSelector = (state: State, eventId: SchedulerEventId): SchedulerEventId => {
+  if (state.eventCreationIds.size === 0 || state.processedEventLookup.has(eventId)) {
+    return eventId;
+  }
+  for (const [currentId, creationId] of state.eventCreationIds) {
+    if (creationId === eventId) {
+      return currentId;
+    }
+  }
+  return eventId;
+};
+
 const processedEventSelector = (state: State, eventId: SchedulerEventId | null | undefined) =>
-  eventId == null ? null : state.processedEventLookup.get(eventId);
+  eventId == null ? null : state.processedEventLookup.get(currentIdSelector(state, eventId));
 
 const processedEventListSelector = createSelectorMemoized(
   (state: State) => state.eventIdList,
@@ -153,6 +169,11 @@ export const schedulerEventSelectors = {
     return event;
   },
   isReadOnly: isEventReadOnlySelector,
+  currentId: currentIdSelector,
+  creationIds: (state: State) => state.eventCreationIds,
+  /** Whether the event has a change the data source did not confirm yet. */
+  isPending: (state: State, eventId: SchedulerEventId) => state.pendingEventIds.has(eventId),
+  hasPending: (state: State) => state.pendingEventIds.size > 0,
   /** Used by writers where no event exists yet (a creation), or that write the whole model into a new one (a copy). */
   canWriteEventDates: (state: State) => canWriteEventDatesSelector(state.eventModelStructure),
   /** A creation must be able to store the all-day flag and row imposed by its target. */

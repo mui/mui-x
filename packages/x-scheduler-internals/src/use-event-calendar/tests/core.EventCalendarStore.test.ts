@@ -105,6 +105,8 @@ describe('Core - EventCalendarStore', () => {
         editingOccurrence: null,
         nowTimestamp: Date.now(),
         occurrencePlaceholder: null,
+        pendingEventIds: new Set(),
+        eventCreationIds: new Map(),
         pendingDeleteConfirmation: null,
         pendingRecurringEventOperation: null,
         preferences: EMPTY_OBJECT,

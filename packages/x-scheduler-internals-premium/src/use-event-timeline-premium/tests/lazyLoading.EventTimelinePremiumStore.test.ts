@@ -5,7 +5,9 @@ import {
   DEFAULT_TESTING_VISIBLE_DATE,
   ResourceBuilder,
 } from 'test/utils/scheduler';
-import { DEBOUNCE_MS } from '../../internals/utils/queue';
+import { DEBOUNCE_MS } from '../../internals/plugins/SchedulerLazyLoadingPlugin';
+import { createCachedDataSource } from '../../internals/data-source';
+import type { SchedulerGetEventsRequest } from '../../internals/tests/dataSourceTestHelpers';
 import { EventTimelinePremiumStore } from '../EventTimelinePremiumStore';
 
 interface TestEvent {
@@ -15,7 +17,7 @@ interface TestEvent {
   title: string;
 }
 
-const noopPersistEvents = async () => ({ success: true });
+const noopPersist = async () => {};
 
 // Navigation APIs (`goToNextVisibleDate` takes `React.UIEvent`, `setPreset` takes a
 // DOM `Event`) require an event object, but the store doesn't read anything load-bearing
@@ -41,8 +43,10 @@ const flushDebounce = () => vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
 /**
  * The bounds of the `callIndex`-th call of `getEvents()`, as ISO strings.
  */
-const getFetchedRange = (getEvents: { mock: { calls: unknown[][] } }, callIndex = 0) =>
-  (getEvents.mock.calls[callIndex] as Date[]).map((date) => date.toISOString());
+const getFetchedRange = (getEvents: { mock: { calls: unknown[][] } }, callIndex = 0) => {
+  const [{ query }] = getEvents.mock.calls[callIndex] as [SchedulerGetEventsRequest];
+  return [query.range.start.toISOString(), query.range.end.toISOString()];
+};
 
 const DEFAULT_PARAMS = {
   events: [] as TestEvent[],
@@ -61,8 +65,12 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
 
   it('should fetch the visible range on the first mount notification', async () => {
     const dataSource = {
-      getEvents: vi.fn(async () => buildEvents()),
-      persistEvents: noopPersistEvents,
+      getEvents: vi.fn(async () => ({ events: buildEvents() })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const params = { ...DEFAULT_PARAMS, dataSource };
     const store = new EventTimelinePremiumStore(params);
@@ -77,8 +85,12 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
 
   it('should fetch the whole days of the preset in the display timezone', async () => {
     const dataSource = {
-      getEvents: vi.fn(async () => buildEvents()),
-      persistEvents: noopPersistEvents,
+      getEvents: vi.fn(async () => ({ events: buildEvents() })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const params = {
       ...DEFAULT_PARAMS,
@@ -99,14 +111,18 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
     // From June 30th to July 3rd in New York.
     expect(getFetchedRange(dataSource.getEvents)).to.deep.equal([
       '2025-06-30T04:00:00.000Z',
-      '2025-07-04T03:59:59.999Z',
+      '2025-07-04T04:00:00.000Z',
     ]);
   });
 
   it('should NOT fetch before updateStateFromParameters is called', async () => {
     const dataSource = {
-      getEvents: vi.fn(async () => buildEvents()),
-      persistEvents: noopPersistEvents,
+      getEvents: vi.fn(async () => ({ events: buildEvents() })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const params = { ...DEFAULT_PARAMS, dataSource };
     const store = new EventTimelinePremiumStore(params);
@@ -125,8 +141,12 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
 
   it('should fetch a new range when visibleDate moves outside of the cached range', async () => {
     const dataSource = {
-      getEvents: vi.fn(async () => buildEvents()),
-      persistEvents: noopPersistEvents,
+      getEvents: vi.fn(async () => ({ events: buildEvents() })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const params = { ...DEFAULT_PARAMS, dataSource };
     const store = new EventTimelinePremiumStore(params);
@@ -146,8 +166,8 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
   it('should drop a late-arriving stale fetch whose range overlaps the latest one', async () => {
     // A=July (stale, returns deleted events), B=July+August (latest, server says July is empty).
     // A must not resurrect July events into B's authoritative answer.
-    let resolveA: (events: TestEvent[]) => void = () => {};
-    let resolveB: (events: TestEvent[]) => void = () => {};
+    let resolveA: (result: { events: TestEvent[] }) => void = () => {};
+    let resolveB: (result: { events: TestEvent[] }) => void = () => {};
     const staleJuly: TestEvent[] = [
       {
         id: 'j1',
@@ -168,7 +188,7 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
     const dataSource = {
       getEvents: vi.fn(
         () =>
-          new Promise<TestEvent[]>((resolve) => {
+          new Promise<{ events: TestEvent[] }>((resolve) => {
             callIndex += 1;
             if (callIndex === 1) {
               resolveA = resolve;
@@ -177,7 +197,11 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
             }
           }),
       ),
-      persistEvents: noopPersistEvents,
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const params = {
       ...DEFAULT_PARAMS,
@@ -194,21 +218,25 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
     await flushDebounce();
     expect(dataSource.getEvents.mock.calls.length).to.equal(2);
 
-    resolveB(augustOnly);
+    resolveB({ events: augustOnly });
     await flushEffect();
     expect(store.state.eventIdList).to.deep.equal(['a1']);
 
     // A's late arrival carries July events that B's authoritative response excluded.
     // The plugin must drop A entirely — no resurrection into state nor cache.
-    resolveA(staleJuly);
+    resolveA({ events: staleJuly });
     await flushEffect();
     expect(store.state.eventIdList).to.deep.equal(['a1']);
   });
 
   it('should NOT fetch again when visibleDate changes but the range stays the same', async () => {
     const dataSource = {
-      getEvents: vi.fn(async () => buildEvents()),
-      persistEvents: noopPersistEvents,
+      getEvents: vi.fn(async () => ({ events: buildEvents() })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const params = { ...DEFAULT_PARAMS, dataSource };
     const store = new EventTimelinePremiumStore(params);
@@ -230,8 +258,12 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
 
   it('should fetch a new range when the preset changes', async () => {
     const dataSource = {
-      getEvents: vi.fn(async () => buildEvents()),
-      persistEvents: noopPersistEvents,
+      getEvents: vi.fn(async () => ({ events: buildEvents() })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const params = { ...DEFAULT_PARAMS, defaultPreset: 'dayAndHour' as const, dataSource };
     const store = new EventTimelinePremiumStore(params);
@@ -251,8 +283,12 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
 
   it('should coalesce multiple range-changing updates within the same tick into a single fetch', async () => {
     const dataSource = {
-      getEvents: vi.fn(async () => buildEvents()),
-      persistEvents: noopPersistEvents,
+      getEvents: vi.fn(async () => ({ events: buildEvents() })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const params = { ...DEFAULT_PARAMS, dataSource };
     const store = new EventTimelinePremiumStore(params);
@@ -283,34 +319,43 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
   });
 
   it('should reuse cached events when navigating back to a previously fetched range', async () => {
-    const dataSource = {
-      getEvents: vi.fn(async () => buildEvents()),
-      persistEvents: noopPersistEvents,
+    const source = {
+      getEvents: vi.fn(async () => ({ events: buildEvents() })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
+    const dataSource = createCachedDataSource(source);
     const params = { ...DEFAULT_PARAMS, dataSource };
     const store = new EventTimelinePremiumStore(params);
     store.updateStateFromParameters(params);
 
     await flushEffect();
     await flushDebounce();
-    expect(dataSource.getEvents.mock.calls.length).to.equal(1);
+    expect(source.getEvents.mock.calls.length).to.equal(1);
 
     store.goToNextVisibleDate(noopUIEvent);
     await flushEffect();
     await flushDebounce();
-    expect(dataSource.getEvents.mock.calls.length).to.equal(2);
+    expect(source.getEvents.mock.calls.length).to.equal(2);
 
     store.goToPreviousVisibleDate(noopUIEvent);
     await flushEffect();
     await flushDebounce();
 
-    expect(dataSource.getEvents.mock.calls.length).to.equal(2);
+    expect(source.getEvents.mock.calls.length).to.equal(2);
   });
 
   it('should fire the initial fetch without waiting for the debounce window', async () => {
     const dataSource = {
-      getEvents: vi.fn(async () => buildEvents()),
-      persistEvents: noopPersistEvents,
+      getEvents: vi.fn(async () => ({ events: buildEvents() })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const params = { ...DEFAULT_PARAMS, dataSource };
     const store = new EventTimelinePremiumStore(params);
@@ -331,9 +376,13 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
         if (callCount === 1) {
           return Promise.reject(new Error('Transient'));
         }
-        return Promise.resolve(buildEvents());
+        return Promise.resolve({ events: buildEvents() });
       }),
-      persistEvents: noopPersistEvents,
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const params = { ...DEFAULT_PARAMS, dataSource };
     const store = new EventTimelinePremiumStore(params);
@@ -343,7 +392,7 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
       await flushEffect();
       await flushDebounce();
     }).toErrorDev([
-      'MUI X Scheduler: The user was shown the `somethingWentWrongError` error, caused by: Error: Transient',
+      'MUI X Scheduler: The user was shown the `loadingError` error, caused by: Error: Transient',
     ]);
     expect(store.state.errors).to.have.length(1);
 

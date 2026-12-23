@@ -9,9 +9,10 @@ import {
   DEFAULT_PARAMS,
   flushDebounce,
   flushEffect,
-  noopPersistEvents,
+  noopPersist,
   noopUIEvent,
 } from '../../internals/tests/disposeTestHelpers';
+import { createCachedDataSource } from '../../internals/data-source';
 import { EventCalendarPremiumStore } from '../EventCalendarPremiumStore';
 
 const buildViewDefinition = (): any => ({
@@ -32,13 +33,17 @@ describe('Dispose - EventCalendarPremiumStore', () => {
   });
 
   it('should not write to the store when a pending getEvents resolves after dispose', async () => {
-    let resolveFetch!: (value: SchedulerEvent[]) => void;
-    const fetchPromise = new Promise<SchedulerEvent[]>((resolve) => {
+    let resolveFetch!: (value: { events: SchedulerEvent[] }) => void;
+    const fetchPromise = new Promise<{ events: SchedulerEvent[] }>((resolve) => {
       resolveFetch = resolve;
     });
     const dataSource = {
       getEvents: vi.fn(() => fetchPromise),
-      persistEvents: noopPersistEvents,
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
     store.setViewDefinition(buildViewDefinition());
@@ -51,7 +56,7 @@ describe('Dispose - EventCalendarPremiumStore', () => {
 
     store[disposeSymbol]();
 
-    resolveFetch(buildEvents());
+    resolveFetch({ events: buildEvents() });
     await flushEffect();
     await flushEffect();
 
@@ -60,8 +65,12 @@ describe('Dispose - EventCalendarPremiumStore', () => {
 
   it('should not fetch when the debounce timer fires after dispose', async () => {
     const dataSource = {
-      getEvents: vi.fn(async () => buildEvents()),
-      persistEvents: noopPersistEvents,
+      getEvents: vi.fn(async () => ({ events: buildEvents() })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
     store.setViewDefinition(buildViewDefinition());
@@ -84,10 +93,14 @@ describe('Dispose - EventCalendarPremiumStore', () => {
     expect(dataSource.getEvents.mock.calls.length).to.equal(1);
   });
 
-  it('should not call dataSource.persistEvents when an eventsUpdated is published after dispose', async () => {
+  it('should not call dataSource.persist when an eventsUpdated is published after dispose', async () => {
     const dataSource = {
-      getEvents: vi.fn(async () => buildEvents()),
-      persistEvents: vi.fn(noopPersistEvents),
+      getEvents: vi.fn(async () => ({ events: buildEvents() })),
+      capabilities: {
+        editing: {
+          persist: vi.fn(noopPersist),
+        },
+      },
     };
     const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
     store.setViewDefinition(buildViewDefinition());
@@ -106,18 +119,22 @@ describe('Dispose - EventCalendarPremiumStore', () => {
       deleted: [],
       updated: [updated],
       created: [],
-      newEvents: [updated],
+      updatedFrom: [updated],
     });
 
     await flushEffect();
 
-    expect(dataSource.persistEvents.mock.calls.length).to.equal(0);
+    expect(dataSource.capabilities.editing.persist.mock.calls.length).to.equal(0);
   });
 
   it('should not start a new fetch when state changes after dispose', async () => {
     const dataSource = {
-      getEvents: vi.fn(async () => buildEvents()),
-      persistEvents: noopPersistEvents,
+      getEvents: vi.fn(async () => ({ events: buildEvents() })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
     store.setViewDefinition(buildViewDefinition());
@@ -138,8 +155,12 @@ describe('Dispose - EventCalendarPremiumStore', () => {
 
   it('should be safe to dispose twice', async () => {
     const dataSource = {
-      getEvents: vi.fn(async () => buildEvents()),
-      persistEvents: noopPersistEvents,
+      getEvents: vi.fn(async () => ({ events: buildEvents() })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
     store.setViewDefinition(buildViewDefinition());
@@ -152,17 +173,22 @@ describe('Dispose - EventCalendarPremiumStore', () => {
   });
 
   it('should not crash when disposing after a cache-hit navigation', async () => {
-    const dataSource = {
-      getEvents: vi.fn(async () => buildEvents()),
-      persistEvents: noopPersistEvents,
+    const source = {
+      getEvents: vi.fn(async () => ({ events: buildEvents() })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
+    const dataSource = createCachedDataSource(source);
     const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
     store.setViewDefinition(buildViewDefinition());
 
     // First fetch hydrates the cache for the initial range.
     await flushEffect();
     await flushDebounce();
-    expect(dataSource.getEvents.mock.calls.length).to.equal(1);
+    expect(source.getEvents.mock.calls.length).to.equal(1);
 
     // Navigate away and back: the second navigation hits the cache.
     store.goToDate(addDays(DEFAULT_TESTING_VISIBLE_DATE, 30), noopUIEvent);
@@ -174,19 +200,23 @@ describe('Dispose - EventCalendarPremiumStore', () => {
 
     expect(() => store[disposeSymbol]()).not.to.throw();
     // No third fetch: the return navigation was served from the cache.
-    expect(dataSource.getEvents.mock.calls.length).to.equal(2);
+    expect(source.getEvents.mock.calls.length).to.equal(2);
   });
 
-  it('should not push a user-facing error when persistEvents rejects after dispose', async () => {
+  it('should not push a user-facing error when persist rejects after dispose', async () => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     let rejectPersist!: (reason: unknown) => void;
-    const persistPromise = new Promise<{ success: true }>((_, reject) => {
+    const persistPromise = new Promise<void>((_, reject) => {
       rejectPersist = reject;
     });
     const dataSource = {
-      getEvents: vi.fn(async () => buildEvents()),
-      persistEvents: vi.fn(() => persistPromise),
+      getEvents: vi.fn(async () => ({ events: buildEvents() })),
+      capabilities: {
+        editing: {
+          persist: vi.fn(() => persistPromise),
+        },
+      },
     };
     const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
     store.setViewDefinition(buildViewDefinition());
@@ -203,12 +233,12 @@ describe('Dispose - EventCalendarPremiumStore', () => {
       deleted: [],
       updated: [updated],
       created: [],
-      newEvents: [updated],
+      updatedFrom: [updated],
     });
 
-    // Let `persistEvents` start before we dispose.
+    // Let `persist` start before we dispose.
     await flushEffect();
-    expect(dataSource.persistEvents.mock.calls.length).to.equal(1);
+    expect(dataSource.capabilities.editing.persist.mock.calls.length).to.equal(1);
 
     store[disposeSymbol]();
 
@@ -218,7 +248,7 @@ describe('Dispose - EventCalendarPremiumStore', () => {
 
     expect(store.state.errors).to.have.length(0);
     expect(consoleErrorSpy).toHaveBeenCalledWith(
-      expect.stringContaining('dataSource.persistEvents` rejected after the store was disposed'),
+      expect.stringContaining('A change could not be saved, and the component is unmounted'),
       expect.any(Error),
     );
 

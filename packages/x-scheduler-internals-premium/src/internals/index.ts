@@ -14,3 +14,4 @@ export {
   getDependencyType,
   getEffectiveDependencyLag,
 } from './utils/dependency-utils';
+export * from './data-source';

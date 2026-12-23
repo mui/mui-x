@@ -3030,19 +3030,25 @@ describe('<EventDialogContent open />', () => {
         expect(updated.rrule).to.equal('FREQ=WEEKLY;BYDAY=TH');
       });
 
-      it('should resend a bound the editing snapshot moved while its persist is still pending', async () => {
+      it('should keep the moved bound in the change saved after the pending one', async () => {
         const event = EventBuilder.new()
           .title('Running')
           .withDataTimezone('UTC')
           .span('2025-05-26T10:00:00', '2025-05-26T11:00:00')
           .build();
         const persistCalls: { updated: SchedulerEvent[] }[] = [];
+        let resolvePersist: () => void = () => {};
         const dataSource = {
-          getEvents: async () => [event],
-          persistEvents: (params: { updated: SchedulerEvent[] }) => {
-            persistCalls.push(params);
-            // The host never answers within the test: every write stays in flight.
-            return new Promise<{ success: boolean }>(() => {});
+          getEvents: async () => ({ events: [event] }),
+          capabilities: {
+            editing: {
+              persist: (params: { events: { updated: SchedulerEvent[] } }) => {
+                persistCalls.push(params.events);
+                return new Promise<void>((resolve) => {
+                  resolvePersist = resolve;
+                });
+              },
+            },
           },
         };
         let store: AnyEventCalendarStore;
@@ -3079,8 +3085,7 @@ describe('<EventDialogContent open />', () => {
         );
 
         await waitFor(() => expect(store.state.eventIdList).to.have.length(1));
-        // The resize, as the drop target commits it from the armed state: the write goes out,
-        // the stored model keeps 11:00 until the host answers.
+        // The resize, as the drop target commits it from the armed state.
         await act(async () => {
           store.startEditing(resizedOccurrence, 'edit');
           store.updateEvent({ id: event.id, end: resizedEnd });
@@ -3092,10 +3097,12 @@ describe('<EventDialogContent open />', () => {
         await user.type(screen.getByLabelText(/event title/i), 'Renamed');
         await user.click(screen.getByRole('button', { name: /save/i }));
 
+        // The second change of the event waits for the first one.
+        expect(persistCalls).to.have.length(1);
+        await act(async () => resolvePersist());
         await waitFor(() => expect(persistCalls).to.have.length(2));
         const renamed = persistCalls[1].updated[0];
         expect(renamed.title).to.equal('Renamed');
-        // Without the end, the write would carry the stale 11:00 and undo the resize.
         expect(createDate(renamed.end, 'UTC')).toEqualDateTime(resizedEnd);
       });
 

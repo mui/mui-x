@@ -13,6 +13,10 @@ export function useEventCalendarView(definition: EventCalendarViewDefinition) {
   // Context hooks
   const store = useEventCalendarStoreContext();
 
+  // Before reading the state, so the first render (the only one on the server) has the events the
+  // data source already holds.
+  store.prepareInitialView(definition);
+
   // Selector hooks
   const days = useStore(store, definition.visibleDaysSelector);
 

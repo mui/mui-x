@@ -10,8 +10,12 @@ import { useStore } from '@base-ui/utils/store';
 import type { SchedulerEventOccurrence } from '@mui/x-scheduler-internals/models';
 import type { useEventOccurrencesWithDayGridPosition } from '@mui/x-scheduler-internals/use-event-occurrences-with-day-grid-position';
 import { useSchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
-import { schedulerOtherSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
 import {
+  schedulerEventSelectors,
+  schedulerOtherSelectors,
+} from '@mui/x-scheduler-internals/scheduler-selectors';
+import {
+  getOccurrenceReactKey,
   focusCalendarGridItem,
   formatWeekdayShortMonthShortAndDayOfMonth,
   getCalendarGridItemOffset,
@@ -93,6 +97,7 @@ export default function MoreEventsPopoverContent(props: MoreEventsPopoverProps) 
   const store = useSchedulerStoreContext();
   const locale = useStore(store, schedulerOtherSelectors.dateLocale);
   const editingMode = useStore(store, schedulerOtherSelectors.editingMode);
+  const creationIds = useStore(store, schedulerEventSelectors.creationIds);
   const { classes } = useEventCalendarStyledContext();
   const isRtl = useRtl();
 
@@ -249,7 +254,7 @@ export default function MoreEventsPopoverContent(props: MoreEventsPopoverProps) 
         {occurrences.map((occurrence) => (
           <EventContextMenuTrigger
             occurrence={occurrence}
-            key={occurrence.key}
+            key={getOccurrenceReactKey(occurrence, creationIds)}
             onEditingCanceled={onClose}
             // A cancellation closes this popover and unmounts the clicked item.
             stableAnchor={anchor}

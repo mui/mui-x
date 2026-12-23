@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { styled } from '@mui/material/styles';
 import { useStore } from '@base-ui/utils/store';
 import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import { useSchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
 import { schedulerOtherSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
@@ -57,12 +58,19 @@ export function ErrorContainer(props: ErrorContainerProps) {
 
   return (
     <ErrorContainerRoot className={clsx(classes.errorContainer, className)}>
-      {errors.map(({ key, ...error }) => (
+      {errors.map(({ key, retry, ...error }) => (
         <ErrorAlert
           className={classes.errorAlert}
           severity="error"
           key={key}
-          onClose={() => store.dismissError(key)}
+          onClose={retry ? undefined : () => store.dismissError(key)}
+          action={
+            retry && (
+              <Button color="inherit" size="small" onClick={retry}>
+                {localeText.retryButtonLabel}
+              </Button>
+            )
+          }
         >
           <ErrorMessage className={classes.errorMessage} variant="body2">
             {getUserFacingErrorMessage(localeText, error)}

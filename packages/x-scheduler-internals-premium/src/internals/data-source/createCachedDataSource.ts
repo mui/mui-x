@@ -1,0 +1,183 @@
+import type { SchedulerEventId } from '@mui/x-scheduler-internals/models';
+import type {
+  SchedulerDataSource,
+  SchedulerDataSourceEditingCapability,
+  SchedulerDataSourceQuery,
+  SchedulerDependency,
+} from '../../models';
+import { getDependencyId, settleChanges } from './changes';
+import { createRangeCache } from './createRangeCache';
+import type { TimeRange } from './ranges';
+
+export interface CreateCachedDataSourceOptions<TEvent extends object> {
+  /**
+   * How long a loaded range is reused, in milliseconds.
+   * @default 300_000 (5 minutes)
+   */
+  ttl?: number;
+  /**
+   * Returns the id of an event. Needed when `eventModelStructure` reads it from another property.
+   * @default (event) => event.id
+   */
+  getEventId?: (event: TEvent) => SchedulerEventId;
+  /**
+   * Data already loaded, for example on the server.
+   */
+  initialData?: SchedulerDataSourceQuery & {
+    events: readonly TEvent[];
+    dependencies?: readonly SchedulerDependency[];
+  };
+}
+
+export interface CachedSchedulerDataSource<
+  TEvent extends object,
+> extends SchedulerDataSource<TEvent> {
+  /**
+   * Forgets the loaded ranges and makes the components load theirs again.
+   */
+  invalidate: () => void;
+}
+
+const toTimeRange = ({ range }: SchedulerDataSourceQuery): TimeRange => ({
+  start: range.start.getTime(),
+  end: range.end.getTime(),
+});
+
+const toQuery = (range: TimeRange): SchedulerDataSourceQuery => ({
+  range: { start: new Date(range.start), end: new Date(range.end) },
+});
+
+/**
+ * Adds a cache of the loaded ranges to a data source. Pass the same instance to several
+ * components to share it between them.
+ */
+export function createCachedDataSource<TEvent extends object>(
+  source: SchedulerDataSource<TEvent>,
+  options: CreateCachedDataSourceOptions<TEvent> = {},
+): CachedSchedulerDataSource<TEvent> {
+  const { ttl = 300_000, getEventId = (event) => (event as any).id, initialData } = options;
+  const { editing, dependencies } = source.capabilities ?? {};
+
+  const eventCache = createRangeCache<TEvent>({
+    ttl,
+    getId: getEventId,
+    fetchRange: async (range, signal) =>
+      (await source.getEvents({ query: toQuery(range), signal })).events,
+  });
+  const dependencyCache = dependencies
+    ? createRangeCache<SchedulerDependency>({
+        ttl,
+        getId: getDependencyId,
+        fetchRange: async (range, signal) =>
+          (await dependencies.getDependencies({ query: toQuery(range), signal })).dependencies,
+      })
+    : null;
+
+  const saves = new Set<{ ids: Set<SchedulerEventId>; isOutdated: boolean }>();
+  const listeners = new Set<() => void>();
+  let unsubscribeFromSource: (() => void) | null = null;
+  let hasMissedChanges = false;
+
+  const clear = () => {
+    eventCache.clear();
+    dependencyCache?.clear();
+  };
+
+  const emitChange = () => Array.from(listeners).forEach((listener) => listener());
+
+  const invalidate = () => {
+    // Their responses can be older than the change.
+    saves.forEach((save) => {
+      save.isOutdated = true;
+    });
+    clear();
+    emitChange();
+  };
+
+  const persist =
+    (save: SchedulerDataSourceEditingCapability<TEvent>['persist']): typeof save =>
+    async (changes) => {
+      const entry = {
+        ids: new Set([...changes.events.updated, ...changes.events.deleted].map(getEventId)),
+        isOutdated: false,
+      };
+      for (const other of saves) {
+        if (Array.from(entry.ids).some((id) => other.ids.has(id))) {
+          entry.isOutdated = true;
+          other.isOutdated = true;
+        }
+      }
+      saves.add(entry);
+      try {
+        const result = await save(changes);
+        const settled = settleChanges(changes, result, getEventId);
+        if (settled && entry.isOutdated) {
+          // Another change happened during the save. Only the server knows which one is last.
+          invalidate();
+        } else if (settled) {
+          eventCache.applyChanges(settled.changes.events);
+          dependencyCache?.applyChanges(settled.changes.dependencies);
+          emitChange();
+        }
+        return result;
+      } catch (error) {
+        // The server can have saved a part of the change.
+        invalidate();
+        throw error;
+      } finally {
+        saves.delete(entry);
+      }
+    };
+
+  if (initialData) {
+    const range = toTimeRange(initialData);
+    eventCache.store(range, initialData.events);
+    if (initialData.dependencies) {
+      dependencyCache?.store(range, initialData.dependencies);
+    }
+  }
+
+  return {
+    getEvents: async ({ query, signal }) => ({
+      events: await eventCache.get(toTimeRange(query), signal),
+    }),
+    getInitialEvents: ({ query }) => {
+      const events = eventCache.read(toTimeRange(query));
+      return events && { events };
+    },
+    capabilities: {
+      ...(dependencyCache && {
+        dependencies: {
+          getDependencies: async ({ query, signal }) => ({
+            dependencies: await dependencyCache.get(toTimeRange(query), signal),
+          }),
+          getInitialDependencies: ({ query }) => {
+            const loaded = dependencyCache.read(toTimeRange(query));
+            return loaded && { dependencies: loaded };
+          },
+        },
+      }),
+      ...(editing && {
+        editing: { persist: persist((changes) => editing.persist(changes)) },
+      }),
+    },
+    subscribe: (_type, listener) => {
+      if (listeners.size === 0 && source.subscribe) {
+        if (hasMissedChanges) {
+          clear();
+        }
+        unsubscribeFromSource = source.subscribe('change', invalidate);
+      }
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+        if (listeners.size === 0 && unsubscribeFromSource) {
+          unsubscribeFromSource();
+          unsubscribeFromSource = null;
+          hasMissedChanges = true;
+        }
+      };
+    },
+    invalidate,
+  };
+}

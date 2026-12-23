@@ -14,6 +14,7 @@ import {
   EventDialogProvider,
   EventCalendarRoot,
   SharedComponentsStyledContext,
+  SavingAnnouncer,
   SchedulerSlotsProvider,
   SchedulerDirectionProvider,
   EVENT_CALENDAR_DEFAULT_LOCALE_TEXT,
@@ -98,6 +99,7 @@ const EventCalendarPremium = React.forwardRef(function EventCalendarPremium<
                   optionalRenderers={features.recurringEvents?.optionalRenderers}
                 >
                   <EventCalendarRoot className={className} {...other} ref={forwardedRef}>
+                    <SavingAnnouncer />
                     {watermark}
                   </EventCalendarRoot>
                 </EventDialogProvider>
@@ -163,8 +165,18 @@ EventCalendarPremium.propTypes /* remove-proptypes */ = {
    * When provided, events are fetched through the data source instead of the `events` prop.
    */
   dataSource: PropTypes.shape({
+    capabilities: PropTypes.shape({
+      dependencies: PropTypes.shape({
+        getDependencies: PropTypes.func.isRequired,
+        getInitialDependencies: PropTypes.func,
+      }),
+      editing: PropTypes.shape({
+        persist: PropTypes.func.isRequired,
+      }),
+    }),
     getEvents: PropTypes.func.isRequired,
-    persistEvents: PropTypes.func.isRequired,
+    getInitialEvents: PropTypes.func,
+    subscribe: PropTypes.func,
   }),
   /**
    * The locale of the dates, as a BCP 47 language tag such as `"fr-FR"`, like the locales of

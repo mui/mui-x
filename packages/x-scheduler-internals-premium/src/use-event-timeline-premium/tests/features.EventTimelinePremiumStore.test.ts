@@ -10,7 +10,7 @@ import {
   schedulerOccurrenceSelectors,
 } from '@mui/x-scheduler-internals/scheduler-selectors';
 import type { SchedulerDependency } from '@mui/x-scheduler-internals-premium/models';
-import { DEBOUNCE_MS } from '../../internals/utils/queue';
+import { DEBOUNCE_MS } from '../../internals/plugins/SchedulerLazyLoadingPlugin';
 import { schedulerRecurringEventsPlugin } from '../../internals/plugins/schedulerRecurringEventsPlugin';
 import { dependenciesStoreFeature } from '../../internals/features/dependenciesStoreFeature';
 import { EventTimelinePremiumStore } from '../EventTimelinePremiumStore';
@@ -192,8 +192,12 @@ describe('Features - EventTimelinePremiumStore', () => {
 
     it('should warn with the feature message for rrule events loaded through the dataSource', async () => {
       const dataSource = {
-        getEvents: vi.fn(async () => [dailyEvent]),
-        persistEvents: async () => ({ success: true }),
+        getEvents: vi.fn(async () => ({ events: [dailyEvent] })),
+        capabilities: {
+          editing: {
+            persist: async () => {},
+          },
+        },
       };
       const parameters = {
         events: [],

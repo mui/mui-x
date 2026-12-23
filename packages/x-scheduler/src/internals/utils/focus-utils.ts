@@ -102,10 +102,9 @@ export interface FocusFallbackSnapshot {
  * `data-occurrence-timestamp` — both rendered by `EventItemCard`) and position relative to
  * `element` (`candidates`). `null` when `element` has no scheduler view to fall back within.
  *
- * Captured before the delete is requested: a row can still be connected when the delete resolves
- * (a `dataSource`'s `persistEvents` pending), and a recurring delete's scope isn't picked yet
- * either, so DOM state at that later point can't tell a row that's leaving apart from a surviving
- * one — identity, captured now, can.
+ * Captured before the delete is requested: a row can still be connected right after the delete,
+ * and a recurring delete's scope isn't picked yet either, so DOM state at that later point can't
+ * tell a row that's leaving apart from a surviving one — identity, captured now, can.
  */
 export function captureFocusFallback(
   element: HTMLElement,

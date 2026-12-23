@@ -26,9 +26,17 @@ export interface SchedulerMonthlyWeekNumberLabelParams extends SchedulerWeekdayL
  */
 export interface SchedulerErrorLocaleText {
   /**
-   * Shown when the `dataSource` fails to load or save events.
+   * Shown when the `dataSource` fails to save a change.
    */
   somethingWentWrongError: string;
+  /**
+   * Shown when the `dataSource` fails to load the events.
+   */
+  loadingError: string;
+  /**
+   * Label of the button to load the events again.
+   */
+  retryButtonLabel: string;
   eventNotLoadedError: string;
   eventChangedWhileConfirmingError: string;
   datesNotWritableError: string;
@@ -148,6 +156,7 @@ export interface EventEditingLocaleText extends SchedulerErrorLocaleText {
   invalidTimeError: string;
   requiredResourceError: string;
   saveChanges: string;
+  savingChanges: string;
   startDateAfterEndDateError: string;
   startDateLabel: string;
   startTimeAfterEndTimeError: string;
@@ -215,6 +224,10 @@ export interface SchedulerEventLocaleText {
    * Appended to the name of a recurring event.
    */
   eventAriaLabelRecurring: string;
+  /**
+   * Appended to the name of an event that is saving, and announced when the save takes long.
+   */
+  eventAriaLabelSaving: string;
   /**
    * Formats one assigned resource title. For a list, the position lets the locale prefix only the first title.
    * @example "Resource: Sport"

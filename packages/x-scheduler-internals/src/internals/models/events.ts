@@ -9,8 +9,9 @@ interface SchedulerEventLookup<TEvent extends object> {
     parameters: {
       deleted: SchedulerEventId[];
       updated: TEvent[];
+      /** The models of `updated` before the change, in the same order. */
+      updatedFrom: TEvent[];
       created: TEvent[];
-      newEvents: TEvent[];
     };
   };
 }

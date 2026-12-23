@@ -28,6 +28,7 @@ import type { SchedulerRecurringEventsPluginInterface } from '../../plugins/Sche
  */
 export type SchedulerUserFacingErrorCode =
   | 'somethingWentWrongError'
+  | 'loadingError'
   | 'eventNotLoadedError'
   | 'eventChangedWhileConfirmingError'
   | 'datesNotWritableError'
@@ -46,7 +47,39 @@ export type SchedulerUserFacingErrorCode =
  */
 export type SchedulerUserFacingErrorDescriptor =
   | { code: SchedulerUserFacingErrorCode; params?: undefined }
-  | { code: 'readOnlyEventMovedError' | 'unwritableEventMovedError'; params: { title: string } };
+  | { code: 'readOnlyEventMovedError' | 'unwritableEventMovedError'; params: { title: string } }
+  // The messages come from the app.
+  | { code: 'changeRejectedError'; params: { messages: string[] } };
+
+/**
+ * Why the data source rejected a change.
+ */
+export interface SchedulerChangeErrors {
+  /**
+   * The reason for the whole change.
+   */
+  message?: string;
+  /**
+   * The reasons by property of the event, for example `start` or a custom one.
+   */
+  fields?: Record<string, string>;
+}
+
+export type SchedulerSaveOutcome =
+  | { status: 'saved' | 'discarded' | 'failed' }
+  | { status: 'rejected'; errors?: SchedulerChangeErrors };
+
+/**
+ * A change that a surface is saving. It is not on screen until it is accepted or released, and the
+ * surface shows why it could not be saved.
+ */
+export interface SchedulerHeldSave {
+  settled: Promise<SchedulerSaveOutcome>;
+  /**
+   * Shows the change, and its errors on the component, because the surface is gone.
+   */
+  release: () => void;
+}
 
 export type UserFacingError = SchedulerUserFacingErrorDescriptor & {
   /**
@@ -54,6 +87,10 @@ export type UserFacingError = SchedulerUserFacingErrorDescriptor & {
    * argument to `store.dismissError(key)`.
    */
   key: string;
+  /**
+   * Tries what failed again. The error can't be closed then: it stays until a retry succeeds.
+   */
+  retry?: () => void;
 };
 
 /**
@@ -76,9 +113,9 @@ export interface SchedulerEditingState {
   mode: SchedulerEditingMode;
   /**
    * The stored model's data-timezone bounds (as timestamps) when the occurrence's times were
-   * last refreshed from a committed change. A bound the model still holds is a change awaiting
-   * persistence (a `dataSource` write in flight), which the editing surface resends; a bound
-   * the host moved since is kept.
+   * last refreshed from a committed change. A bound the model still holds is a change the
+   * `events` prop does not have yet, which the editing surface resends; a bound the host moved
+   * since is kept.
    */
   modelBounds?: { start: number; end: number };
 }
@@ -237,6 +274,14 @@ export interface SchedulerState<TEvent extends object = any> {
    */
   isLoading: boolean;
   /**
+   * The events with a change the data source did not confirm yet.
+   */
+  pendingEventIds: ReadonlySet<SchedulerEventId>;
+  /**
+   * The ids the events were created with, by the id the data source gave them.
+   */
+  eventCreationIds: ReadonlyMap<SchedulerEventId, SchedulerEventId>;
+  /**
    * The scheduler errors surfaced through the error container: persistent data-source
    * failures, and transient interaction feedback that dismisses itself.
    * Each entry carries a stable `key` assigned at push time so the UI can use it
@@ -256,28 +301,6 @@ export interface SchedulerState<TEvent extends object = any> {
    * The event for which the delete confirmation dialog is open, if any. `null` when the dialog is closed.
    */
   pendingDeleteConfirmation: { eventId: SchedulerEventId; onSubmit?: () => void } | null;
-}
-
-/**
- * Result of `dataSource.persistEvents`.
- */
-export interface SchedulerPersistEventsResult {
-  success: boolean;
-}
-
-export interface SchedulerDataSource<TEvent extends object> {
-  getEvents: (start: Date, end: Date) => Promise<TEvent[]>;
-  /**
-   * Called when events are created, updated or deleted so the consumer can persist them.
-   *
-   * Throw or return `{ success: false }` to abort the cache/state update. The user then sees a
-   * generic error, and the cause is logged to the console.
-   */
-  persistEvents: (parameters: {
-    deleted: SchedulerEventId[];
-    updated: TEvent[];
-    created: TEvent[];
-  }) => Promise<SchedulerPersistEventsResult>;
 }
 
 export interface SchedulerParameters<TEvent extends object, TResource extends object> {
@@ -474,6 +497,10 @@ export type UpdateRecurringEventParameters = {
    * Callback fired when the user submits the recurring scope dialog.
    */
   onSubmit?: () => void;
+  /**
+   * Callback fired instead of `onSubmit` when a data source has to accept the update first.
+   */
+  onSave?: (save: SchedulerHeldSave) => void;
 };
 
 /**

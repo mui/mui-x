@@ -73,6 +73,7 @@ const enUSDialog: EventEditingLocaleText = {
   invalidTimeError: 'Enter a valid time.',
   requiredResourceError: 'A resource is required.',
   saveChanges: 'Save',
+  savingChanges: 'Saving',
   startDateAfterEndDateError: 'End date cannot be before start date.',
   startDateLabel: 'Start date',
   startTimeAfterEndTimeError: 'End time must be after start time.',
@@ -88,8 +89,9 @@ const enUSDialog: EventEditingLocaleText = {
 
   // Errors
   somethingWentWrongError: 'Something went wrong. Try again.',
-  eventNotLoadedError:
-    'This event is still being saved, so the change was not applied. Try again once it is saved.',
+  loadingError: 'The events could not be loaded.',
+  retryButtonLabel: 'Try again',
+  eventNotLoadedError: 'This event is no longer available, so the change was not applied.',
   eventChangedWhileConfirmingError:
     'This event changed while the delete confirmation was open, so the deletion was not applied. Try deleting it again.',
   datesNotWritableError: "This date can't be changed, so the change was not applied.",
@@ -117,6 +119,7 @@ const enUSEvent: SchedulerEventLocaleText = {
   eventAriaLabelDateRange: (start, end) => `From ${start} to ${end}`,
   eventAriaLabelAllDay: 'All day',
   eventAriaLabelRecurring: 'Recurring',
+  eventAriaLabelSaving: 'Saving',
   resourceAriaLabel: (resourceName, position) => {
     if (position === 'following') {
       return resourceName;

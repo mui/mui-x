@@ -1,12 +1,15 @@
-import { SchedulerLazyLoadingPlugin } from '../../internals/plugins/SchedulerLazyLoadingPlugin';
+import {
+  SchedulerLazyLoadingPlugin,
+  getDateRangeKey,
+} from '../../internals/plugins/SchedulerLazyLoadingPlugin';
 import type {
   EventTimelinePremiumState,
   EventTimelinePremiumParameters,
 } from '../EventTimelinePremiumStore.types';
+import type { SchedulerDependency, SchedulerDependencyId } from '../../models';
 import type { EventTimelinePremiumStore } from '../EventTimelinePremiumStore';
 import { eventTimelinePremiumPresetSelectors } from '../../event-timeline-premium-selectors';
-import { getDateRangeKey } from '../../internals/utils/queue';
-import type { DateRange } from '../../internals/utils/queue';
+import type { DateRange } from '../../internals/plugins/SchedulerLazyLoadingPlugin';
 
 /**
  * The first fetch is gated on `state.hasInitialized`: without it, the selector
@@ -23,6 +26,10 @@ export class EventTimelinePremiumLazyLoadingPlugin<
 > {
   constructor(store: EventTimelinePremiumStore<TEvent, any>) {
     super(store);
+
+    if (store.parameters.dataSource) {
+      this.showInitialEvents(getRangeToFetch(store.state));
+    }
 
     this.disposables.defer(
       store.registerStoreEffect(
@@ -42,6 +49,32 @@ export class EventTimelinePremiumLazyLoadingPlugin<
         },
       ),
     );
+  }
+
+  protected getVisibleRange() {
+    return getRangeToFetch(this.store.state);
+  }
+
+  protected canShowDependencies() {
+    return this.store.state.dependenciesFeature !== null;
+  }
+
+  protected getDependenciesState(dependencies: readonly SchedulerDependency[] | undefined) {
+    return this.store.state.dependenciesFeature?.buildState(dependencies) ?? null;
+  }
+
+  protected getReplacedDependencyIdsState(ids: Map<SchedulerDependencyId, SchedulerDependencyId>) {
+    const { selection, dependencyEditor } = this.store.state;
+    const selectedId = selection?.type === 'dependency' ? ids.get(selection.id) : undefined;
+    const editedId = dependencyEditor ? ids.get(dependencyEditor.dependencyId) : undefined;
+    return {
+      selection:
+        selectedId === undefined ? selection : { type: 'dependency' as const, id: selectedId },
+      dependencyEditor:
+        dependencyEditor === null || editedId === undefined
+          ? dependencyEditor
+          : { ...dependencyEditor, dependencyId: editedId },
+    };
   }
 }
 

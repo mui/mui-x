@@ -349,6 +349,12 @@ export function applyInternalDragOrResizeOccurrencePlaceholder(
 
   const { eventId, originalOccurrence } = placeholder;
 
+  // The event can be deleted during the drag, for example by another user.
+  if (schedulerEventSelectors.processedEvent(store.state, eventId) == null) {
+    store.pushUserFacingError({ code: 'eventNotLoadedError' }, { transient: true });
+    return;
+  }
+
   const additionalChanges = addPropertiesToDroppedEvent?.() ?? {};
   const allDay = additionalChanges.allDay ?? originalOccurrence.allDay ?? false;
   const { start, end } = snapDropBounds(

@@ -4,9 +4,20 @@ export type {
   EventTimelinePremiumPresetConfig,
   EventTimelinePremiumHourPresetConfig,
   EventTimelinePremiumPreferences,
+  SchedulerDataSource,
+  SchedulerDataSourceChanges,
+  SchedulerDataSourcePersistResult,
+  SchedulerDataSourceQuery,
+  SchedulerDataSourceCapabilities,
+  SchedulerDataSourceDependenciesCapability,
+  SchedulerDataSourceDependenciesResult,
+  SchedulerDataSourceEditingCapability,
+  SchedulerDataSourceEventsResult,
+  SchedulerDataSourceRequest,
   SchedulerDependency,
   SchedulerDependencyId,
   SchedulerDependencyLagUnit,
   SchedulerDependencyType,
 } from '@mui/x-scheduler-internals-premium/models';
+export type { SchedulerChangeErrors } from '@mui/x-scheduler-internals/internals';
 export * from './slots';

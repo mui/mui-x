@@ -3,7 +3,6 @@ import {
   addDays,
   createDate,
   DEFAULT_TESTING_VISIBLE_DATE,
-  endOfDay,
   isSameDay,
   setSystemTimezone,
   startOfDay,
@@ -12,7 +11,9 @@ import type { BaseTemporal } from '@mui/x-scheduler-internals/internals';
 import { schedulerOtherSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
 import { isJSDOM } from 'test/utils/skipIf';
 import { eventCalendarAgendaSelectors } from '@mui/x-scheduler-internals/event-calendar-selectors';
-import { DEBOUNCE_MS } from '../../internals/utils/queue';
+import { DEBOUNCE_MS } from '../../internals/plugins/SchedulerLazyLoadingPlugin';
+import { createCachedDataSource } from '../../internals/data-source';
+import type { SchedulerGetEventsRequest } from '../../internals/tests/dataSourceTestHelpers';
 import { EventCalendarPremiumStore } from '../EventCalendarPremiumStore';
 
 interface TestEvent {
@@ -23,7 +24,7 @@ interface TestEvent {
   allDay?: boolean;
 }
 
-const noopPersistEvents = async () => ({ success: true });
+const noopPersist = async () => {};
 
 const noopUIEvent: any = {};
 
@@ -45,14 +46,16 @@ const flushDebounce = () => vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
 
 const CACHE_TTL_MS = 300_000;
 
-const isEventInRange = (event: TestEvent, start: Date, end: Date) =>
-  Date.parse(event.start) <= end.getTime() && Date.parse(event.end) >= start.getTime();
+const isEventInRange = (event: TestEvent, { start, end }: { start: Date; end: Date }) =>
+  Date.parse(event.start) < end.getTime() && Date.parse(event.end) >= start.getTime();
 
 /**
  * The bounds of the `callIndex`-th call of `getEvents()`, as ISO strings.
  */
-const getFetchedRange = (getEvents: { mock: { calls: unknown[][] } }, callIndex = 0) =>
-  (getEvents.mock.calls[callIndex] as Date[]).map((date) => date.toISOString());
+const getFetchedRange = (getEvents: { mock: { calls: unknown[][] } }, callIndex = 0) => {
+  const [{ query }] = getEvents.mock.calls[callIndex] as [SchedulerGetEventsRequest];
+  return [query.range.start.toISOString(), query.range.end.toISOString()];
+};
 
 const DEFAULT_PARAMS = {
   events: [] as TestEvent[],
@@ -80,8 +83,12 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
 
   it('should fire the initial fetch when a view becomes available', async () => {
     const dataSource = {
-      getEvents: vi.fn(async () => buildEvents()),
-      persistEvents: noopPersistEvents,
+      getEvents: vi.fn(async () => ({ events: buildEvents() })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
 
@@ -98,11 +105,17 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
   it('should skip a fetched event with an invalid date and keep the others', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const dataSource = {
-      getEvents: vi.fn(async () => [
-        ...buildEvents(),
-        { id: '2', start: 'not-a-date', end: '2025-07-01T11:00:00.000Z', title: 'Event 2' },
-      ]),
-      persistEvents: noopPersistEvents,
+      getEvents: vi.fn(async () => ({
+        events: [
+          ...buildEvents(),
+          { id: '2', start: 'not-a-date', end: '2025-07-01T11:00:00.000Z', title: 'Event 2' },
+        ],
+      })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
     store.setViewDefinition(buildViewDefinition());
@@ -124,8 +137,12 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     async () => {
       setSystemTimezone('Australia/Lord_Howe');
       const dataSource = {
-        getEvents: vi.fn(async () => buildEvents()),
-        persistEvents: noopPersistEvents,
+        getEvents: vi.fn(async () => ({ events: buildEvents() })),
+        capabilities: {
+          editing: {
+            persist: noopPersist,
+          },
+        },
       };
       // Santiago leaves summer time at the end of April 4th, 2026, when 24:00 becomes 23:00.
       const store = new EventCalendarPremiumStore({
@@ -143,15 +160,19 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
       expect(dataSource.getEvents.mock.calls.length).to.equal(1);
       expect(getFetchedRange(dataSource.getEvents)).to.deep.equal([
         '2026-04-05T04:00:00.000Z',
-        '2026-04-06T03:59:59.999Z',
+        '2026-04-06T04:00:00.000Z',
       ]);
     },
   );
 
   it('should fetch the hour a DST transition repeats at the end of the last day of the view', async () => {
     const dataSource = {
-      getEvents: vi.fn(async () => buildEvents()),
-      persistEvents: noopPersistEvents,
+      getEvents: vi.fn(async () => ({ events: buildEvents() })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const store = new EventCalendarPremiumStore({
       ...DEFAULT_PARAMS,
@@ -166,10 +187,10 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     await flushDebounce();
 
     expect(dataSource.getEvents.mock.calls.length).to.equal(1);
-    // The range ends on the second 23:59:59.999, after the repeated hour.
+    // The range ends after the repeated hour.
     expect(getFetchedRange(dataSource.getEvents)).to.deep.equal([
       '2026-04-04T03:00:00.000Z',
-      '2026-04-05T03:59:59.999Z',
+      '2026-04-05T04:00:00.000Z',
     ]);
   });
 
@@ -177,10 +198,16 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     'should load an all-day event on its dates displayed in %s',
     async (displayTimezone) => {
       const dataSource = {
-        getEvents: vi.fn(async (): Promise<TestEvent[]> => [
-          { id: '1', title: 'Holiday', start: '2025-07-01', end: '2025-07-02', allDay: true },
-        ]),
-        persistEvents: noopPersistEvents,
+        getEvents: vi.fn(async (): Promise<{ events: TestEvent[] }> => ({
+          events: [
+            { id: '1', title: 'Holiday', start: '2025-07-01', end: '2025-07-02', allDay: true },
+          ],
+        })),
+        capabilities: {
+          editing: {
+            persist: noopPersist,
+          },
+        },
       };
       const store = new EventCalendarPremiumStore({
         ...DEFAULT_PARAMS,
@@ -196,7 +223,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
       // The whole July 1st of the display timezone.
       expect(getFetchedRange(dataSource.getEvents)).to.deep.equal([
         createDate('2025-07-01T00:00:00', displayTimezone).toISOString(),
-        new Date(createDate('2025-07-02T00:00:00', displayTimezone).getTime() - 1).toISOString(),
+        createDate('2025-07-02T00:00:00', displayTimezone).toISOString(),
       ]);
       expect(
         store.state.processedEventLookup.get('1')!.start.toPlainDateTime().toString(),
@@ -206,8 +233,12 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
 
   it('should fire the initial fetch without waiting for the debounce window', async () => {
     const dataSource = {
-      getEvents: vi.fn(async () => buildEvents()),
-      persistEvents: noopPersistEvents,
+      getEvents: vi.fn(async () => ({ events: buildEvents() })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
     store.setViewDefinition(buildViewDefinition());
@@ -221,8 +252,12 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
 
   it('should NOT fetch before a view registers (visibleDays empty)', async () => {
     const dataSource = {
-      getEvents: vi.fn(async () => buildEvents()),
-      persistEvents: noopPersistEvents,
+      getEvents: vi.fn(async () => ({ events: buildEvents() })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
 
@@ -237,8 +272,12 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
 
   it('should fetch a new range when visibleDate moves outside of the cached range', async () => {
     const dataSource = {
-      getEvents: vi.fn(async () => buildEvents()),
-      persistEvents: noopPersistEvents,
+      getEvents: vi.fn(async () => ({ events: buildEvents() })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
     store.setViewDefinition(buildViewDefinition());
@@ -256,8 +295,12 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
 
   it('should coalesce multiple range-changing updates within the same tick into a single fetch', async () => {
     const dataSource = {
-      getEvents: vi.fn(async () => buildEvents()),
-      persistEvents: noopPersistEvents,
+      getEvents: vi.fn(async () => ({ events: buildEvents() })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
     store.setViewDefinition(buildViewDefinition());
@@ -287,8 +330,8 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
   });
 
   it('should not overwrite the visible range with a late-arriving fetch from a stale range', async () => {
-    let resolveA: (events: TestEvent[]) => void = () => {};
-    let resolveB: (events: TestEvent[]) => void = () => {};
+    let resolveA: (result: { events: TestEvent[] }) => void = () => {};
+    let resolveB: (result: { events: TestEvent[] }) => void = () => {};
     const eventsA: TestEvent[] = [
       {
         id: 'a',
@@ -309,7 +352,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     const dataSource = {
       getEvents: vi.fn(
         () =>
-          new Promise<TestEvent[]>((resolve) => {
+          new Promise<{ events: TestEvent[] }>((resolve) => {
             callIndex += 1;
             if (callIndex === 1) {
               resolveA = resolve;
@@ -318,7 +361,11 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
             }
           }),
       ),
-      persistEvents: noopPersistEvents,
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
     store.setViewDefinition(buildViewDefinition());
@@ -331,24 +378,24 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     await flushDebounce();
     expect(dataSource.getEvents.mock.calls.length).to.equal(2);
 
-    resolveB(eventsB);
+    resolveB({ events: eventsB });
     await flushEffect();
     expect(store.state.eventIdList).to.include('b');
 
     // A resolves late → must NOT drop B's data, nor add its own.
-    resolveA(eventsA);
+    resolveA({ events: eventsA });
     await flushEffect();
     expect(store.state.eventIdList).to.deep.equal(['b']);
   });
 
   it('should keep loading when a stale fetch resolves while the latest one is pending', async () => {
-    let resolveA: (events: TestEvent[]) => void = () => {};
-    let resolveB: (events: TestEvent[]) => void = () => {};
+    let resolveA: (result: { events: TestEvent[] }) => void = () => {};
+    let resolveB: (result: { events: TestEvent[] }) => void = () => {};
     let callIndex = 0;
     const dataSource = {
       getEvents: vi.fn(
         () =>
-          new Promise<TestEvent[]>((resolve) => {
+          new Promise<{ events: TestEvent[] }>((resolve) => {
             callIndex += 1;
             if (callIndex === 1) {
               resolveA = resolve;
@@ -357,7 +404,11 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
             }
           }),
       ),
-      persistEvents: noopPersistEvents,
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
     store.setViewDefinition(buildViewDefinition());
@@ -371,23 +422,23 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     expect(dataSource.getEvents.mock.calls.length).to.equal(2);
     expect(store.state.isLoading).to.equal(true);
 
-    resolveA([]);
+    resolveA({ events: [] });
     await flushEffect();
     expect(store.state.isLoading).to.equal(true);
 
-    resolveB([]);
+    resolveB({ events: [] });
     await flushEffect();
     expect(store.state.isLoading).to.equal(false);
   });
 
   it('should keep loading when a stale fetch rejects while the latest one is pending', async () => {
     let rejectA: (error: Error) => void = () => {};
-    let resolveB: (events: TestEvent[]) => void = () => {};
+    let resolveB: (result: { events: TestEvent[] }) => void = () => {};
     let callIndex = 0;
     const dataSource = {
       getEvents: vi.fn(
         () =>
-          new Promise<TestEvent[]>((resolve, reject) => {
+          new Promise<{ events: TestEvent[] }>((resolve, reject) => {
             callIndex += 1;
             if (callIndex === 1) {
               rejectA = reject;
@@ -396,7 +447,11 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
             }
           }),
       ),
-      persistEvents: noopPersistEvents,
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
     store.setViewDefinition(buildViewDefinition());
@@ -414,19 +469,19 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     expect(store.state.isLoading).to.equal(true);
     expect(store.state.errors).to.have.length(0);
 
-    resolveB([]);
+    resolveB({ events: [] });
     await flushEffect();
     expect(store.state.isLoading).to.equal(false);
   });
 
   it('should stop loading when the display timezone changes while a fetch is pending', async () => {
-    let resolveA: (events: TestEvent[]) => void = () => {};
-    let resolveB: (events: TestEvent[]) => void = () => {};
+    let resolveA: (result: { events: TestEvent[] }) => void = () => {};
+    let resolveB: (result: { events: TestEvent[] }) => void = () => {};
     let callIndex = 0;
     const dataSource = {
       getEvents: vi.fn(
         () =>
-          new Promise<TestEvent[]>((resolve) => {
+          new Promise<{ events: TestEvent[] }>((resolve) => {
             callIndex += 1;
             if (callIndex === 1) {
               resolveA = resolve;
@@ -435,7 +490,11 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
             }
           }),
       ),
-      persistEvents: noopPersistEvents,
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const parameters = {
       ...DEFAULT_PARAMS,
@@ -454,19 +513,24 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     await flushDebounce();
     expect(dataSource.getEvents.mock.calls.length).to.equal(2);
 
-    resolveA([]);
+    resolveA({ events: [] });
     await flushEffect();
-    resolveB(buildEvents());
+    resolveB({ events: buildEvents() });
     await flushEffect();
     expect(store.state.isLoading).to.equal(false);
     expect(store.state.eventIdList).to.have.length(1);
   });
 
-  it('should fetch whole days of the display timezone when the cache holds the days of the previous one', async () => {
-    const dataSource = {
-      getEvents: vi.fn(async () => buildEvents()),
-      persistEvents: noopPersistEvents,
+  it('should only fetch the hours missing from the cache when the display timezone changes', async () => {
+    const source = {
+      getEvents: vi.fn(async () => ({ events: buildEvents() })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
+    const dataSource = createCachedDataSource(source);
     const parameters = {
       ...DEFAULT_PARAMS,
       dataSource,
@@ -484,10 +548,10 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     await flushEffect();
     await flushDebounce();
 
-    expect(dataSource.getEvents.mock.calls.length).to.equal(2);
-    expect(getFetchedRange(dataSource.getEvents, 1)).to.deep.equal([
+    expect(source.getEvents.mock.calls.length).to.equal(2);
+    expect(getFetchedRange(source.getEvents, 1)).to.deep.equal([
       '2025-07-01T04:00:00.000Z',
-      '2025-07-02T03:59:59.999Z',
+      '2025-07-02T00:00:00.000Z',
     ]);
   });
 
@@ -500,19 +564,24 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     };
     let resolvePending: () => void = () => {};
     let callIndex = 0;
-    const dataSource = {
-      getEvents: vi.fn((start: Date, end: Date) => {
+    const source = {
+      getEvents: vi.fn(({ query }: SchedulerGetEventsRequest) => {
         callIndex += 1;
-        const events = isEventInRange(event, start, end) ? [event] : [];
+        const events = isEventInRange(event, query.range) ? [event] : [];
         if (callIndex !== 2) {
-          return Promise.resolve(events);
+          return Promise.resolve({ events });
         }
-        return new Promise<TestEvent[]>((resolve) => {
-          resolvePending = () => resolve(events);
+        return new Promise<{ events: TestEvent[] }>((resolve) => {
+          resolvePending = () => resolve({ events });
         });
       }),
-      persistEvents: noopPersistEvents,
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
+    const dataSource = createCachedDataSource(source);
     const store = new EventCalendarPremiumStore({
       ...DEFAULT_PARAMS,
       dataSource,
@@ -528,7 +597,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     store.goToDate(createDate('2025-07-05T00:00:00Z'), noopUIEvent);
     await flushEffect();
     await flushDebounce();
-    expect(dataSource.getEvents.mock.calls).to.have.length(2);
+    expect(source.getEvents.mock.calls).to.have.length(2);
 
     // The cached July 5 to 10 expires before the request settles.
     await vi.advanceTimersByTimeAsync(2_000);
@@ -536,136 +605,9 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     await flushEffect();
     await flushDebounce();
 
-    expect(dataSource.getEvents.mock.calls).to.have.length(3);
+    expect(source.getEvents.mock.calls).to.have.length(3);
     expect(store.state.isLoading).to.equal(false);
     expect(store.state.eventIdList).to.include('cached');
-  });
-
-  it('should not refetch an expired range once the user navigated away', async () => {
-    const event: TestEvent = {
-      id: 'december',
-      start: '2025-12-02T10:00:00.000Z',
-      end: '2025-12-02T11:00:00.000Z',
-      title: 'December event',
-    };
-    const pending: Array<() => void> = [];
-    const dataSource = {
-      getEvents: vi.fn(
-        (start: Date, end: Date) =>
-          new Promise<TestEvent[]>((resolve) => {
-            pending.push(() => resolve(isEventInRange(event, start, end) ? [event] : []));
-          }),
-      ),
-      persistEvents: noopPersistEvents,
-    };
-    const store = new EventCalendarPremiumStore({
-      ...DEFAULT_PARAMS,
-      dataSource,
-      defaultVisibleDate: createDate('2025-07-01T00:00:00Z'),
-    });
-    const navigate = async (date: string) => {
-      store.goToDate(createDate(date), noopUIEvent);
-      await flushEffect();
-      await flushDebounce();
-    };
-    const resolveCall = async (index: number) => {
-      pending[index]();
-      await flushEffect();
-    };
-
-    store.setViewDefinition(buildViewDefinition(10));
-    await flushEffect();
-    await resolveCall(0);
-
-    // Fill the 3 concurrent slots so the next requests wait in the queue.
-    await vi.advanceTimersByTimeAsync(CACHE_TTL_MS - 10_000);
-    await navigate('2025-08-01T00:00:00Z'); // 1
-    await navigate('2025-09-01T00:00:00Z'); // 2
-    await navigate('2025-10-01T00:00:00Z'); // 3
-    await navigate('2025-11-01T00:00:00Z'); // queued
-    await navigate('2025-07-05T00:00:00Z'); // queued, trimmed to the days after July 10
-
-    // Freeing one slot starts the trimmed July request, the November one stays queued.
-    await resolveCall(1);
-    expect(dataSource.getEvents.mock.calls).to.have.length(5);
-
-    // The cached July days expire, so settling the July request plans a refetch,
-    // but it first waits for the queued November request.
-    await vi.advanceTimersByTimeAsync(20_000);
-    await resolveCall(4);
-    expect(dataSource.getEvents.mock.calls).to.have.length(6);
-
-    // Navigate to December while November is pending.
-    await navigate('2025-12-01T00:00:00Z');
-    await resolveCall(2);
-    expect(dataSource.getEvents.mock.calls).to.have.length(7);
-
-    // November settles: July must not take over from December.
-    await resolveCall(5);
-    await flushDebounce();
-    await resolveCall(6);
-    pending.forEach((resolve) => resolve());
-    await flushEffect();
-    await flushDebounce();
-
-    expect(store.state.isLoading).to.equal(false);
-    expect(store.state.eventIdList).to.include('december');
-  });
-
-  it('should keep loading when a queued cache hit settles after navigating away', async () => {
-    const event: TestEvent = {
-      id: 'november',
-      start: '2025-11-02T10:00:00.000Z',
-      end: '2025-11-02T11:00:00.000Z',
-      title: 'November event',
-    };
-    const pending: Array<() => void> = [];
-    const dataSource = {
-      getEvents: vi.fn(
-        (start: Date, end: Date) =>
-          new Promise<TestEvent[]>((resolve) => {
-            pending.push(() => resolve(isEventInRange(event, start, end) ? [event] : []));
-          }),
-      ),
-      persistEvents: noopPersistEvents,
-    };
-    const store = new EventCalendarPremiumStore({
-      ...DEFAULT_PARAMS,
-      dataSource,
-      defaultVisibleDate: createDate('2025-07-01T00:00:00Z'),
-    });
-    const navigate = async (date: string) => {
-      store.goToDate(createDate(date), noopUIEvent);
-      await flushEffect();
-      await flushDebounce();
-    };
-    const resolveCall = async (index: number) => {
-      pending[index]();
-      await flushEffect();
-    };
-
-    store.setViewDefinition(buildViewDefinition(10));
-    await flushEffect();
-    await resolveCall(0);
-
-    // Fill the 3 concurrent slots so the next requests wait in the queue.
-    await navigate('2025-08-01T00:00:00Z'); // 1
-    await navigate('2025-09-01T00:00:00Z'); // 2
-    await navigate('2025-10-01T00:00:00Z'); // 3
-    await navigate('2025-07-01T00:00:00Z'); // queued, fully cached
-    await navigate('2025-11-01T00:00:00Z'); // queued
-
-    // Freeing one slot starts the November request.
-    await resolveCall(1);
-    expect(dataSource.getEvents.mock.calls).to.have.length(5);
-
-    // Freeing another slot runs the cached July request while November is pending.
-    await resolveCall(2);
-    expect(store.state.isLoading).to.equal(true);
-
-    await resolveCall(4);
-    expect(store.state.isLoading).to.equal(false);
-    expect(store.state.eventIdList).to.include('november');
   });
 
   it('should not mark hours that were not fetched as cached when trimming in another timezone', async () => {
@@ -676,12 +618,17 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
       end: '2025-07-10T02:00:00.000Z',
       title: 'Late event',
     };
-    const dataSource = {
-      getEvents: vi.fn(async (start: Date, end: Date) =>
-        isEventInRange(event, start, end) ? [event] : [],
-      ),
-      persistEvents: noopPersistEvents,
+    const source = {
+      getEvents: vi.fn(async ({ query }: SchedulerGetEventsRequest) => ({
+        events: isEventInRange(event, query.range) ? [event] : [],
+      })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
+    const dataSource = createCachedDataSource(source);
     const parameters = {
       ...DEFAULT_PARAMS,
       dataSource,
@@ -712,8 +659,12 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
 
   it('should not fetch again when the visible date moves within the same day', async () => {
     const dataSource = {
-      getEvents: vi.fn(async (_start: Date, _end: Date) => []),
-      persistEvents: noopPersistEvents,
+      getEvents: vi.fn(async (_request: SchedulerGetEventsRequest) => ({ events: [] })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     // The day view keeps the time of `visibleDate` in its days
     const morning = createDate('2025-07-03T10:00:00Z');
@@ -727,7 +678,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     await flushEffect();
     await flushDebounce();
     expect(dataSource.getEvents.mock.calls).to.have.length(1);
-    const [start] = dataSource.getEvents.mock.calls[0];
+    const { start } = dataSource.getEvents.mock.calls[0][0].query.range;
     expect(start).toEqualDateTime(startOfDay(morning));
 
     store.goToDate(startOfDay(morning), noopUIEvent);
@@ -739,8 +690,12 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
 
   it('should request the range until the end of the last visible day', async () => {
     const dataSource = {
-      getEvents: vi.fn(async (_start: Date, _end: Date) => []),
-      persistEvents: noopPersistEvents,
+      getEvents: vi.fn(async (_request: SchedulerGetEventsRequest) => ({ events: [] })),
+      capabilities: {
+        editing: {
+          persist: noopPersist,
+        },
+      },
     };
     const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
     store.setViewDefinition(buildViewDefinition(7));
@@ -748,9 +703,9 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     await flushEffect();
     await flushDebounce();
 
-    const [start, end] = dataSource.getEvents.mock.calls[0];
+    const { start, end } = dataSource.getEvents.mock.calls[0][0].query.range;
     expect(start).toEqualDateTime(startOfDay(DEFAULT_TESTING_VISIBLE_DATE));
-    expect(end).toEqualDateTime(endOfDay(addDays(DEFAULT_TESTING_VISIBLE_DATE, 6)));
+    expect(end).toEqualDateTime(startOfDay(addDays(DEFAULT_TESTING_VISIBLE_DATE, 7)));
   });
 
   describe('view without visible days', () => {
@@ -763,8 +718,12 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
 
     it('should not fetch when a view without a range selector has no visible day', async () => {
       const dataSource = {
-        getEvents: vi.fn(async () => buildEvents()),
-        persistEvents: noopPersistEvents,
+        getEvents: vi.fn(async () => ({ events: buildEvents() })),
+        capabilities: {
+          editing: {
+            persist: noopPersist,
+          },
+        },
       };
       const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
 
@@ -778,8 +737,12 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
 
     it('should fetch the whole horizon when the agenda hides the empty days', async () => {
       const dataSource = {
-        getEvents: vi.fn(async (_start: Date, _end: Date) => []),
-        persistEvents: noopPersistEvents,
+        getEvents: vi.fn(async (_request: SchedulerGetEventsRequest) => ({ events: [] })),
+        capabilities: {
+          editing: {
+            persist: noopPersist,
+          },
+        },
       };
       const store = new EventCalendarPremiumStore({
         ...DEFAULT_PARAMS,
@@ -793,16 +756,23 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
       await flushDebounce();
 
       expect(dataSource.getEvents.mock.calls).to.have.length(1);
-      const [start, end] = dataSource.getEvents.mock.calls[0];
+      const { start, end } = dataSource.getEvents.mock.calls[0][0].query.range;
       expect(isSameDay(start, DEFAULT_TESTING_VISIBLE_DATE)).to.equal(true);
-      expect(isSameDay(end, addDays(DEFAULT_TESTING_VISIBLE_DATE, 179))).to.equal(true);
+      expect(end).toEqualDateTime(startOfDay(addDays(DEFAULT_TESTING_VISIBLE_DATE, 180)));
     });
 
     it('should only fetch the uncovered part of the horizon after navigating', async () => {
-      const dataSource = {
-        getEvents: vi.fn(async (_start: Date, _end: Date) => []),
-        persistEvents: noopPersistEvents,
+      const source = {
+        getEvents: vi.fn(async (_request: SchedulerGetEventsRequest) => ({
+          events: [] as TestEvent[],
+        })),
+        capabilities: {
+          editing: {
+            persist: noopPersist,
+          },
+        },
       };
+      const dataSource = createCachedDataSource(source);
       const store = new EventCalendarPremiumStore({
         ...DEFAULT_PARAMS,
         dataSource,
@@ -817,24 +787,28 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
       await flushEffect();
       await flushDebounce();
 
-      expect(dataSource.getEvents.mock.calls).to.have.length(2);
-      const [start, end] = dataSource.getEvents.mock.calls[1];
+      expect(source.getEvents.mock.calls).to.have.length(2);
+      const { start, end } = source.getEvents.mock.calls[1][0].query.range;
       expect(start).toEqualDateTime(startOfDay(addDays(DEFAULT_TESTING_VISIBLE_DATE, 180)));
-      expect(end).toEqualDateTime(endOfDay(addDays(DEFAULT_TESTING_VISIBLE_DATE, 191)));
+      expect(end).toEqualDateTime(startOfDay(addDays(DEFAULT_TESTING_VISIBLE_DATE, 192)));
 
       // Navigating back to the cached horizon fetches nothing
       store.goToDate(DEFAULT_TESTING_VISIBLE_DATE, noopUIEvent);
       await flushEffect();
       await flushDebounce();
 
-      expect(dataSource.getEvents.mock.calls).to.have.length(2);
+      expect(source.getEvents.mock.calls).to.have.length(2);
       expect(store.state.isLoading).to.equal(false);
     });
 
     it('should keep the same range across the loading flip when the agenda hides empty days and weekends', async () => {
       const dataSource = {
-        getEvents: vi.fn(async (_start: Date, _end: Date) => []),
-        persistEvents: noopPersistEvents,
+        getEvents: vi.fn(async (_request: SchedulerGetEventsRequest) => ({ events: [] })),
+        capabilities: {
+          editing: {
+            persist: noopPersist,
+          },
+        },
       };
       const store = new EventCalendarPremiumStore({
         ...DEFAULT_PARAMS,

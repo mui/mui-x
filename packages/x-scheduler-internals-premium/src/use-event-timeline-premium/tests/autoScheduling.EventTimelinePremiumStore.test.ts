@@ -10,11 +10,7 @@ import type { SchedulerEvent } from '@mui/x-scheduler-internals/models';
 import type { SchedulerDependency } from '@mui/x-scheduler-internals-premium/models';
 import { applyInternalDragOrResizeOccurrencePlaceholder } from '@mui/x-scheduler-internals/internals';
 import type { SchedulerStoreInContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
-import {
-  flushDebounce,
-  flushEffect,
-  noopPersistEvents,
-} from '../../internals/tests/disposeTestHelpers';
+import { flushDebounce, flushEffect, noopPersist } from '../../internals/tests/disposeTestHelpers';
 import type { EventTimelinePremiumStore } from '../EventTimelinePremiumStore';
 
 const TEST_RESOURCES = [ResourceBuilder.new().id('r1').title('Resource 1').build()];
@@ -439,8 +435,12 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
       vi.useFakeTimers();
       try {
         const dataSource = {
-          getEvents: async () => [eventA, readOnlySuccessor],
-          persistEvents: vi.fn(noopPersistEvents),
+          getEvents: async () => ({ events: [eventA, readOnlySuccessor] }),
+          capabilities: {
+            editing: {
+              persist: vi.fn(noopPersist),
+            },
+          },
         };
         const params = {
           resources: TEST_RESOURCES,
@@ -461,7 +461,7 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
         await flushEffect();
         await flushDebounce();
 
-        expect(dataSource.persistEvents.mock.calls.length).to.equal(0);
+        expect(dataSource.capabilities.editing.persist.mock.calls.length).to.equal(0);
       } finally {
         vi.useRealTimers();
       }
@@ -997,12 +997,16 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
   });
 
   describe('prop: dataSource', () => {
-    it('should include the cascaded updates in the same persistEvents batch', async () => {
+    it('should include the cascaded updates in the same save', async () => {
       vi.useFakeTimers();
       try {
         const dataSource = {
-          getEvents: async () => [eventA, eventB],
-          persistEvents: vi.fn(noopPersistEvents),
+          getEvents: async () => ({ events: [eventA, eventB] }),
+          capabilities: {
+            editing: {
+              persist: vi.fn(noopPersist),
+            },
+          },
         };
         const params = {
           resources: TEST_RESOURCES,
@@ -1022,10 +1026,9 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
         });
         await flushEffect();
 
-        expect(dataSource.persistEvents.mock.calls.length).to.equal(1);
-        const [batch] = dataSource.persistEvents.mock.lastCall! as unknown as [
-          { updated: SchedulerEvent[] },
-        ];
+        expect(dataSource.capabilities.editing.persist.mock.calls.length).to.equal(1);
+        const [{ events: batch }] = dataSource.capabilities.editing.persist.mock
+          .lastCall! as unknown as [{ events: { updated: SchedulerEvent[] } }];
         const updatedIds = batch.updated.map((event: SchedulerEvent) => event.id);
         expect(updatedIds).to.have.members(['a', 'b']);
         const persistedA = batch.updated.find((event: SchedulerEvent) => event.id === 'a')!;

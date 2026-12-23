@@ -32,6 +32,7 @@ import type { useEventOccurrencesWithTimelinePosition } from '@mui/x-scheduler-i
 import { computeOccurrencesMaxIndex } from '@mui/x-scheduler-internals/use-event-occurrences-with-timeline-position';
 import {
   schedulerNowSelectors,
+  schedulerEventSelectors,
   schedulerOtherSelectors,
   schedulerResourceSelectors,
 } from '@mui/x-scheduler-internals/scheduler-selectors';
@@ -42,7 +43,10 @@ import {
   useEventEditingContext,
   getCellFocusBackground,
 } from '@mui/x-scheduler/internals';
-import { useTimelineDragAutoScroll } from '@mui/x-scheduler-internals/internals';
+import {
+  getOccurrenceReactKey,
+  useTimelineDragAutoScroll,
+} from '@mui/x-scheduler-internals/internals';
 import { EventTimelinePremiumHeader } from './timeline-header';
 import type { EventTimelinePremiumContentProps } from './EventTimelinePremiumContent.types';
 import EventTimelinePremiumTitleCell from './timeline-title-cell/EventTimelinePremiumTitleCell';
@@ -540,6 +544,7 @@ function EventList({
   const renderContext = virtualizerStore.use(Virtualization.selectors.renderContext);
   const store = useEventTimelinePremiumStoreContext();
   const config = useStore(store, eventTimelinePremiumPresetSelectors.config);
+  const creationIds = useStore(store, schedulerEventSelectors.creationIds);
   const occurrenceIndex = React.useMemo(
     () =>
       createEventTimelinePremiumOccurrenceIndex(
@@ -561,7 +566,10 @@ function EventList({
   return (
     <React.Fragment>
       {visibleOccurrences.map(({ occurrence }) => (
-        <EventContextMenuTrigger key={occurrence.key} occurrence={occurrence}>
+        <EventContextMenuTrigger
+          key={getOccurrenceReactKey(occurrence, creationIds)}
+          occurrence={occurrence}
+        >
           <EventTimelinePremiumEvent
             occurrence={occurrence}
             elementPosition={occurrence.timelinePosition}

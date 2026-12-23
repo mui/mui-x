@@ -3923,8 +3923,12 @@ premiumStoreClasses.forEach((storeClass) => {
       it('should not warn about a missing onEventsChange when a dataSource is provided', () => {
         const event = EventBuilder.new().build();
         const dataSource = {
-          getEvents: async () => [event],
-          persistEvents: async () => ({ success: true }),
+          getEvents: async () => ({ events: [event] }),
+          capabilities: {
+            editing: {
+              persist: async () => {},
+            },
+          },
         };
         const store = new storeClass.Value({ resources: TEST_RESOURCES, events: [], dataSource });
 

@@ -5,7 +5,7 @@ import {
   ResourceBuilder,
 } from 'test/utils/scheduler';
 import type { SchedulerDependency } from '@mui/x-scheduler-internals-premium/models';
-import { DEBOUNCE_MS } from '../../internals/utils/queue';
+import { DEBOUNCE_MS } from '../../internals/plugins/SchedulerLazyLoadingPlugin';
 import { noopUIEvent } from '../../internals/tests/disposeTestHelpers';
 import { eventTimelinePremiumDependencySelectors } from '../../event-timeline-premium-selectors/eventTimelinePremiumDependencySelectors';
 import type { EventTimelinePremiumStore } from '../EventTimelinePremiumStore';
@@ -29,7 +29,7 @@ const DEP_AB: SchedulerDependency = {
 
 const DEFAULT_PARAMS = { events: [eventA, eventB], resources: TEST_RESOURCES };
 
-const noopPersistEvents = async () => ({ success: true });
+const noopPersist = async () => {};
 
 const flushEffect = async () => {
   await Promise.resolve();
@@ -190,8 +190,12 @@ describe('Dependencies - EventTimelinePremiumStore', () => {
 
     it('should reject a dependency referencing an event not yet loaded, even with a dataSource', () => {
       const dataSource = {
-        getEvents: vi.fn(async () => []),
-        persistEvents: noopPersistEvents,
+        getEvents: vi.fn(async () => ({ events: [] })),
+        capabilities: {
+          editing: {
+            persist: noopPersist,
+          },
+        },
       };
       const store = new EventTimelinePremiumStoreWithFeatures({
         events: [],
@@ -490,8 +494,12 @@ describe('Dependencies - EventTimelinePremiumStore', () => {
       vi.useFakeTimers();
       try {
         const dataSource = {
-          getEvents: async () => [eventA, eventC],
-          persistEvents: noopPersistEvents,
+          getEvents: async () => ({ events: [eventA, eventC] }),
+          capabilities: {
+            editing: {
+              persist: noopPersist,
+            },
+          },
         };
         const params = {
           events: [],
@@ -1241,8 +1249,12 @@ describe('Dependencies - EventTimelinePremiumStore', () => {
 
     it('should not warn about unknown events when a dataSource is provided', () => {
       const dataSource = {
-        getEvents: vi.fn(async () => []),
-        persistEvents: noopPersistEvents,
+        getEvents: vi.fn(async () => ({ events: [] })),
+        capabilities: {
+          editing: {
+            persist: noopPersist,
+          },
+        },
       };
 
       expect(() => {
@@ -1263,8 +1275,12 @@ describe('Dependencies - EventTimelinePremiumStore', () => {
       vi.useFakeTimers();
       try {
         const dataSource = {
-          getEvents: vi.fn(async () => [eventA, recurringEvent]),
-          persistEvents: noopPersistEvents,
+          getEvents: vi.fn(async () => ({ events: [eventA, recurringEvent] })),
+          capabilities: {
+            editing: {
+              persist: noopPersist,
+            },
+          },
         };
         const params = { events: [], resources: TEST_RESOURCES, dataSource };
         const store = new EventTimelinePremiumStoreWithFeatures(params);

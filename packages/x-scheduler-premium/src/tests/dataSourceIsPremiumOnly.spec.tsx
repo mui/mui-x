@@ -4,8 +4,12 @@ import { StandaloneAgendaViewPremium } from '@mui/x-scheduler-premium/agenda-vie
 import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
 
 const dataSource = {
-  getEvents: async () => [],
-  persistEvents: async () => ({ success: true }),
+  getEvents: async () => ({ events: [] }),
+  capabilities: {
+    editing: {
+      persist: async () => {},
+    },
+  },
 };
 
 // Counterpart to `packages/x-scheduler/src/tests/dataSourceIsPremiumOnly.spec.tsx`: the prop is

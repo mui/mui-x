@@ -1,115 +1,146 @@
 import { DisposableStack, disposeSymbol } from '@mui/x-internals/disposable';
 import type {
-  SchedulerState,
-  SchedulerParameters,
-  SchedulerStore,
+  SchedulerChangeErrors,
   SchedulerEventParameters,
-  SchedulerPersistEventsResult,
+  SchedulerHeldSave,
+  SchedulerParameters,
+  SchedulerSaveOutcome,
+  SchedulerState,
+  SchedulerStore,
 } from '@mui/x-scheduler-internals/internals';
 import {
   buildEventsState,
   getEndOfDayMs,
+  getEventPropertyStructure,
   getStartOfDayMs,
+  TimeoutManager,
 } from '@mui/x-scheduler-internals/internals';
-import { SchedulerDataSourceCacheDefault } from '../utils/cache';
-import { getDateRangeKey, SchedulerDataManager } from '../utils/queue';
-import type { DateRange } from '../utils/queue';
-import type { SchedulerLazyLoadingParameters } from '../../models';
+import { isDeepEqual } from '@mui/x-internals/isDeepEqual';
+import { warnOnce } from '@mui/x-internals/warning';
+import type { SchedulerEvent, SchedulerEventId } from '@mui/x-scheduler-internals/models';
+import { schedulerEventSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
+import type {
+  SchedulerDataSource,
+  SchedulerDataSourcePersistResult,
+  SchedulerDataSourceQuery,
+  SchedulerDataSourceRequest,
+  SchedulerDependenciesParameters,
+  SchedulerDependency,
+  SchedulerDependencyId,
+  SchedulerLazyLoadingParameters,
+} from '../../models';
+import {
+  applyChanges,
+  getDependencyId,
+  renameDependencyEvents,
+  settleChanges,
+} from '../data-source/changes';
+import type { LoadedData, SettledChanges } from '../data-source/changes';
+import { rebaseUpdates, resolveWrite } from '../data-source/pendingWrites';
+import type {
+  MergeModel,
+  PendingListChanges,
+  PendingUpdate,
+  PendingWrite,
+} from '../data-source/pendingWrites';
 
+export const DEBOUNCE_MS = 150;
+
+const EMPTY_RESULT = { events: [], dependencies: [] };
+
+/**
+ * What belongs to one `dataSource`, so replacing it never mixes the data of both.
+ */
+interface SourceSession<TEvent extends object> {
+  source: SchedulerDataSource<TEvent>;
+  /**
+   * What the source returned for the last loaded range, with the changes it saved since.
+   */
+  loaded: LoadedData<TEvent>;
+  pendingWrites: PendingWrite<TEvent>[];
+}
+
+const TIME_PROPERTIES = ['start', 'end', 'allDay'] as const;
+
+/**
+ * A range of dates to fetch, as timestamps in milliseconds. `end` is inclusive.
+ */
+export interface DateRange {
+  start: number;
+  end: number;
+}
+
+export function getDateRangeKey(range: DateRange): string {
+  return `${range.start}:${range.end}`;
+}
+
+/**
+ * Loads the visible range from the `dataSource` and saves the changes.
+ *
+ * Holds what the source returned, and shows it with the pending changes applied on top. Undoing a
+ * change is dropping it from the pending ones, so it never touches another change nor a range
+ * loaded meanwhile. The changes of one event are saved one after the other.
+ */
 export class SchedulerLazyLoadingPlugin<
   TEvent extends object,
   State extends SchedulerState,
-  Parameters extends SchedulerParameters<TEvent, any> & SchedulerLazyLoadingParameters<TEvent>,
+  Parameters extends SchedulerParameters<TEvent, any> &
+    SchedulerLazyLoadingParameters<TEvent> &
+    SchedulerDependenciesParameters,
 > {
   declare protected store: SchedulerStore<TEvent, any, State, Parameters>;
 
-  private dataManager: SchedulerDataManager | null = null;
-  private cache: SchedulerDataSourceCacheDefault<TEvent> | null = null;
-
-  private isFetchScheduled = false;
-  private pendingIsInstantLoad = false;
-  private pendingComputeRange: (() => DateRange | null) | null = null;
-
-  /**
-   * The most recent request.
-   */
-  private latestRequest: {
-    /**
-     * The whole days the view asked for, before trimming the parts already cached.
-     */
-    range: DateRange;
-    /**
-     * Range key of the fetch sent to the data source. Used to skip stale fetches:
-     * if a request resolves while a different range has been requested since, its
-     * cache write + state update are dropped so the latest range's data isn't
-     * polluted by stale, possibly-deleted events.
-     */
-    fetchKey: string;
-  } | null = null;
-
   protected readonly disposables = new DisposableStack();
 
+  private timeoutManager = this.disposables.use(new TimeoutManager());
+
+  private session: SourceSession<TEvent> | null = null;
+
+  private loadedKey: string | null = null;
+
+  private request: {
+    range: DateRange;
+    key: string;
+    controller: AbortController;
+    /**
+     * Whether the source changed after the request was sent.
+     */
+    isOutdated: boolean;
+    /**
+     * The changes saved since the request was sent, which its response can miss.
+     */
+    saved: SettledChanges<TEvent>[];
+  } | null = null;
+
   /**
-   * Coalesces multiple calls within the same tick into one microtask. The latest
-   * `computeRange` wins; `isInstantLoad=true` is sticky across coalesced calls.
+   * The write of the current tick, not sent yet. An action can change the events and the
+   * dependencies, which are saved together.
    */
-  protected scheduleFetch = (computeRange: () => DateRange | null, isInstantLoad: boolean) => {
-    if (isInstantLoad) {
-      this.pendingIsInstantLoad = true;
-    }
-    this.pendingComputeRange = computeRange;
+  private unsentWrite: PendingWrite<TEvent> | null = null;
 
-    if (this.isFetchScheduled) {
-      return;
-    }
-    this.isFetchScheduled = true;
+  private loadErrorKey: string | null = null;
 
-    queueMicrotask(async () => {
-      try {
-        if (this.disposables.disposed) {
-          return;
-        }
-        this.isFetchScheduled = false;
-        const instantLoad = this.pendingIsInstantLoad;
-        const compute = this.pendingComputeRange;
-        this.pendingIsInstantLoad = false;
-        this.pendingComputeRange = null;
-        if (!compute) {
-          return;
-        }
-        const range = compute();
-        if (range === null) {
-          return;
-        }
-        await this.queueDataFetchForRange(range, instantLoad);
-      } catch (error) {
-        if (process.env.NODE_ENV !== 'production') {
-          console.error('MUI X Scheduler: unexpected error in lazy-loading microtask', error);
-        }
-      }
-    });
-  };
+  private saveErrorKeys: string[] = [];
+
+  private isFetchScheduled = false;
+
+  private pendingIsInstantLoad = false;
+
+  private pendingComputeRange: (() => DateRange | null) | null = null;
 
   constructor(store: SchedulerStore<TEvent, any, State, Parameters>) {
     this.store = store;
 
-    if (this.store.parameters.dataSource) {
-      this.cache = new SchedulerDataSourceCacheDefault<TEvent>({
-        ttl: 300_000,
-        getId: this.store.parameters.eventModelStructure?.id?.getter,
-      });
-      this.dataManager = this.disposables.use(
-        new SchedulerDataManager(this.loadEventsFromDataSource),
-      );
-
-      this.disposables.defer(this.store.subscribeEvent('eventsUpdated', this.handleEventsUpdated));
-      this.disposables.defer(() => {
-        this.latestRequest = null;
-        this.pendingComputeRange = null;
-        this.cache = null;
-        this.dataManager = null;
-      });
+    const { dataSource } = store.parameters;
+    if (dataSource) {
+      this.session = { source: dataSource, loaded: EMPTY_RESULT, pendingWrites: [] };
     }
+    this.disposables.defer(() => this.unsubscribeFromSource?.());
+    this.disposables.defer(store.subscribeEvent('eventsUpdated', this.handleEventsUpdated));
+    this.disposables.defer(() => {
+      this.request?.controller.abort();
+      this.request = null;
+    });
   }
 
   [disposeSymbol](): void {
@@ -117,228 +148,755 @@ export class SchedulerLazyLoadingPlugin<
   }
 
   /**
-   * Fetches the events of the days from `range.start` to `range.end`, read in the display
-   * timezone.
+   * Starts listening to the changes of the source. Not in the constructor, which also runs on the
+   * server and for renders React throws away.
    */
-  public queueDataFetchForRange = async (range: DateRange, immediate = false) => {
-    try {
-      const { dataManager, cache } = this;
-      if (dataManager && cache) {
-        const { displayTimezone } = this.store.state;
-        const requestedRange = toWholeDays(range, displayTimezone);
+  private subscribeToSource() {
+    if (this.unsubscribeFromSource === null && this.session?.source.subscribe) {
+      this.unsubscribeFromSource = this.session.source.subscribe('change', this.reload);
+    }
+  }
 
-        // Only request the days of the range the cache does not cover yet. The cache can hold the
-        // days of a previous display timezone, so the part it lacks is extended to whole days.
-        // A fully covered range still goes through the queue so the cache-hit branch runs.
-        const missingRange = cache.getMissingRange(requestedRange.start, requestedRange.end);
-        const rangeToFetch =
-          missingRange === null ? requestedRange : toWholeDays(missingRange, displayTimezone);
-        this.latestRequest = {
-          range: requestedRange,
-          fetchKey: getDateRangeKey(rangeToFetch),
-        };
+  private unsubscribeFromSource: (() => void) | null = null;
 
-        // Flip `isLoading` synchronously so the skeleton shows immediately,
-        // before any debounce delay on the queued path.
-        if (missingRange !== null) {
-          this.store.set('isLoading', true);
-        }
+  /**
+   * Loads the range from the new source when the `dataSource` parameter changes.
+   */
+  public handleParametersUpdated() {
+    const { dataSource } = this.store.parameters;
+    if (!dataSource || dataSource === this.session?.source) {
+      return;
+    }
+    // The saves of the previous source go on, without showing their result.
+    this.session = { source: dataSource, loaded: EMPTY_RESULT, pendingWrites: [] };
+    this.loadedKey = null;
+    this.unsentWrite = null;
+    this.writesBeforeReload.clear();
+    this.unsubscribeFromSource?.();
+    this.unsubscribeFromSource = null;
+    this.publish();
+    this.loadVisibleRange();
+  }
 
-        if (immediate) {
-          await dataManager.queueImmediate([rangeToFetch]);
-        } else {
-          await dataManager.queue([rangeToFetch]);
-        }
+  /**
+   * The range to load, or `null` when there is nothing to load yet.
+   */
+  protected getVisibleRange(): DateRange | null {
+    return null;
+  }
+
+  private loadVisibleRange() {
+    const range = this.getVisibleRange();
+    if (range !== null) {
+      this.queueDataFetchForRange(range, true);
+    }
+  }
+
+  private readProperty<Key extends keyof SchedulerEvent>(
+    event: TEvent,
+    property: Key,
+  ): SchedulerEvent[Key] {
+    const entry = getEventPropertyStructure(this.store.parameters.eventModelStructure, property);
+    return entry ? (entry.getter(event) as SchedulerEvent[Key]) : (event as any)[property];
+  }
+
+  /**
+   * Returns the event as is when its model cannot store the property.
+   */
+  private writeProperty<Key extends keyof SchedulerEvent>(
+    event: TEvent,
+    property: Key,
+    value: SchedulerEvent[Key],
+  ): TEvent {
+    // The setters can mutate the model they receive.
+    const copy: any = { ...event };
+    const entry = getEventPropertyStructure(this.store.parameters.eventModelStructure, property);
+    if (entry) {
+      return entry.setter ? (entry.setter as any)(copy, value) : event;
+    }
+    if (value === undefined) {
+      delete copy[property];
+    } else {
+      copy[property] = value;
+    }
+    return copy;
+  }
+
+  private getEventId = (event: TEvent): SchedulerEventId => this.readProperty(event, 'id');
+
+  private isChanged = ({ before, after }: PendingUpdate<TEvent>, property: keyof SchedulerEvent) =>
+    !isDeepEqual(this.readProperty(before, property), this.readProperty(after, property));
+
+  /**
+   * The user picked the start and the end together, even when only one of them changed, and an
+   * exception adds a date to the ones of the series.
+   */
+  private mergeEvent: MergeModel<TEvent> = (model, base, update) => {
+    let merged = model;
+    if (TIME_PROPERTIES.some((property) => this.isChanged(update, property))) {
+      for (const property of TIME_PROPERTIES) {
+        merged = this.writeProperty(merged, property, this.readProperty(update.after, property));
       }
-    } catch (error) {
+    }
+    if (this.isChanged(update, 'exDates')) {
+      const [baseDates, before, after] = [base, update.before, update.after].map(
+        (event) => this.readProperty(event, 'exDates') ?? [],
+      );
+      const has = (dates: readonly unknown[], date: unknown) =>
+        dates.some((other) => isDeepEqual(other, date));
+      merged = this.writeProperty(merged, 'exDates', [
+        ...baseDates.filter((date) => has(after, date) || !has(before, date)),
+        ...after.filter((date) => !has(before, date) && !has(baseDates, date)),
+      ]);
+    }
+    return merged;
+  };
+
+  /**
+   * Shows what the source already holds for the range, if it holds all of it.
+   */
+  public showInitialEvents(range: DateRange): boolean {
+    const wholeDays = toWholeDays(range, this.store.state.displayTimezone);
+    const query = toQuery(wholeDays);
+    const result = this.session?.source.getInitialEvents?.({ query });
+    if (!this.session || !result) {
+      return false;
+    }
+    const { events } = result;
+    if (this.hasSourceDependencies()) {
+      const { capabilities } = this.session.source;
+      const dependencies = capabilities!.dependencies!.getInitialDependencies?.({ query });
+      if (!dependencies) {
+        return false;
+      }
+      this.session.loaded = { events, dependencies: dependencies.dependencies };
+    } else {
+      this.session.loaded = { events };
+    }
+    this.loadedKey = getDateRangeKey(wholeDays);
+    this.publish({ isLoading: false });
+    return true;
+  }
+
+  /**
+   * Coalesces multiple calls within the same tick into one microtask. The latest
+   * `computeRange` wins; `isInstantLoad=true` is sticky across coalesced calls.
+   */
+  protected scheduleFetch = (computeRange: () => DateRange | null, isInstantLoad: boolean) => {
+    this.pendingIsInstantLoad ||= isInstantLoad;
+    this.pendingComputeRange = computeRange;
+    if (this.isFetchScheduled) {
+      return;
+    }
+    this.isFetchScheduled = true;
+
+    queueMicrotask(() => {
+      this.isFetchScheduled = false;
+      const immediate = this.pendingIsInstantLoad;
+      this.pendingIsInstantLoad = false;
       if (this.disposables.disposed) {
         return;
       }
-      this.store.pushUserFacingError({ code: 'somethingWentWrongError' }, { error });
+      const range = this.pendingComputeRange?.() ?? null;
+      if (range !== null) {
+        this.queueDataFetchForRange(range, immediate);
+      }
+    });
+  };
+
+  /**
+   * Loads the events of the days from `range.start` to `range.end`, read in the display timezone.
+   */
+  public queueDataFetchForRange = async (range: DateRange, immediate = false): Promise<void> => {
+    if (this.disposables.disposed || !this.session) {
+      return;
+    }
+    this.subscribeToSource();
+    const wholeDays = toWholeDays(range, this.store.state.displayTimezone);
+    const key = getDateRangeKey(wholeDays);
+
+    this.request?.controller.abort();
+    const request = {
+      range: wholeDays,
+      key,
+      controller: new AbortController(),
+      isOutdated: false,
+      saved: [],
+    };
+    this.request = request;
+
+    const isShown = this.loadedKey === key || this.showInitialEvents(range);
+    if (!isShown) {
+      // Before the debounce, so the skeletons show at once.
+      this.store.set('isLoading', true);
+    } else if (this.store.state.isLoading) {
       this.store.set('isLoading', false);
+    }
+
+    this.timeoutManager.clearTimeout('debounce');
+    if (!immediate) {
+      await new Promise<void>((resolve) => {
+        request.controller.signal.addEventListener('abort', () => resolve(), { once: true });
+        this.timeoutManager.startTimeout('debounce', DEBOUNCE_MS, () => resolve());
+      });
+    }
+    if (this.request === request) {
+      await this.load(request);
     }
   };
 
   /**
-   * Loads events from the data source.
+   * Loads the current range again. The events on screen stay until the new ones arrive.
    */
-  private loadEventsFromDataSource = async (range: DateRange) => {
-    const { dataSource } = this.store.parameters;
-    const { displayTimezone } = this.store.state;
-    // Capture locally; `dispose` may null these during the await.
-    const dataManager = this.dataManager;
-    const cache = this.cache;
-
-    if (!dataSource || !cache || !dataManager) {
+  public reload = () => {
+    // Their responses can be older than the change, and a reload could show a created event
+    // twice: with its server id and with its temporary one.
+    const pendingWrites = this.session?.pendingWrites ?? [];
+    pendingWrites.forEach((write) => this.writesBeforeReload.add(write));
+    if (this.request) {
+      // Not aborted: a source that changes often would never finish a request.
+      this.request.isOutdated = true;
       return;
     }
-    const fetchedRangeKey = getDateRangeKey(range);
-    if (cache.hasCoverage(range.start, range.end)) {
-      try {
-        // Like a stale fetch, a stale cache hit leaves the state to the latest request.
-        if (this.latestRequest?.fetchKey !== fetchedRangeKey) {
-          return;
-        }
-        const allCachedEvents = cache.getAll();
-        const eventsState = buildEventsState({
-          events: allCachedEvents,
-          eventModelStructure: this.store.parameters.eventModelStructure,
-          displayTimezone,
-          previousState: this.store.state,
-        });
-
-        this.store.update({
-          ...this.store.state,
-          ...eventsState,
-          isLoading: false,
-          errors: [],
-        });
-      } finally {
-        await dataManager.setRequestSettled(range);
-      }
-
+    if (pendingWrites.length > 0) {
       return;
     }
+    this.loadVisibleRange();
+  };
 
-    let isStale = false;
-    let requestToRefetch: typeof this.latestRequest = null;
+  /**
+   * The writes to wait for before loading the range again.
+   */
+  private writesBeforeReload = new Set<PendingWrite<TEvent>>();
+
+  private load = async (request: NonNullable<typeof this.request>) => {
+    const { range, key, controller } = request;
+    const session = this.session!;
     try {
-      const events = await dataSource.getEvents(new Date(range.start), new Date(range.end));
-      const latestRequest = this.latestRequest;
-
-      // Drop the result if a more recent range has been requested since this
-      // fetch started — its events are now stale relative to the latest range
-      // (e.g. a server-side delete could be hidden by re-introducing them).
-      // The latest fetch owns `isLoading`, so this one leaves it untouched.
-      if (latestRequest?.fetchKey !== fetchedRangeKey) {
-        isStale = true;
+      const response = await this.loadFromSource(session.source, {
+        query: toQuery(range),
+        signal: controller.signal,
+      });
+      if (this.request !== request) {
         return;
       }
-
-      cache.setRange(range.start, range.end, events ?? []);
-      // The cached part of a trimmed request can expire while it is pending.
-      if (cache.getMissingRange(latestRequest.range.start, latestRequest.range.end) !== null) {
-        requestToRefetch = latestRequest;
+      session.loaded = request.saved.reduce(
+        (result, { changes }) => applyChanges(result, changes, this.getEventId),
+        response,
+      );
+      this.loadedKey = key;
+      this.request = null;
+      if (this.loadErrorKey !== null) {
+        this.store.dismissError(this.loadErrorKey);
+        this.loadErrorKey = null;
       }
-      // Build from the full cache so disjoint already-cached ranges stay visible
-      // when the visible range expands to cover them.
-      const allCachedEvents = cache.getAll();
-      const eventsState = buildEventsState({
-        events: allCachedEvents,
-        eventModelStructure: this.store.parameters.eventModelStructure,
-        displayTimezone,
-        previousState: this.store.state,
-      });
-      this.store.update({
-        ...this.store.state,
-        ...eventsState,
-        errors: [],
-      });
+      this.publish({ isLoading: false });
     } catch (error) {
-      if (this.disposables.disposed) {
+      if (this.request !== request) {
         return;
       }
-      // The user already left this range, so its error is dropped too.
-      if (this.latestRequest?.fetchKey !== fetchedRangeKey) {
-        isStale = true;
-        return;
+      this.request = null;
+      // One of the two requests can still be running.
+      controller.abort();
+      if (this.loadErrorKey !== null) {
+        this.store.dismissError(this.loadErrorKey);
       }
-      this.store.pushUserFacingError({ code: 'somethingWentWrongError' }, { error });
-    } finally {
-      if (!this.disposables.disposed && !isStale && !requestToRefetch) {
-        this.store.set('isLoading', false);
-      }
-      await dataManager.setRequestSettled(range);
-      // Settling can wait for other queued fetches, skip the refetch if the user navigated meanwhile.
-      if (requestToRefetch && requestToRefetch === this.latestRequest) {
-        await this.queueDataFetchForRange(requestToRefetch.range, true);
-      }
+      this.loadErrorKey = this.store.pushUserFacingError(
+        { code: 'loadingError' },
+        { error, retry: this.retryLoad },
+      );
+      this.store.set('isLoading', false);
+    }
+    if (request.isOutdated) {
+      this.reload();
     }
   };
 
-  private handleEventsUpdated = async (
-    params: SchedulerEventParameters<TEvent, 'eventsUpdated'>,
+  private loadFromSource = async (
+    source: SchedulerDataSource<TEvent>,
+    request: SchedulerDataSourceRequest,
+  ): Promise<LoadedData<TEvent>> => {
+    if (!this.hasSourceDependencies()) {
+      return { events: (await source.getEvents(request)).events };
+    }
+    // Shown together: moving an event without its dependencies would not move its successors.
+    const [{ events }, { dependencies }] = await Promise.all([
+      source.getEvents(request),
+      source.capabilities!.dependencies!.getDependencies(request),
+    ]);
+    return { events, dependencies };
+  };
+
+  private retryLoad = () => {
+    if (this.loadErrorKey !== null) {
+      this.store.dismissError(this.loadErrorKey);
+      this.loadErrorKey = null;
+    }
+    this.loadVisibleRange();
+  };
+
+  /**
+   * Whether the dependencies come from the source, instead of the `dependencies` prop.
+   */
+  private hasSourceDependencies = () =>
+    this.canShowDependencies() &&
+    this.store.parameters.dependencies === undefined &&
+    this.session?.source.capabilities?.dependencies !== undefined;
+
+  /**
+   * Whether the component supports the dependencies.
+   */
+  protected canShowDependencies(): boolean {
+    return false;
+  }
+
+  /**
+   * Saves the dependencies that changed, with the events changed in the same tick.
+   */
+  public handleDependenciesUpdated = (
+    current: readonly SchedulerDependency[],
+    next: readonly SchedulerDependency[],
   ) => {
-    const { deleted, updated, created, newEvents } = params;
-    const { dataSource } = this.store.parameters;
-    const { displayTimezone } = this.store.state;
-
-    if (!dataSource || !this.cache) {
-      return;
-    }
-
-    let persistResult: SchedulerPersistEventsResult;
-    try {
-      persistResult = await dataSource.persistEvents({
-        deleted,
-        updated,
-        created,
-      });
-    } catch (error) {
-      if (this.disposables.disposed) {
-        if (process.env.NODE_ENV !== 'production') {
-          console.error(
-            'MUI X Scheduler: `dataSource.persistEvents` rejected after the store was disposed; the error will not be surfaced to the user.',
-            error,
-          );
-        }
-        return;
+    const currentById = new Map(current.map((dependency) => [dependency.id, dependency]));
+    const nextIds = new Set(next.map(getDependencyId));
+    const changes: PendingListChanges<SchedulerDependency> = {
+      created: [],
+      updated: [],
+      deleted: [],
+    };
+    for (const dependency of next) {
+      const before = currentById.get(dependency.id);
+      if (before === undefined) {
+        changes.created.push(dependency);
+      } else if (before !== dependency) {
+        changes.updated.push({ id: dependency.id, before, after: dependency });
       }
-      this.store.pushUserFacingError({ code: 'somethingWentWrongError' }, { error });
+    }
+    changes.deleted = current.filter(({ id }) => !nextIds.has(id));
+    this.addToWrite('dependencies', changes);
+  };
+
+  private handleEventsUpdated = ({
+    created,
+    updated,
+    updatedFrom,
+    deleted,
+  }: SchedulerEventParameters<TEvent, 'eventsUpdated'>) => {
+    const models = schedulerEventSelectors.modelLookup(this.store.state);
+    this.addToWrite('events', {
+      created,
+      updated: updated.map((after, index) => ({
+        id: this.getEventId(after),
+        before: updatedFrom[index],
+        after,
+      })),
+      deleted: deleted.flatMap((id) => models.get(id) ?? []),
+    });
+  };
+
+  /**
+   * The write of the change that `holdSave` is running.
+   */
+  private heldWrite: PendingWrite<TEvent> | null = null;
+
+  private isHolding = false;
+
+  /**
+   * Runs a change whose surface stays open until the source accepts it.
+   */
+  public holdSave = (change: () => void): SchedulerHeldSave | null => {
+    this.isHolding = true;
+    try {
+      change();
+    } finally {
+      this.isHolding = false;
+    }
+    const write = this.heldWrite;
+    this.heldWrite = null;
+    if (!write) {
+      return null;
+    }
+    return {
+      settled: write.settled,
+      release: () => {
+        write.isHeld = false;
+        if (this.session?.pendingWrites.includes(write) && !this.disposables.disposed) {
+          this.publish();
+        }
+      },
+    };
+  };
+
+  /**
+   * Shows a change at once, and sends it at the end of the tick.
+   */
+  private addToWrite<Key extends 'events' | 'dependencies'>(
+    key: Key,
+    changes: PendingWrite<TEvent>[Key],
+  ) {
+    const { session } = this;
+    if (!session) {
       return;
     }
-
-    if (this.disposables.disposed) {
+    if (!session.source.capabilities?.editing) {
       if (process.env.NODE_ENV !== 'production') {
-        console.warn(
-          'MUI X Scheduler: a successful `dataSource.persistEvents` write was discarded because the store was disposed during the await. ' +
-            'The cache will repopulate on the next fetch.',
+        warnOnce(
+          [
+            'MUI X Scheduler: A change was ignored because the `dataSource` cannot save it.',
+            'Without `capabilities.editing`, the component is read-only, but an event or a resource that sets its own read-only property to `false` can still be edited.',
+            'Add `capabilities.editing.persist` to the `dataSource`, or remove that property.',
+          ].join('\n'),
         );
       }
       return;
     }
-
-    if (!persistResult.success) {
-      this.store.pushUserFacingError(
-        { code: 'somethingWentWrongError' },
-        {
-          error:
-            '`dataSource.persistEvents` returned `{ success: false }`, so the cache was not updated and the UI is now out of sync with your data source. ' +
-            'See the `persistEvents` contract at https://mui.com/x/react-scheduler/event-calendar/lazy-loading/ (EventCalendar) or https://mui.com/x/react-scheduler/event-timeline/lazy-loading/ (EventTimeline).',
-        },
-      );
+    if (
+      this.unsentWrite !== null &&
+      this.unsentWrite.isHeld === this.isHolding &&
+      isEmpty(this.unsentWrite[key])
+    ) {
+      this.unsentWrite[key] = changes;
+      this.publish();
       return;
     }
 
-    for (const id of deleted) {
-      this.cache.remove(String(id));
+    this.saveErrorKeys.forEach((errorKey) => this.store.dismissError(errorKey));
+    this.saveErrorKeys = [];
+    let resolveSettled: (outcome: SchedulerSaveOutcome) => void = () => {};
+    const write: PendingWrite<TEvent> = {
+      events: { created: [], updated: [], deleted: [] },
+      dependencies: { created: [], updated: [], deleted: [] },
+      isHeld: this.isHolding,
+      unseenWrites: session.pendingWrites.filter(({ isHeld }) => isHeld),
+      settled: new Promise((resolve) => {
+        resolveSettled = resolve;
+      }),
+    };
+    write[key] = changes;
+    this.unsentWrite = write;
+    if (this.isHolding) {
+      this.heldWrite = write;
     }
-
-    for (const event of created) {
-      this.cache.upsert(event);
-    }
-    for (const event of updated) {
-      this.cache.upsert(event);
-    }
-
-    const eventsState = buildEventsState({
-      events: newEvents,
-      eventModelStructure: this.store.parameters.eventModelStructure,
-      displayTimezone,
-      previousState: this.store.state,
+    session.pendingWrites.push(write);
+    this.publish();
+    queueMicrotask(() => {
+      if (this.unsentWrite === write) {
+        this.unsentWrite = null;
+      }
+      this.send(write, session, resolveSettled);
     });
+  }
 
+  private send = async (
+    write: PendingWrite<TEvent>,
+    session: SourceSession<TEvent>,
+    resolveSettled: (outcome: SchedulerSaveOutcome) => void,
+  ) => {
+    const requirements = this.getRequiredWrites(
+      write,
+      session.pendingWrites.slice(0, session.pendingWrites.indexOf(write)),
+    );
+    let settled: SettledChanges<TEvent> | null = null;
+    let outcome: SchedulerSaveOutcome = { status: 'discarded' };
+    let isUnsure = false;
+    try {
+      let canSave = true;
+      for (const { settled: requirement, isCreator, isSplit, isUnseen } of requirements) {
+        // They are all running already, so waiting for one does not delay the others.
+        // eslint-disable-next-line no-await-in-loop
+        const isSaved = (await requirement).status === 'saved';
+        if (isCreator && !isSaved) {
+          canSave = false;
+        } else if (isSplit && isSaved === isUnseen) {
+          // The series does not have the occurrences the user saw when splitting it.
+          canSave = false;
+          outcome = { status: isUnseen ? 'failed' : 'discarded' };
+        }
+      }
+      if (canSave) {
+        const changes = resolveWrite(write, session.loaded, this.getEventId, this.mergeEvent);
+        if (!isEmpty(changes.events) || !isEmpty(changes.dependencies)) {
+          const result: SchedulerDataSourcePersistResult<TEvent> | void =
+            await session.source.capabilities!.editing!.persist(changes);
+          settled = settleChanges(changes, result, this.getEventId);
+          if (result?.action === 'reject') {
+            outcome = { status: 'rejected', errors: result.errors };
+          }
+        }
+      }
+    } catch (error) {
+      outcome = { status: 'failed' };
+      isUnsure = true;
+      if (this.disposables.disposed) {
+        console.error(
+          'MUI X Scheduler: A change could not be saved, and the component is unmounted so the user was not told.',
+          error,
+        );
+      } else if (write.isHeld) {
+        this.store.logUserFacingError('somethingWentWrongError', error);
+      } else {
+        this.saveErrorKeys.push(
+          this.store.pushUserFacingError({ code: 'somethingWentWrongError' }, { error }),
+        );
+      }
+    }
+    if (settled) {
+      outcome = { status: 'saved' };
+    } else if (
+      outcome.status !== 'discarded' &&
+      !isUnsure &&
+      !write.isHeld &&
+      !this.disposables.disposed
+    ) {
+      const messages = outcome.status === 'rejected' ? getErrorMessages(outcome.errors) : [];
+      this.saveErrorKeys.push(
+        this.store.pushUserFacingError(
+          messages.length > 0
+            ? { code: 'changeRejectedError', params: { messages } }
+            : { code: 'somethingWentWrongError' },
+        ),
+      );
+    }
+
+    const isCurrent = session === this.session;
+    session.pendingWrites = session.pendingWrites.filter((entry) => entry !== write);
+    if (settled) {
+      session.loaded = applyChanges(session.loaded, settled.changes, this.getEventId);
+      if (isCurrent) {
+        this.request?.saved.push(settled);
+      }
+      this.replaceIds(settled, session);
+    }
+    this.rebasePendingWrites(write, settled, session);
+    if (isCurrent && !this.disposables.disposed) {
+      if (settled) {
+        this.publish({
+          ...this.store.getReplacedEventIdsState(settled.eventIds),
+          ...this.getReplacedDependencyIdsState(settled.dependencyIds),
+        });
+      } else {
+        this.publish();
+        this.disarmUndoneEvent(write);
+      }
+    }
+    resolveSettled(outcome);
+    if (!isCurrent) {
+      // The new source can read from the same server, and have loaded before this save.
+      this.reload();
+      return;
+    }
+    const isLastAwaited =
+      this.writesBeforeReload.delete(write) && this.writesBeforeReload.size === 0;
+    if ((isUnsure || isLastAwaited) && !this.disposables.disposed) {
+      this.reload();
+    }
+  };
+
+  /**
+   * An armed event holds the times of the change, which its toolbar would open the form with.
+   */
+  private disarmUndoneEvent({ events }: PendingWrite<TEvent>) {
+    const { editingOccurrence } = this.store.state;
+    if (
+      editingOccurrence?.mode === 'armed' &&
+      events.updated.some(({ id }) => id === editingOccurrence.occurrence.id)
+    ) {
+      this.store.stopEditing();
+    }
+  }
+
+  /**
+   * The state that holds dependency ids, with the ones of the server.
+   */
+  protected getReplacedDependencyIdsState(
+    _ids: Map<SchedulerDependencyId, SchedulerDependencyId>,
+  ): Partial<State> | null {
+    return null;
+  }
+
+  /**
+   * The pending writes that must be settled first: the ones changing the same event or dependency,
+   * and the ones creating (`isCreator`) something `write` refers to, whose id is still temporary.
+   * `isSplit` is for the ones that also change the recurrence rule of the same series.
+   */
+  private getRequiredWrites(
+    { events, dependencies, unseenWrites }: PendingWrite<TEvent>,
+    pendingWrites: PendingWrite<TEvent>[],
+  ) {
+    const changedEvents = new Set([
+      ...events.updated.map(({ id }) => id),
+      ...events.deleted.map(this.getEventId),
+    ]);
+    const getSplitIds = ({ updated }: PendingListChanges<TEvent>) =>
+      updated.filter((update) => this.isChanged(update, 'rrule')).map(({ id }) => id);
+    const splitEvents = new Set(getSplitIds(events));
+    const changedDependencies = new Set([
+      ...dependencies.updated.map(({ id }) => id),
+      ...dependencies.deleted.map(getDependencyId),
+    ]);
+    const usedEvents = new Set<SchedulerEventId | null | undefined>([
+      ...changedEvents,
+      ...events.created.map(this.getExtractedFromId),
+      ...[...dependencies.created, ...dependencies.updated.map(({ after }) => after)].flatMap(
+        ({ source, target }) => [source, target],
+      ),
+    ]);
+    return pendingWrites.flatMap((entry) => {
+      const isCreator =
+        entry.events.created.some((event) => usedEvents.has(this.getEventId(event))) ||
+        entry.dependencies.created.some(({ id }) => changedDependencies.has(id));
+      const isEditor =
+        entry.events.updated.some(({ id }) => changedEvents.has(id)) ||
+        entry.dependencies.updated.some(({ id }) => changedDependencies.has(id));
+      const isSplit = getSplitIds(entry.events).some((id) => splitEvents.has(id));
+      return isCreator || isEditor
+        ? [{ settled: entry.settled, isCreator, isSplit, isUnseen: unseenWrites.includes(entry) }]
+        : [];
+    });
+  }
+
+  private rebasePendingWrites(
+    { events, dependencies }: PendingWrite<TEvent>,
+    settled: SettledChanges<TEvent> | null,
+    { pendingWrites }: SourceSession<TEvent>,
+  ) {
+    const toLookup = <T extends object>(
+      changes: { created: T[]; updated: T[] } | undefined,
+      getId: (item: T) => string | number,
+    ) =>
+      changes
+        ? new Map([...changes.created, ...changes.updated].map((item) => [getId(item), item]))
+        : null;
+    const savedEvents = toLookup(settled?.changes.events, this.getEventId);
+    const savedDependencies = toLookup(settled?.changes.dependencies, getDependencyId);
+    for (const write of pendingWrites) {
+      write.events = {
+        ...write.events,
+        updated: rebaseUpdates(write.events.updated, events.updated, savedEvents, this.mergeEvent),
+      };
+      write.dependencies = {
+        ...write.dependencies,
+        updated: rebaseUpdates(write.dependencies.updated, dependencies.updated, savedDependencies),
+      };
+    }
+  }
+
+  private getExtractedFromId = (event: TEvent): SchedulerEventId | null | undefined =>
+    this.readProperty(event, 'extractedFromId');
+
+  /**
+   * Uses the ids of the server in the changes still waiting, and in the loaded dependencies.
+   */
+  private replaceIds(
+    { eventIds, dependencyIds }: SettledChanges<TEvent>,
+    session: SourceSession<TEvent>,
+  ) {
+    if (eventIds.size === 0 && dependencyIds.size === 0) {
+      return;
+    }
+    const renameEvent = (event: TEvent): TEvent => {
+      const id = eventIds.get(this.getEventId(event));
+      const extractedFromId = eventIds.get(this.getExtractedFromId(event)!);
+      let renamed = event;
+      if (id !== undefined) {
+        renamed = this.writeProperty(renamed, 'id', id);
+      }
+      if (extractedFromId !== undefined) {
+        renamed = this.writeProperty(renamed, 'extractedFromId', extractedFromId);
+      }
+      return renamed;
+    };
+    const renameDependency = (dependency: SchedulerDependency) => {
+      const renamed = renameDependencyEvents(dependency, eventIds);
+      const id = dependencyIds.get(dependency.id);
+      return id === undefined ? renamed : { ...renamed, id };
+    };
+    const renameChanges = <T extends object>(
+      changes: PendingListChanges<T>,
+      ids: Map<string | number, string | number>,
+      rename: (item: T) => T,
+    ): PendingListChanges<T> => ({
+      created: changes.created.map(rename),
+      updated: changes.updated.map(({ id, before, after }) => ({
+        id: ids.get(id) ?? id,
+        before: rename(before),
+        after: rename(after),
+      })),
+      deleted: changes.deleted.map(rename),
+    });
+    for (const write of session.pendingWrites) {
+      write.events = renameChanges(write.events, eventIds, renameEvent);
+      write.dependencies = renameChanges(write.dependencies, dependencyIds, renameDependency);
+      // A range loaded during the save can hold the server copy of the created event, so both can
+      // be linked until they turn out to be the same one.
+      write.dependencies.created = write.dependencies.created.filter(
+        ({ source, target }) => source !== target,
+      );
+    }
+    session.loaded = {
+      ...session.loaded,
+      dependencies: session.loaded.dependencies?.map((dependency) =>
+        renameDependencyEvents(dependency, eventIds),
+      ),
+    };
+  }
+
+  /**
+   * Shows the loaded data with the pending changes on top.
+   */
+  private publish(state: Partial<SchedulerState> | null = null) {
+    let { loaded: result } = this.session!;
+    const pendingEventIds = new Set<SchedulerEventId>();
+    for (const write of this.session!.pendingWrites) {
+      const changes = resolveWrite(write, result, this.getEventId, this.mergeEvent);
+      if (!write.isHeld) {
+        result = applyChanges(result, changes, this.getEventId);
+      }
+      changes.events.created.forEach((event) => pendingEventIds.add(this.getEventId(event)));
+      changes.events.updated.forEach((event) => pendingEventIds.add(this.getEventId(event)));
+    }
     this.store.update({
       ...this.store.state,
-      ...eventsState,
-      errors: [],
+      ...state,
+      ...buildEventsState({
+        events: result.events,
+        eventModelStructure: this.store.parameters.eventModelStructure,
+        displayTimezone: this.store.state.displayTimezone,
+        previousState: this.store.state,
+      }),
+      ...(this.hasSourceDependencies() ? this.getDependenciesState(result.dependencies) : null),
+      pendingEventIds,
     });
-  };
+  }
+
+  /**
+   * The state of the dependencies of the source, for the components that support them.
+   */
+  protected getDependenciesState(
+    _dependencies: readonly SchedulerDependency[] | undefined,
+  ): Partial<State> | null {
+    return null;
+  }
+}
+
+function getErrorMessages({ message, fields }: SchedulerChangeErrors = {}): string[] {
+  return [message, ...Object.values(fields ?? {})].filter((text): text is string => Boolean(text));
+}
+
+function isEmpty({
+  created,
+  updated,
+  deleted,
+}: Record<'created' | 'updated' | 'deleted', readonly unknown[]>) {
+  return created.length + updated.length + deleted.length === 0;
+}
+
+function toQuery(range: DateRange): SchedulerDataSourceQuery {
+  return { range: { start: new Date(range.start), end: new Date(range.end + 1) } };
 }
 
 /**
- * Extends a range to the whole days it touches in `timezone`, which is the coverage the cache
- * records.
+ * Extends a range to the whole days it touches in `timezone`.
  */
 export function toWholeDays(range: DateRange, timezone: string): DateRange {
   return {

@@ -2504,12 +2504,12 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
 
         const saveButton = screen.getByRole('button', { name: 'Save' });
         await user.click(saveButton);
-        expect(saveButton).to.have.attribute('disabled');
+        expect(saveButton).to.have.attribute('aria-disabled', 'true');
         // A delete during the pending submit would race the resolving update.
         expect(screen.getByRole('button', { name: 'Delete event' })).to.have.attribute('disabled');
 
         await act(async () => deferred.resolve(null));
-        expect(saveButton).not.to.have.attribute('disabled');
+        expect(saveButton).not.to.have.attribute('aria-disabled');
       });
 
       it('should re-enable the buttons when the async validation fails', async () => {
@@ -2528,12 +2528,12 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
 
         const saveButton = screen.getByRole('button', { name: 'Save' });
         await user.click(saveButton);
-        expect(saveButton).to.have.attribute('disabled');
+        expect(saveButton).to.have.attribute('aria-disabled', 'true');
 
         await act(async () => deferred.resolve('Nope' as never));
 
         expect(screen.getByRole('alert')).to.have.text('Nope');
-        expect(saveButton).not.to.have.attribute('disabled');
+        expect(saveButton).not.to.have.attribute('aria-disabled');
         expect(screen.getByRole('button', { name: 'Delete event' })).not.to.have.attribute(
           'disabled',
         );
@@ -2556,9 +2556,8 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
 
         const saveButton = screen.getByRole('button', { name: 'Save' });
         await user.click(saveButton);
-        // The pending submit disables the button, so a second press can only come
-        // from another submit path; the store still guards that re-entry.
-        fireEvent.submit(saveButton.closest('form')!);
+        // The button keeps the focus while submitting, so it can be pressed again.
+        await user.click(saveButton);
         await act(async () => deferred.resolve(null));
 
         expect(onEventsChange.mock.calls.length).to.equal(1);

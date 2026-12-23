@@ -73,6 +73,7 @@ const esESDialog: SchedulerDialogTranslations = {
   // invalidTimeError: 'Enter a valid time.',
   requiredResourceError: 'Debes seleccionar un recurso.',
   saveChanges: 'Guardar',
+  // savingChanges: 'Saving',
   startDateAfterEndDateError: 'La fecha de fin no puede ser anterior a la fecha de inicio.',
   startDateLabel: 'Fecha de inicio',
   startTimeAfterEndTimeError: 'La hora de fin debe ser posterior a la hora de inicio.',
@@ -88,7 +89,9 @@ const esESDialog: SchedulerDialogTranslations = {
 
   // Errors
   // somethingWentWrongError: 'Something went wrong. Try again.',
-  // eventNotLoadedError: 'This event is still being saved, so the change was not applied. Try again once it is saved.',
+  // loadingError: 'The events could not be loaded.',
+  // retryButtonLabel: 'Try again',
+  // eventNotLoadedError: 'This event is no longer available, so the change was not applied.',
   // eventChangedWhileConfirmingError: 'This event changed while the delete confirmation was open, so the deletion was not applied. Try deleting it again.',
   // datesNotWritableError: "This date can't be changed, so the change was not applied.",
   // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
@@ -110,6 +113,7 @@ const esESEvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `Del ${start} al ${end}`,
   eventAriaLabelAllDay: 'Todo el día',
   eventAriaLabelRecurring: 'Recurrente',
+  // eventAriaLabelSaving: 'Saving',
   resourceAriaLabel: (resourceName, position) => {
     if (position === 'following') {
       return resourceName;

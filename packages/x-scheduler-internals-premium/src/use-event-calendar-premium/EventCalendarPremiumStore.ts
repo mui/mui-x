@@ -1,4 +1,5 @@
 import { ExtendableEventCalendarStore } from '@mui/x-scheduler-internals/use-event-calendar';
+import type { EventCalendarViewDefinition } from '@mui/x-scheduler-internals/models';
 import { EventCalendarPremiumLazyLoadingPlugin } from './plugins/EventCalendarPremiumLazyLoadingPlugin';
 import type { EventCalendarPremiumStoreParameters } from './EventCalendarPremiumStore.types';
 
@@ -25,5 +26,14 @@ export class EventCalendarPremiumStore<
     this.lazyLoading = this.disposables.use(
       new EventCalendarPremiumLazyLoadingPlugin<TEvent>(this),
     );
+    this.holdSave = this.lazyLoading.holdSave;
+  }
+
+  protected onParametersUpdated() {
+    this.lazyLoading.handleParametersUpdated();
+  }
+
+  public prepareInitialView(definition: EventCalendarViewDefinition) {
+    this.lazyLoading.prepareInitialView(definition);
   }
 }

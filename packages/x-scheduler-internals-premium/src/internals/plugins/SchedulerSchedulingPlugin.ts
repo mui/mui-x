@@ -79,6 +79,14 @@ export class SchedulerSchedulingPlugin<
 
   protected readonly disposables = new DisposableStack();
 
+  /**
+   * Receives the changes instead of `onDependenciesChange` when the `dataSource` holds the
+   * dependencies.
+   */
+  public persistDependencies:
+    | ((current: readonly SchedulerDependency[], next: readonly SchedulerDependency[]) => void)
+    | null = null;
+
   declare private readonly applyCascade: (updated: SchedulerEventUpdatedProperties[]) => void;
 
   /**
@@ -114,6 +122,11 @@ export class SchedulerSchedulingPlugin<
   }
 
   private updateDependencies(newDependencies: SchedulerDependency[]) {
+    const { dataSource, dependencies } = this.store.parameters;
+    if (dataSource && dependencies === undefined) {
+      this.persistDependencies?.(this.store.state.dependencyModelList, newDependencies);
+      return;
+    }
     if (process.env.NODE_ENV !== 'production') {
       if (!this.store.parameters.onDependenciesChange) {
         warnOnce(
@@ -154,9 +167,9 @@ export class SchedulerSchedulingPlugin<
    * back), so the dependency cleanup is returned as `commit`, called only once the caller has
    * confirmed the batch goes ahead — a vetoed batch must not have emitted it.
    *
-   * With a `dataSource`, event deletions are persisted asynchronously after `commit` has already
-   * emitted `onDependenciesChange`. If that persistence fails, the event survives but its
-   * dependencies were already removed — a known v1 limitation, there is no rollback.
+   * With a `dataSource` and the `dependencies` prop, `commit` emits `onDependenciesChange` before
+   * the deletion is saved. If the save fails, the event comes back without its dependencies. When
+   * the `dataSource` holds the dependencies, both are saved and undone together.
    */
   public handleEventsUpdate = (parameters: UpdateEventsParameters) => {
     const { deleted, updated } = parameters;
@@ -238,8 +251,13 @@ export class SchedulerSchedulingPlugin<
    * Implementation of the store's `addDependency()` — call it through the store.
    */
   public addDependency = (
-    properties: SchedulerDependencyCreationProperties,
+    rawProperties: SchedulerDependencyCreationProperties,
   ): SchedulerAddDependencyResult => {
+    const properties = {
+      ...rawProperties,
+      source: schedulerEventSelectors.currentId(this.store.state, rawProperties.source),
+      target: schedulerEventSelectors.currentId(this.store.state, rawProperties.target),
+    };
     if (eventTimelinePremiumDependencySelectors.isReadOnly(this.store.state)) {
       return { status: 'rejected', reason: 'readOnly' };
     }

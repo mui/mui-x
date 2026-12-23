@@ -6,11 +6,7 @@ import {
   schedulerOccurrenceSelectors,
   schedulerOtherSelectors,
 } from '@mui/x-scheduler-internals/scheduler-selectors';
-import {
-  flushDebounce,
-  flushEffect,
-  noopPersistEvents,
-} from '../../internals/tests/disposeTestHelpers';
+import { flushDebounce, flushEffect, noopPersist } from '../../internals/tests/disposeTestHelpers';
 import { schedulerRecurringEventsPlugin } from '../../internals/plugins/schedulerRecurringEventsPlugin';
 import { EventCalendarPremiumStore } from '../EventCalendarPremiumStore';
 
@@ -88,8 +84,12 @@ describe('Features - EventCalendarPremiumStore', () => {
 
     it('should warn and render once the rrule events loaded through the dataSource', async () => {
       const dataSource = {
-        getEvents: vi.fn(async () => [dailyEvent]),
-        persistEvents: noopPersistEvents,
+        getEvents: vi.fn(async () => ({ events: [dailyEvent] })),
+        capabilities: {
+          editing: {
+            persist: noopPersist,
+          },
+        },
       };
       const parameters = {
         events: [],

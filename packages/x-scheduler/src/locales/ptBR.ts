@@ -96,6 +96,7 @@ const ptBRDialog: SchedulerDialogTranslations = {
   invalidTimeError: 'Insira uma hora válida.',
   requiredResourceError: 'O recurso é obrigatório.',
   saveChanges: 'Salvar',
+  // savingChanges: 'Saving',
   startDateAfterEndDateError: 'A data de término não pode ser anterior à data de início.',
   startDateLabel: 'Data de início',
   startTimeAfterEndTimeError: 'A hora de término deve ser posterior à hora de início.',
@@ -111,8 +112,9 @@ const ptBRDialog: SchedulerDialogTranslations = {
 
   // Errors
   somethingWentWrongError: 'Algo deu errado. Tente novamente.',
-  eventNotLoadedError:
-    'Este evento ainda está sendo salvo, então a alteração não foi aplicada. Tente novamente quando ele for salvo.',
+  // loadingError: 'The events could not be loaded.',
+  // retryButtonLabel: 'Try again',
+  // eventNotLoadedError: 'This event is no longer available, so the change was not applied.',
   eventChangedWhileConfirmingError:
     'Este evento mudou enquanto a confirmação de exclusão estava aberta, então ele não foi excluído. Tente excluí-lo novamente.',
   datesNotWritableError: 'Esta data não pode ser alterada, então a alteração não foi aplicada.',
@@ -141,6 +143,7 @@ const ptBREvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `De ${start} a ${end}`,
   eventAriaLabelAllDay: 'O dia todo',
   eventAriaLabelRecurring: 'Recorrente',
+  // eventAriaLabelSaving: 'Saving',
   resourceAriaLabel: (resourceName, position) => {
     if (position === 'following') {
       return resourceName;

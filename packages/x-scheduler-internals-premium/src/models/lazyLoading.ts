@@ -1,4 +1,140 @@
-import type { SchedulerDataSource } from '@mui/x-scheduler-internals/internals';
+import type { SchedulerChangeErrors } from '@mui/x-scheduler-internals/internals';
+import type { SchedulerDependency } from './dependency';
+
+/**
+ * What the component needs from the data source.
+ */
+export interface SchedulerDataSourceQuery {
+  /**
+   * The visible range, in whole days of the display timezone. `end` is exclusive.
+   */
+  range: { start: Date; end: Date };
+}
+
+/**
+ * A request of the component. `signal` is aborted when the user leaves the range.
+ */
+export interface SchedulerDataSourceRequest {
+  query: SchedulerDataSourceQuery;
+  signal: AbortSignal;
+}
+
+export interface SchedulerDataSourceEventsResult<TEvent extends object> {
+  /**
+   * The events that overlap the range, even when they start before it or end after it.
+   * A recurring event is returned once, with its `rrule`, when one of its occurrences overlaps the
+   * range. Events outside of the range are allowed.
+   */
+  events: readonly TEvent[];
+}
+
+export interface SchedulerDataSourceDependenciesResult {
+  /**
+   * The dependencies of the events that overlap the range.
+   */
+  dependencies: readonly SchedulerDependency[];
+}
+
+/**
+ * A change to save. It is all-or-nothing: moving an event can move its successors, and editing a
+ * recurring event can update one event and create another.
+ */
+export interface SchedulerDataSourceChanges<TEvent extends object> {
+  events: { created: TEvent[]; updated: TEvent[]; deleted: TEvent[] };
+  /**
+   * Empty when the data source has no `capabilities.dependencies`.
+   */
+  dependencies: {
+    created: SchedulerDependency[];
+    updated: SchedulerDependency[];
+    deleted: SchedulerDependency[];
+  };
+}
+
+/**
+ * - `accept`: the change is saved. The returned models replace the ones on screen. `created` must
+ *   have the length and order of the request, `updated` can contain any other event the server changed.
+ * - `reject`: the change is undone, and `errors` tells the user why, or a generic error without it.
+ *   The event dialog stays open with what the user wrote.
+ * - `discard`: the change is undone without showing an error, and the event dialog closes.
+ */
+export type SchedulerDataSourcePersistResult<TEvent extends object> =
+  | {
+      action: 'accept';
+      events?: { created?: readonly TEvent[]; updated?: readonly TEvent[] };
+      dependencies?: {
+        created?: readonly SchedulerDependency[];
+        updated?: readonly SchedulerDependency[];
+      };
+    }
+  | { action: 'reject'; errors?: SchedulerChangeErrors }
+  | { action: 'discard' };
+
+export interface SchedulerDataSourceEditingCapability<TEvent extends object> {
+  /**
+   * Saves a change. Returning nothing accepts it.
+   * Throwing undoes the change, shows a generic error, and loads the range again, as the server
+   * can have saved a part of it.
+   */
+  persist: (
+    changes: SchedulerDataSourceChanges<TEvent>,
+  ) => Promise<SchedulerDataSourcePersistResult<TEvent> | void>;
+}
+
+export interface SchedulerDataSourceDependenciesCapability {
+  /**
+   * Loads the dependencies of the visible range, next to `getEvents`.
+   */
+  getDependencies: (
+    request: SchedulerDataSourceRequest,
+  ) => Promise<SchedulerDataSourceDependenciesResult>;
+  /**
+   * Same as `getInitialEvents`, for the dependencies.
+   */
+  getInitialDependencies?: (request: {
+    query: SchedulerDataSourceQuery;
+  }) => SchedulerDataSourceDependenciesResult | undefined;
+}
+
+/**
+ * What a data source supports besides loading the events.
+ */
+export interface SchedulerDataSourceCapabilities<TEvent extends object> {
+  /**
+   * Lets the users edit. Without it, the component is read-only.
+   */
+  editing?: SchedulerDataSourceEditingCapability<TEvent>;
+  /**
+   * Loads the dependencies of the Event Timeline from the data source, and saves them with the
+   * events. Ignored when the `dependencies` prop is provided.
+   */
+  dependencies?: SchedulerDataSourceDependenciesCapability;
+}
+
+export interface SchedulerDataSource<TEvent extends object> {
+  /**
+   * Loads the events of the visible range.
+   */
+  getEvents: (
+    request: SchedulerDataSourceRequest,
+  ) => Promise<SchedulerDataSourceEventsResult<TEvent>>;
+  /**
+   * Returns what is already loaded for the range, or `undefined` when a part of it is missing.
+   * It must be synchronous, as it is also called while rendering, on the server too.
+   */
+  getInitialEvents?: (request: {
+    query: SchedulerDataSourceQuery;
+  }) => SchedulerDataSourceEventsResult<TEvent> | undefined;
+  /**
+   * Registers a listener to call when the data changed outside of the component.
+   * The component then loads its range again.
+   */
+  subscribe?: (type: 'change', listener: () => void) => () => void;
+  /**
+   * The optional operations of the data source.
+   */
+  capabilities?: SchedulerDataSourceCapabilities<TEvent>;
+}
 
 /**
  * Parameters to enable lazy loading through a data source.

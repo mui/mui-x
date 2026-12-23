@@ -36,6 +36,7 @@ import type {
   SchedulerModelUpdater,
   UpdateEventsParameters,
   SchedulerUpdateEventResult,
+  SchedulerHeldSave,
   SchedulerUserFacingErrorDescriptor,
   SchedulerInstanceName,
   SchedulerEditingMode,
@@ -81,6 +82,7 @@ import {
   getLastInstant,
   getOccurrenceLastDayNumber,
   getOccurrenceKey,
+  replaceOccurrenceKeyId,
   getRecurringOccurrenceKey,
   isEventOccurrence,
   isPropertyMissingSetter,
@@ -155,6 +157,9 @@ const TRANSIENT_ERROR_DURATION_MS = 5000;
 
 export const DEFAULT_SCHEDULER_PREFERENCES: SchedulerPreferences = {};
 
+const EMPTY_SET: ReadonlySet<SchedulerEventId> = new Set();
+const EMPTY_MAP: ReadonlyMap<SchedulerEventId, SchedulerEventId> = new Map();
+
 const MOCK_EVENT_STATE = {
   eventIdList: [],
   eventModelLookup: new Map(),
@@ -165,7 +170,7 @@ const MOCK_EVENT_STATE = {
 
 /**
  * Surfaced to the user (like a scheduling veto) when an action targets an event the store does
- * not hold: it is still being persisted through the `dataSource`, or left the loaded range.
+ * not hold anymore: it was deleted meanwhile, or left the loaded range.
  */
 const EVENT_NOT_LOADED_ERROR: SchedulerUserFacingErrorDescriptor = { code: 'eventNotLoadedError' };
 
@@ -272,6 +277,16 @@ function hasDataSource(parameters: object): boolean {
 }
 
 /**
+ * Whether the events come from a data source that cannot save the changes.
+ */
+function isDataSourceReadOnly(parameters: object): boolean {
+  const { dataSource } = parameters as {
+    dataSource?: { capabilities?: { editing?: unknown } };
+  };
+  return Boolean(dataSource) && !dataSource!.capabilities?.editing;
+}
+
+/**
  * Instance shared by the Event Calendar and the Event Timeline Premium components.
  */
 export class SchedulerStore<
@@ -341,6 +356,8 @@ export class SchedulerStore<
         createStartOfToday(nowTimestamp, displayTimezone),
       errors: [],
       isLoading: hasDataSource(parameters),
+      pendingEventIds: EMPTY_SET,
+      eventCreationIds: EMPTY_MAP,
       recurringEventsPlugin,
       eventDeletion: getEventDeletionState(parameters.eventDeletion),
       pendingDeleteConfirmation: null,
@@ -390,7 +407,7 @@ export class SchedulerStore<
       canDropEventsToTheOutside: parameters.canDropEventsToTheOutside ?? false,
       eventColor: parameters.eventColor ?? 'teal',
       showCurrentTimeIndicator: parameters.showCurrentTimeIndicator ?? true,
-      readOnly: parameters.readOnly ?? false,
+      readOnly: parameters.readOnly || isDataSourceReadOnly(parameters),
       eventCreation: parameters.eventCreation ?? true,
     };
   }
@@ -513,7 +530,13 @@ export class SchedulerStore<
 
     this.update(newState as State);
     this.parameters = parameters;
+    this.onParametersUpdated();
   };
+
+  /**
+   * Called once `parameters` and the state are up to date with the new parameters.
+   */
+  protected onParametersUpdated() {}
 
   /**
    * Disposes the store synchronously. The React consumer (`useDisposable`)
@@ -562,6 +585,28 @@ export class SchedulerStore<
     );
   };
 
+  /**
+   * Runs a change that waits for the data source to accept it. Set when there is one.
+   */
+  protected holdSave: ((change: () => void) => SchedulerHeldSave | null) | null = null;
+
+  /**
+   * Runs a change made from a surface that stays open until it is saved. `save` is `null` when
+   * there is nothing to wait for.
+   */
+  public saveFromSurface = <Result>(
+    change: () => Result,
+  ): { result: Result; save: SchedulerHeldSave | null } => {
+    if (this.holdSave === null) {
+      return { result: change(), save: null };
+    }
+    let result: Result;
+    const save = this.holdSave(() => {
+      result = change();
+    });
+    return { result: result!, save };
+  };
+
   private nextErrorKey = 0;
 
   private transientErrorKeys = new Set<string>();
@@ -576,18 +621,16 @@ export class SchedulerStore<
    * failure that must stay until acknowledged: it replaces a previous transient
    * entry with the same code and params (refreshing its timer) rather than stacking,
    * and dismisses itself after `TRANSIENT_ERROR_DURATION_MS`.
+   * With `retry`, the error shows a button to try again instead of the one to close it.
    * Returns the entry's key, so the caller can `dismissError` it later.
    * @internal
    */
   public pushUserFacingError = (
     userFacingError: SchedulerUserFacingErrorDescriptor,
-    options?: { error?: unknown; transient?: boolean },
+    options?: { error?: unknown; transient?: boolean; retry?: () => void },
   ): string => {
     if (options && 'error' in options) {
-      console.error(
-        `MUI X Scheduler: The user was shown the \`${userFacingError.code}\` error, caused by:`,
-        options.error,
-      );
+      this.logUserFacingError(userFacingError.code, options.error);
     }
     if (options?.transient) {
       const existing = this.state.errors.find(
@@ -602,7 +645,10 @@ export class SchedulerStore<
     }
     this.nextErrorKey += 1;
     const key = String(this.nextErrorKey);
-    this.set('errors', [...this.state.errors, { ...userFacingError, key }]);
+    this.set('errors', [
+      ...this.state.errors,
+      { ...userFacingError, key, ...(options?.retry && { retry: options.retry }) },
+    ]);
     if (options?.transient) {
       this.transientErrorKeys.add(key);
       this.timeoutManager.startTimeout(`transient-error-${key}`, TRANSIENT_ERROR_DURATION_MS, () =>
@@ -610,6 +656,17 @@ export class SchedulerStore<
       );
     }
     return key;
+  };
+
+  /**
+   * Logs the failure behind an error shown to the user.
+   * @internal
+   */
+  public logUserFacingError = (
+    code: SchedulerUserFacingErrorDescriptor['code'],
+    error: unknown,
+  ) => {
+    console.error(`MUI X Scheduler: The user was shown the \`${code}\` error, caused by:`, error);
   };
 
   /**
@@ -691,9 +748,10 @@ export class SchedulerStore<
    * plugin's own cascade.
    */
   protected updateEvents(
-    parameters: UpdateEventsParameters,
+    rawParameters: UpdateEventsParameters,
     { skipScheduling = false }: { skipScheduling?: boolean } = {},
   ) {
+    const parameters = this.toCurrentEventIds(rawParameters);
     const { deleted: deletedParam, updated: updatedParam = [], created = [] } = parameters;
 
     const eventDetails = createChangeEventDetails('none');
@@ -800,6 +858,7 @@ export class SchedulerStore<
     const originalEventModelLookup = schedulerEventSelectors.modelLookup(this.state);
     const newEvents: TEvent[] = [];
     const updatedEvents: TEvent[] = [];
+    const updatedFrom: TEvent[] = [];
     // Keyed by id, filled in `events`-prop order below, then read back out in `updated`'s own
     // insertion order (caller's entries first, cascaded ones appended) to build `updatedIds` /
     // `updatedEntries` — `toUpdateEventResult` reads `updatedEntries[0]` and `pasteEvent` reads
@@ -850,6 +909,7 @@ export class SchedulerStore<
           );
           newEvents.push(newEvent);
           updatedEvents.push(newEvent);
+          updatedFrom.push(originalEventModelLookup.get(eventId));
           reportedChanges.set(eventId, changes);
           hasRealUpdate = true;
         } else {
@@ -914,15 +974,13 @@ export class SchedulerStore<
 
       this.parameters.onEventsChange?.(newEvents, eventDetails);
 
-      // Publish event for premium plugins (e.g., lazy loading) to sync caches
-      queueMicrotask(() =>
-        this.publishEvent('eventsUpdated', {
-          deleted: deletedParam ?? [],
-          updated: updatedEvents,
-          created: createdEvents,
-          newEvents,
-        }),
-      );
+      // Lets the premium plugins (e.g., lazy loading) show and save the change.
+      this.publishEvent('eventsUpdated', {
+        deleted: deletedParam ?? [],
+        updated: updatedEvents,
+        updatedFrom,
+        created: createdEvents,
+      });
     }
 
     return {
@@ -931,6 +989,26 @@ export class SchedulerStore<
       updatedEntries,
       created: createdIds,
       rejection: null,
+    };
+  }
+
+  /**
+   * Replaces the temporary ids with the ones the data source gave to the events since.
+   */
+  private toCurrentEventIds(parameters: UpdateEventsParameters): UpdateEventsParameters {
+    if (this.state.eventCreationIds.size === 0) {
+      return parameters;
+    }
+    const toCurrentId = (id: SchedulerEventId) => schedulerEventSelectors.currentId(this.state, id);
+    return {
+      ...parameters,
+      deleted: parameters.deleted?.map(toCurrentId),
+      updated: parameters.updated?.map((event) => ({ ...event, id: toCurrentId(event.id) })),
+      created: parameters.created?.map((event) =>
+        event.extractedFromId == null
+          ? event
+          : { ...event, extractedFromId: toCurrentId(event.extractedFromId) },
+      ),
     };
   }
 
@@ -1150,8 +1228,7 @@ export class SchedulerStore<
     occurrence: SchedulerRenderableEventOccurrence,
     onDelete?: (scope?: RecurringEventScope) => void,
   ) => {
-    // Not loaded yet: a `dataSource` persist of the event (e.g. a split) is still in flight.
-    // Neither path can act on it, a scope confirmation reads the stored event.
+    // Deleted meanwhile. Neither path can act on it, a scope confirmation reads the stored event.
     const liveEvent = schedulerEventSelectors.processedEvent(this.state, occurrence.id);
     if (liveEvent == null) {
       this.pushUserFacingError(EVENT_NOT_LOADED_ERROR, { transient: true });
@@ -1192,7 +1269,7 @@ export class SchedulerStore<
         ? pendingRecurringEventOperation.changes.id
         : occurrence.id;
     // The event can leave the store between the dialog opening and the confirmation (a fetch
-    // replacing the loaded range, a split still being persisted).
+    // replacing the loaded range, a change of another user).
     const original = schedulerEventSelectors.processedEvent(this.state, eventId);
     if (original == null) {
       this.pushUserFacingError(EVENT_NOT_LOADED_ERROR, { transient: true });
@@ -1252,22 +1329,54 @@ export class SchedulerStore<
       return;
     }
 
-    const { created: createdIds, rejection } = this.updateEvents(updatedEvents);
+    const onSave =
+      pendingRecurringEventOperation.kind === 'update'
+        ? pendingRecurringEventOperation.onSave
+        : undefined;
+    const applyChange = () => this.updateEvents(updatedEvents);
+    const {
+      result: { created: createdIds, rejection },
+      save,
+    } = onSave ? this.saveFromSurface(applyChange) : { result: applyChange(), save: null };
     if (rejection) {
       // No other surface for the rejection; the scope dialog already closed.
       this.pushUserFacingError(rejection, { transient: true });
       return;
     }
 
-    if (changes != null) {
-      this.reconcileEditingOccurrence({
-        original,
-        changedOccurrence: occurrence,
-        changes,
-        createdEvent: updatedEvents.created?.[0],
-        createdEventId: createdIds[0],
+    const reconcile = () => {
+      if (changes != null) {
+        this.reconcileEditingOccurrence({
+          original,
+          changedOccurrence: occurrence,
+          changes,
+          createdEvent: updatedEvents.created?.[0],
+          createdEventId:
+            createdIds[0] && schedulerEventSelectors.currentId(this.state, createdIds[0]),
+        });
+      }
+    };
+
+    if (onSave && save) {
+      let isReleased = false;
+      onSave({
+        settled: save.settled.then((outcome) => {
+          if (outcome.status === 'saved' && !isReleased) {
+            reconcile();
+            // Not left to the surface: the reconciled occurrence can mount a new one.
+            queueMicrotask(() => onSubmit?.(scope));
+          }
+          return outcome;
+        }),
+        release: () => {
+          isReleased = true;
+          save.release();
+        },
       });
+      return;
     }
+
+    reconcile();
 
     if (onSubmit) {
       queueMicrotask(() => onSubmit(scope));
@@ -1900,6 +2009,37 @@ export class SchedulerStore<
         : { ...occurrence, ...repointed },
     });
   };
+
+  /**
+   * The state once the data source replaced the ids of events it created.
+   */
+  public getReplacedEventIdsState(ids: ReadonlyMap<SchedulerEventId, SchedulerEventId>) {
+    if (ids.size === 0) {
+      return null;
+    }
+    const { copiedEvent, editingOccurrence, eventCreationIds } = this.state;
+    const copiedEventId = copiedEvent && ids.get(copiedEvent.id);
+    const occurrence = editingOccurrence?.occurrence;
+    const editedEventId = occurrence && ids.get(occurrence.id);
+    const newCreationIds = new Map(eventCreationIds);
+    ids.forEach((id, creationId) => newCreationIds.set(id, creationId));
+    return {
+      eventCreationIds: newCreationIds,
+      ...(copiedEvent &&
+        copiedEventId != null && { copiedEvent: { ...copiedEvent, id: copiedEventId } }),
+      ...(occurrence &&
+        editedEventId !== undefined && {
+          editingOccurrence: {
+            ...editingOccurrence,
+            occurrence: {
+              ...occurrence,
+              id: editedEventId,
+              key: replaceOccurrenceKeyId(occurrence, editedEventId),
+            },
+          },
+        }),
+    };
+  }
 
   /** Clears editing state and dismisses any in-progress event creation / live preview. */
   public stopEditing = () => {

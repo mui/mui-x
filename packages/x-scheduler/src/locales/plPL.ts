@@ -84,6 +84,7 @@ const plPLDialog: SchedulerDialogTranslations = {
   // invalidTimeError: 'Enter a valid time.',
   requiredResourceError: 'Należy wybrać zasób.',
   saveChanges: 'Zapisz',
+  // savingChanges: 'Saving',
   startDateAfterEndDateError: 'Data zakończenia nie może być wcześniejsza niż data rozpoczęcia.',
   startDateLabel: 'Data rozpoczęcia',
   startTimeAfterEndTimeError: 'Godzina zakończenia musi być późniejsza niż godzina rozpoczęcia.',
@@ -99,7 +100,9 @@ const plPLDialog: SchedulerDialogTranslations = {
 
   // Errors
   // somethingWentWrongError: 'Something went wrong. Try again.',
-  // eventNotLoadedError: 'This event is still being saved, so the change was not applied. Try again once it is saved.',
+  // loadingError: 'The events could not be loaded.',
+  // retryButtonLabel: 'Try again',
+  // eventNotLoadedError: 'This event is no longer available, so the change was not applied.',
   // eventChangedWhileConfirmingError: 'This event changed while the delete confirmation was open, so the deletion was not applied. Try deleting it again.',
   // datesNotWritableError: "This date can't be changed, so the change was not applied.",
   // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
@@ -121,6 +124,7 @@ const plPLEvent: SchedulerEventTranslations = {
   // eventAriaLabelDateRange: (start, end) => `From ${start} to ${end}`,
   // eventAriaLabelAllDay: 'All day',
   // eventAriaLabelRecurring: 'Recurring',
+  // eventAriaLabelSaving: 'Saving',
   resourceAriaLabel: (resourceName, position) => {
     if (position === 'following') {
       return resourceName;

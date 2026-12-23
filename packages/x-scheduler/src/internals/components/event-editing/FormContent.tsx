@@ -5,6 +5,7 @@ import { useStore } from '@base-ui/utils/store';
 import { useRefWithInit } from '@base-ui/utils/useRefWithInit';
 import { warnOnce } from '@mui/x-internals/warning';
 import { styled } from '@mui/material/styles';
+import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import DialogActions from '@mui/material/DialogActions';
 import MuiDialogContent from '@mui/material/DialogContent';
@@ -33,6 +34,7 @@ import {
   isEventOccurrence,
   plainDateFromDayNumber,
 } from '@mui/x-scheduler-internals/internals';
+import type { SchedulerHeldSave } from '@mui/x-scheduler-internals/internals';
 import { useEventEditingStyledContext } from './EventEditingStyledContext';
 import { useEventEditingOptionalRenderers } from './EventEditingOptionalRenderersContext';
 import type { EventDialogFormValues } from '../event-dialog/utils';
@@ -45,6 +47,7 @@ import {
   validateRange,
   hasProp,
   BUILT_IN_FORM_KEYS,
+  getErrorFormKey,
   getResentRangeBounds,
   getRulePlainDate,
   getRecurrenceRuleBound,
@@ -260,6 +263,72 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
     };
   }, []);
 
+  const [submitError, setSubmitError] = React.useState<string | null>(null);
+  const formRef = React.useRef<HTMLFormElement>(null);
+  const heldSaveRef = React.useRef<SchedulerHeldSave | null>(null);
+  React.useEffect(
+    () => () => {
+      heldSaveRef.current?.release();
+      heldSaveRef.current = null;
+    },
+    [],
+  );
+
+  // Waits for the data source with the dialog open, so a rejected change keeps the draft.
+  const waitForSave = async (save: SchedulerHeldSave) => {
+    heldSaveRef.current = save;
+    formStore.setSubmitting(true);
+    formStore.setSaving(true);
+    const { editingOccurrence } = store.state;
+    const outcome = await save.settled;
+    if (heldSaveRef.current !== save) {
+      // The saved event left the view with its surface, which must not open again with it.
+      if (editingOccurrence !== null && store.state.editingOccurrence === editingOccurrence) {
+        store.stopEditing();
+      }
+      return;
+    }
+    heldSaveRef.current = null;
+    formStore.setSaving(false);
+    formStore.setSubmitting(false);
+    if (outcome.status === 'saved' || outcome.status === 'discarded') {
+      onClose();
+      return;
+    }
+
+    const messages: string[] = [];
+    let hasFieldError = false;
+    if (outcome.status === 'rejected') {
+      const { message, fields = {} } = outcome.errors ?? {};
+      if (message) {
+        messages.push(message);
+      }
+      for (const [property, error] of Object.entries(fields)) {
+        const key = getErrorFormKey(property, formStore.state.values.allDay);
+        if (!error) {
+          continue;
+        }
+        if (key !== null && formStore.hasField(key)) {
+          formStore.setError(key, error);
+          hasFieldError = true;
+        } else {
+          messages.push(error);
+        }
+      }
+    }
+    if (messages.length === 0 && !hasFieldError) {
+      messages.push(localeText.somethingWentWrongError);
+    }
+    // Rendered synchronously so the failing field is on screen to take the focus.
+    ReactDOM.flushSync(() => {
+      setTabValue('general');
+      setSubmitError(messages.length > 0 ? messages.join(' ') : null);
+    });
+    if (formRef.current) {
+      focusFirstInvalid(formRef.current);
+    }
+  };
+
   // Dev companion to the submit-level blocks: a custom General tab can omit any
   // built-in section, leaving the stored error with no visible field.
   const warnUnvalidatedField = (field: string, problem: string) => {
@@ -342,7 +411,9 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
       }
     }
 
+    setSubmitError(null);
     formStore.setSubmitting(true);
+    let save: SchedulerHeldSave | null = null;
     try {
       let isValid: boolean;
       try {
@@ -407,7 +478,7 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
         values.allDay,
         displayTimezoneMoved,
       );
-      // With a `dataSource`, a resize updates the snapshot before the stored model: resend a
+      // A resize updates the snapshot before the `events` prop follows: resend a
       // bound that differs while the model still holds what it did at the resize, or the update
       // rebuilds it from the stale model. A bound the host moved since is kept.
       const liveEvent = schedulerEventSelectors.processedEvent(store.state, occurrence.id);
@@ -482,7 +553,9 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
       const start = new Date(range.start);
       const end = new Date(range.end);
       if (isCreation) {
-        store.createEvent({ ...metaChanges, start, end, rrule: rruleToSubmit });
+        ({ save } = store.saveFromSurface(() =>
+          store.createEvent({ ...metaChanges, start, end, rrule: rruleToSubmit }),
+        ));
       } else if (current.showRecurrence && isEventOccurrence(occurrence) && occurrence.rrule) {
         const recurrenceModified = !schedulerRecurringEventSelectors.isSameRRule(
           store.state,
@@ -505,22 +578,27 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
           occurrence,
           changes,
           onSubmit: onClose,
+          onSave: waitForSave,
         });
 
         // don't close the dialog
         return;
       } else {
-        const result = store.updateEvent({
-          ...metaChanges,
-          id: occurrence.id,
-          ...(submitStart ? { start } : {}),
-          ...(submitEnd ? { end } : {}),
-          // Without the Recurrence tab or a rule to set, the event keeps its `rrule` untouched: an
-          // invalid rule is not rendered, and must not be removed by an unrelated change.
-          ...(current.showRecurrence && rruleToSubmit !== undefined
-            ? { rrule: rruleToSubmit }
-            : {}),
-        });
+        const update = store.saveFromSurface(() =>
+          store.updateEvent({
+            ...metaChanges,
+            id: occurrence.id,
+            ...(submitStart ? { start } : {}),
+            ...(submitEnd ? { end } : {}),
+            // Without the Recurrence tab or a rule to set, the event keeps its `rrule` untouched: an
+            // invalid rule is not rendered, and must not be removed by an unrelated change.
+            ...(current.showRecurrence && rruleToSubmit !== undefined
+              ? { rrule: rruleToSubmit }
+              : {}),
+          }),
+        );
+        const { result } = update;
+        save = update.save;
         if (!result.applied) {
           // A vetoed save keeps the dialog open; the rejection sits on the range field and
           // editing the dates clears it.
@@ -536,11 +614,16 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
         }
       }
 
-      onClose();
+      if (!save) {
+        onClose();
+      }
     } finally {
       // A store write is safe after unmount, unlike the React state update it
       // replaced (React 17, still supported, warns on those).
       formStore.setSubmitting(false);
+    }
+    if (save) {
+      await waitForSave(save);
     }
   };
 
@@ -575,6 +658,7 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
   return (
     <EventDialogContentRoot className={classes.eventDialogContent}>
       <EventDialogForm
+        ref={formRef}
         onSubmit={handleSubmit}
         onInvalidCapture={handleFormInvalid}
         className={classes.eventDialogForm}
@@ -608,6 +692,11 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
         {showRecurrence && RecurrenceTabRenderer && (
           <RecurrenceTabRenderer occurrence={occurrence} tabValue={tabValue} />
         )}
+        {submitError && (
+          <Alert severity="error" sx={{ mx: 3, mb: 2 }}>
+            {submitError}
+          </Alert>
+        )}
         <Divider className={classes.eventDialogFormDivider} />
         <FormActionButtons onDelete={handleDelete} />
       </EventDialogForm>
@@ -621,6 +710,7 @@ function FormActionButtons(props: { onDelete: () => void }) {
   const store = useSchedulerStoreContext();
   const formStore = useEventDialogFormContext();
   const isSubmitting = useStore(formStore, eventDialogFormSelectors.isSubmitting);
+  const isSaving = useStore(formStore, eventDialogFormSelectors.isSaving);
   const isDeletable = useStore(store, schedulerEventSelectors.isDeletable, formStore.occurrence.id);
   const isCreating = useStore(store, schedulerOccurrencePlaceholderSelectors.isCreating);
 
@@ -644,9 +734,11 @@ function FormActionButtons(props: { onDelete: () => void }) {
         className={classes.eventDialogSaveButton}
         variant="contained"
         type="submit"
-        disabled={isSubmitting}
+        // Not `disabled`, which would lose the focus. The form ignores the submit meanwhile.
+        aria-disabled={isSubmitting || undefined}
+        sx={isSubmitting ? { opacity: 0.6, cursor: 'default' } : undefined}
       >
-        {localeText.saveChanges}
+        {isSaving ? localeText.savingChanges : localeText.saveChanges}
       </Button>
     </EventDialogFormActions>
   );

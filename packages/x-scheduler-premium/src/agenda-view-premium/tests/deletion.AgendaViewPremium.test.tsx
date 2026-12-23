@@ -29,7 +29,7 @@ function deleteThroughContextMenu(row: HTMLElement, scope?: RegExp) {
 describe('<EventCalendarPremium /> - Agenda view event deletion (Data Source)', () => {
   const { renderSettled } = createSchedulerRenderer();
 
-  it('should skip the other rows of the deleted event even though a pending persist keeps them in the document', async () => {
+  it('should move focus past the other rows of the deleted event while its save is pending', async () => {
     // Renders one row per day it spans: Jul 3, 4 and 5 all belong to the same event.
     const multiDay = EventBuilder.new()
       .id('multi-day')
@@ -42,13 +42,17 @@ describe('<EventCalendarPremium /> - Agenda view event deletion (Data Source)', 
       .singleDay('2025-07-05T14:00:00Z', 60)
       .build();
 
-    let resolvePersist: (result: { success: boolean }) => void = () => {};
+    let resolvePersist: () => void = () => {};
     const dataSource = {
-      getEvents: async () => [multiDay, other],
-      persistEvents: () =>
-        new Promise<{ success: boolean }>((resolve) => {
-          resolvePersist = resolve;
-        }),
+      getEvents: async () => ({ events: [multiDay, other] }),
+      capabilities: {
+        editing: {
+          persist: () =>
+            new Promise<void>((resolve) => {
+              resolvePersist = resolve;
+            }),
+        },
+      },
     };
 
     await renderSettled(
@@ -68,26 +72,18 @@ describe('<EventCalendarPremium /> - Agenda view event deletion (Data Source)', 
     const [firstRow] = screen.getAllByRole('button', { name: /MultiDay/i });
     deleteThroughContextMenu(firstRow);
 
-    // `persistEvents` is still pending: the lazy-loading plugin only removes the event from the
-    // cache (and its rows from the DOM) once it resolves, so all three `MultiDay` rows — Jul 4
-    // included — are still in the document when the deferred fallback focus runs. The dialog
-    // leaves them `aria-hidden` while it closes, so they're queried by DOM presence rather than
-    // through a role query (which skips `aria-hidden` subtrees).
-    expect(document.querySelectorAll('[data-event-id="multi-day"]')).to.have.length(3);
+    await waitFor(() => {
+      expect(document.querySelectorAll('[data-event-id="multi-day"]')).to.have.length(0);
+    });
     await waitFor(() => {
       expect(document.activeElement).to.have.attribute('data-event-id', 'other');
     });
 
-    // Resolving the persist now unmounts every `MultiDay` row — `Other`'s row untouched — focus
-    // must still be there, not swept away with them.
-    resolvePersist({ success: true });
-    await waitFor(() => {
-      expect(document.querySelectorAll('[data-event-id="multi-day"]')).to.have.length(0);
-    });
+    await act(async () => resolvePersist());
     expect(document.activeElement).to.have.attribute('data-event-id', 'other');
   });
 
-  it('should skip only the removed occurrences of a recurring series even though a pending persist keeps them in the document', async () => {
+  it('should move focus past the removed occurrences of a recurring series while its save is pending', async () => {
     // Daily series rendering one row per occurrence: Jul 3, 4 and 5.
     const daily = EventBuilder.new()
       .id('daily')
@@ -101,13 +97,17 @@ describe('<EventCalendarPremium /> - Agenda view event deletion (Data Source)', 
       .singleDay('2025-07-06T10:00:00Z', 30)
       .build();
 
-    let resolvePersist: (result: { success: boolean }) => void = () => {};
+    let resolvePersist: () => void = () => {};
     const dataSource = {
-      getEvents: async () => [daily, other],
-      persistEvents: () =>
-        new Promise<{ success: boolean }>((resolve) => {
-          resolvePersist = resolve;
-        }),
+      getEvents: async () => ({ events: [daily, other] }),
+      capabilities: {
+        editing: {
+          persist: () =>
+            new Promise<void>((resolve) => {
+              resolvePersist = resolve;
+            }),
+        },
+      },
     };
 
     await renderSettled(
@@ -123,21 +123,18 @@ describe('<EventCalendarPremium /> - Agenda view event deletion (Data Source)', 
       expect(screen.getAllByRole('button', { name: /Daily Standup/i })).to.have.length(3);
     });
 
-    // "This and following" from Jul 4 removes Jul 4 and Jul 5, leaving Jul 3. If the fallback
-    // filtered survivors by `.isConnected` instead of identity, Jul 5 would still read as
-    // connected here (the persist hasn't resolved) and get wrongly picked over `Unrelated`.
+    // "This and following" from Jul 4 removes Jul 4 and Jul 5, leaving Jul 3.
     const [, jul4] = screen.getAllByRole('button', { name: /Daily Standup/i });
     deleteThroughContextMenu(jul4, /this and following/i);
 
-    expect(document.querySelectorAll('[data-event-id="daily"]')).to.have.length(3);
+    await waitFor(() => {
+      expect(document.querySelectorAll('[data-event-id="daily"]')).to.have.length(1);
+    });
     await waitFor(() => {
       expect(document.activeElement).to.have.attribute('data-event-id', 'other');
     });
 
-    resolvePersist({ success: true });
-    await waitFor(() => {
-      expect(document.querySelectorAll('[data-event-id="daily"]')).to.have.length(1);
-    });
+    await act(async () => resolvePersist());
     expect(document.activeElement).to.have.attribute('data-event-id', 'other');
   });
 });

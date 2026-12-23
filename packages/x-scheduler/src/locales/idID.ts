@@ -110,6 +110,7 @@ const idIDDialog: SchedulerDialogTranslations = {
   invalidTimeError: 'Masukkan waktu yang valid.',
   requiredResourceError: 'Sumber daya wajib diisi.',
   saveChanges: 'Simpan',
+  // savingChanges: 'Saving',
   startDateAfterEndDateError: 'Tanggal selesai tidak boleh sebelum tanggal mulai.',
   startDateLabel: 'Tanggal mulai',
   startTimeAfterEndTimeError: 'Waktu selesai harus setelah waktu mulai.',
@@ -125,8 +126,9 @@ const idIDDialog: SchedulerDialogTranslations = {
 
   // Errors
   somethingWentWrongError: 'Terjadi kesalahan. Coba lagi.',
-  eventNotLoadedError:
-    'Acara ini sedang disimpan, sehingga perubahan tidak diterapkan. Coba lagi setelah tersimpan.',
+  // loadingError: 'The events could not be loaded.',
+  // retryButtonLabel: 'Try again',
+  // eventNotLoadedError: 'This event is no longer available, so the change was not applied.',
   eventChangedWhileConfirmingError:
     'Acara ini berubah saat konfirmasi penghapusan terbuka, sehingga penghapusan tidak diterapkan. Coba hapus lagi.',
   datesNotWritableError: 'Tanggal ini tidak dapat diubah, sehingga perubahan tidak diterapkan.',
@@ -155,6 +157,7 @@ const idIDEvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `Dari ${start} sampai ${end}`,
   eventAriaLabelAllDay: 'Sepanjang hari',
   eventAriaLabelRecurring: 'Berulang',
+  // eventAriaLabelSaving: 'Saving',
   resourceAriaLabel: (resourceName, position) =>
     position === 'following' ? resourceName : `Sumber daya: ${resourceName}`,
   eventAriaLabel: ({ title, when, date, resource, recurring }) =>

@@ -19,6 +19,10 @@ export interface SchedulerFormState<
    * churn their inline validator identities mid-validation.
    */
   isSubmitting: boolean;
+  /**
+   * Whether the submitted values are being saved. They cannot be edited meanwhile.
+   */
+  isSaving: boolean;
 }
 
 /**
@@ -100,6 +104,7 @@ export const schedulerFormSelectors = {
   hasValue: (state: SchedulerFormState, key: string) => hasOwn(state.values, key),
   error: (state: SchedulerFormState, key: string) => getOwn(state.errors, key),
   isSubmitting: (state: SchedulerFormState) => state.isSubmitting,
+  isSaving: (state: SchedulerFormState) => state.isSaving,
 };
 
 /**
@@ -114,6 +119,8 @@ export class SchedulerFormStore<
   TValues extends Record<string, unknown> = Record<string, unknown>,
 > extends Store<SchedulerFormState<TValues>> {
   private validators = new Map<string, Set<SchedulerFormValidator<TValues>>>();
+
+  private fieldCounts = new Map<string, number>();
 
   /**
    * Keys seeded from a `defaultValue` and written afterwards: an explicit pick of
@@ -136,7 +143,7 @@ export class SchedulerFormStore<
   declare private readonly initialValues: TValues;
 
   constructor(initialValues: TValues, parameters: SchedulerFormParameters<TValues> = {}) {
-    super({ values: { ...initialValues }, errors: {}, isSubmitting: false });
+    super({ values: { ...initialValues }, errors: {}, isSubmitting: false, isSaving: false });
     this.initialValues = { ...initialValues };
     this.formParameters = parameters;
   }
@@ -153,6 +160,9 @@ export class SchedulerFormStore<
    * Accepts a functional updater to compute the changes from the current values.
    */
   public setValues = (changes: Partial<TValues> | ((prev: TValues) => Partial<TValues>)) => {
+    if (this.state.isSaving) {
+      return;
+    }
     const resolvedChanges = typeof changes === 'function' ? changes(this.state.values) : changes;
     const changedKeys = Object.keys(resolvedChanges);
     if (changedKeys.length === 0) {
@@ -258,6 +268,28 @@ export class SchedulerFormStore<
    */
   public touchValidators = () => {
     this.validatorsRevision += 1;
+  };
+
+  /**
+   * Tracks the mounted fields, to know which errors have a place to show. Returns the cleanup.
+   */
+  public registerField = (key: string) => {
+    this.fieldCounts.set(key, (this.fieldCounts.get(key) ?? 0) + 1);
+    return () => {
+      this.fieldCounts.set(key, this.fieldCounts.get(key)! - 1);
+    };
+  };
+
+  /**
+   * Whether at least one mounted field is bound to `key`.
+   */
+  public hasField = (key: string): boolean => (this.fieldCounts.get(key) ?? 0) > 0;
+
+  /**
+   * Locks the values while they are being saved.
+   */
+  public setSaving = (value: boolean) => {
+    this.set('isSaving', value);
   };
 
   /**

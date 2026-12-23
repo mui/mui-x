@@ -98,6 +98,7 @@ const frFRDialog: SchedulerDialogTranslations = {
   invalidTimeError: 'Saisissez une heure valide.',
   requiredResourceError: 'Une ressource est requise.',
   saveChanges: 'Enregistrer',
+  // savingChanges: 'Saving',
   startDateAfterEndDateError: 'La date de fin ne peut pas être antérieure à la date de début.',
   startDateLabel: 'Date de début',
   startTimeAfterEndTimeError: "L'heure de fin doit être postérieure à l'heure de début.",
@@ -113,8 +114,9 @@ const frFRDialog: SchedulerDialogTranslations = {
 
   // Errors
   somethingWentWrongError: "Une erreur s'est produite. Réessayez.",
-  eventNotLoadedError:
-    "Cet événement est encore en cours d'enregistrement : la modification n'a donc pas été appliquée. Réessayez une fois qu'il sera enregistré.",
+  // loadingError: 'The events could not be loaded.',
+  // retryButtonLabel: 'Try again',
+  // eventNotLoadedError: 'This event is no longer available, so the change was not applied.',
   eventChangedWhileConfirmingError:
     "Cet événement a changé pendant que la confirmation de suppression était ouverte : la suppression n'a donc pas été appliquée. Essayez de le supprimer à nouveau.",
   datesNotWritableError:
@@ -146,6 +148,7 @@ const frFREvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `Du ${start} au ${end}`,
   eventAriaLabelAllDay: 'Toute la journée',
   eventAriaLabelRecurring: 'Récurrent',
+  // eventAriaLabelSaving: 'Saving',
   resourceAriaLabel: (resourceName, position) => {
     if (position === 'following') {
       return resourceName;
