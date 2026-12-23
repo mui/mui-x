@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { getDataGridUtilityClass } from '@mui/x-data-grid-pro';
 import type { GridSlotProps } from '@mui/x-data-grid-pro';
 import { styled } from '@mui/material/styles';

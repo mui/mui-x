@@ -1,12 +1,12 @@
 ---
 productId: x-scheduler
-title: React Scheduler component - Lazy loading
+title: Event Calendar - Lazy loading events
 packageName: '@mui/x-scheduler-premium'
 githubLabel: 'scope: scheduler'
 components: EventCalendarPremium
 ---
 
-# Event Calendar - Lazy Loading Events [<span class="plan-premium"></span>](/x/introduction/licensing/#premium-plan 'Premium plan')
+# Event Calendar - Lazy loading events [<span class="plan-premium"></span>](/x/introduction/licensing/#premium-plan 'Premium plan')
 
 <p class="description">Fetch events on demand as users navigate dates and views.</p>
 

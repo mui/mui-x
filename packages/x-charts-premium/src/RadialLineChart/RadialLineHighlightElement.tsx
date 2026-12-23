@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import PropTypes from 'prop-types';
 import { isReactVersionAtLeast } from '@base-ui/utils/reactVersion';
 import { symbol as d3Symbol, symbolsFill as d3SymbolsFill } from '@mui/x-charts-vendor/d3-shape';

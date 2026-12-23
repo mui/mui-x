@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import { styled, useThemeProps } from '@mui/material/styles';
 import PropTypes from 'prop-types';
 import { useAnimateBarLabel } from '../../hooks/animation/useAnimateBarLabel';
@@ -12,7 +12,7 @@ import {
 export const BarLabelComponent = styled('text', {
   name: 'MuiBarLabel',
   slot: 'Root',
-})(({ theme }) => ({
+})<{ ownerState: BarLabelProps }>(({ theme }) => ({
   ...theme?.typography?.body2,
   stroke: 'none',
   fill: (theme.vars || theme)?.palette?.text?.primary,
@@ -88,6 +88,7 @@ function BarLabel(inProps: BarLabelProps): React.JSX.Element {
 
   return (
     <BarLabelComponent
+      ownerState={props}
       textAnchor={textAnchor}
       dominantBaseline={dominantBaseline}
       opacity={hidden ? 0 : fadedOpacity}

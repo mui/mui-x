@@ -41,15 +41,11 @@ export function useCalendarGridPlaceholderInDay(
       return null;
     }
 
-    // A creation renders its piece of this row, from the day of the cell to the end of the row,
-    // and `getPlaceholderOccurrence()` snaps that piece to whole days.
+    // A creation renders its piece of this row from the day of the cell. It keeps its end: the
+    // cell of its first day opens the dialog with this occurrence.
     const placeholder =
       rawPlaceholder.type === 'creation'
-        ? {
-            ...rawPlaceholder,
-            start: toEpochMs(day.plainDate, displayTimezone),
-            end: Math.min(rawPlaceholder.end, rowEnd + 1),
-          }
+        ? { ...rawPlaceholder, start: toEpochMs(day.plainDate, displayTimezone) }
         : rawPlaceholder;
     const occurrence = getPlaceholderOccurrence(placeholder, originalEvent, displayTimezone);
     // The placeholder can run past the week row: the next rows render their own piece.

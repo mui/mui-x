@@ -25,7 +25,7 @@ describe('buildCombinedLogger', () => {
 
     log('just a note');
 
-    expect(consoleErr).toHaveBeenCalledWith('just a note', undefined);
+    expect(consoleErr.mock.calls[0]).toEqual(['just a note']); // no trailing `undefined`
     expect(appendFile.mock.calls[0][1]).toMatch(/just a note\n$/);
   });
 

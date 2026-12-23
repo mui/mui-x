@@ -207,7 +207,9 @@ export class SchedulerDataSourceCacheDefault<
 
   upsert(event: TEvent, sourceRangeKey: string | null = null) {
     const resolvedId = this.getId(event);
-    checkSchedulerEventIdIsValid(resolvedId, event);
+    if (!checkSchedulerEventIdIsValid(resolvedId, event)) {
+      return;
+    }
     const id = String(resolvedId);
     const expiry = Date.now() + this.ttl;
     this.cache[id] = { value: event, expiry, sourceRangeKey };

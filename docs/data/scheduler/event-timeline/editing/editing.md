@@ -1,6 +1,5 @@
 ---
 productId: x-scheduler
-title: React Scheduler component
 packageName: '@mui/x-scheduler-premium'
 githubLabel: 'scope: scheduler'
 components: EventTimelinePremium
@@ -26,10 +25,11 @@ Pass `eventCreation={false}` to disable event creation:
 
 ### Custom default duration
 
-Pass a custom value to `eventCreation.duration` to change the default duration of newly created events:
+Pass a custom value to `eventCreation.duration` to change the default duration of newly created events.
+The duration is in minutes by default. Use `eventCreation.durationUnit` to set it in `'hour'`, `'day'`, or `'week'`:
 
 ```tsx
-<EventTimelinePremium eventCreation={{ duration: 60 }} />
+<EventTimelinePremium eventCreation={{ duration: 1, durationUnit: 'week' }} />
 ```
 
 {{"demo": "EventCreationDuration.js", "bg": "inline", "defaultCodeOpen": false}}
@@ -117,6 +117,7 @@ Call `eventDetails.cancel()` to keep the built-in dialog closed and open your ow
       openYourCreationUI({
         start: eventDetails.occurrence.start,
         end: eventDetails.occurrence.end,
+        allDay: eventDetails.occurrence.allDay,
       });
     } else {
       openYourEditingUI(eventDetails.occurrence.id);
@@ -148,6 +149,9 @@ Use the `readOnly` prop to disable all editing interactions (event creation, dra
 ```
 
 {{"demo": "ReadOnly.js", "bg": "inline", "defaultCodeOpen": false}}
+
+A read-only event with an `href` renders as a link instead of opening the event dialog.
+See [Events—Link](/x/react-scheduler/event-timeline/events/#link) for details.
 
 ### Only set on some events
 

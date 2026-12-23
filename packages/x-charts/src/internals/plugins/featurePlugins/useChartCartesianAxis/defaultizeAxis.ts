@@ -73,7 +73,7 @@ export function defaultizeXAxis(
 
     if (dataset === undefined) {
       throw new Error(
-        'MUI X Charts: The x-axis uses `dataKey` or `valueGetter` but no `dataset` is provided. ' +
+        'Charts: The x-axis uses `dataKey` or `valueGetter` but no `dataset` is provided. ' +
           'When using dataKey or valueGetter, a dataset must be provided to retrieve the axis data. ' +
           'Either provide a dataset prop or use the data property directly on the x-axis.',
       );
@@ -148,7 +148,7 @@ export function defaultizeYAxis(
 
     if (dataset === undefined) {
       throw new Error(
-        'MUI X Charts: The y-axis uses `dataKey` or `valueGetter` but no `dataset` is provided. ' +
+        'Charts: The y-axis uses `dataKey` or `valueGetter` but no `dataset` is provided. ' +
           'When using dataKey or valueGetter, a dataset must be provided to retrieve the axis data. ' +
           'Either provide a dataset prop or use the data property directly on the y-axis.',
       );
