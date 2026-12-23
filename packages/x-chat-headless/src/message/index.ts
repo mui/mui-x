@@ -82,6 +82,7 @@ export type {
   FilePartProps,
   FilePartSlotProps,
   FilePartSlots,
+  ChatReasoningExpand,
   ReasoningPartExternalProps,
   ReasoningPartOwnerState,
   ReasoningPartProps,
