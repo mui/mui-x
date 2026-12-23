@@ -138,6 +138,8 @@ const PieChart = React.forwardRef(function PieChart(
     onHighlightChange,
     skipAnimation,
     plugins: PIE_CHART_PLUGINS,
+    slots,
+    slotProps,
   });
 
   const Tooltip = slots?.tooltip ?? ChartsTooltip;
