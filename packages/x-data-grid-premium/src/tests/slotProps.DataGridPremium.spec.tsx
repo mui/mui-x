@@ -8,7 +8,7 @@ import type {
 import type { Expect, Equal } from 'test/utils/typeUtils';
 
 declare module '@mui/x-data-grid-premium' {
-  interface GridChartsPanelPropsOverrides {
+  interface ChartsPanelPropsOverrides {
     chartsPanelCustomProp?: string;
   }
 
