@@ -1,6 +1,6 @@
 import generateUtilityClass from '@mui/utils/generateUtilityClass';
 import generateUtilityClasses from '@mui/utils/generateUtilityClasses';
-import composeClasses from '@mui/utils/composeClasses';
+import { createUseUtilityClasses } from '../internals/createUseUtilityClasses';
 
 export interface ChatComposerClasses {
   /** Styles applied to the input root element. */
@@ -44,19 +44,5 @@ export const chatComposerClasses: ChatComposerClasses = generateUtilityClasses('
   'variantCompact',
 ]);
 
-const slots: Record<ChatComposerClassKey, string[]> = {
-  root: ['root'],
-  disabled: ['disabled'],
-  label: ['label'],
-  textArea: ['textArea'],
-  sendButton: ['sendButton'],
-  attachButton: ['attachButton'],
-  toolbar: ['toolbar'],
-  attachmentList: ['attachmentList'],
-  helperText: ['helperText'],
-  variantCompact: ['variantCompact'],
-};
-
-export const useChatComposerUtilityClasses = (
-  classes: Partial<ChatComposerClasses> | undefined,
-): ChatComposerClasses => composeClasses(slots, getChatComposerUtilityClass, classes);
+export const useChatComposerUtilityClasses =
+  /* #__PURE__ */ createUseUtilityClasses(chatComposerClasses);

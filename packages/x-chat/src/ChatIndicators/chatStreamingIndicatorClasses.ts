@@ -1,6 +1,6 @@
 import generateUtilityClass from '@mui/utils/generateUtilityClass';
 import generateUtilityClasses from '@mui/utils/generateUtilityClasses';
-import composeClasses from '@mui/utils/composeClasses';
+import { createUseUtilityClasses } from '../internals/createUseUtilityClasses';
 
 export interface ChatStreamingIndicatorClasses {
   /** Styles applied to the root element (the dots). */
@@ -22,13 +22,6 @@ export const chatStreamingIndicatorClasses: ChatStreamingIndicatorClasses = gene
   ['root', 'row', 'bubble'],
 );
 
-const slots: Record<ChatStreamingIndicatorClassKey, string[]> = {
-  root: ['root'],
-  row: ['row'],
-  bubble: ['bubble'],
-};
-
-export const useChatStreamingIndicatorUtilityClasses = (
-  classes: Partial<ChatStreamingIndicatorClasses> | undefined,
-): ChatStreamingIndicatorClasses =>
-  composeClasses(slots, getChatStreamingIndicatorUtilityClass, classes);
+export const useChatStreamingIndicatorUtilityClasses = /* #__PURE__ */ createUseUtilityClasses(
+  chatStreamingIndicatorClasses,
+);

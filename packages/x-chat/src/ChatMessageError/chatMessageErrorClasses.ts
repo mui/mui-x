@@ -1,6 +1,6 @@
 import generateUtilityClass from '@mui/utils/generateUtilityClass';
 import generateUtilityClasses from '@mui/utils/generateUtilityClasses';
-import composeClasses from '@mui/utils/composeClasses';
+import { createUseUtilityClasses } from '../internals/createUseUtilityClasses';
 
 export interface ChatMessageErrorClasses {
   /** Styles applied to the root element. */
@@ -22,12 +22,5 @@ export const chatMessageErrorClasses: ChatMessageErrorClasses = generateUtilityC
   ['root', 'message', 'retryButton'],
 );
 
-const slots: Record<ChatMessageErrorClassKey, string[]> = {
-  root: ['root'],
-  message: ['message'],
-  retryButton: ['retryButton'],
-};
-
-export const useChatMessageErrorUtilityClasses = (
-  classes: Partial<ChatMessageErrorClasses> | undefined,
-): ChatMessageErrorClasses => composeClasses(slots, getChatMessageErrorUtilityClass, classes);
+export const useChatMessageErrorUtilityClasses =
+  /* #__PURE__ */ createUseUtilityClasses(chatMessageErrorClasses);

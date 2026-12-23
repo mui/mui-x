@@ -1,6 +1,6 @@
 import generateUtilityClass from '@mui/utils/generateUtilityClass';
 import generateUtilityClasses from '@mui/utils/generateUtilityClasses';
-import composeClasses from '@mui/utils/composeClasses';
+import { createUseUtilityClasses } from '../internals/createUseUtilityClasses';
 
 export interface ChatMessageListClasses {
   /** Styles applied to the message list root element. */
@@ -22,12 +22,5 @@ export const chatMessageListClasses: ChatMessageListClasses = generateUtilityCla
   ['root', 'scroller', 'content'],
 );
 
-const slots: Record<ChatMessageListClassKey, string[]> = {
-  root: ['root'],
-  scroller: ['scroller'],
-  content: ['content'],
-};
-
-export const useChatMessageListUtilityClasses = (
-  classes: Partial<ChatMessageListClasses> | undefined,
-): ChatMessageListClasses => composeClasses(slots, getChatMessageListUtilityClass, classes);
+export const useChatMessageListUtilityClasses =
+  /* #__PURE__ */ createUseUtilityClasses(chatMessageListClasses);
