@@ -529,6 +529,29 @@ describe('createConversationActions', () => {
       expect(store.state.isLoadingHistory).toBe(false);
     });
 
+    it('ignores the failure of an older page requested before the conversation was reopened', async () => {
+      const { store, requests, setRuntimeError, loadMoreHistory, setActiveConversation } =
+        setupPendingHistory();
+      store.setMessages([{ id: 'm2', role: 'user', parts: [] }]);
+      store.setHistoryState({ cursor: 'before-m2', hasMore: true });
+
+      const stale = loadMoreHistory();
+      void setActiveConversation('c2');
+      const reopened = setActiveConversation('c1');
+      requests[2].resolve({
+        messages: [{ id: 'm3', role: 'user', parts: [] }],
+        cursor: 'before-m3',
+        hasMore: true,
+      });
+      await reopened;
+
+      requests[0].reject(new Error('Network error'));
+      await stale;
+
+      expect(setRuntimeError).not.toHaveBeenCalled();
+      expect(store.state.isLoadingHistory).toBe(false);
+    });
+
     it('ignores an overlapping older page that settles after newer pages were applied', async () => {
       const { store, requests, loadMoreHistory } = setupPendingHistory();
       store.setMessages([{ id: 'm3', role: 'user', parts: [] }]);
