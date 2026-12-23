@@ -24,7 +24,7 @@ import {
   removeAssistantMessageIds,
   resolveRegenerateAnchor,
 } from './useChatControllerHelpers';
-import { getFinishMessage } from '../../stream/streamHelpers';
+import { getFinishMessage, hasConversationConflict } from '../../stream/streamHelpers';
 
 export interface SendMessageActionsRuntimeRef<Cursor = string> {
   adapter: ChatAdapter<Cursor>;
@@ -123,12 +123,23 @@ export function createSendMessageActions<Cursor = string>(params: {
     const onFinishAtStart = runtimeRef.current.onFinish;
     let capturedFinishPayload: ChatOnFinishPayload | undefined;
     run.canReconnect = shouldDeferFinish;
+    // A conflicting `start` stops the reading; end the request as `stopStreaming` does, before `onFinish`.
+    const endConflictingRequest = () => {
+      if (hasConversationConflict(run) && !abortController.signal.aborted) {
+        abortController.abort();
+        adapter.stop?.();
+      }
+    };
+    const finishAtStart = async (payload: ChatOnFinishPayload) => {
+      endConflictingRequest();
+      await onFinishAtStart?.(payload);
+    };
     const processOptions = {
       run,
       signal: abortController.signal,
       flushInterval: runtimeRef.current.streamFlushInterval,
       onToolCall: runtimeRef.current.onToolCall,
-      // Without a wrapper to run, pass the listener through so no unused payload is built.
+      // Without a listener or a wrapper to run, pass nothing so no unused payload is built.
       onFinish:
         shouldDeferFinish || onReplyMessageId
           ? async (payload: ChatOnFinishPayload) => {
@@ -136,10 +147,10 @@ export function createSendMessageActions<Cursor = string>(params: {
               if (shouldDeferFinish) {
                 capturedFinishPayload = payload;
               } else {
-                await onFinishAtStart?.(payload);
+                await finishAtStart(payload);
               }
             }
-          : onFinishAtStart,
+          : onFinishAtStart && finishAtStart,
       onData: runtimeRef.current.onData,
       // Unique-per-run fallback the stream binds to when the adapter omits a
       // `messageId` on `start`. A backend-supplied id still overrides it (see
@@ -149,6 +160,7 @@ export function createSendMessageActions<Cursor = string>(params: {
       messageId: fallbackMessageId,
     };
     const emitDeferredFinish = async (result: ProcessStreamResult) => {
+      endConflictingRequest();
       run.isFinished = true;
       if (!shouldDeferFinish || !runtimeRef.current.onFinish) {
         return;
@@ -571,7 +583,6 @@ export function createSendMessageActions<Cursor = string>(params: {
       const liveIds = new Set(liveMessages.map((message) => message.id));
       const restoredAfter = new Map<string | undefined, ChatMessage[]>();
       let previousLiveId: string | undefined;
-      let firstLiveId: string | undefined;
       for (const id of originalMessageIds) {
         const removedMessage = removedById.get(id);
         if (removedMessage) {
@@ -586,13 +597,15 @@ export function createSendMessageActions<Cursor = string>(params: {
           restoredAfter.set(previousLiveId, group);
         } else if (liveIds.has(id)) {
           previousLiveId = id;
-          firstLiveId ??= id;
         }
       }
+      // The first survivor in the live order, which may differ from the snapshot order.
+      const originalIds = new Set(originalMessageIds);
+      const firstSurvivorId = liveMessages.find((message) => originalIds.has(message.id))?.id;
       // No original message survived (e.g. the thread was replaced): leave it untouched.
-      if (!hasReply && firstLiveId !== undefined) {
+      if (!hasReply && firstSurvivorId !== undefined) {
         const nextMessages = liveMessages.flatMap((message) => [
-          ...(message.id === firstLiveId ? (restoredAfter.get(undefined) ?? []) : []),
+          ...(message.id === firstSurvivorId ? (restoredAfter.get(undefined) ?? []) : []),
           message,
           ...(restoredAfter.get(message.id) ?? []),
         ]);
