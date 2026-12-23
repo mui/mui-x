@@ -10,6 +10,9 @@ import {
 } from '@mui/x-charts-premium/RadialBarChart';
 import { ChartsRadialDataProviderPremium } from '@mui/x-charts-premium/ChartsRadialDataProviderPremium';
 import { ChartsSurface } from '@mui/x-charts-premium/ChartsSurface';
+import { chartsSvgLayerClasses } from '@mui/x-charts/ChartsSvgLayer';
+import { ChartsWrapper } from '@mui/x-charts-premium/ChartsWrapper';
+import { RadialLinePlot, FocusedRadialLineMark } from '@mui/x-charts-premium/RadialLineChart';
 import { describe, it, expect } from 'vitest';
 
 function getTooltipRect() {
@@ -223,7 +226,7 @@ describe('<RadialBarChart /> - focus indicator', () => {
     expect(Math.hypot(first.x - second.x, first.y - second.y)).to.be.above(1);
   });
 
-  it('does not crash when focusing a bar below the radius axis minimum', async () => {
+  it.skipIf(isJSDOM)('outlines a bar below the radius axis minimum at the center', async () => {
     const { container, user } = render(
       <RadialBarChart
         height={300}
@@ -236,10 +239,10 @@ describe('<RadialBarChart /> - focus indicator', () => {
     await user.keyboard('{Tab}');
     await user.keyboard('[ArrowRight]');
     await user.keyboard('[ArrowRight]');
-    expect(container.querySelector(focusIndicatorSelector)).to.equal(null);
 
-    await user.keyboard('[ArrowRight]');
-    expect(container.querySelector(focusIndicatorSelector)).not.to.equal(null);
+    const indicator = container.querySelector(focusIndicatorSelector)!.getBoundingClientRect();
+    expect(indicator.width).to.be.within(4, 20);
+    expect(indicator.height).to.be.within(4, 20);
   });
 
   [49, 51, 75].forEach((value) => {
@@ -267,12 +270,12 @@ describe('<RadialBarChart /> - focus indicator', () => {
     );
   });
 
-  it('clips the indicator to the drawing area like the bars', async () => {
+  it.skipIf(isJSDOM)('outlines a bar past the radius axis maximum up to the maximum', async () => {
     const { container, user } = render(
       <RadialBarChart
         height={300}
         width={300}
-        series={[{ data: [300, 40, 90] }]}
+        series={[{ data: [300, 100, 90] }]}
         radiusAxis={[{ min: 0, max: 100 }]}
       />,
     );
@@ -280,9 +283,11 @@ describe('<RadialBarChart /> - focus indicator', () => {
     await user.keyboard('{Tab}');
     await user.keyboard('[ArrowRight]');
 
-    expect(container.querySelector(focusIndicatorSelector)!.closest('[clip-path]')).not.to.equal(
-      null,
-    );
+    const indicator = container.querySelector(focusIndicatorSelector)!;
+    const bar = container.querySelector(`.${radialBarClasses.element}`)!;
+    expect(surrounds(indicator, bar)).to.equal(true);
+    expect(indicator.closest('[clip-path]')).to.equal(null);
+    expect(bar.getBoundingClientRect().height).to.be.below(260);
   });
 
   it('outlines the focused bar when composed with ChartsRadialDataProviderPremium', async () => {
@@ -304,5 +309,109 @@ describe('<RadialBarChart /> - focus indicator', () => {
     await user.keyboard('[ArrowRight]');
 
     expect(container.querySelector(focusIndicatorSelector)).not.to.equal(null);
+  });
+});
+
+describe.skipIf(isJSDOM)('<RadialBarChart /> - axis limits', () => {
+  const { render } = createRenderer();
+
+  /** Distance from the center of the chart to the farthest and closest points of each bar. */
+  function getRadii(container: HTMLElement) {
+    return Array.from(
+      container.querySelectorAll<SVGPathElement>(`.${radialBarClasses.element}`),
+      (bar) => {
+        const length = bar.getTotalLength();
+        const radii = Array.from({ length: 101 }, (_, i) => {
+          const point = bar.getPointAtLength((length * i) / 100);
+          return Math.hypot(point.x, point.y);
+        });
+        return [Math.min(...radii), Math.max(...radii)];
+      },
+    );
+  }
+
+  it('draws bars within the radius axis range', () => {
+    const { container } = render(
+      <RadialBarChart
+        height={300}
+        width={300}
+        skipAnimation
+        series={[{ data: [300, 75, 40] }]}
+        radiusAxis={[{ min: 50, max: 100, minRadius: 20, maxRadius: 120 }]}
+      />,
+    );
+
+    const [above, within, below] = getRadii(container);
+    expect(above[0]).to.be.closeTo(20, 0.1);
+    expect(above[1]).to.be.closeTo(120, 0.1);
+    expect(within[0]).to.be.closeTo(20, 0.1);
+    expect(within[1]).to.be.closeTo(70, 0.1);
+    expect(below[0]).to.be.closeTo(20, 0.1);
+    expect(below[1]).to.be.closeTo(20, 0.1);
+  });
+});
+
+describe.skipIf(isJSDOM)('radial bar and line composition - click to focus', () => {
+  const { render } = createRenderer();
+
+  // At 60deg, the pointer is over bar A (radius 0 to 90), and the line is at a radius of about 15.
+  const angle = Math.PI / 3;
+
+  const renderMixedChart = () =>
+    render(
+      <ChartsRadialDataProviderPremium
+        height={300}
+        width={300}
+        margin={0}
+        series={[
+          { type: 'radialBar', id: 'bar', data: [90, 90, 90, 90] },
+          { type: 'radialLine', id: 'line', data: [20, 20, 20, 20] },
+        ]}
+        rotationAxis={[{ scaleType: 'band', data: ['A', 'B', 'C', 'D'] }]}
+        radiusAxis={[{ min: 0, max: 100, maxRadius: 100 }]}
+      >
+        <ChartsWrapper>
+          <ChartsSurface>
+            <RadialBarPlot />
+            <RadialLinePlot />
+            <FocusedRadialBar data-testid="radialBar" />
+            <FocusedRadialLineMark data-testid="radialLine" />
+          </ChartsSurface>
+        </ChartsWrapper>
+      </ChartsRadialDataProviderPremium>,
+    );
+
+  [
+    { name: 'the bar when far from the line', radius: 75, expected: 'radialBar' },
+    { name: 'the line when close to it', radius: 22, expected: 'radialLine' },
+    { name: 'the closest line when outside of any bar', radius: 96, expected: 'radialLine' },
+  ].forEach(({ name, radius, expected }) => {
+    it(`selects ${name}`, async () => {
+      const { container, user } = renderMixedChart();
+
+      const layerContainer = container.querySelector<HTMLElement>(
+        `.${chartsSvgLayerClasses.root}`,
+      )!.parentElement!;
+      const { left, top } = layerContainer.getBoundingClientRect();
+
+      await user.pointer([
+        {
+          keys: '[MouseLeft]',
+          target: layerContainer,
+          coords: {
+            clientX: left + 150 + radius * Math.sin(angle),
+            clientY: top + 150 - radius * Math.cos(angle),
+          },
+        },
+      ]);
+
+      // The focus is only visible after a key press.
+      await user.keyboard('[ArrowRight]');
+
+      const indicators = Array.from(container.querySelectorAll('[data-testid]'));
+      expect(indicators.map((element) => element.getAttribute('data-testid'))).to.deep.equal([
+        expected,
+      ]);
+    });
   });
 });

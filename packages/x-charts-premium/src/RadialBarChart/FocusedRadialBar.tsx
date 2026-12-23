@@ -23,11 +23,6 @@ interface ArcGeometry {
  * and a wedge tip at the center is wrapped by a cap behind it.
  */
 function getFocusPath({ startAngle, endAngle, innerRadius, outerRadius }: ArcGeometry) {
-  // The bar is entirely below the radius axis minimum.
-  if (!Number.isFinite(outerRadius) || outerRadius < 0) {
-    return null;
-  }
-
   const r1 = Math.max(outerRadius + PADDING, MIN_OUTER_RADIUS);
   const r0 = innerRadius - PADDING;
   const outerPadding = Math.asin(PADDING / r1);

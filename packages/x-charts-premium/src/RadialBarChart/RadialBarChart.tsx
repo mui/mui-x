@@ -152,10 +152,10 @@ const RadialBarChart = React.forwardRef(function RadialBarChart(
           <g {...clipPathGroupProps}>
             <RadialBarPlot />
             <ChartsOverlay {...overlayProps} />
-            <FocusedRadialBar />
           </g>
           <ChartsRotationAxis />
           <ChartsRadiusAxis />
+          <FocusedRadialBar />
           <ChartsClipPath {...clipPathProps} />
           {children}
         </ChartsSurface>
