@@ -144,18 +144,12 @@ const ListItemText = styled(MUIListItemText, {
 
 const BaseSelect = forwardRef<any, P['baseSelect']>(function BaseSelect(props, ref) {
   const {
-    id,
-    label,
-    labelId,
     material,
     disabled,
-    multiple,
     slotProps,
     onChange,
     onKeyDown,
-    onOpen,
     onClose,
-    renderValue,
     size,
     style,
     fullWidth,
@@ -180,21 +174,15 @@ const BaseSelect = forwardRef<any, P['baseSelect']>(function BaseSelect(props, r
       disabled={disabled}
       ref={ref}
     >
-      <MUIInputLabel id={labelId} htmlFor={id} shrink variant={computedVariant}>
-        {label}
+      <MUIInputLabel id={other.labelId} htmlFor={other.id} shrink variant={computedVariant}>
+        {other.label}
       </MUIInputLabel>
       <MUISelect
-        id={id}
-        labelId={labelId}
-        label={label}
         displayEmpty
-        multiple={multiple}
         onChange={onChange as any}
-        renderValue={renderValue}
         variant={computedVariant as any}
         {...other}
         inputProps={slotProps?.htmlInput}
-        onOpen={onOpen}
         MenuProps={menuProps}
         size={computedSize}
         {...material}
@@ -437,20 +425,14 @@ function BaseModal(props: P['baseModal']) {
 
 function BaseTextField(props: P['baseTextField']) {
   const { slotProps, material, ...other } = props;
-  const theme = useTheme();
-  const textFieldDefaults = (theme.components?.MuiTextField?.defaultProps ?? {}) as any;
-  const computedVariant = (other as any).variant ?? textFieldDefaults.variant ?? 'outlined';
-  const computedSize = (other as any).size ?? textFieldDefaults.size;
   return (
     <MUITextField
-      variant={computedVariant as any}
-      size={computedSize as any}
       {...other}
       {...material}
       slotProps={{
         htmlInput: slotProps?.htmlInput,
-        input: transformInputProps(slotProps?.input as any),
-        inputLabel: { shrink: true, ...(slotProps as any)?.inputLabel },
+        input: transformInputProps(slotProps?.input),
+        inputLabel: { shrink: true, ...slotProps?.inputLabel },
       }}
     />
   );
@@ -458,32 +440,11 @@ function BaseTextField(props: P['baseTextField']) {
 
 function BaseAutocomplete(props: P['baseAutocomplete']) {
   const rootProps = useGridRootProps();
-  const {
-    id,
-    multiple,
-    freeSolo,
-    options,
-    getOptionLabel,
-    isOptionEqualToValue,
-    value,
-    onChange,
-    label,
-    placeholder,
-    slotProps,
-    material,
-    ...other
-  } = props;
+  const { label, placeholder, slotProps, material, ...other } = props;
+  const { getOptionLabel } = other;
 
   return (
     <MUIAutocomplete<string, true, false, true>
-      id={id}
-      multiple={multiple}
-      freeSolo={freeSolo}
-      options={options}
-      getOptionLabel={getOptionLabel}
-      isOptionEqualToValue={isOptionEqualToValue}
-      value={value}
-      onChange={onChange}
       renderValue={(currentValue, getTagProps) =>
         currentValue.map((option, index) => {
           const { key, ...tagProps } = getTagProps({ index });
@@ -502,7 +463,18 @@ function BaseAutocomplete(props: P['baseAutocomplete']) {
         })
       }
       renderInput={(params) => {
-        const { slotProps: autocompleteSlotProps, ...inputRest } = params;
+        // Material UI v7 passes the three input slots as top-level props.
+        const {
+          slotProps: slots,
+          inputProps,
+          InputProps,
+          InputLabelProps,
+          ...inputRest
+        } = params as typeof params & {
+          inputProps?: object;
+          InputProps?: object;
+          InputLabelProps?: object;
+        };
         const { slotProps: textFieldSlotProps, ...textFieldRest } = slotProps?.textField ?? {};
         const { slotProps: baseTextFieldSlotProps, ...baseTextFieldRest } =
           rootProps.slotProps?.baseTextField ?? {};
@@ -515,18 +487,18 @@ function BaseAutocomplete(props: P['baseAutocomplete']) {
             {...baseTextFieldRest}
             slotProps={{
               htmlInput: {
-                ...autocompleteSlotProps.htmlInput,
+                ...(slots?.htmlInput ?? inputProps),
                 ...textFieldSlotProps?.htmlInput,
                 ...baseTextFieldSlotProps?.htmlInput,
               },
               input: {
-                ...transformInputProps(autocompleteSlotProps.input as any, false),
+                ...(slots?.input ?? InputProps),
                 ...textFieldSlotProps?.input,
                 ...baseTextFieldSlotProps?.input,
               },
               inputLabel: {
                 shrink: true,
-                ...autocompleteSlotProps.inputLabel,
+                ...(slots?.inputLabel ?? InputLabelProps),
                 ...textFieldSlotProps?.inputLabel,
                 ...baseTextFieldSlotProps?.inputLabel,
               },
@@ -544,7 +516,7 @@ function BaseInput(props: P['baseInput']) {
   return <MUIInputBase {...transformInputProps(props)} />;
 }
 
-function transformInputProps(props: P['baseInput'] | undefined, wrapAdornments = true) {
+function transformInputProps(props: Partial<P['baseInput']> | undefined) {
   if (!props) {
     return undefined;
   }
@@ -552,15 +524,13 @@ function transformInputProps(props: P['baseInput'] | undefined, wrapAdornments =
   const { slotProps, material, ...other } = props;
   const result = other as Partial<MUIInputBaseProps>;
 
-  if (wrapAdornments) {
-    if (result.startAdornment) {
-      result.startAdornment = (
-        <InputAdornment position="start">{result.startAdornment}</InputAdornment>
-      );
-    }
-    if (result.endAdornment) {
-      result.endAdornment = <InputAdornment position="end">{result.endAdornment}</InputAdornment>;
-    }
+  if (result.startAdornment) {
+    result.startAdornment = (
+      <InputAdornment position="start">{result.startAdornment}</InputAdornment>
+    );
+  }
+  if (result.endAdornment) {
+    result.endAdornment = <InputAdornment position="end">{result.endAdornment}</InputAdornment>;
   }
 
   for (const k in material) {
