@@ -17,6 +17,7 @@ const muiXTelemetryEvents = {
           eventName: 'licenseVerification',
           payload,
           context,
+          sessionKey: JSON.stringify([payload.packageName, context.licenseKey]),
         }),
 };
 

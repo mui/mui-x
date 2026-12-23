@@ -36,10 +36,11 @@ describe.runIf(isJSDOM)('Telemetry: sendMuiXTelemetryEvent', () => {
   // Imported after the reset: `./config` caches env in module scope, so a reference held
   // across the reset is not the one `./sender` reads.
   let muiXTelemetrySettings: typeof MuiXTelemetry.muiXTelemetrySettings;
+  let muiXTelemetryEvents: typeof MuiXTelemetry.muiXTelemetryEvents;
   let getTelemetryEnvConfig: typeof ConfigModule.getTelemetryEnvConfig;
 
   beforeEach(async () => {
-    ({ muiXTelemetrySettings } = await import('@mui/x-telemetry'));
+    ({ muiXTelemetrySettings, muiXTelemetryEvents } = await import('@mui/x-telemetry'));
     ({ getTelemetryEnvConfig } = await import('./config'));
     vi.stubEnv('NODE_ENV', 'development');
     fetchSpy = vi.fn().mockResolvedValue(new Response('ok', { status: 200 }));
@@ -142,6 +143,78 @@ describe.runIf(isJSDOM)('Telemetry: sendMuiXTelemetryEvent', () => {
     await sendMuiXTelemetryEvent(testEvent);
 
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  describe('sessionKey', () => {
+    const getEvent = (packageName: string, licenseKey: string) =>
+      muiXTelemetryEvents.licenseVerification(
+        { licenseKey },
+        { packageName, packageReleaseInfo: 'release' },
+      );
+
+    function clearSessionStorage() {
+      // eslint-disable-next-line n/no-unsupported-features/node-builtins
+      window.sessionStorage.clear();
+    }
+
+    beforeEach(() => {
+      clearSessionStorage();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+      clearSessionStorage();
+    });
+
+    it('should send once per session, package and license', async () => {
+      const { default: sendMuiXTelemetryEvent } = await import('./sender');
+      await Promise.all([
+        sendMuiXTelemetryEvent(getEvent('x-data-grid-pro', 'key-1')),
+        sendMuiXTelemetryEvent(getEvent('x-data-grid-pro', 'key-1')),
+      ]);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+      await sendMuiXTelemetryEvent(getEvent('x-charts-pro', 'key-1'));
+      await sendMuiXTelemetryEvent(getEvent('x-data-grid-pro', 'key-2'));
+      expect(fetchSpy).toHaveBeenCalledTimes(3);
+
+      clearSessionStorage();
+      await sendMuiXTelemetryEvent(getEvent('x-data-grid-pro', 'key-1'));
+      expect(fetchSpy).toHaveBeenCalledTimes(4);
+    });
+
+    it('should send again on the next day of the same session', async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-01-01T12:00:00Z') });
+      const { default: sendMuiXTelemetryEvent } = await import('./sender');
+      await sendMuiXTelemetryEvent(getEvent('x-data-grid-pro', 'key-1'));
+
+      vi.setSystemTime(new Date('2026-01-02T12:00:00Z'));
+      await sendMuiXTelemetryEvent(getEvent('x-data-grid-pro', 'key-1'));
+
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it('should send again when the request failed', async () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      vi.spyOn(console, 'log').mockImplementation(() => {});
+      fetchSpy.mockRejectedValue(new Error('Network error'));
+      const { default: sendMuiXTelemetryEvent } = await import('./sender');
+      await sendMuiXTelemetryEvent(getEvent('x-data-grid-pro', 'key-1'));
+
+      const retrySpy = vi.fn().mockResolvedValue(new Response('ok', { status: 200 }));
+      vi.stubGlobal('fetch', retrySpy);
+      await sendMuiXTelemetryEvent(getEvent('x-data-grid-pro', 'key-1'));
+
+      expect(retrySpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not send the key to the server', async () => {
+      const { default: sendMuiXTelemetryEvent } = await import('./sender');
+      await sendMuiXTelemetryEvent(getEvent('x-data-grid-pro', 'key-1'));
+
+      expect(JSON.parse(fetchSpy.mock.calls[0][1].body)[0]).not.toHaveProperty('sessionKey');
+    });
   });
 
   it('should send correct payload to the telemetry endpoint', async () => {

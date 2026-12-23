@@ -2,6 +2,7 @@ import type { TelemetryContextType } from '../context';
 import { getTelemetryEnvConfigValue } from './config';
 import type { TelemetryEvent } from '../types';
 import { fetchWithRetry } from './fetcher';
+import { getWindowStorageItem, setWindowStorageItem } from './window-storage';
 
 const sendMuiXTelemetryRetries = 3;
 
@@ -45,8 +46,9 @@ async function sendMuiXTelemetryEvent(event: TelemetryEvent | null) {
     const { default: getTelemetryContext } = await import('./get-context');
     const telemetryContext = await getTelemetryContext();
 
+    const { sessionKey, ...eventData } = event;
     const eventPayload = {
-      ...event,
+      ...eventData,
       context: {
         ...telemetryContext.traits,
         ...event.context,
@@ -56,6 +58,17 @@ async function sendMuiXTelemetryEvent(event: TelemetryEvent | null) {
     if (getTelemetryEnvConfigValue('DEBUG')) {
       console.log('[mui-x-telemetry] event', JSON.stringify(eventPayload, null, 2));
       return;
+    }
+
+    // Mark the event before sending it, so concurrent calls don't send it twice.
+    const sentStorageKey = sessionKey && `sent_${event.eventName}_${sessionKey}`;
+    // Comparing the day keeps long-lived tabs in the daily activity counts.
+    const today = new Date().toISOString().slice(0, 10);
+    if (sentStorageKey) {
+      if (getWindowStorageItem('sessionStorage', sentStorageKey) === today) {
+        return;
+      }
+      setWindowStorageItem('sessionStorage', sentStorageKey, today);
     }
 
     // TODO: batch events and send them in a single request when there will be more
@@ -71,7 +84,13 @@ async function sendMuiXTelemetryEvent(event: TelemetryEvent | null) {
         body: JSON.stringify([eventPayload]),
       },
       sendMuiXTelemetryRetries,
-    );
+    ).catch((error) => {
+      if (sentStorageKey) {
+        // Let the next page load try again.
+        setWindowStorageItem('sessionStorage', sentStorageKey, '');
+      }
+      throw error;
+    });
   } catch (_) {
     console.log('[mui-x-telemetry] error', _);
   }
