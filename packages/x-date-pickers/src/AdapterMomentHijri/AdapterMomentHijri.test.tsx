@@ -15,7 +15,7 @@ import {
   buildFieldInteractions,
 } from 'test/utils/pickers';
 import 'moment/locale/ar-sa';
-import { vi, beforeAll, beforeEach, afterEach, describe, it, expect } from 'vitest';
+import { vi, onTestFinished, beforeAll, beforeEach, afterEach, describe, it, expect } from 'vitest';
 import { isJSDOM } from 'test/utils/skipIf';
 
 describe('<AdapterMomentHijri />', () => {
@@ -243,6 +243,20 @@ describe('<AdapterMomentHijri />', () => {
           const daySection = view.getSection(2);
           expect(daySection.getAttribute('aria-valuenow')).to.equal('29');
           expect(daySection.getAttribute('aria-valuetext')).to.equal('٢٩');
+        });
+
+        it('should announce the day 30 when the current year starts with a month of 29 days', () => {
+          // In 1448, Muharram has 29 days and Safar has 30 days.
+          vi.setSystemTime(new Date('2026-08-13T12:00:00'));
+          onTestFinished(() => {
+            vi.useRealTimers();
+          });
+
+          const view = renderWithProps({ value: adapter.date('2026-08-13T12:00:00') });
+
+          const daySection = view.getSection(2);
+          expect(daySection.getAttribute('aria-valuenow')).to.equal('30');
+          expect(daySection.getAttribute('aria-valuetext')).to.equal('٣٠');
         });
 
         // The sections hold localized digits, but moment-hijri only parses Latin digits.

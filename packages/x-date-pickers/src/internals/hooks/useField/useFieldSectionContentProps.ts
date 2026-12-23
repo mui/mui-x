@@ -2,7 +2,11 @@ import * as React from 'react';
 import useEventCallback from '@mui/utils/useEventCallback';
 import type { UseFieldStateReturnValue } from './useFieldState';
 import type { FieldSection, MuiPickersAdapter } from '../../../models';
-import type { UseFieldDOMGetters, UseFieldInternalProps } from './useField.types';
+import type {
+  FieldSectionValueBoundaries,
+  UseFieldDOMGetters,
+  UseFieldInternalProps,
+} from './useField.types';
 import { usePickerAdapter, usePickerTranslations } from '../../../hooks';
 import { syncSelectionToDOM } from './syncSelectionToDOM';
 import {
@@ -196,7 +200,7 @@ export function useFieldSectionContentProps(
         'aria-valuemin': sectionBoundaries.minimum,
         'aria-valuemax': sectionBoundaries.maximum,
         'aria-valuetext': section.value
-          ? getSectionValueText(section, adapter, localizedDigits)
+          ? getSectionValueText(section, adapter, localizedDigits, sectionBoundaries)
           : translations.empty,
         'aria-label': translations[section.type],
         'aria-disabled': disabled,
@@ -253,6 +257,7 @@ function getSectionValueText(
   section: FieldSection,
   adapter: MuiPickersAdapter,
   localizedDigits: string[],
+  sectionBoundaries: FieldSectionValueBoundaries<any>,
 ): string | undefined {
   if (!section.value) {
     return undefined;
@@ -274,7 +279,8 @@ function getSectionValueText(
     case 'day':
       if (section.contentType === 'digit') {
         const dateWithDay = adapter.setDate(
-          adapter.startOfYear(adapter.date()),
+          // The first month of a Hijri year can have only 29 days.
+          (sectionBoundaries as FieldSectionValueBoundaries<'day'>).longestMonth,
           Number(removeLocalizedDigits(section.value, localizedDigits)),
         );
         // Announce a cardinal day (e.g. "2"), not a locale ordinal (e.g. French "2ème").
