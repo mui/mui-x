@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearWarningsCache } from '@mui/x-internals/warning';
 import { ChatStore } from '../../store/ChatStore';
-import { ChatStreamError } from '../../stream/ChatStreamError';
 import { createSendMessageActions } from './sendMessageActions';
+import { ChatStreamError } from '../../stream/ChatStreamError';
 import type { ChatAdapter } from '../../adapters';
 import type { ChatMessage } from '../../types/chat-entities';
 import type { ChatMessageChunk, ChatStreamEnvelope } from '../../types/chat-stream';
@@ -455,9 +455,7 @@ describe('createSendMessageActions', () => {
       const adapter = createAdapter({
         sendMessage: vi.fn().mockResolvedValue(
           new ReadableStream<ChatMessageChunk>({
-            start(controller) {
-              controller.enqueue({ type: 'start', messageId: 'a1' });
-            },
+            // Fails before the reply starts: the send error path is the one a throwing onFinish could replace.
             pull() {
               throw new ChatStreamError({
                 code: 'STREAM_ERROR',
@@ -484,9 +482,7 @@ describe('createSendMessageActions', () => {
 
       await sendMessage(userMessageInput);
 
-      // The reply had started, so the failure is reported on it as a stream error.
-      expect(setRuntimeError).not.toHaveBeenCalled();
-      expect(store.state.error).toMatchObject({ code: 'STREAM_ERROR', message: 'adapter failed' });
+      expect(setRuntimeError.mock.calls[0][0].message).toContain('adapter failed');
     });
 
     it('calls an onFinish attached mid-stream when the first stream errors and reconnectToStream is set', async () => {

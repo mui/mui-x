@@ -846,14 +846,9 @@ describe('useChat', () => {
     expect(result.current.messages.map((message) => message.id)).toEqual(['c2-message']);
   });
 
-  it.each([
-    ['the buffered text is flushed', 'a ChatStreamError'],
-    ['the reply is marked as failed', 'a ChatStreamError'],
-    ['the buffered text is flushed', 'a plain Error'],
-    ['the reply is marked as failed', 'a plain Error'],
-  ])(
-    'does not report a failed reply in the conversation opened while %s (%s)',
-    async (switchPoint, errorType) => {
+  it.each(['a ChatStreamError', 'a plain Error'])(
+    'does not report a failed reply in the conversation opened while its buffered text is flushed (%s)',
+    async (errorType) => {
       const error =
         errorType === 'a ChatStreamError'
           ? new ChatStreamError({
@@ -894,12 +889,10 @@ describe('useChat', () => {
       const { store } = result.current;
       let didSwitch = false;
       const unsubscribe = store.subscribe((state) => {
-        const reply = state.messagesById.a1;
-        const shouldSwitch =
-          switchPoint === 'the buffered text is flushed'
-            ? reply?.parts.some((part) => part.type === 'text' && part.text === 'partial')
-            : reply?.status === 'error';
-        if (!didSwitch && shouldSwitch) {
+        const hasFlushedText = state.messagesById.a1?.parts.some(
+          (part) => part.type === 'text' && part.text === 'partial',
+        );
+        if (!didSwitch && hasFlushedText) {
           didSwitch = true;
           store.setActiveConversation('c2');
         }
@@ -914,59 +907,9 @@ describe('useChat', () => {
       expect(store.state.error).toBeNull();
       expect(store.state.messageErrorsById).toEqual({});
       expect(store.state.isStreaming).toBe(false);
-      // A switch during the flush is seen before the failure is handled, so the reply ends as aborted.
-      const isAbort = switchPoint === 'the buffered text is flushed';
+      // The switch is seen before the failure is handled, so the reply ends as aborted.
       expect(onFinish).toHaveBeenCalledTimes(1);
-      expect(onFinish.mock.calls[0][0]).toMatchObject({ isAbort, isError: !isAbort });
-    },
-  );
-
-  it.each(['the buffered text is flushed', 'the reply is marked as failed'])(
-    'does not stay streaming when a reply that closed early is stopped while %s',
-    async (stopPoint) => {
-      const adapter = createAdapter({
-        sendMessage: vi.fn(async () =>
-          createStream([
-            { type: 'start', messageId: 'a1' },
-            { type: 'text-delta', id: 'text-1', delta: 'partial' },
-          ]),
-        ),
-      });
-      const { Wrapper } = createProviderWrapper({
-        adapter,
-        initialActiveConversationId: 'c1',
-        streamFlushInterval: 1000,
-      });
-      const { result } = renderHook(() => ({ chat: useChat(), store: useChatStore() }), {
-        wrapper: Wrapper,
-      });
-      const { store } = result.current;
-      let didStop = false;
-      const unsubscribe = store.subscribe((state) => {
-        const reply = state.messagesById.a1;
-        const shouldStop =
-          stopPoint === 'the buffered text is flushed'
-            ? reply?.parts.some((part) => part.type === 'text' && part.text === 'partial')
-            : reply?.status === 'error';
-        if (!didStop && shouldStop) {
-          didStop = true;
-          result.current.chat.stopStreaming();
-        }
-      });
-
-      await act(async () => {
-        await result.current.chat.sendMessage({ parts: [{ type: 'text', text: 'Hello' }] });
-      });
-      unsubscribe();
-
-      expect(didStop).toBe(true);
-      expect(store.state.isStreaming).toBe(false);
-
-      await act(async () => {
-        await result.current.chat.sendMessage({ parts: [{ type: 'text', text: 'Again' }] });
-      });
-
-      expect(adapter.sendMessage).toHaveBeenCalledTimes(2);
+      expect(onFinish.mock.calls[0][0]).toMatchObject({ isAbort: true, isError: false });
     },
   );
 

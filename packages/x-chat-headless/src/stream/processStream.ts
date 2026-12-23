@@ -197,18 +197,11 @@ export async function processStream<Cursor = string>(
 
     if (targetMessageId) {
       finalizeMessage('error');
-    }
-
-    // Finalizing notifies subscribers. If one of them aborted this stream by switching
-    // conversations, the error belongs to a thread that is no longer shown.
-    if (!aborted) {
-      if (targetMessageId) {
-        store.setMessageError(targetMessageId, chatError);
-      }
-      store.setError(chatError);
+      store.setMessageError(targetMessageId, chatError);
     }
 
     store.setStreaming(false);
+    store.setError(chatError);
 
     return new ChatStreamError(chatError);
   };
