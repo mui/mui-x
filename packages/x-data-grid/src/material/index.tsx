@@ -860,7 +860,7 @@ const baseSlots: GridBaseSlots = {
   baseModal: BaseModal,
   baseTextField: BaseTextField,
   baseButton: BaseButton,
-  baseIcon: MUISvgIcon as GridBaseSlots['baseIcon'],
+  baseIcon: MUISvgIcon,
   baseIconButton: BaseIconButton,
   baseToggleButton: BaseToggleButton,
   baseTooltip: BaseTooltip,

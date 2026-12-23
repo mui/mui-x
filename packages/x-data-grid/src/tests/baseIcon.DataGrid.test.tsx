@@ -1,6 +1,8 @@
 import type * as React from 'react';
 import { createRenderer, screen, within } from '@mui/internal-test-utils';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
+import { ThemeProvider, createTheme, styled } from '@mui/material/styles';
+import SvgIcon from '@mui/material/SvgIcon';
+import type { SvgIconProps } from '@mui/material/SvgIcon';
 import type {} from '@mui/x-data-grid/themeAugmentation';
 import { DataGrid, GridActionsCellItem, GridAddIcon, gridClasses } from '@mui/x-data-grid';
 import type { DataGridProps } from '@mui/x-data-grid';
@@ -115,6 +117,26 @@ describe('<DataGrid /> - baseIcon', () => {
     expect(sortIcon).to.have.attribute('data-testid', 'custom-base-icon');
     expect(sortIcon).to.have.attribute('data-font-size', 'small');
     expect(sortIcon.querySelector('path')).not.to.equal(null);
+  });
+
+  it('should accept Material UI SvgIcon components in slots.baseIcon', () => {
+    const StyledIcon = styled(SvgIcon)({});
+    function WrappedIcon(props: SvgIconProps) {
+      return <SvgIcon {...props} data-testid="wrapped-base-icon" />;
+    }
+
+    const styledSlots: DataGridProps['slots'] = { baseIcon: StyledIcon };
+    const wrappedSlots: DataGridProps['slots'] = { baseIcon: WrappedIcon };
+    const svgIconSlots: DataGridProps['slots'] = { baseIcon: SvgIcon };
+
+    const { setProps } = render(<TestCase slots={styledSlots} />);
+    expect(getSortIcon()).to.have.class('MuiSvgIcon-fontSizeSmall');
+
+    setProps({ slots: wrappedSlots });
+    expect(getSortIcon()).to.have.attribute('data-testid', 'wrapped-base-icon');
+
+    setProps({ slots: svgIconSlots });
+    expect(getSortIcon()).to.have.attribute('data-testid', 'ArrowUpwardIcon');
   });
 
   it('should pass the default size and slotProps.baseIcon to a replaced icon slot', () => {

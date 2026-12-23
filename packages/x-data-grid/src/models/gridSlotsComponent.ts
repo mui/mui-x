@@ -75,7 +75,8 @@ export interface GridBaseSlots {
    * @default SvgIcon
    */
   baseIcon: React.JSXElementConstructor<
-    GridSlotProps['baseIcon'] & {
+    Omit<GridSlotProps['baseIcon'], 'color'> & {
+      color?: any;
       children?: React.ReactNode;
       ref?: React.Ref<SVGSVGElement>;
     }
