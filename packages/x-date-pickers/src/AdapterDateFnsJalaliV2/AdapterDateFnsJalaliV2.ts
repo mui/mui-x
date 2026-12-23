@@ -79,19 +79,6 @@ const defaultFormats: AdapterFormats = {
   keyboardDateTime24h: 'P HH:mm',
 };
 
-const NUMBER_SYMBOL_MAP = {
-  '1': '۱',
-  '2': '۲',
-  '3': '۳',
-  '4': '۴',
-  '5': '۵',
-  '6': '۶',
-  '7': '۷',
-  '8': '۸',
-  '9': '۹',
-  '0': '۰',
-};
-
 declare module '@mui/x-date-pickers/models' {
   interface PickerValidDateLookup {
     'date-fns-jalali': Date;
@@ -174,12 +161,6 @@ export class AdapterDateFnsJalali
 
   public formatByString = (value: Date, formatString: string): string => {
     return dateFnsFormat(value, formatString, { locale: this.locale });
-  };
-
-  public formatNumber = (numberToFormat: string): string => {
-    return numberToFormat
-      .replace(/\d/g, (match) => NUMBER_SYMBOL_MAP[match as keyof typeof NUMBER_SYMBOL_MAP])
-      .replace(/,/g, '،');
   };
 
   public isEqual = (value: Date | null, comparing: Date | null): boolean => {

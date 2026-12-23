@@ -27,7 +27,7 @@ describe('CompactDayView - event toolbar', () => {
       .readOnly(readOnly)
       .build();
 
-    const { setProps } = render(
+    const { setProps, user } = render(
       <StandaloneCompactDayView
         events={[event]}
         resources={[]}
@@ -38,7 +38,7 @@ describe('CompactDayView - event toolbar', () => {
       />,
     );
 
-    return { onEventsChange, setProps };
+    return { onEventsChange, setProps, user };
   }
 
   function getEvent(): HTMLElement {
@@ -69,6 +69,15 @@ describe('CompactDayView - event toolbar', () => {
     }
 
     render(<StatefulCompactDayView />);
+  }
+
+  // The focus move of the editing provider is deferred with a timeout.
+  async function flushFocusTimer() {
+    await act(async () => {
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve);
+      });
+    });
   }
 
   it('should keep arming built-in and only fire `onEventEditingStart` when the toolbar Edit is tapped', () => {
@@ -135,12 +144,13 @@ describe('CompactDayView - event toolbar', () => {
     expect(eventElement).to.have.attribute('data-editing');
   });
 
-  it('should open the delete confirmation dialog instead of deleting immediately when the toolbar Delete is tapped', () => {
+  it('should open the delete confirmation dialog instead of deleting immediately when the toolbar Delete is tapped', async () => {
     const { onEventsChange } = renderEvent();
     fireEvent.click(getEvent());
     fireEvent.click(screen.getByRole('button', { name: 'Delete event' }));
+    // The dialog opens with focus on Cancel: waiting for it flushes the focus ripple of that button.
+    await screen.findByRole('dialog', { name: /delete this event/i });
 
-    expect(screen.getByRole('dialog', { name: /delete this event/i })).not.to.equal(null);
     expect(onEventsChange.mock.calls.length).to.equal(0);
   });
 
@@ -211,10 +221,12 @@ describe('CompactDayView - event toolbar', () => {
     });
   });
 
-  it('should open a single confirmation dialog', () => {
+  it('should open a single confirmation dialog', async () => {
     renderEvent();
     fireEvent.click(getEvent());
     fireEvent.click(screen.getByRole('button', { name: 'Delete event' }));
+    // The dialog opens with focus on Cancel: waiting for it flushes the focus ripple of that button.
+    await screen.findByRole('dialog', { name: /delete this event/i });
 
     // The compact grid sits inside the community `EventDialogProvider`, and both it and the drawer
     // could mount the dialog. A second one would double the backdrop and the title `id`. Queried
@@ -275,13 +287,14 @@ describe('CompactDayView - event toolbar', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Edit event' }));
     }
 
-    it('should open the delete confirmation dialog instead of deleting immediately when the form Delete event is clicked', () => {
+    it('should open the delete confirmation dialog instead of deleting immediately when the form Delete event is clicked', async () => {
       const { onEventsChange } = renderEvent();
       openForm();
 
       fireEvent.click(screen.getByRole('button', { name: 'Delete event' }));
+      // The dialog opens with focus on Cancel: waiting for it flushes the focus ripple of that button.
+      await screen.findByRole('dialog', { name: /delete this event/i });
 
-      expect(screen.getByRole('dialog', { name: /delete this event/i })).not.to.equal(null);
       expect(onEventsChange.mock.calls.length).to.equal(0);
     });
 
@@ -338,6 +351,19 @@ describe('CompactDayView - event toolbar', () => {
       expect(screen.queryByRole('button', { name: 'Delete event' })).to.equal(null);
     });
 
+    it('should not render the form Delete event button when creating an event', async () => {
+      const { user } = renderEvent();
+      const column = screen.getAllByRole('gridcell').at(-1)!;
+      act(() => {
+        column.focus();
+      });
+      await user.keyboard('c');
+
+      const drawer = await screen.findByRole('dialog');
+      expect(within(drawer).getByRole('button', { name: 'Save' })).not.to.equal(null);
+      expect(within(drawer).queryByRole('button', { name: 'Delete event' })).to.equal(null);
+    });
+
     it('should return focus to the form Delete event button after Cancel', async () => {
       renderEvent();
       openForm();
@@ -389,6 +415,68 @@ describe('CompactDayView - event toolbar', () => {
     });
   });
 
+  it('should move focus back to the event once the drawer closes after a save', async () => {
+    renderStatefulEvent();
+    // Held before the drawer opens: it makes the background inert, out of role queries.
+    const event = getEvent();
+    fireEvent.click(event);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit event' }));
+
+    fireEvent.change(screen.getByRole('textbox', { name: /Event title/i }), {
+      target: { value: 'Renamed' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(document.activeElement).to.equal(event);
+    });
+  });
+
+  it('should move focus back to the event once the drawer is dismissed', async () => {
+    renderStatefulEvent();
+    const event = getEvent();
+    fireEvent.click(event);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit event' }));
+
+    fireEvent.keyDown(screen.getByRole('textbox', { name: /Event title/i }), { key: 'Escape' });
+
+    await waitFor(() => {
+      expect(document.activeElement).to.equal(event);
+    });
+  });
+
+  it('should leave focus alone when it moved out of the drawer while it was closing', async () => {
+    renderStatefulEvent();
+    const event = getEvent();
+    const column = event.closest<HTMLElement>('[role="gridcell"]')!;
+    fireEvent.click(event);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit event' }));
+
+    fireEvent.keyDown(screen.getByRole('textbox', { name: /Event title/i }), { key: 'Escape' });
+    await act(async () => {
+      column.focus();
+    });
+
+    await waitFor(() => {
+      expect(document.querySelector('[data-editing]')).to.equal(null);
+    });
+    await flushFocusTimer();
+    expect(document.activeElement).to.equal(column);
+  });
+
+  it('should not move focus when the event is disarmed without opening the drawer', async () => {
+    renderStatefulEvent();
+    const event = getEvent();
+    fireEvent.click(event);
+    expect(event).to.have.attribute('data-armed');
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+
+    expect(event).not.to.have.attribute('data-armed');
+    await flushFocusTimer();
+    expect(document.activeElement).to.equal(document.body);
+  });
+
   // The dock is not anchored to the event, so nothing hides it when its occurrence leaves the
   // visible range. It would keep offering Edit / Delete for an event the user can no longer see.
   it('should disarm when navigating to another day', () => {
@@ -417,5 +505,73 @@ describe('CompactDayView - event toolbar', () => {
     // The read-only summary renders: its Close button + title (scoped to the header to skip the grid event).
     const summaryHeader = screen.getByRole('button', { name: 'Close' }).closest('header')!;
     expect(within(summaryHeader).getByText('Morning Meeting')).not.to.equal(null);
+  });
+
+  it('should name the drawer with the title of the edited event', () => {
+    renderEvent();
+    fireEvent.click(getEvent());
+    fireEvent.click(screen.getByRole('button', { name: 'Edit event' }));
+
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Morning Meeting');
+  });
+
+  it('should name the drawer with the title of a read-only event', () => {
+    renderEvent(vi.fn(), { readOnly: true });
+    fireEvent.click(getEvent());
+
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Morning Meeting');
+  });
+
+  it('should name the drawer of a new event with its day', async () => {
+    const { user } = renderEvent();
+    const column = screen.getAllByRole('gridcell').at(-1)!;
+    act(() => {
+      column.focus();
+    });
+    await user.keyboard('c');
+
+    expect(await screen.findByRole('dialog')).toHaveAccessibleName('New event, Thursday, July 3');
+  });
+
+  it('should move focus between the armed event and the docked toolbar with Tab', async () => {
+    const { user } = renderEvent();
+    const event = getEvent();
+
+    act(() => {
+      event.focus();
+    });
+    await user.keyboard('{Enter}');
+    const editButton = screen.getByRole('button', { name: 'Edit event' });
+
+    await user.keyboard('{Tab}');
+    expect(document.activeElement).to.equal(editButton);
+
+    await user.keyboard('{ArrowRight}');
+    expect(document.activeElement).to.equal(screen.getByRole('button', { name: 'Delete event' }));
+
+    await user.keyboard('{Tab}');
+    expect(document.activeElement).to.equal(event);
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('button', { name: 'Edit event' })).to.equal(null);
+    expect(document.activeElement).to.equal(event);
+  });
+
+  it('should move focus back to the event once the drawer opened from the toolbar Edit closes', async () => {
+    const { user } = renderEvent();
+    const event = getEvent();
+
+    act(() => {
+      event.focus();
+    });
+    await user.keyboard('{Enter}');
+    await user.keyboard('{Tab}');
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('textbox', { name: /Event title/i })).not.to.equal(null);
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(document.activeElement).to.equal(event);
+    });
   });
 });

@@ -85,7 +85,7 @@ const defaultFormats: AdapterFormats = {
 };
 
 function throwMissingTimezonePluginError() {
-  throw new Error(`MUI X: Missing timezone plugin.
+  throw new Error(`Missing timezone plugin.
 To be able to use timezones, you have to pass the default export from \`moment-timezone\` to the \`dateLibInstance\` prop of \`LocalizationProvider\`.
 Find more information on https://mui.com/x/react-date-pickers/timezone/#moment-and-timezone`);
 }
@@ -151,6 +151,14 @@ export class AdapterMoment implements MuiPickersAdapter<string> {
     }
 
     return value.locale(expectedLocale);
+  };
+
+  // `moment.utc` (the v6 UTC setup) and other functions passed as `instance` have no locale methods.
+  private getLocaleInstance = () =>
+    typeof this.moment.localeData === 'undefined' ? defaultMoment : this.moment;
+
+  protected getLongDateFormat = (token: LongDateFormatKey) => {
+    return this.getLocaleInstance().localeData(this.getCurrentLocaleCode()).longDateFormat(token);
   };
 
   private hasTimezonePlugin = () => typeof this.moment.tz !== 'undefined';
@@ -278,11 +286,11 @@ export class AdapterMoment implements MuiPickersAdapter<string> {
   };
 
   public getCurrentLocaleCode = () => {
-    return this.locale || defaultMoment.locale();
+    return this.locale || this.getLocaleInstance().locale();
   };
 
   public is12HourCycleInCurrentLocale = () => {
-    return /A|a/.test(defaultMoment.localeData(this.getCurrentLocaleCode()).longDateFormat('LT'));
+    return /A|a/.test(this.getLongDateFormat('LT'));
   };
 
   public expandFormat = (format: string) => {
@@ -294,9 +302,7 @@ export class AdapterMoment implements MuiPickersAdapter<string> {
       .map((token) => {
         const firstCharacter = token[0];
         if (firstCharacter === 'L' || firstCharacter === ';') {
-          return defaultMoment
-            .localeData(this.getCurrentLocaleCode())
-            .longDateFormat(token as LongDateFormatKey);
+          return this.getLongDateFormat(token as LongDateFormatKey);
         }
 
         return token;
@@ -323,7 +329,10 @@ export class AdapterMoment implements MuiPickersAdapter<string> {
   };
 
   public formatNumber = (numberToFormat: string) => {
-    return numberToFormat;
+    // Moment applies the locale `postformat` to every formatted date (for example, Arabic-Indic digits for `ar`).
+    return this.getLocaleInstance()
+      .localeData(this.getCurrentLocaleCode())
+      .postformat(numberToFormat);
   };
 
   public isEqual = (value: Moment | null, comparing: Moment | null) => {

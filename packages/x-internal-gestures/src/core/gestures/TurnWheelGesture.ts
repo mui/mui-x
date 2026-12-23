@@ -258,7 +258,7 @@ export class TurnWheelGesture<GestureName extends string> extends Gesture<Gestur
     };
   }
 
-  protected updateOptions(options: typeof this.mutableOptionsType): void {
+  protected updateOptions(options: this['mutableOptionsType']): void {
     super.updateOptions(options);
 
     this.sensitivity = options.sensitivity ?? this.sensitivity;

@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Echo adapter
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 ---

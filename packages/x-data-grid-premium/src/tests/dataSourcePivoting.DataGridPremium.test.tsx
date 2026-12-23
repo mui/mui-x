@@ -1,7 +1,7 @@
 import * as React from 'react';
 import type { RefObject } from '@mui/x-internals/types';
 import { useMockServer } from '@mui/x-data-grid-generator';
-import { createRenderer, waitFor } from '@mui/internal-test-utils';
+import { act, createRenderer, waitFor } from '@mui/internal-test-utils';
 import {
   DataGridPremium,
   useGridApiRef,
@@ -16,7 +16,7 @@ import type {
   GridPivotModel,
 } from '@mui/x-data-grid-premium';
 import { getColumnHeadersTextContent, getRowValues } from 'test/utils/helperFn';
-import { vi, describe, it, expect } from 'vitest';
+import { vi, describe, it, expect, onTestFinished } from 'vitest';
 import type { PivotingColDefCallback } from '../hooks/features/pivoting/gridPivotingInterfaces';
 
 describe('<DataGridPremium /> - Data source pivoting', () => {
@@ -139,6 +139,52 @@ describe('<DataGridPremium /> - Data source pivoting', () => {
 
     expect(fetchRowsSpy.mock.lastCall?.[0].pivotModel).to.deep.equal(pivotModel);
   });
+
+  it.each([true, false])(
+    'should fetch rows once with the restored sort model when leaving pivot mode (row grouping: %s)',
+    async (grouped) => {
+      const originalSort = [{ field: 'id', sort: 'desc' as const }];
+      const pivotSort = [{ field: 'id', sort: 'asc' as const }];
+      const groupFields = grouped ? ['company'] : [];
+      render(
+        <TestDataSourcePivoting
+          columns={[{ field: 'id' }, { field: 'company' }, { field: 'traderName' }]}
+          dataSourceCache={null}
+          mockResponse={{ rows: [{ id: 1, group: 'A', descendantCount: 0 }], rowCount: 1 }}
+          initialState={{
+            sorting: { sortModel: originalSort },
+            rowGrouping: { model: groupFields },
+            pivoting: {
+              enabled: true,
+              model: { rows: [{ field: 'traderName' }], columns: [], values: [] },
+            },
+          }}
+        />,
+      );
+      await waitFor(() => expect(apiRef.current?.getRow(1)?.id).to.equal(1));
+      act(() => apiRef.current!.setSortModel(pivotSort));
+      await waitFor(() =>
+        expect(fetchRowsSpy.mock.lastCall?.[0].sortModel).to.deep.equal(pivotSort),
+      );
+
+      vi.useFakeTimers();
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      fetchRowsSpy.mockClear();
+      act(() => apiRef.current!.setPivotActive(false));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+
+      expect(fetchRowsSpy).toHaveBeenCalledTimes(1);
+      expect(fetchRowsSpy.mock.lastCall?.[0]).to.deep.include({
+        sortModel: originalSort,
+        groupFields,
+      });
+      expect(fetchRowsSpy.mock.lastCall?.[0].pivotModel).to.equal(undefined);
+    },
+  );
 
   it('should not pass hidden rows, columns and values in the `pivotModel` in the `getRows` params', async () => {
     const pivotModel: GridPivotModel = {

@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import composeClasses from '@mui/utils/composeClasses';
 import { getDataGridUtilityClass, useGridSelector } from '@mui/x-data-grid';
 import type { GridRenderCellParams, GridDataSourceGroupNode } from '@mui/x-data-grid';
@@ -61,7 +61,7 @@ function GridTreeDataGroupingCellIcon(props: GridTreeDataGroupingCellIconProps) 
         apiRef.current.setRowChildrenExpansion(id, true);
       } else {
         // always fetch/get from cache the children when the node is expanded
-        apiRef.current.dataSource.fetchRows(id);
+        apiRef.current.fetchRowsIncremental(id);
       }
     } else {
       // Collapse the node and remove child rows from the grid

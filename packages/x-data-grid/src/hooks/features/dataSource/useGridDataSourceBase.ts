@@ -7,7 +7,11 @@ import debounce from '@mui/utils/debounce';
 import { errorOnce, warnOnce } from '@mui/x-internals/warning';
 import { isDeepEqual } from '@mui/x-internals/isDeepEqual';
 import { GRID_ROOT_GROUP_ID, getReplaceRow, isReplaceUpdate } from '../rows/gridRowsUtils';
-import type { GridGetRowsResponse, GridDataSourceCache } from '../../../models/gridDataSource';
+import type {
+  GridGetRowsResponse,
+  GridDataSourceCache,
+  GridGetRowsParams,
+} from '../../../models/gridDataSource';
 import { runIf } from '../../../utils/utils';
 import { GridStrategyGroup } from '../../core/strategyProcessing';
 import { useGridSelector } from '../../utils/useGridSelector';
@@ -26,7 +30,12 @@ import { GridDataSourceCacheDefault } from './cache';
 import type { GridDataSourceCacheDefaultConfig } from './cache';
 import { GridGetRowsError, GridUpdateRowError } from './gridDataSourceError';
 
-import type { GridDataSourceApi, GridDataSourceApiBase, GridDataSourceBaseOptions } from './models';
+import type {
+  GridDataSourceApi,
+  GridDataSourceApiBase,
+  GridDataSourceBaseOptions,
+  GridDataSourceFetchRowsParams,
+} from './models';
 import type { GridPrivateApiCommunity } from '../../../models/api/gridApiCommunity';
 import type { DataGridProcessedProps } from '../../../models/props/DataGridProps';
 import type { GridStrategyProcessor } from '../../core/strategyProcessing';
@@ -85,6 +94,9 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
 
   const paginationModel = useGridSelector(apiRef, gridPaginationModelSelector);
   const lastRequestId = React.useRef<number>(0);
+  // The row ranges that an incremental root request is loading. Those requests load or
+  // revalidate one range each, so they only make another request for the same range redundant.
+  const inFlightIncrementalRanges = React.useRef(new Set<string>());
   // `false` while a request is in flight, and for any request that errors or is discarded as
   // stale. Lets the mount effect tell "rows are already displayed" from "the fetch never landed".
   const rowsAreUpToDate = React.useRef(false);
@@ -109,8 +121,12 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
     getCache(props.dataSourceCache, options.cacheOptions),
   );
 
-  const fetchRows = React.useCallback<GridDataSourceApiBase['fetchRows']>(
-    async (parentId, params) => {
+  const fetchRowsInternal = React.useCallback(
+    async (
+      parentId: GridRowId | undefined,
+      params: GridDataSourceFetchRowsParams<GridGetRowsParams> | undefined,
+      invalidate: boolean,
+    ) => {
       const getRows = props.dataSource?.getRows;
       if (!getRows) {
         return;
@@ -132,23 +148,36 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
       );
 
       if (parentId != null && parentId !== GRID_ROOT_GROUP_ID && props.signature !== 'DataGrid') {
-        options.fetchRowChildren?.([parentId], [fetchParams], showChildrenLoading);
+        // Like the root rows, a public call replaces the request in flight, the grid's own ones don't.
+        options.fetchRowChildren?.([parentId], [fetchParams], showChildrenLoading, invalidate);
         return;
       }
 
-      options.clearDataSourceState?.();
+      // Registering the request before the cache lookup makes a cache hit replace the requests
+      // still in flight, so they don't override the cached data we're about to apply.
+      const rangeKey = `${fetchParams.start}-${fetchParams.end}`;
+      if (invalidate) {
+        options.clearDataSourceState?.();
+        // Replaces every root request in flight.
+        lastRequestId.current += 1;
+        inFlightIncrementalRanges.current.clear();
+      } else if (inFlightIncrementalRanges.current.has(rangeKey)) {
+        // The response in flight brings these rows.
+        return;
+      }
+      // An incremental request replaces nothing. A cached revalidation of the rows on screen
+      // must not discard the page that is loading further down.
+      const requestId = lastRequestId.current;
+      const isLatestRequest = () => lastRequestId.current === requestId;
 
       const cacheKeys = cacheChunkManager.getCacheKeys(fetchParams);
       const responses = cacheKeys.map((cacheKey) => cache.get(cacheKey));
 
       if (!skipCache && responses.every((response) => response !== undefined)) {
-        // Bump the request id so any cache-miss request still in flight is treated as
-        // stale and won't override the cached data we're about to apply.
-        lastRequestId.current += 1;
         apiRef.current.applyStrategyProcessor('dataSourceRootRowsUpdate', {
           response: CacheChunkManager.mergeResponses(responses as GridGetRowsResponse[]),
           fetchParams,
-          options: { skipCache, keepChildrenExpanded },
+          options: { skipCache, keepChildrenExpanded, invalidate },
         });
         rowsAreUpToDate.current = true;
         if (standardRowsUpdateStrategyActive) {
@@ -162,10 +191,11 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
         apiRef.current.setLoading(true);
       }
 
-      const requestId = lastRequestId.current + 1;
-      lastRequestId.current = requestId;
       rowsAreUpToDate.current = false;
       pendingRequestCount.current += 1;
+      if (!invalidate) {
+        inFlightIncrementalRanges.current.add(rangeKey);
+      }
 
       try {
         const getRowsResponse = await getRows(fetchParams);
@@ -173,20 +203,20 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
         const cacheResponses = cacheChunkManager.splitResponse(fetchParams, getRowsResponse);
         cacheResponses.forEach((response, key) => cache.set(key, response));
 
-        if (lastRequestId.current === requestId) {
+        if (isLatestRequest()) {
           apiRef.current.applyStrategyProcessor('dataSourceRootRowsUpdate', {
             response: getRowsResponse,
             fetchParams,
-            options: { skipCache, keepChildrenExpanded },
+            options: { skipCache, keepChildrenExpanded, invalidate },
           });
           rowsAreUpToDate.current = true;
         }
       } catch (originalError) {
-        if (lastRequestId.current === requestId) {
+        if (isLatestRequest()) {
           apiRef.current.applyStrategyProcessor('dataSourceRootRowsUpdate', {
             error: originalError as Error,
             fetchParams,
-            options: { skipCache, keepChildrenExpanded },
+            options: { skipCache, keepChildrenExpanded, invalidate },
           });
           if (typeof onDataSourceErrorProp === 'function') {
             onDataSourceErrorProp(
@@ -208,7 +238,11 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
         }
       } finally {
         pendingRequestCount.current -= 1;
-        if (standardRowsUpdateStrategyActive && lastRequestId.current === requestId) {
+        // A replaced request leaves the ranges alone, they belong to the requests sent after it.
+        if (!invalidate && isLatestRequest()) {
+          inFlightIncrementalRanges.current.delete(rangeKey);
+        }
+        if (standardRowsUpdateStrategyActive && isLatestRequest()) {
           apiRef.current.setLoading(false);
         }
       }
@@ -223,6 +257,19 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
       options,
       props.signature,
     ],
+  );
+
+  const fetchRows = React.useCallback<GridDataSourceApiBase['fetchRows']>(
+    (parentId, params) => fetchRowsInternal(parentId, params, true),
+    [fetchRowsInternal],
+  );
+
+  // Replaces no request: a root fetch leaves the children requests running, and a fetch
+  // for a range that is already in flight is skipped.
+  const fetchRowsIncremental = React.useCallback(
+    (parentId?: GridRowId, params?: GridDataSourceFetchRowsParams<GridGetRowsParams>) =>
+      fetchRowsInternal(parentId, params, false),
+    [fetchRowsInternal],
   );
 
   const handleStrategyActivityChange = React.useCallback<
@@ -406,7 +453,11 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
     },
   };
 
-  const debouncedFetchRows = React.useMemo(() => debounce(fetchRows, 0), [fetchRows]);
+  // A pivot change can restore other models on the next render. Share one pending root fetch.
+  const debouncedFetchRows = React.useMemo(
+    () => debounce(() => apiRef.current.dataSource.fetchRows(), 0),
+    [apiRef],
+  );
   const handleFetchRowsOnParamsChange = React.useCallback(() => {
     // `dataSourceKeepPreviousData` only applies to the flat `Default` strategy. For
     // `GroupedData` (tree data / row grouping), skipping the synchronous `setRows([])`
@@ -430,6 +481,18 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
     debouncedFetchRows();
   }, [apiRef, props.dataSourceKeepPreviousData, stopPolling, debouncedFetchRows]);
 
+  const handleSortOrPageChange = React.useCallback(() => {
+    if (
+      apiRef.current.getActiveStrategy(GridStrategyGroup.DataSource) ===
+      DataSourceRowsUpdateStrategy.GroupedData
+    ) {
+      // Sorting and pagination reset the loaded tree without changing its hierarchy.
+      // Include loaded ancestors so retained descendants stay connected after the reset.
+      apiRef.current.retainRowSelection(GRID_ROOT_GROUP_ID);
+    }
+    handleFetchRowsOnParamsChange();
+  }, [apiRef, handleFetchRowsOnParamsChange]);
+
   const hasFilterModelChanged = useGridDataSourceFilterModelChange(apiRef);
   const handleFetchRowsOnFilterModelChange = React.useCallback<
     GridEventListener<'filterModelChange'>
@@ -438,9 +501,10 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
       if (!hasFilterModelChanged(newFilterModel)) {
         return;
       }
+      apiRef.current.clearRowSelectionRetention();
       handleFetchRowsOnParamsChange();
     },
-    [hasFilterModelChanged, handleFetchRowsOnParamsChange],
+    [apiRef, hasFilterModelChanged, handleFetchRowsOnParamsChange],
   );
 
   const isFirstRender = React.useRef(true);
@@ -467,6 +531,7 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
     const ignoreInFlightRequest = () => {
       if (!rootElement?.isConnected) {
         lastRequestId.current += 1;
+        inFlightIncrementalRanges.current.clear();
       }
     };
 
@@ -510,11 +575,20 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
         apiRef.current.setRows([]);
       }
       apiRef.current.dataSource.cache.clear();
+      // This request also covers any model change queued before the strategy switched.
+      debouncedFetchRows.clear();
       apiRef.current.dataSource.fetchRows();
     }
 
     return ignoreInFlightRequest;
-  }, [apiRef, props.dataSource, props.dataSourceKeepPreviousData, currentStrategy, stopPolling]);
+  }, [
+    apiRef,
+    props.dataSource,
+    props.dataSourceKeepPreviousData,
+    currentStrategy,
+    stopPolling,
+    debouncedFetchRows,
+  ]);
 
   React.useEffect(() => {
     // `dataSourceKeepPreviousData` is a no-op for tree data and row grouping: those
@@ -539,6 +613,7 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
   return {
     api: { public: dataSourceApi },
     debouncedFetchRows,
+    fetchRowsIncremental,
     strategyProcessor: {
       strategyName: DataSourceRowsUpdateStrategy.Default,
       group: 'dataSourceRootRowsUpdate' as const,
@@ -551,12 +626,12 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
     cache,
     events: {
       strategyAvailabilityChange: handleStrategyActivityChange,
-      sortModelChange: runIf(standardRowsUpdateStrategyActive, handleFetchRowsOnParamsChange),
+      sortModelChange: runIf(standardRowsUpdateStrategyActive, handleSortOrPageChange),
       filterModelChange: runIf(
         standardRowsUpdateStrategyActive,
         handleFetchRowsOnFilterModelChange,
       ),
-      paginationModelChange: runIf(standardRowsUpdateStrategyActive, handleFetchRowsOnParamsChange),
+      paginationModelChange: runIf(standardRowsUpdateStrategyActive, handleSortOrPageChange),
     },
   };
 };

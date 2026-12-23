@@ -48,6 +48,7 @@ export function usePushPlaceholder() {
       start,
       end,
       lockSurfaceType: rawPlaceholder.lockSurfaceType,
+      allDay: values.allDay,
     });
   };
 }

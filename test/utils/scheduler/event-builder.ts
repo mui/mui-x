@@ -22,6 +22,17 @@ import {
 } from '@mui/x-scheduler-internals-premium/internals';
 import { addMinutes, createDate } from './dates';
 
+function processBuiltEvent(
+  event: SchedulerEvent,
+  displayTimezone: string,
+): SchedulerProcessedEvent {
+  const processed = processEvent(event, displayTimezone, schedulerRecurringEventsPlugin);
+  if (processed === null) {
+    throw new Error(`The event "${event.id}" cannot be processed.`);
+  }
+  return processed;
+}
+
 export const DEFAULT_TESTING_VISIBLE_DATE_STR = '2025-07-03T00:00:00Z';
 export const DEFAULT_TESTING_VISIBLE_DATE = createDate(DEFAULT_TESTING_VISIBLE_DATE_STR);
 
@@ -155,6 +166,12 @@ export class EventBuilder {
     return this;
   }
 
+  /** Set the URL the event links to. */
+  href(href: string) {
+    this.event.href = href;
+    return this;
+  }
+
   // ─────────────────────────────────────────────
   // Time setters
   // ─────────────────────────────────────────────
@@ -256,11 +273,7 @@ export class EventBuilder {
    * Defaults to the event start date.
    */
   toOccurrence(occurrenceStartDate?: string): SchedulerEventOccurrence {
-    const baseProcessed = processEvent(
-      this.event,
-      this.displayTimezone,
-      schedulerRecurringEventsPlugin,
-    );
+    const baseProcessed = processBuiltEvent(this.event, this.displayTimezone);
 
     let occurrenceModel: SchedulerEvent;
     if (this.event.allDay) {
@@ -287,11 +300,7 @@ export class EventBuilder {
       };
     }
 
-    const processed = processEvent(
-      occurrenceModel,
-      this.displayTimezone,
-      schedulerRecurringEventsPlugin,
-    );
+    const processed = processBuiltEvent(occurrenceModel, this.displayTimezone);
 
     const { exDates: unusedExDates, ...occurrenceProperties } = processed;
     return {
@@ -304,7 +313,7 @@ export class EventBuilder {
    * Derives a processed event from the built event.
    */
   toProcessed() {
-    return processEvent(this.event, this.displayTimezone, schedulerRecurringEventsPlugin);
+    return processBuiltEvent(this.event, this.displayTimezone);
   }
 
   /**
