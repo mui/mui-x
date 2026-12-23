@@ -32,6 +32,23 @@ export function createConversationActions<Cursor = string>(params: {
     realtimeMessageBufferRef,
   } = params;
 
+  function replayHeldMessages(conversationId: string | undefined) {
+    const held = realtimeMessageBufferRef.current;
+    if (conversationId == null || !held) {
+      return;
+    }
+
+    const messages = held.buffer.flush(conversationId, [], false);
+    if (held.adapter === runtimeRef.current.adapter && messages.length > 0) {
+      // Held messages predate the current thread. For duplicate ids, setMessages keeps
+      // the first position and the last value.
+      store.setMessages([
+        ...messages,
+        ...store.state.messageIds.map((id) => store.state.messagesById[id]),
+      ]);
+    }
+  }
+
   async function loadConversationMessages(
     conversationId: string | undefined,
     options: {
@@ -71,18 +88,10 @@ export function createConversationActions<Cursor = string>(params: {
           return;
         }
 
-        const buffer = replayBuffer();
-        if (!buffer) {
+        if (replayBuffer()) {
+          replayHeldMessages(conversationId);
+        } else {
           held?.buffer.clear(conversationId);
-        }
-        // Held messages predate what the store holds now (e.g. a message sent from a change
-        // callback). For duplicate ids `setMessages` keeps the first position and the last value.
-        const heldMessages = buffer?.flush(conversationId, [], false);
-        if (heldMessages && heldMessages.length > 0) {
-          store.setMessages([
-            ...heldMessages,
-            ...store.state.messageIds.map((id) => store.state.messagesById[id]),
-          ]);
         }
       }
       store.setHistoryStatus('idle');
@@ -223,12 +232,21 @@ export function createConversationActions<Cursor = string>(params: {
       stopStreaming();
     }
     conversationNavigationRequestIdRef.current += 1;
+    const loadId = conversationLoadRequestIdRef.current;
     store.setActiveConversation(id);
-    // A change listener may have synchronously opened another conversation.
-    if (!keepsStream && store.state.activeConversationId === id) {
+    // A change listener may have opened another conversation and even switched back.
+    if (
+      store.state.activeConversationId !== id ||
+      conversationLoadRequestIdRef.current !== loadId
+    ) {
+      return;
+    }
+    if (keepsStream) {
+      replayHeldMessages(id);
+    } else {
       await loadConversationMessages(id);
     }
   }
 
-  return { loadConversationMessages, loadMoreHistory, setActiveConversation };
+  return { loadConversationMessages, loadMoreHistory, setActiveConversation, replayHeldMessages };
 }

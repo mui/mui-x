@@ -3,6 +3,7 @@ import type { ChatMessage } from '../../types/chat-entities';
 // Enough to rebuild the recent tail of a thread the user is not viewing, while
 // keeping memory bounded when a busy conversation streams events for a long time.
 export const REALTIME_MESSAGE_BUFFER_LIMIT = 50;
+export const REALTIME_CONVERSATION_BUFFER_LIMIT = 50;
 
 /**
  * Holds realtime messages for conversations other than the active one,
@@ -13,37 +14,57 @@ export function createRealtimeMessageBuffer() {
 
   // `message-updated` merges like `updateMessage`; `message-added` replaces like `addMessage`.
   function add(conversationId: string, message: ChatMessage, isUpdate: boolean) {
-    let messages = byConversation.get(conversationId);
-
-    if (!messages) {
-      messages = new Map();
-      byConversation.set(conversationId, messages);
+    const messages = byConversation.get(conversationId) ?? new Map<string, ChatMessage>();
+    // Move the conversation to the end even when an existing message changes.
+    byConversation.delete(conversationId);
+    byConversation.set(conversationId, messages);
+    if (byConversation.size > REALTIME_CONVERSATION_BUFFER_LIMIT) {
+      const oldestId = byConversation.keys().next().value;
+      if (oldestId !== undefined) {
+        byConversation.delete(oldestId);
+      }
     }
 
     const existing = messages.get(message.id);
 
     // Updating a key keeps its position, so only a new message can exceed the limit.
-    messages.set(message.id, isUpdate && existing ? { ...existing, ...message } : message);
+    const copy = isUpdate && existing ? { ...existing, ...message } : message;
+    messages.set(message.id, copy);
     if (messages.size > REALTIME_MESSAGE_BUFFER_LIMIT) {
       const oldestId = messages.keys().next().value;
       if (oldestId !== undefined) {
         messages.delete(oldestId);
       }
     }
+    return copy;
   }
 
-  // Without a conversation id, any conversation may hold the message.
+  // Snapshot the keys because add moves a matching conversation to the end.
   function getConversationIds(conversationId: string | undefined) {
-    return conversationId != null ? [conversationId] : byConversation.keys();
+    return conversationId != null ? [conversationId] : Array.from(byConversation.keys());
   }
 
   // Keeps a buffered copy in step with an event applied to the store instead.
   function updateIfPresent(message: ChatMessage, isUpdate: boolean) {
+    const updated: [string, ChatMessage][] = [];
     for (const id of getConversationIds(message.conversationId)) {
       if (byConversation.get(id)?.has(message.id)) {
-        add(id, message, isUpdate);
+        updated.push([id, add(id, message, isUpdate)]);
       }
     }
+
+    if (updated.length === 0) {
+      return undefined;
+    }
+
+    return (activeConversationId: string | undefined) => {
+      for (const [id, copy] of updated) {
+        // A synchronous listener can open the conversation or buffer a newer event.
+        if (id !== activeConversationId && byConversation.get(id)?.get(message.id) === copy) {
+          remove(message.id, id);
+        }
+      }
+    };
   }
 
   function remove(messageId: string, conversationId: string | undefined) {

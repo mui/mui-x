@@ -262,12 +262,13 @@ subscribe({ onEvent }) {
 Re-delivering events after a reconnect is safe: `*-added` and `*-updated` events with an already-known `id` update the existing record instead of duplicating it, so backends can replay a window of recent events on reconnect without deduplication on the client.
 
 When a conversation is active, `message-added` and `message-updated` events for a different conversation are kept out of the visible thread and held until the user opens that conversation.
-If no conversation is active, the runtime applies the event to the visible thread. When the message has a `conversationId`, the runtime discards its held copy after synchronous change callbacks run.
-Set `message.conversationId` on every message: a message without it is treated as part of the active conversation.
+If no conversation is active or the message has no `conversationId`, the runtime applies the event to the visible thread.
+After synchronous change callbacks run, it discards matching held copies except for the one needed by a pending load of the active conversation.
+Set `message.conversationId` on every message to route it to the correct thread.
 
-- **Replay:** held messages are applied after `listMessages` loads the conversation, or before the thread's messages when the adapter doesn't implement `listMessages`. If the request fails, they are dropped: the next successful load fetches the conversation from the backend. A `message-updated` event is merged into the held message it updates, as it is for messages in the store.
+- **Replay:** the runtime applies held messages after `listMessages` loads the conversation. If the adapter doesn't implement `listMessages` or the runtime keeps a reply streaming without reloading the thread, it puts held messages before the current messages. If the request fails, the runtime drops held messages and fetches the conversation from the backend on the next successful load. A `message-updated` event is merged into the held message it updates, as it is for messages in the store.
 - **Conflicts:** when the page contains a held message, the page's copy wins. A held message missing from the page is appended in arrival order. When the page reports `hasMore`, it may be older than the page, even one re-delivered after a reconnect, so it is left to history pagination instead.
-- **Bound:** the runtime holds up to 50 messages per conversation and drops the first received when a new one arrives; updating a held message does not move it. Held messages are cleared once applied, and all of them are discarded when the `adapter` changes. `message-removed` discards a held message, and `conversation-removed` discards everything held for that conversation.
+- **Bound:** the runtime holds up to 50 messages per conversation for up to 50 conversations per adapter. When a conversation exceeds its limit, the runtime drops the first message received. Updating a held message doesn't change its position. When the adapter exceeds its limit, the runtime drops all held messages for the conversation that received an add or update least recently. Held messages are cleared once applied, and all of them are discarded when the `adapter` changes. `message-removed` discards a held message, and `conversation-removed` discards everything held for that conversation.
 - **Controlled `messages`:** nothing is held or replayed, because your app owns the thread. Route other conversations' message events to your own state in `subscribe()` before calling `onEvent`.
 
 Messages already in the store are updated whatever their conversation.

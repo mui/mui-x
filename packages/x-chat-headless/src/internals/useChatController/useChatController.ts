@@ -185,7 +185,7 @@ export function useChatController<Cursor = string>({
     },
   );
 
-  const { loadConversationMessages, loadMoreHistory, setActiveConversation } = React.useMemo(
+  const conversationActions = React.useMemo(
     () =>
       createConversationActions({
         store,
@@ -201,6 +201,8 @@ export function useChatController<Cursor = string>({
 
     [setRuntimeError, stopStreaming, keepStreamOnSwitch, store],
   );
+  const { loadConversationMessages, loadMoreHistory, setActiveConversation, replayHeldMessages } =
+    conversationActions;
 
   const { sendMessage, sendMessageIfIdle, retry, regenerate, pruneAttachmentsByMessageIds } =
     React.useMemo(
@@ -373,7 +375,15 @@ export function useChatController<Cursor = string>({
       realtimeMessageBuffer,
     });
 
-    void Promise.resolve(adapter.subscribe({ onEvent: handleRealtimeEvent }))
+    void Promise.resolve(
+      adapter.subscribe({
+        onEvent(event) {
+          if (!isDisposed) {
+            handleRealtimeEvent(event);
+          }
+        },
+      }),
+    )
       .then((resolvedCleanup) => {
         if (isDisposed) {
           resolvedCleanup?.();
@@ -427,6 +437,7 @@ export function useChatController<Cursor = string>({
       if (isStreaming && streamingConversationId !== nextActiveConversationId) {
         // A kept stream is the new conversation's reply, so its messages are not reloaded.
         if (keepStreamOnSwitch(nextActiveConversationId)) {
+          replayHeldMessages(nextActiveConversationId);
           return;
         }
         stopStreaming();

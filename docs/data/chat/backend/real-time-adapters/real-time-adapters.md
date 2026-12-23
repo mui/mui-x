@@ -274,7 +274,9 @@ The runtime performs no reordering or de-duplication beyond this — if strict o
 | `message-removed` | `{ messageId, conversationId? }` | Removes the message from the store |
 
 When a conversation is active, `message-added` and `message-updated` events whose `message.conversationId` names a different conversation are not added to the visible thread.
-The runtime holds up to 50 of them per conversation, dropping the first received, and applies them when that conversation opens, on top of the `listMessages` result when the adapter implements it.
+The runtime holds up to 50 messages per conversation for up to 50 conversations per adapter.
+When the adapter exceeds its limit, the runtime discards the held messages for the conversation that received an add or update least recently.
+When the conversation opens, the runtime applies held messages after loading the `listMessages` result or before the current messages if it skips the load.
 See [Real-time sync](/x/react-chat/multi-conversation/real-time-sync/#event-delivery-guarantees) for how held messages are merged with a partial page.
 `message-removed` and `conversation-removed` events discard them.
 With controlled `messages`, the runtime ignores adds and updates for another conversation when the message is not in the store.

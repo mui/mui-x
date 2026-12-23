@@ -45,16 +45,14 @@ export function createRealtimeActions(params: {
           return;
         }
         // Before the store write: its change callback may open the conversation and replay the buffer.
-        realtimeMessageBuffer.updateIfPresent(message, isUpdate);
+        const discardVisibleCopies = realtimeMessageBuffer.updateIfPresent(message, isUpdate);
         if (isStored && isUpdate) {
           store.updateMessage(message.id, message);
         } else {
           store.addMessage(message);
         }
-        // Once synchronous listeners have run, a visible copy could be deleted locally.
-        if (activeConversationId == null && message.conversationId != null) {
-          realtimeMessageBuffer.remove(message.id, message.conversationId);
-        }
+        // A pending load of the active conversation still needs its copy when the page arrives.
+        discardVisibleCopies?.(store.state.activeConversationId);
         return;
       }
       case 'message-removed':
@@ -83,7 +81,9 @@ export function createRealtimeActions(params: {
             stopStreaming();
           }
           store.setActiveConversation(undefined);
-          store.resetMessages();
+          if (store.state.activeConversationId == null) {
+            store.resetMessages();
+          }
         }
         return;
       case 'presence':

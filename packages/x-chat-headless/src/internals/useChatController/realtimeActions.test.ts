@@ -3,6 +3,7 @@ import { ChatStore } from '../../store/ChatStore';
 import { createConversationActions } from './conversationActions';
 import {
   createRealtimeMessageBuffer,
+  REALTIME_CONVERSATION_BUFFER_LIMIT,
   REALTIME_MESSAGE_BUFFER_LIMIT,
 } from './realtimeMessageBuffer';
 import { createRealtimeActions } from './realtimeActions';
@@ -387,6 +388,22 @@ describe('createRealtimeActions', () => {
         expect(store.state.historyStatus).toBe('loaded');
       });
 
+      it('does not reset a thread opened again by a change listener', async () => {
+        const { store, handleRealtimeEvent, setActiveConversation } = setup();
+        handleRealtimeEvent({ type: 'message-added', message: createMessage('m1', 'c2') });
+        const unsubscribe = store.subscribe((state) => {
+          if (state.activeConversationId === 'c2') {
+            unsubscribe();
+            void setActiveConversation('c3');
+            void setActiveConversation('c2');
+          }
+        });
+
+        await setActiveConversation('c2');
+
+        expect(store.state.messageIds).toEqual(['m1']);
+      });
+
       it('keeps a message sent from a change listener when held messages are replayed', async () => {
         const { store, handleRealtimeEvent, setActiveConversation } = setup({
           initialMessages: [createMessage('old', 'c1')],
@@ -485,6 +502,21 @@ describe('createRealtimeActions', () => {
         expect(store.state.messageIds).toEqual(['m2']);
       });
 
+      it('conversation-removed: keeps the thread selected by a change listener', () => {
+        const { store, handleRealtimeEvent, setActiveConversation } = setup();
+        handleRealtimeEvent({ type: 'message-added', message: createMessage('m1', 'c2') });
+        store.subscribe((state) => {
+          if (state.activeConversationId == null) {
+            void setActiveConversation('c2');
+          }
+        });
+
+        handleRealtimeEvent({ type: 'conversation-removed', conversationId: 'c1' });
+
+        expect(store.state.activeConversationId).toBe('c2');
+        expect(store.state.messageIds).toEqual(['m1']);
+      });
+
       it('conversation-removed: drops the conversation buffer', async () => {
         const { store, handleRealtimeEvent, setActiveConversation } = setup();
 
@@ -506,6 +538,28 @@ describe('createRealtimeActions', () => {
         expect(store.state.messageIds).toHaveLength(REALTIME_MESSAGE_BUFFER_LIMIT);
         expect(store.state.messageIds[0]).toBe('m1');
         expect(store.state.messageIds.at(-1)).toBe(`m${REALTIME_MESSAGE_BUFFER_LIMIT}`);
+      });
+
+      it('evicts the conversation that received a message least recently', async () => {
+        const { store, handleRealtimeEvent, setActiveConversation } = setup();
+        for (let index = 0; index < REALTIME_CONVERSATION_BUFFER_LIMIT; index += 1) {
+          handleRealtimeEvent({
+            type: 'message-added',
+            message: createMessage(`m${index}`, `other${index}`),
+          });
+        }
+        handleRealtimeEvent({
+          type: 'message-updated',
+          message: createMessage('m0', 'other0', 'edited'),
+        });
+        handleRealtimeEvent({ type: 'message-added', message: createMessage('new', 'new') });
+
+        await setActiveConversation('other1');
+        expect(store.state.messageIds).toEqual([]);
+        await setActiveConversation('other0');
+        expect(getTexts(store)).toEqual(['edited']);
+        await setActiveConversation('new');
+        expect(store.state.messageIds).toEqual(['new']);
       });
 
       it('message-updated: merges buffered updates like updateMessage', async () => {
@@ -556,6 +610,43 @@ describe('createRealtimeActions', () => {
         await setActiveConversation('c2');
 
         expect(store.state.messageIds).toEqual([]);
+      });
+
+      it.each(['c1', undefined])(
+        'does not replay a locally deleted unscoped update with active conversation %s',
+        async (activeConversationId) => {
+          const listMessages = vi.fn().mockResolvedValue({ messages: [] });
+          const { store, handleRealtimeEvent, setActiveConversation } = setup({ listMessages });
+          handleRealtimeEvent({ type: 'message-added', message: createMessage('m1', 'c2') });
+          await setActiveConversation(activeConversationId);
+          handleRealtimeEvent({ type: 'message-updated', message: updatedMessage });
+          expect(getTexts(store)).toEqual(['Hello (edited)']);
+
+          store.removeMessage('m1');
+          await setActiveConversation('c2');
+
+          expect(store.state.messageIds).toEqual([]);
+        },
+      );
+
+      it('keeps a newer copy held by a change listener', async () => {
+        const { store, handleRealtimeEvent, setActiveConversation } = setup();
+        handleRealtimeEvent({ type: 'message-added', message: createMessage('m1', 'c2', 'v1') });
+        await setActiveConversation(undefined);
+        const unsubscribe = store.subscribe((state) => {
+          if (state.messagesById.m1) {
+            unsubscribe();
+            void setActiveConversation('c1');
+            handleRealtimeEvent({
+              type: 'message-updated',
+              message: createMessage('m1', 'c2', 'v3'),
+            });
+          }
+        });
+        handleRealtimeEvent({ type: 'message-updated', message: createMessage('m1', 'c2', 'v2') });
+        await setActiveConversation('c2');
+
+        expect(getTexts(store)).toEqual(['v3']);
       });
 
       it('keeps a held copy in step with an update without a conversation id', async () => {
