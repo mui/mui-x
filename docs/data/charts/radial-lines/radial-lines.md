@@ -80,7 +80,7 @@ There is a slight difference between the `event` of `onItemClick` and `onAxisCli
 
 Use `ChartsRadialDataProviderPremium` to provide `series`, `rotationAxis`, and `radiusAxis` props for composition.
 
-In addition to the shared chart components available for [composition](/x/react-charts/composition/), you can use `RadialLinePlot`, `RadialAreaPlot`, `RadialMarkPlot`, and `RadialLineHighlightPlot` to draw the lines, areas, marks, and highlight indicator.
+In addition to the shared chart components available for [composition](/x/react-charts/composition/), you can use `RadialLinePlot`, `RadialAreaPlot`, `RadialMarkPlot`, `RadialLineHighlightPlot`, and `FocusedRadialLineMark` to draw the lines, areas, marks, highlight indicator, and focus ring.
 
 Here's how the radial line chart is composed:
 
@@ -100,6 +100,7 @@ Here's how the radial line chart is composed:
       <ChartsRadiusAxis />
       <RadialMarkPlot />
       <RadialLineHighlightPlot />
+      <FocusedRadialLineMark />
       <ChartsClipPath id={clipPathId} />
     </ChartsSurface>
     <ChartsTooltip />

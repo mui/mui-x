@@ -106,6 +106,18 @@ function surrounds(outer: Element | null, inner: Element) {
   return o.left < i.left && o.top < i.top && o.right > i.right && o.bottom > i.bottom;
 }
 
+/** Smallest distance between the two outlines, in px. */
+function getGap(a: SVGPathElement, b: SVGPathElement) {
+  const sample = (path: SVGPathElement) => {
+    const length = path.getTotalLength();
+    return Array.from({ length: 401 }, (_, i) => path.getPointAtLength((length * i) / 400));
+  };
+  const bPoints = sample(b);
+  return Math.min(
+    ...sample(a).map((p) => Math.min(...bPoints.map((q) => Math.hypot(p.x - q.x, p.y - q.y)))),
+  );
+}
+
 describe('<RadialBarChart /> - focus indicator', () => {
   const { render } = createRenderer();
 
@@ -189,6 +201,88 @@ describe('<RadialBarChart /> - focus indicator', () => {
     const indicator = container.querySelector(focusIndicatorSelector)!.getBoundingClientRect();
     expect(indicator.width).to.be.above(4);
     expect(indicator.height).to.be.above(4);
+  });
+
+  it.skipIf(isJSDOM)('distinguishes 0-value bars of different series', async () => {
+    const { container, user } = render(
+      <RadialBarChart
+        height={300}
+        width={300}
+        series={[{ data: [11, 0, 20] }, { data: [8, 0, 13] }]}
+      />,
+    );
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+    await user.keyboard('[ArrowRight]');
+    const first = container.querySelector(focusIndicatorSelector)!.getBoundingClientRect();
+
+    await user.keyboard('[ArrowUp]');
+    const second = container.querySelector(focusIndicatorSelector)!.getBoundingClientRect();
+
+    expect(Math.hypot(first.x - second.x, first.y - second.y)).to.be.above(1);
+  });
+
+  it('does not crash when focusing a bar below the radius axis minimum', async () => {
+    const { container, user } = render(
+      <RadialBarChart
+        height={300}
+        width={300}
+        series={[{ data: [80, 40, 90] }]}
+        radiusAxis={[{ min: 50, max: 100 }]}
+      />,
+    );
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+    await user.keyboard('[ArrowRight]');
+    expect(container.querySelector(focusIndicatorSelector)).to.equal(null);
+
+    await user.keyboard('[ArrowRight]');
+    expect(container.querySelector(focusIndicatorSelector)).not.to.equal(null);
+  });
+
+  [49, 51, 75].forEach((value) => {
+    it.skipIf(isJSDOM)(
+      `keeps an even gap around a bar covering ${value}% of the circle`,
+      async () => {
+        const { container, user } = render(
+          <RadialBarChart
+            height={300}
+            width={300}
+            skipAnimation
+            series={[{ data: [value, 90], layout: 'horizontal' }]}
+            radiusAxis={[{ scaleType: 'band', data: ['A', 'B'], minRadius: 10 }]}
+            rotationAxis={[{ scaleType: 'linear', min: 0, max: 100 }]}
+          />,
+        );
+
+        await user.keyboard('{Tab}');
+        await user.keyboard('[ArrowRight]');
+
+        const indicator = container.querySelector<SVGPathElement>(focusIndicatorSelector)!;
+        const bar = container.querySelector<SVGPathElement>(`.${radialBarClasses.element}`)!;
+        expect(getGap(indicator, bar)).to.be.closeTo(3, 0.1);
+      },
+    );
+  });
+
+  it('clips the indicator to the drawing area like the bars', async () => {
+    const { container, user } = render(
+      <RadialBarChart
+        height={300}
+        width={300}
+        series={[{ data: [300, 40, 90] }]}
+        radiusAxis={[{ min: 0, max: 100 }]}
+      />,
+    );
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+
+    expect(container.querySelector(focusIndicatorSelector)!.closest('[clip-path]')).not.to.equal(
+      null,
+    );
   });
 
   it('outlines the focused bar when composed with ChartsRadialDataProviderPremium', async () => {

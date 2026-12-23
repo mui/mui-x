@@ -8,6 +8,8 @@ import { selectorChartPolarCenter, useChartsContext } from '@mui/x-charts/intern
 import { useRadialBarPlotData } from './useRadialBarPlotData';
 
 const PADDING = 3;
+// Keeps the outlines of 0-value bars distinguishable from each other.
+const MIN_OUTER_RADIUS = 8;
 
 interface ArcGeometry {
   startAngle: number;
@@ -21,11 +23,19 @@ interface ArcGeometry {
  * and a wedge tip at the center is wrapped by a cap behind it.
  */
 function getFocusPath({ startAngle, endAngle, innerRadius, outerRadius }: ArcGeometry) {
-  const r1 = outerRadius + PADDING;
+  // The bar is entirely below the radius axis minimum.
+  if (!Number.isFinite(outerRadius) || outerRadius < 0) {
+    return null;
+  }
+
+  const r1 = Math.max(outerRadius + PADDING, MIN_OUTER_RADIUS);
   const r0 = innerRadius - PADDING;
   const outerPadding = Math.asin(PADDING / r1);
+  const innerPadding = r0 > PADDING ? Math.asin(PADDING / r0) : Math.PI / 2;
+  const angle = endAngle - startAngle;
 
-  if (endAngle - startAngle >= Math.PI) {
+  // No room for a cap at the center, or for the inner padding between the two ends.
+  if (angle >= Math.PI && (r0 <= PADDING || angle + 2 * innerPadding >= 2 * Math.PI)) {
     return d3Arc()({
       startAngle: startAngle - outerPadding,
       endAngle: endAngle + outerPadding,
@@ -40,10 +50,9 @@ function getFocusPath({ startAngle, endAngle, innerRadius, outerRadius }: ArcGeo
   const path = d3Path();
   path.arc(0, 0, r1, a0 - outerPadding, a1 + outerPadding);
   if (r0 > PADDING) {
-    const innerPadding = Math.asin(PADDING / r0);
     path.arc(0, 0, r0, a1 + innerPadding, a0 - innerPadding, true);
   } else {
-    path.arc(0, 0, PADDING, a1 + Math.PI / 2, a0 - Math.PI / 2);
+    path.arc(0, 0, PADDING, a1 + innerPadding, a0 - innerPadding);
   }
   path.closePath();
   return path.toString();
