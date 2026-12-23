@@ -1,5 +1,6 @@
 'use client';
 import * as React from 'react';
+import { activeElement, contains } from '@base-ui/utils/shadowDom';
 
 /**
  * Owns the open/close state of a collapsible `<details>` block (a tool card or
@@ -31,12 +32,14 @@ export function useDisclosure(
   }
 
   React.useEffect(() => {
-    if (open || !disclosureRef?.current) {
+    const el = disclosureRef?.current;
+    // Check the element, not `open`: slot props can override it, and a custom
+    // slot may forward the ref to something that is not a `<details>`.
+    if (open || !el || el.open !== false) {
       return;
     }
-    const el = disclosureRef.current;
-    const active = el.ownerDocument.activeElement;
-    if (active && el.contains(active)) {
+    const active = activeElement(el.ownerDocument);
+    if (active && contains(el, active)) {
       const summary = el.querySelector('summary');
       if (summary && summary !== active) {
         (summary as HTMLElement).focus();

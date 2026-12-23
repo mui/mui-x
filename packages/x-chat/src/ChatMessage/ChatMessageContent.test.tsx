@@ -155,14 +155,115 @@ describe('ChatMessageContent', () => {
       expect(details().hasAttribute('open')).toBe(true);
     });
 
+    it('applies a resolver on each streaming transition', () => {
+      const { finishStreaming } = renderReasoning('streaming', (ownerState) => !ownerState.streaming);
+      expect(details().hasAttribute('open')).toBe(false);
+      finishStreaming();
+      expect(details().hasAttribute('open')).toBe(true);
+    });
+
     it('falls back to the built-in default when the resolver returns undefined', () => {
-      renderReasoning('done', (ownerState) => (ownerState.streaming ? false : undefined));
+      const { finishStreaming } = renderReasoning('streaming', () => undefined);
+      expect(details().hasAttribute('open')).toBe(true);
+      finishStreaming();
       expect(details().hasAttribute('open')).toBe(false);
     });
 
-    it('respects a manual toggle', () => {
-      renderReasoning('done');
+    it('does not crash with a class component root slot', () => {
+      // A class instance (not a DOM node) is what the internal ref receives here.
+      // eslint-disable-next-line react/prefer-stateless-function
+      class ClassRoot extends React.Component<React.HTMLAttributes<HTMLDetailsElement>> {
+        render() {
+          const { ownerState, ...other } = this.props as typeof this.props & { ownerState?: unknown };
+          return <details {...other} />;
+        }
+      }
+      render(
+        <ChatRoot
+          adapter={createAdapter()}
+          initialMessages={[
+            { id: 'm1', role: 'assistant', parts: [{ type: 'reasoning', text: 'hmm', state: 'done' }] },
+          ]}
+        >
+          <MessageRoot messageId="m1">
+            <ChatMessageContent partProps={{ reasoning: { slots: { root: ClassRoot } } }} />
+          </MessageRoot>
+        </ChatRoot>,
+      );
+      expect(screen.getByText('hmm')).not.toBe(null);
+    });
+
+    it('keeps focus when slotProps keep the block open after streaming', () => {
+      function FocusableContent(props: React.HTMLAttributes<HTMLDivElement> & { ownerState?: unknown }) {
+        const { ownerState, children, ...other } = props;
+        return (
+          <div {...other}>
+            <button type="button">inside</button>
+            {children}
+          </div>
+        );
+      }
+      let store!: ReturnType<typeof useChatStore>;
+      function CaptureStore() {
+        store = useChatStore();
+        return null;
+      }
+      render(
+        <ChatRoot
+          adapter={createAdapter()}
+          initialMessages={[
+            {
+              id: 'm1',
+              role: 'assistant',
+              parts: [{ type: 'reasoning', text: 'hmm', state: 'streaming' }],
+            },
+          ]}
+        >
+          <CaptureStore />
+          <MessageRoot messageId="m1">
+            <ChatMessageContent
+              partProps={{
+                reasoning: {
+                  slots: { content: FocusableContent },
+                  slotProps: { root: { open: true } },
+                },
+              }}
+            />
+          </MessageRoot>
+        </ChatRoot>,
+      );
+      const button = screen.getByRole('button', { name: 'inside' });
+      act(() => button.focus());
+      act(() => {
+        store.updateMessage('m1', { parts: [{ type: 'reasoning', text: 'hmm', state: 'done' }] });
+      });
+      expect(document.activeElement).toBe(button);
+    });
+
+    it('calls a consumer onToggle passed through slotProps', () => {
+      const onToggle = vi.fn();
+      render(
+        <ChatRoot
+          adapter={createAdapter()}
+          initialMessages={[
+            { id: 'm1', role: 'assistant', parts: [{ type: 'reasoning', text: 'hmm', state: 'done' }] },
+          ]}
+        >
+          <MessageRoot messageId="m1">
+            <ChatMessageContent partProps={{ reasoning: { slotProps: { root: { onToggle } } } }} />
+          </MessageRoot>
+        </ChatRoot>,
+      );
+      details().open = true;
+      fireEvent(details(), new Event('toggle'));
+      expect(onToggle).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps a manual toggle across re-renders with an unchanged policy', () => {
+      // `finishStreaming` on an already-done part re-renders without a transition.
+      const { finishStreaming } = renderReasoning('done');
       fireEvent.click(details().querySelector('summary')!);
+      finishStreaming();
       expect(details().hasAttribute('open')).toBe(true);
     });
   });
