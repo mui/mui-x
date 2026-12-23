@@ -279,7 +279,7 @@ export const schedulerEventSelectors = {
    */
   isDeletable: (state: State, eventId: SchedulerEventId) =>
     state.eventDeletion !== false &&
-    state.processedEventLookup.has(eventId) &&
+    processedEventSelector(state, eventId) != null &&
     !isEventReadOnlySelector(state, eventId),
   isResizable: (state: State, eventId: SchedulerEventId, side: SchedulerEventSide) => {
     if (isEventReadOnlySelector(state, eventId)) {

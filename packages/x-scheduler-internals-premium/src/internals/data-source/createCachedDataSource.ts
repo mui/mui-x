@@ -1,11 +1,12 @@
+import { warnOnce } from '@mui/x-internals/warning';
 import type { SchedulerEventId } from '@mui/x-scheduler-internals/models';
 import type {
   SchedulerDataSource,
-  SchedulerDataSourceEditingCapability,
+  SchedulerDataSourceChanges,
   SchedulerDataSourceQuery,
   SchedulerDependency,
 } from '../../models';
-import { getDependencyId, settleChanges } from './changes';
+import { copyChanges, getDependencyId, settleChanges } from './changes';
 import { createRangeCache } from './createRangeCache';
 import type { TimeRange } from './ranges';
 
@@ -29,9 +30,9 @@ export interface CreateCachedDataSourceOptions<TEvent extends object> {
   };
 }
 
-export interface CachedSchedulerDataSource<
-  TEvent extends object,
-> extends SchedulerDataSource<TEvent> {
+export interface CachedSchedulerDataSource<TEvent extends object> extends Required<
+  SchedulerDataSource<TEvent>
+> {
   /**
    * Forgets the loaded ranges and makes the components load theirs again.
    */
@@ -94,40 +95,63 @@ export function createCachedDataSource<TEvent extends object>(
     emitChange();
   };
 
-  const persist =
-    (save: SchedulerDataSourceEditingCapability<TEvent>['persist']): typeof save =>
-    async (changes) => {
-      const entry = {
-        ids: new Set([...changes.events.updated, ...changes.events.deleted].map(getEventId)),
-        isOutdated: false,
-      };
-      for (const other of saves) {
-        if (Array.from(entry.ids).some((id) => other.ids.has(id))) {
-          entry.isOutdated = true;
-          other.isOutdated = true;
-        }
+  const applySavedChanges = ({
+    events,
+    dependencies: links,
+  }: SchedulerDataSourceChanges<TEvent>) => {
+    const movedIds = new Set([...events.created, ...events.updated].map(getEventId));
+    if (movedIds.has(undefined as any)) {
+      if (process.env.NODE_ENV !== 'production') {
+        warnOnce(
+          [
+            'MUI X Scheduler: `createCachedDataSource()` found an event without an id.',
+            'The saved changes cannot be applied to the loaded ranges, so they are loaded again after each save.',
+            'Pass the `getEventId` option when the events store their id in another property.',
+          ].join('\n'),
+        );
       }
-      saves.add(entry);
-      try {
-        const result = await save(changes);
-        const settled = settleChanges(changes, result, getEventId);
-        if (settled && entry.isOutdated) {
-          // Another change happened during the save. Only the server knows which one is last.
-          invalidate();
-        } else if (settled) {
-          eventCache.applyChanges(settled.changes.events);
-          dependencyCache?.applyChanges(settled.changes.dependencies);
-          emitChange();
-        }
-        return result;
-      } catch (error) {
-        // The server can have saved a part of the change.
-        invalidate();
-        throw error;
-      } finally {
-        saves.delete(entry);
-      }
+      invalidate();
+      return;
+    }
+    eventCache.applyChanges(events);
+    dependencyCache?.applyChanges(links);
+    // An event can move to any range, with its dependencies.
+    dependencyCache?.spread(
+      ({ source: from, target }) => movedIds.has(from) || movedIds.has(target),
+    );
+    emitChange();
+  };
+
+  const persist = async (changes: SchedulerDataSourceChanges<TEvent>) => {
+    const entry = {
+      ids: new Set([...changes.events.updated, ...changes.events.deleted].map(getEventId)),
+      isOutdated: false,
     };
+    for (const other of saves) {
+      if (Array.from(entry.ids).some((id) => other.ids.has(id))) {
+        entry.isOutdated = true;
+        other.isOutdated = true;
+      }
+    }
+    saves.add(entry);
+    try {
+      const result = await editing!.persist(copyChanges(changes));
+      const settled = settleChanges(changes, result, getEventId);
+      if (settled && entry.isOutdated) {
+        // Another change happened during the save. Only the server knows which one is last.
+        invalidate();
+      } else if (settled) {
+        applySavedChanges(settled.changes);
+      }
+      return result;
+    } catch (error) {
+      // The server can have saved a part of the change.
+      invalidate();
+      throw error;
+    } finally {
+      saves.delete(entry);
+    }
+  };
 
   if (initialData) {
     const range = toTimeRange(initialData);
@@ -143,7 +167,7 @@ export function createCachedDataSource<TEvent extends object>(
     }),
     getInitialEvents: ({ query }) => {
       const events = eventCache.read(toTimeRange(query));
-      return events && { events };
+      return events ? { events } : source.getInitialEvents?.({ query });
     },
     capabilities: {
       ...(dependencyCache && {
@@ -153,13 +177,13 @@ export function createCachedDataSource<TEvent extends object>(
           }),
           getInitialDependencies: ({ query }) => {
             const loaded = dependencyCache.read(toTimeRange(query));
-            return loaded && { dependencies: loaded };
+            return loaded
+              ? { dependencies: loaded }
+              : dependencies!.getInitialDependencies?.({ query });
           },
         },
       }),
-      ...(editing && {
-        editing: { persist: persist((changes) => editing.persist(changes)) },
-      }),
+      ...(editing && { editing: { persist } }),
     },
     subscribe: (_type, listener) => {
       if (listeners.size === 0 && source.subscribe) {

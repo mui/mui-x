@@ -125,6 +125,9 @@ export class EventDialogFormStore<
    * Records that the time fields now hold times of the editing session.
    */
   public markTimedValues = () => {
-    this.timedValues = true;
+    // The values are locked while saving.
+    if (!this.state.isSaving) {
+      this.timedValues = true;
+    }
   };
 }

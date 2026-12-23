@@ -62,7 +62,7 @@ export interface SchedulerChangeErrors {
   /**
    * The reasons by property of the event, for example `start` or a custom one.
    */
-  fields?: Record<string, string>;
+  fields?: Record<string, string | undefined>;
 }
 
 export type SchedulerSaveOutcome =

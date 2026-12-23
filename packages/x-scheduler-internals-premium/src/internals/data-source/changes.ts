@@ -46,6 +46,7 @@ export function applyListChanges<T extends object>(
   }
   const deletedIds = new Set(deleted.map(getId));
   const written = new Map<Id, T>();
+  const listedIds = new Set<Id>();
   for (const item of created) {
     written.set(getId(item), item);
   }
@@ -58,12 +59,11 @@ export function applyListChanges<T extends object>(
     if (deletedIds.has(id)) {
       continue;
     }
-    const replacement = written.get(id);
-    written.delete(id);
-    result.push(replacement ?? item);
+    listedIds.add(id);
+    result.push(written.get(id) ?? item);
   }
   for (const [id, item] of written) {
-    if (!deletedIds.has(id)) {
+    if (!listedIds.has(id) && !deletedIds.has(id)) {
       result.push(item);
     }
   }
@@ -108,6 +108,18 @@ function matchCreated<T extends object>(
   return returned.map((item, index) => {
     const temporaryId = getId(sent[index]);
     const id = getId(item);
+    if (id == null) {
+      if (process.env.NODE_ENV !== 'production') {
+        warnOnce(
+          [
+            `MUI X Scheduler: \`dataSource.capabilities.editing.persist\` returned an item without an id in \`${name}.created\`.`,
+            'It could not be displayed, so the item that was sent is kept with its temporary id.',
+            `Return the complete items in \`${name}.created\`, or leave it out.`,
+          ].join('\n'),
+        );
+      }
+      return sent[index];
+    }
     if (id !== temporaryId) {
       ids.set(temporaryId, id);
     }
@@ -129,6 +141,25 @@ export function renameDependencyEvents(
     : { ...dependency, source, target };
 }
 
+const copyLists = <T extends object>(lists: { created: T[]; updated: T[]; deleted: T[] }) => {
+  const copy = (list: T[]) => list.map((item) => ({ ...item }));
+  return {
+    created: copy(lists.created),
+    updated: copy(lists.updated),
+    deleted: copy(lists.deleted),
+  };
+};
+
+/**
+ * What `persist` receives. It can write on the models, for example the ids of the server.
+ */
+export function copyChanges<TEvent extends object>({
+  events,
+  dependencies,
+}: SchedulerDataSourceChanges<TEvent>): SchedulerDataSourceChanges<TEvent> {
+  return { events: copyLists(events), dependencies: copyLists(dependencies) };
+}
+
 /**
  * Reads the result of `persist`: the change to keep, or `null` when it is rejected or discarded.
  */
@@ -140,7 +171,15 @@ export function settleChanges<TEvent extends object>(
   if (result?.action === 'discard' || result?.action === 'reject') {
     return null;
   }
-  const saved = result?.action === 'accept' ? result : undefined;
+  if (result && result.action !== 'accept') {
+    // Handled like a failed save. For example the JSON of a server that refused the change.
+    throw /* minify-error-disabled */ new Error(
+      'MUI X Scheduler: The `action` returned by `dataSource.capabilities.editing.persist` should be `accept`, `reject` or `discard`. ' +
+        'Without a known action, the change could be displayed as saved when it is not. ' +
+        'Return one of them, or nothing to accept the change.',
+    );
+  }
+  const saved = result || undefined;
   const eventIds = new Map<Id, SchedulerEventId>();
   const dependencyIds = new Map<Id, Id>();
   const rename = (dependency: SchedulerDependency) => renameDependencyEvents(dependency, eventIds);

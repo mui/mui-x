@@ -21,6 +21,7 @@ import type { SchedulerEvent, SchedulerEventId } from '@mui/x-scheduler-internal
 import { schedulerEventSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
 import type {
   SchedulerDataSource,
+  SchedulerDataSourceChanges,
   SchedulerDataSourcePersistResult,
   SchedulerDataSourceQuery,
   SchedulerDataSourceRequest,
@@ -31,6 +32,7 @@ import type {
 } from '../../models';
 import {
   applyChanges,
+  copyChanges,
   getDependencyId,
   renameDependencyEvents,
   settleChanges,
@@ -96,6 +98,11 @@ export class SchedulerLazyLoadingPlugin<
 
   private session: SourceSession<TEvent> | null = null;
 
+  /**
+   * What `hasSourceDependencies` returned for the previous parameters.
+   */
+  declare private usesSourceDependencies: boolean;
+
   private loadedKey: string | null = null;
 
   private request: {
@@ -109,7 +116,7 @@ export class SchedulerLazyLoadingPlugin<
     /**
      * The changes saved since the request was sent, which its response can miss.
      */
-    saved: SettledChanges<TEvent>[];
+    saved: SchedulerDataSourceChanges<TEvent>[];
   } | null = null;
 
   /**
@@ -126,8 +133,6 @@ export class SchedulerLazyLoadingPlugin<
 
   private pendingIsInstantLoad = false;
 
-  private pendingComputeRange: (() => DateRange | null) | null = null;
-
   constructor(store: SchedulerStore<TEvent, any, State, Parameters>) {
     this.store = store;
 
@@ -135,6 +140,7 @@ export class SchedulerLazyLoadingPlugin<
     if (dataSource) {
       this.session = { source: dataSource, loaded: EMPTY_RESULT, pendingWrites: [] };
     }
+    this.usesSourceDependencies = this.hasSourceDependencies();
     this.disposables.defer(() => this.unsubscribeFromSource?.());
     this.disposables.defer(store.subscribeEvent('eventsUpdated', this.handleEventsUpdated));
     this.disposables.defer(() => {
@@ -160,22 +166,44 @@ export class SchedulerLazyLoadingPlugin<
   private unsubscribeFromSource: (() => void) | null = null;
 
   /**
-   * Loads the range from the new source when the `dataSource` parameter changes.
+   * Loads the range from the new source when the `dataSource` parameter changes, or goes back to
+   * the `events` when it is removed.
    */
   public handleParametersUpdated() {
     const { dataSource } = this.store.parameters;
-    if (!dataSource || dataSource === this.session?.source) {
+    if (dataSource === this.session?.source) {
+      const hadSourceDependencies = this.usesSourceDependencies;
+      this.usesSourceDependencies = this.hasSourceDependencies();
+      if (this.session && this.usesSourceDependencies && !hadSourceDependencies) {
+        // The `dependencies` prop was removed.
+        this.session.loaded = { ...this.session.loaded, dependencies: [] };
+        this.publish();
+        this.loadVisibleRange();
+      }
       return;
     }
     // The saves of the previous source go on, without showing their result.
-    this.session = { source: dataSource, loaded: EMPTY_RESULT, pendingWrites: [] };
+    this.session = dataSource
+      ? { source: dataSource, loaded: EMPTY_RESULT, pendingWrites: [] }
+      : null;
+    this.usesSourceDependencies = this.hasSourceDependencies();
+    this.request?.controller.abort();
+    this.request = null;
     this.loadedKey = null;
     this.unsentWrite = null;
     this.writesBeforeReload.clear();
     this.unsubscribeFromSource?.();
     this.unsubscribeFromSource = null;
-    this.publish();
-    this.loadVisibleRange();
+    if (this.session) {
+      this.publish();
+      this.loadVisibleRange();
+      return;
+    }
+    this.dismissLoadError();
+    this.updateEventsState(this.store.parameters.events, {
+      isLoading: false,
+      pendingEventIds: new Set(),
+    });
   }
 
   /**
@@ -185,10 +213,10 @@ export class SchedulerLazyLoadingPlugin<
     return null;
   }
 
-  private loadVisibleRange() {
+  private loadVisibleRange(immediate = true) {
     const range = this.getVisibleRange();
     if (range !== null) {
-      this.queueDataFetchForRange(range, true);
+      this.queueDataFetchForRange(range, immediate);
     }
   }
 
@@ -279,12 +307,11 @@ export class SchedulerLazyLoadingPlugin<
   }
 
   /**
-   * Coalesces multiple calls within the same tick into one microtask. The latest
-   * `computeRange` wins; `isInstantLoad=true` is sticky across coalesced calls.
+   * Coalesces multiple calls within the same tick into one microtask, which reads the visible
+   * range. `isInstantLoad=true` is sticky across coalesced calls.
    */
-  protected scheduleFetch = (computeRange: () => DateRange | null, isInstantLoad: boolean) => {
+  protected scheduleFetch = (isInstantLoad: boolean) => {
     this.pendingIsInstantLoad ||= isInstantLoad;
-    this.pendingComputeRange = computeRange;
     if (this.isFetchScheduled) {
       return;
     }
@@ -294,12 +321,8 @@ export class SchedulerLazyLoadingPlugin<
       this.isFetchScheduled = false;
       const immediate = this.pendingIsInstantLoad;
       this.pendingIsInstantLoad = false;
-      if (this.disposables.disposed) {
-        return;
-      }
-      const range = this.pendingComputeRange?.() ?? null;
-      if (range !== null) {
-        this.queueDataFetchForRange(range, immediate);
+      if (!this.disposables.disposed) {
+        this.loadVisibleRange(immediate);
       }
     });
   };
@@ -311,7 +334,6 @@ export class SchedulerLazyLoadingPlugin<
     if (this.disposables.disposed || !this.session) {
       return;
     }
-    this.subscribeToSource();
     const wholeDays = toWholeDays(range, this.store.state.displayTimezone);
     const key = getDateRangeKey(wholeDays);
 
@@ -324,14 +346,12 @@ export class SchedulerLazyLoadingPlugin<
       saved: [],
     };
     this.request = request;
+    // After setting the request: a source can call its listener when subscribing.
+    this.subscribeToSource();
 
     const isShown = this.loadedKey === key || this.showInitialEvents(range);
-    if (!isShown) {
-      // Before the debounce, so the skeletons show at once.
-      this.store.set('isLoading', true);
-    } else if (this.store.state.isLoading) {
-      this.store.set('isLoading', false);
-    }
+    // Before the debounce, so the skeletons show at once.
+    this.store.set('isLoading', !isShown);
 
     this.timeoutManager.clearTimeout('debounce');
     if (!immediate) {
@@ -372,6 +392,8 @@ export class SchedulerLazyLoadingPlugin<
   private load = async (request: NonNullable<typeof this.request>) => {
     const { range, key, controller } = request;
     const session = this.session!;
+    // The changes from before the request was sent are in its response.
+    request.isOutdated = false;
     try {
       const response = await this.loadFromSource(session.source, {
         query: toQuery(range),
@@ -381,15 +403,12 @@ export class SchedulerLazyLoadingPlugin<
         return;
       }
       session.loaded = request.saved.reduce(
-        (result, { changes }) => applyChanges(result, changes, this.getEventId),
+        (result, changes) => applyChanges(result, changes, this.getEventId),
         response,
       );
       this.loadedKey = key;
       this.request = null;
-      if (this.loadErrorKey !== null) {
-        this.store.dismissError(this.loadErrorKey);
-        this.loadErrorKey = null;
-      }
+      this.dismissLoadError();
       this.publish({ isLoading: false });
     } catch (error) {
       if (this.request !== request) {
@@ -398,9 +417,7 @@ export class SchedulerLazyLoadingPlugin<
       this.request = null;
       // One of the two requests can still be running.
       controller.abort();
-      if (this.loadErrorKey !== null) {
-        this.store.dismissError(this.loadErrorKey);
-      }
+      this.dismissLoadError();
       this.loadErrorKey = this.store.pushUserFacingError(
         { code: 'loadingError' },
         { error, retry: this.retryLoad },
@@ -428,12 +445,16 @@ export class SchedulerLazyLoadingPlugin<
   };
 
   private retryLoad = () => {
+    this.dismissLoadError();
+    this.loadVisibleRange();
+  };
+
+  private dismissLoadError() {
     if (this.loadErrorKey !== null) {
       this.store.dismissError(this.loadErrorKey);
       this.loadErrorKey = null;
     }
-    this.loadVisibleRange();
-  };
+  }
 
   /**
    * Whether the dependencies come from the source, instead of the `dependencies` prop.
@@ -617,7 +638,7 @@ export class SchedulerLazyLoadingPlugin<
         const changes = resolveWrite(write, session.loaded, this.getEventId, this.mergeEvent);
         if (!isEmpty(changes.events) || !isEmpty(changes.dependencies)) {
           const result: SchedulerDataSourcePersistResult<TEvent> | void =
-            await session.source.capabilities!.editing!.persist(changes);
+            await session.source.capabilities!.editing!.persist(copyChanges(changes));
           settled = settleChanges(changes, result, this.getEventId);
           if (result?.action === 'reject') {
             outcome = { status: 'rejected', errors: result.errors };
@@ -662,10 +683,10 @@ export class SchedulerLazyLoadingPlugin<
     session.pendingWrites = session.pendingWrites.filter((entry) => entry !== write);
     if (settled) {
       session.loaded = applyChanges(session.loaded, settled.changes, this.getEventId);
-      if (isCurrent) {
-        this.request?.saved.push(settled);
-      }
       this.replaceIds(settled, session);
+      if (isCurrent) {
+        this.request?.saved.push(this.withMovedDependencies(settled.changes));
+      }
     }
     this.rebasePendingWrites(write, settled, session);
     if (isCurrent && !this.disposables.disposed) {
@@ -691,6 +712,26 @@ export class SchedulerLazyLoadingPlugin<
       this.reload();
     }
   };
+
+  /**
+   * Adds the loaded dependencies of the changed events, which can now be in the requested range.
+   */
+  private withMovedDependencies(
+    changes: SchedulerDataSourceChanges<TEvent>,
+  ): SchedulerDataSourceChanges<TEvent> {
+    const { created, updated } = changes.events;
+    const ids = new Set([...created, ...updated].map(this.getEventId));
+    const linked = (this.session!.loaded.dependencies ?? []).filter(
+      ({ source, target }) => ids.has(source) || ids.has(target),
+    );
+    return {
+      ...changes,
+      dependencies: {
+        ...changes.dependencies,
+        updated: [...linked, ...changes.dependencies.updated],
+      },
+    };
+  }
 
   /**
    * An armed event holds the times of the change, which its toolbar would open the form with.
@@ -855,17 +896,26 @@ export class SchedulerLazyLoadingPlugin<
       changes.events.created.forEach((event) => pendingEventIds.add(this.getEventId(event)));
       changes.events.updated.forEach((event) => pendingEventIds.add(this.getEventId(event)));
     }
+    this.updateEventsState(result.events, {
+      ...state,
+      ...(this.hasSourceDependencies() ? this.getDependenciesState(result.dependencies) : null),
+      pendingEventIds,
+    });
+  }
+
+  private updateEventsState(
+    events: readonly TEvent[] | undefined,
+    state: Partial<SchedulerState> | null,
+  ) {
     this.store.update({
       ...this.store.state,
       ...state,
       ...buildEventsState({
-        events: result.events,
+        events,
         eventModelStructure: this.store.parameters.eventModelStructure,
         displayTimezone: this.store.state.displayTimezone,
         previousState: this.store.state,
       }),
-      ...(this.hasSourceDependencies() ? this.getDependenciesState(result.dependencies) : null),
-      pendingEventIds,
     });
   }
 
@@ -898,7 +948,7 @@ function toQuery(range: DateRange): SchedulerDataSourceQuery {
 /**
  * Extends a range to the whole days it touches in `timezone`.
  */
-export function toWholeDays(range: DateRange, timezone: string): DateRange {
+function toWholeDays(range: DateRange, timezone: string): DateRange {
   return {
     start: getStartOfDayMs(range.start, timezone),
     end: getEndOfDayMs(range.end, timezone),

@@ -211,8 +211,8 @@ const mapper: SchedulerParametersToStateMapper<
     const newState: Partial<EventTimelinePremiumState> = {
       ...newSchedulerState,
       ...deriveStateFromParameters(parameters),
-      // Without the prop, the dependencies come from the data source and stay in the state.
-      ...(parameters.dataSource && parameters.dependencies === undefined
+      // The dependencies of the data source stay in the state.
+      ...(parameters.dataSource?.capabilities?.dependencies && parameters.dependencies === undefined
         ? null
         : buildDependenciesState(dependenciesFeature, parameters)),
       areDependenciesEnabled,

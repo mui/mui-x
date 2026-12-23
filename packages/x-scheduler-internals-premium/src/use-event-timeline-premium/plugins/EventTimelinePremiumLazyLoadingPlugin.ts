@@ -45,7 +45,7 @@ export class EventTimelinePremiumLazyLoadingPlugin<
             return;
           }
 
-          this.scheduleFetch(() => getRangeToFetch(store.state), previousKey === null);
+          this.scheduleFetch(previousKey === null);
         },
       ),
     );

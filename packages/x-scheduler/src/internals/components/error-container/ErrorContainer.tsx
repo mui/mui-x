@@ -55,9 +55,14 @@ export function ErrorContainer(props: ErrorContainerProps) {
   const store = useSchedulerStoreContext();
   const { classes, localeText } = useSharedComponentsStyledContext();
   const errors = useStore(store, schedulerOtherSelectors.errors);
+  const rootRef = React.useRef<HTMLDivElement>(null);
 
   return (
-    <ErrorContainerRoot className={clsx(classes.errorContainer, className)}>
+    <ErrorContainerRoot
+      ref={rootRef}
+      tabIndex={-1}
+      className={clsx(classes.errorContainer, className)}
+    >
       {errors.map(({ key, retry, ...error }) => (
         <ErrorAlert
           className={classes.errorAlert}
@@ -66,7 +71,15 @@ export function ErrorContainer(props: ErrorContainerProps) {
           onClose={retry ? undefined : () => store.dismissError(key)}
           action={
             retry && (
-              <Button color="inherit" size="small" onClick={retry}>
+              <Button
+                color="inherit"
+                size="small"
+                onClick={() => {
+                  // The button goes away with its error.
+                  rootRef.current?.focus({ preventScroll: true });
+                  retry();
+                }}
+              >
                 {localeText.retryButtonLabel}
               </Button>
             )

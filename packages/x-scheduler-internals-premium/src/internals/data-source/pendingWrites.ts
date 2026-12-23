@@ -133,10 +133,9 @@ export function rebaseUpdates<T extends object>(
   savedModels: ReadonlyMap<Id, T> | null,
   merge?: MergeModel<T>,
 ): PendingUpdate<T>[] {
+  const bases = savedModels ?? new Map(settledUpdates.map(({ id, before }) => [id, before]));
   return updates.map((update) => {
-    const base = savedModels
-      ? savedModels.get(update.id)
-      : settledUpdates.find(({ id }) => id === update.id)?.before;
+    const base = bases.get(update.id);
     return base === undefined
       ? update
       : { ...update, before: base, after: rebaseModel(base, update, merge) };

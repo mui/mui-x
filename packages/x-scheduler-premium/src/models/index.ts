@@ -19,5 +19,5 @@ export type {
   SchedulerDependencyLagUnit,
   SchedulerDependencyType,
 } from '@mui/x-scheduler-internals-premium/models';
-export type { SchedulerChangeErrors } from '@mui/x-scheduler-internals/internals';
+export type { SchedulerChangeErrors as SchedulerDataSourceChangeErrors } from '@mui/x-scheduler-internals/internals';
 export * from './slots';

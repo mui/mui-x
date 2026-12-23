@@ -304,4 +304,61 @@ describe('createCachedDataSource', () => {
       expect(getDependencies.mock.calls).to.have.length(1);
     });
   });
+
+  it('should keep the dependencies of an event moved to a cached range', async () => {
+    const dependency = { id: 'd', source: 'a', target: 'c', type: 'FinishToStart' as const };
+    const { source } = setup();
+    const cached = createCachedDataSource<any>({
+      ...source,
+      capabilities: {
+        ...source.capabilities,
+        dependencies: {
+          getDependencies: async ({ query }: any) => ({
+            dependencies: query.range.start.getTime() < day(7).getTime() ? [dependency] : [],
+          }),
+        },
+      },
+    });
+    const { getDependencies } = cached.capabilities!.dependencies!;
+    await cached.getEvents(request(0, 7));
+    await getDependencies(request(0, 7));
+    await cached.getEvents(request(7, 14));
+    await getDependencies(request(7, 14));
+    await cached.capabilities!.editing!.persist({
+      events: { ...EMPTY, updated: [buildEvent('a', 9)] },
+      dependencies: EMPTY,
+    });
+    expect(await getDependencies(request(7, 14))).to.deep.equal({ dependencies: [dependency] });
+  });
+
+  it('should load again after a save when the events have no `id` and `getEventId` is missing', async () => {
+    const { cached, source, server } = setup();
+    server.events = [{ key: 'a', title: 'old', start: 1, end: 2 } as any];
+    await cached.getEvents(request(0, 7));
+    server.events = [{ key: 'a', title: 'new', start: 1, end: 2 } as any];
+    await expect(() =>
+      cached.capabilities!.editing!.persist({
+        events: { ...EMPTY, updated: server.events },
+        dependencies: EMPTY,
+      }),
+    ).toWarnDev('MUI X Scheduler: `createCachedDataSource()` found an event without an id');
+    expect((await cached.getEvents(request(0, 7))).events).to.deep.equal(server.events);
+    expect(source.getEvents.mock.calls).to.have.length(2);
+  });
+
+  it('should return what the source already holds for a range that is not cached', () => {
+    const { source } = setup();
+    const cached = createCachedDataSource<any>({
+      ...source,
+      getInitialEvents: () => ({ events: [buildEvent('a', 1)] }),
+    });
+    expect(ids(cached.getInitialEvents!({ query: { range: range(0, 7) } }))).to.deep.equal(['a']);
+  });
+
+  it('should request a range again after it failed', async () => {
+    const { cached, source } = setup();
+    source.getEvents.mockRejectedValueOnce(new Error('offline'));
+    await expect(cached.getEvents(request(0, 7))).rejects.toThrow('offline');
+    expect(ids(await cached.getEvents(request(0, 7)))).to.deep.equal(['a']);
+  });
 });

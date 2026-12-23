@@ -20,6 +20,7 @@ import { createCachedDataSource } from '@mui/x-scheduler-premium/data-source';
 import type { SchedulerDataSource } from '@mui/x-scheduler-premium/models';
 import type { SchedulerEvent } from '@mui/x-scheduler/models';
 import { eventCalendarClasses } from '@mui/x-scheduler/event-calendar';
+import { useEventDialogFormField } from '@mui/x-scheduler/event-dialog';
 import { describe, expect, it, vi } from 'vitest';
 
 const resource = ResourceBuilder.new().id('r1').title('Room').build();
@@ -238,7 +239,9 @@ describe('Data source integration', () => {
         // Without its message, the range would look free.
         expect(alert.queryByRole('button', { name: /close/i })).to.equal(null);
 
-        await user.click(alert.getByRole('button', { name: 'Try again' }));
+        act(() => alert.getByRole('button', { name: 'Try again' }).focus());
+        await user.keyboard('{Enter}');
+        expect(document.activeElement).not.to.equal(document.body);
         await screen.findAllByText('Meeting');
         expect(screen.queryByRole('alert')).to.equal(null);
         expect(server.source.getEvents.mock.calls).to.have.length(2);
@@ -262,13 +265,14 @@ describe('Data source integration', () => {
       screen.getAllByRole('status').some((region) => region.textContent === 'Saving');
     await user.click(await screen.findByRole('button', { name: /^Meeting/ }));
     await user.type(await screen.findByLabelText(/event title/i), ' edited');
+    const savedAt = performance.now();
     await user.click(screen.getByRole('button', { name: /save/i }));
     await user.keyboard('{Escape}');
 
     const saving = await screen.findByRole('button', { name: /^Meeting edited.*, Saving$/ });
-    // Only the saves that take long are announced.
-    expect(isAnnounced()).to.equal(false);
     await waitFor(() => expect(isAnnounced()).to.equal(true), { timeout: 2000 });
+    // Only the saves that take long are announced.
+    expect(performance.now() - savedAt).to.be.greaterThan(900);
 
     await act(async () => resolvePersist());
     expect(isAnnounced()).to.equal(false);
@@ -455,6 +459,42 @@ describe('Data source integration', () => {
       expect(document.activeElement).to.equal(title);
     });
 
+    it('should stay on the Recurrence tab when no field shows the error', async () => {
+      const { user, dialog } = await openDialog(async () => ({
+        action: 'reject',
+        errors: { fields: { rrule: 'Pick another recurrence.' } },
+      }));
+      const tab = within(dialog).getByRole('tab', { name: /recurrence/i });
+      await user.click(tab);
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      expect((await within(dialog).findByRole('alert')).textContent).to.equal(
+        'Pick another recurrence.',
+      );
+      expect(tab).to.have.attribute('aria-selected', 'true');
+    });
+
+    it('should show in the message the error of a custom field that does not render it', async () => {
+      function GeneralTab() {
+        const { value } = useEventDialogFormField('attendees');
+        return <span>{String(value)}</span>;
+      }
+      const { user, dialog } = await openDialog(
+        async () => ({ action: 'reject', errors: { fields: { attendees: 'Too many people.' } } }),
+        {
+          renderComponent: (dataSource) => (
+            <EventCalendarPremium
+              {...props}
+              dataSource={dataSource}
+              defaultView="week"
+              slots={{ eventDialogGeneralTab: GeneralTab }}
+            />
+          ),
+        },
+      );
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      expect((await within(dialog).findByRole('alert')).textContent).to.equal('Too many people.');
+    });
+
     it('should hide the previous reason while saving again', async () => {
       const { user, dialog, server } = await openDialog(async () => ({
         action: 'reject',
@@ -578,6 +618,36 @@ describe('Data source integration', () => {
       await waitFor(() => expect(screen.queryByLabelText(/event title/i)).to.equal(null));
       expect(persist.mock.calls).to.have.length(2);
       expect(screen.getAllByRole('button', { name: /^Review/ })).to.have.length(2);
+    });
+
+    it('should show the reason on the calendar when the scope is picked after the form is closed', async () => {
+      const server = createServer([{ ...event, rrule: 'FREQ=DAILY;COUNT=20' }]);
+      server.source.capabilities.editing.persist.mockImplementation((async () => ({
+        action: 'reject',
+        errors: { message: 'The room is taken.' },
+      })) as any);
+      const getCalendar = (isVisible: boolean) => (
+        <EventCalendarPremium
+          {...props}
+          resources={[resource]}
+          visibleResources={{ [resource.id]: isVisible }}
+          features={{ recurringEvents: recurringEventsFeature }}
+          dataSource={server.source}
+          defaultView="week"
+        />
+      );
+      const { user, rerender } = await renderSettled(getCalendar(true));
+      await user.click((await screen.findAllByRole('button', { name: /^Meeting/ }))[0]);
+      await user.type(await screen.findByLabelText(/event title/i), ' edited');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      await user.click(await screen.findByText(/all events/i));
+      rerender(getCalendar(false));
+      await waitFor(() => expect(screen.queryByLabelText(/event title/i)).to.equal(null));
+      await user.click(screen.getByRole('button', { name: /confirm/i }));
+      expect((await screen.findByRole('alert')).textContent).to.include('The room is taken.');
+      rerender(getCalendar(true));
+      await screen.findAllByRole('button', { name: /^Meeting/ });
+      expect(screen.queryByLabelText(/event title/i)).to.equal(null);
     });
 
     it('should go on saving when the dialog is closed, and show the reason on the calendar', async () => {

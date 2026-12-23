@@ -123,7 +123,7 @@ export class SchedulerSchedulingPlugin<
 
   private updateDependencies(newDependencies: SchedulerDependency[]) {
     const { dataSource, dependencies } = this.store.parameters;
-    if (dataSource && dependencies === undefined) {
+    if (dataSource?.capabilities?.dependencies && dependencies === undefined) {
       this.persistDependencies?.(this.store.state.dependencyModelList, newDependencies);
       return;
     }

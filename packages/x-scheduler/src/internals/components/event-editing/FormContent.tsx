@@ -276,6 +276,15 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
 
   // Waits for the data source with the dialog open, so a rejected change keeps the draft.
   const waitForSave = async (save: SchedulerHeldSave) => {
+    if (!isSessionAliveRef.current) {
+      // The scope of a recurring event can be picked after the form is closed.
+      save.release();
+      if (store.state.editingOccurrence?.occurrence.key === occurrence.key) {
+        // Not to open the dialog again when the event comes back on screen.
+        store.stopEditing();
+      }
+      return;
+    }
     heldSaveRef.current = save;
     formStore.setSubmitting(true);
     formStore.setSaving(true);
@@ -297,7 +306,7 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
     }
 
     const messages: string[] = [];
-    let hasFieldError = false;
+    const fieldErrors: string[] = [];
     if (outcome.status === 'rejected') {
       const { message, fields = {} } = outcome.errors ?? {};
       if (message) {
@@ -310,20 +319,26 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
         }
         if (key !== null && formStore.hasField(key)) {
           formStore.setError(key, error);
-          hasFieldError = true;
+          fieldErrors.push(error);
         } else {
           messages.push(error);
         }
       }
     }
-    if (messages.length === 0 && !hasFieldError) {
+    if (messages.length === 0 && fieldErrors.length === 0) {
       messages.push(localeText.somethingWentWrongError);
     }
     // Rendered synchronously so the failing field is on screen to take the focus.
     ReactDOM.flushSync(() => {
-      setTabValue('general');
+      if (fieldErrors.length > 0) {
+        setTabValue('general');
+      }
       setSubmitError(messages.length > 0 ? messages.join(' ') : null);
     });
+    if (fieldErrors.length > 0 && !formRef.current?.querySelector('[aria-invalid="true"]')) {
+      // A custom field can use the value without rendering its error.
+      setSubmitError([...messages, ...fieldErrors].join(' '));
+    }
     if (formRef.current) {
       focusFirstInvalid(formRef.current);
     }

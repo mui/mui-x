@@ -541,7 +541,7 @@ afterEach(() => {
         consoleError.mockRestore();
       });
 
-      it('should not persist nor warn on a save that settles after the store is disposed', async () => {
+      it('should not show anything when a save settles after the store is disposed', async () => {
         const server = createServer(twoEvents());
         const store = await create(server);
         store.updateEvent({ id: 'a', title: 'new a' });
@@ -914,6 +914,7 @@ afterEach(() => {
           id: 'server-1',
           title: 'dropped',
         });
+        expect(schedulerEventSelectors.isDeletable(store.state, temporaryId)).to.equal(true);
         server.saves[1].resolve();
         await flush();
         store.deleteEvent(temporaryId);
@@ -1322,6 +1323,11 @@ describe('EventTimelinePremiumStore - data source dependencies', () => {
     const server = createServer([buildEvent('a', '2025-07-04'), buildEvent('b', '2025-07-05')]);
     const store = await createTimeline(server);
     expect(store.state.areDependenciesEnabled).to.equal(false);
+    expect(() =>
+      store.addDependency({ source: 'a', target: 'b', type: 'FinishToStart' }),
+    ).toWarnDev('MUI X Scheduler: A dependency update was ignored');
+    await flush();
+    expect(server.saves).to.have.length(0);
   });
 
   it('should save the whole cascade in one call and undo it together', async () => {
@@ -1572,5 +1578,246 @@ describe('EventTimelinePremiumStore - data source dependencies', () => {
     await flush();
     expect(onDependenciesChange.mock.calls).to.have.length(1);
     expect(server.saves).to.have.length(0);
+  });
+
+  describe('changing the source', () => {
+    it('should stop using the source once it is removed', async () => {
+      const server = createServer([buildEvent('a', '2025-07-04')]);
+      const store = await createCalendar(server);
+      const events = [buildEvent('b', '2025-07-04')];
+      const onEventsChange = vi.fn();
+      const { dataSource, ...parameters } = store.parameters;
+      server.manualLoads = true;
+      server.listeners.forEach((listener) => listener());
+      await flush();
+      store.updateStateFromParameters({ ...parameters, events, onEventsChange });
+      expect(titles(store)).to.deep.equal({ b: 'old b' });
+      expect(server.listeners.size).to.equal(0);
+      expect(server.loads[0].request.signal.aborted).to.equal(true);
+
+      store.updateEvent({ id: 'b', title: 'new b' });
+      server.loads[0].resolve();
+      await flush();
+      expect(server.saves).to.have.length(0);
+      expect(onEventsChange.mock.calls[0][0]).to.have.length(1);
+      expect(titles(store)).to.deep.equal({ b: 'old b' });
+      expect(store.state.isLoading).to.equal(false);
+    });
+
+    it('should show the events of the prop when the source is removed during a save', async () => {
+      const server = createServer([buildEvent('a', '2025-07-04')]);
+      const store = await createCalendar(server);
+      const { dataSource, ...parameters } = store.parameters;
+      store.updateEvent({ id: 'a', title: 'new a' });
+      await flush();
+      store.updateStateFromParameters({ ...parameters, events: [buildEvent('b', '2025-07-04')] });
+      expect(store.state.pendingEventIds.size).to.equal(0);
+      server.saves[0].resolve();
+      await flush();
+      expect(titles(store)).to.deep.equal({ b: 'old b' });
+    });
+
+    it('should forget the dependencies when the new source has none', async () => {
+      const events = [buildEvent('a', '2025-07-04'), buildEvent('b', '2025-07-04')];
+      const store = await createTimeline(
+        createServer(events, [{ id: 'd', source: 'a', target: 'b', type: 'FinishToStart' }]),
+      );
+      const second = createServer(events);
+      store.updateStateFromParameters({ ...store.parameters, dataSource: second.source });
+      await flush();
+      store.deleteEvent('a');
+      await flush();
+      expect(second.saves[0].request.events.deleted.map(({ id }: any) => id)).to.deep.equal(['a']);
+      expect(second.saves[0].request.dependencies.deleted).to.deep.equal([]);
+    });
+
+    it('should support a source that calls its listener when subscribing', async () => {
+      const server = createServer([buildEvent('a', '2025-07-04')]);
+      server.source.subscribe = (_type: 'change', listener: () => void) => {
+        listener();
+        return () => {};
+      };
+      const store = await createCalendar(server);
+      expect(titles(store)).to.deep.equal({ a: 'old a' });
+      expect(server.source.getEvents.mock.calls).to.have.length(1);
+    });
+  });
+
+  describe('unexpected results', () => {
+    it('should undo a change when the result has no known action', async () => {
+      const server = createServer([buildEvent('a', '2025-07-04')]);
+      const store = await createCalendar(server);
+      store.updateEvent({ id: 'a', title: 'new a' });
+      await flush();
+      await expect(async () => {
+        server.saves[0].resolve({ success: false });
+        await flush();
+      }).toErrorDev('should be `accept`, `reject` or `discard`');
+      expect(titles(store)).to.deep.equal({ a: 'old a' });
+      expect(store.state.errors.map(({ code }: any) => code)).to.deep.equal([
+        'somethingWentWrongError',
+      ]);
+    });
+
+    it('should replace the temporary id when persist writes the one of the server on the event', async () => {
+      const server = createServer([]);
+      const store = await createCalendar(server);
+      store.createEvent({
+        title: 'created',
+        start: createDate('2025-07-04T09:00:00Z'),
+        end: createDate('2025-07-04T10:00:00Z'),
+      });
+      const [temporaryId] = store.state.eventIdList;
+      store.updateEvent({ id: temporaryId, title: 'renamed' });
+      await flush();
+      const { created } = server.saves[0].request.events;
+      created[0].id = 's1';
+      server.saves[0].resolve({ action: 'accept', events: { created } });
+      await flush();
+      expect(server.saves[1].request.events.updated[0]).to.deep.include({
+        id: 's1',
+        title: 'renamed',
+      });
+    });
+
+    it('should show an edit on an event the source returned twice', async () => {
+      const server = createServer([buildEvent('a', '2025-07-04'), buildEvent('a', '2025-07-04')]);
+      let store: any;
+      await expect(async () => {
+        store = await createCalendar(server);
+      }).toWarnDev('MUI X Scheduler: Two or more events share the same id');
+      store.updateEvent({ id: 'a', title: 'new a' });
+      expect(titles(store)).to.deep.equal({ a: 'new a' });
+    });
+  });
+
+  it('should load once when the source changes before the request is sent', async () => {
+    const server = createServer([buildEvent('a', '2025-07-04')]);
+    const store = await createCalendar(server);
+    store.goToDate(FAR_DATE, {});
+    await flush(50);
+    server.listeners.forEach((listener) => listener());
+    await flush();
+    expect(server.source.getEvents.mock.calls).to.have.length(2);
+  });
+
+  it('should show a cached range without skeletons', async () => {
+    const server = createServer([buildEvent('a', '2025-07-04')]);
+    const store = await createCalendar(server, {
+      dataSource: createCachedDataSource(server.source),
+    });
+    store.goToDate(FAR_DATE, {});
+    await flush();
+    store.goToDate(VISIBLE_DATE, {});
+    await flush(1);
+    expect(store.state.isLoading).to.equal(false);
+    expect(titles(store)).to.deep.equal({ a: 'old a' });
+  });
+
+  it('should only request the last range of a fast navigation', async () => {
+    const server = createServer([]);
+    const store = await createCalendar(server);
+    for (const day of ['2025-08-01', '2025-08-11', '2025-08-21']) {
+      store.goToDate(createDate(`${day}T00:00:00Z`), {});
+      // eslint-disable-next-line no-await-in-loop
+      await flush(20);
+    }
+    await flush();
+    const { calls } = server.source.getEvents.mock;
+    expect(calls).to.have.length(2);
+    expect(calls[1][0].query.range.start.toISOString()).to.equal('2025-08-21T00:00:00.000Z');
+  });
+
+  it('should send the changes still waiting when the component unmounts', async () => {
+    const server = createServer([buildEvent('a', '2025-07-04')]);
+    const store = await createCalendar(server);
+    store.updateEvent({ id: 'a', title: 'first' });
+    await flush();
+    store.updateEvent({ id: 'a', title: 'second' });
+    await flush();
+    store[Symbol.dispose]();
+    server.saves[0].resolve();
+    await flush();
+    expect(server.saves[1].request.events.updated[0].title).to.equal('second');
+  });
+
+  it('should keep a created event returned without an id', async () => {
+    const server = createServer([]);
+    const store = await createCalendar(server);
+    store.createEvent({
+      title: 'created',
+      start: createDate('2025-07-04T09:00:00Z'),
+      end: createDate('2025-07-04T10:00:00Z'),
+    });
+    const [temporaryId] = store.state.eventIdList;
+    await flush();
+    await expect(async () => {
+      server.saves[0].resolve({ action: 'accept', events: { created: [{ title: 'created' }] } });
+      await flush();
+    }).toWarnDev('persist` returned an item without an id');
+    expect(titles(store)).to.deep.equal({ [temporaryId]: 'created' });
+  });
+
+  it('should follow an edited dependency to the id of the server', async () => {
+    const server = createServer([buildEvent('a', '2025-07-04'), buildEvent('b', '2025-07-06')], []);
+    const store = await createTimeline(server);
+    store.addDependency({ source: 'a', target: 'b', type: 'FinishToStart' });
+    await flush();
+    const [created] = server.saves[0].request.dependencies.created;
+    store.set('dependencyEditor', { dependencyId: created.id });
+    server.saves[0].resolve({
+      action: 'accept',
+      dependencies: { created: [{ ...created, id: 'server-d' }] },
+    });
+    await flush();
+    expect(store.state.dependencyEditor).to.deep.equal({ dependencyId: 'server-d' });
+  });
+
+  [false, true].forEach((isCached) => {
+    it(`should keep the dependencies of events moved to a range that is loading, ${isCached ? 'with' : 'without'} a cache`, async () => {
+      const server = createServer(
+        [buildEvent('a', '2025-07-04'), buildEvent('b', '2025-07-05')],
+        [{ id: 'd1', source: 'a', target: 'b', type: 'FinishToStart' }],
+      );
+      const store = await createTimeline(server, {
+        dataSource: isCached ? createCachedDataSource(server.source) : server.source,
+      });
+      store.updateEvent({
+        id: 'a',
+        start: createDate('2025-09-20T09:00:00Z'),
+        end: createDate('2025-09-20T10:00:00Z'),
+      });
+      await flush(1);
+      // The server answers from before the save.
+      let answer: (result: any) => void = () => {};
+      server.source.capabilities.dependencies.getDependencies.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            answer = resolve;
+          }),
+      );
+      store.goToDate(FAR_DATE, {});
+      await flush();
+      server.saves[0].resolve();
+      await flush();
+      answer({ dependencies: [] });
+      await flush();
+      expect(store.state.dependencyModelList.map(({ id }: any) => id)).to.deep.equal(['d1']);
+    });
+  });
+
+  it('should load the dependencies of the source when the prop is removed', async () => {
+    const events = [buildEvent('a', '2025-07-04'), buildEvent('b', '2025-07-06')];
+    const server = createServer(events, [
+      { id: 'from-source', source: 'a', target: 'b', type: 'FinishToStart' },
+    ]);
+    const store = await createTimeline(server, {
+      dependencies: [{ id: 'from-prop', source: 'a', target: 'b', type: 'FinishToStart' }],
+    });
+    const { dependencies, ...parameters } = store.parameters;
+    store.updateStateFromParameters(parameters);
+    expect(store.state.dependencyModelList).to.deep.equal([]);
+    await flush();
+    expect(store.state.dependencyModelList.map(({ id }: any) => id)).to.deep.equal(['from-source']);
   });
 });

@@ -42,7 +42,7 @@ export class EventCalendarPremiumLazyLoadingPlugin<
             return;
           }
 
-          this.scheduleFetch(() => getRangeToFetch(store.state), previousKey === null);
+          this.scheduleFetch(previousKey === null);
         },
       ),
     );

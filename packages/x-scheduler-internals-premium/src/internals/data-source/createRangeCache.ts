@@ -44,9 +44,12 @@ export function createRangeCache<T extends object>(parameters: CreateRangeCacheP
   // An item without an id is kept apart, for the component to warn about it.
   const getKey = (item: T) => getId(item) ?? item;
 
-  const removeUnusedItems = () => {
-    const now = Date.now();
-    segments = segments.filter((segment) => segment.expiry > now);
+  const removeSegments = (isRemoved: (segment: Segment) => boolean) => {
+    const kept = segments.filter((segment) => !isRemoved(segment));
+    if (kept.length === segments.length) {
+      return;
+    }
+    segments = kept;
     for (const key of items.keys()) {
       if (!segments.some((segment) => segment.keys.has(key))) {
         items.delete(key);
@@ -54,8 +57,14 @@ export function createRangeCache<T extends object>(parameters: CreateRangeCacheP
     }
   };
 
+  const removeExpiredSegments = () => {
+    const now = Date.now();
+    removeSegments((segment) => segment.expiry <= now);
+  };
+
   const store = (range: TimeRange, result: readonly T[]) => {
-    segments = segments.filter((segment) => segment.start < range.start || segment.end > range.end);
+    removeExpiredSegments();
+    removeSegments((segment) => segment.start >= range.start && segment.end <= range.end);
     segments.push({
       start: range.start,
       end: range.end,
@@ -63,20 +72,20 @@ export function createRangeCache<T extends object>(parameters: CreateRangeCacheP
       keys: new Set(result.map(getKey)),
     });
     result.forEach((item) => items.set(getKey(item), item));
-    removeUnusedItems();
   };
 
   const read = (range: TimeRange): readonly T[] | undefined => {
-    removeUnusedItems();
+    removeExpiredSegments();
     if (getMissingRange(range, segments) !== null) {
       return undefined;
     }
-    const used = segments.filter(
-      (segment) => segment.start < range.end && segment.end > range.start,
-    );
-    return Array.from(items)
-      .filter(([key]) => used.some((segment) => segment.keys.has(key)))
-      .map(([, item]) => item);
+    const keys = new Set<unknown>();
+    for (const segment of segments) {
+      if (segment.start < range.end && segment.end > range.start) {
+        segment.keys.forEach((key) => keys.add(key));
+      }
+    }
+    return Array.from(keys).flatMap((key) => items.get(key) ?? []);
   };
 
   const load = (range: TimeRange, signal: AbortSignal) => {
@@ -158,6 +167,19 @@ export function createRangeCache<T extends object>(parameters: CreateRangeCacheP
         segments.forEach((segment) => segment.keys.add(id));
       }
       fetches.forEach((fetch) => fetch.saved.push(changes));
+    },
+    /**
+     * Makes every segment hold the matching items, including the ones being requested.
+     */
+    spread: (isMatching: (item: T) => boolean) => {
+      const updated: T[] = [];
+      for (const [key, item] of items) {
+        if (isMatching(item)) {
+          updated.push(item);
+          segments.forEach((segment) => segment.keys.add(key));
+        }
+      }
+      fetches.forEach((fetch) => fetch.saved.push({ created: [], updated, deleted: [] }));
     },
     clear: () => {
       segments = [];

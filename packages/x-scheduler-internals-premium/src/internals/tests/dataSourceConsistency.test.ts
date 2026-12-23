@@ -34,6 +34,10 @@ const wait = (ms: number) =>
     setTimeout(resolve, ms);
   });
 
+const overlaps = (event: any, { range }: any) =>
+  event.rrule !== undefined ||
+  (Date.parse(event.start) < range.end.getTime() && Date.parse(event.end) > range.start.getTime());
+
 function createServer(random: ReturnType<typeof createRandom>) {
   let nextId = 1;
   const events = new Map<string, any>();
@@ -85,13 +89,8 @@ function createServer(random: ReturnType<typeof createRandom>) {
     source: {
       getEvents: async ({ query, signal }: any) => {
         await wait(random.int(400));
-        const { start, end } = query.range;
         const result = {
-          events: [...events.values()].filter(
-            (event) =>
-              event.rrule ||
-              (Date.parse(event.start) < end.getTime() && Date.parse(event.end) > start.getTime()),
-          ),
+          events: [...events.values()].filter((event) => overlaps(event, query)),
         };
         await wait(random.int(400));
         signal.throwIfAborted();
@@ -99,9 +98,14 @@ function createServer(random: ReturnType<typeof createRandom>) {
       },
       capabilities: {
         dependencies: {
-          getDependencies: async ({ signal }: any) => {
+          getDependencies: async ({ query, signal }: any) => {
             await wait(random.int(400));
-            const result = { dependencies: [...dependencies.values()] };
+            const isInRange = (id: string) => events.has(id) && overlaps(events.get(id), query);
+            const result = {
+              dependencies: [...dependencies.values()].filter(
+                ({ source, target }) => isInRange(source) || isInRange(target),
+              ),
+            };
             await wait(random.int(400));
             signal.throwIfAborted();
             return result;
@@ -363,9 +367,16 @@ describe('Data source consistency', () => {
           expect(getVisible(store.state.eventModelList, range), context).to.deep.equal(
             getVisible(server.events.values(), range),
           );
+          const visibleIds = getVisible(server.events.values(), range).map(({ id }) => id);
+          const getLinked = (dependencies: Iterable<any>) =>
+            [...dependencies]
+              .filter(
+                ({ source, target }) => visibleIds.includes(source) || visibleIds.includes(target),
+              )
+              .sort(byId);
           // Only the timeline has dependencies.
-          expect([...(store.state.dependencyModelList ?? [])].sort(byId), context).to.deep.equal(
-            store.addDependency ? [...server.dependencies.values()].sort(byId) : [],
+          expect(getLinked(store.state.dependencyModelList ?? []), context).to.deep.equal(
+            store.addDependency ? getLinked(server.dependencies.values()) : [],
           );
           store[Symbol.dispose]();
         }
