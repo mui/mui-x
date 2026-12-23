@@ -1160,6 +1160,11 @@ describe('useChat', () => {
         const message: ChatMessage = { id: 'm1', conversationId: 'c-new', role: 'user', parts: [] };
         act(() => {
           onEvent({ type: 'message-added', message });
+          // Held copies of the reply and of its prompt, in the opposite order.
+          onEvent({
+            type: 'message-added',
+            message: { ...message, id: 'assistant-new', role: 'assistant' },
+          });
           onEvent({ type: 'message-added', message: { ...message, id: 'user' } });
         });
         await open(undefined);

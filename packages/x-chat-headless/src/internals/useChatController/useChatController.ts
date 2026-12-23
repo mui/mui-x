@@ -436,8 +436,15 @@ export function useChatController<Cursor = string>({
       const { isStreaming, streamingConversationId } = store.state;
       if (isStreaming && streamingConversationId !== nextActiveConversationId) {
         // A kept stream is the new conversation's reply, so its messages are not reloaded.
+        const loadId = conversationLoadRequestIdRef.current;
         if (keepStreamOnSwitch(nextActiveConversationId)) {
-          replayHeldMessages(nextActiveConversationId);
+          // A listener notified while the stream was adopted may have opened another conversation.
+          if (
+            store.state.activeConversationId === nextActiveConversationId &&
+            conversationLoadRequestIdRef.current === loadId
+          ) {
+            replayHeldMessages(nextActiveConversationId);
+          }
           return;
         }
         stopStreaming();

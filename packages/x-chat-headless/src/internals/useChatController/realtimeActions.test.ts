@@ -649,6 +649,24 @@ describe('createRealtimeActions', () => {
         expect(getTexts(store)).toEqual(['v3']);
       });
 
+      it('keeps a copy re-delivered by a change listener as the same object', async () => {
+        const { store, handleRealtimeEvent, setActiveConversation } = setup();
+        const message = createMessage('m1', 'c2', 'v1');
+        handleRealtimeEvent({ type: 'message-added', message });
+        await setActiveConversation(undefined);
+        const unsubscribe = store.subscribe((state) => {
+          if (state.messagesById.m1) {
+            unsubscribe();
+            void setActiveConversation('c1');
+            handleRealtimeEvent({ type: 'message-added', message });
+          }
+        });
+        handleRealtimeEvent({ type: 'message-added', message });
+        await setActiveConversation('c2');
+
+        expect(getTexts(store)).toEqual(['v1']);
+      });
+
       it('keeps a held copy in step with an update without a conversation id', async () => {
         const { listMessages, resolvers } = createPendingListMessages();
         const { store, handleRealtimeEvent, setActiveConversation } = setup({ listMessages });

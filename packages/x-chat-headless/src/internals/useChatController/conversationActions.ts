@@ -38,10 +38,12 @@ export function createConversationActions<Cursor = string>(params: {
       return;
     }
 
-    const messages = held.buffer.flush(conversationId, [], false);
+    // Held messages predate the current thread, which keeps its own copy and position of a shared id.
+    const currentIds = new Set(store.state.messageIds);
+    const messages = held.buffer
+      .flush(conversationId, [], false)
+      .filter((message) => !currentIds.has(message.id));
     if (held.adapter === runtimeRef.current.adapter && messages.length > 0) {
-      // Held messages predate the current thread. For duplicate ids, setMessages keeps
-      // the first position and the last value.
       store.setMessages([
         ...messages,
         ...store.state.messageIds.map((id) => store.state.messagesById[id]),

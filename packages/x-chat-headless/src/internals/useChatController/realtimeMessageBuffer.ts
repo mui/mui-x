@@ -28,7 +28,8 @@ export function createRealtimeMessageBuffer() {
     const existing = messages.get(message.id);
 
     // Updating a key keeps its position, so only a new message can exceed the limit.
-    const copy = isUpdate && existing ? { ...existing, ...message } : message;
+    // Always a new object: `updateIfPresent` tells its own write from a later one by identity.
+    const copy = isUpdate && existing ? { ...existing, ...message } : { ...message };
     messages.set(message.id, copy);
     if (messages.size > REALTIME_MESSAGE_BUFFER_LIMIT) {
       const oldestId = messages.keys().next().value;
