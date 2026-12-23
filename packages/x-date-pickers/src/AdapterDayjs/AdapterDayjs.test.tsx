@@ -239,6 +239,11 @@ describe('<AdapterDayjs />', () => {
           expect(value.format('YYYY-MM-DD')).to.equal('١٩٦٠-٠٨-١٥');
         });
 
+        it('formatNumber: should use the digits of the formatted dates', () => {
+          expect(adapterAr.format(getValue(), 'minutes')).to.equal('٣٠');
+          expect(adapterAr.formatNumber('05')).to.equal('٠٥');
+        });
+
         it('isSameDay: should ignore the locale of the values', () => {
           const value = getValue();
           const earlierValueEn = dayjs.tz('1960-08-15 08:00', 'America/New_York').locale('en');

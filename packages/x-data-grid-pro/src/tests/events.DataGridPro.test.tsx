@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import type { RefObject } from '@mui/x-internals/types';
 import { createRenderer, fireEvent, screen, act } from '@mui/internal-test-utils';
 import { DataGridPro, useGridApiRef, gridClasses, GridActionsCellItem } from '@mui/x-data-grid-pro';

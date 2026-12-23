@@ -20,7 +20,7 @@ export function useGridPanelContext() {
   const context = React.useContext(GridPanelContext);
 
   if (context === undefined) {
-    throw new Error('MUI X: Missing context.');
+    throw new Error('Missing context.');
   }
 
   return context;

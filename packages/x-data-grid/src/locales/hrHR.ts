@@ -1,7 +1,17 @@
 import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
 import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocalization';
 
-const formatNumber = buildLocaleFormat('hr-HR');
+const localeFormatNumber = buildLocaleFormat('hr-HR');
+
+// Croatian uses the singular for counts ending in 1 (except 11)
+// and the paucal form for counts ending in 2, 3 or 4 (except 12, 13 and 14)
+function isSingular(count: number) {
+  return count % 10 === 1 && count % 100 !== 11;
+}
+
+function isPaucal(count: number) {
+  return count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14);
+}
 
 const hrHRGrid: Partial<GridLocaleText> = {
   // Root
@@ -32,10 +42,10 @@ const hrHRGrid: Partial<GridLocaleText> = {
   toolbarFiltersTooltipHide: 'Sakrij filtere',
   toolbarFiltersTooltipShow: 'Prikaži filtere',
   toolbarFiltersTooltipActive: (count) => {
-    if (count === 1) {
+    if (isSingular(count)) {
       return `${count} aktivan filter`;
     }
-    if (count < 5) {
+    if (isPaucal(count)) {
       return `${count} aktivna filtera`;
     }
     return `${count} aktivnih filtera`;
@@ -220,10 +230,10 @@ const hrHRGrid: Partial<GridLocaleText> = {
 
   // Column header text
   columnHeaderFiltersTooltipActive: (count) => {
-    if (count === 1) {
+    if (isSingular(count)) {
       return `${count} aktivan filter`;
     }
-    if (count < 5) {
+    if (isPaucal(count)) {
       return `${count} aktivna filtera`;
     }
     return `${count} aktivnih filtera`;
@@ -240,23 +250,26 @@ const hrHRGrid: Partial<GridLocaleText> = {
   //   return `Remove sorting from ${columnName}`;
   // },
 
+  // Number format of the footer and pagination texts
+  formatNumber: localeFormatNumber,
+
   // Rows selected footer text
-  footerRowSelected: (count) => {
-    if (count === 1) {
-      return `Odabran je ${count.toLocaleString()} redak`;
+  footerRowSelected: (count, formatNumber = localeFormatNumber) => {
+    if (isSingular(count)) {
+      return `Odabran je ${formatNumber(count)} redak`;
     }
-    if (count < 5) {
-      return `Odabrana su ${count.toLocaleString()} retka`;
+    if (isPaucal(count)) {
+      return `Odabrana su ${formatNumber(count)} retka`;
     }
-    return `Odabrano je ${count.toLocaleString()} redaka`;
+    return `Odabrano je ${formatNumber(count)} redaka`;
   },
 
   // Total row amount footer text
   footerTotalRows: 'Ukupno redaka:',
 
   // Total visible row amount footer text
-  footerTotalVisibleRows: (visibleCount, totalCount) =>
-    `${visibleCount.toLocaleString()} od ${totalCount.toLocaleString()}`,
+  footerTotalVisibleRows: (visibleCount, totalCount, formatNumber = localeFormatNumber) =>
+    `${formatNumber(visibleCount)} od ${formatNumber(totalCount)}`,
 
   // Checkbox selection text
   checkboxSelectionHeaderName: 'Odabir redaka',
@@ -301,7 +314,7 @@ const hrHRGrid: Partial<GridLocaleText> = {
 
   // Pagination
   paginationRowsPerPage: 'Redova po stranici:',
-  paginationDisplayedRows: ({ from, to, count, estimated }) => {
+  paginationDisplayedRows: ({ from, to, count, estimated, formatNumber = localeFormatNumber }) => {
     if (!estimated) {
       return `${formatNumber(from)}–${formatNumber(to)} od ${count !== -1 ? formatNumber(count) : `više nego ${formatNumber(to)}`}`;
     }
@@ -330,20 +343,23 @@ const hrHRGrid: Partial<GridLocaleText> = {
   // rowReorderingAnnouncementMoved: ({
   //   position,
   //   total
-  // }) => `Row moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // rowReorderingAnnouncementEdge: ({
   //   direction
   // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
   // rowReorderingAnnouncementSorted: () => "Rows can't be reordered while the grid is sorted.",
   // rowReorderingAnnouncementInvalid: () => "The row can't be moved there.",
   // rowReorderingAnnouncementDisabled: () => "This row can't be reordered.",
+  // rowReorderingKeyboardDescription: ({
+  //   modifierKey
+  // }) => `Press ${modifierKey}+Up Arrow or ${modifierKey}+Down Arrow to move the row.`,
 
   // Column reordering text
   // columnReorderingAnnouncementMoved: ({
   //   columnName,
   //   position,
   //   total
-  // }) => `Column ${columnName} moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // columnReorderingAnnouncementEdge: ({
   //   columnName,
   //   direction
@@ -351,6 +367,9 @@ const hrHRGrid: Partial<GridLocaleText> = {
   // columnReorderingAnnouncementDisabled: ({
   //   columnName
   // }) => `Column ${columnName} can't be reordered.`,
+  // columnReorderingKeyboardDescription: ({
+  //   modifierKey
+  // }) => `Press ${modifierKey}+Left Arrow or ${modifierKey}+Right Arrow to move the column.`,
 
   // Aggregation
   aggregationMenuItemHeader: 'Agregacija',

@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Unread marker
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatUnreadMarker
@@ -61,7 +60,7 @@ The marker root renders with `role="separator"`, so assistive technology announc
 The visible label (default "New messages") is the announced text — override it through the `label` prop or the `unreadMarkerLabel` locale key to localize the announcement.
 The rendered root carries a `data-has-boundary="true"` attribute.
 
-For the full keyboard navigation and screen-reader model of the message list, see the [Message list accessibility](/x/react-chat/material/message-list/#accessibility) section.
+For the full keyboard navigation and screen-reader model of the message list, see the [Accessibility](/x/react-chat/accessibility/) page.
 
 ## Interactive playground
 

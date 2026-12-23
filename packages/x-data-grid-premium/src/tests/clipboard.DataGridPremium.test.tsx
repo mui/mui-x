@@ -409,6 +409,53 @@ describe('<DataGridPremium /> - Clipboard', () => {
       });
     });
 
+    describe('apiRef: pasteText', () => {
+      it('should paste the text into the selected cells without the keyboard shortcut', async () => {
+        const { user } = render(<Test />);
+
+        const cell = getCell(0, 1);
+        await user.click(cell);
+        fireEvent.keyDown(cell, { key: 'Shift' });
+        fireEvent.click(getCell(1, 2), { shiftKey: true });
+
+        const listener = vi.fn();
+        apiRef.current?.subscribeEvent('clipboardPasteEnd', listener);
+
+        await act(async () => apiRef.current?.pasteText('a\tb\nc\td'));
+
+        // The promise resolves after the paste is applied
+        expect(listener.mock.calls.length).to.equal(1);
+        expect(getCell(0, 1)).to.have.text('a');
+        expect(getCell(0, 2)).to.have.text('b');
+        expect(getCell(1, 1)).to.have.text('c');
+        expect(getCell(1, 2)).to.have.text('d');
+      });
+
+      it('should do nothing when `disableClipboardPaste` is `true`', async () => {
+        const { user } = render(<Test disableClipboardPaste />);
+        const cell = getCell(0, 1);
+        const initialText = cell.textContent;
+        await user.click(cell);
+
+        await act(async () => apiRef.current?.pasteText('pasted'));
+
+        expect(getCell(0, 1)).to.have.text(initialText!);
+      });
+
+      it('should do nothing when the focused cell is in edit mode', async () => {
+        const { user } = render(<Test />);
+        const cell = getCell(0, 1);
+        await user.click(cell);
+        await act(async () => apiRef.current?.startCellEditMode({ id: 0, field: 'currencyPair' }));
+        const listener = vi.fn();
+        apiRef.current?.subscribeEvent('clipboardPasteStart', listener);
+
+        await act(async () => apiRef.current?.pasteText('pasted'));
+
+        expect(listener.mock.calls.length).to.equal(0);
+      });
+    });
+
     describe('row selection', () => {
       it('should paste into each selected row if single row of data is pasted', async () => {
         const { user } = render(<Test rowSelectionModel={includeRowSelection([0, 1, 2])} />);

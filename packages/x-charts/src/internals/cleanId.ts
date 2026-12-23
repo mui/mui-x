@@ -2,5 +2,5 @@
  * Remove spaces to have viable ids
  */
 export function cleanId(id: string) {
-  return id.replace(' ', '_');
+  return id.replace(/\s/g, '_');
 }

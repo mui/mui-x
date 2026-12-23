@@ -9,6 +9,10 @@ import {
   selectorChartXAxis,
   selectorChartYAxis,
 } from '../useChartCartesianAxis/useChartCartesianAxisRendering.selectors';
+import {
+  selectorChartRadiusAxis,
+  selectorChartRotationAxis,
+} from '../useChartPolarAxis/useChartPolarAxis.selectors';
 import type { ComputeResult } from '../useChartCartesianAxis/computeAxisValue';
 import type { ChartSeriesType } from '../../../../models/seriesType/config';
 import type { FocusedItemIdentifier } from '../../../../models/seriesType';
@@ -88,10 +92,10 @@ export const selectorChartsIsKeyboardActivationEnabled = createSelector(
  */
 
 const createSelectAxisHighlight =
-  (direction: 'x' | 'y') =>
+  (axisIdKey: 'xAxisId' | 'yAxisId' | 'rotationAxisId' | 'radiusAxisId') =>
   <SeriesType extends ChartSeriesType>(
     item: FocusedItemIdentifier<SeriesType> | null,
-    axis: ComputeResult<ChartsAxisProps>,
+    axis: Pick<ComputeResult<ChartsAxisProps>, 'axisIds'>,
     series: ProcessedSeries<SeriesType>,
   ): AxisItemIdentifier | undefined => {
     if (item == null || !('dataIndex' in item) || item.dataIndex === undefined) {
@@ -103,30 +107,40 @@ const createSelectAxisHighlight =
       return undefined;
     }
 
-    let axisId: AxisId | false | undefined =
-      direction === 'x'
-        ? 'xAxisId' in seriesConfig && seriesConfig.xAxisId
-        : 'yAxisId' in seriesConfig && seriesConfig.yAxisId;
+    const seriesAxisId: AxisId | undefined =
+      axisIdKey in seriesConfig
+        ? (seriesConfig as Partial<Record<typeof axisIdKey, AxisId>>)[axisIdKey]
+        : undefined;
 
-    if (axisId === undefined || axisId === false) {
-      axisId = axis.axisIds[0];
-    }
-
-    return { axisId, dataIndex: item.dataIndex };
+    return { axisId: seriesAxisId ?? axis.axisIds[0], dataIndex: item.dataIndex };
   };
 
-export const selectorChartsKeyboardXAxisIndex = createSelector(
+export const selectorChartsKeyboardXAxisIndex = createSelectorMemoized(
   selectorChartsFocusedItem,
   selectorChartXAxis,
   selectorChartSeriesProcessed,
-  createSelectAxisHighlight('x'),
+  createSelectAxisHighlight('xAxisId'),
 );
 
-export const selectorChartsKeyboardYAxisIndex = createSelector(
+export const selectorChartsKeyboardYAxisIndex = createSelectorMemoized(
   selectorChartsFocusedItem,
   selectorChartYAxis,
   selectorChartSeriesProcessed,
-  createSelectAxisHighlight('y'),
+  createSelectAxisHighlight('yAxisId'),
+);
+
+export const selectorChartsKeyboardRotationAxisIndex = createSelectorMemoized(
+  selectorChartsFocusedItem,
+  selectorChartRotationAxis,
+  selectorChartSeriesProcessed,
+  createSelectAxisHighlight('rotationAxisId'),
+);
+
+export const selectorChartsKeyboardRadiusAxisIndex = createSelectorMemoized(
+  selectorChartsFocusedItem,
+  selectorChartRadiusAxis,
+  selectorChartSeriesProcessed,
+  createSelectAxisHighlight('radiusAxisId'),
 );
 
 export const selectorChartsKeyboardItem = createSelectorMemoized(

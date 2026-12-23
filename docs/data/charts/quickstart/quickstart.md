@@ -115,21 +115,25 @@ See the [Axis documentation](/x/react-charts/axis/) for complete details.
 
 ## TypeScript
 
+MUI X Charts supports TypeScript 5.0 and later, because its type definitions use [`const` type parameters](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-0.html#const-type-parameters).
+
 ### Theme augmentation
 
 To benefit from [CSS overrides](/material-ui/customization/theme-components/#theme-style-overrides) and [default prop customization](/material-ui/customization/theme-components/#theme-default-props) with the theme, TypeScript users must import the following types.
 These types use module augmentation to extend the default theme structure.
 
 ```tsx
-// Pro users: add `-pro` suffix to package name
+// Pro and Premium users: add `-pro` or `-premium` suffix to package name
 import type {} from '@mui/x-charts/themeAugmentation';
 
 const theme = createTheme({
   components: {
     MuiChartsAxis: {
       styleOverrides: {
-        tick: {
-          stroke: '#006BD6',
+        root: {
+          '& .MuiChartsAxis-tick': {
+            stroke: '#006BD6',
+          },
         },
       },
     },

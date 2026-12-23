@@ -2,15 +2,15 @@ import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
 import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocalization';
 import type { Localization } from '../utils/getGridLocalization';
 
-const formatNumber = buildLocaleFormat('he-IL');
+const localeFormatNumber = buildLocaleFormat('he-IL');
 
 const heILGrid: Partial<GridLocaleText> = {
   // Root
   noRowsLabel: 'אין שורות',
   noResultsOverlayLabel: 'לא נמצאו תוצאות.',
-  // noColumnsOverlayLabel: 'No columns',
-  // noColumnsOverlayManageColumns: 'Manage columns',
-  // emptyPivotOverlayLabel: 'Add fields to rows, columns, and values to create a pivot table',
+  noColumnsOverlayLabel: 'אין עמודות',
+  noColumnsOverlayManageColumns: 'נהל עמודות',
+  emptyPivotOverlayLabel: 'הוסף שדות לשורות, לעמודות ולערכים כדי ליצור טבלת ציר',
 
   // Density selector toolbar button text
   toolbarDensity: 'צפיפות',
@@ -48,13 +48,13 @@ const heILGrid: Partial<GridLocaleText> = {
   toolbarExportExcel: 'ייצוא ל- Excel',
 
   // Toolbar pivot button
-  // toolbarPivot: 'Pivot',
+  toolbarPivot: 'טבלת ציר',
 
   // Toolbar charts button
-  // toolbarCharts: 'Charts',
+  toolbarCharts: 'תרשימים',
 
   // Toolbar AI Assistant button
-  // toolbarAssistant: 'AI Assistant',
+  toolbarAssistant: 'עוזר AI',
 
   // Formula bar (Premium formulas)
   // formulaBarLabel: 'Formula bar',
@@ -192,7 +192,7 @@ const heILGrid: Partial<GridLocaleText> = {
   'headerFilterOperator>=': 'גדול שווה ל-',
   'headerFilterOperator<': 'קטן מ-',
   'headerFilterOperator<=': 'קטן שווה ל-',
-  // headerFilterClear: 'Clear filter',
+  headerFilterClear: 'נקה מסנן',
 
   // Filter values text
   filterValueAny: 'כל ערך',
@@ -209,8 +209,8 @@ const heILGrid: Partial<GridLocaleText> = {
   columnMenuUnsort: 'בטל מיון',
   columnMenuSortAsc: 'מיין בסדר עולה',
   columnMenuSortDesc: 'מיין בסדר יורד',
-  // columnMenuManagePivot: 'Manage pivot',
-  // columnMenuManageCharts: 'Manage charts',
+  columnMenuManagePivot: 'נהל טבלת ציר',
+  columnMenuManageCharts: 'נהל תרשימים',
 
   // Column header text
   columnHeaderFiltersTooltipActive: (count) =>
@@ -227,16 +227,19 @@ const heILGrid: Partial<GridLocaleText> = {
   //   return `Remove sorting from ${columnName}`;
   // },
 
+  // Number format of the footer and pagination texts
+  formatNumber: localeFormatNumber,
+
   // Rows selected footer text
-  footerRowSelected: (count) =>
-    count !== 1 ? `${count.toLocaleString()} שורות נבחרו` : `שורה אחת נבחרה`,
+  footerRowSelected: (count, formatNumber = localeFormatNumber) =>
+    count !== 1 ? `${formatNumber(count)} שורות נבחרו` : `שורה אחת נבחרה`,
 
   // Total row amount footer text
   footerTotalRows: 'סך הכל:',
 
   // Total visible row amount footer text
-  footerTotalVisibleRows: (visibleCount, totalCount) =>
-    `${visibleCount.toLocaleString()} מתוך ${totalCount.toLocaleString()}`,
+  footerTotalVisibleRows: (visibleCount, totalCount, formatNumber = localeFormatNumber) =>
+    `${formatNumber(visibleCount)} מתוך ${formatNumber(totalCount)}`,
 
   // Checkbox selection text
   checkboxSelectionHeaderName: 'בחירה',
@@ -250,7 +253,7 @@ const heILGrid: Partial<GridLocaleText> = {
   booleanCellFalseLabel: 'לא',
 
   // Cell editor text
-  // emptyCellLabel: 'Empty',
+  emptyCellLabel: 'ריק',
 
   // Long text cell
   longTextCellExpandLabel: 'הרחב',
@@ -281,7 +284,7 @@ const heILGrid: Partial<GridLocaleText> = {
 
   // Pagination
   paginationRowsPerPage: 'שורות בעמוד:',
-  paginationDisplayedRows: ({ from, to, count, estimated }) => {
+  paginationDisplayedRows: ({ from, to, count, estimated, formatNumber = localeFormatNumber }) => {
     if (!estimated) {
       return `${formatNumber(from)}-${formatNumber(to)} מתוך ${count !== -1 ? formatNumber(count) : `יותר מ־${formatNumber(to)}`}`;
     }
@@ -308,20 +311,23 @@ const heILGrid: Partial<GridLocaleText> = {
   // rowReorderingAnnouncementMoved: ({
   //   position,
   //   total
-  // }) => `Row moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // rowReorderingAnnouncementEdge: ({
   //   direction
   // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
   // rowReorderingAnnouncementSorted: () => "Rows can't be reordered while the grid is sorted.",
   // rowReorderingAnnouncementInvalid: () => "The row can't be moved there.",
   // rowReorderingAnnouncementDisabled: () => "This row can't be reordered.",
+  // rowReorderingKeyboardDescription: ({
+  //   modifierKey
+  // }) => `Press ${modifierKey}+Up Arrow or ${modifierKey}+Down Arrow to move the row.`,
 
   // Column reordering text
   // columnReorderingAnnouncementMoved: ({
   //   columnName,
   //   position,
   //   total
-  // }) => `Column ${columnName} moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // columnReorderingAnnouncementEdge: ({
   //   columnName,
   //   direction
@@ -329,10 +335,13 @@ const heILGrid: Partial<GridLocaleText> = {
   // columnReorderingAnnouncementDisabled: ({
   //   columnName
   // }) => `Column ${columnName} can't be reordered.`,
+  // columnReorderingKeyboardDescription: ({
+  //   modifierKey
+  // }) => `Press ${modifierKey}+Left Arrow or ${modifierKey}+Right Arrow to move the column.`,
 
   // Aggregation
   aggregationMenuItemHeader: 'צבירה',
-  // aggregationFunctionLabelNone: 'none',
+  aggregationFunctionLabelNone: 'ללא',
   aggregationFunctionLabelSum: 'סכום',
   aggregationFunctionLabelAvg: 'ממוצע',
   aggregationFunctionLabelMin: 'מינימום',
@@ -340,33 +349,33 @@ const heILGrid: Partial<GridLocaleText> = {
   aggregationFunctionLabelSize: 'גודל',
 
   // Pivot panel
-  // pivotToggleLabel: 'Pivot',
-  // pivotRows: 'Rows',
-  // pivotColumns: 'Columns',
-  // pivotValues: 'Values',
-  // pivotCloseButton: 'Close pivot settings',
-  // pivotSearchButton: 'Search fields',
-  // pivotSearchControlPlaceholder: 'Search fields',
-  // pivotSearchControlLabel: 'Search fields',
-  // pivotSearchControlClear: 'Clear search',
-  // pivotNoFields: 'No fields',
-  // pivotMenuMoveUp: 'Move up',
-  // pivotMenuMoveDown: 'Move down',
-  // pivotMenuMoveToTop: 'Move to top',
-  // pivotMenuMoveToBottom: 'Move to bottom',
-  // pivotMenuRows: 'Rows',
-  // pivotMenuColumns: 'Columns',
-  // pivotMenuValues: 'Values',
-  // pivotMenuOptions: 'Field options',
-  // pivotMenuAddToRows: 'Add to Rows',
-  // pivotMenuAddToColumns: 'Add to Columns',
-  // pivotMenuAddToValues: 'Add to Values',
-  // pivotMenuRemove: 'Remove',
-  // pivotDragToRows: 'Drag here to create rows',
-  // pivotDragToColumns: 'Drag here to create columns',
-  // pivotDragToValues: 'Drag here to create values',
-  // pivotYearColumnHeaderName: '(Year)',
-  // pivotQuarterColumnHeaderName: '(Quarter)',
+  pivotToggleLabel: 'טבלת ציר',
+  pivotRows: 'שורות',
+  pivotColumns: 'עמודות',
+  pivotValues: 'ערכים',
+  pivotCloseButton: 'סגור הגדרות טבלת ציר',
+  pivotSearchButton: 'חיפוש שדות',
+  pivotSearchControlPlaceholder: 'חיפוש שדות',
+  pivotSearchControlLabel: 'חיפוש שדות',
+  pivotSearchControlClear: 'נקה חיפוש',
+  pivotNoFields: 'אין שדות',
+  pivotMenuMoveUp: 'העבר למעלה',
+  pivotMenuMoveDown: 'העבר למטה',
+  pivotMenuMoveToTop: 'העבר לראש הרשימה',
+  pivotMenuMoveToBottom: 'העבר לתחתית הרשימה',
+  pivotMenuRows: 'שורות',
+  pivotMenuColumns: 'עמודות',
+  pivotMenuValues: 'ערכים',
+  pivotMenuOptions: 'אפשרויות שדה',
+  pivotMenuAddToRows: 'הוסף לשורות',
+  pivotMenuAddToColumns: 'הוסף לעמודות',
+  pivotMenuAddToValues: 'הוסף לערכים',
+  pivotMenuRemove: 'הסר',
+  pivotDragToRows: 'גרור לכאן כדי ליצור שורות',
+  pivotDragToColumns: 'גרור לכאן כדי ליצור עמודות',
+  pivotDragToValues: 'גרור לכאן כדי ליצור ערכים',
+  pivotYearColumnHeaderName: '(שנה)',
+  pivotQuarterColumnHeaderName: '(רבעון)',
 
   // Charts configuration panel
   // chartsNoCharts: 'There are no charts available',

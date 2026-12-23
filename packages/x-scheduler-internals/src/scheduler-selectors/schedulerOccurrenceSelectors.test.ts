@@ -144,7 +144,7 @@ describe('schedulerOccurrenceSelectors', () => {
       expect(group2.occurrences).to.have.length(0);
     });
 
-    it('should sort resources alphabetically by title', () => {
+    it('should keep the order of the resources prop', () => {
       const zoo = ResourceBuilder.new().title('Zoo').build();
       const alpha = ResourceBuilder.new().title('Alpha').build();
       const moon = ResourceBuilder.new().title('Moon').build();
@@ -155,7 +155,32 @@ describe('schedulerOccurrenceSelectors', () => {
       });
       const response = schedulerOccurrenceSelectors.groupedByResourceList(state, start, end);
 
-      expect(response.map((item) => item.resource.title)).to.deep.equal(['Alpha', 'Moon', 'Zoo']);
+      expect(response.map((item) => item.resource.title)).to.deep.equal(['Zoo', 'Moon', 'Alpha']);
+    });
+
+    it('should keep the order of the children array of each resource', () => {
+      const steel = ResourceBuilder.new().title('Steel crew').build();
+      const framing = ResourceBuilder.new().title('Framing crew').build();
+      const roofing = ResourceBuilder.new().title('Roofing crew').build();
+      const ironbridge = ResourceBuilder.new()
+        .title('Ironbridge Structures')
+        .children([steel, framing, roofing])
+        .build();
+      const siteMeetings = ResourceBuilder.new().title('Site meetings').build();
+
+      const state = getEventTimelinePremiumStateFromParameters({
+        events: [],
+        resources: [siteMeetings, ironbridge],
+      });
+      const response = schedulerOccurrenceSelectors.groupedByResourceList(state, start, end);
+
+      expect(response.map((item) => item.resource.title)).to.deep.equal([
+        'Site meetings',
+        'Ironbridge Structures',
+        'Steel crew',
+        'Framing crew',
+        'Roofing crew',
+      ]);
     });
 
     it('should group multiple occurrences under the same resource', () => {
@@ -201,13 +226,9 @@ describe('schedulerOccurrenceSelectors', () => {
     });
 
     it('should include children immediately after their parent', () => {
-      // Titles control alphabetical sort order within the parent
       const child1 = ResourceBuilder.new().title('A').build();
       const child2 = ResourceBuilder.new().title('B').build();
-      const parent = ResourceBuilder.new()
-        // intentionally unordered
-        .children([child1, child2])
-        .build();
+      const parent = ResourceBuilder.new().children([child1, child2]).build();
 
       const event = EventBuilder.new()
         .singleDay(DEFAULT_TESTING_VISIBLE_DATE_STR)

@@ -132,7 +132,7 @@ export class TapGesture<GestureName extends string> extends PointerGesture<Gestu
     super.destroy();
   }
 
-  protected updateOptions(options: typeof this.mutableOptionsType): void {
+  protected updateOptions(options: this['mutableOptionsType']): void {
     super.updateOptions(options);
 
     this.maxDistance = options.maxDistance ?? this.maxDistance;

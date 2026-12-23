@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import PropTypes from 'prop-types';
 import { HeatmapSVGPlot } from './HeatmapSVGPlot';
 import type { HeatmapRendererPlotProps } from './Heatmap.types';

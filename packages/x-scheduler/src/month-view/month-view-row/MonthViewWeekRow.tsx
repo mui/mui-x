@@ -71,6 +71,7 @@ export default function MonthViewWeekRow(props: MonthViewWeekRowProps) {
       end={end}
       days={days}
       rowIndex={rowIndex}
+      aria-label={localeText.weekNumberAriaLabel(weekNumber)}
       data-show-week-number={showWeekNumber || undefined}
     >
       {showWeekNumber && (

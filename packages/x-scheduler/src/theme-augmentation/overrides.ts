@@ -3,7 +3,6 @@ import type { EventDialogClassKey } from '../internals/components/event-dialog/e
 
 // The skeleton and error container expose `styleOverrides` per styled slot
 // (`Root`/`Alert`/`Message`), which MUI resolves to these lower-cased keys.
-// prettier-ignore
 export interface SchedulerComponentNameToClassKey {
   MuiEventCalendar: EventCalendarClassKey;
   MuiEventDialog: EventDialogClassKey;
