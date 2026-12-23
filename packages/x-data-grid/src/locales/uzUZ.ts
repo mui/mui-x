@@ -2,7 +2,7 @@ import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
 import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocalization';
 import type { Localization } from '../utils/getGridLocalization';
 
-const formatNumber = buildLocaleFormat('uz-UZ');
+const localeFormatNumber = buildLocaleFormat('uz-UZ');
 
 const uzUZGrid: Partial<GridLocaleText> = {
   // Root
@@ -229,15 +229,19 @@ const uzUZGrid: Partial<GridLocaleText> = {
     return `${columnName} ustunidan saralashni olib tashlash`;
   },
 
+  // Number format of the footer and pagination texts
+  formatNumber: localeFormatNumber,
+
   // Rows selected footer text
-  footerRowSelected: (count) => `${count.toLocaleString()} ta qator tanlandi`,
+  footerRowSelected: (count, formatNumber = localeFormatNumber) =>
+    `${formatNumber(count)} ta qator tanlandi`,
 
   // Total row amount footer text
   footerTotalRows: 'Jami qatorlar:',
 
   // Total visible row amount footer text
-  footerTotalVisibleRows: (visibleCount, totalCount) =>
-    `${visibleCount.toLocaleString()} / ${totalCount.toLocaleString()}`,
+  footerTotalVisibleRows: (visibleCount, totalCount, formatNumber = localeFormatNumber) =>
+    `${formatNumber(visibleCount)} / ${formatNumber(totalCount)}`,
 
   // Checkbox selection text
   checkboxSelectionHeaderName: 'Belgilash katagi',
@@ -282,7 +286,7 @@ const uzUZGrid: Partial<GridLocaleText> = {
 
   // Pagination
   paginationRowsPerPage: 'Sahifadagi qatorlar:',
-  paginationDisplayedRows: ({ from, to, count, estimated }) => {
+  paginationDisplayedRows: ({ from, to, count, estimated, formatNumber = localeFormatNumber }) => {
     const unknownRowCount = count == null || count === -1;
     if (!estimated) {
       return `${formatNumber(from)}–${formatNumber(to)}, jami ${!unknownRowCount ? formatNumber(count) : `${formatNumber(to)} tadan koʻp`}`;
@@ -312,20 +316,23 @@ const uzUZGrid: Partial<GridLocaleText> = {
   // rowReorderingAnnouncementMoved: ({
   //   position,
   //   total
-  // }) => `Row moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // rowReorderingAnnouncementEdge: ({
   //   direction
   // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
   // rowReorderingAnnouncementSorted: () => "Rows can't be reordered while the grid is sorted.",
   // rowReorderingAnnouncementInvalid: () => "The row can't be moved there.",
   // rowReorderingAnnouncementDisabled: () => "This row can't be reordered.",
+  // rowReorderingKeyboardDescription: ({
+  //   modifierKey
+  // }) => `Press ${modifierKey}+Up Arrow or ${modifierKey}+Down Arrow to move the row.`,
 
   // Column reordering text
   // columnReorderingAnnouncementMoved: ({
   //   columnName,
   //   position,
   //   total
-  // }) => `Column ${columnName} moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // columnReorderingAnnouncementEdge: ({
   //   columnName,
   //   direction
@@ -333,6 +340,9 @@ const uzUZGrid: Partial<GridLocaleText> = {
   // columnReorderingAnnouncementDisabled: ({
   //   columnName
   // }) => `Column ${columnName} can't be reordered.`,
+  // columnReorderingKeyboardDescription: ({
+  //   modifierKey
+  // }) => `Press ${modifierKey}+Left Arrow or ${modifierKey}+Right Arrow to move the column.`,
 
   // Aggregation
   aggregationMenuItemHeader: 'Agregatsiya',

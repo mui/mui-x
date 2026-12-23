@@ -39,6 +39,7 @@ export const RecurringScopeDialog = React.forwardRef<HTMLDivElement, RecurringSc
         ref={ref}
         onClose={() => store.selectRecurringEventScope(null)}
         aria-labelledby={`${schedulerId}-scope-dialog-title`}
+        data-scheduler-modal=""
         {...props}
       >
         <form onSubmit={handleSubmit}>

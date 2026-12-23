@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { act, createRenderer, createEvent, fireEvent } from '@mui/internal-test-utils';
 import { sleep } from 'test/utils/helperFn';
 import { MockedDataTransfer } from 'test/utils/dragAndDrop';

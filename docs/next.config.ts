@@ -103,7 +103,7 @@ let localSettings = {};
 try {
   // eslint-disable-next-line import/extensions
   localSettings = require('./next.config.local.js');
-} catch (_) {
+} catch {
   // Ignore
 }
 
@@ -151,8 +151,6 @@ export default withDeploymentConfig({
     CHAT_VERSION: chatPkg.version,
     EXPERIMENT_PAGES: JSON.stringify(experimentPages),
     PICKERS_ADAPTERS_DEPS: JSON.stringify(pickersAdaptersDeps),
-    MUI_CHAT_API_BASE_URL: 'https://chat-backend.mui.com',
-    MUI_CHAT_SCOPES: 'x-data-grid,x-date-pickers,x-charts,x-tree-view',
   },
   turbopack: {
     resolveExtensions: ['.mjs', '.tsx', '.ts', '.jsx', '.js', '.json'],
@@ -214,7 +212,6 @@ export default withDeploymentConfig({
               {
                 resourceQuery: /muiMarkdown/,
                 use: [
-                  options.defaultLoaders.babel,
                   {
                     loader: '@mui/internal-markdown/loader',
                     options: {

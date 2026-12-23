@@ -1,12 +1,11 @@
 ---
 productId: x-chat
-title: Step Tracking
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatMessageContent
 ---
 
-# Chat - Step Tracking
+# Chat - Step tracking
 
 <p class="description">Track and display multi-step agent progress with visual delimiters in the message stream.</p>
 

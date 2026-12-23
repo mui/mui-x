@@ -26,7 +26,7 @@ export function useChartsSlots<
 
   if (context == null) {
     throw new Error(
-      'MUI X Charts: Could not find the Charts Slots context. ' +
+      'Charts: Could not find the Charts Slots context. ' +
         'This happens when the component is rendered outside of a ChartsDataProvider or ChartsContainer parent component, ' +
         'which means the required context is not available. ' +
         'Wrap your component in a ChartsDataProvider or ChartsContainer. ' +

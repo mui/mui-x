@@ -212,6 +212,19 @@ export const useGridDataSourceNestedLazyLoader = (
 
   const debouncedFetchRows = React.useMemo(() => debounce(fetchRows, 0), [fetchRows]);
 
+  // Viewport loads and revalidations run alongside the children requests, so they must not abort them.
+  const fetchRootRowsIncremental = React.useCallback(
+    (params: Partial<GridGetRowsParams>) => {
+      privateApiRef.current.fetchRowsIncremental(GRID_ROOT_GROUP_ID, params);
+    },
+    [privateApiRef],
+  );
+
+  const debouncedFetchRootRowsIncremental = React.useMemo(
+    () => debounce(fetchRootRowsIncremental, 0),
+    [fetchRootRowsIncremental],
+  );
+
   const hasFilterModelChanged = useGridDataSourceFilterModelChange(privateApiRef);
 
   // Adjust the render context range to fit the pagination model's page size
@@ -294,7 +307,7 @@ export const useGridDataSourceNestedLazyLoader = (
 
     rowRangesByParent.forEach((range, parentId) => {
       if (parentId === GRID_ROOT_GROUP_ID) {
-        debouncedFetchRows(
+        debouncedFetchRootRowsIncremental(
           adjustRowParams({
             start: range.start,
             end: range.end,
@@ -306,7 +319,7 @@ export const useGridDataSourceNestedLazyLoader = (
         return;
       }
 
-      privateApiRef.current.dataSource.fetchRows(parentId, {
+      privateApiRef.current.fetchRowsIncremental(parentId, {
         ...adjustRowParams({
           start: range.start,
           end: range.end,
@@ -497,7 +510,11 @@ export const useGridDataSourceNestedLazyLoader = (
         }
 
         if (parentId === GRID_ROOT_GROUP_ID) {
-          debouncedFetchRows(
+          // The indexes point into the tree that the pending sort or filter response replaces.
+          if (rowsStale.current) {
+            return;
+          }
+          debouncedFetchRootRowsIncremental(
             adjustRowParams({
               start: firstSkeletonIdx,
               end: lastSkeletonIdx,
@@ -507,7 +524,7 @@ export const useGridDataSourceNestedLazyLoader = (
             }),
           );
         } else {
-          privateApiRef.current.dataSource.fetchRows(
+          privateApiRef.current.fetchRowsIncremental(
             parentId,
             adjustRowParams({
               start: firstSkeletonIdx,
@@ -519,7 +536,13 @@ export const useGridDataSourceNestedLazyLoader = (
 
       return true;
     },
-    [privateApiRef, debouncedFetchRows, adjustRowParams, revalidateRows, startPolling],
+    [
+      privateApiRef,
+      debouncedFetchRootRowsIncremental,
+      adjustRowParams,
+      revalidateRows,
+      startPolling,
+    ],
   );
 
   const fetchVisibleSkeletonRows = React.useCallback(
@@ -650,11 +673,11 @@ export const useGridDataSourceNestedLazyLoader = (
       const seenIds = new Set<GridRowId>();
 
       if (!getGroupKey) {
-        throw new Error('MUI X: No `getGroupKey` method provided with the dataSource.');
+        throw new Error('No `getGroupKey` method provided with the dataSource.');
       }
 
       if (!getChildrenCount) {
-        throw new Error('MUI X: No `getChildrenCount` method provided with the dataSource.');
+        throw new Error('No `getChildrenCount` method provided with the dataSource.');
       }
 
       // Calculate parent depth (-1 for root, so children at root level have depth 0)
@@ -680,7 +703,7 @@ export const useGridDataSourceNestedLazyLoader = (
         const childrenCount = getChildrenCount(rowModel);
         if (childrenCount === -1) {
           throw new Error(
-            'MUI X Data Grid: Nested lazy loading does not support unknown children count for now.\nIf this is a use-case that you are interested in, please open an issue: https://github.com/mui/mui-x/issues/new?template=2.feature.yml',
+            'Data Grid: Nested lazy loading does not support unknown children count for now.\nIf this is a use-case that you are interested in, please open an issue: https://github.com/mui/mui-x/issues/new?template=2.feature.yml',
           );
         }
         const rowId = gridRowIdSelector(privateApiRef, rowModel);
@@ -942,6 +965,11 @@ export const useGridDataSourceNestedLazyLoader = (
   const handleDataUpdate = React.useCallback<GridStrategyProcessor<'dataSourceRootRowsUpdate'>>(
     (params) => {
       if ('error' in params) {
+        // The fetch aborted the children requests before failing, request them again.
+        // After a sort or filter the tree is outdated, so there is nothing to scan.
+        if (params.options.invalidate && !rowsStale.current) {
+          fetchVisibleSkeletonRows({ skipFallbackRevalidation: true });
+        }
         return;
       }
 
@@ -1001,7 +1029,8 @@ export const useGridDataSourceNestedLazyLoader = (
       // `addRootSkeletonRows`, but the viewport's first/last indices may be unchanged
       // (e.g. scrolled to top already) so `renderedRowsIntervalChange` does not fire.
       // Trigger a scan so root-level skeletons sitting in the viewport get fetched.
-      if (hasExpandedGroupToFetch || wasStale) {
+      // An invalidating fetch aborted the children requests, the scan requests them again.
+      if (hasExpandedGroupToFetch || wasStale || params.options.invalidate) {
         fetchVisibleSkeletonRows({ skipFallbackRevalidation: true });
       }
       startPolling();
@@ -1067,7 +1096,7 @@ export const useGridDataSourceNestedLazyLoader = (
       // Show error if unknown row-count
       if (newRowCount < 0) {
         throw new Error(
-          'MUI X Data Grid: Row count is unknown. Please provide a valid row count for lazy loading to work.',
+          'Data Grid: Row count is unknown. Please provide a valid row count for lazy loading to work.',
         );
       }
 
@@ -1126,6 +1155,14 @@ export const useGridDataSourceNestedLazyLoader = (
     [props.lazyLoadingRequestThrottleMs, handleRenderedRowsIntervalChange],
   );
 
+  const markRowsStale = React.useCallback(() => {
+    rowsStale.current = true;
+    renderedRowsIntervalCache.current = INTERVAL_CACHE_INITIAL_STATE;
+    throttledHandleRenderedRowsIntervalChange.clear();
+    // A queued fetch carries the previous sort or filter model.
+    debouncedFetchRootRowsIncremental.clear();
+  }, [throttledHandleRenderedRowsIntervalChange, debouncedFetchRootRowsIncremental]);
+
   React.useEffect(() => {
     const rootElement = privateApiRef.current.rootElementRef?.current ?? null;
     return () => {
@@ -1134,15 +1171,20 @@ export const useGridDataSourceNestedLazyLoader = (
       // `<Activity mode="hidden">` keeps the root connected and lets the queued fetch run.
       if (!rootElement?.isConnected) {
         debouncedFetchRows.clear();
+        debouncedFetchRootRowsIncremental.clear();
       }
     };
-  }, [privateApiRef, throttledHandleRenderedRowsIntervalChange, stopPolling, debouncedFetchRows]);
+  }, [
+    privateApiRef,
+    throttledHandleRenderedRowsIntervalChange,
+    stopPolling,
+    debouncedFetchRows,
+    debouncedFetchRootRowsIncremental,
+  ]);
 
   const handleGridSortModelChange = React.useCallback<GridEventListener<'sortModelChange'>>(
     (newSortModel) => {
-      rowsStale.current = true;
-      renderedRowsIntervalCache.current = INTERVAL_CACHE_INITIAL_STATE;
-      throttledHandleRenderedRowsIntervalChange.clear();
+      markRowsStale();
       stopPolling();
       const paginationModel = gridPaginationModelSelector(privateApiRef);
       const filterModel = gridFilterModelSelector(privateApiRef);
@@ -1157,7 +1199,7 @@ export const useGridDataSourceNestedLazyLoader = (
       privateApiRef.current.setLoading(true);
       debouncedFetchRows(getRowsParams);
     },
-    [privateApiRef, debouncedFetchRows, throttledHandleRenderedRowsIntervalChange, stopPolling],
+    [privateApiRef, debouncedFetchRows, markRowsStale, stopPolling],
   );
 
   const handleGridFilterModelChange = React.useCallback<GridEventListener<'filterModelChange'>>(
@@ -1166,9 +1208,7 @@ export const useGridDataSourceNestedLazyLoader = (
         return;
       }
 
-      rowsStale.current = true;
-      renderedRowsIntervalCache.current = INTERVAL_CACHE_INITIAL_STATE;
-      throttledHandleRenderedRowsIntervalChange.clear();
+      markRowsStale();
       stopPolling();
 
       const paginationModel = gridPaginationModelSelector(privateApiRef);
@@ -1183,13 +1223,7 @@ export const useGridDataSourceNestedLazyLoader = (
       privateApiRef.current.setLoading(true);
       debouncedFetchRows(getRowsParams);
     },
-    [
-      privateApiRef,
-      debouncedFetchRows,
-      throttledHandleRenderedRowsIntervalChange,
-      stopPolling,
-      hasFilterModelChanged,
-    ],
+    [privateApiRef, debouncedFetchRows, markRowsStale, stopPolling, hasFilterModelChanged],
   );
 
   const handleDragStart = React.useCallback<GridEventListener<'rowDragStart'>>((row) => {

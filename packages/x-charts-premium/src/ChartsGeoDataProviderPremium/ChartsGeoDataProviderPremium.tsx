@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import PropTypes from 'prop-types';
 import { ChartsProvider, ChartsSlotsProvider } from '@mui/x-charts/internals';
 import type {
