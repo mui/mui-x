@@ -64,21 +64,6 @@ function isScrollableToBottom(
   return root.scrollHeight - viewportHeight - root.scrollTop <= threshold;
 }
 
-function measureBottom(root: HTMLElement) {
-  const content = root.firstElementChild;
-  if (!content) {
-    return null;
-  }
-
-  // CSS zoom rounds scrollHeight and clientHeight separately. Snap both edges in rendered pixels instead.
-  const viewport = root.getBoundingClientRect();
-  const contentBottom = content.getBoundingClientRect().bottom - viewport.top;
-  return {
-    scrollTop: root.scrollTop,
-    bottomGap: Math.round(viewport.height) - Math.round(contentBottom),
-  };
-}
-
 export function useMessageListBehavior(parameters: {
   itemIds: string[];
   /**
@@ -123,8 +108,8 @@ export function useMessageListBehavior(parameters: {
   const hasMountedRef = React.useRef(false);
   // Offset of a scroll the hook made itself (mount, resize re-pin); its scroll event must not load history.
   const programmaticScrollTopRef = React.useRef<number | null>(null);
-  // Position of the resize re-pin (or of its clamp), until the reader scrolls.
-  const repinRef = React.useRef<ReturnType<typeof measureBottom>>(null);
+  // Offset of the resize re-pin (or of its clamp), until the reader scrolls.
+  const repinnedScrollTopRef = React.useRef<number | null>(null);
   const isStreamingRef = React.useRef(isStreaming);
   isStreamingRef.current = isStreaming;
   const [isAtBottom, setIsAtBottom] = React.useState(true);
@@ -324,17 +309,16 @@ export function useMessageListBehavior(parameters: {
     if (!root) {
       return;
     }
-    // A clamp moves the re-pin up but leaves the content at the bottom, or fully visible.
-    const repin = repinRef.current;
-    const position =
-      repin && lastScrollTopRef.current === repin.scrollTop && root.scrollTop < repin.scrollTop
-        ? measureBottom(root)
-        : null;
+    // The browser clamping our resize re-pin (viewport grew back, content shrank) is not the reader's scroll.
+    const repinnedScrollTop = repinnedScrollTopRef.current;
+    const maxScrollTop = root.scrollHeight - root.clientHeight;
     const isRepinClamp =
-      repin != null &&
-      position != null &&
-      (position.bottomGap === repin.bottomGap ||
-        (position.scrollTop === 0 && position.bottomGap > repin.bottomGap));
+      repinnedScrollTop != null &&
+      lastScrollTopRef.current === repinnedScrollTop &&
+      // Not above the re-pin (WebKit can report an unchanged offset), and still at the bottom.
+      root.scrollTop <= repinnedScrollTop &&
+      // `scrollHeight` and `clientHeight` are rounded, by more than a pixel under CSS zoom.
+      maxScrollTop - root.scrollTop < 2;
     lastScrollTopRef.current = root.scrollTop;
 
     anchorRef.current = captureAnchor(itemIdsRef.current);
@@ -349,9 +333,9 @@ export function useMessageListBehavior(parameters: {
       isRepinClamp || root.scrollTop === programmaticScrollTopRef.current;
     programmaticScrollTopRef.current = null;
     if (isRepinClamp) {
-      repinRef.current = position;
+      repinnedScrollTopRef.current = root.scrollTop;
     } else if (!isProgrammaticScrollEvent) {
-      repinRef.current = null;
+      repinnedScrollTopRef.current = null;
     }
 
     if (root.scrollTop > estimatedItemSize) {
@@ -464,7 +448,7 @@ export function useMessageListBehavior(parameters: {
       // frame, or a reader elsewhere in the buffer zone, is not moved.
       if (isScrollableToBottom(root, 1, previousHeight)) {
         pinToBottom();
-        repinRef.current = measureBottom(root);
+        repinnedScrollTopRef.current = root.scrollTop;
       }
     });
     observer.observe(root);

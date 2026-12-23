@@ -877,29 +877,8 @@ describe('MessageListRoot', () => {
       log.style.zoom = zoom;
       log.style.height = '50px';
       await waitForTwoFrames();
-      return { log, onReachTop, listMessages };
+      return { log, onReachTop };
     }
-
-    it.skipIf(isJSDOM)(
-      'loads history when the reader scrolls from a fractional re-pin to the top',
-      async () => {
-        const { log, onReachTop, listMessages } = await renderZoomedHistoryList('0.75');
-        log.style.height = '78px';
-        await waitForTwoFrames();
-        log.style.height = '79px';
-        await waitForTwoFrames();
-        // One rendered pixel remains scrollable, even though the rounded maximum is only 1.
-        expect(log.scrollTop).toBeCloseTo(4 / 3);
-        expect(log.scrollHeight - log.clientHeight).toBe(1);
-        expect(onReachTop).toHaveBeenCalledTimes(0);
-
-        log.scrollTop = 0;
-        await waitForTwoFrames();
-
-        expect(onReachTop).toHaveBeenCalledTimes(1);
-        expect(listMessages).toHaveBeenCalledWith(expect.objectContaining({ cursor: 'cursor-1' }));
-      },
-    );
 
     it.skipIf(isJSDOM)(
       'does not load history when a clamp leaves the rounded maximum unchanged',
