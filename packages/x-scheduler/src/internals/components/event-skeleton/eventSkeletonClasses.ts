@@ -9,6 +9,6 @@ export type EventSkeletonClassKey = keyof EventSkeletonClasses;
 // A rename here breaks the build in every product instead of silently dropping a CSS class.
 export const eventSkeletonClassKeys: EventSkeletonClassKey[] = ['eventSkeleton'];
 
-export const eventSkeletonSlots: Record<EventSkeletonClassKey, [EventSkeletonClassKey]> = {
-  eventSkeleton: ['eventSkeleton'],
-};
+export const eventSkeletonSlots = Object.fromEntries(
+  eventSkeletonClassKeys.map((key) => [key, [key]]),
+) as Record<EventSkeletonClassKey, [EventSkeletonClassKey]>;

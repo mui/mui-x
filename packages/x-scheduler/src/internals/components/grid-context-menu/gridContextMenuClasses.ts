@@ -13,7 +13,6 @@ export const gridContextMenuClassKeys: GridContextMenuClassKey[] = [
 ];
 
 // Create a slots object for reuse in useUtilityClasses (avoids duplication in EventCalendar.tsx and EventTimelinePremium.tsx)
-export const gridContextMenuSlots: Record<GridContextMenuClassKey, [GridContextMenuClassKey]> = {
-  gridContextMenu: ['gridContextMenu'],
-  gridContextMenuNewEventItem: ['gridContextMenuNewEventItem'],
-};
+export const gridContextMenuSlots = Object.fromEntries(
+  gridContextMenuClassKeys.map((key) => [key, [key]]),
+) as Record<GridContextMenuClassKey, [GridContextMenuClassKey]>;

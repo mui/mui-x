@@ -19,9 +19,6 @@ export const eventContextMenuClassKeys: EventContextMenuClassKey[] = [
 ];
 
 // Create a slots object for reuse in useUtilityClasses (avoids duplication in EventCalendar.tsx and EventTimelinePremium.tsx)
-export const eventContextMenuSlots: Record<EventContextMenuClassKey, [EventContextMenuClassKey]> = {
-  eventContextMenu: ['eventContextMenu'],
-  eventContextMenuEditItem: ['eventContextMenuEditItem'],
-  eventContextMenuShowDetailsItem: ['eventContextMenuShowDetailsItem'],
-  eventContextMenuDeleteItem: ['eventContextMenuDeleteItem'],
-};
+export const eventContextMenuSlots = Object.fromEntries(
+  eventContextMenuClassKeys.map((key) => [key, [key]]),
+) as Record<EventContextMenuClassKey, [EventContextMenuClassKey]>;
