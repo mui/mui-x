@@ -5,9 +5,11 @@ import type { ChatAdapter } from '../adapters';
 import { createEchoAdapter } from '../adapters/createEchoAdapter';
 import { ChatProvider } from '../ChatProvider';
 import type { ChatProviderProps } from '../ChatProvider';
+import { ChatStreamError } from '../stream/ChatStreamError';
 import type { ChatConversation, ChatMessage } from '../types/chat-entities';
 import type { ChatToolMessagePart } from '../types/chat-message-parts';
 import type { ChatRealtimeEvent } from '../types/chat-realtime';
+import type { ChatMessageChunk } from '../types/chat-stream';
 import { useChat } from './useChat';
 import { useChatStatus } from './useChatStatus';
 import { useChatStore } from './useChatStore';
@@ -843,6 +845,75 @@ describe('useChat', () => {
     expect(result.current.activeConversationId).toBe('c2');
     expect(result.current.messages.map((message) => message.id)).toEqual(['c2-message']);
   });
+
+  it.each([
+    ['the buffered text is flushed', 'a ChatStreamError'],
+    ['the reply is marked as failed', 'a ChatStreamError'],
+    ['the buffered text is flushed', 'a plain Error'],
+    ['the reply is marked as failed', 'a plain Error'],
+  ])(
+    'does not report a failed reply in the conversation opened while %s (%s)',
+    async (switchPoint, errorType) => {
+      const error =
+        errorType === 'a ChatStreamError'
+          ? new ChatStreamError({
+              code: 'STREAM_ERROR',
+              message: 'boom',
+              source: 'stream',
+              recoverable: true,
+            })
+          : new Error('boom');
+      const chunks: ChatMessageChunk[] = [
+        { type: 'start', messageId: 'a1' },
+        { type: 'text-delta', id: 'text-1', delta: 'partial' },
+      ];
+      const adapter = createAdapter({
+        sendMessage: vi.fn().mockResolvedValue(
+          new ReadableStream<ChatMessageChunk>({
+            pull(controller) {
+              const next = chunks.shift();
+              if (next) {
+                controller.enqueue(next);
+              } else {
+                controller.error(error);
+              }
+            },
+          }),
+        ),
+      });
+      const { Wrapper } = createProviderWrapper({
+        adapter,
+        initialActiveConversationId: 'c1',
+        streamFlushInterval: 1000,
+      });
+      const { result } = renderHook(() => ({ chat: useChat(), store: useChatStore() }), {
+        wrapper: Wrapper,
+      });
+      const { store } = result.current;
+      let didSwitch = false;
+      const unsubscribe = store.subscribe((state) => {
+        const reply = state.messagesById.a1;
+        const shouldSwitch =
+          switchPoint === 'the buffered text is flushed'
+            ? reply?.parts.some((part) => part.type === 'text' && part.text === 'partial')
+            : reply?.status === 'error';
+        if (!didSwitch && shouldSwitch) {
+          didSwitch = true;
+          store.setActiveConversation('c2');
+        }
+      });
+
+      await act(async () => {
+        await result.current.chat.sendMessage({ parts: [{ type: 'text', text: 'Hello' }] });
+      });
+      unsubscribe();
+
+      expect(store.state.activeConversationId).toBe('c2');
+      expect(store.state.error).toBeNull();
+      expect(store.state.messageErrorsById).toEqual({});
+      expect(store.state.isStreaming).toBe(false);
+    },
+  );
 
   it('aborts active streaming when the controlled activeConversationId changes', async () => {
     const signals: AbortSignal[] = [];

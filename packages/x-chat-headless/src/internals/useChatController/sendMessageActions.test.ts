@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearWarningsCache } from '@mui/x-internals/warning';
 import { ChatStore } from '../../store/ChatStore';
+import { ChatStreamError } from '../../stream/ChatStreamError';
 import { createSendMessageActions } from './sendMessageActions';
 import { ChatStreamError } from '../../stream/ChatStreamError';
 import type { ChatAdapter } from '../../adapters';
@@ -18,6 +19,23 @@ function createStream(
     start(controller) {
       values.forEach((v) => controller.enqueue(v));
       controller.close();
+    },
+  });
+}
+
+function createFailingStream(
+  values: ChatMessageChunk[],
+  error: Error,
+): ReadableStream<ChatMessageChunk> {
+  const queue = [...values];
+  return new ReadableStream({
+    pull(controller) {
+      const next = queue.shift();
+      if (next) {
+        controller.enqueue(next);
+      } else {
+        controller.error(error);
+      }
     },
   });
 }
@@ -643,6 +661,82 @@ describe('createSendMessageActions', () => {
       expect(setRuntimeError).toHaveBeenCalledTimes(1);
       expect(setRuntimeError.mock.calls[0][0].code).toBe('SEND_ERROR');
       expect(setRuntimeError.mock.calls[0][0].message).toBe('Network failure');
+    });
+
+    it('reports an adapter ChatStreamError on the partial reply instead of as a send error', async () => {
+      const store = new ChatStore();
+      store.setActiveConversation('c1');
+      const onError = vi.fn();
+      const setRuntimeError = vi.fn();
+      const adapterError = new ChatStreamError({
+        code: 'STREAM_ERROR',
+        message: 'boom',
+        source: 'stream',
+        recoverable: true,
+      });
+      const adapter = createAdapter({
+        sendMessage: vi.fn().mockResolvedValue(
+          createFailingStream(
+            [
+              { type: 'start', messageId: 'a1' },
+              { type: 'text-delta', id: 'text-1', delta: 'partial' },
+            ],
+            adapterError,
+          ),
+        ),
+      });
+
+      const { sendMessage } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter, onError } },
+        setRuntimeError,
+        assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
+      });
+
+      await sendMessage(userMessageInput);
+
+      expect(store.state.messagesById.a1.status).toBe('error');
+      expect(store.state.messageErrorsById.a1?.code).toBe('STREAM_ERROR');
+      expect(setRuntimeError).not.toHaveBeenCalled();
+      expect(onError).toHaveBeenCalledTimes(1);
+      expect(onError).toHaveBeenCalledWith(expect.objectContaining({ code: 'STREAM_ERROR' }));
+      const userMsg = Object.values(store.state.messagesById).find((m) => m.role === 'user');
+      expect(userMsg?.status).toBe('error');
+      expect(store.state.isStreaming).toBe(false);
+    });
+
+    it('reports a ChatStreamError thrown before the reply starts as a send error', async () => {
+      const store = new ChatStore();
+      store.setActiveConversation('c1');
+      const setRuntimeError = vi.fn();
+      const adapterError = new ChatStreamError({
+        code: 'STREAM_ERROR',
+        message: 'boom',
+        source: 'stream',
+        recoverable: true,
+      });
+      const adapter = createAdapter({
+        sendMessage: vi.fn().mockResolvedValue(createFailingStream([], adapterError)),
+      });
+
+      const { sendMessage } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter } },
+        setRuntimeError,
+        assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
+      });
+
+      await sendMessage(userMessageInput);
+
+      expect(setRuntimeError).toHaveBeenCalledTimes(1);
+      expect(setRuntimeError).toHaveBeenCalledWith(expect.objectContaining({ code: 'SEND_ERROR' }));
+      const messages = Object.values(store.state.messagesById);
+      expect(messages.find((m) => m.role === 'user')?.status).toBe('error');
+      expect(messages.some((m) => m.role === 'assistant')).toBe(false);
     });
 
     it('clears the AbortController in the finally block', async () => {
@@ -1596,6 +1690,46 @@ describe('createSendMessageActions', () => {
       expect(store.state.messagesById.a2).toBeDefined();
       expect(store.state.messagesById.a1).toBeUndefined();
       expect(store.state.isStreaming).toBe(false);
+    });
+
+    it('keeps the partial output without restoring the old reply when regenerating fails with an adapter ChatStreamError', async () => {
+      const store = new ChatStore({ initialMessages: makeThread() });
+      store.setActiveConversation('c1');
+      const onError = vi.fn();
+      const setRuntimeError = vi.fn();
+      const adapterError = new ChatStreamError({
+        code: 'STREAM_ERROR',
+        message: 'boom',
+        source: 'stream',
+        recoverable: true,
+      });
+      const adapter = createAdapter({
+        regenerate: vi.fn().mockResolvedValue(
+          createFailingStream(
+            [
+              { type: 'start', messageId: 'a2' },
+              { type: 'text-delta', id: 'text-1', delta: 'partial' },
+            ],
+            adapterError,
+          ),
+        ),
+      });
+
+      const { regenerate } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter, onError } },
+        setRuntimeError,
+        assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1']]) },
+        inFlightRunRef: { current: null },
+      });
+
+      await regenerate('a1');
+
+      expect(store.state.messageIds).toEqual(['u1', 'a2']);
+      expect(store.state.messagesById.a2.status).toBe('error');
+      expect(setRuntimeError).not.toHaveBeenCalled();
+      expect(onError).toHaveBeenCalledTimes(1);
     });
 
     it('retains a partial assistant message and sets no error when aborted mid-stream', async () => {
