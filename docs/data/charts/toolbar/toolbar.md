@@ -32,12 +32,13 @@ If you're composing a custom component, you can provide these basic components a
 ### Toolbar icons
 
 The toolbar renders its icons with the `baseIcon` slot.
-Props in `slotProps.baseIcon` go to all of them, so a theme can set the icon size once per chart component:
+Props in `slotProps.baseIcon` go to all of them.
+To set the icon size once for every chart, use the `MuiChartsDataProvider` theme key:
 
 ```tsx
 const theme = createTheme({
   components: {
-    MuiScatterChartPro: {
+    MuiChartsDataProvider: {
       defaultProps: {
         slotProps: { baseIcon: { fontSize: 'medium' } },
       },

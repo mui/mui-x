@@ -230,6 +230,41 @@ describe('<ChartsToolbarPro /> - slotProps from the chart', () => {
     ),
   };
 
+  it('should apply slotProps.baseIcon from the MuiChartsDataProvider theme to every chart', () => {
+    const theme = createTheme({
+      components: {
+        MuiChartsDataProvider: {
+          defaultProps: { slotProps: { baseIcon: { fontSize: 'medium' } } },
+        },
+      },
+    });
+    render(
+      <ThemeProvider theme={theme}>
+        <BarChartPro
+          width={300}
+          height={200}
+          showToolbar
+          series={[{ data: [1, 2] }]}
+          xAxis={[{ scaleType: 'band', data: ['A', 'B'] }]}
+        />
+        <ScatterChartPro
+          width={300}
+          height={200}
+          showToolbar
+          series={[{ data: [{ x: 1, y: 1 }] }]}
+          slotProps={{ exportIcon: { className: 'export-icon' } }}
+        />
+      </ThemeProvider>,
+    );
+
+    const [barExport, scatterExport] = screen
+      .getAllByLabelText('Export')
+      .map((button) => button.querySelector('svg'));
+    expect(barExport).to.have.class('MuiSvgIcon-fontSizeMedium');
+    expect(scatterExport).to.have.class('MuiSvgIcon-fontSizeMedium');
+    expect(scatterExport).to.have.class('export-icon');
+  });
+
   Object.entries(charts).forEach(([name, chart]) => {
     it(`should pass slotProps.baseIcon from ${name} to the toolbar icons`, () => {
       render(chart);
