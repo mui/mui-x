@@ -413,7 +413,7 @@ export function createSendMessageActions<Cursor = string>(params: {
     await sendExistingMessage(message, input.attachments);
   }
 
-  // Returns null instead of silently dropping the message when a send is in progress or the target is refused.
+  // Returns `null` instead of silently dropping the message when a send is in progress or the target is refused.
   function sendMessageIfIdle(input: UseChatSendMessageInput): Promise<void> | null {
     if (isRequestRefused('sendMessage', input.conversationId)) {
       return null;
