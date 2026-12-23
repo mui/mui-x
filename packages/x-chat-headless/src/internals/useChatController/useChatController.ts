@@ -26,6 +26,7 @@ import { createSendMessageActions, markConversationsSeen } from './sendMessageAc
 import type { InFlightRun } from './sendMessageActions';
 import { createTypingActions } from './typingActions';
 import type { ChatFeatures } from '../../ChatProvider';
+import type { RunSwitch } from '../useChatInstance';
 
 export type { UseChatSendMessageInput };
 
@@ -55,6 +56,8 @@ interface UseChatControllerParameters<Cursor = string> {
   onError?: ChatOnError;
   streamFlushInterval?: number;
   features?: ChatFeatures;
+  /** Set to the function that runs a conversation switch, for `useChatInstance`. */
+  runSwitchRef: React.MutableRefObject<RunSwitch | null>;
 }
 
 export function useChatController<Cursor = string>({
@@ -66,6 +69,7 @@ export function useChatController<Cursor = string>({
   onError,
   streamFlushInterval,
   features,
+  runSwitchRef,
 }: UseChatControllerParameters<Cursor>): UseChatControllerReturnValue<Cursor> {
   const runtimeRef = React.useRef({
     adapter,
@@ -78,7 +82,6 @@ export function useChatController<Cursor = string>({
   });
   const assistantMessageIdByUserMessageIdRef = React.useRef(new Map<string, string>());
   const inFlightRunRef = React.useRef<InFlightRun | null>(null);
-  const conversationNavigationRequestIdRef = React.useRef(0);
   const conversationLoadRequestIdRef = React.useRef(0);
   const historyLoadRequestIdRef = React.useRef(0);
   const storeUnknown = asCursorAgnosticChatStore(store);
@@ -145,10 +148,6 @@ export function useChatController<Cursor = string>({
 
       run.conversationId = nextConversationId;
       run.isConversationInferred = run.reportedConversationId == null;
-      // While reconnecting, the reconnect sets the streaming scope from the run.
-      if (store.state.isStreaming) {
-        store.setStreaming(true, nextConversationId);
-      }
       // Deferred because controlled messages may be syncing from props now, which drops writes.
       queueMicrotask(() => {
         // Skip when the user has moved on, so another conversation's messages are not relabelled.
@@ -169,6 +168,11 @@ export function useChatController<Cursor = string>({
           );
         }
       });
+      // While reconnecting, the reconnect sets the streaming scope from the run.
+      // Last, because a subscriber may throw.
+      if (store.state.isStreaming) {
+        store.setStreaming(true, nextConversationId);
+      }
       return true;
     },
     [store, storeUnknown],
@@ -183,7 +187,13 @@ export function useChatController<Cursor = string>({
     },
   );
 
-  const { loadConversationMessages, loadMoreHistory, setActiveConversation } = React.useMemo(
+  const {
+    loadInitialMessages,
+    loadMoreHistory,
+    removeActiveConversation,
+    runSwitchOrThrow,
+    setActiveConversation,
+  } = React.useMemo(
     () =>
       createConversationActions({
         store,
@@ -191,13 +201,14 @@ export function useChatController<Cursor = string>({
         setRuntimeError,
         stopStreaming,
         keepStreamOnSwitch,
-        conversationNavigationRequestIdRef,
+        inFlightRunRef,
         conversationLoadRequestIdRef,
         historyLoadRequestIdRef,
       }),
 
     [setRuntimeError, stopStreaming, keepStreamOnSwitch, store],
   );
+  runSwitchRef.current = runSwitchOrThrow;
 
   const { sendMessage, sendMessageIfIdle, retry, regenerate, pruneAttachmentsByMessageIds } =
     React.useMemo(
@@ -302,11 +313,10 @@ export function useChatController<Cursor = string>({
     () =>
       createRealtimeActions({
         store: storeUnknown,
-        stopStreaming,
+        removeActiveConversation,
         inFlightRunRef,
-        conversationNavigationRequestIdRef,
       }),
-    [storeUnknown, stopStreaming, conversationNavigationRequestIdRef],
+    [storeUnknown, removeActiveConversation],
   );
 
   const {
@@ -406,29 +416,6 @@ export function useChatController<Cursor = string>({
     },
   );
 
-  useStoreEffect(
-    store,
-    (state) => state.activeConversationId,
-    (_, nextActiveConversationId) => {
-      const navId = conversationNavigationRequestIdRef.current;
-
-      if (navId > 0) {
-        conversationNavigationRequestIdRef.current = 0;
-        return;
-      }
-
-      const { isStreaming, streamingConversationId } = store.state;
-      if (isStreaming && streamingConversationId !== nextActiveConversationId) {
-        // A kept stream is the new conversation's reply, so its messages are not reloaded.
-        if (keepStreamOnSwitch(nextActiveConversationId)) {
-          return;
-        }
-        stopStreaming();
-      }
-      void loadConversationMessages(nextActiveConversationId);
-    },
-  );
-
   // Outbound typing signals (feature-gated via `features.typingSignal`). The
   // conversation subscription is registered before the composer one so that,
   // when a single controlled `setState` changes both keys, the old
@@ -444,13 +431,7 @@ export function useChatController<Cursor = string>({
 
   React.useEffect(() => () => disposeTyping(), [disposeTyping]);
 
-  React.useEffect(() => {
-    if (store.state.activeConversationId != null) {
-      void loadConversationMessages(store.state.activeConversationId, {
-        resetWhenUndefined: false,
-      });
-    }
-  }, [loadConversationMessages, store]);
+  React.useEffect(() => loadInitialMessages(), [loadInitialMessages]);
 
   React.useEffect(
     () => () => {

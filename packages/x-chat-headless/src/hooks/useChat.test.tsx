@@ -1290,6 +1290,7 @@ describe('useChat', () => {
       });
 
       expect(view.signals[0].aborted).toBe(true);
+      expect(view.adapter.stop).toHaveBeenCalledTimes(1);
       expect(view.result.current.chat.activeConversationId).toBe(undefined);
       expect(view.result.current.chat.isStreaming).toBe(false);
       expect(view.result.current.chat.messages).toEqual([]);

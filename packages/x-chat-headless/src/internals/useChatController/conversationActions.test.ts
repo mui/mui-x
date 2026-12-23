@@ -44,7 +44,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -62,7 +62,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -85,7 +85,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -107,7 +107,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -129,7 +129,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -158,7 +158,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -196,7 +196,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -240,7 +240,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef,
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -274,7 +274,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -303,7 +303,7 @@ describe('createConversationActions', () => {
         setRuntimeError,
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -337,7 +337,7 @@ describe('createConversationActions', () => {
         setRuntimeError,
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef,
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -362,7 +362,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -393,7 +393,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -429,7 +429,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -455,7 +455,7 @@ describe('createConversationActions', () => {
         setRuntimeError,
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -480,7 +480,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming,
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -491,11 +491,10 @@ describe('createConversationActions', () => {
       expect(adapter.listMessages).not.toHaveBeenCalled();
     });
 
-    it('calls stopStreaming, increments navigation requestId, sets active conversation, and loads messages', async () => {
+    it('calls stopStreaming, sets active conversation, and loads messages', async () => {
       const store = new ChatStore();
       store.setActiveConversation('c1');
       const stopStreaming = vi.fn();
-      const conversationNavigationRequestIdRef = { current: 0 };
 
       const messages: ChatMessage[] = [{ id: 'm1', role: 'user', parts: [] }];
       const adapter = createAdapter({
@@ -508,7 +507,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming,
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef,
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -517,7 +516,6 @@ describe('createConversationActions', () => {
 
       expect(stopStreaming).toHaveBeenCalledTimes(1);
       expect(store.state.activeConversationId).toBe('c2');
-      expect(conversationNavigationRequestIdRef.current).toBe(1);
       expect(store.state.messageIds).toEqual(['m1']);
     });
   });
@@ -533,7 +531,7 @@ describe('createConversationActions', () => {
         setRuntimeError,
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -614,7 +612,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -651,7 +649,7 @@ describe('createConversationActions', () => {
         setRuntimeError,
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -684,7 +682,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -722,7 +720,7 @@ describe('createConversationActions', () => {
         setRuntimeError,
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -762,7 +760,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -792,7 +790,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -818,7 +816,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -839,7 +837,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -869,7 +867,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -913,7 +911,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -949,7 +947,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });
@@ -985,7 +983,7 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
       });

@@ -1597,11 +1597,7 @@ describe('ChatBox', () => {
       });
 
       expect(screen.getByText('Answer for c1')).not.toBe(null);
-      expect(listMessages.mock.calls.map(([arg]) => arg.conversationId)).toEqual([
-        'c1',
-        'c1',
-        'c1',
-      ]);
+      expect(listMessages.mock.calls.map(([arg]) => arg.conversationId)).toEqual(['c1', 'c1']);
     });
   });
 
