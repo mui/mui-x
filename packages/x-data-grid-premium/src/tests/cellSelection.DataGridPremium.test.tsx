@@ -448,7 +448,7 @@ describe('<DataGridPremium /> - Cell selection', () => {
           components: {
             MuiDataGrid: {
               styleOverrides: {
-                'cell--rangeTop': { '--range-top': 'inset 0 2px 0 0 rgb(255, 0, 0)' },
+                'cell--rangeTop': { '--DataGrid-rangeTop': 'inset 0 2px 0 0 rgb(255, 0, 0)' },
               },
             },
           },

@@ -620,25 +620,29 @@ export const GridRootStyles = styled('div', {
     },
     /* Default range border styles using box-shadow to avoid layout shift */
     [`& :where(.${c.cell}.Mui-selected)`]: {
-      '--range-top': '0 0 0 0 transparent',
-      '--range-bottom': '0 0 0 0 transparent',
-      '--range-left': '0 0 0 0 transparent',
-      '--range-right': '0 0 0 0 transparent',
+      '--DataGrid-rangeTop': '0 0 0 0 transparent',
+      '--DataGrid-rangeBottom': '0 0 0 0 transparent',
+      '--DataGrid-rangeStart': '0 0 0 0 transparent',
+      '--DataGrid-rangeEnd': '0 0 0 0 transparent',
     },
     [`& .${c.cell}.Mui-selected`]: {
-      boxShadow: 'var(--range-top), var(--range-bottom), var(--range-left), var(--range-right)',
+      boxShadow:
+        'var(--DataGrid-rangeTop), var(--DataGrid-rangeBottom), var(--DataGrid-rangeStart), var(--DataGrid-rangeEnd)',
+      '@media print': {
+        boxShadow: 'none',
+      },
     },
     [`& .${c['cell--rangeTop']}`]: {
-      '--range-top': `inset 0 2px 0 0 ${vars.colors.interactive.focus}`,
+      '--DataGrid-rangeTop': `inset 0 2px 0 0 ${vars.colors.interactive.focus}`,
     },
     [`& .${c['cell--rangeBottom']}`]: {
-      '--range-bottom': `inset 0 -2px 0 0 ${vars.colors.interactive.focus}`,
+      '--DataGrid-rangeBottom': `inset 0 -2px 0 0 ${vars.colors.interactive.focus}`,
     },
     [`& .${c['cell--rangeLeft']}`]: {
-      '--range-left': `inset ${rangeInlineStartOffset}px 0 0 0 ${vars.colors.interactive.focus}`,
+      '--DataGrid-rangeStart': `inset ${rangeInlineStartOffset}px 0 0 0 ${vars.colors.interactive.focus}`,
     },
     [`& .${c['cell--rangeRight']}`]: {
-      '--range-right': `inset ${-rangeInlineStartOffset}px 0 0 0 ${vars.colors.interactive.focus}`,
+      '--DataGrid-rangeEnd': `inset ${-rangeInlineStartOffset}px 0 0 0 ${vars.colors.interactive.focus}`,
     },
     [`& .${c['virtualScrollerContent--overflowed']} .${c['row--lastVisible']} .${c.cell}`]: {
       borderTopColor: 'transparent',
