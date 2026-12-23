@@ -8,6 +8,7 @@ import { ScatterChartPro } from '../ScatterChartPro';
 import { LineChartPro } from '../LineChartPro';
 import { PieChartPro } from '../PieChartPro';
 import { Heatmap } from '../Heatmap';
+import { RadarChartPro } from '../RadarChartPro';
 
 describe('<ChartsToolbarPro />', () => {
   const { render } = createRenderer();
@@ -228,6 +229,13 @@ describe('<ChartsToolbarPro /> - slotProps from the chart', () => {
         yAxis={[{ data: [1] }]}
       />
     ),
+    RadarChartPro: (
+      <RadarChartPro
+        {...toolbarProps}
+        radar={{ max: 4, metrics: ['a', 'b', 'c'] }}
+        series={[{ data: [1, 3, 2] }]}
+      />
+    ),
   };
 
   it('should apply slotProps.baseIcon from the MuiChartsDataProvider theme to every chart', () => {
@@ -254,15 +262,23 @@ describe('<ChartsToolbarPro /> - slotProps from the chart', () => {
           series={[{ data: [{ x: 1, y: 1 }] }]}
           slotProps={{ exportIcon: { className: 'export-icon' } }}
         />
+        <RadarChartPro
+          width={300}
+          height={200}
+          showToolbar
+          radar={{ max: 4, metrics: ['a', 'b', 'c'] }}
+          series={[{ data: [1, 3, 2] }]}
+        />
       </ThemeProvider>,
     );
 
-    const [barExport, scatterExport] = screen
+    const [barExport, scatterExport, radarExport] = screen
       .getAllByLabelText('Export')
       .map((button) => button.querySelector('svg'));
     expect(barExport).to.have.class('MuiSvgIcon-fontSizeMedium');
     expect(scatterExport).to.have.class('MuiSvgIcon-fontSizeMedium');
     expect(scatterExport).to.have.class('export-icon');
+    expect(radarExport).to.have.class('MuiSvgIcon-fontSizeMedium');
   });
 
   Object.entries(charts).forEach(([name, chart]) => {
