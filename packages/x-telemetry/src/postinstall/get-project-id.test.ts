@@ -1,4 +1,4 @@
-import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import path from 'path';
 
 const readFileSyncSpy = vi.fn();
@@ -7,6 +7,15 @@ vi.mock('fs', () => ({
   default: { readFileSync: readFileSyncSpy },
   readFileSync: readFileSyncSpy,
 }));
+
+// Package scripts set INIT_CWD to the directory the test command was started from.
+beforeEach(() => {
+  vi.stubEnv('INIT_CWD', undefined);
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe('getPackageName', () => {
   beforeEach(() => {
@@ -18,6 +27,16 @@ describe('getPackageName', () => {
 
     const { getPackageName } = await import('./get-project-id');
     expect(getPackageName()).toBe('my-app');
+  });
+
+  it('should start from the directory the install was started from', async () => {
+    const installDir = path.resolve('/work/my-app');
+    vi.stubEnv('INIT_CWD', installDir);
+    readFileSyncSpy.mockReturnValueOnce(JSON.stringify({ name: 'my-app' }));
+
+    const { getPackageName } = await import('./get-project-id');
+    expect(getPackageName()).toBe('my-app');
+    expect(readFileSyncSpy).toHaveBeenCalledWith(path.join(installDir, 'package.json'), 'utf-8');
   });
 
   it('should walk up directories if cwd has no package.json', async () => {
@@ -52,6 +71,34 @@ describe('getPackageName', () => {
 
     const { getPackageName } = await import('./get-project-id');
     expect(getPackageName()).toBeNull();
+  });
+});
+
+describe('normalizeGitUrl', () => {
+  it.each([
+    'https://github.com/Org/repo.git',
+    'https://github.com/Org/repo',
+    'https://github.com/Org/repo/',
+    'https://user:p@ss@GitHub.com/Org/repo.git',
+    'git@github.com:Org/repo.git',
+    'github.com:Org/repo',
+    'ssh://git@github.com/Org/repo.git',
+    'ssh://git@github.com:22/Org/repo.git',
+    'git://github.com/Org/repo.git',
+  ])('should normalize %s', async (url) => {
+    const { normalizeGitUrl } = await import('./get-project-id');
+    expect(normalizeGitUrl(url)).toBe('https://github.com/Org/repo.git');
+  });
+
+  it.each([
+    '/srv/git/repo.git',
+    '../repo',
+    'file:///srv/git/repo.git',
+    'C:\\git\\repo',
+    'C:/git/repo',
+  ])('should keep the local remote %s', async (url) => {
+    const { normalizeGitUrl } = await import('./get-project-id');
+    expect(normalizeGitUrl(url)).toBe(url);
   });
 });
 

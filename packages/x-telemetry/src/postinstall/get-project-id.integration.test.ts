@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createHash } from 'crypto';
 import { exec } from 'child_process';
 import fs from 'fs';
@@ -30,15 +30,24 @@ async function getExpectedGitRemoteUrl(): Promise<string | null> {
   );
 }
 
+// Package scripts set INIT_CWD to the directory the test command was started from.
+beforeEach(() => {
+  vi.stubEnv('INIT_CWD', undefined);
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 describe('getAnonymousRepoHash (integration)', () => {
   it('should hash the git remote URL (upstream or origin)', async () => {
     const remoteUrl = await getExpectedGitRemoteUrl();
 
-    const { getAnonymousRepoHash } = await import('./get-project-id');
+    const { getAnonymousRepoHash, normalizeGitUrl } = await import('./get-project-id');
     const result = await getAnonymousRepoHash();
 
     // Either matches the expected remote hash, or null if no remote is configured
-    const expectedHash = remoteUrl ? sha256(remoteUrl) : null;
+    const expectedHash = remoteUrl ? sha256(normalizeGitUrl(remoteUrl)) : null;
     expect(result).toBe(expectedHash);
   });
 
