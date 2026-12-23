@@ -1,6 +1,6 @@
 import * as React from 'react';
 import type { RefObject } from '@mui/x-internals/types';
-import { createRenderer, act } from '@mui/internal-test-utils';
+import { createRenderer, act, waitFor } from '@mui/internal-test-utils';
 import { getCell, microtasks } from 'test/utils/helperFn';
 import { describe, it, expect, vi } from 'vitest';
 import { isJSDOM } from 'test/utils/skipIf';
@@ -320,6 +320,48 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
     expect(getComputedStyle(getCell(2, 1)).color).to.equal('rgb(255, 0, 0)');
   });
 
+  it.skipIf(isJSDOM)('lets a class name set the text color of a background-only rule', () => {
+    render(
+      <Test
+        conditionalFormatting={[
+          { ...expensive[0], style: { backgroundColor: '#ffff00' }, className: 'expensive' },
+        ]}
+        sx={{ '& .expensive': { color: '#e53935' } }}
+      />,
+    );
+
+    expect(getComputedStyle(getCell(1, 1)).color).to.equal('rgb(229, 57, 53)');
+  });
+
+  it('formats the data rows of a grouped data source, but not its groups', async () => {
+    const cache = { get: () => undefined, set: () => {}, clear: () => {} };
+    render(
+      <Test
+        rowGroupingModel={['item']}
+        defaultGroupingExpansionDepth={-1}
+        dataSourceCache={cache}
+        dataSource={{
+          getRows: async ({ groupKeys }) => ({
+            rows:
+              groupKeys!.length === 0
+                ? [{ id: 'group', item: 'Apple', price: 10, count: 1 }]
+                : [{ id: 'leaf', item: 'Apple', price: 10 }],
+            rowCount: 1,
+          }),
+          getGroupKey: (row) => row.item,
+          getChildrenCount: (row) => row.count,
+        }}
+        conditionalFormatting={expensive}
+      />,
+    );
+    await waitFor(() => expect(document.querySelector('[data-id="leaf"]')).not.to.equal(null));
+
+    const getPriceClassName = (id: string) =>
+      document.querySelector(`[data-id="${id}"] [data-field="price"]`)?.className;
+    expect(getPriceClassName('leaf')).to.match(/MuiDataGrid-conditionalFormatting-\d+-0/);
+    expect(getPriceClassName('group')).not.to.match(/MuiDataGrid-conditionalFormatting/);
+  });
+
   it.skipIf(isJSDOM)('keeps the selection background of selected rows', () => {
     render(
       <Test
@@ -482,18 +524,23 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
       expect(getPriceClassName(1)).not.to.match(/MuiDataGrid-conditionalFormatting/);
     });
 
-    it('does not match formulas that reference other rows', () => {
-      render(
-        <Test
-          featureDependencies={{ formula: formulaFeature }}
-          conditionalFormatting={[
-            {
+    it('warns about the formulas it cannot evaluate, and does not match', () => {
+      const formulas = ['=SUM(COLUMN_VALUES("price")) > 0', '=price >', '=NOPE(price)'];
+      expect(() => {
+        render(
+          <Test
+            featureDependencies={{ formula: formulaFeature }}
+            conditionalFormatting={formulas.map((formula) => ({
               ...formulaRule[0],
-              condition: { type: 'formula', formula: '=SUM(COLUMN_VALUES("price")) > 0' },
-            },
-          ]}
-        />,
-      );
+              condition: { type: 'formula', formula },
+            }))}
+          />,
+        );
+      }).toWarnDev([
+        'references cells outside of the row',
+        'has a syntax error',
+        'calls the unknown function "NOPE"',
+      ]);
 
       expect(getRuleIndexes(0, 0)).to.deep.equal([]);
     });
@@ -639,26 +686,28 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
     });
 
     it('exports the rules as conditional formats', async () => {
-      render(
-        <Test
-          featureDependencies={{ formula: formulaFeature }}
-          conditionalFormatting={[
-            ...expensive,
-            {
-              type: 'highlight',
-              fields: ['item'],
-              condition: { type: 'formula', formula: '=price > quantity' },
-              style: { backgroundColor: '#ffff00' },
-            },
-            {
-              type: 'highlight',
-              fields: ['item'],
-              condition: { type: 'formula', formula: '=WEBSERVICE("https://example.com")' },
-              style: { backgroundColor: '#ffff00' },
-            },
-          ]}
-        />,
-      );
+      const renderGrid = () =>
+        render(
+          <Test
+            featureDependencies={{ formula: formulaFeature }}
+            conditionalFormatting={[
+              ...expensive,
+              {
+                type: 'highlight',
+                fields: ['item'],
+                condition: { type: 'formula', formula: '=price > quantity' },
+                style: { backgroundColor: '#ffff00' },
+              },
+              {
+                type: 'highlight',
+                fields: ['item'],
+                condition: { type: 'formula', formula: '=WEBSERVICE("https://example.com")' },
+                style: { backgroundColor: '#ffff00' },
+              },
+            ]}
+          />,
+        );
+      expect(renderGrid).toWarnDev('calls the unknown function "WEBSERVICE"');
 
       const workbook = await act(() => apiRef.current?.getDataAsExcel());
       const worksheet = workbook!.worksheets[0] as unknown as {
@@ -679,12 +728,13 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
       ]);
     });
 
-    it('skips group and aggregation rows', async () => {
+    it('writes one conditional format over the rows of every group', async () => {
       render(
         <Test
           rows={[
             { id: 0, item: 'a', price: 3, quantity: 1 },
             { id: 1, item: 'a', price: 4, quantity: 1 },
+            { id: 2, item: 'b', price: 5, quantity: 1 },
           ]}
           conditionalFormatting={[
             { ...expensive[0], condition: { type: 'cell', operator: 'greaterThan', value: 2 } },
@@ -697,17 +747,19 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
 
       const workbook = await act(() => apiRef.current?.getDataAsExcel());
       const worksheet = workbook!.worksheets[0];
-      const formattedValues = (
-        worksheet as unknown as { conditionalFormattings: { ref: string }[] }
-      ).conditionalFormattings.flatMap(({ ref }) => {
-        const [, letter, first, last] = /^([A-Z]+)(\d+):[A-Z]+(\d+)$/.exec(ref)!;
+      const { conditionalFormattings } = worksheet as unknown as {
+        conditionalFormattings: { ref: string }[];
+      };
+      expect(conditionalFormattings).to.have.length(1);
+      const formattedValues = conditionalFormattings[0].ref.split(' ').flatMap((range) => {
+        const [, letter, first, last] = /^([A-Z]+)(\d+):[A-Z]+(\d+)$/.exec(range)!;
         const values = [];
         for (let rowNumber = Number(first); rowNumber <= Number(last); rowNumber += 1) {
           values.push(worksheet.getCell(`${letter}${rowNumber}`).value);
         }
         return values;
       });
-      expect(formattedValues).to.deep.equal([3, 4]);
+      expect(formattedValues).to.deep.equal([3, 4, 5]);
     });
   });
 });

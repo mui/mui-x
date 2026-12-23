@@ -85,15 +85,48 @@ describe('gridCellConditionUtils', () => {
       const condition = { type: 'cell', operator: 'lessThan', value: restored } as const;
       expect(matchesGridCellConditionValue(condition, new Date(2023, 5, 1))).to.equal(true);
       expect(getGridCellConditionExcelFormula(condition, 'D2', 'date')).to.equal(
-        'AND(ISNUMBER(D2),D2<(DATE(2024,1,1)+TIME(0,0,0)))',
+        'AND(ISNUMBER(D2),INT(N(D2))<DATE(2024,1,1))',
       );
+    });
+
+    it('compares the day on date columns, and the time on dateTime columns', () => {
+      const between = {
+        type: 'cell',
+        operator: 'between',
+        value: '2024-01-01',
+        valueTo: '2024-01-31',
+      } as const;
+      const afternoon = new Date(2024, 0, 31, 14);
+      expect(matchesGridCellConditionValue(between, afternoon, 'date')).to.equal(true);
+      expect(matchesGridCellConditionValue(between, afternoon, 'dateTime')).to.equal(false);
+      const equal = { type: 'cell', operator: 'equal', value: new Date(2024, 0, 31, 9) } as const;
+      expect(matchesGridCellConditionValue(equal, afternoon, 'date')).to.equal(true);
+      expect(
+        matchesGridCellConditionValue({ ...equal, operator: 'greaterThan' }, afternoon, 'date'),
+      ).to.equal(false);
+      expect(getGridCellConditionExcelFormula(between, 'D2', 'date')).to.equal(
+        'AND(ISNUMBER(D2),INT(N(D2))>=DATE(2024,1,1),INT(N(D2))<=DATE(2024,1,31))',
+      );
+      expect(getGridCellConditionExcelFormula(equal, 'D2', 'dateTime')).to.equal(
+        'AND(ISNUMBER(D2),D2=(DATE(2024,1,31)+TIME(9,0,0)))',
+      );
+    });
+
+    it('exports the negated operators of another type, which match every cell', () => {
+      const notEqual = { type: 'cell', operator: 'notEqual', value: 5 } as const;
+      expect(matchesGridCellConditionValue(notEqual, date, 'date')).to.equal(true);
+      expect(matchesGridCellConditionValue(notEqual, null, 'date')).to.equal(true);
+      expect(getGridCellConditionExcelFormula(notEqual, 'D2', 'date')).to.equal('TRUE');
+      expect(
+        getGridCellConditionExcelFormula({ ...notEqual, value: date }, 'B2', 'number'),
+      ).to.equal('TRUE');
     });
 
     it('reads a date-only string as a local day', () => {
       const condition = { type: 'cell', operator: 'equal', value: '2024-01-01' } as const;
       expect(matchesGridCellConditionValue(condition, new Date(2024, 0, 1))).to.equal(true);
       expect(getGridCellConditionExcelFormula(condition, 'D2', 'date')).to.equal(
-        'AND(ISNUMBER(D2),D2=(DATE(2024,1,1)+TIME(0,0,0)))',
+        'AND(ISNUMBER(D2),INT(N(D2))=DATE(2024,1,1))',
       );
     });
 
@@ -102,6 +135,9 @@ describe('gridCellConditionUtils', () => {
       expect(matchesGridCellConditionValue(contains, date)).to.equal(false);
       expect(
         matchesGridCellConditionValue({ ...contains, operator: 'notContains' }, date),
+      ).to.equal(false);
+      expect(
+        matchesGridCellConditionValue({ ...contains, operator: 'notContains' }, null, 'date'),
       ).to.equal(false);
       expect(
         matchesGridCellConditionValue({ type: 'text', operator: 'isNotEmpty' }, date),

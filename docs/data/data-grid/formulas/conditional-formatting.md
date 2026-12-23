@@ -44,6 +44,7 @@ The operators are `equal`, `notEqual`, `greaterThan`, `greaterThanOrEqual`, `les
 A number is compared with number cells, a date with date cells, and a string with text cells.
 Other cells, including boolean cells, never match, except with `notEqual` and `notBetween`, which match every cell the positive operator does not.
 On a date column, a date can also be an ISO string: a full timestamp, as dates are once a saved state is parsed from JSON, or a local day like `'2024-01-01'`.
+On a `date` column, only the day is compared. On a `dateTime` column, the time counts too.
 Strings are compared case-insensitively.
 
 ```ts
@@ -84,7 +85,7 @@ Like formulas, they have no effect with `disableFormulas` or a `dataSource`.
 
 A rule sets any of `color`, `backgroundColor`, `fontWeight: 'bold'`, `fontStyle: 'italic'` and `textDecoration` (`'underline'` or `'line-through'`).
 Colors are hex strings, such as `#e53935`. Other values are ignored.
-A rule that sets a background and no text color also gets black or white text, whichever reads better on that background, so it stays readable in light and dark mode.
+A rule that sets a background and no text color also gets black or white text, whichever reads better on that background, so it stays readable in light and dark mode. A text color from your own CSS wins over it.
 
 When several rules match a cell and set the same property, the first rule wins.
 Selected cells and rows keep the selection background, without the text color of a rule that also sets a background.
@@ -130,6 +131,7 @@ Only the `style` of a rule is exported: a rule with a `className` and no `style`
 Formula conditions are exported when the formula feature is injected and the formula only calls registered functions.
 A rule whose formula references a column that is not exported is skipped.
 Excel reads the exported cells, which hold the label of a single select option and the formatted text of other text columns. Reference these columns with `FORMATTED()` so the rule matches the same cells in Excel.
+Excel reads a blank cell as `0` and subtracts dates in days, while the grid does not match blank cells with `=stock = 0` and subtracts dates in milliseconds: a formula that relies on either matches other cells in Excel.
 A `FORMATTED()` reference to a number, date or boolean column, or to a formatted column that holds formulas, is not exported: Excel reads the raw value there.
 
 With `escapeFormulas` on (the default), the export prefixes text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return with an apostrophe, so `text` and string `cell` rules that look at the start of these cells do not match them in Excel.

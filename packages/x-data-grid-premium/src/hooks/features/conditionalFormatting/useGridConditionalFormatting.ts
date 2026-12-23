@@ -98,7 +98,8 @@ export const useGridConditionalFormatting = (
         condition.type === 'formula'
           ? undefined
           : getConditionalFormattingCellValue(apiRef, row, id, field);
-      return matchesGridCellCondition(condition, value, row, apiRef);
+      const columnType = gridColumnLookupSelector(apiRef)[field]?.type;
+      return matchesGridCellCondition(condition, value, columnType, row, apiRef);
     },
     [apiRef],
   );

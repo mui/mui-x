@@ -1,4 +1,5 @@
 import type { RefObject } from '@mui/x-internals/types';
+import { warnOnce } from '@mui/x-internals/warning';
 import { gridColumnLookupSelector, gridRowIdSelector } from '@mui/x-data-grid-pro';
 import type { GridValidRowModel } from '@mui/x-data-grid-pro';
 import type { GridPrivateApiPremium } from '../../../models/gridApiPremium';
@@ -15,13 +16,27 @@ import { createSameRowEvaluationContext } from './gridComputedColumnsRuntime';
 import type { GridFormulaInternalCache } from './gridFormulaInterfaces';
 import { RAW_EXPORT_COLUMN_TYPES } from './gridFormulaExcelExport';
 
+const warnInvalidFormula = (formula: string, reason: string) => {
+  if (process.env.NODE_ENV !== 'production') {
+    warnOnce(
+      [
+        `MUI X Data Grid: The condition formula ${JSON.stringify(formula)} ${reason}.`,
+        'The rule that uses it matches no cell and is not exported.',
+        'Fix the formula, see https://mui.com/x/react-data-grid/formula-syntax/.',
+      ].join('\n'),
+    );
+  }
+};
+
 /**
- * The AST of a condition formula, or `null` when it does not parse or
- * references anything but columns of the same row.
+ * The AST of a condition formula, or `null` when it does not parse, references anything
+ * but columns of the same row, or calls a function missing from the registry: the model
+ * can come from untrusted data, and Excel would evaluate the call.
  */
 function getSameRowAst(cache: GridFormulaInternalCache, formula: string): FormulaAstNode | null {
   const { ast } = cache.parser.parse(getFormulaExpression(formula));
   if (ast === null) {
+    warnInvalidFormula(formula, 'has a syntax error');
     return null;
   }
   const dependencies = getStaticDependencies(ast);
@@ -31,7 +46,14 @@ function getSameRowAst(cache: GridFormulaInternalCache, formula: string): Formul
     dependencies.ranges.length > 0 ||
     dependencies.columnValues.size > 0
   ) {
+    warnInvalidFormula(formula, 'references cells outside of the row');
     return null;
+  }
+  for (const name of dependencies.calls) {
+    if (cache.registry.get(name) === undefined) {
+      warnInvalidFormula(formula, `calls the unknown function "${name}"`);
+      return null;
+    }
   }
   return ast;
 }
@@ -66,10 +88,6 @@ export function evaluateCellFormulaCondition(
   return result.type === 'value' && toFormulaBoolean(result.value) === true;
 }
 
-/**
- * Returns `null` when the formula calls a function missing from the registry:
- * the model can come from untrusted data, and Excel would evaluate the call.
- */
 export function getCellFormulaConditionExcelFormula(
   apiRef: RefObject<GridPrivateApiPremium>,
   formula: string,
@@ -84,12 +102,7 @@ export function getCellFormulaConditionExcelFormula(
   if (ast === null) {
     return null;
   }
-  const { calls, formattedRefs } = getStaticDependencies(ast);
-  for (const name of calls) {
-    if (cache.registry.get(name) === undefined) {
-      return null;
-    }
-  }
+  const { formattedRefs } = getStaticDependencies(ast);
   // Excel reads the exported cell: raw values for these types, and the unformatted
   // result of a formatted formula cell. `FORMATTED()` would compare something else.
   const columnsLookup = gridColumnLookupSelector(apiRef);

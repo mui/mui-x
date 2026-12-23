@@ -15,11 +15,13 @@ const layout = {
     ['name', 'A'],
     ['price', 'B'],
     ['day', 'C'],
+    ['time', 'D'],
   ]),
   fieldToColumnType: new Map([
     ['name', 'string'],
     ['price', 'number'],
     ['day', 'date'],
+    ['time', 'dateTime'],
   ]),
   rowRuns: [[2, 5]] as [number, number][],
 };
@@ -66,7 +68,7 @@ describe('gridConditionalFormattingUtils', () => {
       ];
       expect(Object.entries(getConditionalFormattingStyles(model, 7))).to.deep.equal([
         [
-          '.MuiDataGrid-root .MuiDataGrid-cell.MuiDataGrid-conditionalFormatting-7-1:not(.MuiDataGrid-cell--editing):where(.MuiDataGrid-row:not(.Mui-selected) > :not(.Mui-selected))',
+          ':where(.MuiDataGrid-root .MuiDataGrid-cell.MuiDataGrid-conditionalFormatting-7-1:not(.MuiDataGrid-cell--editing)):where(.MuiDataGrid-row:not(.Mui-selected) > :not(.Mui-selected))',
           { color: '#ffffff' },
         ],
         [
@@ -110,18 +112,18 @@ describe('gridConditionalFormattingUtils', () => {
       expect(
         getFormula(
           { type: 'cell', operator: 'lessThan', value: new Date(2026, 1, 3, 4, 5, 6) },
-          'day',
+          'time',
         ),
-      ).to.equal('AND(ISNUMBER(C2),C2<(DATE(2026,2,3)+TIME(4,5,6)))');
+      ).to.equal('AND(ISNUMBER(D2),D2<(DATE(2026,2,3)+TIME(4,5,6)))');
     });
 
     it('only reads ISO strings as dates', () => {
-      const getDayFormula = (value: string) =>
-        getFormula({ type: 'cell', operator: 'greaterThan', value }, 'day');
-      expect(getDayFormula('Item 5')).to.equal('AND(ISTEXT(C2),C2>"Item 5")');
+      const getTimeFormula = (value: string) =>
+        getFormula({ type: 'cell', operator: 'greaterThan', value }, 'time');
+      expect(getTimeFormula('Item 5')).to.equal('AND(ISTEXT(D2),D2>"Item 5")');
 
       const local = new Date(2026, 1, 3, 4, 5);
-      const expected = 'AND(ISNUMBER(C2),C2>(DATE(2026,2,3)+TIME(4,5,0)))';
+      const expected = 'AND(ISNUMBER(D2),D2>(DATE(2026,2,3)+TIME(4,5,0)))';
       const iso = local.toISOString();
       [
         iso,
@@ -129,7 +131,7 @@ describe('gridConditionalFormattingUtils', () => {
         iso.replace('.000Z', '+00:00'),
         '2026-02-03T04:05',
         '2026-02-03T04:05:00',
-      ].forEach((value) => expect(getDayFormula(value), value).to.equal(expected));
+      ].forEach((value) => expect(getTimeFormula(value), value).to.equal(expected));
     });
 
     it('exports the automatic text color unless a later rule of the column sets one', () => {
@@ -194,7 +196,7 @@ describe('gridConditionalFormattingUtils', () => {
       expect(getFormula({ type: 'text', operator: 'isNotEmpty' })).to.equal('LEN(TRIM(B2))>0');
     });
 
-    it('writes one conditional format per exported column and run of rows, in priority order', () => {
+    it('writes one conditional format per exported column, over every run of rows', () => {
       expect(
         getConditionalFormattingExcelOptions(
           [
@@ -222,10 +224,8 @@ describe('gridConditionalFormattingUtils', () => {
         ),
       ).to.deep.equal(
         [
-          ['A2:A3', 'B2>1'],
-          ['B2:B3', 'B2>1'],
-          ['A5:A5', 'B5>1'],
-          ['B5:B5', 'B5>1'],
+          ['A2:A3 A5:A5', 'B2>1'],
+          ['B2:B3 B5:B5', 'B2>1'],
         ].map(([ref, formula]) => ({
           ref,
           rules: [

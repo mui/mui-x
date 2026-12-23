@@ -68,6 +68,11 @@ const withDateValues = (condition: GridCellValueCondition): GridCellValueConditi
   valueTo: parseDateString(condition.valueTo),
 });
 
+const isDateColumn = (type: string | undefined) => type === 'date' || type === 'dateTime';
+
+const toDay = <T>(value: T) =>
+  value instanceof Date ? new Date(value.getFullYear(), value.getMonth(), value.getDate()) : value;
+
 const isRangeOperator = (operator: string) => operator === 'between' || operator === 'notBetween';
 
 /**
@@ -85,9 +90,24 @@ const isComparableCondition = (condition: GridCellValueCondition) => {
   return upper !== null && upper.kind === value.kind;
 };
 
-function matchesValueCondition(condition: GridCellValueCondition, cellValue: unknown): boolean {
-  const resolved = cellValue instanceof Date ? withDateValues(condition) : condition;
-  return isComparableCondition(resolved) && matchesComparableCondition(resolved, cellValue);
+function matchesValueCondition(
+  condition: GridCellValueCondition,
+  cellValue: unknown,
+  columnType: string | undefined,
+): boolean {
+  const isDate = cellValue instanceof Date || isDateColumn(columnType);
+  const resolved = isDate ? withDateValues(condition) : condition;
+  if (!isComparableCondition(resolved)) {
+    return false;
+  }
+  if (columnType !== 'date') {
+    return matchesComparableCondition(resolved, cellValue);
+  }
+  // A `date` column shows days: ignore the time, like its filter operators.
+  return matchesComparableCondition(
+    { ...resolved, value: toDay(resolved.value), valueTo: toDay(resolved.valueTo) },
+    toDay(cellValue),
+  );
 }
 
 function matchesComparableCondition(
@@ -173,13 +193,15 @@ export const isGridCellCondition = (condition: unknown): condition is GridCellCo
 export function matchesGridCellConditionValue(
   condition: GridCellCondition,
   cellValue: unknown,
+  columnType?: string,
 ): boolean {
   if (condition.type === 'cell') {
-    return matchesValueCondition(condition, cellValue);
+    return matchesValueCondition(condition, cellValue, columnType);
   }
   if (condition.type === 'text') {
     // A date has no text of its own: the grid formats it, Excel stores a number.
-    if (cellValue instanceof Date && !isEmptinessOperator(condition.operator)) {
+    const isDate = cellValue instanceof Date || isDateColumn(columnType);
+    if (isDate && !isEmptinessOperator(condition.operator)) {
       return false;
     }
     return matchesTextCondition(condition, cellValue);
@@ -191,6 +213,7 @@ export function matchesGridCellConditionValue(
  * Tests a cell. A `formula` condition reads the row, and does not match without the formula feature.
  * @param {GridCellCondition} condition The condition.
  * @param {unknown} cellValue The value `cell` and `text` conditions read.
+ * @param {string | undefined} columnType The type of the column of the cell.
  * @param {GridValidRowModel} row The row `formula` conditions read.
  * @param {RefObject<GridPrivateApiPremium>} apiRef The private grid api.
  * @returns {boolean} `true` when the cell matches.
@@ -198,13 +221,14 @@ export function matchesGridCellConditionValue(
 export function matchesGridCellCondition(
   condition: GridCellCondition,
   cellValue: unknown,
+  columnType: string | undefined,
   row: GridValidRowModel,
   apiRef: RefObject<GridPrivateApiPremium>,
 ): boolean {
   if (condition.type === 'formula') {
     return apiRef.current.evaluateCellFormulaCondition?.(condition.formula, row) ?? false;
   }
-  return matchesGridCellConditionValue(condition, cellValue);
+  return matchesGridCellConditionValue(condition, cellValue, columnType);
 }
 
 // Excel rejects string constants longer than 255 characters in formulas.
@@ -213,7 +237,10 @@ const EXCEL_MAX_STRING_LENGTH = 255;
 const toExcelString = (value: string) =>
   value.length > EXCEL_MAX_STRING_LENGTH ? null : `"${value.replace(/"/g, '""')}"`;
 
-const toExcelLiteral = (value: GridCellConditionValue | undefined): string | null => {
+const toExcelLiteral = (
+  value: GridCellConditionValue | undefined,
+  isDay: boolean,
+): string | null => {
   if (typeof value === 'number') {
     return Number.isFinite(value) ? String(value) : null;
   }
@@ -222,7 +249,10 @@ const toExcelLiteral = (value: GridCellConditionValue | undefined): string | nul
       return null;
     }
     // Local components, like the date cells of the export.
-    return `(DATE(${value.getFullYear()},${value.getMonth() + 1},${value.getDate()})+TIME(${value.getHours()},${value.getMinutes()},${value.getSeconds()}))`;
+    const day = `DATE(${value.getFullYear()},${value.getMonth() + 1},${value.getDate()})`;
+    return isDay
+      ? day
+      : `(${day}+TIME(${value.getHours()},${value.getMinutes()},${value.getSeconds()}))`;
   }
   if (typeof value === 'string') {
     return toExcelString(value);
@@ -241,35 +271,39 @@ const EXCEL_OPERATORS = {
 function getValueConditionExcelFormula(
   condition: GridCellValueCondition,
   cell: string,
+  isDay: boolean,
 ): string | null {
   const { operator } = condition;
   if (operator === 'notEqual' || operator === 'notBetween') {
     const formula = getValueConditionExcelFormula(
       { ...condition, operator: NEGATED_OPERATORS[operator] },
       cell,
+      isDay,
     );
     return formula === null ? null : `NOT(${formula})`;
   }
-  const value = toExcelLiteral(condition.value);
+  const value = toExcelLiteral(condition.value, isDay);
   if (value === null) {
     return null;
   }
   // Excel compares text and numbers across types (text is greater than any
   // number, a blank cell is 0): the guard matches the grid, where they never match.
   const guard = typeof condition.value === 'string' ? `ISTEXT(${cell})` : `ISNUMBER(${cell})`;
+  // `N()` keeps `INT()` from failing on text.
+  const operand = isDay && condition.value instanceof Date ? `INT(N(${cell}))` : cell;
   if (operator === 'between') {
-    const upper = toExcelLiteral(condition.valueTo);
+    const upper = toExcelLiteral(condition.valueTo, isDay);
     const isTextRange = typeof condition.value === 'string';
     if (upper === null || isTextRange !== (typeof condition.valueTo === 'string')) {
       return null;
     }
-    return `AND(${guard},${cell}>=${value},${cell}<=${upper})`;
+    return `AND(${guard},${operand}>=${value},${operand}<=${upper})`;
   }
   // The condition can be restored from untrusted data: never read a prototype key.
   if (!Object.prototype.hasOwnProperty.call(EXCEL_OPERATORS, operator)) {
     return null;
   }
-  return `AND(${guard},${cell}${EXCEL_OPERATORS[operator as keyof typeof EXCEL_OPERATORS]}${value})`;
+  return `AND(${guard},${operand}${EXCEL_OPERATORS[operator as keyof typeof EXCEL_OPERATORS]}${value})`;
 }
 
 function getTextConditionExcelFormula(
@@ -302,8 +336,6 @@ function getTextConditionExcelFormula(
   }
 }
 
-const isDateColumn = (type: string | undefined) => type === 'date' || type === 'dateTime';
-
 /**
  * The Excel formula of a `cell` or `text` condition, relative to `cell`. `null` for a `formula`
  * condition, and when the condition cannot be exported or never matches the column.
@@ -331,12 +363,13 @@ export function getGridCellConditionExcelFormula(
   if (!isComparableCondition(resolved)) {
     return null;
   }
-  // Excel stores dates as numbers: keep number conditions off date columns and the reverse, as in the grid.
+  // Excel stores dates as numbers: keep number conditions off date columns and the reverse.
+  // As in the grid, only the negated operators match there, and they match every cell.
   if (
     (resolved.value instanceof Date && !isDate) ||
     (typeof resolved.value === 'number' && isDate)
   ) {
-    return null;
+    return resolved.operator === 'notEqual' || resolved.operator === 'notBetween' ? 'TRUE' : null;
   }
-  return getValueConditionExcelFormula(resolved, cell);
+  return getValueConditionExcelFormula(resolved, cell, columnType === 'date');
 }
