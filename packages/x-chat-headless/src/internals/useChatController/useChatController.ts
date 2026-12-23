@@ -110,9 +110,21 @@ export function useChatController<Cursor = string>({
   );
 
   const stopStreaming = React.useCallback(() => {
+    const run = inFlightRunRef.current;
+    if (run?.isFinished) {
+      // The reply already ended or was stopped; its own cleanup releases the request.
+      return;
+    }
+    if (run) {
+      // The run stays in the slot until the adapter settles; a later stop or unmount must skip it.
+      run.isFinished = true;
+    }
+    // Without a run, this aborts a controller installed through `setActiveStreamAbortController`.
     store.state.activeStreamAbortController?.abort();
     store.setActiveStreamAbortController(null);
-    runtimeRef.current.adapter.stop?.();
+    if (run) {
+      runtimeRef.current.adapter.stop?.();
+    }
   }, [store]);
 
   // Keeps an unscoped stream when the active conversation becomes the one it belongs to: the id its
@@ -451,14 +463,9 @@ export function useChatController<Cursor = string>({
     }
   }, [loadConversationMessages, store]);
 
-  React.useEffect(
-    () => () => {
-      store.state.activeStreamAbortController?.abort();
-      store.setActiveStreamAbortController(null);
-      runtimeRef.current.adapter.stop?.();
-    },
-    [store],
-  );
+  // On unmount, the store has already aborted and cleared its controller, so `stopStreaming`
+  // relies on the run to know whether a response was in flight.
+  React.useEffect(() => stopStreaming, [stopStreaming]);
 
   const actions = React.useMemo(
     () => ({

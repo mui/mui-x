@@ -61,7 +61,7 @@ Every other method is optional and incrementally adopted — start with just `se
 | `markRead`                | No       | never — call it yourself from your own UI handlers                                                                                  |
 | `subscribe`               | No       | `ChatBox` mounts (cleanup runs on unmount)                                                                                          |
 | `addToolApprovalResponse` | No       | the user approves or denies a tool call                                                                                             |
-| `stop`                    | No       | the abort signal fires                                                                                                              |
+| `stop`                    | No       | the runtime cancels a response in flight                                                                                            |
 
 ## Sending messages
 
@@ -270,7 +270,8 @@ interface ChatAddToolApproveResponseInput {
 ### Stopping in-flight requests
 
 Implement `stop()` when aborting the `signal` is not sufficient for server-side cleanup.
-The runtime calls `stop()` at the same moment the abort signal fires.
+The runtime calls `stop()` together with the abort signal when it cancels a response in flight.
+It does not call `stop()` when there is nothing to cancel, for example when the user switches conversations while no response is streaming.
 
 ```tsx
 stop() {
