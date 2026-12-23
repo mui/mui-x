@@ -228,25 +228,32 @@ export function createConversationActions<Cursor = string>(params: {
       return;
     }
 
+    const previousId = store.state.activeConversationId;
+    const loadId = conversationLoadRequestIdRef.current;
     // A kept stream is the new conversation's reply, so its messages are not reloaded.
     const keepsStream = keepStreamOnSwitch(id);
     if (!keepsStream) {
       stopStreaming();
     }
-    conversationNavigationRequestIdRef.current += 1;
-    const loadId = conversationLoadRequestIdRef.current;
-    store.setActiveConversation(id);
-    // A change listener may have opened another conversation and even switched back.
+    // A listener notified by the stream change may have navigated already.
     if (
-      store.state.activeConversationId !== id ||
+      store.state.activeConversationId !== previousId ||
       conversationLoadRequestIdRef.current !== loadId
     ) {
       return;
     }
-    if (keepsStream) {
+    conversationNavigationRequestIdRef.current += 1;
+    store.setActiveConversation(id);
+    // A change listener may have opened another conversation and even switched back.
+    if (conversationLoadRequestIdRef.current !== loadId) {
+      return;
+    }
+    const activeId = store.state.activeConversationId;
+    if (keepsStream && activeId === id) {
       replayHeldMessages(id);
     } else {
-      await loadConversationMessages(id);
+      // Also after a listener changed the conversation in the store directly, which starts no load.
+      await loadConversationMessages(activeId);
     }
   }
 

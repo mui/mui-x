@@ -1190,6 +1190,43 @@ describe('useChat', () => {
       },
     );
 
+    it('does not mix held messages when a listener opens another conversation while the stream is adopted', async () => {
+      let onEvent: ChatSubscribeInput['onEvent'] = () => {};
+      const view = renderStreamingChat({
+        controlledActiveConversation: false,
+        adapter: {
+          subscribe({ onEvent: handler }) {
+            onEvent = handler;
+            return () => {};
+          },
+        },
+      });
+      const { chat, store } = view.result.current;
+      await act(() => chat.setActiveConversation('c1'));
+      const message: ChatMessage = { id: 'held', conversationId: 'c-new', role: 'user', parts: [] };
+      act(() => {
+        onEvent({ type: 'message-added', message });
+        onEvent({
+          type: 'message-added',
+          message: { ...message, id: 'other', conversationId: 'c-other' },
+        });
+      });
+      await act(() => chat.setActiveConversation(undefined));
+      await view.send();
+      await startReply(view.stream, 'c-new');
+      const unsubscribe = store.subscribe((state) => {
+        if (state.streamingConversationId === 'c-new') {
+          unsubscribe();
+          void chat.setActiveConversation('c-other');
+        }
+      });
+      await act(() => chat.setActiveConversation('c-new'));
+      unsubscribe();
+
+      expect(store.state.activeConversationId).toBe('c-other');
+      expect(view.getMessages().map((item) => item.id)).toEqual(['other']);
+    });
+
     it('stops a kept stream when a realtime `conversation-removed` removes its conversation', async () => {
       let onEvent: (event: ChatRealtimeEvent) => void = () => {};
       const view = renderStreamingChat({
