@@ -132,7 +132,7 @@ export async function processStream<Cursor = string>(
     options.reconnectFromSequence != null ? options.reconnectFromSequence : undefined;
 
   const seenEventIds = new Set<string>(options.seenEventIds);
-  const bufferedChunksBySequence = new Map<number, ChatMessageChunk>();
+  const bufferedEnvelopesBySequence = new Map<number, ChatStreamEnvelope>();
   const flushInterval = Math.max(0, options.flushInterval ?? DEFAULT_STREAM_FLUSH_INTERVAL);
 
   const reader = stream.getReader();
@@ -643,26 +643,38 @@ export async function processStream<Cursor = string>(
     }
   };
 
+  // Records the id on application, not arrival: a reconnect must be able to replay an event that
+  // was only buffered.
+  const applyEnvelope = async ({ chunk, eventId }: ChatStreamEnvelope) => {
+    if (eventId) {
+      if (seenEventIds.has(eventId)) {
+        return;
+      }
+
+      seenEventIds.add(eventId);
+    }
+
+    await processChunk(chunk);
+  };
+
   const processIncoming = async (value: ChatMessageChunk | ChatStreamEnvelope) => {
     if (!isStreamEnvelope(value)) {
       await processChunk(value);
       return;
     }
 
-    if (value.eventId) {
-      if (seenEventIds.has(value.eventId)) {
-        return;
-      }
-
-      seenEventIds.add(value.eventId);
-    }
-
     if (value.sequence == null) {
-      await processChunk(value.chunk);
+      await applyEnvelope(value);
       return;
     }
 
     if (expectedSequence == null) {
+      // A replay can start with events applied before the disconnect; the first new event sets
+      // the sequence to resume from.
+      if (value.eventId && seenEventIds.has(value.eventId)) {
+        return;
+      }
+
       expectedSequence = value.sequence;
     }
 
@@ -671,21 +683,21 @@ export async function processStream<Cursor = string>(
     }
 
     if (value.sequence > expectedSequence) {
-      bufferedChunksBySequence.set(value.sequence, value.chunk);
+      bufferedEnvelopesBySequence.set(value.sequence, value);
       return;
     }
 
-    await processChunk(value.chunk);
+    await applyEnvelope(value);
     expectedSequence += 1;
 
-    while (bufferedChunksBySequence.has(expectedSequence)) {
+    while (bufferedEnvelopesBySequence.has(expectedSequence)) {
       if (aborted) {
         return;
       }
-      const nextChunk = bufferedChunksBySequence.get(expectedSequence)!;
-      bufferedChunksBySequence.delete(expectedSequence);
+      const nextEnvelope = bufferedEnvelopesBySequence.get(expectedSequence)!;
+      bufferedEnvelopesBySequence.delete(expectedSequence);
       // eslint-disable-next-line no-await-in-loop
-      await processChunk(nextChunk);
+      await applyEnvelope(nextEnvelope);
       expectedSequence += 1;
     }
   };
