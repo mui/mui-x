@@ -35,13 +35,13 @@ export function useDisclosure(
     const el = disclosureRef?.current;
     // Check the element, not `open`: slot props can override it, and a custom
     // slot may forward the ref to something that is not a `<details>`.
-    if (open || !el || el.open !== false) {
+    if (open || el?.localName !== 'details' || el.open) {
       return;
     }
     const active = activeElement(el.ownerDocument);
     if (active && contains(el, active)) {
       const summary = el.querySelector('summary');
-      if (summary && summary !== active) {
+      if (summary && !contains(summary, active)) {
         (summary as HTMLElement).focus();
       }
     }

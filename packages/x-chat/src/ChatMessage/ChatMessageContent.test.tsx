@@ -106,10 +106,7 @@ describe('ChatMessageContent', () => {
   });
 
   describe('reasoning part — defaultExpanded', () => {
-    function renderReasoning(
-      state: 'streaming' | 'done',
-      defaultExpanded?: ChatReasoningExpand,
-    ) {
+    function renderReasoning(state: 'streaming' | 'done', defaultExpanded?: ChatReasoningExpand) {
       let store!: ReturnType<typeof useChatStore>;
       function CaptureStore() {
         store = useChatStore();
@@ -156,7 +153,10 @@ describe('ChatMessageContent', () => {
     });
 
     it('applies a resolver on each streaming transition', () => {
-      const { finishStreaming } = renderReasoning('streaming', (ownerState) => !ownerState.streaming);
+      const { finishStreaming } = renderReasoning(
+        'streaming',
+        (ownerState) => !ownerState.streaming,
+      );
       expect(details().hasAttribute('open')).toBe(false);
       finishStreaming();
       expect(details().hasAttribute('open')).toBe(true);
@@ -174,7 +174,9 @@ describe('ChatMessageContent', () => {
       // eslint-disable-next-line react/prefer-stateless-function
       class ClassRoot extends React.Component<React.HTMLAttributes<HTMLDetailsElement>> {
         render() {
-          const { ownerState, ...other } = this.props as typeof this.props & { ownerState?: unknown };
+          const { ownerState, ...other } = this.props as typeof this.props & {
+            ownerState?: unknown;
+          };
           return <details {...other} />;
         }
       }
@@ -182,7 +184,11 @@ describe('ChatMessageContent', () => {
         <ChatRoot
           adapter={createAdapter()}
           initialMessages={[
-            { id: 'm1', role: 'assistant', parts: [{ type: 'reasoning', text: 'hmm', state: 'done' }] },
+            {
+              id: 'm1',
+              role: 'assistant',
+              parts: [{ type: 'reasoning', text: 'hmm', state: 'done' }],
+            },
           ]}
         >
           <MessageRoot messageId="m1">
@@ -194,7 +200,9 @@ describe('ChatMessageContent', () => {
     });
 
     it('keeps focus when slotProps keep the block open after streaming', () => {
-      function FocusableContent(props: React.HTMLAttributes<HTMLDivElement> & { ownerState?: unknown }) {
+      function FocusableContent(
+        props: React.HTMLAttributes<HTMLDivElement> & { ownerState?: unknown },
+      ) {
         const { ownerState, children, ...other } = props;
         return (
           <div {...other}>
@@ -246,7 +254,11 @@ describe('ChatMessageContent', () => {
         <ChatRoot
           adapter={createAdapter()}
           initialMessages={[
-            { id: 'm1', role: 'assistant', parts: [{ type: 'reasoning', text: 'hmm', state: 'done' }] },
+            {
+              id: 'm1',
+              role: 'assistant',
+              parts: [{ type: 'reasoning', text: 'hmm', state: 'done' }],
+            },
           ]}
         >
           <MessageRoot messageId="m1">
@@ -257,6 +269,37 @@ describe('ChatMessageContent', () => {
       details().open = true;
       fireEvent(details(), new Event('toggle'));
       expect(onToggle).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not keep a slotProps open override after it is removed', () => {
+      function Harness({ forceOpen }: { forceOpen: boolean }) {
+        return (
+          <ChatRoot
+            adapter={createAdapter()}
+            initialMessages={[
+              {
+                id: 'm1',
+                role: 'assistant',
+                parts: [{ type: 'reasoning', text: 'hmm', state: 'done' }],
+              },
+            ]}
+          >
+            <MessageRoot messageId="m1">
+              <ChatMessageContent
+                partProps={{
+                  reasoning: { slotProps: { root: forceOpen ? { open: true } : {} } },
+                }}
+              />
+            </MessageRoot>
+          </ChatRoot>
+        );
+      }
+      const { setProps } = render(<Harness forceOpen />);
+      expect(details().hasAttribute('open')).toBe(true);
+      // The browser fires `toggle` for the programmatic open as well.
+      fireEvent(details(), new Event('toggle'));
+      setProps({ forceOpen: false });
+      expect(details().hasAttribute('open')).toBe(false);
     });
 
     it('keeps a manual toggle across re-renders with an unchanged policy', () => {

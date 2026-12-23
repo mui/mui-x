@@ -22,8 +22,7 @@ export interface ReasoningPartOwnerState {
  * default (open while streaming, collapsed once done).
  */
 export type ChatReasoningExpand =
-  | boolean
-  | ((ownerState: ReasoningPartOwnerState) => boolean | undefined);
+  boolean | ((ownerState: ReasoningPartOwnerState) => boolean | undefined);
 
 export interface ReasoningPartSlots {
   root: React.ElementType;
@@ -125,13 +124,18 @@ export const ReasoningPart = React.forwardRef(function ReasoningPart(
 
   // Chained here rather than via `additionalProps`, where a consumer's
   // `slotProps.root.onToggle` would replace it and desync the open state.
-  const { onToggle: onToggleProp } = rootProps as React.DetailsHTMLAttributes<HTMLDetailsElement>;
+  const { onToggle: onToggleProp, open: renderedOpen } =
+    rootProps as React.DetailsHTMLAttributes<HTMLDetailsElement>;
 
   return (
     <Root
       {...rootProps}
       onToggle={(event: React.ToggleEvent<HTMLDetailsElement>) => {
-        setOpen(event.currentTarget.open);
+        // Only a user toggle diverges from the rendered value; programmatic ones
+        // (e.g. a `slotProps.root.open` override) must not stick after it's removed.
+        if (event.currentTarget.open !== renderedOpen) {
+          setOpen(event.currentTarget.open);
+        }
         onToggleProp?.(event);
       }}
     >
