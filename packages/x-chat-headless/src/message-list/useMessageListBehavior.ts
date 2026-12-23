@@ -317,8 +317,8 @@ export function useMessageListBehavior(parameters: {
       lastScrollTopRef.current === repinnedScrollTop &&
       // Not above the re-pin (WebKit can report an unchanged offset), and still at the bottom.
       root.scrollTop <= repinnedScrollTop &&
-      // `scrollHeight` and `clientHeight` are rounded, by more than a pixel under CSS zoom.
-      maxScrollTop - root.scrollTop < 2;
+      // `scrollHeight` and `clientHeight` are rounded to CSS pixels, which are coarser when zoomed out.
+      maxScrollTop - root.scrollTop < 1 + 1 / Math.min(1, root.currentCSSZoom || 1);
     lastScrollTopRef.current = root.scrollTop;
 
     anchorRef.current = captureAnchor(itemIdsRef.current);

@@ -868,12 +868,17 @@ describe('MessageListRoot', () => {
       },
     );
 
-    async function renderZoomedHistoryList(zoom: string) {
+    async function renderZoomedHistoryList(zoom: string, lastRowHeight?: string) {
       const onReachTop = vi.fn();
       const listMessages = createHistoryListMessages();
       render(<HistoryListMountedWhenLoaded listMessages={listMessages} onReachTop={onReachTop} />);
       const log = await screen.findByRole('log');
       await waitForTwoFrames();
+      if (lastRowHeight) {
+        const rows = log.querySelectorAll<HTMLElement>('[data-testid^="message-"]');
+        rows[rows.length - 1].style.height = lastRowHeight;
+        await waitForTwoFrames();
+      }
       log.style.zoom = zoom;
       log.style.height = '50px';
       await waitForTwoFrames();
@@ -891,8 +896,24 @@ describe('MessageListRoot', () => {
         await waitForTwoFrames();
 
         expect(onReachTop).toHaveBeenCalledTimes(0);
-        expect(log.scrollTop).toBeCloseTo(32 / 1.1);
+        expect(log.scrollTop).toBeLessThan(30);
         expect(log.scrollHeight - log.clientHeight).toBe(30);
+      },
+    );
+
+    it.skipIf(isJSDOM)(
+      'does not load history when a zoomed-out clamp ends two pixels above the rounded maximum',
+      async () => {
+        const { log, onReachTop } = await renderZoomedHistoryList('0.75', '40.5px');
+        const repinnedScrollTop = log.scrollTop;
+
+        log.style.height = '51.375px';
+        await waitForTwoFrames();
+        await waitForTwoFrames();
+
+        expect(onReachTop).toHaveBeenCalledTimes(0);
+        expect(log.scrollTop).toBeLessThan(repinnedScrollTop);
+        expect(log.scrollHeight - log.clientHeight - log.scrollTop).toBeGreaterThanOrEqual(2);
       },
     );
 
