@@ -111,13 +111,15 @@ const [activeConversationId, setActiveConversationId] = React.useState('thread-a
 />;
 ```
 
+`onActiveConversationChange`, `adapter.stop()`, and abort listeners can open another conversation while a switch is in progress. With an uncontrolled active conversation, only the last conversation opened is loaded. If the callback switches straight back, the response continues and the thread stays as it was. With a controlled `activeConversationId`, the prop's value is restored and its history is loaded if the switch left another conversation active. A response in flight is stopped at most once per switch. Redirects must be finite.
+
+Calls to `setActiveConversation()` for another conversation during a switch share the switch's promise, including any rejection. The promise resolves when the first history page has loaded or failed, or when a later switch replaces it. It rejects if your code throws during the switch.
+
 If you omit that feature flag, `ChatBox` renders the thread pane directly without a sidebar.
 
 :::info
 With an empty `conversations` array the list renders an empty listbox — there is no built-in empty-state slot. Render your own placeholder (for example, a "No conversations yet" panel) alongside or instead of the list when `conversations.length === 0`. See [Loading and empty states](/x/react-chat/display/loading-and-empty-states/) for patterns.
 :::
-
-`onActiveConversationChange`, `adapter.stop()`, and abort listeners can open another conversation while a switch is in progress. Only the last conversation opened is loaded, and a response in flight is stopped at most once. If the callback switches back, the response continues and nothing reloads. Redirects must be finite. The promise of `setActiveConversation()` resolves when the first page of that conversation has loaded or failed, or when a later switch replaces it. It rejects if your code throws during the switch.
 
 ## Reading row state through ownerState
 

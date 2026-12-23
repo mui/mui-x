@@ -271,6 +271,7 @@ interface ChatAddToolApproveResponseInput {
 
 Implement `stop()` when aborting the `signal` is not sufficient for server-side cleanup.
 The runtime calls `stop()` at the same moment the abort signal fires.
+During a conversation switch, the new conversation is already active when `stop()` runs, so if your adapter needs the conversation ID of the canceled request, remember the ID passed to `sendMessage()`.
 
 ```tsx
 stop() {

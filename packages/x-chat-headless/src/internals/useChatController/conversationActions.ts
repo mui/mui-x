@@ -12,10 +12,13 @@ export interface ConversationActionsRuntimeRef<Cursor = string> {
 interface ConversationSwitch {
   completion: Promise<void>;
   reject: (error: unknown) => void;
+  // The first error to rethrow on routes without a promise.
   thrown?: { error: unknown };
   load?: Promise<void>;
   isAction?: boolean;
   isRemoval?: boolean;
+  wasStreaming: boolean;
+  // The run this switch already stopped. `isStreaming` stays true until the reset.
   stoppedRun?: InFlightRun | null;
 }
 
@@ -45,11 +48,12 @@ export function createConversationActions<Cursor = string>(params: {
     options: {
       resetWhenUndefined?: boolean;
       attempt?: (write: () => void) => void;
+      onStale?: () => void;
     } = {},
   ): Promise<void> {
     conversationLoadRequestIdRef.current += 1;
     const requestId = conversationLoadRequestIdRef.current;
-    const { resetWhenUndefined = true, attempt = (write) => write() } = options;
+    const { resetWhenUndefined = true, attempt = (write) => write(), onStale } = options;
     const shouldResetMessages = resetWhenUndefined && store.parameters.messages === undefined;
 
     // Store writes notify synchronously, so a subscriber may switch again during any of them.
@@ -59,7 +63,11 @@ export function createConversationActions<Cursor = string>(params: {
 
     const publish = (write: () => void) => {
       attempt(write);
-      return !isStale();
+      if (isStale()) {
+        onStale?.();
+        return false;
+      }
+      return true;
     };
 
     if (shouldResetMessages && !publish(store.resetMessages)) {
@@ -200,8 +208,10 @@ export function createConversationActions<Cursor = string>(params: {
   }
 
   const unsettled = Symbol('unsettled');
+  // The last conversation whose stream and thread settled. A stale load or give-up leaves it unsettled.
   let settledId: string | undefined | typeof unsettled = store.state.activeConversationId;
   let currentSwitch: ConversationSwitch | null = null;
+  // The last switch while its page loads. `settled` always resolves, unlike `completion`.
   let loadingSwitch: { settled: Promise<void>; finish: () => void } | null = null;
 
   // An error from user code must not skip the rest of the switch.
@@ -224,6 +234,9 @@ export function createConversationActions<Cursor = string>(params: {
     current.load = loadConversationMessages(id, {
       resetWhenUndefined,
       attempt: (write) => attempt(current, write),
+      onStale: () => {
+        settledId = unsettled;
+      },
     });
     // Also reports the error of a load that this switch replaces.
     current.load.catch(current.reject);
@@ -240,7 +253,10 @@ export function createConversationActions<Cursor = string>(params: {
       return false;
     }
     if (isStreaming) {
-      return streamingConversationId !== id;
+      return (
+        streamingConversationId !== id ||
+        (current.wasStreaming && (current.isAction === true || current.isRemoval === true))
+      );
     }
     // `isStreaming` is `false` while a disconnected run waits to reconnect.
     const isWaitingToReconnect =
@@ -301,7 +317,11 @@ export function createConversationActions<Cursor = string>(params: {
       resolve = res;
       reject = rej;
     });
-    const current: ConversationSwitch = { completion, reject };
+    const current: ConversationSwitch = {
+      completion,
+      reject,
+      wasStreaming: store.state.isStreaming,
+    };
     const previousRun = inFlightRunRef.current;
     currentSwitch = current;
     try {
@@ -320,25 +340,25 @@ export function createConversationActions<Cursor = string>(params: {
           for (let pass = 0; pass < 100; pass += 1) {
             const id = store.state.activeConversationId;
             settle(current, id);
-            if (store.state.activeConversationId === id) {
+            if (settledId === store.state.activeConversationId) {
               return;
             }
           }
           settledId = unsettled;
           current.load = undefined;
           conversationLoadRequestIdRef.current += 1;
-          throw /* minify-error-disabled */ new Error(
-            'MUI X Chat: The active conversation changed more than 100 times during one switch.\n' +
+          if (store.state.historyStatus === 'loading') {
+            attempt(current, () => store.setHistoryStatus('idle'));
+            attempt(current, () => store.setHistoryLoading(false));
+          }
+          throw new Error(
+            'Chat: The active conversation changed more than 100 times during one switch.\n' +
               'A callback or store subscriber that opens another conversation every time a thread is reset or starts loading never lets the switch settle.\n' +
               'Make that code stop switching once the conversation it wants is active.',
           );
         },
         true,
       );
-      if (settledId === unsettled && store.state.historyStatus === 'loading') {
-        attempt(current, () => store.setHistoryStatus('idle'));
-        attempt(current, () => store.setHistoryLoading(false));
-      }
     } finally {
       currentSwitch = null;
     }
@@ -376,10 +396,10 @@ export function createConversationActions<Cursor = string>(params: {
     }
   }
 
-  // Not `async`: calls made during one switch share its promise, so one handler covers its error.
+  // Nested switches to another conversation share the outer switch's promise.
   function setActiveConversation(id: string | undefined): Promise<void> {
-    if (store.state.activeConversationId === id && (currentSwitch || settledId !== unsettled)) {
-      return currentSwitch?.completion ?? Promise.resolve();
+    if (store.state.activeConversationId === id && settledId !== unsettled) {
+      return Promise.resolve();
     }
 
     return runSwitch((current) => {
@@ -395,10 +415,9 @@ export function createConversationActions<Cursor = string>(params: {
     });
   }
 
-  // Skipped while a page loads: a child effect may have switched, and Strict Mode mounts twice.
   function loadInitialMessages(): void {
     const id = store.state.activeConversationId;
-    if (id != null && !loadingSwitch) {
+    if (id != null) {
       runSwitch((current) => startLoad(current, id, false));
     }
   }

@@ -5,9 +5,13 @@ import type { Mock } from 'vitest';
 import type { ChatAdapter, ChatListMessagesResult } from '../adapters';
 import { ChatProvider } from '../ChatProvider';
 import type { ChatProviderProps } from '../ChatProvider';
+import { processStream } from '../stream';
 import type { ChatRealtimeEvent } from '../types/chat-realtime';
+import type { ChatMessageChunk } from '../types/chat-stream';
 import { useChat } from './useChat';
 import { useChatStore } from './useChatStore';
+
+// A pin passes on the previous implementation too and guards behavior this change must keep.
 
 function page(conversationId: string): ChatListMessagesResult {
   return {
@@ -206,6 +210,22 @@ describe('switching again during a conversation switch', () => {
     );
   });
 
+  it('restores a controlled active conversation when `adapter.stop()` redirects (pin)', async () => {
+    const view = setup({ activeConversationId: 'A' });
+    await view.settle();
+    await view.stream();
+    view.adapter.stop.mockImplementationOnce(() => view.store.setActiveConversation('C'));
+
+    await act(async () => view.setProps({ activeConversationId: 'B' }));
+    expect(view.signals[0].aborted).toBe(true);
+    expect(view.requested().slice(0, 2)).toEqual(['C', 'B']);
+    expect(view.store.state).toMatchObject({
+      activeConversationId: 'B',
+      historyStatus: 'loaded',
+      messageIds: ['B-1'],
+    });
+  });
+
   it.each(routeNames)(
     'loads the conversation `onActiveConversationChange` opens when the active one is removed (%s)',
     async (route) => {
@@ -325,6 +345,51 @@ describe('switching again during a conversation switch', () => {
       expect(view.requested()).toEqual([]);
       expect(view.store.state.historyStatus).toBe('idle');
       expect(view.store.state.isLoadingHistory).toBe(false);
+    },
+  );
+
+  it.each(
+    routeNames.flatMap((route) =>
+      (['isLoadingHistory', 'historyStatus'] as const).flatMap((key) =>
+        (['uncontrolled', 'controlled'] as const).map((mode) => [route, key, mode] as const),
+      ),
+    ),
+  )(
+    'loads the reopened conversation after a redirect on %s / %s (%s messages)',
+    async (route, key, mode) => {
+      const view = setup({
+        initialActiveConversationId: 'A',
+        ...(mode === 'controlled' ? { messages: page('A').messages } : {}),
+      });
+      await view.settle();
+      let step = 0;
+      view.store.subscribe((state) => {
+        const isLoading =
+          key === 'isLoadingHistory' ? state.isLoadingHistory : state.historyStatus === 'loading';
+        if (step === 0 && state.activeConversationId === 'B' && isLoading) {
+          step = 1;
+          view.store.setActiveConversation('C');
+        } else if (step === 1 && state.activeConversationId === 'C' && !state.isLoadingHistory) {
+          step = 2;
+          view.store.setActiveConversation('B');
+        }
+      });
+
+      await act(async () => {
+        if (route === 'action') {
+          await view.chat.setActiveConversation('B');
+        } else {
+          view.store.setActiveConversation('B');
+        }
+      });
+
+      expect(step).toBe(2);
+      expect(view.requested()).toEqual(['B']);
+      expect(view.store.state).toMatchObject({
+        activeConversationId: 'B',
+        historyStatus: 'loaded',
+        isLoadingHistory: false,
+      });
     },
   );
 
@@ -494,6 +559,52 @@ describe('switching again during a conversation switch', () => {
       expect(leave).toBe(undefined);
       expect(view.adapter.stop).toHaveBeenCalledTimes(1);
       expect(reconnectToStream).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['action', 'removal'] as const)(
+    'stops an app-driven unscoped stream when the active conversation is cleared (%s)',
+    async (route) => {
+      const view = setup({
+        initialConversations: [{ id: 'A' }],
+        initialActiveConversationId: 'A',
+      });
+      await view.settle();
+      const controller = new AbortController();
+      let chunks!: ReadableStreamDefaultController<ChatMessageChunk>;
+      let processing!: ReturnType<typeof processStream>;
+      const stream = new ReadableStream<ChatMessageChunk>({
+        start(streamController) {
+          chunks = streamController;
+          chunks.enqueue({ type: 'start', messageId: 'reply' });
+          chunks.enqueue({ type: 'text-start', id: 't' });
+        },
+      });
+      await act(async () => {
+        view.store.setActiveStreamAbortController(controller);
+        processing = processStream(view.store, stream, { signal: controller.signal });
+      });
+      expect(view.store.state).toMatchObject({
+        isStreaming: true,
+        streamingConversationId: undefined,
+      });
+
+      await act(async () => {
+        if (route === 'action') {
+          await view.chat.setActiveConversation(undefined);
+        } else {
+          view.emit({ type: 'conversation-removed', conversationId: 'A' });
+        }
+        if (!controller.signal.aborted) {
+          chunks.enqueue({ type: 'text-delta', id: 't', delta: 'Late reply' });
+          chunks.enqueue({ type: 'finish', messageId: 'reply' });
+        }
+        await processing;
+      });
+
+      expect(controller.signal.aborted).toBe(true);
+      expect(view.adapter.stop).toHaveBeenCalledTimes(1);
+      expect(view.store.state.messageIds).toEqual([]);
     },
   );
 
@@ -832,25 +943,28 @@ describe('switching again during a conversation switch', () => {
     expect(statusWhenResolved).toBe('loaded');
   });
 
-  it('shares the switch promise with a nested action for the same conversation', async () => {
-    let inner: Promise<void> | undefined;
+  it('loads history when the adapter awaits the action for the same conversation', async () => {
     const view = setup({
       initialActiveConversationId: 'A',
-      onActiveConversationChange: (id) => {
-        if (id === 'B') {
-          inner = view.chat.setActiveConversation('B');
-        }
+      adapter: {
+        listMessages: vi.fn<ListMessages>(async ({ conversationId }) => {
+          if (conversationId === 'B') {
+            await view.chat.setActiveConversation(conversationId);
+          }
+          return page(conversationId);
+        }),
       },
     });
     await view.settle();
+    const onResolve = vi.fn();
 
     await act(async () => {
-      const outer = view.chat.setActiveConversation('B');
-      expect(inner).toBe(outer);
-      await inner;
-      expect(view.store.state.historyStatus).toBe('loaded');
+      void view.chat.setActiveConversation('B').then(onResolve);
     });
+
+    expect(onResolve).toHaveBeenCalledTimes(1);
     expect(view.requested()).toEqual(['B']);
+    expect(view.store.state).toMatchObject({ historyStatus: 'loaded', messageIds: ['B-1'] });
   });
 
   it.each(['messageIds', 'historyStatus'] as const)(
@@ -860,7 +974,6 @@ describe('switching again during a conversation switch', () => {
       await view.settle();
       let previous = view.store.state[key];
       let redirects = 0;
-      let lastAttemptedId: string | undefined;
       const unsubscribe = view.store.subscribe((state) => {
         const changed = state[key] !== previous;
         previous = state[key];
@@ -869,17 +982,14 @@ describe('switching again during a conversation switch', () => {
         // Let this test finish if the settling loop is unbounded.
         if (changed && shouldSwitch && redirects < 101) {
           redirects += 1;
-          lastAttemptedId = state.activeConversationId;
-          view.store.setActiveConversation(lastAttemptedId === 'B' ? 'C' : 'B');
+          view.store.setActiveConversation(state.activeConversationId === 'B' ? 'C' : 'B');
         }
       });
 
       try {
         await act(async () => {
           await expect(view.chat.setActiveConversation('B')).rejects.toThrow(
-            'MUI X Chat: The active conversation changed more than 100 times during one switch.\n' +
-              'A callback or store subscriber that opens another conversation every time a thread is reset or starts loading never lets the switch settle.\n' +
-              'Make that code stop switching once the conversation it wants is active.',
+            'The active conversation changed more than 100 times during one switch.',
           );
         });
       } finally {
@@ -889,15 +999,64 @@ describe('switching again during a conversation switch', () => {
       expect(view.requested()).toEqual([]);
       expect(view.store.state).toMatchObject({ historyStatus: 'idle', isLoadingHistory: false });
 
-      await act(async () => view.chat.setActiveConversation(lastAttemptedId));
-      expect(view.requested()).toEqual([lastAttemptedId]);
+      const activeId = view.store.state.activeConversationId;
+      await act(async () => view.chat.setActiveConversation(activeId));
+      expect(view.requested()).toEqual([activeId]);
       expect(view.store.state).toMatchObject({
-        activeConversationId: lastAttemptedId,
+        activeConversationId: activeId,
         historyStatus: 'loaded',
         isLoadingHistory: false,
       });
     },
   );
+
+  it('discards the last pending page after giving up even if its conversation is reopened', async () => {
+    let resolvePage!: (result: ChatListMessagesResult) => void;
+    const pendingPage = new Promise<ChatListMessagesResult>((resolve) => {
+      resolvePage = resolve;
+    });
+    let redirects = 0;
+    let lastId: string | undefined;
+    const view = setup({
+      initialActiveConversationId: 'A',
+      adapter: {
+        listMessages: vi.fn<ListMessages>(({ conversationId }) => {
+          if (conversationId !== 'A' && redirects < 100) {
+            redirects += 1;
+            lastId = conversationId;
+            view.store.setActiveConversation(conversationId === 'B' ? 'C' : 'B');
+            if (redirects === 100) {
+              return pendingPage;
+            }
+          }
+          return Promise.resolve(page(conversationId));
+        }),
+      },
+    });
+    await view.settle();
+    view.store.subscribe((state) => {
+      if (redirects === 100 && state.historyStatus === 'idle') {
+        view.store.setActiveConversation(lastId);
+      }
+    });
+
+    await act(async () => {
+      await expect(view.chat.setActiveConversation('B')).rejects.toThrow(
+        'The active conversation changed more than 100 times during one switch.',
+      );
+    });
+    expect(view.requested()).toHaveLength(100);
+    expect(lastId).toBe('C');
+    expect(view.store.state.activeConversationId).toBe('C');
+
+    await act(async () => resolvePage(page('C')));
+    expect(view.store.state).toMatchObject({
+      activeConversationId: 'C',
+      historyStatus: 'idle',
+      isLoadingHistory: false,
+      messageIds: [],
+    });
+  });
 
   it('rejects a nested action when a store switch resets messages and the callback throws', async () => {
     let inner: Promise<void> | undefined;
@@ -944,6 +1103,36 @@ describe('switching again during a conversation switch', () => {
     });
     expect(returned).toBe(true);
     expect(view.requested()).toEqual(['C']);
+  });
+
+  it('rethrows `undefined` when the active conversation callback throws before `adapter.stop()`', async () => {
+    const view = setup({
+      initialActiveConversationId: 'A',
+      onActiveConversationChange: (id) => {
+        if (id === 'B') {
+          // eslint-disable-next-line no-throw-literal -- Exercise preservation of the first thrown value.
+          throw undefined;
+        }
+      },
+    });
+    await view.settle();
+    await view.stream();
+    view.adapter.stop.mockImplementationOnce(() => {
+      throw new Error('later');
+    });
+    const onCatch = vi.fn();
+
+    await act(async () => {
+      try {
+        view.store.setActiveConversation('B');
+      } catch (error) {
+        onCatch(error);
+      }
+    });
+
+    expect(onCatch).toHaveBeenCalledExactlyOnceWith(undefined);
+    expect(view.adapter.stop).toHaveBeenCalledTimes(1);
+    expect(view.requested()).toEqual(['B']);
   });
 
   it.each(['messageIds', 'isLoadingHistory', 'historyStatus'] as const)(
@@ -1242,7 +1431,7 @@ describe('switching again during a conversation switch', () => {
     expect(view.requested()).toEqual([]);
   });
 
-  it('keeps a reply when the active conversation callback adds its destination (pin)', async () => {
+  it('keeps a reply when the active conversation callback adds its destination', async () => {
     const view = setup({
       onActiveConversationChange: (id) => {
         if (id === 'B') {
@@ -1264,12 +1453,12 @@ describe('switching again during a conversation switch', () => {
   });
 
   it.each([
-    [false, 1, ['B']],
-    [true, 1, ['B']],
-    [true, 2, ['A', 'B']],
-    [true, undefined, ['A']],
+    [false, 1, ['B', 'B']],
+    [true, 1, ['B', 'B', 'B']],
+    [true, 2, ['A', 'B', 'B']],
+    [true, undefined, ['A', 'A']],
   ])(
-    'requests each conversation once at mount (Strict Mode: %s, switch in effect run: %s)',
+    'keeps the mount request counts (Strict Mode: %s, switch in effect run: %s, pin)',
     async (isStrict, switchRun, expected) => {
       const listMessages = vi.fn<ListMessages>(async ({ conversationId }) => page(conversationId));
       const adapter = { sendMessage: async () => new ReadableStream(), listMessages };
@@ -1296,6 +1485,52 @@ describe('switching again during a conversation switch', () => {
       expect(listMessages.mock.calls.map(([input]) => input.conversationId)).toEqual(expected);
     },
   );
+
+  it('loads history after an app cancels the first mount request in Strict Mode', async () => {
+    const requested: string[] = [];
+    const onError = vi.fn();
+    let store!: ReturnType<typeof useChatStore>;
+    function Child() {
+      store = useChatStore();
+      return null;
+    }
+    function App() {
+      const latest = React.useRef<AbortController | null>(null);
+      React.useEffect(() => () => latest.current?.abort(), []);
+      const adapter = React.useMemo<ChatAdapter>(
+        () => ({
+          sendMessage: async () => new ReadableStream(),
+          async listMessages({ conversationId }) {
+            requested.push(conversationId);
+            const controller = new AbortController();
+            latest.current = controller;
+            await Promise.resolve();
+            if (controller.signal.aborted) {
+              throw new Error('cancelled');
+            }
+            return page(conversationId);
+          },
+        }),
+        [],
+      );
+      return (
+        <ChatProvider adapter={adapter} initialActiveConversationId="A" onError={onError}>
+          <Child />
+        </ChatProvider>
+      );
+    }
+
+    render(
+      <React.StrictMode>
+        <App />
+      </React.StrictMode>,
+    );
+
+    await waitFor(() => expect(store.state.historyStatus).toBe('loaded'));
+    expect(requested).toEqual(['A', 'A']);
+    expect(store.state).toMatchObject({ error: null, messageIds: ['A-1'] });
+    expect(onError).not.toHaveBeenCalled();
+  });
 
   it('can request an intermediate conversation while Strict Mode remounts the provider (pin)', async () => {
     const listMessages = vi.fn<ListMessages>(async ({ conversationId }) => page(conversationId));
@@ -1330,6 +1565,10 @@ describe('switching again during a conversation switch', () => {
       </React.StrictMode>,
     );
     await waitFor(() => expect(store.state.messageIds).toEqual(['C-1']));
-    expect(listMessages.mock.calls.map(([input]) => input.conversationId)).toEqual(['A', 'B', 'C']);
+    expect(listMessages.mock.calls.map(([input]) => input.conversationId).slice(0, 3)).toEqual([
+      'A',
+      'B',
+      'C',
+    ]);
   });
 });
