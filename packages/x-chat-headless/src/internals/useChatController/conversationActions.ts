@@ -17,7 +17,8 @@ interface ConversationSwitch {
   load?: Promise<void>;
   isAction?: boolean;
   isRemoval?: boolean;
-  wasStreaming: boolean;
+  // The controller present before callbacks can start a replacement stream.
+  initialController: AbortController | null;
   // The run this switch already stopped. `isStreaming` stays true until the reset.
   stoppedRun?: InFlightRun | null;
 }
@@ -90,10 +91,19 @@ export function createConversationActions<Cursor = string>(params: {
         return;
       }
 
-      const result = await runtimeRef.current.adapter.listMessages({
-        conversationId,
-        direction: 'backward',
-      });
+      let request: Promise<ChatListMessagesResult<Cursor>>;
+      try {
+        request = runtimeRef.current.adapter.listMessages({
+          conversationId,
+          direction: 'backward',
+        });
+      } catch (error) {
+        if (isStale()) {
+          onStale?.();
+        }
+        throw error;
+      }
+      const result = await request;
 
       if (isStale()) {
         return;
@@ -253,16 +263,21 @@ export function createConversationActions<Cursor = string>(params: {
       return false;
     }
     if (isStreaming) {
+      // App-driven streams may be unscoped, so routes that close a conversation also stop its original stream.
       return (
         streamingConversationId !== id ||
-        (current.wasStreaming && (current.isAction === true || current.isRemoval === true))
+        (controller === current.initialController &&
+          (current.isAction === true || current.isRemoval === true))
       );
     }
     // `isStreaming` is `false` while a disconnected run waits to reconnect.
     const isWaitingToReconnect =
       run != null && !run.isFinished && controller != null && !controller.signal.aborted;
     // With nothing in flight, only the `setActiveConversation` action calls `adapter.stop()`.
-    return isWaitingToReconnect || current.isAction === true;
+    return (
+      isWaitingToReconnect ||
+      (current.isAction === true && controller === current.initialController)
+    );
   }
 
   function settle(current: ConversationSwitch, id: string | undefined): void {
@@ -320,7 +335,7 @@ export function createConversationActions<Cursor = string>(params: {
     const current: ConversationSwitch = {
       completion,
       reject,
-      wasStreaming: store.state.isStreaming,
+      initialController: store.state.activeStreamAbortController,
     };
     const previousRun = inFlightRunRef.current;
     currentSwitch = current;

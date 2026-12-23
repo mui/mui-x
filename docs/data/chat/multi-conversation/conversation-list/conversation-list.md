@@ -111,7 +111,7 @@ const [activeConversationId, setActiveConversationId] = React.useState('thread-a
 />;
 ```
 
-`onActiveConversationChange`, `adapter.stop()`, and abort listeners can open another conversation while a switch is in progress. With an uncontrolled active conversation, only the last conversation opened is loaded. If the callback switches straight back, the response continues and the thread stays as it was. With a controlled `activeConversationId`, the prop's value is restored and its history is loaded if the switch left another conversation active. A response in flight is stopped at most once per switch. Redirects must be finite.
+`onActiveConversationChange`, `adapter.stop()`, and abort listeners can open another conversation while a switch is in progress. With an uncontrolled active conversation, only the last conversation opened is loaded. If the callback switches straight back, the response continues and the thread stays as it was. With a controlled `activeConversationId`, if the switch left another conversation active, the prop's value is restored and its history is loaded the next time the provider renders. A response in flight is stopped at most once per switch. Redirects must be finite.
 
 Calls to `setActiveConversation()` for another conversation during a switch share the switch's promise, including any rejection. The promise resolves when the first history page has loaded or failed, or when a later switch replaces it. It rejects if your code throws during the switch.
 

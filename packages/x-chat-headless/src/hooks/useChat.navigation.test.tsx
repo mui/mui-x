@@ -393,6 +393,56 @@ describe('switching again during a conversation switch', () => {
     },
   );
 
+  it.each(
+    routeNames.flatMap((route) =>
+      (['uncontrolled', 'controlled'] as const).map((mode) => [route, mode] as const),
+    ),
+  )(
+    'loads the reopened conversation after a synchronous listMessages throw (%s, %s messages)',
+    async (route, mode) => {
+      let step = 0;
+      const view = setup({
+        initialActiveConversationId: 'A',
+        ...(mode === 'controlled' ? { messages: page('A').messages } : {}),
+        adapter: {
+          listMessages: vi.fn<ListMessages>(({ conversationId }) => {
+            if (conversationId === 'B' && step === 0) {
+              step = 1;
+              view.store.setActiveConversation('C');
+              throw new Error('cancelled');
+            }
+            return Promise.resolve(page(conversationId));
+          }),
+        },
+      });
+      await view.settle();
+      view.store.subscribe((state) => {
+        if (step === 1 && state.activeConversationId === 'C' && !state.isLoadingHistory) {
+          step = 2;
+          view.store.setActiveConversation('B');
+        }
+      });
+
+      await act(async () => {
+        if (route === 'action') {
+          await view.chat.setActiveConversation('B');
+        } else {
+          view.store.setActiveConversation('B');
+        }
+        await view.chat.setActiveConversation('B');
+      });
+
+      expect(step).toBe(2);
+      expect(view.requested()).toEqual(['B', 'B']);
+      expect(view.store.state).toMatchObject({
+        activeConversationId: 'B',
+        historyStatus: 'loaded',
+        isLoadingHistory: false,
+        messageIds: ['B-1'],
+      });
+    },
+  );
+
   it.each(['B', undefined])(
     'keeps a conversation loading when it is opened as the messages are reset for %s',
     async (id) => {
@@ -607,6 +657,97 @@ describe('switching again during a conversation switch', () => {
       expect(view.store.state.messageIds).toEqual([]);
     },
   );
+
+  describe.each(['action', 'removal'] as const)('switching by %s', (route) => {
+    it.each(
+      (['replaces a stream', 'sends a message', 'starts a stream while idle'] as const).flatMap(
+        (scenario) =>
+          (['uncontrolled', 'controlled'] as const).map((mode) => [scenario, mode] as const),
+      ),
+    )(
+      'keeps the reply when the active conversation callback %s (%s messages)',
+      async (scenario, mode) => {
+        const previous = new AbortController();
+        const replacement = new AbortController();
+        let reply: Promise<unknown> | undefined;
+        let chunks!: ReadableStreamDefaultController<ChatMessageChunk>;
+        const stream = new ReadableStream<ChatMessageChunk>({
+          start(controller) {
+            chunks = controller;
+          },
+        });
+        const sendMessage = vi.fn<ChatAdapter['sendMessage']>(async () => stream);
+        const view = setup({
+          initialConversations: [{ id: 'A' }, { id: 'B' }],
+          initialActiveConversationId: 'A',
+          ...(mode === 'controlled' ? { messages: page('A').messages } : {}),
+          adapter: { sendMessage },
+          onActiveConversationChange: (id) => {
+            if (route === 'removal' && id === undefined) {
+              // The idle compatibility stop runs only when the switch includes an action.
+              if (scenario === 'starts a stream while idle') {
+                void view.chat.setActiveConversation('B');
+              } else {
+                view.store.setActiveConversation('B');
+              }
+            }
+            if (id !== 'B') {
+              return;
+            }
+
+            previous.abort();
+            if (scenario === 'sends a message') {
+              view.store.setStreaming(false);
+              reply = view.chat.sendMessage({ parts: [{ type: 'text', text: 'Hi' }] });
+            } else {
+              view.store.setActiveStreamAbortController(replacement);
+              if (scenario === 'replaces a stream') {
+                view.store.setStreaming(true, id);
+              }
+              reply = processStream(view.store, stream, {
+                conversationId: id,
+                signal: replacement.signal,
+              });
+            }
+          },
+        });
+        await view.settle();
+
+        if (scenario !== 'starts a stream while idle') {
+          act(() => {
+            view.store.setActiveStreamAbortController(previous);
+            view.store.setStreaming(true, 'A');
+          });
+        }
+
+        await act(async () => {
+          if (route === 'action') {
+            await view.chat.setActiveConversation('B');
+          } else {
+            view.emit({ type: 'conversation-removed', conversationId: 'A' });
+          }
+        });
+
+        const signal =
+          scenario === 'sends a message' ? sendMessage.mock.calls[0][0].signal : replacement.signal;
+        expect(signal.aborted).toBe(false);
+
+        await act(async () => {
+          chunks.enqueue({ type: 'start', messageId: 'reply' });
+          chunks.enqueue({ type: 'text-start', id: 't' });
+          chunks.enqueue({ type: 'text-delta', id: 't', delta: 'Hi' });
+          chunks.enqueue({ type: 'finish', messageId: 'reply' });
+          chunks.close();
+          await reply;
+        });
+
+        expect(view.chat.messages.find((message) => message.id === 'reply')).toMatchObject({
+          conversationId: 'B',
+          parts: [{ type: 'text', text: 'Hi' }],
+        });
+      },
+    );
+  });
 
   it('resolves with the conversation a subscriber opens as the load starts', async () => {
     const view = setup({
@@ -1532,7 +1673,7 @@ describe('switching again during a conversation switch', () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
-  it('can request an intermediate conversation while Strict Mode remounts the provider (pin)', async () => {
+  it('can request an intermediate conversation while Strict Mode remounts the provider', async () => {
     const listMessages = vi.fn<ListMessages>(async ({ conversationId }) => page(conversationId));
     const adapter = { sendMessage: async () => new ReadableStream(), listMessages };
     let runCount = 0;
@@ -1565,9 +1706,11 @@ describe('switching again during a conversation switch', () => {
       </React.StrictMode>,
     );
     await waitFor(() => expect(store.state.messageIds).toEqual(['C-1']));
-    expect(listMessages.mock.calls.map(([input]) => input.conversationId).slice(0, 3)).toEqual([
+    // The mount effect always loads the active conversation, so it requests C again.
+    expect(listMessages.mock.calls.map(([input]) => input.conversationId)).toEqual([
       'A',
       'B',
+      'C',
       'C',
     ]);
   });
