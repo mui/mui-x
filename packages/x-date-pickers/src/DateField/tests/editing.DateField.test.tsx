@@ -139,12 +139,29 @@ describe('<DateField /> - Editing', () => {
       });
     });
 
-    it('should set the day to the digit pressed if the concatenated value exceeds the maximum value for the section when a value is provided (letter format)', async () => {
+    it('should restart with the last digit when the numeric month exceeds the maximum (letter format)', async () => {
       await testFieldChange({
         format: adapter.formats.month,
         defaultValue: adapter.date('2022-06-01'),
-        keyStrokes: [{ value: '1', expected: 'January' }],
+        keyStrokes: [
+          { value: '1', expected: 'January' },
+          { value: '3', expected: 'March' },
+        ],
       });
+    });
+
+    it('should keep a leading zero until the next digit completes a month name', async () => {
+      const view = renderWithProps({
+        format: `${adapter.formats.month} ${adapter.formats.dayOfMonth}`,
+      });
+
+      await view.selectSection('month');
+      await view.user.keyboard('0');
+      expect(getCleanedSelectedContent()).to.equal('MMMM');
+
+      await view.user.keyboard('2');
+      expectFieldValue(view.getSectionsContainer(), 'February DD');
+      expect(getCleanedSelectedContent()).to.equal('DD');
     });
 
     it('should support 2-digits year format', async () => {

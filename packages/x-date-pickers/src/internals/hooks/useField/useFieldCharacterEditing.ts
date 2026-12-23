@@ -3,7 +3,6 @@ import type { FieldSection, InferFieldSection } from '../../../models';
 import {
   changeSectionValueFormat,
   cleanDigitSectionValue,
-  doesSectionFormatHaveLeadingZeros,
   getDateSectionConfigFromFormatToken,
   getDaysInWeekStr,
   getLetterEditingOptions,
@@ -14,6 +13,16 @@ import {
 import type { UseFieldStateReturnValue } from './useFieldState';
 import type { PickerValidValue } from '../../models';
 import { usePickerAdapter } from '../../../hooks/usePickerAdapter';
+
+// Numeric input in a month-name field always uses a two-digit month before conversion.
+const DIGIT_MONTH_SECTION = {
+  type: 'month',
+  format: 'MM',
+  contentType: 'digit',
+  maxLength: 2,
+  hasLeadingZerosInFormat: true,
+  hasLeadingZerosInInput: true,
+} as const;
 
 const isQueryResponseWithoutValue = <TValue extends PickerValidValue>(
   response: ReturnType<QueryApplier<TValue>>,
@@ -192,24 +201,10 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
       // When editing a letter-format month and the user presses a digit,
       // We can support the numeric editing by using the digit-format month and re-formatting the result.
       if (activeSection.type === 'month') {
-        const hasLeadingZerosInFormat = doesSectionFormatHaveLeadingZeros(
-          adapter,
-          'digit',
-          'month',
-          'MM',
-        );
-
         const response = getNewSectionValue({
           queryValue,
           skipIfBelowMinimum: true,
-          section: {
-            type: activeSection.type,
-            format: 'MM',
-            hasLeadingZerosInFormat,
-            hasLeadingZerosInInput: true,
-            contentType: 'digit',
-            maxLength: 2,
-          },
+          section: DIGIT_MONTH_SECTION,
         });
 
         if (isQueryResponseWithoutValue(response)) {
@@ -219,7 +214,7 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
         const formattedValue = changeSectionValueFormat(
           adapter,
           response.sectionValue,
-          'MM',
+          DIGIT_MONTH_SECTION.format,
           activeSection.format,
         );
 
