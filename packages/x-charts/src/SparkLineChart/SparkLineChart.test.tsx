@@ -4,8 +4,10 @@ import { describeConformance } from 'test/utils/charts/describeConformance';
 import { isJSDOM } from 'test/utils/skipIf';
 import { getCenter } from 'test/utils/charts/getCenter';
 import { SparkLineChart } from '@mui/x-charts/SparkLineChart';
+import { useSeries } from '@mui/x-charts/hooks';
 import { lineClasses } from '@mui/x-charts/LineChart';
 import { barClasses } from '@mui/x-charts/BarChart';
+import { chartsAxisHighlightClasses } from '@mui/x-charts/ChartsAxisHighlight';
 import { chartsTooltipClasses } from '@mui/x-charts/ChartsTooltip';
 import { vi, describe, it, expect } from 'vitest';
 import { useStore } from '../internals/store/useStore';
@@ -50,6 +52,38 @@ describe('<SparkLineChart />', () => {
     testComponentPropWith: 'div',
     refInstanceof: window.HTMLDivElement,
   }));
+
+  it.each(['line', 'bar'] as const)(
+    'should keep the %s series stable when only the class name changes',
+    (plotType) => {
+      const onSeriesChange = vi.fn();
+
+      function SeriesListener() {
+        const series = useSeries();
+
+        React.useEffect(() => {
+          onSeriesChange();
+        }, [series]);
+
+        return null;
+      }
+
+      const { setProps } = render(
+        <SparkLineChart plotType={plotType} data={data} width={100} height={100}>
+          <SeriesListener />
+        </SparkLineChart>,
+      );
+      onSeriesChange.mockClear();
+
+      setProps({ className: 'updated' });
+
+      expect(onSeriesChange).not.toHaveBeenCalled();
+
+      setProps({ data: [2, 5, 3] });
+
+      expect(onSeriesChange).toHaveBeenCalled();
+    },
+  );
 
   describe.skipIf(isJSDOM)('axis listener', () => {
     it('should not track the pointer when neither the tooltip nor the highlight is shown', async () => {
@@ -127,6 +161,21 @@ describe('<SparkLineChart />', () => {
           '2',
         ),
       );
+    });
+
+    it('should let axisHighlight override the default bar highlight', async () => {
+      const { user, container, setProps } = render(
+        <SparkLineChart plotType="bar" data={data} width={100} height={100} showHighlight />,
+      );
+      const svg = container.querySelector('svg')!;
+      const highlights = svg.getElementsByClassName(chartsAxisHighlightClasses.root);
+
+      await user.pointer({ target: svg, coords: getCenter(svg) });
+      await waitFor(() => expect(highlights).to.have.length(1));
+
+      setProps({ axisHighlight: { x: 'none' } });
+
+      expect(highlights).to.have.length(0);
     });
 
     it('should show the line highlight with showHighlight', async () => {
