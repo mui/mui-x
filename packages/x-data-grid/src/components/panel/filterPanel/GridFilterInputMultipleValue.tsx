@@ -18,28 +18,20 @@ function GridFilterInputMultipleValue(props: GridFilterInputMultipleValueProps) 
 
   const id = useId();
   const [options, setOptions] = React.useState<string[]>([]);
-  const [filterValueState, setFilterValueState] = React.useState(item.value || []);
-
   const rootProps = useGridRootProps();
 
-  React.useEffect(() => {
-    const itemValue = item.value ?? [];
-    setFilterValueState(itemValue.map(String));
-  }, [item.value]);
+  const filterValue = React.useMemo(
+    () => (Array.isArray(item.value) ? item.value.map(String) : []),
+    [item.value],
+  );
 
   const handleChange = React.useCallback<
     NonNullable<AutocompleteProps<string, true, false, true>['onChange']>
   >(
     (event, value) => {
-      setFilterValueState(value.map(String));
-
       applyValue({
         ...item,
-        value: [
-          ...value.map((filterItemValue) =>
-            type === 'number' ? Number(filterItemValue) : filterItemValue,
-          ),
-        ],
+        value: type === 'number' ? value.map(Number) : [...value],
       });
     },
     [applyValue, item, type],
@@ -66,7 +58,7 @@ function GridFilterInputMultipleValue(props: GridFilterInputMultipleValueProps) 
       freeSolo
       options={options}
       id={id}
-      value={filterValueState}
+      value={filterValue}
       onChange={handleChange}
       onInputChange={handleInputChange}
       label={apiRef.current.getLocaleText('filterPanelInputLabel')}

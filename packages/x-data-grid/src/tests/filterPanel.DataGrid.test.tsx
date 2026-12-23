@@ -156,6 +156,52 @@ describe('<DataGrid /> - Filter panel', () => {
     expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Value' }).value).to.equal('');
   });
 
+  it('should keep the boolean selection in sync with a controlled filter model', () => {
+    const onFilterModelChange = vi.fn();
+    const item = { field: 'isPublished', operator: 'is', value: true };
+    const { setProps } = render(
+      <TestCase
+        initialState={{
+          preferencePanel: { open: true, openedPanelValue: GridPreferencePanelsValue.filters },
+        }}
+        filterModel={{ items: [item] }}
+        onFilterModelChange={onFilterModelChange}
+      />,
+    );
+
+    fireEvent.change(getSelectByName('Value'), { target: { value: 'false' } });
+
+    expect(onFilterModelChange.mock.lastCall?.[0].items[0].value).to.equal(false);
+    expect(getSelectByName('Value').value).to.equal('true');
+
+    setProps({ filterModel: { items: [{ ...item, value: false }] } });
+    expect(getSelectByName('Value').value).to.equal('false');
+  });
+
+  it('should keep numeric isAnyOf chips until the controlled filter model changes', async () => {
+    const onFilterModelChange = vi.fn();
+    const item = { field: 'id', operator: 'isAnyOf', value: [0, 99] };
+    const { setProps, user } = render(
+      <TestCase
+        columns={[{ field: 'id', type: 'number' }]}
+        initialState={{
+          preferencePanel: { open: true, openedPanelValue: GridPreferencePanelsValue.filters },
+        }}
+        filterModel={{ items: [item] }}
+        onFilterModelChange={onFilterModelChange}
+      />,
+    );
+
+    await user.click(screen.getByRole('combobox', { name: 'Value' }));
+    await user.keyboard('{Backspace}');
+
+    expect(onFilterModelChange.mock.lastCall?.[0].items[0].value).to.deep.equal([0]);
+    expect(screen.queryByText('99')).not.to.equal(null);
+
+    setProps({ filterModel: { items: [{ ...item, value: [0] }] } });
+    expect(screen.queryByText('99')).to.equal(null);
+  });
+
   it('should keep filter operator and value if available', () => {
     render(
       <TestCase
