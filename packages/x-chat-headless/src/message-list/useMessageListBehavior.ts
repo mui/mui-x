@@ -64,10 +64,18 @@ function isScrollableToBottom(
   return root.scrollHeight - viewportHeight - root.scrollTop <= threshold;
 }
 
-// CSS zoom of the scroller (computed style before Chrome 128) times a browser zoom below 100%.
+// How much the scroller is zoomed out, by CSS zoom or by a browser zoom below 100%.
 function getZoomOutScale(root: HTMLElement) {
-  const cssZoom = root.currentCSSZoom || Number(getComputedStyle(root).zoom) || 1;
-  return Math.min(1, cssZoom * Math.min(1, window.devicePixelRatio || 1));
+  const view = root.ownerDocument.defaultView;
+  let cssZoom = root.currentCSSZoom;
+  if (!cssZoom) {
+    // Before Chrome 128: the computed zoom does not include the ancestors'.
+    cssZoom = 1;
+    for (let element: Element | null = root; element; element = element.parentElement) {
+      cssZoom *= Number(view?.getComputedStyle(element).zoom) || 1;
+    }
+  }
+  return Math.min(1, cssZoom * Math.min(1, view?.devicePixelRatio || 1));
 }
 
 export function useMessageListBehavior(parameters: {
@@ -454,7 +462,10 @@ export function useMessageListBehavior(parameters: {
       // frame, or a reader elsewhere in the buffer zone, is not moved.
       if (isScrollableToBottom(root, 1, previousHeight)) {
         pinToBottom();
-        repinnedScrollTopRef.current = root.scrollTop;
+        // A resize that moved nothing (rounded offsets under zoom) starts no clamp to recognise.
+        if (programmaticScrollTopRef.current != null) {
+          repinnedScrollTopRef.current = root.scrollTop;
+        }
       }
     });
     observer.observe(root);
