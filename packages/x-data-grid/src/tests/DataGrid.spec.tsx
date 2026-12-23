@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { DataGrid, useGridApiRef } from '@mui/x-data-grid';
-import type { GridCellParams, GridRowParams } from '@mui/x-data-grid';
+import type { GridCellParams, GridFilterInputValueProps, GridRowParams } from '@mui/x-data-grid';
 
 function PropTest() {
   const apiRef = useGridApiRef();
@@ -295,6 +295,11 @@ function ApiRefProMethods() {
   });
 
   return null;
+}
+
+function FilterInputVariant() {
+  const slotProps: GridFilterInputValueProps['slotProps'] = { root: { variant: 'standard' } };
+  return slotProps;
 }
 
 function ImmutableProps() {

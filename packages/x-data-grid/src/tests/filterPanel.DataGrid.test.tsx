@@ -1,13 +1,17 @@
 import type * as React from 'react';
+import { inputClasses } from '@mui/material/Input';
+import { inputLabelClasses } from '@mui/material/InputLabel';
 import {
   DataGrid,
   GridFilterInputValue,
   GridPreferencePanelsValue,
   getGridStringOperators,
   getGridSingleSelectOperators,
+  gridClasses,
 } from '@mui/x-data-grid';
 import type {
   DataGridProps,
+  GridColDef,
   GridFilterFormColumnInputProps,
   GridFilterInputValueProps,
   GridFilterOperator,
@@ -548,6 +552,54 @@ describe('<DataGrid /> - Filter panel', () => {
         />,
       );
       expect(screen.getByTestId('custom-autocomplete')).to.not.equal(null);
+    });
+  });
+
+  // See https://github.com/mui/mui-x/issues/17708
+  (
+    [
+      { type: 'string', operator: 'contains' },
+      { type: 'boolean', operator: 'is' },
+      { type: 'singleSelect', operator: 'is' },
+      { type: 'string', operator: 'isAnyOf' },
+      { type: 'singleSelect', operator: 'isAnyOf' },
+    ] as const
+  ).forEach(({ type, operator }) => {
+    it(`should apply the variant to the input and its label for ${type} ${operator} operator`, () => {
+      render(
+        <TestCase
+          columns={[
+            {
+              field: 'brand',
+              type,
+              ...(type === 'singleSelect' && { valueOptions: ['Nike', 'Adidas', 'Puma'] }),
+            } as GridColDef,
+          ]}
+          initialState={{
+            filter: {
+              filterModel: {
+                items: [{ field: 'brand', operator }],
+              },
+            },
+            preferencePanel: {
+              open: true,
+              openedPanelValue: GridPreferencePanelsValue.filters,
+            },
+          }}
+          slotProps={{
+            filterPanel: {
+              filterFormProps: {
+                valueInputProps: {
+                  InputComponentProps: { slotProps: { root: { variant: 'standard' } } },
+                },
+              },
+            },
+          }}
+        />,
+      );
+      const valueInput = document.querySelector(`.${gridClasses.filterFormValueInput}`)!;
+      expect(valueInput.querySelector(`.${inputClasses.root}`)).not.to.equal(null);
+      expect(valueInput.querySelector('label')).to.have.class(inputLabelClasses.standard);
     });
   });
 
