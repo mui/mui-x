@@ -35,7 +35,7 @@ export interface ProcessStreamRun {
   reportedConversationId?: string;
   /** Whether a disconnect is followed by a reconnect rather than ending the run. */
   canReconnect?: boolean;
-  /** Set before the end of the reply is published, or when it is stopped: the run is no longer kept or cancelled. */
+  /** Set before the end of the reply is published, so a later switch does not keep the run. */
   isFinished?: boolean;
 }
 
