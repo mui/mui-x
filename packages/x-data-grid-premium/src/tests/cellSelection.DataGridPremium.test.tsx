@@ -387,6 +387,78 @@ describe('<DataGridPremium /> - Cell selection', () => {
       expect(getCell(2, 2)).to.have.class(gridClasses['cell--rangeBottom']);
     });
 
+    describe('range edges with merged cells', () => {
+      const mergedRows = [
+        { id: 0, a: 'x', b: 'b0', c: 'c0', d: 'd0' },
+        { id: 1, a: 'y', b: 'b1', c: 'c1', d: 'd1' },
+        { id: 2, a: 'y', b: 'b2', c: 'c2', d: 'd2' },
+        { id: 3, a: 'z', b: 'b3', c: 'c3', d: 'd3' },
+      ];
+      const spanFirstRow = (_value: unknown, row: { id: number }) => (row.id === 0 ? 2 : 1);
+
+      it('should add the right edge to a column-spanned cell that ends at the range edge', () => {
+        render(
+          <TestDataGridSelection
+            rows={mergedRows}
+            columns={[
+              { field: 'a' },
+              { field: 'b', colSpan: spanFirstRow },
+              { field: 'c' },
+              { field: 'd' },
+            ]}
+          />,
+        );
+        act(() => apiRef.current!.selectCellRange({ id: 0, field: 'a' }, { id: 1, field: 'c' }));
+
+        expect(getCell(0, 1)).to.have.class(gridClasses['cell--rangeRight']);
+      });
+
+      it('should add the left edge next to a column-spanned cell that starts outside the range', () => {
+        render(
+          <TestDataGridSelection
+            rows={mergedRows}
+            columns={[
+              { field: 'a', colSpan: spanFirstRow },
+              { field: 'b' },
+              { field: 'c' },
+              { field: 'd' },
+            ]}
+          />,
+        );
+        act(() => apiRef.current!.selectCellRange({ id: 0, field: 'b' }, { id: 1, field: 'c' }));
+
+        expect(getCell(0, 2)).to.have.class(gridClasses['cell--rangeLeft']);
+      });
+
+      it('should add the bottom edge to a row-spanned cell that ends at the range edge', async () => {
+        render(
+          <TestDataGridSelection
+            rows={mergedRows}
+            columns={[{ field: 'a' }, { field: 'b' }, { field: 'c' }, { field: 'd' }]}
+            rowSpanning
+          />,
+        );
+        await microtasks();
+        act(() => apiRef.current!.selectCellRange({ id: 0, field: 'a' }, { id: 2, field: 'b' }));
+
+        expect(getCell(1, 0)).to.have.class(gridClasses['cell--rangeBottom']);
+      });
+
+      it('should add the top edge below a row-spanned cell that starts outside the range', async () => {
+        render(
+          <TestDataGridSelection
+            rows={mergedRows}
+            columns={[{ field: 'a' }, { field: 'b' }, { field: 'c' }, { field: 'd' }]}
+            rowSpanning
+          />,
+        );
+        await microtasks();
+        act(() => apiRef.current!.selectCellRange({ id: 2, field: 'a' }, { id: 3, field: 'b' }));
+
+        expect(getCell(3, 0)).to.have.class(gridClasses['cell--rangeTop']);
+      });
+    });
+
     describe.skipIf(isJSDOM)('range border', () => {
       const getShadows = (cell: HTMLElement) =>
         getComputedStyle(cell)
