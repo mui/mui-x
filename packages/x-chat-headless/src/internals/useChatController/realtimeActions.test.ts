@@ -34,6 +34,7 @@ describe('createRealtimeActions', () => {
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
         conversationNavigationRequestIdRef: { current: 0 },
+        conversationLoadRequestIdRef: { current: 0 },
       });
 
       handleRealtimeEvent({ type: 'message-added', message: baseMessage });
@@ -54,6 +55,7 @@ describe('createRealtimeActions', () => {
         stopStreaming,
         inFlightRunRef: { current: null },
         conversationNavigationRequestIdRef: { current: 0 },
+        conversationLoadRequestIdRef: { current: 0 },
       });
 
       handleRealtimeEvent({ type: 'conversation-removed', conversationId: 'c1' });
@@ -72,6 +74,7 @@ describe('createRealtimeActions', () => {
         stopStreaming,
         inFlightRunRef: { current: null },
         conversationNavigationRequestIdRef: { current: 0 },
+        conversationLoadRequestIdRef: { current: 0 },
       });
 
       handleRealtimeEvent({ type: 'conversation-removed', conversationId: 'c1' });
@@ -87,6 +90,7 @@ describe('createRealtimeActions', () => {
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
         conversationNavigationRequestIdRef: { current: 0 },
+        conversationLoadRequestIdRef: { current: 0 },
       });
 
       handleRealtimeEvent({ type: 'message-updated', message: updatedMessage });
@@ -102,6 +106,7 @@ describe('createRealtimeActions', () => {
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
         conversationNavigationRequestIdRef: { current: 0 },
+        conversationLoadRequestIdRef: { current: 0 },
       });
 
       handleRealtimeEvent({ type: 'message-updated', message: baseMessage });
@@ -116,6 +121,7 @@ describe('createRealtimeActions', () => {
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
         conversationNavigationRequestIdRef: { current: 0 },
+        conversationLoadRequestIdRef: { current: 0 },
       });
 
       handleRealtimeEvent({ type: 'message-removed', messageId: 'm1' });
@@ -131,6 +137,7 @@ describe('createRealtimeActions', () => {
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
         conversationNavigationRequestIdRef: { current: 0 },
+        conversationLoadRequestIdRef: { current: 0 },
       });
 
       handleRealtimeEvent({ type: 'conversation-added', conversation: conversation1 });
@@ -146,6 +153,7 @@ describe('createRealtimeActions', () => {
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
         conversationNavigationRequestIdRef: { current: 0 },
+        conversationLoadRequestIdRef: { current: 0 },
       });
 
       handleRealtimeEvent({
@@ -163,6 +171,7 @@ describe('createRealtimeActions', () => {
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
         conversationNavigationRequestIdRef: { current: 0 },
+        conversationLoadRequestIdRef: { current: 0 },
       });
 
       handleRealtimeEvent({ type: 'conversation-updated', conversation: conversation1 });
@@ -177,6 +186,7 @@ describe('createRealtimeActions', () => {
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
         conversationNavigationRequestIdRef: { current: 0 },
+        conversationLoadRequestIdRef: { current: 0 },
       });
 
       handleRealtimeEvent({ type: 'conversation-removed', conversationId: 'c1' });
@@ -197,6 +207,7 @@ describe('createRealtimeActions', () => {
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
         conversationNavigationRequestIdRef: { current: 0 },
+        conversationLoadRequestIdRef: { current: 0 },
       });
 
       handleRealtimeEvent({ type: 'conversation-removed', conversationId: 'c1' });
@@ -215,6 +226,7 @@ describe('createRealtimeActions', () => {
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
         conversationNavigationRequestIdRef,
+        conversationLoadRequestIdRef: { current: 0 },
       });
 
       handleRealtimeEvent({ type: 'conversation-removed', conversationId: 'c1' });
@@ -233,12 +245,34 @@ describe('createRealtimeActions', () => {
         stopStreaming,
         inFlightRunRef: { current: null },
         conversationNavigationRequestIdRef,
+        conversationLoadRequestIdRef: { current: 0 },
       });
 
       handleRealtimeEvent({ type: 'conversation-removed', conversationId: 'c1' });
 
       expect(conversationNavigationRequestIdRef.current).toBe(0);
       expect(stopStreaming).not.toHaveBeenCalled();
+    });
+
+    it('invalidates pending history requests when the active conversation is removed', () => {
+      const store = new ChatStore({
+        initialConversations: [conversation1, conversation2],
+        initialActiveConversationId: 'c1',
+      });
+      const conversationLoadRequestIdRef = { current: 0 };
+      const { handleRealtimeEvent } = createRealtimeActions({
+        store: asUnknown(store),
+        stopStreaming: vi.fn(),
+        inFlightRunRef: { current: null },
+        conversationNavigationRequestIdRef: { current: 0 },
+        conversationLoadRequestIdRef,
+      });
+
+      handleRealtimeEvent({ type: 'conversation-removed', conversationId: 'c2' });
+      expect(conversationLoadRequestIdRef.current).toBe(0);
+
+      handleRealtimeEvent({ type: 'conversation-removed', conversationId: 'c1' });
+      expect(conversationLoadRequestIdRef.current).toBe(1);
     });
 
     it('presence: updates participant isOnline status via applyPresenceUpdate', () => {
@@ -254,6 +288,7 @@ describe('createRealtimeActions', () => {
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
         conversationNavigationRequestIdRef: { current: 0 },
+        conversationLoadRequestIdRef: { current: 0 },
       });
 
       handleRealtimeEvent({ type: 'presence', userId: 'u1', isOnline: true });
@@ -275,6 +310,7 @@ describe('createRealtimeActions', () => {
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
         conversationNavigationRequestIdRef: { current: 0 },
+        conversationLoadRequestIdRef: { current: 0 },
       });
 
       handleRealtimeEvent({ type: 'read', conversationId: 'c1' });
@@ -292,6 +328,7 @@ describe('createRealtimeActions', () => {
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
         conversationNavigationRequestIdRef: { current: 0 },
+        conversationLoadRequestIdRef: { current: 0 },
       });
 
       handleRealtimeEvent({ type: 'typing', conversationId: 'c1', userId: 'u1', isTyping: true });
@@ -345,6 +382,7 @@ describe('createRealtimeActions', () => {
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
         conversationNavigationRequestIdRef,
+        conversationLoadRequestIdRef,
       });
 
       // Start a load against the active conversation; the listMessages promise
@@ -389,6 +427,7 @@ describe('createRealtimeActions', () => {
         stopStreaming: vi.fn(),
         inFlightRunRef: { current: null },
         conversationNavigationRequestIdRef: { current: 0 },
+        conversationLoadRequestIdRef: { current: 0 },
       });
 
       // @ts-expect-error — testing an unknown type at runtime

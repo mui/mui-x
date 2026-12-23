@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ChatStore } from '../../store/ChatStore';
 import { createConversationActions } from './conversationActions';
-import type { ChatAdapter } from '../../adapters';
+import type { ChatAdapter, ChatListMessagesResult } from '../../adapters';
 import type { ChatMessage } from '../../types/chat-entities';
 
 function createAdapter(overrides: Partial<ChatAdapter> = {}): ChatAdapter {
@@ -464,6 +464,191 @@ describe('createConversationActions', () => {
 
       expect(setRuntimeError).toHaveBeenCalledTimes(1);
       expect(setRuntimeError.mock.calls[0][0].code).toBe('HISTORY_ERROR');
+    });
+
+    function setupPendingHistory() {
+      const store = new ChatStore();
+      store.setActiveConversation('c1');
+      const requests: ReturnType<typeof createDeferred<ChatListMessagesResult>>[] = [];
+      const setRuntimeError = vi.fn();
+      const listMessages = vi.fn(() => {
+        const request = createDeferred<ChatListMessagesResult>();
+        requests.push(request);
+        return request.promise;
+      });
+      const actions = createConversationActions({
+        store,
+        runtimeRef: { current: { adapter: createAdapter({ listMessages }) } },
+        setRuntimeError,
+        stopStreaming: vi.fn(),
+        keepStreamOnSwitch: () => false,
+        conversationNavigationRequestIdRef: { current: 0 },
+        conversationLoadRequestIdRef: { current: 0 },
+        historyLoadRequestIdRef: { current: 0 },
+      });
+      return { store, requests, setRuntimeError, ...actions };
+    }
+
+    it('drops an older page that resolves after the conversation was left and reopened', async () => {
+      const { store, requests, loadConversationMessages, loadMoreHistory, setActiveConversation } =
+        setupPendingHistory();
+      const firstPage: ChatListMessagesResult = {
+        messages: [{ id: 'm3', role: 'user', parts: [] }],
+        cursor: 'before-m3',
+        hasMore: true,
+      };
+
+      const initial = loadConversationMessages('c1');
+      requests[0].resolve(firstPage);
+      await initial;
+
+      const older = loadMoreHistory();
+      requests[1].resolve({
+        messages: [{ id: 'm2', role: 'user', parts: [] }],
+        cursor: 'before-m2',
+        hasMore: true,
+      });
+      await older;
+
+      const stale = loadMoreHistory();
+      void setActiveConversation('c2');
+      const reopened = setActiveConversation('c1');
+      requests[4].resolve(firstPage);
+      await reopened;
+
+      requests[2].resolve({
+        messages: [{ id: 'm1', role: 'user', parts: [] }],
+        cursor: 'before-m1',
+        hasMore: false,
+      });
+      await stale;
+
+      expect(store.state.messageIds).toEqual(['m3']);
+      expect(store.state.historyCursor).toBe('before-m3');
+      expect(store.state.hasMoreHistory).toBe(true);
+      expect(store.state.isLoadingHistory).toBe(false);
+    });
+
+    it('ignores the failure of an older page requested before the conversation was reopened', async () => {
+      const {
+        requests,
+        setRuntimeError,
+        loadConversationMessages,
+        loadMoreHistory,
+        setActiveConversation,
+      } = setupPendingHistory();
+      const firstPage: ChatListMessagesResult = {
+        messages: [{ id: 'm3', role: 'user', parts: [] }],
+        cursor: 'before-m3',
+        hasMore: true,
+      };
+
+      const initial = loadConversationMessages('c1');
+      requests[0].resolve(firstPage);
+      await initial;
+
+      const stale = loadMoreHistory();
+      void setActiveConversation('c2');
+      const reopened = setActiveConversation('c1');
+      requests[3].resolve(firstPage);
+      await reopened;
+
+      requests[1].reject(new Error('Pagination failed'));
+      await stale;
+
+      expect(setRuntimeError).not.toHaveBeenCalled();
+    });
+
+    it('ignores an overlapping older page that settles after newer pages were applied', async () => {
+      const { store, requests, loadMoreHistory } = setupPendingHistory();
+      store.setMessages([{ id: 'm3', role: 'user', parts: [] }]);
+      store.setHistoryState({ cursor: 'before-m3', hasMore: true });
+      const olderPage: ChatListMessagesResult = {
+        messages: [{ id: 'm2', role: 'user', parts: [] }],
+        cursor: 'before-m2',
+        hasMore: true,
+      };
+
+      const overlapping = loadMoreHistory();
+      const older = loadMoreHistory();
+      requests[1].resolve(olderPage);
+      await older;
+
+      const oldest = loadMoreHistory();
+      requests[2].resolve({
+        messages: [{ id: 'm1', role: 'user', parts: [] }],
+        cursor: undefined,
+        hasMore: false,
+      });
+      await oldest;
+
+      requests[0].resolve(olderPage);
+      await overlapping;
+
+      expect(store.state.messageIds).toEqual(['m1', 'm2', 'm3']);
+      expect(store.state.historyCursor).toBeUndefined();
+      expect(store.state.hasMoreHistory).toBe(false);
+    });
+
+    it('drops an older page requested without a cursor after its conversation was removed and opened again', async () => {
+      const store = new ChatStore();
+      store.setActiveConversation('c1');
+      store.setMessages([{ id: 'm2', role: 'user', parts: [] }]);
+      store.setHistoryState({ cursor: undefined, hasMore: true });
+      const conversationLoadRequestIdRef = { current: 0 };
+      const setRuntimeError = vi.fn();
+      const request = createDeferred<ChatListMessagesResult>();
+      const adapter = createAdapter({ loadMore: vi.fn(() => request.promise) });
+      const { loadMoreHistory } = createConversationActions({
+        store,
+        runtimeRef: { current: { adapter } },
+        setRuntimeError,
+        stopStreaming: vi.fn(),
+        keepStreamOnSwitch: () => false,
+        conversationNavigationRequestIdRef: { current: 0 },
+        conversationLoadRequestIdRef,
+        historyLoadRequestIdRef: { current: 0 },
+      });
+
+      const stale = loadMoreHistory();
+      conversationLoadRequestIdRef.current += 1;
+      store.setActiveConversation(undefined);
+      store.resetMessages();
+      store.setActiveConversation('c1');
+
+      request.resolve({ messages: [{ id: 'm1', role: 'user', parts: [] }] });
+      await stale;
+
+      expect(store.state.messageIds).toEqual([]);
+      expect(setRuntimeError).not.toHaveBeenCalled();
+    });
+
+    it("does not keep the older page's cursor when a subscriber leaves the conversation as the page is prepended", async () => {
+      const { store, requests, loadMoreHistory } = setupPendingHistory();
+      store.setMessages([{ id: 'm3', role: 'user', parts: [] }]);
+      store.setHistoryState({ cursor: 'before-m3', hasMore: true });
+      const unsubscribe = store.registerStoreEffect(
+        (state) => state.messageIds,
+        (_, messageIds) => {
+          if (messageIds.includes('m2')) {
+            unsubscribe();
+            store.setActiveConversation(undefined);
+            store.resetMessages();
+          }
+        },
+      );
+
+      const older = loadMoreHistory();
+      requests[0].resolve({
+        messages: [{ id: 'm2', role: 'user', parts: [] }],
+        cursor: 'before-m2',
+        hasMore: true,
+      });
+      await older;
+
+      expect(store.state.historyCursor).toBeUndefined();
+      expect(store.state.hasMoreHistory).toBe(false);
+      expect(store.state.messageIds).toEqual([]);
     });
   });
 

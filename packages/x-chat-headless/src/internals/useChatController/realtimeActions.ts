@@ -10,8 +10,15 @@ export function createRealtimeActions(params: {
   stopStreaming: () => void;
   inFlightRunRef: React.MutableRefObject<InFlightRun | null>;
   conversationNavigationRequestIdRef: React.MutableRefObject<number>;
+  conversationLoadRequestIdRef: React.RefObject<number>;
 }) {
-  const { store, stopStreaming, inFlightRunRef, conversationNavigationRequestIdRef } = params;
+  const {
+    store,
+    stopStreaming,
+    inFlightRunRef,
+    conversationNavigationRequestIdRef,
+    conversationLoadRequestIdRef,
+  } = params;
 
   function handleRealtimeEvent(event: ChatRealtimeEvent): void {
     switch (event.type) {
@@ -44,6 +51,8 @@ export function createRealtimeActions(params: {
         store.removeConversation(event.conversationId);
 
         if (store.state.activeConversationId === event.conversationId) {
+          // Pending history requests of the removed conversation must not land in a later thread.
+          conversationLoadRequestIdRef.current += 1;
           conversationNavigationRequestIdRef.current += 1;
           if (store.state.isStreaming) {
             stopStreaming();
