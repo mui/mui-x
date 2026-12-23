@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import DialogContent from '@mui/material/DialogContent';
 import Fade from '@mui/material/Fade';
 import type { DialogProps as MuiDialogProps } from '@mui/material/Dialog';

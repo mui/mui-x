@@ -157,11 +157,7 @@ export const HeaderToolbar = React.forwardRef(function HeaderToolbar(
             <Menu />
           )}
         </IconButton>
-        <HeaderToolbarLabel
-          data-expanded-only
-          aria-live="polite"
-          className={classes.headerToolbarLabel}
-        >
+        <HeaderToolbarLabel data-expanded-only className={classes.headerToolbarLabel}>
           {formatMonthAndYear(locale, visiblePlainDate)}
           {showWeekLabel && (
             <HeaderToolbarWeekNumber className={classes.headerToolbarWeekNumber}>

@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import { useStore } from '@base-ui/utils/store';
 import MenuItem from '@mui/material/MenuItem';
 import ListItemIcon from '@mui/material/ListItemIcon';
@@ -46,7 +46,7 @@ export function useEventContextMenuItems(
   const { startEditing } = useEventEditingContext();
 
   const isReadOnly = useStore(store, schedulerEventSelectors.isReadOnly, occurrence.id);
-  const deletionConfig = useStore(store, schedulerEventSelectors.deletionConfig);
+  const isDeletable = useStore(store, schedulerEventSelectors.isDeletable, occurrence.id);
 
   const handleEdit = (event: React.MouseEvent) => {
     onRequestClose();
@@ -82,7 +82,7 @@ export function useEventContextMenuItems(
     </MenuItem>,
   ];
 
-  if (!isReadOnly && deletionConfig !== false) {
+  if (isDeletable) {
     items.push(
       <MenuItem className={classes.eventContextMenuDeleteItem} key="delete" onClick={handleDelete}>
         <ListItemIcon>

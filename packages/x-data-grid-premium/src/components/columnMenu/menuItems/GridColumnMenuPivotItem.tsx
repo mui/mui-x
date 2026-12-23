@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { useGridSelector } from '@mui/x-data-grid-pro';
 import type { GridColumnMenuItemProps } from '@mui/x-data-grid-pro';
 import { gridPivotPanelOpenSelector } from '../../../hooks/features/pivoting/gridPivotingSelectors';

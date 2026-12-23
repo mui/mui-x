@@ -54,10 +54,13 @@ const ruRUDialog: SchedulerDialogTranslations = {
   editEvent: 'Редактировать событие',
   showEventDetails: 'Показать подробности',
   eventContextMenuAriaLabel: 'Действия с событием',
+  // gridContextMenuAriaLabel: 'Grid actions',
+  // newEvent: 'New event',
   descriptionLabel: 'Описание',
   endDateLabel: 'Дата окончания',
   endTimeLabel: 'Время окончания',
   eventTitleAriaLabel: 'Название события',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'Общие',
   labelNoResource: 'Нет ресурса',
   labelInvalidResource: 'Недопустимый ресурс',
@@ -117,6 +120,7 @@ const ruRUDialog: SchedulerDialogTranslations = {
   // eventNotLoadedError: 'This event is still being saved, so the change was not applied. Try again once it is saved.',
   // eventChangedWhileConfirmingError: 'This event changed while the delete confirmation was open, so the deletion was not applied. Try deleting it again.',
   // datesNotWritableError: "This date can't be changed, so the change was not applied.",
+  // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
   // eventNotCreatableError: "This can't be saved as a new event, so the change was not applied.",
   // readOnlyEventMovedError: title => `This change would move the read-only event "${title}", so it was not applied.`,
   // unwritableEventMovedError: title => `This change would move the event "${title}", whose dates can't be changed, so it was not applied.`,
@@ -135,7 +139,12 @@ const ruRUEvent: SchedulerEventTranslations = {
   // eventAriaLabelDateRange: (start, end) => `From ${start} to ${end}`,
   // eventAriaLabelAllDay: 'All day',
   // eventAriaLabelRecurring: 'Recurring',
-  resourceAriaLabel: (resourceName) => `Ресурс: ${resourceName}`,
+  resourceAriaLabel: (resourceName, position) => {
+    if (position === 'following') {
+      return resourceName;
+    }
+    return `${position === 'first' ? 'Ресурсы' : 'Ресурс'}: ${resourceName}`;
+  },
   // eventAriaLabel: ({
   //   title,
   //   when,
@@ -192,9 +201,23 @@ const ruRUCalendar: SchedulerCalendarTranslations = {
   weekdayMonday: 'Понедельник',
   weekdaySaturday: 'Суббота',
 
+  // Grid cells
+  // calendarGridAriaLabel: range => `${range}, events calendar`,
+  // gridCellAriaLabel: (date, eventCount) => {
+  //   if (eventCount === 0) {
+  //     return `${date}, has no events`;
+  //   }
+  //   return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
+  // },
+
   // WeekView
   allDay: 'Весь день',
   // dayGridLabel: 'All-day and multi-day events',
+  // timeGridLabel: 'Timed events',
+  // gridHeaderRowLabel: 'Days',
+
+  // MonthView
+  // goToDay: date => `Go to ${date}`,
   hiddenEvents: (hiddenEventsCount) => `Ещё ${hiddenEventsCount}…`,
   nextTimeSpan: (timeSpan) => {
     const labels = {
@@ -222,6 +245,7 @@ const ruRUCalendar: SchedulerCalendarTranslations = {
 
   // EventItem
   eventItemMultiDayLabel: (endDate) => `Заканчивается ${endDate}`,
+  // eventItemEndTimeLabel: endTime => `Until ${endTime}`,
 
   // MiniCalendar
   miniCalendarLabel: 'Календарь',
@@ -230,6 +254,7 @@ const ruRUCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   calendarContentAriaLabel: 'Содержимое календаря',
+  // visibleRangeAnnouncement: (view, range) => `${view} view, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Название ресурса',

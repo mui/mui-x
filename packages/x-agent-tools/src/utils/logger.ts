@@ -32,7 +32,11 @@ export const buildCombinedLogger = (
     // File may not exist yet (first run) or be inaccessible; nothing to truncate.
   }
   return (message: string, error?: unknown): void => {
-    consoleErr(message, error);
+    if (error === undefined) {
+      consoleErr(message);
+    } else {
+      consoleErr(message, error);
+    }
     try {
       appendFile(logPath, `[${new Date().toISOString()}] ${message}${formatError(error)}\n`);
     } catch (writeErr) {

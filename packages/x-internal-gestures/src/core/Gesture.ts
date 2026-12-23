@@ -238,11 +238,11 @@ export abstract class Gesture<GestureName extends string> {
    */
   constructor(options: GestureOptions<GestureName>) {
     if (!options || !options.name) {
-      throw new Error('MUI X: Gesture must be initialized with a valid name.');
+      throw new Error('Gesture must be initialized with a valid name.');
     }
     if (options.name in eventList) {
       throw new Error(
-        `MUI X: Gesture can't be created with a native event name. Tried to use "${options.name}". Please use a custom name instead.`,
+        `Gesture can't be created with a native event name. Tried to use "${options.name}". Please use a custom name instead.`,
       );
     }
 
@@ -297,7 +297,7 @@ export abstract class Gesture<GestureName extends string> {
    * Update the gesture options with new values
    * @param options Object containing properties to update
    */
-  protected updateOptions(options: typeof this.mutableOptionsType): void {
+  protected updateOptions(options: this['mutableOptionsType']): void {
     // Update common options
     this.preventDefault = options.preventDefault ?? this.preventDefault;
     this.stopPropagation = options.stopPropagation ?? this.stopPropagation;
@@ -356,7 +356,7 @@ export abstract class Gesture<GestureName extends string> {
    * Update the gesture state with new values
    * @param stateChanges Object containing state properties to update
    */
-  protected updateState(stateChanges: typeof this.mutableStateType): void {
+  protected updateState(stateChanges: this['mutableStateType']): void {
     // This is a base implementation - concrete gesture classes should override
     // to handle specific state updates based on their state structure
     Object.assign(this.state, stateChanges);

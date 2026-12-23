@@ -1,6 +1,5 @@
 ---
 productId: x-scheduler
-title: React Scheduler component
 packageName: '@mui/x-scheduler'
 githubLabel: 'scope: scheduler'
 components: EventCalendar, EventCalendarPremium
@@ -26,10 +25,11 @@ Pass `eventCreation={false}` to disable event creation:
 
 ### Custom default duration
 
-Pass a custom value to `eventCreation.duration` to change the default duration of newly created events:
+Pass a custom value to `eventCreation.duration` to change the default duration of newly created events.
+The duration is in minutes by default. Use `eventCreation.durationUnit` to set it in `'hour'`, `'day'`, or `'week'`:
 
 ```tsx
-<EventCalendar eventCreation={{ duration: 60 }} />
+<EventCalendar eventCreation={{ duration: 2, durationUnit: 'hour' }} />
 ```
 
 {{"demo": "EventCreationDuration.js", "bg": "inline", "defaultCodeOpen": false}}
@@ -154,6 +154,9 @@ Use the `readOnly` prop to disable all editing interactions (event creation, dra
 ```
 
 {{"demo": "ReadOnly.js", "bg": "inline", "defaultCodeOpen": false}}
+
+A read-only event with an `href` renders as a link instead of opening the event dialog.
+See [Events—Link](/x/react-scheduler/event-calendar/events/#link) for details.
 
 ### Only set on some events
 

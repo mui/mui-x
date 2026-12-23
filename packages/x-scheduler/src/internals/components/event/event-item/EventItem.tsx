@@ -14,26 +14,35 @@ import type { SchedulerEventOccurrence } from '@mui/x-scheduler-internals/models
 import {
   formatMonthShortAndDayOfMonth,
   getDayNumber,
+  getEventLinkProps,
   getOccurrenceFirstDayNumber,
   getOccurrenceLastDayNumber,
   plainDateFromDayNumber,
 } from '@mui/x-scheduler-internals/internals';
 import { useEventAccessibleName } from '../../../hooks/useEventAccessibleName';
+import { useEventHref } from '../../../hooks/useEventHref';
 import type { EventItemProps } from './EventItem.types';
 import { useFormatTime } from '../../../hooks/useFormatTime';
 import { useEventCalendarStyledContext } from '../../../../event-calendar/EventCalendarStyledContext';
 import type { PaletteName } from '../../../utils/tokens';
 import { getPaletteVariants } from '../../../utils/tokens';
 import { getArrowEdgeStyles, getArrowFocusVisibleStyles } from '../arrowClips';
-import { isOccurrenceMultiDay } from '../../../utils/event-utils';
+import { doesOccurrenceLastAtLeastOneDay, isOccurrenceMultiDay } from '../../../utils/event-utils';
 
 const EventItemCard = styled('div', {
   name: 'MuiEventCalendar',
   slot: 'EventItemCard',
-})<{ 'data-variant'?: 'compact' | 'filled' | 'regular'; palette?: PaletteName }>(({ theme }) => ({
+})<{
+  'data-variant'?: 'compact' | 'filled' | 'regular';
+  palette?: PaletteName;
+  href?: string;
+}>(({ theme }) => ({
+  display: 'block',
   padding: 0,
   borderRadius: theme.shape.borderRadius,
   cursor: 'pointer',
+  color: 'inherit',
+  textDecoration: 'none',
   '&:hover': {
     backgroundColor: (theme.vars || theme).palette.action.hover,
   },
@@ -188,6 +197,7 @@ export const EventItem = React.forwardRef(function EventItem(
     isRecurring,
     localeText,
   });
+  const href = useEventHref(occurrence);
 
   // The bounds of the occurrence are read in the display timezone, like the day.
   const dayNumber = getDayNumber(date);
@@ -234,7 +244,11 @@ export const EventItem = React.forwardRef(function EventItem(
               style={{ '--number-of-lines': 1 } as React.CSSProperties}
             >
               <EventItemCardContent className={classes.eventItemCardContent}>
-                <MultiDayDateLabel occurrence={occurrence} formatTime={formatTime} />
+                <MultiDayDateLabel
+                  occurrence={occurrence}
+                  startsBeforeDay={startsBeforeDay}
+                  formatTime={formatTime}
+                />
                 <EventItemTitle className={classes.eventItemTitle}>
                   {occurrence.title}
                 </EventItemTitle>
@@ -244,60 +258,87 @@ export const EventItem = React.forwardRef(function EventItem(
         );
       default:
         throw new Error(
-          'MUI X Scheduler: Unsupported variant provided to EventItem component. ' +
+          'Scheduler: Unsupported variant provided to EventItem component. ' +
             'The EventItem component only supports specific variant values. ' +
             'Check the component documentation for supported variants.',
         );
     }
-  }, [variant, formatTime, occurrence, classes]);
+  }, [variant, formatTime, occurrence, startsBeforeDay, classes]);
+
+  const cardProps = {
+    'data-variant': variant,
+    'data-palette': color,
+    'data-editing': isEditing || undefined,
+    // Read by the agenda's delete-focus fallback (`captureFocusFallback`).
+    'data-event-id': occurrence.id,
+    // Read by the agenda's delete-focus fallback (`captureFocusFallback`).
+    'data-occurrence-timestamp': occurrence.start.epochMilliseconds,
+    'aria-label': accessibleName,
+    ...(startsBeforeDay ? { 'data-starting-before-edge': '' } : {}),
+    ...(endsAfterDay ? { 'data-ending-after-edge': '' } : {}),
+    ...other,
+    className: clsx(className, classes.eventItemCard, occurrence.className),
+  };
+
+  const children = (
+    <EventItemCardWrapper className={classes.eventItemCardWrapper} data-variant={variant}>
+      {content}
+      {isRecurring && (
+        <EventItemRecurringIcon
+          className={classes.eventItemRecurringIcon}
+          aria-hidden="true"
+          fontSize="small"
+        />
+      )}
+    </EventItemCardWrapper>
+  );
+
+  if (href != null) {
+    return (
+      <EventItemCard
+        as="a"
+        ref={forwardedRef}
+        // The agenda's delete-focus fallback finds the events by their `tabindex`.
+        {...getEventLinkProps(href, 0)}
+        data-link=""
+        {...cardProps}
+      >
+        {children}
+      </EventItemCard>
+    );
+  }
 
   return (
     <Button
       nativeButton={false}
       onClick={onClick}
-      render={
-        <EventItemCard
-          ref={forwardedRef}
-          data-variant={variant}
-          data-palette={color}
-          data-editing={isEditing || undefined}
-          // Read by the agenda's delete-focus fallback (`captureFocusFallback`).
-          data-event-id={occurrence.id}
-          // Read by the agenda's delete-focus fallback (`captureFocusFallback`).
-          data-occurrence-timestamp={occurrence.start.epochMilliseconds}
-          aria-label={accessibleName}
-          {...(startsBeforeDay ? { 'data-starting-before-edge': '' } : {})}
-          {...(endsAfterDay ? { 'data-ending-after-edge': '' } : {})}
-          {...other}
-          className={clsx(className, classes.eventItemCard, occurrence.className)}
-        />
-      }
+      render={<EventItemCard ref={forwardedRef} {...cardProps} />}
     >
-      <EventItemCardWrapper className={classes.eventItemCardWrapper} data-variant={variant}>
-        {content}
-        {isRecurring && (
-          <EventItemRecurringIcon
-            className={classes.eventItemRecurringIcon}
-            aria-hidden="true"
-            fontSize="small"
-          />
-        )}
-      </EventItemCardWrapper>
+      {children}
     </Button>
   );
 });
 
 function MultiDayDateLabel(props: {
   occurrence: SchedulerEventOccurrence;
+  /**
+   * Whether the occurrence starts before the day it is rendered in.
+   */
+  startsBeforeDay: boolean;
   formatTime: ReturnType<typeof useFormatTime>;
 }) {
-  const { occurrence, formatTime } = props;
+  const { occurrence, startsBeforeDay, formatTime } = props;
 
   const store = useEventCalendarStoreContext();
   const locale = useStore(store, schedulerOtherSelectors.dateLocale);
   const { classes, localeText } = useEventCalendarStyledContext();
 
-  if (isOccurrenceMultiDay(occurrence)) {
+  // A timed event shorter than a day keeps its times when it crosses midnight: an end date alone
+  // would not say when it starts or ends.
+  if (
+    isOccurrenceMultiDay(occurrence) &&
+    (occurrence.allDay || doesOccurrenceLastAtLeastOneDay(occurrence))
+  ) {
     return (
       <EventItemTime className={classes.eventItemTime} as="span">
         {localeText.eventItemMultiDayLabel(
@@ -313,6 +354,14 @@ function MultiDayDateLabel(props: {
     return (
       <EventItemTime className={classes.eventItemTime} as="span">
         {localeText.allDay}
+      </EventItemTime>
+    );
+  }
+  // On the day after its start, the start time would read as a time of that day.
+  if (startsBeforeDay) {
+    return (
+      <EventItemTime className={classes.eventItemTime} as="span">
+        {localeText.eventItemEndTimeLabel(formatTime(occurrence.end))}
       </EventItemTime>
     );
   }

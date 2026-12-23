@@ -396,6 +396,29 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
         expect(updated.end).to.equal('2025-07-04T07:30:00');
       });
 
+      it.each([
+        [{ duration: 2, durationUnit: 'hour' }, '09:00'],
+        // The times stay on the day of the event.
+        [{ duration: 1, durationUnit: 'day' }, '23:59'],
+      ] as const)(
+        'should fill the end time of an all-day event made timed with the default duration %j',
+        async (eventCreation, expectedEndTime) => {
+          const { user, getUpdatedEvent } = renderEditDialog(
+            EventBuilder.new().title('Trip').span('2025-07-04', '2025-07-05', { allDay: true }),
+            'America/New_York',
+            { eventCreation },
+          );
+
+          await user.click(screen.getByRole('switch', { name: /all day/i }));
+
+          expect(screen.getByLabelText(/start time/i)).to.have.value('07:00');
+          expect(screen.getByLabelText(/end time/i)).to.have.value(expectedEndTime);
+          await user.click(screen.getByRole('button', { name: 'Save' }));
+
+          expect(getUpdatedEvent().end).to.equal(`2025-07-04T${expectedEndTime}:00`);
+        },
+      );
+
       it('should keep both dates of a multi-day all-day event made timed', async () => {
         const { user, getUpdatedEvent } = renderEditDialog(
           EventBuilder.new().title('Trip').span('2025-07-04', '2025-07-06', { allDay: true }),
@@ -679,22 +702,19 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
       </EventCalendarProvider>,
     );
 
-    await user.click(screen.getByText(DEFAULT_EVENT.title));
+    const eventButton = screen.getByRole('button', { name: /^Running,/ });
+    await user.click(eventButton);
     const titleInput = await screen.findByLabelText(/event title/i);
     await user.type(titleInput, ' edited');
     expect(titleInput).to.have.value('Running edited');
 
-    // Closing unmounts the dialog content, which is what discards the draft store.
-    // Unmounting the focused, edited title makes React 19 suspend, and it logs an un-awaited `act`
-    // warning unless the key press itself happens inside an awaited `act` — which `user.keyboard`
-    // and a bare `fireEvent` both leave outside, so the browser run fails on the console output.
-    // eslint-disable-next-line testing-library/no-unnecessary-act
-    await act(async () => {
-      fireEvent.keyDown(titleInput, { key: 'Escape' });
-    });
+    // Escape unmounts the focused input. Let the grid finish restoring focus
+    // before reopening the dialog so its update settles in both React 18 and 19.
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(eventButton).toHaveFocus());
     expect(screen.queryByLabelText(/event title/i)).to.equal(null);
 
-    await user.click(screen.getByText(DEFAULT_EVENT.title));
+    await user.click(eventButton);
     expect(await screen.findByLabelText(/event title/i)).to.have.value(DEFAULT_EVENT.title);
   });
 
@@ -836,9 +856,19 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
       expect(document.activeElement).to.equal(deleteButton);
     });
 
-    it('should delete the event immediately, with no confirmation, when `eventDeletion.confirmation` is `false`', async () => {
+    it.each([
+      ['in an editable scheduler', {}],
+      [
+        'with an editable event in a read-only scheduler',
+        {
+          events: [{ ...DEFAULT_EVENT, readOnly: false }],
+          readOnly: true,
+        },
+      ],
+    ] as const)('should delete without confirmation %s', async (_, props) => {
       const onEventsChange = vi.fn();
       const { user } = renderDialogProvider({
+        ...props,
         onEventsChange,
         eventDeletion: { confirmation: false },
       });
@@ -868,6 +898,20 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
       expect(onEventsChange.mock.lastCall?.[0][0].title).to.equal(
         `${DEFAULT_EVENT.title} (renamed)`,
       );
+    });
+
+    it('should not render the Delete event button when creating an event', async () => {
+      const { user } = renderDialogProvider({ onEventsChange: vi.fn() });
+      const cell = screen.getByRole('gridcell', { name: /May 27,/ });
+
+      act(() => {
+        cell.focus();
+      });
+      await user.keyboard('c');
+
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByRole('button', { name: 'Save' })).not.to.equal(null);
+      expect(within(dialog).queryByRole('button', { name: 'Delete event' })).to.equal(null);
     });
   });
 
@@ -1085,6 +1129,27 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
     });
   });
 
+  describe('read-only description', () => {
+    // The line breaks only show with a real layout.
+    it.skipIf(isJSDOM)('should keep the line breaks of the description', () => {
+      const builder = EventBuilder.new()
+        .span('2025-05-26T07:30:00Z', '2025-05-26T08:15:00Z')
+        .description('Summary\n\nBring a laptop.')
+        .readOnly();
+
+      render(
+        <EventCalendarProvider events={[builder.build()]}>
+          <EventDialogContent open {...defaultProps} occurrence={builder.toOccurrence()} />
+        </EventCalendarProvider>,
+      );
+
+      const description = document.querySelector<HTMLElement>(
+        `.${eventCalendarClasses.eventDialogDescriptionLabel}`,
+      )!;
+      expect(description.innerText).to.equal('Summary\n\nBring a laptop.');
+    });
+  });
+
   describe('eventDialogGeneralTab slot', () => {
     // `defaultProps.occurrence` has no description, and the seeding assertions below need one.
     const occurrenceWithDescription = EventBuilder.new()
@@ -1186,7 +1251,7 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
       expect(created.priority).to.equal('high');
     });
 
-    it('should omit an untouched default when creating an event', async () => {
+    it('should save an untouched default when creating an event', async () => {
       const onEventsChange = vi.fn();
       const { user } = renderCreation(CustomSection, onEventsChange);
 
@@ -1196,7 +1261,39 @@ describe('<EventDialogContent /> — community (no recurring-events plugin)', ()
 
       expect(onEventsChange.mock.calls.length).to.equal(1);
       const [created] = onEventsChange.mock.calls[0][0];
-      expect(created).not.to.have.property('priority');
+      expect(created.priority).to.equal('normal');
+    });
+
+    it('should not let an untouched default write a built-in event property when creating an event', async () => {
+      const onEventsChange = vi.fn();
+      function CollidingSection() {
+        // The wide `string` models a JS consumer: the literal is a type error.
+        useEventDialogFormField('readOnly' as string, { defaultValue: true });
+        return null;
+      }
+
+      await expect(async () => {
+        const { user } = renderCreation(CollidingSection, onEventsChange);
+        await user.type(screen.getByRole('textbox', { name: /event title/i }), 'Meeting');
+        await user.click(screen.getByRole('button', { name: 'Save' }));
+      }).toWarnDev(['MUI X Scheduler: useEventDialogFormField() received the key "readOnly"']);
+
+      expect(onEventsChange.mock.calls.length).to.equal(1);
+      const [created] = onEventsChange.mock.calls[0][0];
+      expect(created).not.to.have.property('readOnly');
+    });
+
+    it('should omit an untouched default when editing an event', async () => {
+      const onEventsChange = vi.fn();
+      const { user } = renderWithSlot({ eventDialogGeneralTab: CustomSection }, { onEventsChange });
+
+      expect(screen.getByRole('textbox', { name: 'Priority' })).to.have.value('normal');
+      await user.type(screen.getByRole('textbox', { name: /event title/i }), ' (renamed)');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(onEventsChange.mock.calls.length).to.equal(1);
+      const saved = onEventsChange.mock.calls[0][0].find((event) => event.id === DEFAULT_EVENT.id);
+      expect(saved).not.to.have.property('priority');
     });
 
     it('should not re-render the slot content when a creation keystroke pushes the placeholder', () => {

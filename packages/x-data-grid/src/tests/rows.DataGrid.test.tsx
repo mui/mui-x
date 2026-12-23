@@ -20,10 +20,13 @@ import {
   useGridApiRef,
   gridClasses,
   GridActionsCell,
+  gridRowsMetaSelector,
+  gridRowPositionSelector,
 } from '@mui/x-data-grid';
 import type {
   DataGridProps,
   GridRowIdGetter,
+  GridRowHeightParams,
   GridRowClassNameParams,
   GridRowModel,
   GridRenderCellParams,
@@ -320,7 +323,7 @@ describe('<DataGrid /> - Rows', () => {
             </ErrorBoundary>,
           );
         }).toErrorDev([
-          reactMajor >= 19 && 'MUI X: Missing the `getActions` property in the `GridColDef`.',
+          reactMajor >= 19 && 'Missing the `getActions` property in the `GridColDef`.',
           reactMajor < 19 && 'The above error occurred in the <GridActionsCellWrapper> component',
         ]);
       });
@@ -1258,6 +1261,30 @@ describe('<DataGrid /> - Rows', () => {
         expect(getRow(2).clientHeight).to.equal(30);
       });
 
+      it('should only build the row positions once the rows have different heights', () => {
+        const { setProps } = render(<TestCase />);
+
+        expect(gridRowsMetaSelector(apiRef).hasUniformRowHeight).to.equal(true);
+        expect(gridRowPositionSelector(apiRef, 2)).to.equal(2 * ROW_HEIGHT);
+        expect(gridRowsMetaSelector(apiRef).positions).to.deep.equal([
+          0,
+          ROW_HEIGHT,
+          2 * ROW_HEIGHT,
+        ]);
+
+        setProps({
+          getRowHeight: ({ id }: GridRowHeightParams) => (id === 'c2' ? 100 : null),
+        });
+
+        expect(gridRowsMetaSelector(apiRef).hasUniformRowHeight).to.equal(false);
+        expect(gridRowsMetaSelector(apiRef).positions).to.deep.equal([
+          0,
+          ROW_HEIGHT,
+          ROW_HEIGHT + 100,
+        ]);
+        expect(gridRowPositionSelector(apiRef, 2)).to.equal(ROW_HEIGHT + 100);
+      });
+
       it('should set the second row to have a different row height than the others', () => {
         render(<TestCase getRowHeight={({ id }) => (id === 'c2' ? 100 : null)} />);
 
@@ -1366,6 +1393,44 @@ describe('<DataGrid /> - Rows', () => {
           </div>
         );
       }
+
+      it('should restore the default row height when getRowHeight is removed', () => {
+        const { setProps } = render(
+          <TestCase getBioContentHeight={() => 100} getRowHeight={() => 'auto'} />,
+        );
+        expect(getRow(0).clientHeight).to.be.greaterThan(52);
+
+        setProps({ getRowHeight: undefined });
+
+        expect(getRow(0).clientHeight).to.equal(52);
+
+        setProps({ getRowHeight: () => 'auto' });
+
+        expect(getRow(0).clientHeight).to.be.greaterThan(52);
+      });
+
+      it('should pass auto height to a custom row slot on a new page', () => {
+        const { setProps } = render(
+          <TestCase
+            getBioContentHeight={() => 100}
+            getRowHeight={() => 'auto'}
+            paginationModel={{ page: 0, pageSize: 1 }}
+            pageSizeOptions={[1]}
+            slots={{
+              row: ({ rowId, rowHeight }) => (
+                <div style={{ height: rowHeight }}>
+                  <div style={{ height: 100 }}>{rowId}</div>
+                </div>
+              ),
+            }}
+          />,
+        );
+        expect(screen.getByText('c1').parentElement!.clientHeight).to.equal(100);
+
+        setProps({ paginationModel: { page: 1, pageSize: 1 } });
+
+        expect(screen.getByText('c2').parentElement!.clientHeight).to.equal(100);
+      });
 
       it('should measure all rows and update the content size', async () => {
         const border = 1;

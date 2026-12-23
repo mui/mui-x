@@ -1,11 +1,10 @@
 ---
 productId: x-scheduler
-title: React Scheduler component - Import and Export
 packageName: '@mui/x-scheduler-premium'
 githubLabel: 'scope: scheduler'
 ---
 
-# Event Timeline - Import and Export
+# Event Timeline - Import and export
 
 <p class="description">Import and export calendar events in ICS, Excel, CSV, PDF, and print formats.</p>
 

@@ -39,6 +39,27 @@ describe('<YearCalendar /> - Keyboard', () => {
     expect(document.activeElement?.textContent).to.equal(expectedValue);
   }
 
+  it('should move a full row in descending order without reversing vertical keys in RTL', async () => {
+    const { user } = render(
+      <ThemeProvider theme={RTL_THEME}>
+        <YearCalendar
+          value={adapterToUse.date('2004-01-01')}
+          minDate={adapterToUse.date('2000-01-01')}
+          maxDate={adapterToUse.date('2007-12-31')}
+          yearsOrder="desc"
+          yearsPerRow={4}
+        />
+      </ThemeProvider>,
+    );
+
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    expect(document.activeElement?.textContent).to.equal('2000');
+
+    await user.keyboard('{ArrowUp}');
+    expect(document.activeElement?.textContent).to.equal('2004');
+  });
+
   it('should increase the year when pressing right and yearsOrder is asc (default)', async () => {
     await changeYear('{ArrowRight}', '2001');
   });

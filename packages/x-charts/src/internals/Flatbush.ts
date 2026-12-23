@@ -46,7 +46,7 @@ export class Flatbush {
   static from(data, byteOffset = 0) {
     if (byteOffset % 8 !== 0) {
       throw new Error(
-        'MUI X Charts: byteOffset must be 8-byte aligned. ' +
+        'Charts: byteOffset must be 8-byte aligned. ' +
           'The spatial index requires proper memory alignment for performance. ' +
           'Ensure the byteOffset is a multiple of 8.',
       );
@@ -55,7 +55,7 @@ export class Flatbush {
     // @ts-expect-error duck typing array buffers
     if (!data || data.byteLength === undefined || data.buffer) {
       throw new Error(
-        'MUI X Charts: Data must be an instance of ArrayBuffer or SharedArrayBuffer. ' +
+        'Charts: Data must be an instance of ArrayBuffer or SharedArrayBuffer. ' +
           'The spatial index requires a valid buffer to store data. ' +
           'Provide an ArrayBuffer or SharedArrayBuffer instance.',
       );
@@ -64,7 +64,7 @@ export class Flatbush {
     const [magic, versionAndType] = new Uint8Array(data, byteOffset + 0, 2);
     if (magic !== 0xfb) {
       throw new Error(
-        'MUI X Charts: Data does not appear to be in a Flatbush format. ' +
+        'Charts: Data does not appear to be in a Flatbush format. ' +
           'The buffer does not contain valid spatial index data. ' +
           'Ensure you are loading data that was created by Flatbush.',
       );
@@ -72,7 +72,7 @@ export class Flatbush {
     const version = versionAndType >> 4;
     if (version !== VERSION) {
       throw new Error(
-        `MUI X Charts: Got v${version} data when expected v${VERSION}. ` +
+        `Charts: Got v${version} data when expected v${VERSION}. ` +
           'The spatial index data version is incompatible. ' +
           'Recreate the index using the current version.',
       );
@@ -80,7 +80,7 @@ export class Flatbush {
     const ArrayType = ARRAY_TYPES[versionAndType & 0x0f];
     if (!ArrayType) {
       throw new Error(
-        'MUI X Charts: Unrecognized array type in spatial index data. ' +
+        'Charts: Unrecognized array type in spatial index data. ' +
           'The data contains an unsupported typed array type. ' +
           'Recreate the index using a supported array type.',
       );
@@ -110,14 +110,14 @@ export class Flatbush {
   ) {
     if (numItems === undefined) {
       throw new Error(
-        'MUI X Charts: Missing required argument "numItems" for spatial index. ' +
+        'Charts: Missing required argument "numItems" for spatial index. ' +
           'The index needs to know how many items it will contain. ' +
           'Provide the expected number of items as the first argument.',
       );
     }
     if (isNaN(numItems) || numItems <= 0) {
       throw new Error(
-        `MUI X Charts: Unexpected numItems value: ${numItems}. ` +
+        `Charts: Unexpected numItems value: ${numItems}. ` +
           'The spatial index requires a positive integer for numItems. ' +
           'Provide a positive number greater than 0.',
       );
@@ -146,7 +146,7 @@ export class Flatbush {
 
     if (arrayTypeIndex < 0) {
       throw new Error(
-        `MUI X Charts: Unexpected typed array class: ${ArrayType}. ` +
+        `Charts: Unexpected typed array class: ${ArrayType}. ` +
           'The spatial index only supports standard typed array types. ' +
           'Use one of: Int8Array, Uint8Array, Int16Array, Uint16Array, Int32Array, Uint32Array, Float32Array, or Float64Array.',
       );
@@ -221,7 +221,7 @@ export class Flatbush {
   finish() {
     if (this._pos >> 2 !== this.numItems) {
       throw new Error(
-        `MUI X Charts: Added ${this._pos >> 2} items when expected ${this.numItems}. ` +
+        `Charts: Added ${this._pos >> 2} items when expected ${this.numItems}. ` +
           'The number of items added does not match the expected count. ' +
           'Ensure you add exactly the number of items specified when creating the index.',
       );
@@ -304,7 +304,7 @@ export class Flatbush {
   ): number[] {
     if (this._pos !== this._boxes.length) {
       throw new Error(
-        'MUI X Charts: Spatial index data not yet indexed. ' +
+        'Charts: Spatial index data not yet indexed. ' +
           'The search cannot be performed until indexing is complete. ' +
           'Call index.finish() before performing searches.',
       );
@@ -372,7 +372,7 @@ export class Flatbush {
   ) {
     if (this._pos !== this._boxes.length) {
       throw new Error(
-        'MUI X Charts: Spatial index data not yet indexed. ' +
+        'Charts: Spatial index data not yet indexed. ' +
           'The neighbors search cannot be performed until indexing is complete. ' +
           'Call index.finish() before performing neighbor searches.',
       );

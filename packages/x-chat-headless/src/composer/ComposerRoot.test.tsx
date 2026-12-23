@@ -830,6 +830,42 @@ describe('ComposerTextArea', () => {
 
     expect(input).to.have.attribute('placeholder', 'Custom placeholder');
   });
+
+  it('does not submit on the Enter that confirms an IME composition in Safari', async () => {
+    const adapter = createAdapter({
+      sendMessage: vi.fn(async () => createStream()),
+    });
+
+    render(
+      <ChatRoot adapter={adapter} initialActiveConversationId="c1">
+        <ComposerRoot>
+          <ComposerTextArea />
+        </ComposerRoot>
+      </ChatRoot>,
+    );
+
+    const input = screen.getByRole('textbox', { name: 'Message' });
+
+    fireEvent.change(input, { target: { value: '日本' } });
+    input.focus();
+
+    // WebKit fires `compositionend` before the confirming keydown, which has keyCode 229.
+    fireEvent.compositionStart(input);
+    fireEvent.compositionEnd(input);
+    fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
+
+    expect(adapter.sendMessage).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(input, { key: 'Enter', keyCode: 13, shiftKey: true });
+
+    expect(adapter.sendMessage).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(input, { key: 'Enter', keyCode: 13 });
+
+    await waitFor(() => {
+      expect(adapter.sendMessage).toHaveBeenCalledTimes(1);
+    });
+  });
 });
 
 describe('ComposerAttachmentList', () => {

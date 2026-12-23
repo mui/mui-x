@@ -114,12 +114,16 @@ export default function ExternalDragAndDrop() {
         const occurrence = data.originalOccurrence;
         const { start, end, ...eventData } = occurrence.modelInBuiltInFormat;
 
+        const minutes = Math.round(
+          (occurrence.end.epochMilliseconds - occurrence.start.epochMilliseconds) /
+            60_000,
+        );
+
+        // An all-day event keeps its number of days.
         setPlaceholder({
           ...eventData,
-          duration: Math.round(
-            (occurrence.end.epochMilliseconds - occurrence.start.epochMilliseconds) /
-              60_000,
-          ),
+          duration: occurrence.allDay ? Math.round(minutes / (24 * 60)) : minutes,
+          durationUnit: occurrence.allDay ? 'day' : 'minute',
         });
       },
       onDragLeave: () => {
@@ -146,12 +150,14 @@ export default function ExternalDragAndDrop() {
             data={event}
             onEventDrop={() => handleEventDropInsideEventCalendar(event)}
           >
-            {event.title} ({event.duration} mins)
+            {event.title} ({event.duration}{' '}
+            {event.durationUnit === 'day' ? 'days' : 'mins'})
           </StyledStandaloneEvent>
         ))}
         {placeholder != null && (
           <ExternalEventPlaceholder data-placeholder>
-            {placeholder.title} ({placeholder.duration} mins)
+            {placeholder.title} ({placeholder.duration}{' '}
+            {placeholder.durationUnit === 'day' ? 'days' : 'mins'})
           </ExternalEventPlaceholder>
         )}
       </ExternalEventsContainer>
