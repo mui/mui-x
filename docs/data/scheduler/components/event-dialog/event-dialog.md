@@ -69,6 +69,7 @@ It is what renders when the slot is not provided, and you can render it from you
 
 `<EventDialogDateTimeSection />` edits the start and end date and time and the all-day switch.
 It takes no props: it reads its form fields from context.
+Its date and time fields are native inputs, so they follow the language of the browser, not the `dateLocale` of the component.
 
 ### Event dialog resource and color section
 
@@ -92,7 +93,7 @@ Return a **fragment** from the slot: the tab content is a flex column with a gap
 `useEventDialogFormField(key, parameters)` binds a component to one field of the event draft:
 
 - `value` / `setValue` — read and write the field. A written field is part of the draft and is merged into the event on save.
-- `defaultValue` — seeds the field when the event does not have it yet. An untouched default is not saved.
+- `defaultValue` — seeds the field when the event does not have it yet. A new event is saved with it. When editing, an untouched default is not saved.
 - `validate` — runs on save. Return the error message(s), or `null` when the value is valid. Async validators are supported, and the verdict reflects the values and validation rules current when the validation settles, not the ones when Save was pressed. Several validators on the same key run in registration order, and the first failure wins — the later ones do not run.
 - `error` / `errors` — the current validation message(s) for the field.
 - `readOnly` — whether the event property backing a built-in key is read-only (a getter without a setter in `eventModelStructure`); always `false` for custom keys. Mirror it on your input.
@@ -109,7 +110,7 @@ A bound you did not touch is still resubmitted when `allDay` changes (both bound
 Two groups of names are **reserved** and cannot back custom model data:
 
 - The `EventDialogBuiltInFormValues` keys (`title`, `startDate`, `resourceIds`, and the rest): the form always seeds them from the event being edited, so a custom model property with one of these names cannot be read or written through the form (a development warning points it out).
-- The `SchedulerEvent` properties that have no form key (`id`, `start`, `end`, `rrule`, `readOnly`, `timezone`, `className`, and the other built-in event properties): a custom field cannot rewrite them, so a write to such a key is dropped on save. They are rejected at the type level and warned about in development.
+- The `SchedulerEvent` properties that have no form key (`id`, `start`, `end`, `rrule`, `readOnly`, `timezone`, `className`, `href`, and the other built-in event properties): a custom field cannot rewrite them, so a write to such a key is dropped on save. They are rejected at the type level and warned about in development.
 
 ## Reading the edited occurrence
 

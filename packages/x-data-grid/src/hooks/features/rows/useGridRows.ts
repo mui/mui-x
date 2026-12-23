@@ -97,7 +97,7 @@ export const useGridRows = (
     try {
       // Freeze the `rows` prop so developers have a fast failure if they try to use Array.prototype.push().
       Object.freeze(props.rows);
-    } catch (error) {
+    } catch {
       // Sometimes, it's impossible to freeze, so we give up on it.
     }
   }
@@ -212,7 +212,7 @@ export const useGridRows = (
     (updates) => {
       if (props.signature === GridSignature.DataGrid && updates.length > 1) {
         throw new Error(
-          `MUI X: You cannot update several rows at once in \`apiRef.current.updateRows\` on the DataGrid.
+          `You cannot update several rows at once in \`apiRef.current.updateRows\` on the DataGrid.
 You need to upgrade to DataGridPro or DataGridPremium component to unlock this feature.`,
         );
       }
@@ -295,11 +295,11 @@ You need to upgrade to DataGridPro or DataGridPremium component to unlock this f
     (id, isExpanded) => {
       const currentNode = gridRowNodeSelector(apiRef, id);
       if (!currentNode) {
-        throw new Error(`MUI X: No row with id #${id} found.`);
+        throw new Error(`No row with id #${id} found.`);
       }
 
       if (currentNode.type !== 'group') {
-        throw new Error('MUI X: Only group nodes can be expanded or collapsed.');
+        throw new Error('Only group nodes can be expanded or collapsed.');
       }
 
       const newNode: GridGroupNode = { ...currentNode, childrenExpanded: isExpanded };
@@ -415,7 +415,7 @@ You need to upgrade to DataGridPro or DataGridPremium component to unlock this f
     (firstRowToRender, newRows) => {
       if (props.signature === GridSignature.DataGrid && newRows.length > 1) {
         throw new Error(
-          `MUI X: You cannot replace rows using \`apiRef.current.unstable_replaceRows\` on the DataGrid.
+          `You cannot replace rows using \`apiRef.current.unstable_replaceRows\` on the DataGrid.
 You need to upgrade to DataGridPro or DataGridPremium component to unlock this feature.`,
         );
       }
@@ -428,7 +428,7 @@ You need to upgrade to DataGridPro or DataGridPremium component to unlock this f
 
       if (treeDepth > 1) {
         throw new Error(
-          'MUI X: `apiRef.current.unstable_replaceRows` is not compatible with tree data and row grouping',
+          '`apiRef.current.unstable_replaceRows` is not compatible with tree data and row grouping',
         );
       }
 

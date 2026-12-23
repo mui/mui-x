@@ -1,4 +1,5 @@
 ---
+title: Date Pickers - Migration from the lab
 productId: x-date-pickers
 ---
 

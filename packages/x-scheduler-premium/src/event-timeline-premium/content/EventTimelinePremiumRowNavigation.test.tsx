@@ -23,11 +23,8 @@ describe.skipIf(isJSDOM)('<EventTimelinePremium /> arrow-key row navigation', ()
     clockConfig: new Date(DEFAULT_TESTING_VISIBLE_DATE_STR),
   });
 
-  // Zero-padded so the title sort keeps the declaration order.
   const resources = Array.from({ length: 40 }, (_, index) =>
-    ResourceBuilder.new()
-      .title(`Resource ${String(index).padStart(2, '0')}`)
-      .build(),
+    ResourceBuilder.new().title(`Resource ${index}`).build(),
   );
 
   // Overlapping events stack into lanes, so this row is taller than the viewport.
@@ -343,6 +340,35 @@ describe.skipIf(isJSDOM)('<EventTimelinePremium /> arrow-key row navigation', ()
       const cell = getEventsCell(resources[targetIndex].id)!;
       expect(document.activeElement).to.equal(cell);
       expect(cell.querySelector('[data-occurrence-key]')!.getAttribute('tabindex')).to.equal('0');
+    });
+  });
+
+  it('should only make the link events of the focused row tabbable', async () => {
+    const events = resources
+      .slice(0, 2)
+      .map((resource) =>
+        EventBuilder.new()
+          .resource(resource)
+          .singleDay(DEFAULT_TESTING_VISIBLE_DATE_STR)
+          .readOnly()
+          .href('#order')
+          .build(),
+      );
+    const { user } = await renderTimeline({ events });
+    const getLink = (index: number) =>
+      getEventsCell(resources[index].id)!.querySelector('a[data-occurrence-key]')!;
+
+    act(() => {
+      getEventsCell(resources[0].id)!.focus();
+    });
+    expect(getLink(0).getAttribute('tabindex')).to.equal('0');
+    expect(getLink(1).getAttribute('tabindex')).to.equal('-1');
+
+    await user.keyboard('{ArrowDown}');
+
+    await waitFor(() => {
+      expect(getLink(0).getAttribute('tabindex')).to.equal('-1');
+      expect(getLink(1).getAttribute('tabindex')).to.equal('0');
     });
   });
 

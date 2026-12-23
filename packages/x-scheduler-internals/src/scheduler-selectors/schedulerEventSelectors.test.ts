@@ -106,6 +106,28 @@ describe('schedulerEventSelectors', () => {
       });
     });
 
+    it('should keep the unit of the `eventCreation` prop with its duration', () => {
+      const state = getEventCalendarStateFromParameters({
+        events: [],
+        eventCreation: { duration: 2, durationUnit: 'hour', interaction: 'double-click' },
+      });
+      expect(schedulerEventSelectors.creationConfig(state)).to.deep.equal({
+        interaction: 'double-click',
+        duration: 2,
+        durationUnit: 'hour',
+      });
+    });
+
+    it('should ignore a unit that comes without a duration', () => {
+      const state = getEventCalendarStateFromParameters({
+        events: [],
+        eventCreation: { durationUnit: 'day' },
+      });
+      expect(schedulerEventSelectors.creationConfig(state)).to.deep.equal(
+        DEFAULT_EVENT_CREATION_CONFIG,
+      );
+    });
+
     it('should return false when the scheduler is read-only', () => {
       const state = getEventCalendarStateFromParameters({
         events: [],
@@ -151,14 +173,78 @@ describe('schedulerEventSelectors', () => {
     });
   });
 
-  describe('deletionConfig', () => {
-    it('should return false when the scheduler is read-only', () => {
+  describe('defaultEventDuration', () => {
+    it('should return 30 minutes by default', () => {
+      const state = getEventCalendarStateFromParameters({ events: [] });
+      expect(schedulerEventSelectors.defaultEventDuration(state)).to.deep.equal({
+        duration: 30,
+        durationUnit: 'minute',
+      });
+    });
+
+    it('should read a duration without unit in minutes', () => {
+      const state = getEventCalendarStateFromParameters({
+        events: [],
+        eventCreation: { duration: 60 },
+      });
+      expect(schedulerEventSelectors.defaultEventDuration(state)).to.deep.equal({
+        duration: 60,
+        durationUnit: 'minute',
+      });
+    });
+
+    it('should ignore a unit that comes without a duration', () => {
+      const state = getEventCalendarStateFromParameters({
+        events: [],
+        eventCreation: { durationUnit: 'day' },
+      });
+      expect(schedulerEventSelectors.defaultEventDuration(state)).to.deep.equal({
+        duration: 30,
+        durationUnit: 'minute',
+      });
+    });
+
+    it('should return the duration of the `eventCreation` prop with its unit', () => {
       const state = getEventCalendarStateFromParameters({
         events: [],
         readOnly: true,
-        eventDeletion: true,
+        eventCreation: { duration: 2, durationUnit: 'hour' },
       });
-      expect(schedulerEventSelectors.deletionConfig(state)).to.equal(false);
+      expect(schedulerEventSelectors.defaultEventDuration(state)).to.deep.equal({
+        duration: 2,
+        durationUnit: 'hour',
+      });
+    });
+  });
+
+  describe('isDeletable', () => {
+    it.each([
+      { readOnly: false, resourceReadOnly: true, eventReadOnly: undefined, expected: false },
+      { readOnly: true, resourceReadOnly: false, eventReadOnly: undefined, expected: true },
+      { readOnly: true, resourceReadOnly: true, eventReadOnly: false, expected: true },
+      { readOnly: false, resourceReadOnly: false, eventReadOnly: true, expected: false },
+    ])(
+      'should return $expected for readOnly=$readOnly, resource=$resourceReadOnly, event=$eventReadOnly',
+      ({ readOnly, resourceReadOnly, eventReadOnly, expected }) => {
+        const resource = ResourceBuilder.new().areEventsReadOnly(resourceReadOnly).build();
+        const event = { ...defaultEvent, resource: resource.id, readOnly: eventReadOnly };
+        const state = getEventCalendarStateFromParameters({
+          events: [event],
+          resources: [resource],
+          readOnly,
+        });
+        expect(schedulerEventSelectors.isDeletable(state, event.id)).to.equal(expected);
+      },
+    );
+
+    it('should fall back to the readOnly prop when the event has no override', () => {
+      const state = getEventCalendarStateFromParameters({ events: [defaultEvent], readOnly: true });
+      expect(schedulerEventSelectors.isDeletable(state, defaultEvent.id)).to.equal(false);
+    });
+
+    it('should return false for an unknown event', () => {
+      const state = getEventCalendarStateFromParameters({ events: [] });
+      expect(schedulerEventSelectors.isDeletable(state, defaultEvent.id)).to.equal(false);
     });
   });
 
