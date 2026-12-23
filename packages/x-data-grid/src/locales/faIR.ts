@@ -112,7 +112,7 @@ const faIRGrid: Partial<GridLocaleText> = {
   computedColumnErrorNameRequired: 'یک نام وارد کنید.',
   computedColumnErrorFieldRequired: 'نام فیلد را وارد کنید.',
   computedColumnErrorFieldInvalid:
-    'فقط از حروف، ارقام و زیرخط استفاده کنید و با یک حرف یا زیرخط شروع کنید.',
+    'فقط از حروف انگلیسی، ارقام انگلیسی (0 تا 9) و زیرخط (_) استفاده کنید. نام فیلد نباید با رقم شروع شود.',
   computedColumnErrorFieldExists: (field) => `ستونی با فیلد «${field}» از قبل وجود دارد.`,
   computedColumnErrorFieldA1Like: 'این نام فیلد شبیه آدرس یک سلول است. نام طولانی‌تری انتخاب کنید.',
   computedColumnErrorFormulaRequired: 'یک فرمول وارد کنید.',
