@@ -33,7 +33,7 @@ If you're composing a custom component, you can provide these basic components a
 
 The toolbar renders its icons with the `baseIcon` slot.
 Props in `slotProps.baseIcon` go to all of them.
-To set the icon size once for every chart, use the `MuiChartsDataProvider` theme key:
+To set the icon size once for every chart, use the `MuiChartsDataProvider` theme key (radial charts read `MuiChartsRadialDataProvider`):
 
 ```tsx
 const theme = createTheme({
