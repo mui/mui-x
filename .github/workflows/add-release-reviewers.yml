@@ -7,7 +7,7 @@ permissions: {}
 
 jobs:
   add-reviewers-to-release-pr:
-    uses: mui/mui-public/.github/workflows/reusable-add-reviewers-to-pr.yml@65ebca8214cc33b75c75771a789566dde211b5b8 # master
+    uses: mui/mui-public/.github/workflows/reusable-add-reviewers-to-pr.yml@92c76a13ee367172ac1cb7fac827c70e9818b8ae # master
     with:
       team-slug: x
       label-name: release
