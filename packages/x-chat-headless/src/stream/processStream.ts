@@ -62,6 +62,8 @@ export interface ProcessStreamOptions {
   /**
    * Event ids already consumed before this stream attempt.
    * Used when reconnecting so replayed envelopes can be skipped.
+   * Pass the previous result's `nextSequence` as `reconnectFromSequence` with it:
+   * the ids alone don't tell which sequence the stream still waits for.
    */
   seenEventIds?: Iterable<string>;
 }
@@ -132,7 +134,10 @@ export async function processStream<Cursor = string>(
     options.reconnectFromSequence != null ? options.reconnectFromSequence : undefined;
 
   const seenEventIds = new Set<string>(options.seenEventIds);
-  const bufferedEnvelopesBySequence = new Map<number, ChatStreamEnvelope>();
+  const bufferedEnvelopesBySequence = new Map<
+    number,
+    Pick<ChatStreamEnvelope, 'chunk' | 'eventId'>
+  >();
   const flushInterval = Math.max(0, options.flushInterval ?? DEFAULT_STREAM_FLUSH_INTERVAL);
 
   const reader = stream.getReader();
@@ -676,7 +681,11 @@ export async function processStream<Cursor = string>(
     }
 
     if (value.sequence > expectedSequence) {
-      bufferedEnvelopesBySequence.set(value.sequence, value);
+      // A copy, because the stream's producer may reuse the envelope object.
+      bufferedEnvelopesBySequence.set(value.sequence, {
+        chunk: value.chunk,
+        eventId: value.eventId,
+      });
       return;
     }
 
