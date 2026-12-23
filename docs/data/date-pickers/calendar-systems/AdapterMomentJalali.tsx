@@ -36,7 +36,7 @@ export default function AdapterMomentJalali() {
           <LocalizationProvider dateAdapter={AdapterMomentJalaali}>
             <DateTimePicker
               label="AdapterMomentJalaali"
-              defaultValue={moment('2022-02-01T12:00:00')}
+              defaultValue={moment('2022-02-01T12:00')}
               // Setting `dir="rtl"` on the paper is needed if the `<div dir="rtl />` does not contain the portaled element.
               // If you set `dir="rtl"` on the `<body />`, you can skip it.
               slotProps={{
