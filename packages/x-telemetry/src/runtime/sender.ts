@@ -30,8 +30,8 @@ function shouldSendTelemetry(telemetryContext: TelemetryContextType): boolean {
 async function sendMuiXTelemetryEvent(event: TelemetryEvent | null) {
   try {
     // Disable collection of the telemetry
-    // in production environment
-    if (process.env.NODE_ENV === 'production') {
+    // in production and test environments (each test run would look like a new developer)
+    if (process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'test') {
       return;
     }
 

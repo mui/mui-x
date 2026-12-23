@@ -51,6 +51,8 @@ MUI X Telemetry is designed to operate exclusively during development.
 In production builds of your application, telemetry is entirely removed, ensuring no data collection in your live environment and almost no runtime overhead ([proof](https://bundlephobia.com/package/@mui/x-telemetry)).
 This guarantees that your production application's performance and behavior remain unaffected.
 
+Telemetry is also never sent when `NODE_ENV` is `test`, so your automated tests don't report any data.
+
 :::info
 Telemetry is enabled by default in development mode. You have full control to opt out as per your preference.
 :::
