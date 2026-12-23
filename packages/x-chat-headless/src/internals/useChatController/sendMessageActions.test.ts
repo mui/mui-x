@@ -415,6 +415,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter, onFinish, onError } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -461,6 +462,7 @@ describe('createSendMessageActions', () => {
         },
         setRuntimeError,
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -497,6 +499,7 @@ describe('createSendMessageActions', () => {
         runtimeRef,
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -532,6 +535,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter, onFinish, onError } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -577,6 +581,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter, onFinish, onError } },
         setRuntimeError,
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -1490,6 +1495,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError,
         assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1']]) },
+        inFlightRunRef: { current: null },
       });
 
       await regenerate('a1');
@@ -1545,6 +1551,7 @@ describe('createSendMessageActions', () => {
           runtimeRef: { current: { adapter, onFinish } },
           setRuntimeError,
           assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1']]) },
+          inFlightRunRef: { current: null },
         });
 
         await regenerate('a1');
