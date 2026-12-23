@@ -370,6 +370,23 @@ describe('createRealtimeActions', () => {
 
         expect(store.state.messageIds).toEqual(['m1']);
       });
+      it('loads the conversation a change listener redirects to', async () => {
+        const listMessages = vi.fn().mockResolvedValue({ messages: [] });
+        const { store, handleRealtimeEvent, setActiveConversation } = setup({ listMessages });
+
+        handleRealtimeEvent({ type: 'message-added', message: createMessage('m1', 'c2') });
+        store.subscribe((state) => {
+          if (state.activeConversationId === 'c3') {
+            void setActiveConversation('c2');
+          }
+        });
+        await setActiveConversation('c3');
+
+        expect(store.state.activeConversationId).toBe('c2');
+        expect(store.state.messageIds).toEqual(['m1']);
+        expect(store.state.historyStatus).toBe('loaded');
+      });
+
       it('keeps a message sent from a change listener when held messages are replayed', async () => {
         const { store, handleRealtimeEvent, setActiveConversation } = setup({
           initialMessages: [createMessage('old', 'c1')],
@@ -406,32 +423,41 @@ describe('createRealtimeActions', () => {
 
         expect(getTexts(store)).toEqual(['v2']);
       });
-      it('keeps held messages for the next load when another adapter was only rendered', async () => {
-        const { listMessages, resolvers } = createPendingListMessages();
-        const { store, handleRealtimeEvent, setActiveConversation, runtimeRef } = setup({
-          listMessages,
-        });
-        const committedRuntime = runtimeRef.current;
+      it.each(['resolves', 'rejects'])(
+        'drops held messages when listMessages %s while another adapter is rendered',
+        async (outcome) => {
+          const message = createMessage('m1', 'c2');
+          const listMessages = vi.fn().mockResolvedValue({ messages: [] });
+          if (outcome === 'resolves') {
+            listMessages.mockResolvedValueOnce({ messages: [message] });
+          } else {
+            listMessages.mockRejectedValueOnce(new Error('offline'));
+          }
+          const { store, handleRealtimeEvent, setActiveConversation, runtimeRef } = setup({
+            listMessages,
+          });
+          const committedRuntime = runtimeRef.current;
 
-        handleRealtimeEvent({ type: 'message-added', message: createMessage('m1', 'c2') });
-        const loading = setActiveConversation('c2');
-        // A render with another adapter: not replayed, as it may be about to commit.
-        runtimeRef.current = { adapter: { sendMessage: vi.fn() } };
-        resolvers[0]([]);
-        await loading;
+          handleRealtimeEvent({ type: 'message-added', message });
+          handleRealtimeEvent({ type: 'message-added', message: createMessage('m2', 'c2') });
+          const loading = setActiveConversation('c2');
+          runtimeRef.current = { adapter: { sendMessage: vi.fn() } };
+          await loading;
 
-        expect(store.state.messageIds).toEqual([]);
+          expect(store.state.messageIds).toEqual(outcome === 'resolves' ? ['m1'] : []);
 
-        // That render never committed: the buffer was not consumed.
-        runtimeRef.current = committedRuntime;
-        const leaving = setActiveConversation('c1');
-        const reloading = setActiveConversation('c2');
-        resolvers[1]([]);
-        resolvers[2]([]);
-        await Promise.all([leaving, reloading]);
+          // The other adapter never commits. A local delete has no realtime echo.
+          runtimeRef.current = committedRuntime;
+          if (outcome === 'rejects') {
+            handleRealtimeEvent({ type: 'message-added', message });
+          }
+          store.removeMessage('m1');
+          await setActiveConversation('c1');
+          await setActiveConversation('c2');
 
-        expect(store.state.messageIds).toEqual(['m1']);
-      });
+          expect(store.state.messageIds).toEqual([]);
+        },
+      );
       it('discards held messages when the adapter changes before listMessages resolves', async () => {
         const { listMessages, resolvers } = createPendingListMessages();
         const { store, handleRealtimeEvent, setActiveConversation, realtimeMessageBufferRef } =
@@ -516,17 +542,20 @@ describe('createRealtimeActions', () => {
         // m1 and m2 may be older than the page.
         expect(store.state.messageIds).toEqual(['m3']);
       });
-      it('keeps a buffered copy in step with events applied while no conversation is active', async () => {
-        const { store, handleRealtimeEvent, setActiveConversation } = setup();
+      it('does not replay a message deleted while no conversation was active', async () => {
+        const listMessages = vi.fn().mockResolvedValue({ messages: [] });
+        const { store, handleRealtimeEvent, setActiveConversation } = setup({ listMessages });
 
         handleRealtimeEvent({ type: 'message-added', message: createMessage('m1', 'c2', 'v1') });
         await setActiveConversation(undefined);
         handleRealtimeEvent({ type: 'message-updated', message: createMessage('m1', 'c2', 'v2') });
         handleRealtimeEvent({ type: 'message-updated', message: createMessage('m1', 'c2', 'v3') });
         expect(getTexts(store)).toEqual(['v3']);
+
+        store.removeMessage('m1');
         await setActiveConversation('c2');
 
-        expect(getTexts(store)).toEqual(['v3']);
+        expect(store.state.messageIds).toEqual([]);
       });
 
       it('keeps a held copy in step with an update without a conversation id', async () => {

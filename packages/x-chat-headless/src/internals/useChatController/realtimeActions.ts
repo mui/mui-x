@@ -51,6 +51,10 @@ export function createRealtimeActions(params: {
         } else {
           store.addMessage(message);
         }
+        // Once synchronous listeners have run, a visible copy could be deleted locally.
+        if (activeConversationId == null && message.conversationId != null) {
+          realtimeMessageBuffer.remove(message.id, message.conversationId);
+        }
         return;
       }
       case 'message-removed':

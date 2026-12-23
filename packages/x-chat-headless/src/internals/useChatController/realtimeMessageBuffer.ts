@@ -62,7 +62,7 @@ export function createRealtimeMessageBuffer() {
 
   /**
    * Returns `messages` with the conversation's buffered messages applied, then clears them.
-   * `messages` wins for ids it contains: it was fetched after the buffered events arrived.
+   * When the page contains a held message, the page's copy wins.
    * A missing message is appended in arrival order, like `addMessage`, only when `messages` is
    * the whole conversation. Otherwise it may be older than the page, and loading older history
    * brings it.
