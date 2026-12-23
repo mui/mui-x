@@ -75,6 +75,24 @@ describe('<MonthCalendar />', () => {
     });
   });
 
+  it('should wrap keyboard focus within the year using the configured row size', async () => {
+    const { user } = render(
+      <MonthCalendar value={adapterToUse.date('2019-01-15')} monthsPerRow={4} />,
+    );
+
+    await user.tab();
+    expect(screen.getByRole('radio', { name: 'January' })).toHaveFocus();
+
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('radio', { name: 'December' })).toHaveFocus();
+
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('radio', { name: 'April' })).toHaveFocus();
+
+    await user.keyboard('{ArrowUp}');
+    expect(screen.getByRole('radio', { name: 'December' })).toHaveFocus();
+  });
+
   describe('tab stop', () => {
     const getTabStops = () =>
       screen

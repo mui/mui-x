@@ -3,17 +3,20 @@ import * as React from 'react';
 import { useRenderElement } from '@base-ui/react/internals/useRenderElement';
 import type { BaseUIComponentProps } from '@base-ui/react/internals/types';
 import { useCompositeListItem } from '@base-ui/react/internals/composite';
-import { useDirection } from '@base-ui/react/direction-provider';
+import { useStore } from '@base-ui/utils/store';
+import { useSchedulerStoreContext } from '../../use-scheduler-store-context';
+import type { SchedulerEventCreationConfig } from '../../models';
+import { schedulerEventSelectors } from '../../scheduler-selectors';
 import { toEpochMs } from '../../internals/utils/plain-date-utils/timeZone';
+import { getAllDayDurationBounds } from '../../internals/utils/duration-utils';
 import { useEventCreation } from '../../internals/utils/useEventCreation';
 import { getCalendarGridHeaderCellId } from '../../internals/utils/accessibility-utils';
 import { useKeyboardEventCreation } from '../../internals/utils/useKeyboardEventCreation';
-import { getNavigationTarget } from '../../internals/utils/getNavigationTarget';
-import { useCalendarGridCellsRefsContext } from '../../internals/utils/CalendarGridCellsRefsContext';
+import { useEventCreationContextMenu } from '../../internals/utils/useEventCreationContextMenu';
+import { useCalendarGridCellKeyboard } from '../../internals/utils/useCalendarGridCellKeyboard';
 import { useCalendarGridRootContext } from '../root/CalendarGridRootContext';
 import { useCalendarGridDayRowContext } from '../day-row/CalendarGridDayRowContext';
 import { useDayCellDropTarget } from './useDayCellDropTarget';
-import { CalendarGridDayCellContext } from './CalendarGridDayCellContext';
 
 export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell(
   componentProps: CalendarGridDayCell.Props,
@@ -28,97 +31,71 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
     value,
     addPropertiesToDroppedEvent,
     lockSurfaceType,
+    includeColumnHeaderInLabel = true,
     // Props forwarded to the DOM element
     ...elementProps
   } = componentProps;
 
-  const {
-    id: rootId,
-    focusedCell,
-    setFocusedCell,
-    rowTypes,
-    rowsPerType,
-  } = useCalendarGridRootContext();
-  const isRtl = useDirection() === 'rtl';
+  const store = useSchedulerStoreContext();
+  const { id: rootId } = useCalendarGridRootContext();
   const { rowIndex } = useCalendarGridDayRowContext();
   const { ref: listItemRef, index } = useCompositeListItem();
-  const cellsRefs = useCalendarGridCellsRefsContext();
   const dropTargetRef = useDayCellDropTarget({ value, addPropertiesToDroppedEvent });
-  const columnHeaderId = getCalendarGridHeaderCellId(rootId, index);
 
   const cellRef = React.useRef<HTMLDivElement>(null);
-  const hasFocus =
-    focusedCell?.rowType === 'day-grid' &&
-    focusedCell?.rowIndex === rowIndex &&
-    focusedCell?.columnIndex === index;
 
-  const getPlaceholderFields = ({ timezone }: { timezone: string }) => {
-    // One all-day day, ending at the start of the next one.
+  const getPlaceholderFields = ({
+    creationConfig,
+    timezone,
+  }: {
+    creationConfig: SchedulerEventCreationConfig;
+    timezone: string;
+  }) => {
     return {
       surfaceType: 'day-grid' as const,
-      start: toEpochMs(value, timezone),
-      end: toEpochMs(value.add({ days: 1 }), timezone),
+      ...getAllDayDurationBounds(
+        toEpochMs(value, timezone),
+        creationConfig.duration,
+        creationConfig.durationUnit,
+        timezone,
+      ),
       lockSurfaceType,
       resourceId: null,
     };
   };
 
-  const eventCreationProps = useEventCreation(getPlaceholderFields);
-  const triggerKeyboardCreation = useKeyboardEventCreation(getPlaceholderFields);
-
-  // Apply DOM focus when this cell becomes the focused cell
-  React.useEffect(() => {
-    if (hasFocus && cellRef.current && !cellRef.current.contains(document.activeElement)) {
-      cellRef.current.focus({ preventScroll: true });
-    }
-  }, [hasFocus]);
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    const target = getNavigationTarget(event.key, 'day-grid', rowIndex, index, {
-      columnCount: cellsRefs.current.length,
-      rowTypes,
-      rowsPerType,
-      isRtl,
-    });
-    if (target) {
-      event.preventDefault();
-      setFocusedCell(target);
-      return;
-    }
-
-    if (event.key === 'Enter' && event.target === event.currentTarget && triggerKeyboardCreation) {
-      event.preventDefault();
-      triggerKeyboardCreation(event.nativeEvent);
-    }
-  };
-
-  const handleFocus = (event: React.FocusEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget) {
-      setFocusedCell({ rowType: 'day-grid', rowIndex, columnIndex: index });
-    }
-  };
-
-  const contextValue: CalendarGridDayCellContext = React.useMemo(
-    () => ({
-      hasFocus,
-    }),
-    [hasFocus],
+  const targetCreationConfig = useStore(
+    store,
+    schedulerEventSelectors.creationConfigForTarget,
+    true,
+    null,
+  );
+  const eventCreationProps = useEventCreation(targetCreationConfig, getPlaceholderFields);
+  const triggerKeyboardCreation = useKeyboardEventCreation(
+    targetCreationConfig,
+    getPlaceholderFields,
+  );
+  const contextMenuProps = useEventCreationContextMenu(
+    targetCreationConfig,
+    getPlaceholderFields,
+    triggerKeyboardCreation,
   );
 
-  // Associate this cell with its column header.
-  // Any additional aria-labelledby passed by the styled layer (e.g., an "All day" row header) is appended.
+  const keyboardProps = useCalendarGridCellKeyboard({
+    rowType: 'day-grid',
+    rowIndex,
+    columnIndex: index,
+    cellRef,
+    createEvent: triggerKeyboardCreation,
+  });
+
   const { 'aria-labelledby': elementAriaLabelledBy, ...restElementProps } = elementProps;
+  const columnHeaderId = includeColumnHeaderInLabel
+    ? getCalendarGridHeaderCellId(rootId, index)
+    : undefined;
   const ariaLabelledBy = [columnHeaderId, elementAriaLabelledBy].filter(Boolean).join(' ');
 
-  const keyboardProps = {
-    // All cells are always tabbable so Tab flows through: cell → events → next cell → events.
-    // Arrow keys navigate programmatically via setFocusedCell, independent of tabIndex.
-    tabIndex: 0,
-    onKeyDown: handleKeyDown,
-    onFocus: handleFocus,
-  };
-
-  const element = useRenderElement('div', componentProps, {
+  return useRenderElement('div', componentProps, {
     ref: [forwardedRef, dropTargetRef, listItemRef, cellRef],
     props: [
       {
@@ -128,15 +105,10 @@ export const CalendarGridDayCell = React.forwardRef(function CalendarGridDayCell
       },
       keyboardProps,
       eventCreationProps,
+      contextMenuProps,
       restElementProps,
     ],
   });
-
-  return (
-    <CalendarGridDayCellContext.Provider value={contextValue}>
-      {element}
-    </CalendarGridDayCellContext.Provider>
-  );
 });
 
 export namespace CalendarGridDayCell {
@@ -149,5 +121,10 @@ export namespace CalendarGridDayCell {
      * When true, the surfaceType will not be updated when editing the placeholder.
      */
     lockSurfaceType?: boolean;
+    /**
+     * Whether to include the column header in the cell's accessible name.
+     * @default true
+     */
+    includeColumnHeaderInLabel?: boolean;
   }
 }

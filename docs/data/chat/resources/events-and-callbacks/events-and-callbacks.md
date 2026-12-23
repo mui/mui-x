@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Events and callbacks
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatBox

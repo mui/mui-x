@@ -131,6 +131,9 @@
     "isColumnPinned": { "description": "Returns which side a column is pinned to." },
     "isRowSelectable": { "description": "Determines if a row can be selected or not." },
     "isRowSelected": { "description": "Determines if a row is selected or not." },
+    "pasteText": {
+      "description": "Pastes the given text into the grid, the same way as the paste keyboard shortcut does with the text of the clipboard.<br />The paste targets the selected cells, the selected rows, or starts from the focused cell.<br />It does nothing if the <code>disableClipboardPaste</code> prop is <code>true</code>, or if the focused cell is in edit mode."
+    },
     "pinColumn": { "description": "Pins a column to the left or right side of the grid." },
     "publishEvent": { "description": "Emits an event." },
     "removeComputedColumn": { "description": "Removes a computed column." },

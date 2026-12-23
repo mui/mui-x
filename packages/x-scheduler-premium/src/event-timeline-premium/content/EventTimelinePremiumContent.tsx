@@ -70,6 +70,7 @@ const EventTimelinePremiumContentRoot = styled('section', {
   name: 'MuiEventTimeline',
   slot: 'Content',
 })(({ theme }) => ({
+  boxSizing: 'border-box',
   borderRadius: theme.shape.borderRadius,
   border: `1px solid ${(theme.vars || theme).palette.divider}`,
   flexGrow: 1,
@@ -123,6 +124,7 @@ const EventTimelinePremiumTitleHeaderCell = styled(TimelineGrid.Cell, {
   name: 'MuiEventTimeline',
   slot: 'TitleHeaderCell',
 })(({ theme }) => ({
+  boxSizing: 'border-box',
   flex: '0 0 auto',
   width: 'var(--title-column-width)',
   fontWeight: theme.typography.fontWeightMedium,
@@ -148,6 +150,7 @@ const EventTimelinePremiumTitleHeaderCell = styled(TimelineGrid.Cell, {
   // HeaderRow's content bottom).
   '&::after': {
     content: '""',
+    boxSizing: 'border-box',
     position: 'absolute',
     insetInline: 0,
     bottom: -4,
@@ -368,6 +371,7 @@ const TitleScrollbarFiller = styled('div', {
   name: 'MuiEventTimeline',
   slot: 'TitleScrollbarFiller',
 })(({ theme }) => ({
+  boxSizing: 'border-box',
   position: 'absolute',
   bottom: 0,
   insetInlineStart: 0,
@@ -396,6 +400,7 @@ const EventTimelinePremiumFillerRow = styled('div', {
   width: 'var(--row-width)',
   position: 'relative',
   '& > div': {
+    boxSizing: 'border-box',
     width: 'var(--title-column-width)',
     borderInlineEnd: `1px solid ${(theme.vars || theme).palette.divider}`,
     position: 'absolute',
@@ -683,7 +688,7 @@ export const EventTimelinePremiumContent = React.forwardRef(function EventTimeli
     eventTimelinePremiumOccurrenceSelectors.visibleGroupedByResourceList,
   );
 
-  // Measure header height for the virtualizer's topPinnedHeight
+  // Measure header height for the virtualizer's headerHeight
   const headerHeight = useElementSize(headerRowRef, 'height');
 
   // Measure the container so the title column can be capped at half its width.
@@ -742,7 +747,6 @@ export const EventTimelinePremiumContent = React.forwardRef(function EventTimeli
 
   // Build virtualizer column model: one pinned title column + one column per tick.
   const { tickCount, tickWidth } = config;
-  const columnsTotalWidth = titleColumnWidth + tickCount * tickWidth;
 
   // Row heights mirror the CSS. The cell stretches to fit overlapping events
   // (`--lane-count` lanes), so we need the per-resource lane count.
@@ -786,9 +790,7 @@ export const EventTimelinePremiumContent = React.forwardRef(function EventTimeli
     layout,
     dimensions: {
       rowHeight: defaultRowHeight,
-      topPinnedHeight: headerHeight,
-      columnsTotalWidth,
-      leftPinnedWidth: titleColumnWidth,
+      headerHeight,
     },
     virtualization: { layoutMode: 'controlled', isRtl },
     rows,

@@ -15,6 +15,7 @@ import {
   selectorChartsKeyboardYAxisIndex,
 } from '../useChartKeyboardNavigation/useChartKeyboardNavigation.selectors';
 import { getAxisIndex } from './getAxisValue';
+import { getKeyboardAxisTooltip } from '../shared/getKeyboardAxisTooltip';
 import type { UseChartCartesianAxisSignature } from './useChartCartesianAxis.types';
 import type { ChartState } from '../../models/chart';
 import type {
@@ -33,20 +34,6 @@ const selectorChartControlledCartesianAxisTooltip = (
 ) => state.controlledCartesianAxisTooltip;
 
 const EMPTY_ARRAY: AxisItemIdentifier[] = [];
-
-function getKeyboardAxisTooltip(
-  keyboardIndex: AxisItemIdentifier | undefined,
-  axes: ComputeResult<ChartsAxisProps>,
-): AxisItemIdentifier[] {
-  if (keyboardIndex === undefined) {
-    return EMPTY_ARRAY;
-  }
-  const axis = axes.axis[keyboardIndex.axisId];
-  if (!axis?.triggerTooltip) {
-    return EMPTY_ARRAY;
-  }
-  return [keyboardIndex];
-}
 
 /**
  * Get x-axis ids and corresponding data index that should be display in the tooltip.

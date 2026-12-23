@@ -49,7 +49,7 @@ export function useTimelineGridRootContext() {
   const context = React.useContext(TimelineGridRootContext);
   if (context === undefined) {
     throw new Error(
-      'MUI X Scheduler: TimelineGridRootContext is missing. ' +
+      'Scheduler: TimelineGridRootContext is missing. ' +
         'TimelineGrid parts must be placed within <TimelineGrid.Root />.',
     );
   }

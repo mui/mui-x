@@ -26,10 +26,13 @@ const esESDialog: SchedulerDialogTranslations = {
   // editEvent: 'Edit event',
   // showEventDetails: 'Show details',
   // eventContextMenuAriaLabel: 'Event actions',
+  // gridContextMenuAriaLabel: 'Grid actions',
+  // newEvent: 'New event',
   descriptionLabel: 'Descripción',
   endDateLabel: 'Fecha de fin',
   endTimeLabel: 'Hora de fin',
   eventTitleAriaLabel: 'Título del evento',
+  newEventDialogLabel: (date) => `Nuevo evento, ${date}`,
   generalTabLabel: 'General',
   labelNoResource: 'Sin recurso',
   labelInvalidResource: 'Recurso no válido',
@@ -88,6 +91,7 @@ const esESDialog: SchedulerDialogTranslations = {
   // eventNotLoadedError: 'This event is still being saved, so the change was not applied. Try again once it is saved.',
   // eventChangedWhileConfirmingError: 'This event changed while the delete confirmation was open, so the deletion was not applied. Try deleting it again.',
   // datesNotWritableError: "This date can't be changed, so the change was not applied.",
+  // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
   // eventNotCreatableError: "This can't be saved as a new event, so the change was not applied.",
   // readOnlyEventMovedError: title => `This change would move the read-only event "${title}", so it was not applied.`,
   // unwritableEventMovedError: title => `This change would move the event "${title}", whose dates can't be changed, so it was not applied.`,
@@ -106,7 +110,12 @@ const esESEvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `Del ${start} al ${end}`,
   eventAriaLabelAllDay: 'Todo el día',
   eventAriaLabelRecurring: 'Recurrente',
-  resourceAriaLabel: (resourceName) => `Recurso: ${resourceName}`,
+  resourceAriaLabel: (resourceName, position) => {
+    if (position === 'following') {
+      return resourceName;
+    }
+    return `${position === 'first' ? 'Recursos' : 'Recurso'}: ${resourceName}`;
+  },
   // eventAriaLabel: ({
   //   title,
   //   when,
@@ -155,9 +164,23 @@ const esESCalendar: SchedulerCalendarTranslations = {
   // weekdayMonday: 'Monday',
   // weekdaySaturday: 'Saturday',
 
+  // Grid cells
+  calendarGridAriaLabel: (range) => `${range}, calendario de eventos`,
+  // gridCellAriaLabel: (date, eventCount) => {
+  //   if (eventCount === 0) {
+  //     return `${date}, has no events`;
+  //   }
+  //   return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
+  // },
+
   // WeekView
   allDay: 'Todo el día',
   dayGridLabel: 'Todo el día y varios días',
+  timeGridLabel: 'Eventos con hora',
+  gridHeaderRowLabel: 'Días',
+
+  // MonthView
+  // goToDay: date => `Go to ${date}`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount} más..`,
   nextTimeSpan: (timeSpan) => `Siguiente ${timeSpan}`,
   previousTimeSpan: (timeSpan) => `${timeSpan} anterior`,
@@ -169,6 +192,7 @@ const esESCalendar: SchedulerCalendarTranslations = {
 
   // EventItem
   eventItemMultiDayLabel: (endDate) => `Finaliza ${endDate}`,
+  // eventItemEndTimeLabel: endTime => `Until ${endTime}`,
 
   // MiniCalendar
   miniCalendarLabel: 'Calendario',
@@ -177,6 +201,7 @@ const esESCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   // calendarContentAriaLabel: 'Calendar content',
+  visibleRangeAnnouncement: (view, range) => `Vista ${view}, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Nombre del recurso',

@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Files and images
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatMessageContent
