@@ -4,30 +4,17 @@ import Stack from '@mui/material/Stack';
 import Switch from '@mui/material/Switch';
 import { EventCalendarPremium } from '@mui/x-scheduler-premium/event-calendar-premium';
 import { recurringEventsFeature } from '@mui/x-scheduler-premium/recurring-events';
-import type { SchedulerEvent } from '@mui/x-scheduler-internals/models';
 import {
   resources,
   defaultVisibleDate,
-  getEvents,
-  persistEvents,
+  dataSource,
+  failingDataSource,
 } from './fakeServer';
 
 const features = { recurringEvents: recurringEventsFeature };
 
 export default function ErrorHandling() {
   const [failRequests, setFailRequests] = React.useState(false);
-
-  const fetchData = React.useCallback(
-    async (start: Date, end: Date): Promise<SchedulerEvent[]> => {
-      if (failRequests) {
-        return new Promise((_resolve, reject) => {
-          setTimeout(() => reject(new Error('Error fetching data')), 500);
-        });
-      }
-      return getEvents(start, end);
-    },
-    [failRequests],
-  );
 
   return (
     <Stack spacing={2} sx={{ width: '100%' }}>
@@ -43,7 +30,7 @@ export default function ErrorHandling() {
       <div style={{ height: '700px', width: '100%' }}>
         <EventCalendarPremium
           features={features}
-          dataSource={{ getEvents: fetchData, persistEvents }}
+          dataSource={failRequests ? failingDataSource : dataSource}
           resources={resources}
           defaultVisibleDate={defaultVisibleDate}
           defaultPreferences={{ isSidePanelOpen: false }}

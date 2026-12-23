@@ -43,6 +43,7 @@ function App() {
 ```
 
 The dependencies are only enabled when both the feature and a `dependencies` value, even an empty array, are provided.
+The value can also come from the `capabilities.dependencies` of the `dataSource`.
 Without one of them, the arrows don't render and users can't create dependencies.
 A `dependencies` value without the feature logs a warning in development.
 

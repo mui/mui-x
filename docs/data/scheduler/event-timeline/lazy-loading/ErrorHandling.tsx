@@ -11,12 +11,11 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
 import type { EventTimelinePremiumActions } from '@mui/x-scheduler-premium/event-timeline-premium';
 import type { EventTimelinePremiumPreset } from '@mui/x-scheduler-internals-premium/models';
-import type { SchedulerEvent } from '@mui/x-scheduler-internals/models';
 import {
   resources as allResources,
   defaultVisibleDate,
-  getEvents,
-  persistEvents,
+  dataSource,
+  failingDataSource,
 } from './fakeServer';
 
 const resources = allResources.slice(0, 5);
@@ -34,18 +33,6 @@ export default function ErrorHandling() {
     React.useState<EventTimelinePremiumPreset>('dayAndMonth');
   const [visibleDate, setVisibleDate] = React.useState<Date>(defaultVisibleDate);
   const actionsRef = React.useRef<EventTimelinePremiumActions>(null);
-
-  const fetchData = React.useCallback(
-    async (start: Date, end: Date): Promise<SchedulerEvent[]> => {
-      if (failRequests) {
-        return new Promise((_resolve, reject) => {
-          setTimeout(() => reject(new Error('Error fetching data')), 500);
-        });
-      }
-      return getEvents(start, end);
-    },
-    [failRequests],
-  );
 
   const handlePresetChange = (event: SelectChangeEvent) => {
     setPreset(event.target.value as EventTimelinePremiumPreset);
@@ -82,7 +69,7 @@ export default function ErrorHandling() {
       <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
         <EventTimelinePremium
           actionsRef={actionsRef}
-          dataSource={{ getEvents: fetchData, persistEvents }}
+          dataSource={failRequests ? failingDataSource : dataSource}
           resources={resources}
           resourceColumnLabel="Theater"
           presets={presets}

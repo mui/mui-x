@@ -11,8 +11,8 @@ import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-pr
 import {
   resources as allResources,
   defaultVisibleDate,
-  getEvents,
-  persistEvents,
+  dataSource,
+  failingDataSource,
 } from './fakeServer';
 
 const resources = allResources.slice(0, 5);
@@ -29,18 +29,6 @@ export default function ErrorHandling() {
   const [preset, setPreset] = React.useState('dayAndMonth');
   const [visibleDate, setVisibleDate] = React.useState(defaultVisibleDate);
   const actionsRef = React.useRef(null);
-
-  const fetchData = React.useCallback(
-    async (start, end) => {
-      if (failRequests) {
-        return new Promise((_resolve, reject) => {
-          setTimeout(() => reject(new Error('Error fetching data')), 500);
-        });
-      }
-      return getEvents(start, end);
-    },
-    [failRequests],
-  );
 
   const handlePresetChange = (event) => {
     setPreset(event.target.value);
@@ -77,7 +65,7 @@ export default function ErrorHandling() {
       <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
         <EventTimelinePremium
           actionsRef={actionsRef}
-          dataSource={{ getEvents: fetchData, persistEvents }}
+          dataSource={failRequests ? failingDataSource : dataSource}
           resources={resources}
           resourceColumnLabel="Theater"
           presets={presets}

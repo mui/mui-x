@@ -2,8 +2,8 @@
  * Fake server for the BasicDataSource demo.
  *
  * Uses `Chance(42)` to generate a deterministic dataset of scheduler events
- * (both recurring and one-time) and exposes a `getEvents` function that
- * filters them by date range — mimicking what a real backend would do.
+ * (both recurring and one-time) and exposes data sources that
+ * filter them by date range — mimicking what a real backend would do.
  */
 import { Chance } from 'chance';
 import { format } from 'date-fns/format';
@@ -11,6 +11,7 @@ import { addDays } from 'date-fns/addDays';
 import { addWeeks } from 'date-fns/addWeeks';
 import { addMonths } from 'date-fns/addMonths';
 import { addYears } from 'date-fns/addYears';
+import { createCachedDataSource } from '@mui/x-scheduler-premium/data-source';
 import {
   resources as agendaResources,
   defaultVisibleDate,
@@ -187,7 +188,7 @@ function generateOneTimeEvents() {
 // Complete dataset
 // ---------------------------------------------------------------------------
 
-const ALL_EVENTS = [...RECURRING_EVENTS, ...generateOneTimeEvents()];
+let ALL_EVENTS = [...RECURRING_EVENTS, ...generateOneTimeEvents()];
 
 // ---------------------------------------------------------------------------
 // Range filtering (fake server logic)
@@ -276,37 +277,51 @@ function getEventsInRange(rangeStart, rangeEnd) {
 // Public API
 // ---------------------------------------------------------------------------
 
-export async function getEvents(start, end) {
-  const events = getEventsInRange(start, end);
-  return new Promise((resolve) => {
-    setTimeout(() => resolve(events), 500);
+const wait = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 500);
   });
-}
 
-export async function persistEvents(params) {
-  const { deleted, updated, created } = params;
+let nextId = 1;
 
-  for (const id of deleted) {
-    const index = ALL_EVENTS.findIndex((event) => event.id === id);
-    if (index === -1) {
-      console.warn(`fakeServer: cannot delete event "${id}" — not found.`);
-      return { success: false };
-    }
-    ALL_EVENTS.splice(index, 1);
-  }
+const server = {
+  getEvents: async ({ query, signal }) => {
+    await wait();
+    signal.throwIfAborted();
+    return { events: getEventsInRange(query.range.start, query.range.end) };
+  },
+  capabilities: {
+    editing: {
+      persist: async ({ events: { created, updated, deleted } }) => {
+        await wait();
+        ALL_EVENTS = ALL_EVENTS.filter(
+          (event) => !deleted.some(({ id }) => id === event.id),
+        ).map((event) => updated.find((change) => change.id === event.id) ?? event);
+        const saved = created.map((event) => {
+          const id = `server-${nextId}`;
+          nextId += 1;
+          return { ...event, id };
+        });
+        ALL_EVENTS.push(...saved);
+        return { action: 'accept', events: { created: saved } };
+      },
+    },
+  },
+};
 
-  for (const event of updated) {
-    const index = ALL_EVENTS.findIndex((existing) => existing.id === event.id);
-    if (index === -1) {
-      console.warn(`fakeServer: cannot update event "${event.id}" — not found.`);
-      return { success: false };
-    }
-    ALL_EVENTS[index] = event;
-  }
+export const dataSource = createCachedDataSource(server);
 
-  for (const event of created) {
-    ALL_EVENTS.push(event);
-  }
-
-  return { success: true };
-}
+export const failingDataSource = {
+  getEvents: async () => {
+    await wait();
+    throw new Error('Error fetching data');
+  },
+  capabilities: {
+    editing: {
+      persist: async () => {
+        await wait();
+        throw new Error('Error saving data');
+      },
+    },
+  },
+};

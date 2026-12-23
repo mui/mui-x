@@ -12,8 +12,7 @@ import type { EventTimelinePremiumPreset } from '@mui/x-scheduler-internals-prem
 import {
   resources as allResources,
   defaultVisibleDate,
-  getEvents,
-  persistEvents,
+  dataSource,
 } from './fakeServer';
 
 const resources = allResources.slice(0, 5);
@@ -55,7 +54,7 @@ export default function BasicDataSource() {
       <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
         <EventTimelinePremium
           actionsRef={actionsRef}
-          dataSource={{ getEvents, persistEvents }}
+          dataSource={dataSource}
           resources={resources}
           resourceColumnLabel="Theater"
           presets={presets}
