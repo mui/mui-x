@@ -881,8 +881,10 @@ describe('useChat', () => {
           }),
         ),
       });
+      const onFinish = vi.fn();
       const { Wrapper } = createProviderWrapper({
         adapter,
+        onFinish,
         initialActiveConversationId: 'c1',
         streamFlushInterval: 1000,
       });
@@ -912,6 +914,59 @@ describe('useChat', () => {
       expect(store.state.error).toBeNull();
       expect(store.state.messageErrorsById).toEqual({});
       expect(store.state.isStreaming).toBe(false);
+      // A switch during the flush is seen before the failure is handled, so the reply ends as aborted.
+      const isAbort = switchPoint === 'the buffered text is flushed';
+      expect(onFinish).toHaveBeenCalledTimes(1);
+      expect(onFinish.mock.calls[0][0]).toMatchObject({ isAbort, isError: !isAbort });
+    },
+  );
+
+  it.each(['the buffered text is flushed', 'the reply is marked as failed'])(
+    'does not stay streaming when a reply that closed early is stopped while %s',
+    async (stopPoint) => {
+      const adapter = createAdapter({
+        sendMessage: vi.fn(async () =>
+          createStream([
+            { type: 'start', messageId: 'a1' },
+            { type: 'text-delta', id: 'text-1', delta: 'partial' },
+          ]),
+        ),
+      });
+      const { Wrapper } = createProviderWrapper({
+        adapter,
+        initialActiveConversationId: 'c1',
+        streamFlushInterval: 1000,
+      });
+      const { result } = renderHook(() => ({ chat: useChat(), store: useChatStore() }), {
+        wrapper: Wrapper,
+      });
+      const { store } = result.current;
+      let didStop = false;
+      const unsubscribe = store.subscribe((state) => {
+        const reply = state.messagesById.a1;
+        const shouldStop =
+          stopPoint === 'the buffered text is flushed'
+            ? reply?.parts.some((part) => part.type === 'text' && part.text === 'partial')
+            : reply?.status === 'error';
+        if (!didStop && shouldStop) {
+          didStop = true;
+          result.current.chat.stopStreaming();
+        }
+      });
+
+      await act(async () => {
+        await result.current.chat.sendMessage({ parts: [{ type: 'text', text: 'Hello' }] });
+      });
+      unsubscribe();
+
+      expect(didStop).toBe(true);
+      expect(store.state.isStreaming).toBe(false);
+
+      await act(async () => {
+        await result.current.chat.sendMessage({ parts: [{ type: 'text', text: 'Again' }] });
+      });
+
+      expect(adapter.sendMessage).toHaveBeenCalledTimes(2);
     },
   );
 

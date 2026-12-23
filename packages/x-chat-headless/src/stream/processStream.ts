@@ -205,9 +205,10 @@ export async function processStream<Cursor = string>(
       if (targetMessageId) {
         store.setMessageError(targetMessageId, chatError);
       }
-      store.setStreaming(false);
       store.setError(chatError);
     }
+
+    store.setStreaming(false);
 
     return new ChatStreamError(chatError);
   };
