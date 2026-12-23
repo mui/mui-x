@@ -59,7 +59,7 @@ Return every event that overlaps `query.range`: the ones that end after `start` 
 Return a recurring event once, with its `rrule`, when one of its occurrences can be in the range.
 It can have started long before the range, so compare the whole series instead of its first occurrence:
 
-```sql
+```text
 SELECT * FROM events
 WHERE (rrule IS NULL AND start_date < :end AND end_date > :start)
   OR (rrule IS NOT NULL AND start_date < :end AND (series_end IS NULL OR series_end > :start))
