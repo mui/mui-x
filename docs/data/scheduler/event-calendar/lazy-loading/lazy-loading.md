@@ -98,8 +98,8 @@ The id of a created event is temporary, and a copied event has the custom proper
 Return the created events in the order you received them, so each one gets its id:
 
 ```tsx
-persist: async ({ events }) => {
-  const created = await createEvents(events.created);
+persist: async (changes) => {
+  const { created } = await saveChanges(changes);
   return { action: 'accept', events: { created } };
 },
 ```
@@ -127,7 +127,7 @@ persist: async (changes) => {
 },
 ```
 
-The event dialog stays open until the server answers.
+When saving, the event dialog stays open until the server answers.
 When the change is rejected, it keeps what the user wrote, and shows the `fields` errors next to the fields of those event properties, or at the bottom when they have no field.
 When the change was made by dragging an event, the event goes back, and the errors are displayed over the Event Calendar.
 
@@ -142,19 +142,33 @@ It only requests the part of the range that is missing.
 Without it, every navigation loads the whole range again.
 
 If `eventModelStructure` reads the id from another property, pass the `getEventId` option.
-Call `dataSource.invalidate()` to forget the loaded ranges.
+Call `dataSource.invalidate()` to forget the loaded ranges and load the visible one again.
 Pass the same object to several components to share the events between them.
 
 If your app already has a cache, such as TanStack Query, use it in `getEvents()` instead of `createCachedDataSource()`:
 
 ```tsx
-const dataSource = {
-  getEvents: ({ query: { range } }) =>
+const getQueryKey = ({ range }: SchedulerDataSourceQuery) => [
+  'events',
+  range.start.toISOString(),
+  range.end.toISOString(),
+];
+
+const dataSource: SchedulerDataSource<SchedulerEvent> = {
+  getEvents: ({ query }) =>
     queryClient.fetchQuery({
-      queryKey: ['events', range.start.toISOString(), range.end.toISOString()],
-      queryFn: async () => ({ events: await fetchEvents(range.start, range.end) }),
-      staleTime: 60_000,
+      queryKey: getQueryKey(query),
+      queryFn: async () => ({
+        events: await fetchEvents(query.range.start, query.range.end),
+      }),
+      staleTime: 10_000,
     }),
+  getInitialEvents: ({ query }) => {
+    const state = queryClient.getQueryState<{ events: SchedulerEvent[] }>(
+      getQueryKey(query),
+    );
+    return state?.isInvalidated ? undefined : state?.data;
+  },
   capabilities: {
     editing: {
       persist: async (changes) => {
@@ -169,7 +183,9 @@ const dataSource = {
 };
 ```
 
+`getInitialEvents()` displays the ranges that are already loaded without a loading state.
 Once `persist()` settles, `getEvents()` must return the saved events, so invalidate the cache of your app before.
+A range requested before the save can keep the previous events until its `staleTime`, so keep it short.
 
 ### Server-side rendering
 
