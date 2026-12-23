@@ -1,6 +1,10 @@
 import * as React from 'react';
+import { config } from 'react-transition-group';
 import { fireEvent, screen, waitFor, within } from '@mui/internal-test-utils';
-import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
+import {
+  DateCalendar,
+  pickersSlideTransitionClasses as slideClasses,
+} from '@mui/x-date-pickers/DateCalendar';
 import { PickerDay } from '@mui/x-date-pickers/PickerDay';
 import type { PickerDayProps } from '@mui/x-date-pickers/PickerDay';
 import type { PickerValidDate } from '@mui/x-date-pickers/models';
@@ -541,6 +545,41 @@ describe('<DateCalendar />', () => {
       render(<DateCalendar view="day" maxDate={adapterToUse.date('1534-03-03')} />);
 
       expect(screen.getByText('March 1534')).not.to.equal(null);
+    });
+  });
+
+  describe('slide transition', () => {
+    it('should apply the slide classes only while the month is changing', async () => {
+      // enable `react-transition-group` transitions for this test
+      config.disabled = false;
+
+      render(
+        <DateCalendar defaultValue={adapterToUse.date('2019-01-01')} reduceAnimations={false} />,
+      );
+      const january = screen.getByTestId('pickers-calendar');
+      const initialClassName = january.className;
+
+      fireEvent.click(screen.getByTitle('Next month'));
+      const february = screen
+        .getAllByTestId('pickers-calendar')
+        .find((month) => month !== january)!;
+      expect(january).to.have.class(slideClasses.slideExit);
+      expect(january).to.have.class(slideClasses['slideExitActiveLeft-left']);
+      expect(february).to.have.class(slideClasses['slideEnter-left']);
+      expect(february).to.have.class(slideClasses.slideEnterActive);
+
+      // Go back before the end of the slide, the classes of the first direction are removed.
+      fireEvent.click(screen.getByTitle('Previous month'));
+      expect(january.className).to.equal(
+        `${initialClassName} ${slideClasses['slideEnter-right']} ${slideClasses.slideEnterActive}`,
+      );
+      expect(february.className).to.equal(
+        `${initialClassName} ${slideClasses.slideExit} ${slideClasses['slideExitActiveLeft-right']}`,
+      );
+
+      await waitFor(() => expect(screen.getAllByTestId('pickers-calendar')).to.have.length(1));
+      await waitFor(() => expect(january.className).to.equal(initialClassName));
+      expect(screen.getByTestId('pickers-calendar')).to.equal(january);
     });
   });
 

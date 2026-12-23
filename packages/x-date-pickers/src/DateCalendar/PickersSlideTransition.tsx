@@ -1,9 +1,11 @@
+'use client';
 import * as React from 'react';
 import clsx from 'clsx';
 import { styled, useTheme, useThemeProps } from '@mui/material/styles';
 import composeClasses from '@mui/utils/composeClasses';
-import { CSSTransition, TransitionGroup } from 'react-transition-group';
+import { Transition, TransitionGroup } from 'react-transition-group';
 import type { CSSTransitionProps } from 'react-transition-group/CSSTransition.js';
+import type { TransitionProps } from 'react-transition-group/Transition.js';
 import type { TransitionGroupProps } from 'react-transition-group/TransitionGroup.js';
 import type { PickersSlideTransitionClasses } from './pickersSlideTransitionClasses';
 import {
@@ -28,6 +30,7 @@ export interface ExportedSlideTransitionProps {
 export interface SlideTransitionProps
   extends Omit<CSSTransitionProps, 'timeout'>, ExportedSlideTransitionProps {
   children: React.ReactElement<any>;
+  nodeRef: React.RefObject<HTMLElement | null>;
   className?: string;
   reduceAnimations: boolean;
   slideDirection: SlideDirection;
@@ -118,6 +121,58 @@ const PickersSlideTransitionRoot = styled(TransitionGroup, {
   };
 });
 
+type SlideTransitionItemProps = TransitionProps<HTMLElement> & {
+  classNames: Record<'enter' | 'enterActive' | 'exit' | 'exitActive', string>;
+  nodeRef: React.RefObject<HTMLElement | null>;
+};
+
+/**
+ * Applies the slide classes to the DOM node of a month while it enters or exits.
+ */
+function SlideTransitionItem(props: SlideTransitionItemProps) {
+  const { classNames, nodeRef, onExited, ...other } = props;
+  // `classNames` can change during the slide, so we keep track of the classes to remove.
+  const appliedClassesRef = React.useRef<string[]>([]);
+
+  const addClasses = (className: string) => {
+    const newClasses = className.split(' ');
+    nodeRef.current?.classList.add(...newClasses);
+    appliedClassesRef.current.push(...newClasses);
+  };
+
+  const removeClasses = () => {
+    appliedClassesRef.current.forEach((name) => nodeRef.current?.classList.remove(name));
+    appliedClassesRef.current = [];
+  };
+
+  const start = (className: string) => {
+    removeClasses();
+    addClasses(className);
+  };
+
+  const activate = (className: string) => {
+    // Force a reflow so that the browser animates from the start position.
+    nodeRef.current?.getBoundingClientRect();
+    addClasses(className);
+  };
+
+  return (
+    <Transition
+      {...other}
+      nodeRef={nodeRef}
+      onEnter={() => start(classNames.enter)}
+      onEntering={() => activate(classNames.enterActive)}
+      onEntered={removeClasses}
+      onExit={() => start(classNames.exit)}
+      onExiting={() => activate(classNames.exitActive)}
+      onExited={() => {
+        removeClasses();
+        onExited?.();
+      }}
+    />
+  );
+}
+
 /**
  * @ignore - do not document.
  */
@@ -164,7 +219,7 @@ export function PickersSlideTransition(inProps: SlideTransitionProps) {
       role="none"
       ownerState={ownerState}
     >
-      <CSSTransition
+      <SlideTransitionItem
         mountOnEnter
         unmountOnExit
         key={transKey}
@@ -173,7 +228,7 @@ export function PickersSlideTransition(inProps: SlideTransitionProps) {
         {...other}
       >
         {children}
-      </CSSTransition>
+      </SlideTransitionItem>
     </PickersSlideTransitionRoot>
   );
 }
