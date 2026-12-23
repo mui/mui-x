@@ -11,7 +11,6 @@ import type {
   FieldParsedSelectedSections,
   FieldChangeHandlerContext,
   FieldSectionsValueBoundaries,
-  SectionOrdering,
   UseFieldForwardedProps,
   CharacterEditingQuery,
 } from './useField.types';
@@ -22,7 +21,6 @@ import {
   getDateFromDateSections,
   parseSelectedSections,
   getLocalizedDigits,
-  getSectionOrder,
 } from './useField.utils';
 import { buildSectionsFromFormat, getSectionPlaceholder } from './buildSectionsFromFormat';
 import type {
@@ -143,7 +141,6 @@ export const useFieldState = <
         locale: adapter.locale,
         localeText: translations,
       },
-      tempValueStrAndroid: null,
       characterQuery: null,
     };
 
@@ -181,8 +178,6 @@ export const useFieldState = <
   );
 
   const activeSectionIndex = parsedSelectedSections === 'all' ? 0 : parsedSelectedSections;
-
-  const sectionOrder = React.useMemo(() => getSectionOrder(state.sections), [state.sections]);
 
   const areAllSectionsEmpty = React.useMemo(
     () => state.sections.every((section) => section.value === ''),
@@ -257,7 +252,6 @@ export const useFieldState = <
       setState((prevState) => ({
         ...prevState,
         sections: prevState.sections.map((section) => ({ ...section, value: '' })),
-        tempValueStrAndroid: null,
         characterQuery: null,
       }));
     } else {
@@ -282,7 +276,6 @@ export const useFieldState = <
       setState((prevState) => ({
         ...prevState,
         sections: setSectionValue(activeSectionIndex, ''),
-        tempValueStrAndroid: null,
         characterQuery: null,
       }));
     } else {
@@ -368,7 +361,6 @@ export const useFieldState = <
             setState((prevState) => ({
               ...prevState,
               sections: fieldValueManager.clearDateSections(state.sections, section),
-              tempValueStrAndroid: null,
             }));
           }
         });
@@ -406,12 +398,8 @@ export const useFieldState = <
     return setState((prevState) => ({
       ...prevState,
       sections: newSections,
-      tempValueStrAndroid: null,
     }));
   };
-
-  const setTempAndroidValueStr = (tempValueStrAndroid: string | null) =>
-    setState((prevState) => ({ ...prevState, tempValueStrAndroid }));
 
   const setCharacterQuery = useEventCallback((newCharacterQuery: CharacterEditingQuery | null) => {
     setState((prevState) => ({ ...prevState, characterQuery: newCharacterQuery }));
@@ -445,7 +433,6 @@ export const useFieldState = <
       referenceValue: isActiveDateInvalid
         ? prevState.referenceValue
         : fieldValueManager.updateReferenceValue(adapter, value, prevState.referenceValue),
-      tempValueStrAndroid: null,
     }));
   }
 
@@ -465,7 +452,6 @@ export const useFieldState = <
         localeText: translations,
       },
       sections,
-      tempValueStrAndroid: null,
       characterQuery: null,
     }));
   } else if (translations !== state.lastSectionsDependencies.localeText) {
@@ -514,16 +500,6 @@ export const useFieldState = <
     return () => {};
   }, [state.characterQuery, setCharacterQuery, cleanCharacterQueryTimeout]);
 
-  // If `tempValueStrAndroid` is still defined for some section when running `useEffect`,
-  // Then `onChange` has only been called once, which means the user pressed `Backspace` to reset the section.
-  // This causes a small flickering on Android,
-  // But we can't use `useEnhancedEffect` which is always called before the second `onChange` call and then would cause false positives.
-  React.useEffect(() => {
-    if (state.tempValueStrAndroid != null && activeSectionIndex != null) {
-      clearActiveSection();
-    }
-  }, [state.sections]); // eslint-disable-line react-hooks/exhaustive-deps
-
   return {
     // States and derived states
     activeSectionIndex,
@@ -531,7 +507,6 @@ export const useFieldState = <
     error,
     localizedDigits,
     parsedSelectedSections,
-    sectionOrder,
     sectionsValueBoundaries,
     state,
     timezone,
@@ -542,7 +517,6 @@ export const useFieldState = <
     clearActiveSection,
     setCharacterQuery,
     setSelectedSections,
-    setTempAndroidValueStr,
     updateSectionValue,
     updateValueFromValueStr,
 
@@ -584,7 +558,6 @@ export interface UseFieldStateReturnValue<TValue extends PickerValidValue> {
   error: boolean;
   localizedDigits: string[];
   parsedSelectedSections: FieldParsedSelectedSections;
-  sectionOrder: SectionOrdering;
   sectionsValueBoundaries: FieldSectionsValueBoundaries;
   state: UseFieldState<TValue>;
   timezone: PickersTimezone;
@@ -595,7 +568,6 @@ export interface UseFieldStateReturnValue<TValue extends PickerValidValue> {
   clearActiveSection: () => void;
   setCharacterQuery: (characterQuery: CharacterEditingQuery | null) => void;
   setSelectedSections: (sections: FieldSelectedSections) => void;
-  setTempAndroidValueStr: (tempAndroidValueStr: string | null) => void;
   updateSectionValue: (parameters: UpdateSectionValueParameters<TValue>) => void;
   updateValueFromValueStr: (valueStr: string) => void;
 

@@ -36,7 +36,6 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
 
     // Methods to update the states
     setCharacterQuery,
-    setTempAndroidValueStr,
     updateSectionValue,
   },
 }: UseFieldCharacterEditingParameters<TValue>): UseFieldCharacterEditingReturnValue => {
@@ -345,7 +344,6 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
         })
       : applyLetterEditing(params);
     if (response == null) {
-      setTempAndroidValueStr(null);
       return;
     }
 

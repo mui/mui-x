@@ -1,7 +1,5 @@
 import type {
   FieldSectionsValueBoundaries,
-  SectionNeighbors,
-  SectionOrdering,
   FieldSectionValueBoundaries,
   FieldParsedSelectedSections,
 } from './useField.types';
@@ -208,41 +206,11 @@ export const cleanDigitSectionValue = (
   return applyLocalizedDigits(valueStr, localizedDigits);
 };
 
-export const getSectionVisibleValue = (
-  section: FieldSection,
-  target: 'input-rtl' | 'input-ltr' | 'non-input',
-  localizedDigits: string[],
-) => {
+export const getSectionVisibleValue = (section: FieldSection, localizedDigits: string[]) => {
   let value = section.value || section.placeholder;
 
-  const hasLeadingZeros =
-    target === 'non-input' ? section.hasLeadingZerosInFormat : section.hasLeadingZerosInInput;
-
-  if (
-    target === 'non-input' &&
-    section.hasLeadingZerosInInput &&
-    !section.hasLeadingZerosInFormat
-  ) {
+  if (section.hasLeadingZerosInInput && !section.hasLeadingZerosInFormat) {
     value = Number(removeLocalizedDigits(value, localizedDigits)).toString();
-  }
-
-  // In the input, we add an empty character at the end of each section without leading zeros.
-  // This makes sure that `onChange` will always be fired.
-  // Otherwise, when your input value equals `1/dd/yyyy` (format `M/DD/YYYY` on DayJs),
-  // If you press `1`, on the first section, the new value is also `1/dd/yyyy`,
-  // So the browser will not fire the input `onChange`.
-  const shouldAddInvisibleSpace =
-    ['input-rtl', 'input-ltr'].includes(target) &&
-    section.contentType === 'digit' &&
-    !hasLeadingZeros &&
-    value.length === 1;
-
-  if (shouldAddInvisibleSpace) {
-    value = `${value}\u200e`;
-  }
-
-  if (target === 'input-rtl') {
-    value = `\u2068${value}\u2069`;
   }
 
   return value;
@@ -342,7 +310,7 @@ export const getDateFromDateSections = (
     const shouldSkip = shouldSkipWeekDays && section.type === 'weekDay';
     if (!shouldSkip) {
       sectionFormats.push(section.format);
-      sectionValues.push(getSectionVisibleValue(section, 'non-input', localizedDigits));
+      sectionValues.push(getSectionVisibleValue(section, localizedDigits));
     }
   }
 
@@ -620,16 +588,6 @@ export const mergeDateIntoReferenceDate = (
 
       return mergedDate;
     }, referenceDate);
-
-export const getSectionOrder = (sections: FieldSection[]): SectionOrdering => {
-  const neighbors: SectionNeighbors = {};
-  sections.forEach((_, index) => {
-    const leftIndex = index === 0 ? null : index - 1;
-    const rightIndex = index === sections.length - 1 ? null : index + 1;
-    neighbors[index] = { leftIndex, rightIndex };
-  });
-  return { neighbors, startIndex: 0, endIndex: sections.length - 1 };
-};
 
 export const parseSelectedSections = (
   selectedSections: FieldSelectedSections,
