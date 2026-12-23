@@ -868,6 +868,55 @@ describe('MessageListRoot', () => {
       },
     );
 
+    async function renderZoomedHistoryList(zoom: string) {
+      const onReachTop = vi.fn();
+      const listMessages = createHistoryListMessages();
+      render(<HistoryListMountedWhenLoaded listMessages={listMessages} onReachTop={onReachTop} />);
+      const log = await screen.findByRole('log');
+      await waitForTwoFrames();
+      log.style.zoom = zoom;
+      log.style.height = '50px';
+      await waitForTwoFrames();
+      return { log, onReachTop, listMessages };
+    }
+
+    it.skipIf(isJSDOM)(
+      'loads history when the reader scrolls from a fractional re-pin to the top',
+      async () => {
+        const { log, onReachTop, listMessages } = await renderZoomedHistoryList('0.75');
+        log.style.height = '78px';
+        await waitForTwoFrames();
+        log.style.height = '79px';
+        await waitForTwoFrames();
+        // One rendered pixel remains scrollable, even though the rounded maximum is only 1.
+        expect(log.scrollTop).toBeCloseTo(4 / 3);
+        expect(log.scrollHeight - log.clientHeight).toBe(1);
+        expect(onReachTop).toHaveBeenCalledTimes(0);
+
+        log.scrollTop = 0;
+        await waitForTwoFrames();
+
+        expect(onReachTop).toHaveBeenCalledTimes(1);
+        expect(listMessages).toHaveBeenCalledWith(expect.objectContaining({ cursor: 'cursor-1' }));
+      },
+    );
+
+    it.skipIf(isJSDOM)(
+      'does not load history when a clamp leaves the rounded maximum unchanged',
+      async () => {
+        const { log, onReachTop } = await renderZoomedHistoryList('1.1');
+        expect(log.scrollTop).toBe(30);
+
+        log.style.height = '50.5px';
+        await waitForTwoFrames();
+        await waitForTwoFrames();
+
+        expect(onReachTop).toHaveBeenCalledTimes(0);
+        expect(log.scrollTop).toBeCloseTo(32 / 1.1);
+        expect(log.scrollHeight - log.clientHeight).toBe(30);
+      },
+    );
+
     // 80px of rows in a 60px viewport, pinned at 20. None of these offsets is a browser clamp
     // of a re-pin: at 79px the bottom is 1, at 80px the list stops scrolling, at 50px it is 30.
     it.skipIf(isJSDOM).each([
