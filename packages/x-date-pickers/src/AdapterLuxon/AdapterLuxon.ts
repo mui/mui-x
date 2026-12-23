@@ -282,8 +282,12 @@ export class AdapterLuxon implements MuiPickersAdapter<string> {
   };
 
   public formatByString = (value: DateTime, format: string) => {
-    // The adapter works with Gregorian dates, so format the Gregorian month names.
-    return value.reconfigure({ locale: this.locale, outputCalendar: 'gregory' }).toFormat(format);
+    const localizedValue = value.setLocale(this.locale);
+    // Without an output calendar, Luxon formats the numbers in the Gregorian calendar, but the month
+    // names in the default calendar of the locale, for example the Persian calendar of `fa`.
+    return localizedValue
+      .reconfigure({ outputCalendar: localizedValue.outputCalendar ?? 'gregory' })
+      .toFormat(format);
   };
 
   private localeData: { locale: string; digits: string[]; gregorianLocale: string } | null = null;

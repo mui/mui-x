@@ -13,7 +13,7 @@ import {
   TEST_DATE_ISO_STRING,
   buildFieldInteractions,
 } from 'test/utils/pickers';
-import { vi, describe, it, expect } from 'vitest';
+import { vi, describe, it, expect, afterEach } from 'vitest';
 
 describe('<AdapterLuxon />', () => {
   describeGregorianAdapter(AdapterLuxon, {
@@ -84,6 +84,32 @@ describe('<AdapterLuxon />', () => {
       expectDate('keyboardDate', '2/1/2020', '01.02.2020');
       expectDate('keyboardDateTime12h', '2/1/2020 11:44 PM', '01.02.2020 11:44 PM');
       expectDate('keyboardDateTime24h', '2/1/2020 23:44', '01.02.2020 23:44');
+    });
+
+    describe('Explicit output calendar', () => {
+      const { defaultOutputCalendar } = Settings;
+
+      afterEach(() => {
+        Settings.defaultOutputCalendar = defaultOutputCalendar;
+      });
+
+      const formatDate = (locale: string) => {
+        const adapter = new AdapterLuxon({ locale });
+        const date = adapter.date('2022-12-01T00:00:00') as DateTime;
+        return adapter.formatByString(date, 'd LLLL yyyy');
+      };
+
+      it('should keep the calendar of the locale', () => {
+        expect(formatDate('en-u-ca-buddhist')).to.equal('1 December 2565');
+        // The Persian calendar also has other months and days.
+        expect(formatDate('fa-u-ca-persian')).to.equal('۱۰ آذر ۱۴۰۱');
+      });
+
+      it('should keep the calendar of `Settings.defaultOutputCalendar`', () => {
+        Settings.defaultOutputCalendar = 'buddhist';
+
+        expect(formatDate('en-US')).to.equal('1 December 2565');
+      });
     });
   });
 
