@@ -81,7 +81,7 @@
     "getEventAriaLabel": {
       "type": { "name": "func" },
       "signature": {
-        "type": "function(parameters: EventTimelineGetEventAriaLabelParameters) => string",
+        "type": "function(parameters: EventTimelineGetEventAriaLabelParameters<TEvent>) => string",
         "describedArgs": ["parameters"],
         "returned": "string"
       }

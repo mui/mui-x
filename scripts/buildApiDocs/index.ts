@@ -2,12 +2,17 @@ import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
 import { buildApi } from '@mui/internal-api-docs-builder';
 import { projectSettings } from './projectSettings';
+import { withDocsTypeScriptConfig } from './withDocsTypeScriptConfig';
 
 type CommandOptions = { grep?: string };
 
 async function run(argv: yargs.ArgumentsCamelCase<CommandOptions>) {
   const grep = argv.grep == null ? null : new RegExp(argv.grep);
-  return buildApi(projectSettings, grep);
+  const settings = projectSettings.map((project) => ({
+    ...project,
+    typeScriptProjects: project.typeScriptProjects.map(withDocsTypeScriptConfig),
+  }));
+  return buildApi(settings, grep);
 }
 
 yargs(hideBin(process.argv))

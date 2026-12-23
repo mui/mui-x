@@ -70,7 +70,7 @@
       "typeDescriptions": {
         "parameters": {
           "name": "parameters",
-          "description": "The occurrence, its row resource and the default name."
+          "description": "The occurrence, its event, its row resource and the default name."
         },
         "string": { "name": "string", "description": "The accessible name of the event block." }
       }

@@ -20,7 +20,7 @@ export function useCalendarGridDayEventContext() {
   const context = React.useContext(CalendarGridDayEventContext);
   if (context === undefined) {
     throw new Error(
-      'MUI X Scheduler: `CalendarGridDayEventContext` is missing. CalendarGrid DayEvent parts must be placed within <CalendarGrid.DayEvent />.',
+      'Scheduler: `CalendarGridDayEventContext` is missing. CalendarGrid DayEvent parts must be placed within <CalendarGrid.DayEvent />.',
     );
   }
   return context;

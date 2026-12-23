@@ -9,13 +9,21 @@ import {
   FULL_DAY_MINUTES,
   toEpochMs,
 } from '@mui/x-scheduler-internals/internals';
-import type { TimelineAxis } from '@mui/x-scheduler-internals/internals';
-import type { EventTimelinePremiumPresetConfig } from '../models/preset';
+import type { BaseTemporal, TimelineAxis } from '@mui/x-scheduler-internals/internals';
+import type { EventTimelinePremiumPresetConfig, PresetDefinition } from '../models/preset';
 import type { EventTimelinePremiumState as State } from '../use-event-timeline-premium';
 import {
   EVENT_TIMELINE_PREMIUM_PRESET_DEFINITIONS,
   getDayCount,
 } from '../internals/utils/preset-utils';
+
+interface ResolvedPresetConfig
+  extends TimelineAxis, Pick<PresetDefinition, 'headers' | 'tickWidth' | 'timeResolution'> {
+  startPlainDate: BaseTemporal.PlainDate;
+  endPlainDate: BaseTemporal.PlainDate;
+  tickCount: number;
+  durationMs: number;
+}
 
 export const eventTimelinePremiumPresetSelectors = {
   config: createSelectorMemoized(
@@ -30,11 +38,18 @@ export const eventTimelinePremiumPresetSelectors = {
     (state: State) =>
       state.presetConfig[state.preset as keyof EventTimelinePremiumPresetConfig]?.endTime,
     schedulerPreferenceSelectors.weekStartsOn,
-    (visiblePlainDate, displayTimezone, preset, presetStartTime, presetEndTime, weekStartsOn) => {
+    (
+      visiblePlainDate,
+      displayTimezone,
+      preset,
+      presetStartTime,
+      presetEndTime,
+      weekStartsOn,
+    ): ResolvedPresetConfig => {
       const config = EVENT_TIMELINE_PREMIUM_PRESET_DEFINITIONS[preset];
       if (!config) {
         throw new Error(
-          `MUI X Scheduler: No configuration registered for preset "${preset}". ` +
+          `Scheduler: No configuration registered for preset "${preset}". ` +
             `TimelineGridHeader cannot derive header rows or grid sizing without a config, so the timeline would render incorrectly. ` +
             `Use one of the built-in presets ("dayAndHour", "dayAndMonth", "dayAndWeek", "monthAndYear", "year").`,
         );

@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "types": ["../../mui-env.d.ts", "@mui/material/themeCssVarsAugmentation"],
+    "skipLibCheck": true
+  },
+  // withDocsTypeScriptConfig supplies the files for each package.
+  "files": []
+}

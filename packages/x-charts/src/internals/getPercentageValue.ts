@@ -25,7 +25,7 @@ export function getPercentageValue(value: number | string, refValue: number) {
     }
   }
   throw new Error(
-    `MUI X Charts: Received an unknown value "${value}". ` +
+    `Charts: Received an unknown value "${value}". ` +
       'Values must be a number, a string with a percentage (e.g., "50%"), or a string with pixels (e.g., "100px"). ' +
       'Provide a valid number or string format.',
   );
