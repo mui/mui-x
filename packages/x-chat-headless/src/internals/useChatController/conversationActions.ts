@@ -125,13 +125,11 @@ export function createConversationActions<Cursor = string>(params: {
     }
 
     const cursor = store.state.historyCursor;
-    const loadRequestId = conversationLoadRequestIdRef.current;
-    // Once the first page is reloaded or another older page is applied, this page may no longer
-    // directly precede the current messages.
+    // Once the cursor moved (the first page was reloaded, or another older page was applied), this
+    // page no longer directly precedes the current messages. `Object.is` keeps a `NaN` cursor equal.
     const isOutdated = () =>
       store.state.activeConversationId !== conversationId ||
-      conversationLoadRequestIdRef.current !== loadRequestId ||
-      store.state.historyCursor !== cursor;
+      !Object.is(store.state.historyCursor, cursor);
 
     historyLoadRequestIdRef.current += 1;
     const historyRequestId = historyLoadRequestIdRef.current;

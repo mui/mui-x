@@ -304,7 +304,6 @@ export function useChatController<Cursor = string>({
         stopStreaming,
         inFlightRunRef,
         conversationNavigationRequestIdRef,
-        conversationLoadRequestIdRef,
       }),
     [storeUnknown, stopStreaming, conversationNavigationRequestIdRef],
   );
