@@ -554,6 +554,18 @@ describe('<DataGridPremium /> - Cell selection', () => {
 
         expect(getDrawnSides(getCell(0, 0))).to.deep.equal(['left', 'top']);
       });
+
+      it('should draw the focus outline of a selected cell clear of the range border', async () => {
+        const { user } = render(<TestDataGridSelection />);
+        await user.click(getCell(1, 1));
+
+        const cell = getCell(1, 1);
+        expect(document.activeElement).to.equal(cell);
+        const { outlineWidth, outlineOffset } = getComputedStyle(cell);
+        const outlineDistanceFromEdge = -parseFloat(outlineOffset) - parseFloat(outlineWidth);
+        const rangeBorderWidth = 2;
+        expect(outlineDistanceFromEdge).to.be.greaterThan(rangeBorderWidth);
+      });
     });
 
     it('should keep the focus on first clicked cell', async () => {

@@ -17,6 +17,7 @@ const columnSeparatorOffset = -5;
 
 const focusOutlineWidth = 1;
 const rangeBorderWidth = 2;
+const selectedCellFocusInset = rangeBorderWidth + 2;
 
 const separatorIconDragStyles = {
   width: 3,
@@ -631,6 +632,9 @@ export const GridRootStyles = styled('div', {
       '@media print': {
         boxShadow: 'none',
       },
+    },
+    [`& .${c.cell}.Mui-selected:is(:focus, :focus-within)`]: {
+      outlineOffset: -(selectedCellFocusInset + focusOutlineWidth),
     },
     [`& .${c['cell--rangeTop']}`]: {
       '--DataGrid-rangeTop': `inset 0 2px 0 0 ${vars.colors.interactive.focus}`,
