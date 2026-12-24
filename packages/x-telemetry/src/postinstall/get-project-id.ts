@@ -6,13 +6,13 @@ import { sha256 } from './hash';
 
 const asyncExec = util.promisify(exec);
 
-// Package managers run postinstall from this package's own folder, inside node_modules or a store.
-// INIT_CWD is the directory the install was started from.
 function isInside(parent: string, child: string): boolean {
   const relative = path.relative(parent, child);
   return !relative.startsWith('..') && !path.isAbsolute(relative);
 }
 
+// Package managers run postinstall from this package's own folder, inside node_modules or a store.
+// INIT_CWD is the directory the install was started from.
 function getInstallDirectory(): string {
   const initCwd = process.env.INIT_CWD;
   // npm and Bun set the project root. `npm --prefix` can start the install outside of it.
