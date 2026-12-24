@@ -25,6 +25,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 describe('getPackageName', () => {
@@ -64,11 +65,24 @@ describe('getPackageName', () => {
     const projectRoot = path.resolve('/work/my-app');
     vi.stubEnv('INIT_CWD', path.resolve('/work/other'));
     vi.stubEnv('npm_config_local_prefix', projectRoot);
+    vi.spyOn(process, 'cwd').mockReturnValue(path.join(projectRoot, 'node_modules', 'dep'));
     readFileSyncSpy.mockReturnValueOnce(JSON.stringify({ name: 'my-app' }));
 
     const { getPackageName } = await import('./get-project-id');
     expect(getPackageName()).toBe('my-app');
     expect(readFileSyncSpy).toHaveBeenCalledWith(path.join(projectRoot, 'package.json'), 'utf-8');
+  });
+
+  it('should ignore a project root inherited from an outer script', async () => {
+    const installDir = path.resolve('/work/my-app');
+    vi.stubEnv('INIT_CWD', installDir);
+    vi.stubEnv('npm_config_local_prefix', path.resolve('/work/tools'));
+    vi.spyOn(process, 'cwd').mockReturnValue(path.join(installDir, 'node_modules', 'dep'));
+    readFileSyncSpy.mockReturnValueOnce(JSON.stringify({ name: 'my-app' }));
+
+    const { getPackageName } = await import('./get-project-id');
+    expect(getPackageName()).toBe('my-app');
+    expect(readFileSyncSpy).toHaveBeenCalledWith(path.join(installDir, 'package.json'), 'utf-8');
   });
 
   it('should walk up directories if cwd has no package.json', async () => {
