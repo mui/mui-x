@@ -117,7 +117,10 @@ export function captureFocusFallback(
     return null;
   }
 
-  const owner = element.parentElement?.closest<HTMLElement>('[tabindex]');
+  // The day of the agenda can go away with its last event (`showEmptyDaysInAgenda: false`), so the
+  // agenda falls back to the next event instead of the day cell.
+  const isAgenda = view.classList.contains(eventCalendarClasses.agendaView);
+  const owner = isAgenda ? null : element.parentElement?.closest<HTMLElement>('[tabindex]');
   const candidates = Array.from(view.querySelectorAll<HTMLElement>(AGENDA_EVENT_SELECTOR))
     .filter((candidate) => candidate !== element)
     .map((candidate) => ({

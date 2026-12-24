@@ -52,7 +52,7 @@ export function useCalendarGridCellKeyboard(
     });
   });
 
-  const onKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) {
       return;
     }
@@ -99,11 +99,11 @@ export namespace useCalendarGridCellKeyboard {
     rowIndex: number;
     columnIndex: number;
     /**
-     * The number of columns of the row.
+     * The number of columns of the row, for a cell rendered outside of a `CompositeList`.
      * Defaults to the number of cells registered in the row's `CalendarGridCellsRefsContext`.
      */
     columnCount?: number;
-    cellRef: React.RefObject<HTMLElement | null>;
+    cellRef: React.RefObject<HTMLDivElement | null>;
     /**
      * Creates an event in the cell when C is pressed, `undefined` when the cell can't create one.
      */
@@ -111,7 +111,7 @@ export namespace useCalendarGridCellKeyboard {
     /**
      * Replaces moving into the cell's items on Enter or F2.
      */
-    onEnter?: (event: React.KeyboardEvent<HTMLElement>) => void;
+    onEnter?: (event: React.KeyboardEvent<HTMLDivElement>) => void;
   }
 
   /**
@@ -119,6 +119,6 @@ export namespace useCalendarGridCellKeyboard {
    */
   export interface ReturnValue {
     tabIndex: number;
-    onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => void;
+    onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => void;
   }
 }

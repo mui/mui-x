@@ -2,8 +2,6 @@
 import * as React from 'react';
 import { useStableCallback } from '@base-ui/utils/useStableCallback';
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect';
-import { useMergedRefs } from '@base-ui/utils/useMergedRefs';
-import getReactElementRef from '@mui/utils/getReactElementRef';
 import type { MaybeBaseUIEvent } from '@base-ui/react/internals/types';
 import {
   isContextMenuKey,
@@ -189,11 +187,7 @@ function EventLinkTrigger(props: EventTriggerVariantProps) {
   // The item stays listed in the popover, so focus stays on it.
   useKeepFocusOnReplacement(ref, wasFocusedRef, getFocusFallback != null);
 
-  const child = children as React.ReactElement<any>;
-  // The child can have its own ref, like the agenda, which registers the event as a cell of its grid.
-  const handleRef = useMergedRefs(ref, getReactElementRef(child));
-
-  return React.cloneElement(child, { ref: handleRef });
+  return React.cloneElement(children as React.ReactElement<any>, { ref });
 }
 
 function EventButtonTrigger(props: EventTriggerVariantProps) {
@@ -224,11 +218,9 @@ function EventButtonTrigger(props: EventTriggerVariantProps) {
 
   const child = children as React.ReactElement<any>;
   const childProps = child.props as React.HTMLAttributes<HTMLElement>;
-  // The child can have its own ref, like the agenda, which registers the event as a cell of its grid.
-  const handleRef = useMergedRefs(editing.ref, getReactElementRef(child));
 
   return React.cloneElement(child, {
-    ref: handleRef,
+    ref: editing.ref,
     onClick: (event: React.MouseEvent<HTMLElement>) => {
       onClick?.(event);
       editing.onClick(event);

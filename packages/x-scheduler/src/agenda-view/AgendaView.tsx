@@ -5,10 +5,10 @@ import { styled } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
 import type {
   EventCalendarViewDefinition,
-  GridCellCoordinates,
   GridRowType,
   SchedulerEventOccurrence,
 } from '@mui/x-scheduler-internals/models';
+import { CalendarGrid } from '@mui/x-scheduler-internals/calendar-grid';
 import { useEventCalendarView } from '@mui/x-scheduler-internals/use-event-calendar-view';
 import { sortEventOccurrences } from '@mui/x-scheduler-internals/sort-event-occurrences';
 import {
@@ -18,7 +18,6 @@ import {
 } from '@mui/x-scheduler-internals/event-calendar-selectors';
 import { useEventOccurrencesGroupedByDay } from '@mui/x-scheduler-internals/use-event-occurrences-grouped-by-day';
 import { useEventCalendarStoreContext } from '@mui/x-scheduler-internals/use-event-calendar-store-context';
-import { CalendarGrid } from '@mui/x-scheduler-internals/calendar-grid';
 import {
   addToDate,
   formatDayOfMonth,
@@ -38,10 +37,14 @@ import {
 } from '@mui/x-scheduler-internals/scheduler-selectors';
 import clsx from 'clsx';
 import type { AgendaViewProps } from './AgendaView.types';
-import { AgendaEventCell } from '../internals/components/AgendaEventCell';
-import { EventSkeleton } from '../internals/components/event-skeleton';
+import { AgendaDayCell } from '../internals/components/AgendaDayCell';
 import { useEventCalendarStyledContext } from '../event-calendar/EventCalendarStyledContext';
-import { formatVisibleDays, getSiblingMonthStart } from '../internals/utils/date-utils';
+import {
+  formatVisibleDays,
+  getDefaultFocusedCell,
+  getSiblingMonthStart,
+} from '../internals/utils/date-utils';
+import { useCalendarGridPageNavigation } from '../internals/hooks/useCalendarGridPageNavigation';
 
 const getAgendaViewRootStyles = ({ theme }: { theme: Theme }) => ({
   boxSizing: 'border-box' as const,
@@ -64,16 +67,12 @@ const AgendaViewGrid = styled(CalendarGrid.Root, {
   slot: 'AgendaView',
 })(getAgendaViewRootStyles);
 
-// The rows of a day are `display: contents`, so their cells are placed in this grid:
-// the day header in the first column, spanning every row, and one event per row in the second.
-// The last row takes the space left when the day header is taller than the events.
 const AgendaViewRow = styled('div', {
   name: 'MuiEventCalendar',
   slot: 'AgendaViewRow',
 })(({ theme }) => ({
   display: 'grid',
   gridTemplateColumns: '190px 1fr',
-  gridTemplateRows: 'repeat(var(--row-count, 1), auto) 1fr',
   '&:not(:last-child)': {
     borderBottom: `1px solid ${(theme.vars || theme).palette.divider}`,
   },
@@ -83,8 +82,6 @@ const DayHeaderCell = styled('div', {
   name: 'MuiEventCalendar',
   slot: 'AgendaViewDayHeaderCell',
 })(({ theme }) => ({
-  gridColumn: 1,
-  gridRow: '1 / -1',
   display: 'flex',
   alignItems: 'flex-start',
   borderInlineEnd: `1px solid ${(theme.vars || theme).palette.divider}`,
@@ -154,27 +151,6 @@ const AgendaYearAndMonthLabel = styled('span', {
   },
 }));
 
-const EventsList = styled('div', {
-  name: 'MuiEventCalendar',
-  slot: 'AgendaViewEventsList',
-})(({ theme }) => ({
-  display: 'contents',
-  [`& > [role="row"]`]: {
-    display: 'contents',
-  },
-  [`& > [role="row"] > [role="gridcell"]`]: {
-    gridColumn: 2,
-    alignSelf: 'start',
-    paddingInline: theme.spacing(1),
-  },
-  [`& > [role="row"]:first-of-type > [role="gridcell"]`]: {
-    paddingTop: theme.spacing(1),
-  },
-  [`& > [role="row"]:last-of-type > [role="gridcell"]`]: {
-    paddingBottom: theme.spacing(1),
-  },
-}));
-
 const AgendaViewWeekNumberLabel = styled('span', {
   name: 'MuiEventCalendar',
   slot: 'AgendaViewWeekNumberLabel',
@@ -213,18 +189,9 @@ interface AgendaDay {
   occurrences: SchedulerEventOccurrence[];
   weekNumber: number;
   isFirstDayOfWeek: boolean;
-  /**
-   * The index, among all the events of the agenda, of the first event of the day.
-   * The keyboard moves through the events with it.
-   */
-  firstEventIndex: number;
-  /**
-   * The `aria-rowindex` of the first row of the day, the week number row excluded.
-   */
-  firstRowIndex: number;
 }
 
-const AGENDA_ROW_TYPES: GridRowType[] = ['agenda'];
+const AGENDA_ROW_TYPES: GridRowType[] = ['day-grid'];
 
 const AGENDA_VIEW_DEFINITION: EventCalendarViewDefinition = {
   siblingVisibleDateGetter: ({ state, delta }) => {
@@ -267,12 +234,10 @@ export const AgendaView = React.memo(
     const days = isLoading && visibleDays.length === 0 ? baseVisibleDays : visibleDays;
     const occurrencesMap = useEventOccurrencesGroupedByDay({ days });
 
-    const { agendaDays, eventCount, rowCount } = React.useMemo(() => {
+    const daysWithOccurrences = React.useMemo(() => {
       // The week number heads the first day of each week, so it's only computed when shown.
       const result: AgendaDay[] = [];
       let previousWeekStartDayNumber: number | null = null;
-      let eventIndex = 0;
-      let rowIndex = 1;
       for (const date of days) {
         const occurrences = sortEventOccurrences(occurrencesMap.get(getPlainDateKey(date)) || []);
         let weekNumber = 0;
@@ -285,66 +250,39 @@ export const AgendaView = React.memo(
           }
           previousWeekStartDayNumber = weekStartDayNumber;
         }
-        if (isFirstDayOfWeek) {
-          rowIndex += 1;
-        }
-        result.push({
-          date,
-          occurrences,
-          weekNumber,
-          isFirstDayOfWeek,
-          firstEventIndex: eventIndex,
-          firstRowIndex: rowIndex,
-        });
-        // A day without events, or while loading, still has a row for its header.
-        const visibleOccurrenceCount = isLoading ? 0 : occurrences.length;
-        eventIndex += visibleOccurrenceCount;
-        rowIndex += Math.max(visibleOccurrenceCount, 1);
+        result.push({ date, occurrences, weekNumber, isFirstDayOfWeek });
       }
-      return { agendaDays: result, eventCount: eventIndex, rowCount: rowIndex - 1 };
-    }, [days, occurrencesMap, showWeekNumber, weekInfo, isLoading]);
+      return result;
+    }, [days, occurrencesMap, showWeekNumber, weekInfo]);
 
-    const rowsPerType = React.useMemo(() => ({ agenda: eventCount }), [eventCount]);
+    // One row per day, each with a single cell the keyboard moves to.
+    const rows = React.useMemo(() => days.map((day) => [day]), [days]);
+    const rowsPerType = React.useMemo(() => ({ 'day-grid': days.length }), [days.length]);
+    // Today, else the first day.
+    const defaultFocusedCell = React.useMemo(
+      () => getDefaultFocusedCell(rows, 'day-grid', [nowDayNumber]),
+      [rows, nowDayNumber],
+    );
+    const pageNavigation = useCalendarGridPageNavigation(rows);
 
-    const actionsRef = React.useRef<CalendarGrid.Root.Actions>(null);
-    // Page Up and Page Down move to the first event of the previous or the next day with events.
-    const handlePageNavigation = (direction: 1 | -1, coordinates: GridCellCoordinates) => {
-      if (isLoading) {
-        return;
-      }
-      const daysWithEvents = agendaDays.filter((day) => day.occurrences.length > 0);
-      // The day of the focused event: the last one starting at or before it.
-      let dayIndex = -1;
-      while (
-        dayIndex + 1 < daysWithEvents.length &&
-        daysWithEvents[dayIndex + 1].firstEventIndex <= coordinates.rowIndex
-      ) {
-        dayIndex += 1;
-      }
-      const targetDay = daysWithEvents[dayIndex + direction];
-      if (dayIndex === -1 || targetDay == null) {
-        return;
-      }
-      actionsRef.current?.focusCell({
-        rowType: 'agenda',
-        rowIndex: targetDay.firstEventIndex,
-        columnIndex: 0,
-      });
-    };
-
-    if (!isLoading && days.length === 0) {
+    // While loading, the days can be empty too (hidden weekends): nothing to show yet.
+    if (days.length === 0) {
       return (
         <AgendaViewRoot
           {...props}
           ref={forwardedRef}
           className={clsx(props.className, classes.agendaView)}
         >
-          <AgendaViewEmptyState className={classes.agendaViewEmptyState} role="status">
-            {localeText.agendaViewEmptyStateLabel}
-          </AgendaViewEmptyState>
+          {!isLoading && (
+            <AgendaViewEmptyState className={classes.agendaViewEmptyState} role="status">
+              {localeText.agendaViewEmptyStateLabel}
+            </AgendaViewEmptyState>
+          )}
         </AgendaViewRoot>
       );
     }
+
+    let ariaRowIndex = 0;
 
     return (
       <AgendaViewGrid
@@ -352,60 +290,33 @@ export const AgendaView = React.memo(
         ref={forwardedRef}
         className={clsx(props.className, classes.agendaView)}
         aria-label={localeText.calendarGridAriaLabel(formatVisibleDays(locale, days))}
-        aria-rowcount={rowCount}
-        aria-colcount={2}
         rowTypes={AGENDA_ROW_TYPES}
         rowsPerType={rowsPerType}
+        defaultFocusedCell={defaultFocusedCell}
         tabStopResetKey={`${getDayNumber(days[0])}-${getDayNumber(days[days.length - 1])}`}
-        actionsRef={actionsRef}
-        onPageNavigation={handlePageNavigation}
+        actionsRef={pageNavigation.actionsRef}
+        onPageNavigation={pageNavigation.onPageNavigation}
+        aria-rowcount={
+          days.length + daysWithOccurrences.filter((day) => day.isFirstDayOfWeek).length
+        }
+        aria-colcount={2}
       >
-        {agendaDays.map(
-          ({ date, occurrences, isFirstDayOfWeek, weekNumber, firstEventIndex, firstRowIndex }) => {
+        {daysWithOccurrences.map(
+          ({ date, occurrences, isFirstDayOfWeek, weekNumber }, dayIndex) => {
             const dateKey = getPlainDateKey(date);
             const isToday = getDayNumber(date) === nowDayNumber;
-            const headerId = `${schedulerId}-DayHeaderCell-${dateKey}`;
-            const visibleOccurrences = isLoading ? [] : occurrences;
-
-            const dayHeader = (
-              <DayHeaderCell
-                className={classes.agendaViewDayHeaderCell}
-                id={headerId}
-                role="rowheader"
-                aria-label={formatWeekdayMonthAndDayOfMonth(locale, date)}
-                data-current={isToday ? '' : undefined}
-                aria-current={isToday ? 'date' : undefined}
-              >
-                <DayNumberCell
-                  className={classes.agendaViewDayNumberCell}
-                  data-current={isToday ? '' : undefined}
-                >
-                  {formatDayOfMonth(locale, date)}
-                </DayNumberCell>
-                <WeekDayCell className={classes.agendaViewWeekDayCell}>
-                  <AgendaWeekDayNameLabel
-                    className={classes.agendaViewWeekDayNameLabel}
-                    style={{ '--number-of-lines': 1 } as React.CSSProperties}
-                  >
-                    {formatWeekday(locale, date)}
-                  </AgendaWeekDayNameLabel>
-                  <AgendaYearAndMonthLabel
-                    className={classes.agendaViewYearAndMonthLabel}
-                    style={{ '--number-of-lines': 1 } as React.CSSProperties}
-                  >
-                    {formatMonthAndYear(locale, date)}
-                  </AgendaYearAndMonthLabel>
-                </WeekDayCell>
-              </DayHeaderCell>
-            );
-
+            const hasWeekNumberRow = showWeekNumber && isFirstDayOfWeek;
+            if (hasWeekNumberRow) {
+              ariaRowIndex += 1;
+            }
+            ariaRowIndex += 1;
             return (
               <React.Fragment key={dateKey}>
-                {showWeekNumber && isFirstDayOfWeek && (
+                {hasWeekNumberRow && (
                   <AgendaViewWeekNumberRow
                     className={classes.agendaViewWeekNumberRow}
                     role="row"
-                    aria-rowindex={firstRowIndex - 1}
+                    aria-rowindex={ariaRowIndex - 1}
                   >
                     <div role="gridcell" aria-colspan={2}>
                       <AgendaViewWeekNumberLabel
@@ -420,46 +331,40 @@ export const AgendaView = React.memo(
                 <AgendaViewRow
                   className={classes.agendaViewRow}
                   id={`${schedulerId}-AgendaViewRow-${dateKey}`}
-                  role="rowgroup"
-                  aria-labelledby={headerId}
-                  style={
-                    {
-                      '--row-count': Math.max(visibleOccurrences.length, 1),
-                    } as React.CSSProperties
-                  }
+                  role="row"
+                  aria-rowindex={ariaRowIndex}
                 >
-                  <EventsList className={classes.agendaViewEventsList}>
-                    {visibleOccurrences.length === 0 ? (
-                      <div
-                        className={classes.agendaViewEventListItem}
-                        role="row"
-                        aria-rowindex={firstRowIndex}
+                  <DayHeaderCell
+                    className={classes.agendaViewDayHeaderCell}
+                    id={`${schedulerId}-DayHeaderCell-${dateKey}`}
+                    role="rowheader"
+                    aria-colindex={1}
+                    aria-label={formatWeekdayMonthAndDayOfMonth(locale, date)}
+                    data-current={isToday ? '' : undefined}
+                    aria-current={isToday ? 'date' : undefined}
+                  >
+                    <DayNumberCell
+                      className={classes.agendaViewDayNumberCell}
+                      data-current={isToday ? '' : undefined}
+                    >
+                      {formatDayOfMonth(locale, date)}
+                    </DayNumberCell>
+                    <WeekDayCell className={classes.agendaViewWeekDayCell}>
+                      <AgendaWeekDayNameLabel
+                        className={classes.agendaViewWeekDayNameLabel}
+                        style={{ '--number-of-lines': 1 } as React.CSSProperties}
                       >
-                        {dayHeader}
-                        <div role="gridcell">
-                          {isLoading && <EventSkeleton data-variant="agenda" />}
-                        </div>
-                      </div>
-                    ) : (
-                      visibleOccurrences.map((occurrence, index) => (
-                        <div
-                          key={occurrence.key}
-                          className={classes.agendaViewEventListItem}
-                          role="row"
-                          aria-rowindex={firstRowIndex + index}
-                        >
-                          {index === 0 && dayHeader}
-                          <div role="gridcell">
-                            <AgendaEventCell
-                              occurrence={occurrence}
-                              date={date}
-                              eventIndex={firstEventIndex + index}
-                            />
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </EventsList>
+                        {formatWeekday(locale, date)}
+                      </AgendaWeekDayNameLabel>
+                      <AgendaYearAndMonthLabel
+                        className={classes.agendaViewYearAndMonthLabel}
+                        style={{ '--number-of-lines': 1 } as React.CSSProperties}
+                      >
+                        {formatMonthAndYear(locale, date)}
+                      </AgendaYearAndMonthLabel>
+                    </WeekDayCell>
+                  </DayHeaderCell>
+                  <AgendaDayCell date={date} occurrences={occurrences} rowIndex={dayIndex} />
                 </AgendaViewRow>
               </React.Fragment>
             );

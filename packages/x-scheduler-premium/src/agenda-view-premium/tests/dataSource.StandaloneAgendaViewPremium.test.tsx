@@ -198,4 +198,20 @@ describe('<StandaloneAgendaViewPremium /> - Data Source', () => {
       expect(getSkeletons()).to.have.length(0);
     });
   });
+
+  it('should render an empty agenda while loading when no day is visible', async () => {
+    // Saturday 5 and Sunday 6, both hidden.
+    renderWithDataSource(pendingGetEvents, {
+      defaultVisibleDate: new Date('2025-07-05T00:00:00Z'),
+      viewConfig: { agenda: { dayCount: 2 } },
+      defaultPreferences: { showWeekends: false },
+    });
+
+    await waitFor(() => {
+      expect(document.querySelector(`.${eventCalendarClasses.agendaView}`)).not.to.equal(null);
+    });
+    expect(getRows()).to.have.length(0);
+    expect(screen.queryByRole('grid')).to.equal(null);
+    expect(document.querySelector(`.${eventCalendarClasses.agendaViewEmptyState}`)).to.equal(null);
+  });
 });

@@ -294,20 +294,14 @@ export const EventItem = React.forwardRef(function EventItem(
   );
 
   if (href != null) {
-    // The agenda's delete-focus fallback finds the events by their `tabindex`.
-    // The agenda replaces it with its roving tab stop.
-    const linkProps = getEventLinkProps(href, 0);
     return (
       <EventItemCard
         as="a"
         ref={forwardedRef}
-        {...linkProps}
+        // The agenda's delete-focus fallback finds the events by their `tabindex`.
+        {...getEventLinkProps(href, 0)}
         data-link=""
         {...cardProps}
-        onKeyDown={(event: React.KeyboardEvent<HTMLDivElement>) => {
-          other.onKeyDown?.(event);
-          linkProps.onKeyDown(event);
-        }}
       >
         {children}
       </EventItemCard>

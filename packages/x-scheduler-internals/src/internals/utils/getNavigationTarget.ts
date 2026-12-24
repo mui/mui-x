@@ -14,7 +14,6 @@ export interface NavigationOptions {
   /**
    * Whether Ctrl (or Command) is pressed, in which case Home and End move to the first and the
    * last cell of the grid instead of the row.
-   * Ignored in the rows of the agenda, where Home and End always move in the whole grid.
    * @default false
    */
   ctrlKey?: boolean;
@@ -38,9 +37,7 @@ export function getNavigationTarget(
   columnIndex: number,
   options: NavigationOptions,
 ): GridCellCoordinates | null {
-  const { columnCount, rowTypes, rowsPerType, isRtl } = options;
-  // A row of the agenda holds a single event, so Home and End move to the first and the last one.
-  const ctrlKey = options.ctrlKey === true || rowType === 'agenda';
+  const { columnCount, rowTypes, rowsPerType, isRtl, ctrlKey = false } = options;
   const previousColumnKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
   const nextColumnKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
 

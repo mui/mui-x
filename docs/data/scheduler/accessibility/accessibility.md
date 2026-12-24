@@ -86,14 +86,8 @@ Instead, each successor describes the dependencies it waits on, for example "Can
 
 ### Agenda view
 
-The agenda is a layout grid, as described by the [grid pattern](https://www.w3.org/WAI/ARIA/apg/patterns/grid/), with two columns: the days and their events.
-It's a `role="grid"` named after the days it displays (for example, "July 3 – 14, 2025, events calendar"), with `aria-rowcount`, `aria-colcount`, and `aria-rowindex` on every row.
-
-- Each day is a `role="rowgroup"` named after its date through `aria-labelledby`. The name of each event also contains its day (see [Events](#events)).
-- Each event is a row of its own, with the event in a `role="gridcell"`.
-- The day header is the `role="rowheader"` of the day's first row. Its `aria-label` contains the weekday, the month, and the day of the month (for example, `"Monday, May 26"`). Today's day header carries `aria-current="date"`.
-- A day without events, shown when `showEmptyDaysInAgenda` is enabled, has a single row with its day header and an empty cell.
-- When `showWeekNumber` is enabled, each week number is a row of its own before the first day of its week.
+The agenda uses the same grid as the [Month view](#month-view), with one row per day: the day header is its row header, and its cell holds the day's events.
+Today's day header carries `aria-current="date"`.
 
 ### Main calendar region
 
@@ -120,11 +114,13 @@ Some devices may lack certain keys, requiring the use of key combinations. In th
 
 ### Calendar grid
 
-The Week, Day, and Month views implement the [grid pattern](https://www.w3.org/WAI/ARIA/apg/patterns/grid/): the grid is a single tab stop, and the arrow keys move between its cells.
+The Week, Day, Month, and Agenda views implement the [grid pattern](https://www.w3.org/WAI/ARIA/apg/patterns/grid/): the grid is a single tab stop, and the arrow keys move between its cells.
 
 **Week and Day views** expose three logical rows: the header row (day names), the all-day row, and the timed-events row. Arrow keys move across all three rows.
 
 **Month view** exposes the header row and one day-grid row per week. Arrow keys move between the header and each week row, and between individual weeks.
+
+**Agenda view** exposes one row per day. Arrow keys move between the days, and <kbd class="key">C</kbd> does nothing, as the agenda doesn't create events.
 
 In right-to-left layouts, <kbd class="key">Arrow Left</kbd> and <kbd class="key">Arrow Right</kbd> are swapped, so the focus follows the visual direction.
 
@@ -138,8 +134,8 @@ In right-to-left layouts, <kbd class="key">Arrow Left</kbd> and <kbd class="key"
 |                                         <kbd class="key">End</kbd> | Moves focus to the last cell of the row                                                                                                                                                                                    |
 | <kbd><kbd class="key">Ctrl</kbd>+<kbd class="key">Home</kbd></kbd> | Moves focus to the first cell of the grid                                                                                                                                                                                  |
 |  <kbd><kbd class="key">Ctrl</kbd>+<kbd class="key">End</kbd></kbd> | Moves focus to the last cell of the grid                                                                                                                                                                                   |
-|                                   <kbd class="key">Page Down</kbd> | Moves to the next month, week, or day, depending on the view. Focus stays on the same day of the month in the Month view, and on the same cell in the Week and Day views                                                   |
-|                                     <kbd class="key">Page Up</kbd> | Moves to the previous month, week, or day, depending on the view                                                                                                                                                           |
+|                                   <kbd class="key">Page Down</kbd> | Moves to the next month, week, day, or days of the agenda, depending on the view. Focus stays on the same day of the month in the Month view, and on the same cell in the other views                                      |
+|                                     <kbd class="key">Page Up</kbd> | Moves to the previous month, week, day, or days of the agenda, depending on the view                                                                                                                                       |
 |          <kbd class="key">Enter</kbd> or <kbd class="key">F2</kbd> | On a day-grid or time-grid cell: moves focus to the first item of the cell. On a header cell, <kbd class="key">Enter</kbd> opens that day's view                                                                           |
 |                                           <kbd class="key">C</kbd> | Creates an event in the focused cell                                                                                                                                                                                       |
 
@@ -162,27 +158,6 @@ Once you move into a cell, focus goes through its items: the events, and in the 
 
 On touch devices, activating an event shows a toolbar with its actions instead of opening it.
 <kbd class="key">Tab</kbd> then moves between the event and the toolbar, the arrow keys, <kbd class="key">Home</kbd> and <kbd class="key">End</kbd> move between its buttons, and <kbd class="key">Escape</kbd> closes it.
-
-### Agenda view
-
-The Agenda view implements the same [grid pattern](https://www.w3.org/WAI/ARIA/apg/patterns/grid/) as the calendar grid, with a cell per event: the agenda is a single tab stop, and the arrow keys move between its events.
-
-|                                                                                   Keys | Description                                                                           |
-| -------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------ |
-|                                                      <kbd class="key">Arrow Down</kbd> | Moves focus to the next event, in the same day or in the next day with events         |
-|                                                        <kbd class="key">Arrow Up</kbd> | Moves focus to the previous event, in the same day or in the previous day with events |
-|                                                            <kbd class="key">Home</kbd> | Moves focus to the first event of the agenda                                          |
-|                                                             <kbd class="key">End</kbd> | Moves focus to the last event of the agenda                                           |
-|                                                       <kbd class="key">Page Down</kbd> | Moves focus to the first event of the next day with events                            |
-|                                                         <kbd class="key">Page Up</kbd> | Moves focus to the first event of the previous day with events                        |
-|                           <kbd class="key">Enter</kbd> or <kbd class="key">Space</kbd> | Opens the focused event                                                               |
-| <kbd class="key">Shift</kbd>+<kbd class="key">F10</kbd> or <kbd class="key">Menu</kbd> | Opens the [event context menu](#event-context-menu) for the focused event             |
-
-Unlike in the other views, <kbd class="key">Page Down</kbd> and <kbd class="key">Page Up</kbd> don't change the displayed dates: use the **Previous** and **Next** buttons of the header toolbar.
-Focus stays on the first or the last event when there is no event to move to.
-
-<kbd class="key">Tab</kbd> moves into the agenda, on the last focused event or on the first one, and the next <kbd class="key">Tab</kbd> moves out of it.
-When the displayed dates change, the first event becomes the tab stop again.
 
 ### Resources sidebar
 
@@ -219,7 +194,7 @@ The dialog is labeled by its event title via `aria-labelledby`.
 - When the dialog shows the General and Recurrence tabs, the General tab panel uses `role="tabpanel"` with `aria-labelledby` pointing to its tab; without tabs the panel claims no tab semantics. The panel and its attributes stay owned by the dialog when the tab content is replaced through the [`eventDialogGeneralTab` slot](/x/react-scheduler/components/event-dialog/).
 - The Recurrence tab panel uses `role="tabpanel"` with `aria-labelledby` pointing to its tab.
 - The recurring scope confirmation dialog radio group has an `aria-label` (default: `"Editing recurring events scope"`).
-- The delete confirmation dialog, unlike the Event Dialog itself, is modal. It is labeled by its title via `aria-labelledby` and described by its message via `aria-describedby`. On Cancel, Escape, or a backdrop click, nothing is deleted and focus returns to the control that opened it (the toolbar's Delete button, the dialog's own Delete event button, or the event itself from the context menu). Once a deletion is confirmed, focus moves to the grid cell that owned the event, or — in the agenda view, which has no such cell — to the next event, or the previous one if none follows.
+- The delete confirmation dialog, unlike the Event Dialog itself, is modal. It is labeled by its title via `aria-labelledby` and described by its message via `aria-describedby`. On Cancel, Escape, or a backdrop click, nothing is deleted and focus returns to the control that opened it (the toolbar's Delete button, the dialog's own Delete event button, or the event itself from the context menu). Once a deletion is confirmed, focus moves to the grid cell that owned the event, or in the agenda view to the next event, or the previous one if none follows.
 
 ## More Events popover
 
