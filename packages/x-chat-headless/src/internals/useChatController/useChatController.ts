@@ -113,9 +113,19 @@ export function useChatController<Cursor = string>({
   );
 
   const stopStreaming = React.useCallback(() => {
-    store.state.activeStreamAbortController?.abort();
-    store.setActiveStreamAbortController(null);
-    runtimeRef.current.adapter.stop?.();
+    const run = inFlightRunRef.current;
+    if (run) {
+      run.isReplaceable = false;
+    }
+    try {
+      store.state.activeStreamAbortController?.abort();
+      store.setActiveStreamAbortController(null);
+      runtimeRef.current.adapter.stop?.();
+    } finally {
+      if (run) {
+        run.isReplaceable = run.signal.aborted;
+      }
+    }
   }, [store]);
 
   // Keeps an unscoped stream when the active conversation becomes the one it belongs to: the id its
@@ -435,6 +445,10 @@ export function useChatController<Cursor = string>({
 
   React.useEffect(
     () => () => {
+      // A callback of the aborted reply must not start a request that nothing can stop.
+      if (inFlightRunRef.current) {
+        inFlightRunRef.current.isReplaceable = false;
+      }
       store.state.activeStreamAbortController?.abort();
       store.setActiveStreamAbortController(null);
       runtimeRef.current.adapter.stop?.();

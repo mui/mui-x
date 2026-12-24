@@ -40,6 +40,9 @@ export interface SendMessageActionsRuntimeRef<Cursor = string> {
 export interface InFlightRun extends ProcessStreamRun {
   /** Whether each conversation the run has seen appeared during the reply; the first sighting wins. */
   isAddedById: Map<string, boolean>;
+  signal: AbortSignal;
+  /** Set once the stop that aborted the run is over; before that, the stop would also hit a new request. */
+  isReplaceable?: boolean;
 }
 
 /** Records, for an unscoped run in flight, how it first saw each conversation. */
@@ -71,11 +74,10 @@ export function createSendMessageActions<Cursor = string>(params: {
     inFlightRunRef,
   } = params;
 
-  // Synchronous flag to guard against double-invocation in React 18 Strict Mode.
-  // `store.state.isStreaming` is updated synchronously, but React 18 may re-trigger
-  // effects before the store subscription causes a re-render that makes the guard
-  // effective. This flag is set immediately before any async work.
-  let isSending = false;
+  // Set while a request writes to the store before its run takes the slot, so a subscriber can't send.
+  let isStarting = false;
+  // The run that last sent each user message; only that run writes its final status.
+  const runByUserMessageId = new Map<string, InFlightRun>();
   const attachmentsByUserMessageId = new Map<string, ChatDraftAttachment[]>();
 
   function pruneAttachmentsByMessageIds(messageIds: readonly string[]) {
@@ -92,21 +94,48 @@ export function createSendMessageActions<Cursor = string>(params: {
     }
   }
 
-  function startRun(conversationId: string | undefined): InFlightRun {
+  // An aborted run doesn't block the next one while its adapter or callbacks settle. With controlled
+  // messages it does: until the parent renders, the store may hold the thread that was left.
+  function isBusy(): boolean {
+    const run = inFlightRunRef.current;
+    const isReplaceable = run?.isReplaceable && store.parameters.messages === undefined;
+    return isStarting || store.state.isStreaming || (run != null && !isReplaceable);
+  }
+
+  function startRun(conversationId: string | undefined, signal: AbortSignal): InFlightRun {
     // Only an unscoped run can be kept on a switch, so only it needs the snapshot.
     const run: InFlightRun = {
       conversationId,
       isAddedById: new Map(
         conversationId == null ? store.state.conversationIds.map((id) => [id, false]) : [],
       ),
+      signal,
     };
+    if (inFlightRunRef.current) {
+      inFlightRunRef.current.isReplaced = true;
+    }
     inFlightRunRef.current = run;
+    isStarting = false;
     return run;
   }
 
   function endRun(run: InFlightRun) {
     if (inFlightRunRef.current === run) {
       inFlightRunRef.current = null;
+    }
+  }
+
+  function clearStreaming(run: InFlightRun) {
+    if (!run.isReplaced) {
+      store.setStreaming(false);
+    }
+  }
+
+  function reportError(run: InFlightRun, error: ChatError) {
+    if (run.isReplaced) {
+      runtimeRef.current.onError?.(error);
+    } else {
+      setRuntimeError(error);
     }
   }
 
@@ -125,8 +154,12 @@ export function createSendMessageActions<Cursor = string>(params: {
     // A conflicting `start` stops the reading; end the request as `stopStreaming` does, before `onFinish`.
     const endConflictingRequest = () => {
       if (hasConversationConflict(run) && !abortController.signal.aborted) {
-        abortController.abort();
-        adapter.stop?.();
+        try {
+          abortController.abort();
+          adapter.stop?.();
+        } finally {
+          run.isReplaceable = true;
+        }
       }
     };
     const finishAtStart = async (payload: ChatOnFinishPayload) => {
@@ -220,7 +253,7 @@ export function createSendMessageActions<Cursor = string>(params: {
       if (!reconnectStream || abortController.signal.aborted) {
         // Before the store write: a subscriber that switches conversations must not keep this run.
         run.isFinished = true;
-        store.setStreaming(false);
+        clearStreaming(run);
         finalResult = result;
       } else {
         finalResult = await processStream(store, reconnectStream, {
@@ -233,7 +266,7 @@ export function createSendMessageActions<Cursor = string>(params: {
       }
     } catch (error) {
       run.isFinished = true;
-      store.setStreaming(false);
+      clearStreaming(run);
 
       if (abortController.signal.aborted) {
         finalResult = {
@@ -319,7 +352,7 @@ export function createSendMessageActions<Cursor = string>(params: {
     message: ChatMessage,
     attachments?: ChatDraftAttachment[],
   ): Promise<void> {
-    if (isSending || store.state.isStreaming) {
+    if (isBusy()) {
       return;
     }
 
@@ -331,7 +364,7 @@ export function createSendMessageActions<Cursor = string>(params: {
       status: 'sending',
     };
 
-    isSending = true;
+    isStarting = true;
     store.addMessage(nextMessage);
     store.setStreaming(true, conversationId);
     store.setError(null);
@@ -345,7 +378,9 @@ export function createSendMessageActions<Cursor = string>(params: {
 
     const abortController = new AbortController();
     store.setActiveStreamAbortController(abortController);
-    const run = startRun(conversationId);
+    const run = startRun(conversationId, abortController.signal);
+
+    runByUserMessageId.set(nextMessage.id, run);
 
     // Unique fallback id for this run; used only when the adapter's `start`
     // chunk carries no `messageId` of its own.
@@ -367,6 +402,10 @@ export function createSendMessageActions<Cursor = string>(params: {
         fallbackMessageId,
       );
 
+      if (runByUserMessageId.get(nextMessage.id) !== run) {
+        return;
+      }
+
       let status: 'cancelled' | 'error' | 'sent';
       if (result.status === 'cancelled') {
         status = 'cancelled';
@@ -382,21 +421,24 @@ export function createSendMessageActions<Cursor = string>(params: {
         store.clearMessageError(nextMessage.id);
       }
 
-      if (result.messageId) {
+      // A regeneration may have replaced this reply; without a link, `retry` finds replies by position.
+      if (result.messageId && !run.isReplaced) {
         assistantMessageIdByUserMessageIdRef.current.set(nextMessage.id, result.messageId);
       }
 
-      if (result.isError && store.state.error) {
+      if (result.isError && !run.isReplaced && store.state.error) {
         runtimeRef.current.onError?.(store.state.error);
       }
     } catch (error) {
       run.isFinished = true;
-      store.updateMessage(nextMessage.id, {
-        status: abortController.signal.aborted ? 'cancelled' : 'error',
-      });
+      if (runByUserMessageId.get(nextMessage.id) === run) {
+        store.updateMessage(nextMessage.id, {
+          status: abortController.signal.aborted ? 'cancelled' : 'error',
+        });
+      }
 
       if (abortController.signal.aborted) {
-        store.setStreaming(false);
+        clearStreaming(run);
         return;
       }
 
@@ -405,7 +447,8 @@ export function createSendMessageActions<Cursor = string>(params: {
         return;
       }
 
-      setRuntimeError(
+      reportError(
+        run,
         (() => {
           const runtimeError = createRuntimeError(
             'SEND_ERROR',
@@ -423,9 +466,11 @@ export function createSendMessageActions<Cursor = string>(params: {
           return runtimeError;
         })(),
       );
-      store.setStreaming(false);
+      clearStreaming(run);
     } finally {
-      isSending = false;
+      if (runByUserMessageId.get(nextMessage.id) === run) {
+        runByUserMessageId.delete(nextMessage.id);
+      }
       if (store.state.activeStreamAbortController === abortController) {
         store.setActiveStreamAbortController(null);
       }
@@ -457,7 +502,7 @@ export function createSendMessageActions<Cursor = string>(params: {
       return null;
     }
 
-    if (isSending || store.state.isStreaming) {
+    if (isBusy()) {
       return null;
     }
 
@@ -478,7 +523,7 @@ export function createSendMessageActions<Cursor = string>(params: {
     // Hoist the streaming guard above any destructive work so retrying while a
     // stream is in flight is a clean no-op rather than wiping prior assistant
     // messages and then silently bailing inside `sendExistingMessage` (#2).
-    if (isSending || store.state.isStreaming) {
+    if (isBusy()) {
       return;
     }
 
@@ -504,7 +549,7 @@ export function createSendMessageActions<Cursor = string>(params: {
     }
 
     // Hoist the streaming guard above any destructive work — same as `retry`.
-    if (isSending || store.state.isStreaming) {
+    if (isBusy()) {
       return;
     }
 
@@ -558,10 +603,7 @@ export function createSendMessageActions<Cursor = string>(params: {
       return;
     }
 
-    // Adapter path. Set `isSending` synchronously, before any `await`, so the
-    // Strict Mode double-invocation guard is effective (the same failure mode
-    // the flag defeats in `sendExistingMessage`).
-    isSending = true;
+    isStarting = true;
 
     const conversationId = anchorMessage.conversationId ?? store.state.activeConversationId;
 
@@ -585,7 +627,7 @@ export function createSendMessageActions<Cursor = string>(params: {
 
     const abortController = new AbortController();
     store.setActiveStreamAbortController(abortController);
-    const run = startRun(conversationId);
+    const run = startRun(conversationId, abortController.signal);
 
     // Fresh fallback id: the prior assistant run was just removed above, so a
     // regenerated reply with no adapter-supplied id targets a new message.
@@ -612,20 +654,20 @@ export function createSendMessageActions<Cursor = string>(params: {
         },
       );
 
-      if (result.messageId) {
+      if (result.messageId && !run.isReplaced) {
         assistantMessageIdByUserMessageIdRef.current.set(anchorUserMessageId, result.messageId);
       }
 
       // Postlude (mirrors `sendExistingMessage` — `processStreamWithReconnect`
       // never fires `onError` itself): surface mid-stream errors through the
       // public callback. Partial output is kept with the stream-reported status.
-      if (result.isError && store.state.error) {
+      if (result.isError && !run.isReplaced && store.state.error) {
         runtimeRef.current.onError?.(store.state.error);
       }
     } catch (error) {
       run.isFinished = true;
       if (abortController.signal.aborted) {
-        store.setStreaming(false);
+        clearStreaming(run);
         return;
       }
 
@@ -681,8 +723,9 @@ export function createSendMessageActions<Cursor = string>(params: {
         }
       }
 
-      store.setStreaming(false);
-      setRuntimeError(
+      clearStreaming(run);
+      reportError(
+        run,
         createRuntimeError(
           'REGENERATE_ERROR',
           getErrorMessage('Unable to regenerate the response.', error),
@@ -696,7 +739,6 @@ export function createSendMessageActions<Cursor = string>(params: {
         ),
       );
     } finally {
-      isSending = false;
       if (store.state.activeStreamAbortController === abortController) {
         store.setActiveStreamAbortController(null);
       }
