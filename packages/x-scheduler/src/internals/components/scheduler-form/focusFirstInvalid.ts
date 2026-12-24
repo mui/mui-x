@@ -18,3 +18,16 @@ export function focusFirstInvalid(container: Element): void {
     control.select();
   }
 }
+
+/**
+ * Counts the invalid controls in `container` whose description or error message contains `text`.
+ */
+export function countInvalidDescribedBy(container: Element, text: string): number {
+  const root = container.getRootNode() as Document | ShadowRoot;
+  const controls = container.querySelectorAll<HTMLElement>(INVALID_CONTROL_SELECTOR);
+  return Array.from(controls).filter((control) =>
+    ['aria-describedby', 'aria-errormessage']
+      .flatMap((attribute) => control.getAttribute(attribute)?.split(/\s+/) ?? [])
+      .some((id) => root.getElementById(id)?.textContent?.includes(text)),
+  ).length;
+}

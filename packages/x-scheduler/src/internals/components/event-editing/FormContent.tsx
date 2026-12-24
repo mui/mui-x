@@ -68,7 +68,7 @@ import {
 } from '../event-dialog/form/EventDialogFormContext';
 import { eventDialogFormSelectors } from '../event-dialog/form/EventDialogFormStore';
 import { usePushPlaceholder } from '../event-dialog/usePushPlaceholder';
-import { focusFirstInvalid } from '../scheduler-form/focusFirstInvalid';
+import { countInvalidDescribedBy, focusFirstInvalid } from '../scheduler-form/focusFirstInvalid';
 import { deleteOccurrenceAndRestoreFocus } from '../../utils/focus-utils';
 import {
   dialogContentBaseStyles,
@@ -472,7 +472,10 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
     const missingErrors = Array.from(previousCounts)
       .filter(
         ([error, previousCount]) =>
-          countInForm(error) - previousCount < fieldErrors.filter((item) => item === error).length,
+          Math.max(
+            countInForm(error) - previousCount,
+            formRef.current ? countInvalidDescribedBy(formRef.current, error) : 0,
+          ) < fieldErrors.filter((item) => item === error).length,
       )
       .map(([error]) => error);
     if (missingErrors.length > 0) {

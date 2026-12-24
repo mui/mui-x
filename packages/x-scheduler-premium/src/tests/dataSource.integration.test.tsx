@@ -25,7 +25,10 @@ import { createCachedDataSource, dataSourceFeature } from '@mui/x-scheduler-prem
 import type { SchedulerDataSource } from '@mui/x-scheduler-premium/models';
 import type { SchedulerEvent } from '@mui/x-scheduler/models';
 import { eventCalendarClasses } from '@mui/x-scheduler/event-calendar';
-import { useEventDialogFormField } from '@mui/x-scheduler/event-dialog';
+import {
+  EventDialogResourceAndColorSection,
+  useEventDialogFormField,
+} from '@mui/x-scheduler/event-dialog';
 import { describe, expect, it, vi } from 'vitest';
 
 const resource = ResourceBuilder.new().id('r1').title('Room').build();
@@ -751,6 +754,38 @@ describe('Data source integration', () => {
       await user.click(within(dialog).getByRole('button', { name: 'Save' }));
       expect((await within(dialog).findByRole('alert')).textContent).to.equal('Too many people.');
       expect(within(dialog).getByText('Pick another title.')).not.to.equal(null);
+    });
+
+    it('should show the error only in its field when it replaces a warning with the same text', async () => {
+      function GeneralTab() {
+        const { error } = useEventDialogFormField('resourceIds');
+        return (
+          <React.Fragment>
+            <EventDialogResourceAndColorSection />
+            {error === undefined && <p>The room is taken.</p>}
+          </React.Fragment>
+        );
+      }
+      const { user, dialog } = await openDialog(
+        async () => ({ action: 'reject', errors: { fields: { resource: 'The room is taken.' } } }),
+        {
+          renderComponent: (dataSource) => (
+            <EventCalendarPremium
+              {...props}
+              dataSource={dataSource}
+              defaultView="week"
+              slots={{ eventDialogGeneralTab: GeneralTab }}
+            />
+          ),
+        },
+      );
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      await waitFor(() =>
+        expect(within(dialog).getByLabelText(/resource/i)).toHaveAccessibleDescription(
+          'The room is taken.',
+        ),
+      );
+      expect(within(dialog).queryByRole('alert')).to.equal(null);
     });
 
     it('should close the dialog when the event became recurring', async () => {
