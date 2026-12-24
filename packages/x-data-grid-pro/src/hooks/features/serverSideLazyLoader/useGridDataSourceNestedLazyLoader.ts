@@ -41,11 +41,15 @@ import {
   useGridDataSourcePolling,
   asReplaceUpdates,
 } from '@mui/x-data-grid/internals';
-import type { GridStrategyProcessor, GridTreeDepths } from '@mui/x-data-grid/internals';
+import type {
+  GridDataSourceFetchRowsParams,
+  GridStrategyProcessor,
+  GridTreeDepths,
+} from '@mui/x-data-grid/internals';
 import type { GridGetRowsParamsPro as GridGetRowsParams } from '../dataSource/models';
 import type { GridPrivateApiPro } from '../../../models/gridApiPro';
 import type { DataGridProProcessedProps } from '../../../models/dataGridProProps';
-import { findSkeletonRowsSection } from '../lazyLoader/utils';
+import { findSkeletonRowsSection, isRangeShifted } from '../lazyLoader/utils';
 import { GRID_SKELETON_ROW_ROOT_ID } from '../lazyLoader/useGridLazyLoaderPreProcessors';
 import { checkGroupChildrenExpansion } from '../../../utils/tree/utils';
 
@@ -214,7 +218,7 @@ export const useGridDataSourceNestedLazyLoader = (
 
   // Viewport loads and revalidations run alongside the children requests, so they must not abort them.
   const fetchRootRowsIncremental = React.useCallback(
-    (params: Partial<GridGetRowsParams>) => {
+    (params: GridDataSourceFetchRowsParams<GridGetRowsParams>) => {
       privateApiRef.current.fetchRowsIncremental(GRID_ROOT_GROUP_ID, params);
     },
     [privateApiRef],
@@ -306,28 +310,28 @@ export const useGridDataSourceNestedLazyLoader = (
     }
 
     rowRangesByParent.forEach((range, parentId) => {
+      const params = adjustRowParams({
+        start: range.start,
+        end: range.end,
+        sortModel,
+        filterModel,
+      });
+
       if (parentId === GRID_ROOT_GROUP_ID) {
-        debouncedFetchRootRowsIncremental(
-          adjustRowParams({
-            start: range.start,
-            end: range.end,
-            sortModel,
-            filterModel,
-            groupKeys: [],
-          }),
-        );
+        const rootParams = { ...params, groupKeys: [] };
+        if (!privateApiRef.current.hasCachedRows(rootParams)) {
+          debouncedFetchRootRowsIncremental(rootParams);
+        }
         return;
       }
 
-      privateApiRef.current.fetchRowsIncremental(parentId, {
-        ...adjustRowParams({
-          start: range.start,
-          end: range.end,
-          sortModel,
-          filterModel,
-        }),
-        showChildrenLoading: false,
-      });
+      const parentNode = gridRowNodeSelector(privateApiRef, parentId) as GridDataSourceGroupNode;
+      if (!privateApiRef.current.hasCachedRows({ ...params, groupKeys: parentNode.path })) {
+        privateApiRef.current.fetchRowsIncremental(parentId, {
+          ...params,
+          showChildrenLoading: false,
+        });
+      }
     });
   });
 
@@ -514,15 +518,17 @@ export const useGridDataSourceNestedLazyLoader = (
           if (rowsStale.current) {
             return;
           }
-          debouncedFetchRootRowsIncremental(
-            adjustRowParams({
-              start: firstSkeletonIdx,
-              end: lastSkeletonIdx,
-              sortModel,
-              filterModel,
-              groupKeys: [],
-            }),
-          );
+          const rootParams = adjustRowParams({
+            start: firstSkeletonIdx,
+            end: lastSkeletonIdx,
+            sortModel,
+            filterModel,
+            groupKeys: [],
+          });
+          debouncedFetchRootRowsIncremental({
+            ...rootParams,
+            skipCache: isRangeShifted(parentChildren, rootParams, getSkeletonRowId),
+          });
         } else {
           privateApiRef.current.fetchRowsIncremental(
             parentId,

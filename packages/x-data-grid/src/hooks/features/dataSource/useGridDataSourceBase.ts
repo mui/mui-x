@@ -139,21 +139,12 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
     [apiRef],
   );
 
-  const getCachedResponse = React.useCallback(
-    (fetchParams: GridGetRowsParams) => {
-      const cacheKeys = cacheChunkManager.getCacheKeys(fetchParams);
-      const responses = cacheKeys.map((cacheKey) => cache.get(cacheKey));
-      return responses.every((response) => response !== undefined)
-        ? CacheChunkManager.mergeResponses(responses as GridGetRowsResponse[])
-        : undefined;
-    },
-    [cacheChunkManager, cache],
-  );
-
   const hasCachedRows = React.useCallback(
     (params: Partial<GridGetRowsParams> = {}) =>
-      getCachedResponse(getFetchParams(params)) !== undefined,
-    [getCachedResponse, getFetchParams],
+      cacheChunkManager
+        .getCacheKeys(getFetchParams(params))
+        .every((cacheKey) => cache.get(cacheKey) !== undefined),
+    [cacheChunkManager, cache, getFetchParams],
   );
 
   const fetchRowsInternal = React.useCallback(
@@ -195,11 +186,12 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
       const requestId = lastRequestId.current;
       const isLatestRequest = () => lastRequestId.current === requestId;
 
-      const cachedResponse = getCachedResponse(fetchParams);
+      const cacheKeys = cacheChunkManager.getCacheKeys(fetchParams);
+      const responses = cacheKeys.map((cacheKey) => cache.get(cacheKey));
 
-      if (!skipCache && cachedResponse !== undefined) {
+      if (!skipCache && responses.every((response) => response !== undefined)) {
         apiRef.current.applyStrategyProcessor('dataSourceRootRowsUpdate', {
-          response: cachedResponse,
+          response: CacheChunkManager.mergeResponses(responses as GridGetRowsResponse[]),
           fetchParams,
           options: { skipCache, keepChildrenExpanded, invalidate },
         });
@@ -276,7 +268,6 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
       cache,
       apiRef,
       getFetchParams,
-      getCachedResponse,
       standardRowsUpdateStrategyActive,
       props.dataSource?.getRows,
       onDataSourceErrorProp,
