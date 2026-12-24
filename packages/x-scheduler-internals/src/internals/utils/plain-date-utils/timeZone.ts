@@ -47,6 +47,17 @@ function getTimezoneOffsets(timezone: string): TimezoneOffsets | null {
   return offsets;
 }
 
+/**
+ * Whether the dates can be read in `timezone`: `'default'`, an IANA identifier or an offset.
+ */
+export function isSupportedTimezone(timezone: string): boolean {
+  return (
+    timezone === 'default' ||
+    getTimezoneOffsets(timezone) !== null ||
+    !Number.isNaN(parseOffset(timezone))
+  );
+}
+
 function readOffset(format: TimezoneOffsets['format'], epochMs: number): number {
   const offset = format(epochMs).split('GMT')[1];
   return offset ? parseOffset(offset) : 0;

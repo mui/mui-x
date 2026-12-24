@@ -53,11 +53,12 @@ The `exDates` and the `until` of the rule of a recurring all-day event are dates
 The `timezone` property of an all-day event doesn't move its dates: it's only used to read a date-time `until` as its date. When the event becomes timed, its `timezone` becomes the display timezone.
 A timed event made all-day without new dates keeps the dates of its timezone: its recurrence rule and exception dates stay valid, and a date-time `until` becomes the last date it covers.
 
-The Scheduler throws when an all-day event does not follow this format:
+The Scheduler does not render an all-day event that does not follow this format, and logs an error in the console during development:
 
 - a `start` or `end` that is not a `YYYY-MM-DD` date, a date-time like `2025-07-04T00:00:00` included;
-- an `end` on or before the `start`, which covers no day;
-- an exception date of an all-day series that is not a `YYYY-MM-DD` date.
+- an `end` on or before the `start`, which covers no day.
+
+An exception date of an all-day series that is not a `YYYY-MM-DD` date is ignored, with an error in the console as well.
 
 ### Timezone
 
@@ -258,14 +259,16 @@ For **This and following events**, provide a setter for `rrule` if you define a 
 
 Use the `timelineEventContent` slot to replace the text rendered inside an event block.
 The slot receives the `occurrence`, the `resource` of the row it is rendered in and the `variant` of the block.
+It also receives `eventModel`, the event as it was provided in the `events` prop or by the `dataSource`, to read the custom fields that the `occurrence` doesn't carry.
 It is placed inside the block, so the block keeps its geometry, its drag and resize handles, and its role: a button, or a link for a read-only event with an `href`.
 
 {{"demo": "EventContentSlot.js", "bg": "inline", "defaultCodeOpen": false}}
 
 The slot also renders in the placeholder that previews a drag, a resize or a creation, with `variant` set to `"placeholder"` and an `occurrence` carrying the pending dates.
+The placeholder of a creation or of a drag from the outside matches no event yet, so its `eventModel` is `null`.
 
 The slot doesn't change the accessible name of the event, which is built from its title, dates, resource, and recurrence.
-To announce the details the slot adds, pass `getEventAriaLabel`: it receives the `occurrence`, the row `resource` and the `defaultAriaLabel`, and returns the name to use.
+To announce the details the slot adds, pass `getEventAriaLabel`: it receives the `occurrence`, its `eventModel`, the row `resource` and the `defaultAriaLabel`, and returns the name to use.
 The demo above appends the ticket code to the default name.
 The block is a button or a link, so keep the content presentational (text, icons, a tooltip) rather than adding links or buttons of its own.
 

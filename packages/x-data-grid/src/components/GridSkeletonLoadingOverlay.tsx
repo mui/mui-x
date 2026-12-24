@@ -225,7 +225,7 @@ export const GridSkeletonLoadingOverlayInner = forwardRef<
     );
 
     if (!cells) {
-      throw new Error('MUI X: Expected skeleton cells to be defined with `data-field` attribute.');
+      throw new Error('Expected skeleton cells to be defined with `data-field` attribute.');
     }
 
     const resizedColIndex = columns.findIndex((col) => col.field === colDef.field);

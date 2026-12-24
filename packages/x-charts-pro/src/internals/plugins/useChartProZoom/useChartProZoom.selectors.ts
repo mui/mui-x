@@ -7,8 +7,6 @@ export const selectorChartZoomState: ChartRootSelector<UseChartProZoomSignature,
   state,
 ) => state.zoom;
 
-// Keep references to the exported selectors' state types in declarations instead of expanding
-// them into imports of private Community modules that are not package entry points.
 export const selectorChartZoomIsInteracting: (
   state: Parameters<typeof selectorChartZoomState>[0],
 ) => boolean = createSelector(selectorChartZoomState, (zoom) => zoom.isInteracting);

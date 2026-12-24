@@ -1097,7 +1097,7 @@ describe('SchedulerDataSourceCacheDefault', () => {
     });
   });
 
-  it('upsert should throw when the resolved event id is missing', () => {
+  it('upsert should ignore an event whose resolved id is missing', () => {
     const cache = new SchedulerDataSourceCacheDefault<TestEvent>({ ttl: 300_000 });
     const eventWithoutId = {
       start: '2025-07-01T00:00:00.000Z',
@@ -1105,19 +1105,24 @@ describe('SchedulerDataSourceCacheDefault', () => {
       title: 'No id',
     } as unknown as TestEvent;
 
-    expect(() => cache.upsert(eventWithoutId)).to.throw(/All events must have a unique `id`/);
+    expect(() => cache.upsert(eventWithoutId)).toErrorDev(
+      'MUI X Scheduler: All events must have a unique `id`.',
+    );
+    expect(cache.getAll()).to.deep.equal([]);
   });
 
-  it('setRange should throw when a fetched event id is missing instead of colliding on "undefined"', () => {
+  it('setRange should skip a fetched event whose id is missing instead of colliding on "undefined"', () => {
     const cache = new SchedulerDataSourceCacheDefault<TestEvent>({ ttl: 300_000 });
+    const validEvent = buildTestEvent('1');
     const eventWithoutId = {
       start: '2025-07-01T00:00:00.000Z',
       end: '2025-07-01T11:00:00.000Z',
       title: 'No id',
     } as unknown as TestEvent;
 
-    expect(() => cache.setRange(0, 1000, [buildTestEvent('1'), eventWithoutId])).to.throw(
-      /All events must have a unique `id`/,
+    expect(() => cache.setRange(0, 1000, [validEvent, eventWithoutId])).toErrorDev(
+      'MUI X Scheduler: All events must have a unique `id`.',
     );
+    expect(cache.getAll()).to.deep.equal([validEvent]);
   });
 });
