@@ -292,8 +292,12 @@ export function createConversationActions<Cursor = string>(params: {
     shouldStop: () => boolean,
   ): boolean {
     const previousId = store.state.activeConversationId;
+    const wasRemoval = current.isRemoval;
     const keepsStream = keepOrStopStream(current, id, shouldStop);
-    if (store.state.activeConversationId !== previousId) {
+    const activeId = store.state.activeConversationId;
+    // A removal of the conversation being left opens nothing, so the destination still stands.
+    const wasRemoved = activeId === undefined && !wasRemoval && current.isRemoval === true;
+    if (activeId !== previousId && !wasRemoved) {
       return false;
     }
     current.left = { id, keepsStream };
@@ -354,6 +358,7 @@ export function createConversationActions<Cursor = string>(params: {
     const current: ConversationSwitch = { completion, reject };
     const previousRun = inFlightRunRef.current;
     const previousRunConversationId = previousRun?.conversationId;
+    const wasStreaming = store.state.isStreaming;
     const previousStreamingId = store.state.streamingConversationId;
     currentSwitch = current;
     try {
@@ -368,7 +373,7 @@ export function createConversationActions<Cursor = string>(params: {
             store.state.activeConversationId === settledId &&
             (!isStreaming ||
               streamingConversationId === settledId ||
-              streamingConversationId === previousStreamingId) &&
+              (wasStreaming && streamingConversationId === previousStreamingId)) &&
             (!run ||
               run.conversationId === settledId ||
               (run === previousRun && run.conversationId === previousRunConversationId))
@@ -441,8 +446,8 @@ export function createConversationActions<Cursor = string>(params: {
     }
 
     return runSwitch((current) => {
-      // Calls `adapter.stop()` even with nothing in flight, but not again from inside a stop.
-      const shouldStop = () => current.stopPhase !== 'stopping';
+      // Calls `adapter.stop()` even with nothing in flight. Inside a stop, only for a stream started since.
+      const shouldStop = () => current.stopPhase !== 'stopping' || hasStreamToStop(current);
       if (leaveConversation(current, id, shouldStop)) {
         attempt(current, () => store.setActiveConversation(id));
       }
