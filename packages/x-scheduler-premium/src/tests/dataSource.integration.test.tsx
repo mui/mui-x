@@ -681,7 +681,8 @@ describe('Data source integration', () => {
         await screen.findByRole('button', { name: 'Saving' });
         const [{ events }] = server.source.capabilities.editing.persist.mock.calls[0];
         const created = events.created.map((item: any) => ({ ...item, id: 'server-1' }));
-        await act(async () => save.settle({ action: 'accept', events: { created } }));
+        // Not in `act`, which delays the render of React 18 until after the dialog closes.
+        save.settle({ action: 'accept', events: { created } });
         await waitFor(() => expect(screen.queryByRole('dialog')).to.equal(null));
         await waitFor(() =>
           expect(document.activeElement).to.equal(

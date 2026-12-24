@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { act, screen, waitFor, within } from '@mui/internal-test-utils';
+import { screen, waitFor, within } from '@mui/internal-test-utils';
 import type { SchedulerEvent } from '@mui/x-scheduler/models';
 import {
   createSchedulerRenderer,
@@ -112,9 +112,8 @@ describe('CompactDayViewPremium - recurring event editing', () => {
 
     await submitTitle(user, event, 'Only this event');
     await screen.findByRole('button', { name: 'Saving' });
-    await act(async () => {
-      resolvePersist();
-    });
+    // Not in `act`, which delays the render of React 18 until after the dialog closes.
+    resolvePersist();
 
     await waitFor(() => {
       expect(document.activeElement).to.equal(
