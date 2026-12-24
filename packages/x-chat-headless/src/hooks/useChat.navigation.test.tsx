@@ -1996,6 +1996,51 @@ describe('switching again during a conversation switch', () => {
       expect(replacement.signal.aborted).toBe(true);
     });
 
+    it('keeps a reply the callback sends after stop() removed the conversation left', async () => {
+      const view = setup({
+        initialConversations: conversations,
+        initialActiveConversationId: 'A',
+        onActiveConversationChange: () => {
+          void view.chat.sendMessage({ parts: [{ type: 'text', text: 'x' }] });
+        },
+      });
+      await view.settle();
+      view.adapter.stop.mockImplementationOnce(() =>
+        view.emit({ type: 'conversation-removed', conversationId: 'A' }),
+      );
+      await act(async () => {
+        await view.chat.setActiveConversation(undefined);
+      });
+      expect(view.signals).toHaveLength(1);
+      expect(view.signals[0].aborted).toBe(false);
+      expect(view.adapter.stop).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(routeNames)(
+      'can stop a reply the callback sends in the conversation it opens (%s)',
+      async (route) => {
+        const view = setup({
+          initialConversations: conversations,
+          initialActiveConversationId: 'A',
+          onActiveConversationChange: (id) => {
+            if (id === 'B') {
+              void view.chat.sendMessage({ parts: [{ type: 'text', text: 'x' }] });
+            }
+          },
+        });
+        await view.settle();
+        await act(async () => routes[route](view, 'B'));
+        expect(view.signals).toHaveLength(1);
+        expect(view.signals[0].aborted).toBe(false);
+
+        await act(async () => {
+          await view.chat.setActiveConversation('C');
+        });
+        expect(view.signals[0].aborted).toBe(true);
+        expect(view.store.state.messageIds).toEqual(['C-1']);
+      },
+    );
+
     it.each(both)(
       'does not stop a stream without a controller the callback starts while idle (%s)',
       async (route) => {

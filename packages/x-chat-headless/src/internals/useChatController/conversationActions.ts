@@ -71,7 +71,21 @@ export function createConversationActions<Cursor = string>(params: {
       return true;
     };
 
-    if (shouldResetMessages && !publish(store.resetMessages)) {
+    const resetMessages = () => {
+      const { isStreaming, streamingConversationId, activeStreamAbortController } = store.state;
+      store.resetMessages();
+      // A reply that a callback of the switch already sent here must stay stoppable.
+      if (
+        isStreaming &&
+        streamingConversationId === conversationId &&
+        activeStreamAbortController &&
+        !activeStreamAbortController.signal.aborted
+      ) {
+        store.setActiveStreamAbortController(activeStreamAbortController);
+        store.setStreaming(true, conversationId);
+      }
+    };
+    if (shouldResetMessages && !publish(resetMessages)) {
       return;
     }
 
@@ -302,7 +316,12 @@ export function createConversationActions<Cursor = string>(params: {
       return false;
     }
     // A switch away and back during the stop may have started a stream; it is left too.
-    if (!keepsStream && current.nestedSwitches !== nestedSwitches && hasStreamToStop(current)) {
+    if (
+      !keepsStream &&
+      activeId !== id &&
+      current.nestedSwitches !== nestedSwitches &&
+      hasStreamToStop(current)
+    ) {
       attempt(current, stopStreaming, true);
     }
     current.left = { id, keepsStream };
