@@ -123,7 +123,7 @@
     "languageTag": "de-DE",
     "importName": "deDE",
     "localeName": "German",
-    "missingKeysCount": 87,
+    "missingKeysCount": 66,
     "totalKeysCount": 175,
     "githubLink": "https://github.com/mui/mui-x/blob/master/packages/x-scheduler/src/locales/deDE.ts"
   },
