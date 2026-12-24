@@ -1,4 +1,4 @@
-import { createSelector, createSelectorMemoized } from '@base-ui/utils/store';
+import { createSelectorMemoized } from '@base-ui/utils/store';
 import type { AxisId, AxisItemIdentifier, ChartsAxisProps } from '../../../../models/axis';
 import { selectorChartXAxis, selectorChartYAxis } from './useChartCartesianAxisRendering.selectors';
 import {
@@ -104,16 +104,6 @@ export const selectorChartsHighlightXAxisIndex = createSelectorMemoized(
   selectAxisHighlight,
 );
 
-export const selectorChartsHighlightYAxisIndex = createSelectorMemoized(
-  selectorChartsInteractionYAxisIndex,
-  selectorChartYAxis,
-  selectorChartControlledCartesianAxisHighlight,
-  selectorChartsKeyboardYAxisIndex,
-  selectorChartsLastInteraction,
-  selectorBrushShouldPreventAxisHighlight,
-  selectAxisHighlight,
-);
-
 const selectAxisHighlightWithValue = (
   computedIndex: number | null,
   computedValue: number | Date | null,
@@ -175,36 +165,4 @@ export const selectorChartsHighlightYAxisValue = createSelectorMemoized(
   selectorBrushShouldPreventAxisHighlight,
 
   selectAxisHighlightWithValue,
-);
-
-/**
- * Get the scale of the axis with highlight if controlled. The default axis otherwise.
- * @param controlledItem The controlled value of highlightedAxis
- * @param axis The axis state after all the processing
- * @returns axis state
- */
-const selectAxis = (
-  axisItems: AxisItemIdentifier[] | undefined,
-  axis: ComputeResult<ChartsAxisProps>,
-) => {
-  if (axisItems === undefined) {
-    return [axis.axis[axis.axisIds[0]]];
-  }
-  const filteredAxes = axisItems
-    .map((item) => axis.axis[item.axisId] ?? null)
-    .filter((item) => item !== null);
-
-  return filteredAxes;
-};
-
-export const selectorChartsHighlightXAxis = createSelector(
-  selectorChartControlledCartesianAxisHighlight,
-  selectorChartXAxis,
-  selectAxis,
-);
-
-export const selectorChartsHighlightYAxis = createSelector(
-  selectorChartControlledCartesianAxisHighlight,
-  selectorChartYAxis,
-  selectAxis,
 );

@@ -1,3 +1,4 @@
+import { warnOnce } from '@mui/x-internals/warning';
 import { asCursorAgnosticChatStore } from '../store/ChatStore';
 import type { ChatStore } from '../store/ChatStore';
 import type { ChatMessage } from '../types/chat-entities';
@@ -25,6 +26,7 @@ import {
   finalizeStreamingParts,
   updateMessageParts,
   updateMessage,
+  hasConversationConflict,
 } from './streamHelpers';
 import { createTextDeltaBuffer } from './streamTextDeltaBuffer';
 
@@ -37,6 +39,8 @@ export interface ProcessStreamRun {
   canReconnect?: boolean;
   /** Set before the end of the reply is published, so a later switch does not keep the run. */
   isFinished?: boolean;
+  /** Set when `conversationId` was assigned before the stream reported one; a `start` chunk reporting another conversation then cancels the reply. */
+  isConversationInferred?: boolean;
 }
 
 export interface ProcessStreamOptions {
@@ -136,6 +140,12 @@ export async function processStream<Cursor = string>(
   const flushInterval = Math.max(0, options.flushInterval ?? DEFAULT_STREAM_FLUSH_INTERVAL);
 
   const reader = stream.getReader();
+  const stopReading = () => {
+    aborted = true;
+    void reader.cancel().catch((error) => {
+      abortCancelError = error;
+    });
+  };
 
   const finish = async (result: ProcessStreamResult) => {
     if (finishCalled) {
@@ -315,15 +325,36 @@ export async function processStream<Cursor = string>(
 
     switch (chunk.type) {
       case 'start':
+        if (chunk.conversationId != null && options.run) {
+          options.run.reportedConversationId = chunk.conversationId;
+          if (hasConversationConflict(options.run)) {
+            if (process.env.NODE_ENV !== 'production') {
+              warnOnce(
+                `MUI X Chat: The stream reported conversation "${chunk.conversationId}" after the chat switched to the added conversation "${options.run.conversationId}".\n` +
+                  'The reply was cancelled to keep it out of the wrong conversation.\n' +
+                  'Make the `start` chunk report the conversation the app adds and opens, or open the conversation it reports. ' +
+                  'See https://mui.com/x/react-chat/behavior/streaming/#switching-conversations-while-a-reply-streams.',
+              );
+            }
+            // Stop before the reply is written; the caller then ends the request like a stop.
+            endRun();
+            stopReading();
+            // Like a first `start`, clear the error a disconnect left before this reconnect.
+            if (!didStartMessage) {
+              store.setError(null);
+              if (targetMessageId) {
+                store.clearMessageError(targetMessageId);
+              }
+            }
+            return;
+          }
+        }
         // A backend-supplied id wins; otherwise keep any pre-bound target
         // (the runtime mints a unique fallback id per run, and reconnect passes
         // the resumed message's id). Clobbering with an absent id here is what
         // let two ids-less responses merge into one assistant message.
         targetMessageId = chunk.messageId ?? targetMessageId;
         startAuthor = chunk.author;
-        if (chunk.conversationId != null && options.run) {
-          options.run.reportedConversationId = chunk.conversationId;
-        }
         ensureAssistantMessage();
         return;
 
@@ -691,10 +722,7 @@ export async function processStream<Cursor = string>(
   };
 
   const abortListener = () => {
-    aborted = true;
-    void reader.cancel().catch((error) => {
-      abortCancelError = error;
-    });
+    stopReading();
     // Flush now so a later flush cannot re-add the message after a reset. With controlled messages
     // already swapped out, the re-added message is dropped by the controlled-model resync.
     flushPendingTextLikeDelta();
