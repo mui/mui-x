@@ -98,12 +98,12 @@ export function applyChanges<TEvent extends object>(
 function matchCreated<T extends object>(
   name: string,
   sent: readonly T[],
-  returned: readonly T[] | undefined,
+  returned: readonly T[] | null | undefined,
   getId: (item: T) => Id,
   ids: Map<Id, Id>,
   onMissingId: () => void,
 ): T[] {
-  if (returned === undefined) {
+  if (returned == null) {
     return [...sent];
   }
   if (returned.length !== sent.length) {
@@ -135,7 +135,8 @@ function matchCreated<T extends object>(
       }
       return sent[index];
     }
-    if (id !== temporaryId) {
+    // The temporary id cannot be read when the id of the model has no setter.
+    if (temporaryId != null && id !== temporaryId) {
       ids.set(temporaryId, id);
     }
     return item;

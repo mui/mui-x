@@ -150,16 +150,13 @@ export function resolveWrite<TEvent extends object>(
 }
 
 /**
- * Rebases the updates that were made on top of a write once it is settled: on the saved models,
- * or on the ones from before it when it was not saved.
+ * Rebases the updates of a waiting write on `bases`, the models it is now made on top of.
  */
 export function rebaseUpdates<T extends object>(
   updates: PendingUpdate<T>[],
-  settledUpdates: readonly PendingUpdate<T>[],
-  savedModels: ReadonlyMap<Id, T> | null,
+  bases: ReadonlyMap<Id, T>,
   merge?: MergeModel<T>,
 ): PendingUpdate<T>[] {
-  const bases = savedModels ?? new Map(settledUpdates.map(({ id, before }) => [id, before]));
   return updates.map((update) => {
     const base = bases.get(update.id);
     return base === undefined

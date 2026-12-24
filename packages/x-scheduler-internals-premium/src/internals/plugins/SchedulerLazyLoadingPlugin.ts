@@ -178,7 +178,7 @@ export class SchedulerLazyLoadingPlugin<
    * the `events` when it is removed.
    */
   public handleParametersUpdated() {
-    const { dataSource } = this.store.parameters;
+    const dataSource = this.store.parameters.dataSource || undefined;
     this.warnIgnoredParameters();
     if (dataSource === this.session?.source) {
       this.sourceChangeCount = 0;
@@ -992,14 +992,21 @@ export class SchedulerLazyLoadingPlugin<
   private assertReadable(settled: SettledChanges<TEvent> | null) {
     const { displayTimezone, recurringEventsPlugin } = this.store.state;
     const { created = [], updated = [] } = settled?.changes.events ?? {};
-    [...created, ...updated].forEach((event) =>
-      getProcessedEventFromModel(
+    [...created, ...updated].forEach((event) => {
+      const processedEvent = getProcessedEventFromModel(
         event,
         this.store.parameters.eventModelStructure,
         displayTimezone,
         recurringEventsPlugin,
-      ),
-    );
+      );
+      if (!processedEvent) {
+        throw /* minify-error-disabled */ new Error(
+          'MUI X Scheduler: `dataSource.capabilities.editing.persist` returned an event that cannot be displayed. ' +
+            'It would disappear from the screen, so the change is undone and the events are loaded again. ' +
+            'Return the complete events in `events.created` and `events.updated`, or leave them out.',
+        );
+      }
+    });
   }
 
   /**
@@ -1076,9 +1083,11 @@ export class SchedulerLazyLoadingPlugin<
       ),
     ]);
     return pendingWrites.flatMap((entry) => {
-      const isCreator = entry.events.created.some((event) =>
-        usedEvents.has(this.getEventId(event)),
-      );
+      const isCreator = entry.events.created.some((event) => {
+        const id = this.getEventId(event);
+        // Not readable when the id of the model has no setter.
+        return id != null && usedEvents.has(id);
+      });
       const isEditor =
         entry.events.updated.some(({ id }) => changedEvents.has(id)) ||
         [...entry.dependencies.created, ...entry.dependencies.updated].some(({ id }) =>
@@ -1116,8 +1125,13 @@ export class SchedulerLazyLoadingPlugin<
       changes
         ? new Map([...changes.created, ...changes.updated].map((item) => [getId(item), item]))
         : null;
+    const getUndone = <T extends object>({ updated }: PendingListChanges<T>) =>
+      new Map(updated.map(({ id, before }) => [id, before]));
     const savedEvents = toLookup(settled?.changes.events, this.getEventId);
-    const savedDependencies = toLookup(settled?.changes.dependencies, getDependencyId);
+    const eventBases = new Map(savedEvents ?? getUndone(events));
+    const dependencyBases = new Map(
+      toLookup(settled?.changes.dependencies, getDependencyId) ?? getUndone(dependencies),
+    );
     const settledUpdates = new Map(events.updated.map((update) => [update.id, update]));
     // Nothing is left to change in a dependency that was not created.
     const missingDependencies = new Set(settled ? [] : dependencies.created.map(getDependencyId));
@@ -1142,18 +1156,32 @@ export class SchedulerLazyLoadingPlugin<
         created: write.unseenWrites.includes(settledWrite)
           ? write.events.created
           : rebaseCreated(write.events),
-        updated: rebaseUpdates(write.events.updated, events.updated, savedEvents, this.mergeEvent),
+        updated: rebaseUpdates(write.events.updated, eventBases, this.mergeEvent),
       };
       write.dependencies = {
         ...write.dependencies,
-        updated: rebaseUpdates(
-          write.dependencies.updated,
-          dependencies.updated,
-          savedDependencies,
-        ).filter(({ id }) => !missingDependencies.has(id)),
+        updated: rebaseUpdates(write.dependencies.updated, dependencyBases).filter(
+          ({ id }) => !missingDependencies.has(id),
+        ),
         deleted: write.dependencies.deleted.filter(({ id }) => !missingDependencies.has(id)),
       };
+      // The next writes were made on top of this one, unless it was not on screen.
+      if (!write.isHeld) {
+        this.advanceBases(eventBases, write.events.updated);
+        this.advanceBases(dependencyBases, write.dependencies.updated);
+      }
     }
+  }
+
+  private advanceBases<T extends object>(
+    bases: Map<string | number, T>,
+    updates: PendingUpdate<T>[],
+  ) {
+    updates.forEach(({ id, after }) => {
+      if (bases.has(id)) {
+        bases.set(id, after);
+      }
+    });
   }
 
   private getExtractedFromId = (event: TEvent): SchedulerEventId | null | undefined =>
@@ -1306,7 +1334,8 @@ function waitForWrites(requirements: RequiredWrite[]): Promise<SchedulerSaveOutc
   });
 }
 
-function getErrorMessages({ message, fields }: SchedulerChangeErrors = {}): string[] {
+function getErrorMessages(errors: SchedulerChangeErrors | null | undefined): string[] {
+  const { message, fields } = errors ?? {};
   return [message, ...Object.values(fields ?? {})].filter((text): text is string => Boolean(text));
 }
 
