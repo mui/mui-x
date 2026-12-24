@@ -810,6 +810,50 @@ afterEach(() => {
         await flush();
         expect(store.state.errors).to.have.length(0);
       });
+
+      it('should log the error of a save that fails after the store is disposed', async () => {
+        const server = createServer(twoEvents());
+        const store = await create(server);
+        store.updateEvent({ id: 'a', title: 'new a' });
+        await flush();
+        store.lazyLoading[Symbol.dispose ?? Symbol.for('Symbol.dispose')]?.();
+        await expect(async () => {
+          server.saves[0].reject(new Error('Network down'));
+          await flush();
+        }).toErrorDev(
+          'MUI X Scheduler: A change could not be saved, and the component is unmounted',
+        );
+        expect(store.state.errors).to.have.length(0);
+      });
+
+      it('should go on working after a new event that the getters cannot read', async () => {
+        const server = createServer(twoEvents());
+        const store = await create(server, {
+          eventModelStructure: {
+            description: {
+              getter: (model: any) => {
+                if (model.title === 'broken') {
+                  throw new Error('Cannot read the model');
+                }
+                return model.description;
+              },
+              setter: (model: any, description: any) => ({ ...model, description }),
+            },
+          },
+        });
+        const dates = { start: new Date('2025-07-04'), end: new Date('2025-07-05') };
+        expect(() => store.createEvent({ title: 'broken', ...dates })).to.throw(
+          'Cannot read the model',
+        );
+        await flush();
+        expect(server.saves).to.have.length(0);
+
+        store.updateEvent({ id: 'a', title: 'new a' });
+        await flush();
+        expect(titles(store)).to.deep.equal({ a: 'new a', b: 'old b' });
+        expect(server.saves).to.have.length(1);
+        expect(store.state.isSaving).to.equal(true);
+      });
     });
 
     describe('editing an event that is still saving', () => {
@@ -2587,6 +2631,20 @@ describe('EventTimelinePremiumStore - data source dependencies', () => {
     await flush();
     expect(onDependenciesChange.mock.calls).to.have.length(1);
     expect(server.saves).to.have.length(0);
+  });
+
+  it('should not call `onDependenciesChange` when they come from the source, and warn about it', async () => {
+    const events = [buildEvent('a', '2025-07-04'), buildEvent('b', '2025-07-05')];
+    const server = createServer(events, []);
+    const onDependenciesChange = vi.fn();
+    let store: any;
+    await expect(async () => {
+      store = await createTimeline(server, { onDependenciesChange });
+    }).toWarnDev('`onDependenciesChange` is not called when there is a `dataSource`');
+    store.addDependency({ source: 'a', target: 'b', type: 'FinishToStart' });
+    await flush();
+    expect(onDependenciesChange.mock.calls).to.have.length(0);
+    expect(server.saves).to.have.length(1);
   });
 
   describe('changing the source', () => {

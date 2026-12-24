@@ -158,7 +158,11 @@ const deriveAreDependenciesEnabled = (
       );
     }
   }
-  if (parameters.dependencies === undefined && parameters.onDependenciesChange !== undefined) {
+  if (
+    parameters.dependencies === undefined &&
+    parameters.onDependenciesChange !== undefined &&
+    !areDependenciesFromSource(parameters)
+  ) {
     warnOnce(
       [
         'MUI X Scheduler: An `onDependenciesChange` handler was provided without a `dependencies` value.',

@@ -792,8 +792,12 @@ export class SchedulerLazyLoadingPlugin<
       this.unsentWrite.isHeld === this.isHolding &&
       isEmpty(this.unsentWrite[key])
     ) {
-      this.unsentWrite[key] = changes;
-      this.publish();
+      const write = this.unsentWrite;
+      const previous = write[key];
+      write[key] = changes;
+      this.publishChange(() => {
+        write[key] = previous;
+      });
       return;
     }
 
@@ -826,6 +830,19 @@ export class SchedulerLazyLoadingPlugin<
     );
   }
 
+  /**
+   * Shows a new change, or forgets it when it cannot be displayed. Otherwise nothing could be
+   * displayed after it.
+   */
+  private publishChange(undo: () => void) {
+    try {
+      this.publish();
+    } catch (error) {
+      undo();
+      throw error;
+    }
+  }
+
   private queueWrite(
     session: SourceSession<TEvent>,
     changes: Partial<Pick<PendingWrite<TEvent>, 'events' | 'dependencies'>>,
@@ -846,7 +863,11 @@ export class SchedulerLazyLoadingPlugin<
       this.heldWrite = write;
     }
     session.pendingWrites.push(write);
-    this.publish();
+    this.publishChange(() => {
+      session.pendingWrites = session.pendingWrites.filter((entry) => entry !== write);
+      this.unsentWrite = null;
+      this.heldWrite = null;
+    });
     queueMicrotask(() => {
       if (this.unsentWrite === write) {
         this.unsentWrite = null;
