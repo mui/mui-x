@@ -41,11 +41,21 @@ export interface SchedulerDataSourceDependenciesResult {
 }
 
 /**
+ * An event created by the user. The properties that are not in the event dialog can be missing.
+ */
+export type SchedulerDataSourceCreatedEvent<TEvent extends object> = Partial<TEvent> &
+  Pick<TEvent, Extract<keyof TEvent, 'id' | 'title' | 'start' | 'end'>>;
+
+/**
  * A change to save. It is all-or-nothing: moving an event can move its successors, and editing a
  * recurring event can update one event and create another.
  */
 export interface SchedulerDataSourceChanges<TEvent extends object> {
-  events: { created: TEvent[]; updated: TEvent[]; deleted: TEvent[] };
+  events: {
+    created: SchedulerDataSourceCreatedEvent<TEvent>[];
+    updated: TEvent[];
+    deleted: TEvent[];
+  };
   /**
    * Empty when the dependencies do not come from the data source: without
    * `capabilities.dependencies`, with the `dependencies` prop, or in the Event Calendar.
@@ -57,12 +67,19 @@ export interface SchedulerDataSourceChanges<TEvent extends object> {
   };
 }
 
+export interface SchedulerDataSourcePersistRequest<TEvent extends object> {
+  changes: SchedulerDataSourceChanges<TEvent>;
+}
+
 /**
  * - `accept`: the change is saved. The returned models replace the ones on screen. `created` must
  *   have the length and order of the request, `updated` can contain any other event the server changed.
+ *   Without `created`, the created models keep the id they were sent with.
  * - `reject`: the change is undone, and `errors` tells the user why, or a generic error without it.
  *   The event dialog stays open with what the user wrote.
  * - `discard`: the change is undone without showing an error, and the event dialog closes.
+ *
+ * The range is loaded again after `reject` and `discard`, as the events on screen can be old.
  */
 export type SchedulerDataSourcePersistResult<TEvent extends object> =
   | {
@@ -78,13 +95,13 @@ export type SchedulerDataSourcePersistResult<TEvent extends object> =
 
 export interface SchedulerDataSourceEditingCapability<TEvent extends object> {
   /**
-   * Saves a change. Returning nothing accepts it, and loads the range again when the change created
-   * something, to get its id.
+   * Saves a change, once the previous one is saved. Returning nothing accepts it as it was sent, so
+   * a server that gives its own ids must return the created models.
    * Throwing undoes the change, shows a generic error, and loads the range again, as the server
    * can have saved a part of it.
    */
   persist: (
-    changes: SchedulerDataSourceChanges<TEvent>,
+    request: SchedulerDataSourcePersistRequest<TEvent>,
   ) => Promise<SchedulerDataSourcePersistResult<TEvent> | void>;
 }
 
@@ -136,7 +153,7 @@ export interface SchedulerDataSource<TEvent extends object> {
   }) => SchedulerDataSourceEventsResult<TEvent> | undefined;
   /**
    * Registers a listener to call when the data changed outside of the component.
-   * The component then loads its range again.
+   * The component then loads its range again. Ignore the types you don't know: others can be added.
    */
   subscribe?: (type: 'change', listener: () => void) => () => void;
   /**

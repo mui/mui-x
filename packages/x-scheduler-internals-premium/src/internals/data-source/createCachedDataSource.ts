@@ -2,11 +2,12 @@ import { warnOnce } from '@mui/x-internals/warning';
 import type { SchedulerEventId } from '@mui/x-scheduler-internals/models';
 import type {
   SchedulerDataSource,
-  SchedulerDataSourceChanges,
+  SchedulerDataSourcePersistRequest,
   SchedulerDataSourceQuery,
   SchedulerDependency,
 } from '../../models';
 import { copyChanges, getDependencyId, settleChanges } from './changes';
+import type { ModelChanges } from './changes';
 import { readDependencies, readEvents } from './readResult';
 import { createRangeCache } from './createRangeCache';
 import { getMissingRange } from './ranges';
@@ -55,6 +56,15 @@ const toQuery = (range: TimeRange, displayTimezone: string): SchedulerDataSource
  * Adds a cache of the loaded ranges to a data source. Pass the same instance to several
  * components to share it between them.
  */
+export function createCachedDataSource<TEvent extends { id: SchedulerEventId }>(
+  source: SchedulerDataSource<TEvent>,
+  options?: CreateCachedDataSourceOptions<TEvent>,
+): CachedSchedulerDataSource<TEvent>;
+export function createCachedDataSource<TEvent extends object>(
+  source: SchedulerDataSource<TEvent>,
+  options: CreateCachedDataSourceOptions<TEvent> &
+    Required<Pick<CreateCachedDataSourceOptions<TEvent>, 'getEventId'>>,
+): CachedSchedulerDataSource<TEvent>;
 export function createCachedDataSource<TEvent extends object>(
   source: SchedulerDataSource<TEvent>,
   options: CreateCachedDataSourceOptions<TEvent> = {},
@@ -79,7 +89,7 @@ export function createCachedDataSource<TEvent extends object>(
       })
     : null;
 
-  const saves = new Set<{ ids: Set<SchedulerEventId>; isOutdated: boolean }>();
+  const saves = new Set<{ isOutdated: boolean }>();
   const listeners = new Set<() => void>();
   let unsubscribeFromSource: (() => void) | null = null;
   let hasMissedChanges = false;
@@ -104,10 +114,7 @@ export function createCachedDataSource<TEvent extends object>(
     emitChange();
   };
 
-  const applySavedChanges = ({
-    events,
-    dependencies: links,
-  }: SchedulerDataSourceChanges<TEvent>) => {
+  const applySavedChanges = ({ events, dependencies: links }: ModelChanges<TEvent>) => {
     const movedIds = new Set([...events.created, ...events.updated].map(getEventId));
     if (movedIds.has(undefined as any)) {
       if (process.env.NODE_ENV !== 'production') {
@@ -123,6 +130,10 @@ export function createCachedDataSource<TEvent extends object>(
       return;
     }
     initialData = undefined;
+    if (!events.updated.every((event) => eventCache.has(getEventId(event)))) {
+      // The dependencies of an event that is not loaded are not known.
+      dependencyCache?.clear();
+    }
     eventCache.applyChanges(events);
     dependencyCache?.applyChanges(links);
     // An event can move to any range, with its dependencies.
@@ -132,27 +143,22 @@ export function createCachedDataSource<TEvent extends object>(
     emitChange();
   };
 
-  const persist = async (changes: SchedulerDataSourceChanges<TEvent>) => {
-    const entry = {
-      ids: new Set([...changes.events.updated, ...changes.events.deleted].map(getEventId)),
-      isOutdated: false,
-    };
-    for (const other of saves) {
-      if (Array.from(entry.ids).some((id) => other.ids.has(id))) {
-        entry.isOutdated = true;
-        other.isOutdated = true;
-      }
-    }
+  const persist = async (request: SchedulerDataSourcePersistRequest<TEvent>) => {
+    const changes = request.changes as ModelChanges<TEvent>;
+    // Another component saves at the same time, and only the server knows which change is last.
+    const entry = { isOutdated: saves.size > 0 };
+    saves.forEach((other) => {
+      other.isOutdated = true;
+    });
     saves.add(entry);
     try {
-      const result = await editing!.persist(copyChanges(changes));
+      const result = await editing!.persist({ changes: copyChanges(changes) });
       const settled = settleChanges(changes, result, getEventId);
-      if (settled && (entry.isOutdated || settled.hasTemporaryIds)) {
-        // Only the server knows the ids it gave, or which change is last when another one happened
-        // during the save.
-        invalidate();
-      } else if (settled) {
+      if (settled && !entry.isOutdated && !settled.hasTemporaryIds) {
         applySavedChanges(settled.changes);
+      } else {
+        // The server can refuse a change because the loaded events are old.
+        invalidate();
       }
       return result;
     } catch (error) {
@@ -207,7 +213,10 @@ export function createCachedDataSource<TEvent extends object>(
       }),
       ...(editing && { editing: { persist } }),
     },
-    subscribe: (_type, listener) => {
+    subscribe: (type, listener) => {
+      if (type !== 'change') {
+        return () => {};
+      }
       if (listeners.size === 0 && source.subscribe) {
         if (hasMissedChanges) {
           clear();

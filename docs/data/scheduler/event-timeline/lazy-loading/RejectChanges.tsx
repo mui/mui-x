@@ -54,7 +54,11 @@ const dataSource: SchedulerDataSource<SchedulerEvent> = {
   },
   capabilities: {
     editing: {
-      persist: async ({ events: { created, updated, deleted } }) => {
+      persist: async ({
+        changes: {
+          events: { created, updated, deleted },
+        },
+      }) => {
         await wait();
         const nextEvents = events
           .filter((event) => !deleted.some(({ id }) => id === event.id))

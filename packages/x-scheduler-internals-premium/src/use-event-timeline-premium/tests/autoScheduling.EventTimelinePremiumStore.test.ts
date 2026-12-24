@@ -1027,8 +1027,13 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
         await flushEffect();
 
         expect(dataSource.capabilities.editing.persist.mock.calls.length).to.equal(1);
-        const [{ events: batch }] = dataSource.capabilities.editing.persist.mock
-          .lastCall! as unknown as [{ events: { updated: SchedulerEvent[] } }];
+        const [
+          {
+            changes: { events: batch },
+          },
+        ] = dataSource.capabilities.editing.persist.mock.lastCall! as unknown as [
+          { changes: { events: { updated: SchedulerEvent[] } } },
+        ];
         const updatedIds = batch.updated.map((event: SchedulerEvent) => event.id);
         expect(updatedIds).to.have.members(['a', 'b']);
         const persistedA = batch.updated.find((event: SchedulerEvent) => event.id === 'a')!;

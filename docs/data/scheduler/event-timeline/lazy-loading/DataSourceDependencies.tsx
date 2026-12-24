@@ -73,7 +73,7 @@ const dataSource: SchedulerDataSource<SchedulerEvent> = {
       },
     },
     editing: {
-      persist: async (changes) => {
+      persist: async ({ changes }) => {
         await wait();
         events = applyChanges(events, changes.events);
         dependencies = applyChanges(dependencies, changes.dependencies);

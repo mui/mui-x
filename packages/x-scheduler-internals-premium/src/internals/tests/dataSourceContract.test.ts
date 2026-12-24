@@ -73,9 +73,9 @@ function createServer(initialEvents: any[], initialDependencies?: any[]) {
       }),
       editing: {
         persist: vi.fn(
-          (request: any) =>
+          ({ changes }: any) =>
             new Promise((resolve, reject) => {
-              server.saves.push({ request, resolve, reject });
+              server.saves.push({ request: changes, resolve, reject });
             }),
         ),
       },
@@ -494,19 +494,37 @@ afterEach(() => {
         expect(titles(store)).to.deep.equal({ a: 'new a' });
       });
 
-      it('should keep both changes when two saves overlap, whatever the order they settle in', async () => {
+      it('should send the changes one at a time, in the order the user made them', async () => {
         const server = createServer(twoEvents());
         const store = await create(server);
         store.updateEvent({ id: 'a', title: 'new a' });
         await flush();
         store.updateEvent({ id: 'b', title: 'new b' });
         await flush();
+        expect(titles(store)).to.deep.equal({ a: 'new a', b: 'new b' });
+        expect(server.saves).to.have.length(1);
+        server.saves[0].resolve();
+        await flush();
+        expect(server.saves).to.have.length(2);
         server.saves[1].resolve();
         await flush();
         expect(titles(store)).to.deep.equal({ a: 'new a', b: 'new b' });
-        server.saves[0].resolve();
-        await flush();
-        expect(titles(store)).to.deep.equal({ a: 'new a', b: 'new b' });
+      });
+
+      it('should load the range again when a change is refused, as the events can be old', async () => {
+        for (const action of ['reject', 'discard']) {
+          const server = createServer(twoEvents());
+          // eslint-disable-next-line no-await-in-loop
+          const store = await create(server);
+          store.updateEvent({ id: 'a', title: 'mine' });
+          // eslint-disable-next-line no-await-in-loop
+          await flush();
+          server.events = [{ ...server.events[0], title: 'theirs' }];
+          server.saves[0].resolve({ action });
+          // eslint-disable-next-line no-await-in-loop
+          await flush();
+          expect(titles(store)).to.deep.equal({ a: 'theirs' });
+        }
       });
 
       it('should only undo the change that failed', async () => {
@@ -795,18 +813,23 @@ afterEach(() => {
         expect(store.state.eventModelList).to.have.length(0);
       });
 
-      it('should keep an outside change of another property, loaded once the save settles', async () => {
+      it('should show an outside change while a save is running, and load again once it settles', async () => {
         const server = createServer(twoEvents());
         const store = await create(server);
         store.updateEvent({ id: 'a', title: 'mine' });
         await flush();
-        server.events = [{ ...server.events[0], title: 'mine', description: 'theirs' }];
+        server.events = [
+          { ...server.events[0], description: 'theirs' },
+          { ...server.events[1], title: 'theirs' },
+        ];
         server.listeners.forEach((listener) => listener());
         await flush();
-        expect(server.source.getEvents.mock.calls).to.have.length(1);
+        expect(titles(store)).to.deep.equal({ a: 'mine', b: 'theirs' });
+        expect(server.source.getEvents.mock.calls).to.have.length(2);
+        server.events[0].title = 'mine';
         server.saves[0].resolve();
         await flush();
-        expect(server.source.getEvents.mock.calls).to.have.length(2);
+        expect(server.source.getEvents.mock.calls).to.have.length(3);
         expect(store.state.eventModelList[0]).to.include({ title: 'mine', description: 'theirs' });
       });
     });
@@ -1100,22 +1123,22 @@ afterEach(() => {
         { name: 'nothing', result: undefined },
         { name: 'no created events', result: { action: 'accept' } },
       ].forEach(({ name: resultName, result }) => {
-        it(`should load the id of a created event when persist returns ${resultName}`, async () => {
+        it(`should keep the id of a created event when persist returns ${resultName}`, async () => {
           const server = createServer([]);
           const store = await create(server);
-          store.createEvent({
+          const id = store.createEvent({
             title: 'created',
             start: createDate('2025-07-04T09:00:00Z'),
             end: createDate('2025-07-04T10:00:00Z'),
             resource: 'r1',
           });
+          store.updateEvent({ id, title: 'renamed' });
           await flush();
-          server.events = [{ ...server.saves[0].request.events.created[0], id: 'server-1' }];
-          server.events[0].start = '2025-07-04T09:00:00.000Z';
-          server.events[0].end = '2025-07-04T10:00:00.000Z';
           server.saves[0].resolve(result);
           await flush();
-          expect(titles(store)).to.deep.equal({ 'server-1': 'created' });
+          expect(server.saves[1].request.events.updated[0]).to.include({ id, title: 'renamed' });
+          expect(titles(store)).to.deep.equal({ [id]: 'renamed' });
+          expect(server.source.getEvents.mock.calls).to.have.length(1);
         });
       });
 
@@ -1377,6 +1400,17 @@ afterEach(() => {
             end: createDate('2025-07-04T10:00:00Z'),
             resource: 'r1',
           });
+          for (let index = 0; index < 2; index += 1) {
+            // eslint-disable-next-line no-await-in-loop
+            await flush();
+            const { request, resolve } = server.saves[index];
+            resolve({
+              action: 'accept',
+              events: {
+                created: request.events.created.map((event: any) => ({ ...event, key: 'server' })),
+              },
+            });
+          }
           await flush();
           const requests = server.saves.map(({ request }) => request.events);
           const updated = requests.flatMap((events) => events.updated);
@@ -1387,16 +1421,6 @@ afterEach(() => {
           expect(created).to.have.length(1);
           expect(created[0].name).to.equal('created');
           expect(created[0]).not.to.have.property('title');
-
-          server.saves.forEach(({ request, resolve }) =>
-            resolve({
-              action: 'accept',
-              events: {
-                created: request.events.created.map((event: any) => ({ ...event, key: 'server' })),
-              },
-            }),
-          );
-          await flush();
           expect(names(store)).to.deep.equal({ a: 'new a', b: 'old b', server: 'created' });
         });
       });
@@ -1502,7 +1526,7 @@ afterEach(() => {
       expect(titles(store)).to.deep.equal({ a: 'old a', b: 'old b' });
     });
 
-    it('should hide the error of a save once the user makes another change', async () => {
+    it('should hide the error of a save once the user changes the same event', async () => {
       const server = createServer(twoEvents());
       const store = await create(server);
       store.updateEvent({ id: 'a', title: 'new a' });
@@ -1511,6 +1535,8 @@ afterEach(() => {
       await flush();
       expect(store.state.errors).to.have.length(1);
       store.updateEvent({ id: 'b', title: 'new b' });
+      expect(store.state.errors).to.have.length(1);
+      store.updateEvent({ id: 'a', title: 'newer a' });
       expect(store.state.errors).to.have.length(0);
     });
 
@@ -1603,11 +1629,13 @@ afterEach(() => {
         store.updateEvent({ id: 'b', title: 'new b' });
         await flush();
         await failSave(server, 0);
+        await flush();
         await failSave(server, 1);
         store.state.errors[0].retry();
         await flush();
         expect(store.state.errors).to.have.length(1);
         store.state.errors[0].retry();
+        server.saves[2].resolve();
         await flush();
         expect(titles(store)).to.deep.equal({ a: 'new a', b: 'new b' });
         expect(server.saves).to.have.length(4);
@@ -1637,6 +1665,36 @@ afterEach(() => {
         });
         expect(store.state.errors).to.have.length(0);
       });
+    });
+
+    it('should close what was being edited when the source is replaced', async () => {
+      const server = createServer([buildEvent('a', '2025-07-04', { rrule: 'FREQ=DAILY;COUNT=3' })]);
+      const store = await create(server);
+      const [occurrence] = [createStoreOccurrence(store, 'a', createDate('2025-07-04T09:00:00Z'))];
+      store.updateRecurringEvent({ occurrence, changes: { id: 'a', title: 'tenant 1' } });
+      store.copyEvent('a');
+      expect(store.state.pendingRecurringEventOperation).not.to.equal(null);
+      const otherServer = createServer([
+        buildEvent('a', '2025-07-04', { rrule: 'FREQ=DAILY;COUNT=3' }),
+      ]);
+      const parameters = { ...store.parameters, dataSource: otherServer.source };
+      store.updateStateFromParameters(parameters);
+      expect(store.state.pendingRecurringEventOperation).to.equal(null);
+      expect(store.state.copiedEvent).to.equal(null);
+      expect(store.state.editingOccurrence).to.equal(null);
+    });
+
+    it('should load the events when the source cannot listen to the changes', async () => {
+      const server = createServer(twoEvents());
+      server.source.subscribe = () => {
+        throw new Error('No socket');
+      };
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const store = await create(server);
+      expect(store.state.isLoading).to.equal(false);
+      expect(titles(store)).to.deep.equal({ a: 'old a', b: 'old b' });
+      expect(consoleError.mock.calls[0][0]).to.include('`dataSource.subscribe()` failed');
+      consoleError.mockRestore();
     });
 
     it('should disarm the event whose resize is rejected', async () => {
@@ -2011,7 +2069,7 @@ describe('EventTimelinePremiumStore - data source dependencies', () => {
     expect(dependencyIds(store)).to.have.length(0);
   });
 
-  it('should hide an event that is not created while a change on it waits for another save', async () => {
+  it('should drop a dependency waiting for two events when one is not created', async () => {
     const server = createServer([], []);
     const store = await createTimeline(server);
     const create = (day: string) =>
@@ -2028,12 +2086,13 @@ describe('EventTimelinePremiumStore - data source dependencies', () => {
     // Moves the second event, so the change waits for both.
     store.addDependency({ source: first, target: second, type: 'FinishToStart' });
     await flush(1);
+    server.events = [buildEvent(first, '2025-07-06')];
+    server.saves[0].resolve();
+    await flush();
     server.saves[1].resolve({ action: 'reject' });
     await flush();
     expect(store.state.eventIdList).to.deep.equal([first]);
     expect(store.state.dependencyModelList).to.deep.equal([]);
-    server.saves[0].resolve();
-    await flush();
     expect(server.saves).to.have.length(2);
   });
 
@@ -2071,15 +2130,35 @@ describe('EventTimelinePremiumStore - data source dependencies', () => {
     expect(Object.keys(titles(store))).to.deep.equal(['a']);
   });
 
-  it('should load the id of a created dependency when persist does not return it', async () => {
+  it('should keep the id of a created dependency when persist does not return it', async () => {
     const server = createServer([buildEvent('a', '2025-07-04'), buildEvent('b', '2025-07-06')], []);
     const store = await createTimeline(server);
-    store.addDependency({ source: 'a', target: 'b', type: 'FinishToStart' });
+    const { id } = store.addDependency({ source: 'a', target: 'b', type: 'FinishToStart' });
     await flush();
-    server.dependencies = [link('server-d', 'a', 'b')];
     server.saves[0].resolve();
     await flush();
-    expect(dependencyIds(store)).to.deep.equal(['server-d']);
+    expect(dependencyIds(store)).to.deep.equal([id]);
+    expect(server.source.getEvents.mock.calls).to.have.length(1);
+  });
+
+  it('should undo a move whose successors were moved by a dependency that is rejected', async () => {
+    const server = createServer([buildEvent('a', '2025-07-04'), buildEvent('b', '2025-07-06')], []);
+    const store = await createTimeline(server);
+    const before = starts(store);
+    store.addDependency({ source: 'a', target: 'b', type: 'FinishToStart' });
+    await flush(1);
+    store.updateEvent({
+      id: 'a',
+      start: createDate('2025-07-07T09:00:00Z'),
+      end: createDate('2025-07-07T10:00:00Z'),
+    });
+    await flush(1);
+    expect(starts(store).b).not.to.equal(before.b);
+    server.saves[0].resolve({ action: 'reject', errors: { message: 'Not allowed' } });
+    await flush();
+    expect(server.saves).to.have.length(1);
+    expect(starts(store)).to.deep.equal(before);
+    expect(store.state.errors).to.have.length(2);
   });
 
   it('should follow a selected dependency to the id of the server', async () => {

@@ -32,7 +32,11 @@ const server: SchedulerDataSource<SchedulerEvent> = {
   },
   capabilities: {
     editing: {
-      persist: async ({ events: { created, updated, deleted } }) => {
+      persist: async ({
+        changes: {
+          events: { created, updated, deleted },
+        },
+      }) => {
         await wait();
         ALL_EVENTS = ALL_EVENTS.filter((event) => !deleted.some(({ id }) => id === event.id)).map(
           (event) => updated.find((change) => change.id === event.id) ?? event,

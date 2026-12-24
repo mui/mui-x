@@ -51,7 +51,7 @@ function createServer(initialEvents: SchedulerEvent[]) {
       getEvents: vi.fn(async () => ({ events: server.events })),
       capabilities: {
         editing: {
-          persist: vi.fn(async ({ events }: any) => {
+          persist: vi.fn(async ({ changes: { events } }: any) => {
             server.events = server.events
               .filter(({ id }) => !events.deleted.some((deleted: any) => deleted.id === id))
               .map((current) => events.updated.find(({ id }: any) => id === current.id) ?? current);
@@ -645,7 +645,7 @@ describe('Data source integration', () => {
     });
 
     it('should not open the dialog again when the saved event left the view and comes back', async () => {
-      const { user, dialog, server } = await openDialog(async ({ events }) => {
+      const { user, dialog, server } = await openDialog(async ({ changes: { events } }) => {
         const updated = events.updated.map((item: any) => ({
           ...item,
           start: '2025-07-20T09:00:00Z',
@@ -710,7 +710,9 @@ describe('Data source integration', () => {
       await within(dialog).findByRole('alert');
       expect(within(dialog).getByLabelText(/event title/i)).to.have.value('Workshop');
 
-      server.source.capabilities.editing.persist.mockImplementation((async ({ events }: any) => ({
+      server.source.capabilities.editing.persist.mockImplementation((async ({
+        changes: { events },
+      }: any) => ({
         action: 'accept',
         events: { created: events.created },
       })) as any);
@@ -718,7 +720,7 @@ describe('Data source integration', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).to.equal(null));
       const { calls } = server.source.capabilities.editing.persist.mock;
       expect(calls).to.have.length(2);
-      expect(calls[1][0].events.created).to.have.length(1);
+      expect(calls[1][0].changes.events.created).to.have.length(1);
       expect(screen.getAllByRole('button', { name: /^Workshop/ })).to.have.length(1);
     });
 
@@ -730,7 +732,9 @@ describe('Data source integration', () => {
         const server = createServer([]);
         const saved = new Map<string, SchedulerEvent>();
         let isResponseLost = true;
-        server.source.capabilities.editing.persist.mockImplementation((async ({ events }: any) => {
+        server.source.capabilities.editing.persist.mockImplementation((async ({
+          changes: { events },
+        }: any) => {
           events.created.forEach((created: SchedulerEvent) => {
             const temporaryId = String(created.id);
             const id = keepsId ? temporaryId : `server-${saved.size}`;
@@ -781,7 +785,11 @@ describe('Data source integration', () => {
       await act(async () => server.change([{ ...event, description: 'Bring the keys' }]));
       await user.click(within(dialog).getByRole('button', { name: 'Save' }));
       await waitFor(() => expect(screen.queryByRole('dialog')).to.equal(null));
-      const [{ events }] = server.source.capabilities.editing.persist.mock.calls[0];
+      const [
+        {
+          changes: { events },
+        },
+      ] = server.source.capabilities.editing.persist.mock.calls[0];
       expect(events.updated).to.have.length(1);
       expect(events.updated[0]).to.include({ title: 'Review', description: 'Bring the keys' });
     });
@@ -840,7 +848,11 @@ describe('Data source integration', () => {
         await user.click(await screen.findByRole('radio', { name: scope }));
         await user.click(screen.getByRole('button', { name: 'Confirm' }));
         await screen.findByRole('button', { name: 'Saving' });
-        const [{ events }] = server.source.capabilities.editing.persist.mock.calls[0];
+        const [
+          {
+            changes: { events },
+          },
+        ] = server.source.capabilities.editing.persist.mock.calls[0];
         const created = events.created.map((item: any) => ({ ...item, id: 'server-1' }));
         // Not in `act`, which delays the render of React 18 until after the dialog closes.
         save.settle({ action: 'accept', events: { created } });

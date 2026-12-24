@@ -1,6 +1,7 @@
 import type { SchedulerSaveOutcome } from '@mui/x-scheduler-internals/internals';
 import { isDeepEqual } from '@mui/x-internals/isDeepEqual';
-import type { SchedulerDataSourceChanges, SchedulerDependency } from '../../models';
+import type { SchedulerDependency } from '../../models';
+import type { ModelChanges } from './changes';
 
 type Id = string | number;
 
@@ -141,7 +142,7 @@ export function resolveWrite<TEvent extends object>(
   current: { events: readonly TEvent[]; dependencies?: readonly SchedulerDependency[] },
   getEventId: (event: TEvent) => Id,
   mergeEvent: MergeModel<TEvent>,
-): SchedulerDataSourceChanges<TEvent> {
+): ModelChanges<TEvent> {
   return {
     events: resolveListChanges(write.events, current.events, getEventId, mergeEvent),
     dependencies: resolveListChanges(write.dependencies, current.dependencies, ({ id }) => id),

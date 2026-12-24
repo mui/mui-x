@@ -25,7 +25,7 @@ import type { SchedulerEvent, SchedulerEventId } from '@mui/x-scheduler-internal
 import { schedulerEventSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
 import type {
   SchedulerDataSource,
-  SchedulerDataSourceChanges,
+  SchedulerDataSourceDependenciesCapability,
   SchedulerDataSourceDependenciesResult,
   SchedulerDataSourceEventsResult,
   SchedulerDataSourcePersistResult,
@@ -45,7 +45,7 @@ import {
   renameDependencyEvents,
   settleChanges,
 } from '../data-source/changes';
-import type { LoadedData, SettledChanges } from '../data-source/changes';
+import type { LoadedData, ModelChanges, SettledChanges } from '../data-source/changes';
 import { rebaseCopy, rebaseUpdates, resolveWrite } from '../data-source/pendingWrites';
 import type {
   MergeModel,
@@ -82,7 +82,7 @@ interface LoadRequest<TEvent extends object> {
   /**
    * The changes saved since the request was sent, which its response can miss.
    */
-  saved: SchedulerDataSourceChanges<TEvent>[];
+  saved: ModelChanges<TEvent>[];
 }
 
 /**
@@ -102,7 +102,7 @@ export function getDateRangeKey(range: DateRange): string {
  *
  * Holds what the source returned, and shows it with the pending changes applied on top. Undoing a
  * change is dropping it from the pending ones, so it never touches another change nor a range
- * loaded meanwhile. The changes of one event are saved one after the other.
+ * loaded meanwhile. The changes are saved one after the other.
  */
 export class SchedulerLazyLoadingPlugin<
   TEvent extends object,
@@ -134,7 +134,10 @@ export class SchedulerLazyLoadingPlugin<
 
   private loadErrorKey: string | null = null;
 
-  private saveErrorKeys: string[] = [];
+  /**
+   * The errors of the saves, with what each one was changing.
+   */
+  private saveErrors = new Map<string, Set<string>>();
 
   private isFetchScheduled = false;
 
@@ -164,7 +167,15 @@ export class SchedulerLazyLoadingPlugin<
    */
   private subscribeToSource() {
     if (this.unsubscribeFromSource === null && this.session?.source.subscribe) {
-      this.unsubscribeFromSource = this.session.source.subscribe('change', this.reload);
+      try {
+        this.unsubscribeFromSource = this.session.source.subscribe('change', this.reload);
+      } catch (error) {
+        console.error(
+          'MUI X Scheduler: `dataSource.subscribe()` failed, so the changes made outside of the component are not displayed.',
+          error,
+        );
+        this.unsubscribeFromSource = () => {};
+      }
     }
   }
 
@@ -200,6 +211,10 @@ export class SchedulerLazyLoadingPlugin<
     this.unsubscribeFromSource?.();
     this.unsubscribeFromSource = null;
     this.dismissSaveErrors();
+    // The events of the two sources can have the same ids.
+    this.store.stopEditing();
+    this.store.selectRecurringEventScope(null);
+    this.store.set('copiedEvent', null);
     if (this.session) {
       this.publish();
       this.loadVisibleRange();
@@ -489,8 +504,7 @@ export class SchedulerLazyLoadingPlugin<
    * Loads the current range again. The events on screen stay until the new ones arrive.
    */
   public reload = () => {
-    // Their responses can be older than the change, and a reload could show a created event
-    // twice: with its server id and with its temporary one.
+    // Loaded again once they are settled, as their responses can be older than the change.
     const pendingWrites = this.session?.pendingWrites ?? [];
     pendingWrites.forEach((write) => this.writesBeforeReload.add(write));
     if (this.request) {
@@ -498,14 +512,19 @@ export class SchedulerLazyLoadingPlugin<
       this.request.isOutdated = true;
       return;
     }
-    if (pendingWrites.length > 0) {
+    if (
+      pendingWrites.some(
+        ({ events, dependencies }) => events.created.length + dependencies.created.length > 0,
+      )
+    ) {
+      // They could show twice: with the id of the server and with the temporary one.
       return;
     }
     this.loadVisibleRange();
   };
 
   /**
-   * The writes to wait for before loading the range again.
+   * The writes after which the range is loaded again.
    */
   private writesBeforeReload = new Set<PendingWrite<TEvent>>();
 
@@ -564,7 +583,14 @@ export class SchedulerLazyLoadingPlugin<
         ? events.then((result) => ({ events: readEvents(result) }))
         : { events: readEvents(events) };
     }
-    const dependencies = source.capabilities!.dependencies!.getDependencies(request);
+    let dependencies: ReturnType<SchedulerDataSourceDependenciesCapability['getDependencies']>;
+    try {
+      dependencies = source.capabilities!.dependencies!.getDependencies(request);
+    } catch (error) {
+      // Its request is aborted, and nothing waits for it.
+      Promise.resolve(events).catch(() => {});
+      throw error;
+    }
     const read = (
       eventsResult: SchedulerDataSourceEventsResult<TEvent>,
       dependenciesResult: SchedulerDataSourceDependenciesResult,
@@ -659,13 +685,13 @@ export class SchedulerLazyLoadingPlugin<
    */
   public holdSave = (change: () => void): SchedulerHeldSave | null => {
     this.isHolding = true;
+    this.heldWrite = null;
     try {
       change();
     } finally {
       this.isHolding = false;
     }
-    const write = this.heldWrite;
-    this.heldWrite = null;
+    const write = this.heldWrite as PendingWrite<TEvent> | null;
     if (!write) {
       return null;
     }
@@ -706,6 +732,11 @@ export class SchedulerLazyLoadingPlugin<
       }
       return;
     }
+    const changedItems = getChangedItems(key, changes as PendingListChanges<any>, (item) =>
+      key === 'events' ? this.getEventId(item) : item.id,
+    );
+    // Saving the failed change again would undo this one.
+    this.dismissSaveErrors((items) => changedItems.some((item) => items.has(item)));
     if (
       this.unsentWrite !== null &&
       this.unsentWrite.isHeld === this.isHolding &&
@@ -716,13 +747,26 @@ export class SchedulerLazyLoadingPlugin<
       return;
     }
 
-    this.dismissSaveErrors();
     this.queueWrite(session, { [key]: changes });
   }
 
-  private dismissSaveErrors() {
-    this.saveErrorKeys.forEach((errorKey) => this.store.dismissError(errorKey));
-    this.saveErrorKeys = [];
+  private dismissSaveErrors(isDismissed: (items: Set<string>) => boolean = () => true) {
+    this.saveErrors.forEach((items, errorKey) => {
+      if (isDismissed(items)) {
+        this.store.dismissError(errorKey);
+        this.saveErrors.delete(errorKey);
+      }
+    });
+  }
+
+  private addSaveError(errorKey: string, { events, dependencies }: PendingWrite<TEvent>) {
+    this.saveErrors.set(
+      errorKey,
+      new Set([
+        ...getChangedItems('events', events, this.getEventId),
+        ...getChangedItems('dependencies', dependencies, getDependencyId),
+      ]),
+    );
   }
 
   private queueWrite(
@@ -759,25 +803,27 @@ export class SchedulerLazyLoadingPlugin<
     session: SourceSession<TEvent>,
     resolveSettled: (outcome: SchedulerSaveOutcome) => void,
   ) => {
-    const requirements = this.getRequiredWrites(
-      write,
-      session.pendingWrites.slice(0, session.pendingWrites.indexOf(write)),
-    );
+    const previousWrites = session.pendingWrites.slice(0, session.pendingWrites.indexOf(write));
+    const requirements = this.getRequiredWrites(write, previousWrites);
     let settled: SettledChanges<TEvent> | null = null;
     let outcome: SchedulerSaveOutcome = { status: 'discarded' };
     let isUnsure = false;
+    let isRefused = false;
     try {
       const blockedOutcome = requirements.length > 0 ? await waitForWrites(requirements) : null;
       if (blockedOutcome) {
         outcome = blockedOutcome;
       } else {
+        // The server must receive the changes in the order the user made them.
+        await Promise.all(previousWrites.map((previous) => previous.settled));
         const changes = resolveWrite(write, session.loaded, this.getEventId, this.mergeEvent);
         if (!isEmpty(changes.events) || !isEmpty(changes.dependencies)) {
           const result: SchedulerDataSourcePersistResult<TEvent> | void =
-            await session.source.capabilities!.editing!.persist(copyChanges(changes));
+            await session.source.capabilities!.editing!.persist({ changes: copyChanges(changes) });
           const settledChanges = settleChanges(changes, result, this.getEventId);
           this.assertReadable(settledChanges);
           settled = settledChanges;
+          isRefused = settled === null;
           if (result?.action === 'reject') {
             outcome = { status: 'rejected', errors: result.errors };
           }
@@ -806,12 +852,13 @@ export class SchedulerLazyLoadingPlugin<
       !this.disposables.disposed
     ) {
       const messages = outcome.status === 'rejected' ? getErrorMessages(outcome.errors) : [];
-      this.saveErrorKeys.push(
+      this.addSaveError(
         this.store.pushUserFacingError(
           messages.length > 0
             ? { code: 'changeRejectedError', params: { messages } }
             : { code: 'somethingWentWrongError' },
         ),
+        write,
       );
     }
 
@@ -819,7 +866,8 @@ export class SchedulerLazyLoadingPlugin<
 
     const isCurrent = session === this.session;
     session.pendingWrites = session.pendingWrites.filter((entry) => entry !== write);
-    let needsReload = isUnsure || settled?.hasTemporaryIds === true;
+    // A refused change can be made on events that are old.
+    let needsReload = isUnsure || isRefused || settled?.hasTemporaryIds === true;
     try {
       if (settled) {
         const loadedIds = new Set(session.loaded.events.map(this.getEventId));
@@ -875,8 +923,9 @@ export class SchedulerLazyLoadingPlugin<
       // Trying again would undo what the user did after.
       newerWrites.some((entry) => this.getRequiredWrites(entry, [write]).length > 0)
     ) {
-      this.saveErrorKeys.push(
+      this.addSaveError(
         this.store.pushUserFacingError({ code: 'somethingWentWrongError' }, { error }),
+        write,
       );
       return;
     }
@@ -884,7 +933,7 @@ export class SchedulerLazyLoadingPlugin<
       { code: 'savingError' },
       { error, isDismissible: true, retry: () => this.retrySave(write, session, errorKey) },
     );
-    this.saveErrorKeys.push(errorKey);
+    this.addSaveError(errorKey, write);
   }
 
   private retrySave(
@@ -893,7 +942,7 @@ export class SchedulerLazyLoadingPlugin<
     errorKey: string,
   ) {
     this.store.dismissError(errorKey);
-    this.saveErrorKeys = this.saveErrorKeys.filter((key) => key !== errorKey);
+    this.saveErrors.delete(errorKey);
     // The server can have saved the change before failing, with the ids of the client.
     const eventIds = new Set(session.loaded.events.map(this.getEventId));
     const dependencyIds = new Set(session.loaded.dependencies?.map(getDependencyId));
@@ -928,9 +977,7 @@ export class SchedulerLazyLoadingPlugin<
   /**
    * Adds the loaded dependencies of the changed events, which can now be in the requested range.
    */
-  private withMovedDependencies(
-    changes: SchedulerDataSourceChanges<TEvent>,
-  ): SchedulerDataSourceChanges<TEvent> {
+  private withMovedDependencies(changes: ModelChanges<TEvent>): ModelChanges<TEvent> {
     const { created, updated } = changes.events;
     const ids = new Set([...created, ...updated].map(this.getEventId));
     const linked = (this.session!.loaded.dependencies ?? []).filter(
@@ -975,7 +1022,8 @@ export class SchedulerLazyLoadingPlugin<
   /**
    * The pending writes that must be settled first: the ones changing the same event or dependency,
    * and the ones creating (`isCreator`) an event `write` refers to, whose id is still temporary.
-   * `isSplit` is for the ones that also change the recurrence rule of the same series.
+   * `isSplit` is for the ones that also change the recurrence rule of the same series, and
+   * `isScheduler` for the ones with a dependency that moved an event of `write`.
    */
   private getRequiredWrites(
     { events, dependencies, unseenWrites }: PendingWrite<TEvent>,
@@ -1009,8 +1057,20 @@ export class SchedulerLazyLoadingPlugin<
           changedDependencies.has(id),
         );
       const isSplit = getSplitIds(entry.events).some((id) => splitEvents.has(id));
-      return isCreator || isEditor
-        ? [{ settled: entry.settled, isCreator, isSplit, isUnseen: unseenWrites.includes(entry) }]
+      const isScheduler = [
+        ...entry.dependencies.created,
+        ...entry.dependencies.updated.map(({ after }) => after),
+      ].some(({ source, target }) => changedEvents.has(source) && changedEvents.has(target));
+      return isCreator || isEditor || isScheduler
+        ? [
+            {
+              settled: entry.settled,
+              isCreator,
+              isSplit,
+              isScheduler,
+              isUnseen: unseenWrites.includes(entry),
+            },
+          ]
         : [];
     });
   }
@@ -1188,6 +1248,7 @@ interface RequiredWrite {
   settled: Promise<SchedulerSaveOutcome>;
   isCreator: boolean;
   isSplit: boolean;
+  isScheduler: boolean;
   isUnseen: boolean;
 }
 
@@ -1197,7 +1258,13 @@ interface RequiredWrite {
 function waitForWrites(requirements: RequiredWrite[]): Promise<SchedulerSaveOutcome | null> {
   return new Promise((resolve) => {
     const outcomes = requirements.map(
-      async ({ settled, isCreator, isSplit, isUnseen }): Promise<SchedulerSaveOutcome | null> => {
+      async ({
+        settled,
+        isCreator,
+        isSplit,
+        isScheduler,
+        isUnseen,
+      }): Promise<SchedulerSaveOutcome | null> => {
         const isSaved = (await settled).status === 'saved';
         if (isCreator && !isSaved) {
           // Without waiting for the others, which would keep the missing event on screen.
@@ -1205,6 +1272,9 @@ function waitForWrites(requirements: RequiredWrite[]): Promise<SchedulerSaveOutc
         } else if (isSplit && isSaved === isUnseen) {
           // The series does not have the occurrences the user saw when splitting it.
           return { status: isUnseen ? 'failed' : 'discarded' };
+        } else if (isScheduler && !isSaved) {
+          // The successors would stay moved without the dependency.
+          return { status: 'failed' };
         }
         return null;
       },
@@ -1215,6 +1285,16 @@ function waitForWrites(requirements: RequiredWrite[]): Promise<SchedulerSaveOutc
 
 function getErrorMessages({ message, fields }: SchedulerChangeErrors = {}): string[] {
   return [message, ...Object.values(fields ?? {})].filter((text): text is string => Boolean(text));
+}
+
+function getChangedItems<T extends object>(
+  type: 'events' | 'dependencies',
+  { created, updated, deleted }: PendingListChanges<T>,
+  getId: (item: T) => string | number,
+): string[] {
+  return [...created.map(getId), ...updated.map(({ id }) => id), ...deleted.map(getId)].map(
+    (id) => `${type}:${id}`,
+  );
 }
 
 function isEmpty({

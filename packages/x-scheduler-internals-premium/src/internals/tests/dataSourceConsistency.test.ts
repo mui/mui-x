@@ -112,7 +112,7 @@ function createServer(random: ReturnType<typeof createRandom>) {
           },
         },
         editing: {
-          persist: async (changes: any): Promise<any> => {
+          persist: async ({ changes }: any): Promise<any> => {
             await wait(random.int(600));
             const outcome = random.next();
             if (outcome < 0.1) {

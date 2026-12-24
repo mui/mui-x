@@ -176,7 +176,7 @@ describe('<EventCalendarPremium /> - Data Source', () => {
       getEvents: async () => ({ events: [series] }),
       capabilities: {
         editing: {
-          persist: (changes: any) =>
+          persist: ({ changes }: any) =>
             new Promise<any>((resolve) => {
               saves.push({ changes, resolve });
             }),

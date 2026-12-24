@@ -83,7 +83,7 @@ describe('CompactDayViewPremium - recurring event editing', () => {
       getEvents: async () => ({ events: [initialEvent] }),
       capabilities: {
         editing: {
-          persist: ({ events }) =>
+          persist: ({ changes: { events } }) =>
             new Promise((resolve) => {
               resolvePersist = () =>
                 resolve({

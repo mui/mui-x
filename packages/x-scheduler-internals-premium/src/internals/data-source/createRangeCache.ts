@@ -173,6 +173,7 @@ export function createRangeCache<T extends object>(parameters: CreateRangeCacheP
   };
 
   return {
+    has: (id: Id) => items.has(id),
     read,
     load: async (
       range: TimeRange,

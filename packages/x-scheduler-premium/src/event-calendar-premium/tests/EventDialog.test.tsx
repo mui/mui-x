@@ -3042,8 +3042,8 @@ describe('<EventDialogContent open />', () => {
           getEvents: async () => ({ events: [event] }),
           capabilities: {
             editing: {
-              persist: (params: { events: { updated: SchedulerEvent[] } }) => {
-                persistCalls.push(params.events);
+              persist: ({ changes }: { changes: { events: { updated: SchedulerEvent[] } } }) => {
+                persistCalls.push(changes.events);
                 return new Promise<void>((resolve) => {
                   resolvePersist = resolve;
                 });

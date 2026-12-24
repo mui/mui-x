@@ -11,6 +11,14 @@ export type GetEventId<TEvent extends object> = (event: TEvent) => SchedulerEven
 type Id = string | number;
 
 /**
+ * A change with complete models, as the component holds them.
+ */
+export interface ModelChanges<TEvent extends object> {
+  events: { created: TEvent[]; updated: TEvent[]; deleted: TEvent[] };
+  dependencies: SchedulerDataSourceChanges<TEvent>['dependencies'];
+}
+
+/**
  * What the source returned for a range. `dependencies` is only set when they come from the source.
  */
 export interface LoadedData<TEvent extends object> {
@@ -22,14 +30,14 @@ export interface LoadedData<TEvent extends object> {
  * A saved change, with the models the server returned.
  */
 export interface SettledChanges<TEvent extends object> {
-  changes: SchedulerDataSourceChanges<TEvent>;
+  changes: ModelChanges<TEvent>;
   /**
    * The ids the server gave to the created models, by temporary id.
    */
   eventIds: Map<Id, SchedulerEventId>;
   dependencyIds: Map<Id, Id>;
   /**
-   * Whether a created model still has its temporary id, as the server did not return it.
+   * Whether the server returned created models that cannot be matched with the ones sent.
    */
   hasTemporaryIds: boolean;
 }
@@ -76,7 +84,7 @@ export function applyListChanges<T extends object>(
 
 export function applyChanges<TEvent extends object>(
   result: LoadedData<TEvent>,
-  changes: SchedulerDataSourceChanges<TEvent>,
+  changes: ModelChanges<TEvent>,
   getEventId: GetEventId<TEvent>,
 ): LoadedData<TEvent> {
   return {
@@ -96,9 +104,6 @@ function matchCreated<T extends object>(
   onMissingId: () => void,
 ): T[] {
   if (returned === undefined) {
-    if (sent.length > 0) {
-      onMissingId();
-    }
     return [...sent];
   }
   if (returned.length !== sent.length) {
@@ -166,7 +171,7 @@ const copyLists = <T extends object>(lists: { created: T[]; updated: T[]; delete
 export function copyChanges<TEvent extends object>({
   events,
   dependencies,
-}: SchedulerDataSourceChanges<TEvent>): SchedulerDataSourceChanges<TEvent> {
+}: ModelChanges<TEvent>): SchedulerDataSourceChanges<TEvent> {
   return { events: copyLists(events), dependencies: copyLists(dependencies) };
 }
 
@@ -174,7 +179,7 @@ export function copyChanges<TEvent extends object>({
  * Reads the result of `persist`: the change to keep, or `null` when it is rejected or discarded.
  */
 export function settleChanges<TEvent extends object>(
-  changes: SchedulerDataSourceChanges<TEvent>,
+  changes: ModelChanges<TEvent>,
   result: SchedulerDataSourcePersistResult<TEvent> | void,
   getEventId: GetEventId<TEvent>,
 ): SettledChanges<TEvent> | null {
@@ -198,7 +203,7 @@ export function settleChanges<TEvent extends object>(
     hasTemporaryIds = true;
   };
 
-  const settledChanges: SchedulerDataSourceChanges<TEvent> = {
+  const settledChanges: ModelChanges<TEvent> = {
     events: {
       created: matchCreated(
         'events',
