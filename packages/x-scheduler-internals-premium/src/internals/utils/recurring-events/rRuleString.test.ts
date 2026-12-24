@@ -348,7 +348,7 @@ describe('recurring-events/rRuleString', () => {
 
     it('should throw for invalid INTERVAL value', () => {
       expect(() => parseRRule('FREQ=DAILY;INTERVAL=zero', 'default')).to.throw(
-        'Scheduler: Invalid INTERVAL value "ZERO". INTERVAL must be a positive integer (1 or greater). Set it like `interval: 2` in a rule object, or `INTERVAL=2` in an RRULE string.',
+        'Scheduler: Invalid INTERVAL value "ZERO". INTERVAL must be a positive integer (1 or greater). Provide a valid interval value.',
       );
     });
 
@@ -395,7 +395,7 @@ describe('recurring-events/rRuleString', () => {
 
     it('should throw for invalid COUNT value', () => {
       expect(() => parseRRule('FREQ=DAILY;COUNT=-2', 'default')).to.throw(
-        'Scheduler: Invalid COUNT value "-2". COUNT must be a positive integer (1 or greater). Set it like `count: 2` in a rule object, or `COUNT=2` in an RRULE string.',
+        'Scheduler: Invalid COUNT value "-2". COUNT must be a positive integer (1 or greater). Provide a valid count value.',
       );
     });
 
