@@ -1,6 +1,6 @@
 import { EMPTY_ARRAY } from '@base-ui/utils/empty';
-import { generateId } from '@base-ui/utils/generateId';
 import { errorOnce, warnOnce } from '@mui/x-internals/warning';
+import { generateUniqueId } from '../generateUniqueId';
 import type {
   SchedulerProcessedEvent,
   SchedulerEventId,
@@ -225,7 +225,7 @@ export function createEventModel<TEvent extends object>(
   sourceBuiltInModel?: SchedulerEvent,
   keepsRRule: boolean = false,
 ) {
-  const id = generateId('event');
+  const id = generateUniqueId();
 
   const formatNewDate = (value: string | Date): string => {
     if (typeof value === 'string') {

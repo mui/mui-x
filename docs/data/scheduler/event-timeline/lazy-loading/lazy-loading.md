@@ -220,7 +220,7 @@ A range requested before the save can keep the previous events until its `staleT
 
 ### Server-side rendering
 
-Use the `initialData` option to display events that you loaded on the server, without a request nor a loading state.
+Use the `initialData` option to display events that you loaded on the server, without a loading state.
 The Event Timeline renders its events in the browser, once it knows its size.
 When the data source has `capabilities.dependencies`, add the `dependencies` too.
 The `range` of `initialData` must cover the visible one, otherwise the Event Timeline loads its events as usual:
@@ -242,8 +242,8 @@ function Schedule({ events, range, visibleDate }) {
 }
 ```
 
-The `ttl` counts from when `createCachedDataSource()` is called.
-Add `loadedAt` to `initialData` when the page can be displayed again with the same data, for example from the cache of a router: when the data is older than the `ttl`, it is still displayed first, and loaded again.
+These events are displayed first, and `getEvents()` is called after the first render to load them again.
+They can be old, for example when a router restores the page from its cache.
 
 Without `createCachedDataSource()`, return those events from `getInitialEvents()`.
 It's only called for the first render, and `getEvents()` still runs after it.
@@ -269,7 +269,7 @@ When `getEvents()` or `getDependencies()` rejects, the Event Timeline displays a
 When `persist()` throws or rejects, the change is undone, and an error is displayed, in the event dialog if it is open.
 The events are then loaded again, as the server can have saved a part of the change.
 Otherwise, the error has a button to save the change again.
-The server can have saved a created event before failing: it is sent again with the same temporary id, so use it to not save the event twice.
+The server can have saved a created event before failing: it is sent again with the same temporary id, a UUID, so store this id to recognize an event that is already saved.
 When the component is unmounted before `persist()` settles, the error is only logged to the console: show it from `persist()` if the user can leave the page.
 You can translate them with the `loadingError`, `savingError`, `retryButtonLabel`, and `somethingWentWrongError` keys of the `localeText` prop.
 The original error is logged to the console.

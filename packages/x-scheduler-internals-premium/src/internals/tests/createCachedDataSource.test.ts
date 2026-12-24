@@ -146,38 +146,16 @@ describe('createCachedDataSource', () => {
     expect(ids(second)).to.deep.equal(ids(first));
   });
 
-  it('should start from the initial data', async () => {
+  it('should show the initial data on the first render only, and request it again', async () => {
     const { cached, source } = setup({
-      initialData: { range: range(0, 7), events: [buildEvent('a', 1)] },
-    });
-    expect(ids(cached.getInitialEvents!({ query: query(0, 7) }))).to.deep.equal(['a']);
-    await load(cached.getEvents(request(0, 7)));
-    expect(source.getEvents.mock.calls).to.have.length(0);
-  });
-
-  it('should count the ttl of the initial data from when it was loaded', async () => {
-    vi.setSystemTime(10_000);
-    const { cached, source } = setup({
-      ttl: 1000,
-      initialData: { range: range(0, 7), events: [buildEvent('a', 1)], loadedAt: 9_500 },
-    });
-    await load(cached.getEvents(request(0, 7)));
-    expect(source.getEvents.mock.calls).to.have.length(0);
-    await vi.advanceTimersByTimeAsync(500);
-    await load(cached.getEvents(request(0, 7)));
-    expect(source.getEvents.mock.calls).to.have.length(1);
-  });
-
-  it('should show the initial data that is too old on the first render, and request it again', async () => {
-    vi.setSystemTime(10_000);
-    const { cached, source } = setup({
-      ttl: 1000,
-      initialData: { range: range(0, 7), events: [buildEvent('old', 1)], loadedAt: new Date(0) },
+      initialData: { range: range(0, 7), events: [buildEvent('old', 1)] },
     });
     expect(ids(cached.getInitialEvents({ query: query(1, 5) }))).to.deep.equal(['old']);
+    // A part of the range is missing.
     expect(cached.getInitialEvents({ query: query(1, 9) })).to.equal(undefined);
     expect(ids(await load(cached.getEvents(request(0, 7))))).to.deep.equal(['a']);
     expect(source.getEvents.mock.calls).to.have.length(1);
+    expect(ids(cached.getInitialEvents({ query: query(0, 7) }))).to.deep.equal(['a']);
     cached.invalidate();
     expect(cached.getInitialEvents({ query: query(0, 7) })).to.equal(undefined);
   });
@@ -416,7 +394,7 @@ describe('createCachedDataSource', () => {
       const initial = dependencies!.getInitialDependencies!({ query: query(0, 7) });
       expect(initial!.dependencies.map(({ id }) => id)).to.deep.equal(['d1']);
       const loaded = await load(dependencies!.getDependencies(request(0, 14)));
-      expect(loaded.dependencies.map(({ id }) => id)).to.deep.equal(['d1', 'd2']);
+      expect(loaded.dependencies.map(({ id }) => id)).to.deep.equal(['d2']);
       await load(dependencies!.getDependencies(request(0, 14)));
       expect(getDependencies.mock.calls).to.have.length(1);
     });

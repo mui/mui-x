@@ -121,11 +121,13 @@ describe('Data source integration', () => {
         expect(server.listeners.size).to.equal(0);
       });
 
-      it('should hydrate the initial data without mismatch nor request', async () => {
+      it('should hydrate the initial data without mismatch nor skeletons, and load it again', async () => {
         const { dataSource, server } = createLoadedSource();
         const container = document.createElement('div');
         document.body.appendChild(container);
         container.innerHTML = ReactDOMServer.renderToString(renderComponent(dataSource));
+        // The page can be displayed long after the server rendered it.
+        server.events = [{ ...event, title: 'Moved outside' }];
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
         try {
           const { unmount } = await renderSettled(renderComponent(dataSource), {
@@ -133,7 +135,8 @@ describe('Data source integration', () => {
             hydrate: true,
           } as any);
           expect(getSkeletons()).to.have.length(0);
-          expect(server.source.getEvents.mock.calls).to.have.length(0);
+          await waitFor(() => expect(container.textContent).to.include('Moved outside'));
+          expect(server.source.getEvents.mock.calls).to.have.length(1);
           expect(consoleError.mock.calls.map(([message]) => String(message))).to.deep.equal([]);
           unmount();
         } finally {

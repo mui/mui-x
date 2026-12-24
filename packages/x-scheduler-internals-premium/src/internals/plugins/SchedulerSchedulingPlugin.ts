@@ -1,5 +1,4 @@
 import { DisposableStack, disposeSymbol } from '@mui/x-internals/disposable';
-import { generateId } from '@base-ui/utils/generateId';
 import { warnOnce } from '@mui/x-internals/warning';
 import type {
   SchedulerSchedulingPluginInterface,
@@ -8,7 +7,7 @@ import type {
   UpdateEventsParameters,
   SchedulerStore,
 } from '@mui/x-scheduler-internals/internals';
-import { datesNotWritableReason } from '@mui/x-scheduler-internals/internals';
+import { generateUniqueId, datesNotWritableReason } from '@mui/x-scheduler-internals/internals';
 import { createChangeEventDetails } from '@base-ui/react/internals/createBaseUIEventDetails';
 import type {
   SchedulerEventId,
@@ -285,7 +284,7 @@ export class SchedulerSchedulingPlugin<
       return { status: 'rejected', reason: 'cyclicDependency' };
     }
 
-    const dependency: SchedulerDependency = { ...properties, id: generateId('dependency') };
+    const dependency: SchedulerDependency = { ...properties, id: generateUniqueId() };
     const rejection = this.commitDependencyChange(
       [...this.store.state.dependencyModelList, dependency],
       dependency,

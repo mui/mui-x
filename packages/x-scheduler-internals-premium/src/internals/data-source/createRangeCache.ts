@@ -83,13 +83,13 @@ export function createRangeCache<T extends object>(parameters: CreateRangeCacheP
     removeSegments((segment) => segment.expiry <= now);
   };
 
-  const store = (range: TimeRange, result: readonly T[], loadedAt = Date.now()) => {
+  const store = (range: TimeRange, result: readonly T[]) => {
     removeExpiredSegments();
     removeSegments((segment) => segment.start >= range.start && segment.end <= range.end);
     segments.push({
       start: range.start,
       end: range.end,
-      expiry: loadedAt + ttl,
+      expiry: Date.now() + ttl,
       keys: new Set(result.map(getKey)),
     });
     result.forEach((item) => items.set(getKey(item), item));
@@ -173,7 +173,6 @@ export function createRangeCache<T extends object>(parameters: CreateRangeCacheP
   };
 
   return {
-    store,
     read,
     load: async (
       range: TimeRange,

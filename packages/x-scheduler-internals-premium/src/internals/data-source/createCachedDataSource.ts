@@ -24,16 +24,11 @@ export interface CreateCachedDataSourceOptions<TEvent extends object> {
    */
   getEventId?: (event: TEvent) => SchedulerEventId;
   /**
-   * Data already loaded, for example on the server.
+   * Data already loaded, for example on the server. It is displayed first, and loaded again.
    */
   initialData?: Pick<SchedulerDataSourceQuery, 'range'> & {
     events: readonly TEvent[];
     dependencies?: readonly SchedulerDependency[];
-    /**
-     * When the data was loaded. The `ttl` counts from then.
-     * @default Date.now()
-     */
-    loadedAt?: Date | number;
   };
 }
 
@@ -64,7 +59,7 @@ export function createCachedDataSource<TEvent extends object>(
   source: SchedulerDataSource<TEvent>,
   options: CreateCachedDataSourceOptions<TEvent> = {},
 ): CachedSchedulerDataSource<TEvent> {
-  const { ttl = 300_000, getEventId = (event) => (event as any).id, initialData } = options;
+  const { ttl = 300_000, getEventId = (event) => (event as any).id } = options;
   const { editing, dependencies } = source.capabilities ?? {};
 
   const eventCache = createRangeCache<TEvent>({
@@ -89,11 +84,11 @@ export function createCachedDataSource<TEvent extends object>(
   let unsubscribeFromSource: (() => void) | null = null;
   let hasMissedChanges = false;
 
-  // Kept for the first render, which must be the one of the server.
-  let expiredInitialData: typeof initialData;
+  // Not in the cache: it can be old, for example when the router restores the page.
+  let { initialData } = options;
 
   const clear = () => {
-    expiredInitialData = undefined;
+    initialData = undefined;
     eventCache.clear();
     dependencyCache?.clear();
   };
@@ -127,7 +122,7 @@ export function createCachedDataSource<TEvent extends object>(
       invalidate();
       return;
     }
-    expiredInitialData = undefined;
+    initialData = undefined;
     eventCache.applyChanges(events);
     dependencyCache?.applyChanges(links);
     // An event can move to any range, with its dependencies.
@@ -169,23 +164,9 @@ export function createCachedDataSource<TEvent extends object>(
     }
   };
 
-  if (initialData) {
-    const range = toTimeRange(initialData);
-    const loadedAt = Number(initialData.loadedAt ?? Date.now());
-    if (loadedAt + ttl <= Date.now()) {
-      expiredInitialData = initialData;
-    } else {
-      eventCache.store(range, initialData.events, loadedAt);
-      if (initialData.dependencies) {
-        dependencyCache?.store(range, initialData.dependencies, loadedAt);
-      }
-    }
-  }
-
-  const readExpired = (query: SchedulerDataSourceQuery) =>
-    expiredInitialData &&
-    getMissingRange(toTimeRange(query), [toTimeRange(expiredInitialData)]) === null
-      ? expiredInitialData
+  const readInitialData = (query: SchedulerDataSourceQuery) =>
+    initialData && getMissingRange(toTimeRange(query), [toTimeRange(initialData)]) === null
+      ? initialData
       : undefined;
 
   return {
@@ -195,12 +176,12 @@ export function createCachedDataSource<TEvent extends object>(
       return events
         ? { events }
         : eventCache.load(range, query.displayTimezone, signal).then((loaded) => {
-            expiredInitialData = undefined;
+            initialData = undefined;
             return { events: loaded };
           });
     },
     getInitialEvents: ({ query }) => {
-      const events = eventCache.read(toTimeRange(query)) ?? readExpired(query)?.events;
+      const events = eventCache.read(toTimeRange(query)) ?? readInitialData(query)?.events;
       return events ? { events } : source.getInitialEvents?.({ query });
     },
     capabilities: {
@@ -217,7 +198,7 @@ export function createCachedDataSource<TEvent extends object>(
           },
           getInitialDependencies: ({ query }) => {
             const loaded =
-              dependencyCache.read(toTimeRange(query)) ?? readExpired(query)?.dependencies;
+              dependencyCache.read(toTimeRange(query)) ?? readInitialData(query)?.dependencies;
             return loaded
               ? { dependencies: loaded }
               : dependencies!.getInitialDependencies?.({ query });
