@@ -7,6 +7,10 @@ import {
 } from '@mui/material/styles';
 import type { DensityScaleOverrides } from '@mui/material/styles';
 import { BarChart } from '@mui/x-charts/BarChart';
+import Stack from '@mui/material/Stack';
+import { ChartsDataProvider } from '@mui/x-charts/ChartsDataProvider';
+import { ChartsSurface } from '@mui/x-charts/ChartsSurface';
+import { LinePlot } from '@mui/x-charts/LineChart';
 import { Toolbar, ToolbarButton } from '@mui/x-charts/Toolbar';
 import { isJSDOM } from 'test/utils/skipIf';
 import { describe, it, expect } from 'vitest';
@@ -38,6 +42,16 @@ describe('enhanceDensity', () => {
 
   describe.skipIf(isJSDOM)('rendered', () => {
     const { render } = createRenderer();
+
+    const toolbarHeights = () => {
+      const toolbar = document.querySelector('.MuiChartsToolbar-root') as HTMLElement;
+      const { paddingTop, paddingBottom } = getComputedStyle(toolbar);
+      return {
+        content: toolbar.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom),
+        button: document.querySelector('.MuiChartsToolbar-root button')!.getBoundingClientRect()
+          .height,
+      };
+    };
 
     const legendGap = (components = {}, scale?: DensityScaleOverrides) => {
       render(
@@ -90,11 +104,35 @@ describe('enhanceDensity', () => {
           />
         </ThemeProvider>,
       );
-      const toolbar = document.querySelector('.MuiChartsToolbar-root') as HTMLElement;
-      const { paddingTop, paddingBottom } = getComputedStyle(toolbar);
-      expect(toolbar.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom)).to.equal(
-        document.querySelector('.MuiChartsToolbar-root button')!.getBoundingClientRect().height,
-      );
+      const { content, button } = toolbarHeights();
+      expect(content).to.equal(button);
     });
+
+    it.each(['visible', 'auto'] as const)(
+      'keeps the toolbar as tall as its buttons in a fixed-height column with %s overflow',
+      (overflowX) => {
+        render(
+          <ThemeProvider theme={enhanceDensity(enhancedTheme())}>
+            <ChartsDataProvider
+              width={300}
+              height={150}
+              series={[{ type: 'line', data: [1, 2] }]}
+              xAxis={[{ data: [1, 2] }]}
+            >
+              <Stack sx={{ height: 200, overflow: 'hidden' }}>
+                <Toolbar style={{ overflowX }}>
+                  <ToolbarButton>A</ToolbarButton>
+                </Toolbar>
+                <ChartsSurface>
+                  <LinePlot />
+                </ChartsSurface>
+              </Stack>
+            </ChartsDataProvider>
+          </ThemeProvider>,
+        );
+        const { content, button } = toolbarHeights();
+        expect(content).to.equal(button);
+      },
+    );
   });
 });

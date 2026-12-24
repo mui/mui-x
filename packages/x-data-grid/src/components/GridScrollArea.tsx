@@ -179,7 +179,7 @@ function GridHorizontalScrollAreaContent(props: ScrollAreaProps) {
     } else if (scrollDirection === 'right') {
       offset = Math.max(1, event.clientX - rootRef.current!.getBoundingClientRect().left);
     } else {
-      throw new Error('MUI X: Wrong drag direction');
+      throw new Error('Wrong drag direction');
     }
 
     offset = (offset - CLIFF) * SLOP + CLIFF;
@@ -250,7 +250,7 @@ function GridVerticalScrollAreaContent(props: ScrollAreaProps) {
     } else if (scrollDirection === 'down') {
       offset = Math.max(1, event.clientY - rootRef.current!.getBoundingClientRect().top);
     } else {
-      throw new Error('MUI X: Wrong drag direction');
+      throw new Error('Wrong drag direction');
     }
 
     offset = (offset - CLIFF) * SLOP + CLIFF;

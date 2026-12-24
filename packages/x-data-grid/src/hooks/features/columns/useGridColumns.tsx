@@ -235,7 +235,11 @@ export function useGridColumns(
       const allColumns = gridColumnFieldsSelector(apiRef);
       const visibilityModel = gridColumnVisibilityModelSelector(apiRef);
       const isVisible = (columnField: string) => visibilityModel[columnField] !== false;
-      if (useVisibleColumns === undefined && !allColumns.every(isVisible)) {
+      if (
+        process.env.NODE_ENV !== 'production' &&
+        useVisibleColumns === undefined &&
+        !allColumns.every(isVisible)
+      ) {
         warnOnce(
           [
             'MUI X: The default value of `useVisibleColumns` in `setColumnIndex()` will change from `false` to `true` in v10.',
@@ -543,26 +547,26 @@ export function useGridColumns(
     }
   }, [apiRef, logger, props.columnVisibilityModel]);
 
-  const checkMultiSelectColumns = React.useCallback(
-    (orderedFields: string[]) => {
-      if (props.signature !== GridSignature.DataGrid) {
-        return;
-      }
-      const lookup = gridColumnLookupSelector(apiRef);
-      if (orderedFields.some((field) => lookup[field]?.type === 'multiSelect')) {
-        warnOnce(
-          [
-            'MUI X: The `multiSelect` column type is available in Pro and Premium versions',
-            'Use `<DataGridPro />` or `<DataGridPremium />` to render it correctly.',
-            'For more details, see https://mui.com/x/react-data-grid/column-definition/#multi-select-keyboard-interactions',
-          ].join('\n'),
-        );
-      }
-    },
-    [apiRef, props.signature],
-  );
+  function checkMultiSelectColumns(orderedFields: string[]) {
+    const lookup = gridColumnLookupSelector(apiRef);
+    if (orderedFields.some((field) => lookup[field]?.type === 'multiSelect')) {
+      warnOnce(
+        [
+          'MUI X: The `multiSelect` column type is available in Pro and Premium versions',
+          'Use `<DataGridPro />` or `<DataGridPremium />` to render it correctly.',
+          'For more details, see https://mui.com/x/react-data-grid/column-definition/#multi-select-keyboard-interactions',
+        ].join('\n'),
+      );
+    }
+  }
 
-  useGridEvent(apiRef, 'columnsChange', checkMultiSelectColumns);
+  useGridEvent(
+    apiRef,
+    'columnsChange',
+    process.env.NODE_ENV !== 'production' && props.signature === GridSignature.DataGrid
+      ? checkMultiSelectColumns
+      : undefined,
+  );
 }
 
 function mergeColumnsState(columnsState: GridColumnsState) {

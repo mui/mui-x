@@ -17,13 +17,20 @@ export interface TimelineEventContentPropsOverrides {}
  */
 export interface TimelineResourceTitlePropsOverrides {}
 
-export interface TimelineEventContentProps {
+export interface TimelineEventContentProps<TEvent extends object = any> {
   /**
    * The occurrence rendered by this event block.
    * While an event is dragged, resized or created, a placeholder occurrence with the pending dates.
    * A creation placeholder has an empty title and an id that matches no event.
    */
   occurrence: SchedulerRenderableEventOccurrence;
+  /**
+   * The event as it was provided in the `events` prop or by the `dataSource`, with its custom fields.
+   * For a recurring event, it is the series.
+   * Its type is the one given to `TimelineEventContentProps`, it is not checked against the `events` prop.
+   * `null` while the block previews an event that doesn't exist yet: a creation or a drag from the outside.
+   */
+  eventModel: TEvent | null;
   /**
    * The resource of the row the block is rendered in, without its `children`.
    * A multi-resource event renders one block per row.

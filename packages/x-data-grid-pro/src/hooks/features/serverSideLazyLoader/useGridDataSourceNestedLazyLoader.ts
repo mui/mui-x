@@ -673,11 +673,11 @@ export const useGridDataSourceNestedLazyLoader = (
       const seenIds = new Set<GridRowId>();
 
       if (!getGroupKey) {
-        throw new Error('MUI X: No `getGroupKey` method provided with the dataSource.');
+        throw new Error('No `getGroupKey` method provided with the dataSource.');
       }
 
       if (!getChildrenCount) {
-        throw new Error('MUI X: No `getChildrenCount` method provided with the dataSource.');
+        throw new Error('No `getChildrenCount` method provided with the dataSource.');
       }
 
       // Calculate parent depth (-1 for root, so children at root level have depth 0)
@@ -703,7 +703,7 @@ export const useGridDataSourceNestedLazyLoader = (
         const childrenCount = getChildrenCount(rowModel);
         if (childrenCount === -1) {
           throw new Error(
-            'MUI X Data Grid: Nested lazy loading does not support unknown children count for now.\nIf this is a use-case that you are interested in, please open an issue: https://github.com/mui/mui-x/issues/new?template=2.feature.yml',
+            'Data Grid: Nested lazy loading does not support unknown children count for now.\nIf this is a use-case that you are interested in, please open an issue: https://github.com/mui/mui-x/issues/new?template=2.feature.yml',
           );
         }
         const rowId = gridRowIdSelector(privateApiRef, rowModel);
@@ -1096,7 +1096,7 @@ export const useGridDataSourceNestedLazyLoader = (
       // Show error if unknown row-count
       if (newRowCount < 0) {
         throw new Error(
-          'MUI X Data Grid: Row count is unknown. Please provide a valid row count for lazy loading to work.',
+          'Data Grid: Row count is unknown. Please provide a valid row count for lazy loading to work.',
         );
       }
 

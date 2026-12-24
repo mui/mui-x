@@ -4,7 +4,10 @@ import { describeConformance } from 'test/utils/charts/describeConformance';
 import { isJSDOM } from 'test/utils/skipIf';
 import { getCenter } from 'test/utils/charts/getCenter';
 import { SparkLineChart } from '@mui/x-charts/SparkLineChart';
+import { useSeries } from '@mui/x-charts/hooks';
 import { lineClasses } from '@mui/x-charts/LineChart';
+import { barClasses } from '@mui/x-charts/BarChart';
+import { chartsAxisHighlightClasses } from '@mui/x-charts/ChartsAxisHighlight';
 import { chartsTooltipClasses } from '@mui/x-charts/ChartsTooltip';
 import { vi, describe, it, expect } from 'vitest';
 import { useStore } from '../internals/store/useStore';
@@ -49,6 +52,38 @@ describe('<SparkLineChart />', () => {
     testComponentPropWith: 'div',
     refInstanceof: window.HTMLDivElement,
   }));
+
+  it.each(['line', 'bar'] as const)(
+    'should keep the %s series stable when only the class name changes',
+    (plotType) => {
+      const onSeriesChange = vi.fn();
+
+      function SeriesListener() {
+        const series = useSeries();
+
+        React.useEffect(() => {
+          onSeriesChange();
+        }, [series]);
+
+        return null;
+      }
+
+      const { setProps } = render(
+        <SparkLineChart plotType={plotType} data={data} width={100} height={100}>
+          <SeriesListener />
+        </SparkLineChart>,
+      );
+      onSeriesChange.mockClear();
+
+      setProps({ className: 'updated' });
+
+      expect(onSeriesChange).not.toHaveBeenCalled();
+
+      setProps({ data: [2, 5, 3] });
+
+      expect(onSeriesChange).toHaveBeenCalled();
+    },
+  );
 
   describe.skipIf(isJSDOM)('axis listener', () => {
     it('should not track the pointer when neither the tooltip nor the highlight is shown', async () => {
@@ -128,6 +163,21 @@ describe('<SparkLineChart />', () => {
       );
     });
 
+    it('should let axisHighlight override the default bar highlight', async () => {
+      const { user, container, setProps } = render(
+        <SparkLineChart plotType="bar" data={data} width={100} height={100} showHighlight />,
+      );
+      const svg = container.querySelector('svg')!;
+      const highlights = svg.getElementsByClassName(chartsAxisHighlightClasses.root);
+
+      await user.pointer({ target: svg, coords: getCenter(svg) });
+      await waitFor(() => expect(highlights).to.have.length(1));
+
+      setProps({ axisHighlight: { x: 'none' } });
+
+      expect(highlights).to.have.length(0);
+    });
+
     it('should show the line highlight with showHighlight', async () => {
       const { user, container } = render(
         <SparkLineChart data={data} width={100} height={100} showHighlight />,
@@ -140,6 +190,31 @@ describe('<SparkLineChart />', () => {
         expect(container.querySelectorAll(`.${lineClasses.highlight}`)).to.have.length(1),
       );
     });
+  });
+
+  it('should show the focus indicator on the focused bar with plotType="bar"', async () => {
+    const { user, container } = render(
+      <SparkLineChart plotType="bar" data={data} width={100} height={100} />,
+    );
+    const focusIndicatorSelector = 'rect[fill="none"][stroke-width="2"]';
+
+    expect(container.querySelector(focusIndicatorSelector)).to.equal(null);
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('{ArrowRight}');
+    await user.keyboard('{ArrowRight}');
+
+    const bar = container.querySelectorAll(`.${barClasses.element}`)[1];
+    const focusIndicator = container.querySelector(focusIndicatorSelector)!;
+
+    expect(Number(focusIndicator.getAttribute('x'))).to.be.closeTo(
+      Number(bar.getAttribute('x')) - 3,
+      0.01,
+    );
+    expect(Number(focusIndicator.getAttribute('width'))).to.be.closeTo(
+      Number(bar.getAttribute('width')) + 6,
+      0.01,
+    );
   });
 
   it('should pass container props to the data provider', async () => {

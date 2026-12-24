@@ -5,14 +5,17 @@ import type {
   SchedulerEventSide,
   SchedulerProcessedEvent,
 } from '@mui/x-scheduler-internals/models';
-import { addDaysOnWallClock, MS_PER_DAY } from '@mui/x-scheduler-internals/internals';
+import {
+  addDuration,
+  getDurationMinutes,
+  isDurationUnit,
+} from '@mui/x-scheduler-internals/internals';
 import type {
   SchedulerDependency,
   SchedulerDependenciesState,
   SchedulerResolvedDependencyLag,
   SchedulerDependencyId,
   SchedulerDependencyEventRejectionReason,
-  SchedulerDependencyLagUnit,
   SchedulerDependencyType,
 } from '../../models';
 
@@ -48,35 +51,6 @@ export function isDependencyType(type: unknown): type is SchedulerDependencyType
   return typeof type === 'string' && Object.hasOwn(DEPENDENCY_EDGES, type);
 }
 
-// The range of `Date`, minus a margin for the offsets of the timezone read around the result.
-const MAX_EPOCH_MS = 8.64e15 - 2 * MS_PER_DAY;
-
-/**
- * Adds days to an instant on the wall clock of `timezone` with `addDaysOnWallClock()`, or returns
- * `NaN` past the range of `Date`, where `Intl` throws instead of giving the offsets of an IANA
- * timezone.
- */
-function addDaysInDateRange(epochMs: number, dayCount: number, timezone: string) {
-  return Math.abs(epochMs + dayCount * MS_PER_DAY) > MAX_EPOCH_MS
-    ? NaN
-    : addDaysOnWallClock(epochMs, dayCount, timezone);
-}
-
-// Minutes and hours are elapsed time. Days and weeks keep the time of day on the wall clock.
-const DEPENDENCY_LAG_ADDERS: Record<
-  SchedulerDependencyLagUnit,
-  (epochMs: number, amount: number, timezone: string) => number
-> = {
-  minute: (epochMs, amount) => epochMs + amount * 60_000,
-  hour: (epochMs, amount) => epochMs + amount * 3_600_000,
-  day: addDaysInDateRange,
-  week: (epochMs, amount, timezone) => addDaysInDateRange(epochMs, amount * 7, timezone),
-};
-
-function isDependencyLagUnit(unit: unknown): unit is SchedulerDependencyLagUnit {
-  return typeof unit === 'string' && Object.hasOwn(DEPENDENCY_LAG_ADDERS, unit);
-}
-
 export type SchedulerDependencyLagIssue = 'negative' | 'notAWholeNumber' | 'unknownUnit';
 
 /**
@@ -97,7 +71,7 @@ export function getDependencyLagIssue(
   if (lag < 0) {
     return 'negative';
   }
-  return lagUnit != null && !isDependencyLagUnit(lagUnit) ? 'unknownUnit' : null;
+  return lagUnit != null && !isDurationUnit(lagUnit) ? 'unknownUnit' : null;
 }
 
 /**
@@ -114,13 +88,6 @@ export function getDependencyLag(
   return { amount, unit: dependency.lagUnit ?? 'day' };
 }
 
-const DEPENDENCY_LAG_UNIT_IN_DAYS: Record<SchedulerDependencyLagUnit, number> = {
-  minute: 1 / (24 * 60),
-  hour: 1 / 24,
-  day: 1,
-  week: 7,
-};
-
 // The lag as an all-day event can carry it: whole days, rounded down. An all-day event
 // has no time of day, so a lag shorter than a day cannot be honored and adds nothing.
 function getWholeDayDependencyLag(
@@ -129,7 +96,7 @@ function getWholeDayDependencyLag(
   if (lag === null) {
     return null;
   }
-  const days = Math.floor(lag.amount * DEPENDENCY_LAG_UNIT_IN_DAYS[lag.unit]);
+  const days = Math.floor(getDurationMinutes(lag.amount, lag.unit) / (24 * 60));
   return days === 0 ? null : { amount: days, unit: 'day' };
 }
 
@@ -158,7 +125,7 @@ export function addDependencyLag(
   if (lag === null) {
     return epochMs;
   }
-  return DEPENDENCY_LAG_ADDERS[lag.unit](epochMs, lag.amount, timezone);
+  return addDuration(epochMs, lag.amount, lag.unit, timezone);
 }
 
 /**

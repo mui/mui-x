@@ -803,7 +803,7 @@ async function main() {
         fs.access(path.join(process.cwd(), 'package.json')),
         fs.access(path.join(process.cwd(), 'CHANGELOG.md')),
       ]);
-    } catch (error) {
+    } catch {
       console.error('Error: Please run this script from the repository root.');
       process.exit(1);
     }
@@ -1000,7 +1000,7 @@ async function main() {
       // Add 'release' label and a version label in the format 'v8.x'
       const versionLabel = majorVersionBranch(majorVersion);
       await addLabelsToPR(prNumber, ['release', versionLabel]);
-    } catch (error) {
+    } catch {
       console.error('Failed to create PR with Octokit or assign reviewers.');
       console.error(
         `You can manually create a PR with title: [release] v${newVersion} and label: release`,

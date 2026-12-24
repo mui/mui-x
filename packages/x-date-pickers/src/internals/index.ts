@@ -158,6 +158,7 @@ export type {
 export type { ComponentsOverrides } from './models/helpers';
 
 export { createStepNavigation } from './utils/createStepNavigation';
+export type { CreateStepNavigationReturnValue } from './utils/createStepNavigation';
 export {
   applyDefaultDate,
   replaceInvalidDateByNull,

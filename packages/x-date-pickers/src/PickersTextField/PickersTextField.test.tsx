@@ -314,3 +314,35 @@ describe.skipIf(isJSDOM)('<PickersTextField /> - theme.focusVisible', () => {
     expect(getFocusedRoot()).to.have.style('outline-style', 'none');
   });
 });
+
+describe('<PickersTextField /> - typography', () => {
+  const { render } = createPickerRenderer();
+
+  const getRootLetterSpacing = () =>
+    window.getComputedStyle(document.querySelector(`.${pickersInputBaseClasses.root}`)!)
+      .letterSpacing;
+
+  it.skipIf(isJSDOM)('should not set a letter spacing with a custom font family', () => {
+    const theme = createTheme({ typography: { fontFamily: 'Arial, sans-serif' } });
+
+    render(
+      <ThemeProvider theme={theme}>
+        <PickersTextField {...PICKERS_TEXT_FIELD_STUB_PROPS} />
+      </ThemeProvider>,
+    );
+
+    expect(getRootLetterSpacing()).to.equal('normal');
+  });
+
+  it.skipIf(isJSDOM)('should use the letter spacing of `theme.typography.body1`', () => {
+    const theme = createTheme({ typography: { body1: { letterSpacing: '2px' } } });
+
+    render(
+      <ThemeProvider theme={theme}>
+        <PickersTextField {...PICKERS_TEXT_FIELD_STUB_PROPS} />
+      </ThemeProvider>,
+    );
+
+    expect(getRootLetterSpacing()).to.equal('2px');
+  });
+});

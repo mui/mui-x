@@ -53,11 +53,12 @@ The `exDates` and the `until` of the rule of a recurring all-day event are dates
 The `timezone` property of an all-day event doesn't move its dates: it's only used to read a date-time `until` as its date. When the event becomes timed, its `timezone` becomes the display timezone.
 A timed event made all-day without new dates keeps the dates of its timezone: its recurrence rule and exception dates stay valid, and a date-time `until` becomes the last date it covers.
 
-The Scheduler throws when an all-day event does not follow this format:
+The Scheduler does not render an all-day event that does not follow this format, and logs an error in the console during development:
 
 - a `start` or `end` that is not a `YYYY-MM-DD` date, a date-time like `2025-07-04T00:00:00` included;
-- an `end` on or before the `start`, which covers no day;
-- an exception date of an all-day series that is not a `YYYY-MM-DD` date.
+- an `end` on or before the `start`, which covers no day.
+
+An exception date of an all-day series that is not a `YYYY-MM-DD` date is ignored, with an error in the console as well.
 
 In the day and week views, all-day events are rendered in the day grid above the time grid.
 See the `timeGridEvents` option of the [Week view](/x/react-scheduler/event-calendar/views/#week-view) to choose where timed events that cross midnight are rendered.
@@ -232,7 +233,17 @@ function Calendar() {
 
 {{"demo": "TitleProperty.js", "bg": "inline", "defaultCodeOpen": false}}
 
-A property declared with a `getter` but no `setter` is read-only: the Event Calendar displays it but never writes it back to your model. When `start` or `end` is read-only, events can't be dragged or created, and only the other edge can be resized. Saving an occurrence of a recurring event with the "Only this event" or "This and following events" scope is refused with an error, since it needs to write a new date.
+A property with a `getter` but no `setter` is read-only, even if the getter reads the built-in property.
+The Event Calendar assigns a generated `id` to new events. If you store the ID under another name, provide an `id` setter.
+
+When `start` or `end` is read-only, users can't drag or create events, and they can resize only the other edge.
+The Event Calendar also rejects edits to **Only this event** or **This and following events** that require a new event.
+
+When `allDay` is read-only, users can move and resize events within the same grid, including timed multi-day events in the day grid.
+They can't change an event between timed and all-day or create an event by selecting a day in the day grid or Month view.
+
+To edit or delete individual occurrences, provide a setter for `exDates` if you define a getter for it.
+For **This and following events**, provide a setter for `rrule` if you define a getter for it.
 
 ## Event constraints 🚧
 

@@ -336,7 +336,7 @@ export class EventTimelinePremiumStore<
     const presets = this.state.presets;
     if (!presets.includes(preset)) {
       throw new Error(
-        `MUI X Scheduler: EventTimelinePremium received the preset "${preset}", which is not part of the \`presets\` prop (received: ${presets.join(', ')}). ` +
+        `Scheduler: EventTimelinePremium received the preset "${preset}", which is not part of the \`presets\` prop (received: ${presets.join(', ')}). ` +
           `This leaves the timeline in an inconsistent state where the current preset is not one of the allowed options. ` +
           `Add "${preset}" to the \`presets\` prop, or pass a preset that is already included. ` +
           `See https://mui.com/x/react-scheduler/event-timeline/presets/ for more details.`,

@@ -808,7 +808,7 @@ premiumStoreClasses.forEach((storeClass) => {
       store.selectRecurringEventScope('only-this');
 
       // Reprocess the serialized model the way a fresh mount would.
-      const reprocessed = processEvent(latestEvents[0], 'default', schedulerRecurringEventsPlugin);
+      const reprocessed = processEvent(latestEvents[0], 'default', schedulerRecurringEventsPlugin)!;
       const visibleStart = createDate('2025-02-27T00:00:00Z');
       const days = schedulerRecurringEventsPlugin
         .getOccurrencesForVisibleDays(
