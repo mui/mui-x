@@ -497,9 +497,10 @@ describe('createConversationActions', () => {
         setRuntimeError,
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
       return { store, requests, setRuntimeError, ...actions };
     }
@@ -610,9 +611,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       // A child's mount effect runs before the provider's, which then loads the conversation.
