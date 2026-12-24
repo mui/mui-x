@@ -119,6 +119,9 @@ const ruRUDialog: SchedulerDialogTranslations = {
   // Errors
   // somethingWentWrongError: 'Something went wrong. Try again.',
   // loadingError: 'The events could not be loaded.',
+  // savingError: 'The change could not be saved.',
+  // loadingAnnouncement: 'Loading events',
+  // savedAnnouncement: 'Saved',
   // retryButtonLabel: 'Try again',
   // eventNotLoadedError: 'This event is no longer available, so the change was not applied.',
   // eventChangedWhileConfirmingError: 'This event changed while the delete confirmation was open, so the deletion was not applied. Try deleting it again.',

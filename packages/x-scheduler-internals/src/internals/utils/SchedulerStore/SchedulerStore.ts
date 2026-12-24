@@ -621,13 +621,19 @@ export class SchedulerStore<
    * failure that must stay until acknowledged: it replaces a previous transient
    * entry with the same code and params (refreshing its timer) rather than stacking,
    * and dismisses itself after `TRANSIENT_ERROR_DURATION_MS`.
-   * With `retry`, the error shows a button to try again instead of the one to close it.
+   * With `retry`, the error shows a button to try again, and the one to close it only with
+   * `isDismissible`.
    * Returns the entry's key, so the caller can `dismissError` it later.
    * @internal
    */
   public pushUserFacingError = (
     userFacingError: SchedulerUserFacingErrorDescriptor,
-    options?: { error?: unknown; transient?: boolean; retry?: () => void },
+    options?: {
+      error?: unknown;
+      transient?: boolean;
+      retry?: () => void;
+      isDismissible?: boolean;
+    },
   ): string => {
     if (options && 'error' in options) {
       this.logUserFacingError(userFacingError.code, options.error);
@@ -647,7 +653,11 @@ export class SchedulerStore<
     const key = String(this.nextErrorKey);
     this.set('errors', [
       ...this.state.errors,
-      { ...userFacingError, key, ...(options?.retry && { retry: options.retry }) },
+      {
+        ...userFacingError,
+        key,
+        ...(options?.retry && { retry: options.retry, isDismissible: options.isDismissible }),
+      },
     ]);
     if (options?.transient) {
       this.transientErrorKeys.add(key);

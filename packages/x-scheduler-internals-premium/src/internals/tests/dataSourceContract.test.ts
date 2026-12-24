@@ -1514,6 +1514,131 @@ afterEach(() => {
       expect(store.state.errors).to.have.length(0);
     });
 
+    describe('trying a failed save again', () => {
+      const failSave = async (server: ReturnType<typeof createServer>, index = 0) => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        server.saves[index].reject(new Error('offline'));
+        await flush();
+      };
+
+      it('should send the change again', async () => {
+        const server = createServer(twoEvents());
+        const store = await create(server);
+        store.updateEvent({ id: 'a', title: 'new a' });
+        await flush();
+        await failSave(server);
+        expect(store.state.errors.map(({ code }: any) => code)).to.deep.equal(['savingError']);
+
+        store.state.errors[0].retry();
+        expect(store.state.errors).to.have.length(0);
+        expect(titles(store).a).to.equal('new a');
+        await flush();
+        expect(server.saves).to.have.length(2);
+        expect(server.saves[1].request).to.deep.equal(server.saves[0].request);
+        server.saves[1].resolve();
+        await flush();
+        expect(titles(store).a).to.equal('new a');
+        expect(store.state.errors).to.have.length(0);
+      });
+
+      it('should keep what changed on the server since the failure', async () => {
+        const server = createServer(twoEvents());
+        const store = await create(server);
+        store.updateEvent({ id: 'a', title: 'new a' });
+        await flush();
+        server.events = [{ ...server.events[0], description: 'outside' }, server.events[1]];
+        await failSave(server);
+        store.state.errors[0].retry();
+        await flush();
+        expect(server.saves[1].request.events.updated[0]).to.include({
+          title: 'new a',
+          description: 'outside',
+        });
+      });
+
+      it('should send a created event with the same temporary id', async () => {
+        const server = createServer(twoEvents());
+        const store = await create(server);
+        const id = store.createEvent({
+          title: 'created',
+          start: createDate('2025-07-04T09:00:00Z'),
+          end: createDate('2025-07-04T10:00:00Z'),
+          resource: 'r1',
+        });
+        await flush();
+        await failSave(server);
+        store.state.errors[0].retry();
+        await flush();
+        expect(server.saves[1].request.events.created[0].id).to.equal(id);
+      });
+
+      it('should not create an event again when the server saved it with its id', async () => {
+        const server = createServer(twoEvents());
+        const store = await create(server);
+        store.createEvent({
+          title: 'created',
+          start: createDate('2025-07-04T09:00:00Z'),
+          end: createDate('2025-07-04T10:00:00Z'),
+          resource: 'r1',
+        });
+        await flush();
+        const [created] = server.saves[0].request.events.created;
+        server.events = [
+          ...server.events,
+          { ...created, start: '2025-07-04T09:00:00.000Z', end: '2025-07-04T10:00:00.000Z' },
+        ];
+        await failSave(server);
+        store.state.errors[0].retry();
+        await flush();
+        expect(server.saves).to.have.length(1);
+        expect(store.state.errors).to.have.length(0);
+        expect(store.state.eventModelList).to.have.length(3);
+      });
+
+      it('should keep the other failed saves', async () => {
+        const server = createServer(twoEvents());
+        const store = await create(server);
+        store.updateEvent({ id: 'a', title: 'new a' });
+        await flush();
+        store.updateEvent({ id: 'b', title: 'new b' });
+        await flush();
+        await failSave(server, 0);
+        await failSave(server, 1);
+        store.state.errors[0].retry();
+        await flush();
+        expect(store.state.errors).to.have.length(1);
+        store.state.errors[0].retry();
+        await flush();
+        expect(titles(store)).to.deep.equal({ a: 'new a', b: 'new b' });
+        expect(server.saves).to.have.length(4);
+      });
+
+      it('should not be possible when a newer change of the event is waiting', async () => {
+        const server = createServer(twoEvents());
+        const store = await create(server);
+        store.updateEvent({ id: 'a', title: 'first' });
+        await flush();
+        store.updateEvent({ id: 'a', title: 'second' });
+        await flush();
+        await failSave(server);
+        expect(store.state.errors).to.have.length(1);
+        expect(store.state.errors[0].retry).to.equal(undefined);
+      });
+
+      it('should not send the change to another source', async () => {
+        const server = createServer(twoEvents());
+        const store = await create(server);
+        store.updateEvent({ id: 'a', title: 'new a' });
+        await flush();
+        await failSave(server);
+        store.updateStateFromParameters({
+          ...store.parameters,
+          dataSource: createServer(twoEvents()).source,
+        });
+        expect(store.state.errors).to.have.length(0);
+      });
+    });
+
     it('should disarm the event whose resize is rejected', async () => {
       const server = createServer(twoEvents());
       const store = await create(server);
@@ -2076,9 +2201,7 @@ describe('EventTimelinePremiumStore - data source dependencies', () => {
         await flush();
       }).toErrorDev('should be `accept`, `reject` or `discard`');
       expect(titles(store)).to.deep.equal({ a: 'old a' });
-      expect(store.state.errors.map(({ code }: any) => code)).to.deep.equal([
-        'somethingWentWrongError',
-      ]);
+      expect(store.state.errors.map(({ code }: any) => code)).to.deep.equal(['savingError']);
     });
 
     it('should replace the temporary id when persist writes the one of the server on the event', async () => {

@@ -1,6 +1,6 @@
 import * as React from 'react';
 import * as ReactDOMServer from 'react-dom/server';
-import { act, screen, waitFor, within } from '@mui/internal-test-utils';
+import { act, fireEvent, screen, waitFor, within } from '@mui/internal-test-utils';
 import {
   addDays,
   createDate,
@@ -35,6 +35,9 @@ const getSkeletons = () =>
   document.querySelectorAll(
     `.${eventCalendarClasses.eventSkeleton}, .${eventTimelinePremiumClasses.eventSkeleton}`,
   );
+
+const getAnnouncements = () =>
+  screen.getAllByRole('status', { hidden: true }).map((region) => region.textContent);
 
 function createServer(initialEvents: SchedulerEvent[]) {
   const listeners = new Set<() => void>();
@@ -264,8 +267,7 @@ describe('Data source integration', () => {
     const { user } = await renderSettled(
       <EventCalendarPremium {...props} dataSource={server.source} defaultView="day" />,
     );
-    const isAnnounced = () =>
-      screen.getAllByRole('status').some((region) => region.textContent === 'Saving');
+    const isAnnounced = () => getAnnouncements().includes('Saving');
     await user.click(await screen.findByRole('button', { name: /^Meeting/ }));
     await user.type(await screen.findByLabelText(/event title/i), ' edited');
     const savedAt = performance.now();
@@ -279,7 +281,80 @@ describe('Data source integration', () => {
 
     await act(async () => resolvePersist());
     expect(isAnnounced()).to.equal(false);
+    expect(getAnnouncements()).to.include('Saved');
     expect(saving.getAttribute('aria-label')).not.to.include('Saving');
+  });
+
+  it('should not tell screen readers that a rejected event is saved', async () => {
+    const server = createServer([event]);
+    let settlePersist: (result: any) => void = () => {};
+    server.source.capabilities.editing.persist.mockImplementation(
+      () =>
+        new Promise<any>((resolve) => {
+          settlePersist = resolve;
+        }),
+    );
+    const { user } = await renderSettled(
+      <EventCalendarPremium {...props} dataSource={server.source} defaultView="day" />,
+    );
+    await user.click(await screen.findByRole('button', { name: /^Meeting/ }));
+    await user.type(await screen.findByLabelText(/event title/i), ' edited');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(getAnnouncements()).to.include('Saving'), { timeout: 2000 });
+    await act(async () => settlePersist({ action: 'discard' }));
+    expect(getAnnouncements()).not.to.include('Saving');
+    expect(getAnnouncements()).not.to.include('Saved');
+  });
+
+  it('should tell screen readers that the events are loading, when it takes long', async () => {
+    const server = createServer([event]);
+    let resolveEvents: () => void = () => {};
+    server.source.getEvents.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveEvents = () => resolve({ events: server.events });
+        }),
+    );
+    await render(<EventCalendarPremium {...props} dataSource={server.source} defaultView="day" />);
+    expect(getAnnouncements()).not.to.include('Loading events');
+    await waitFor(() => expect(getAnnouncements()).to.include('Loading events'), {
+      timeout: 2000,
+    });
+    await act(async () => resolveEvents());
+    expect(getAnnouncements()).not.to.include('Loading events');
+  });
+
+  it('should save a deletion that failed again, or close its error', async () => {
+    const server = createServer([event]);
+    const { persist } = server.source.capabilities.editing;
+    const { user } = await renderSettled(
+      <EventCalendarPremium {...props} dataSource={server.source} defaultView="day" />,
+    );
+    const failDeletion = async () => {
+      persist.mockRejectedValueOnce(new Error('Network down'));
+      await user.click(await screen.findByRole('button', { name: /^Meeting/ }));
+      await expect(async () => {
+        await user.click(await screen.findByRole('button', { name: 'Delete event' }));
+        const confirmation = await screen.findByRole('dialog', {
+          name: /delete this event/i,
+        });
+        await user.click(within(confirmation).getByRole('button', { name: /delete/i }));
+        await screen.findByText('The change could not be saved.');
+      }).toErrorDev([
+        'MUI X Scheduler: The user was shown the `savingError` error, caused by: Error: Network down',
+      ]);
+      // Hidden from screen readers until the dialog is gone.
+      return within(await screen.findByRole('alert'));
+    };
+    await user.click((await failDeletion()).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('alert')).to.equal(null);
+    expect(persist.mock.calls).to.have.length(1);
+
+    await user.click((await failDeletion()).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Meeting/ })).to.equal(null));
+    expect(screen.queryByRole('alert')).to.equal(null);
+    expect(persist.mock.calls).to.have.length(3);
   });
 
   describe('an event another user deletes', () => {
@@ -445,6 +520,25 @@ describe('Data source integration', () => {
       }));
       await user.click(within(dialog).getByRole('button', { name: 'Save' }));
       expect(await within(dialog).findByText('The room is closed.')).not.to.equal(null);
+    });
+
+    it('should hide the reason of a taken room once the time changes', async () => {
+      const { user, dialog } = await openDialog(async () => ({
+        action: 'reject',
+        errors: {
+          message: 'The change was refused.',
+          fields: { resource: 'The room is taken.', title: 'Pick another title.' },
+        },
+      }));
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      await within(dialog).findByText('The room is taken.');
+      fireEvent.change(within(dialog).getByLabelText(/start time/i), {
+        target: { value: '08:30' },
+      });
+      expect(within(dialog).queryByText('The room is taken.')).to.equal(null);
+      expect(within(dialog).queryByText('The change was refused.')).to.equal(null);
+      // It does not depend on the time.
+      expect(within(dialog).queryByText('Pick another title.')).not.to.equal(null);
     });
 
     it('should go back to the General tab to show the error of a field', async () => {

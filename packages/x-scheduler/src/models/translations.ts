@@ -34,7 +34,19 @@ export interface SchedulerErrorLocaleText {
    */
   loadingError: string;
   /**
-   * Label of the button to load the events again.
+   * Shown when the `dataSource` fails to save a change that can be tried again.
+   */
+  savingError: string;
+  /**
+   * Announced to screen readers when the events take long to load.
+   */
+  loadingAnnouncement: string;
+  /**
+   * Announced to screen readers when a change that took long is saved.
+   */
+  savedAnnouncement: string;
+  /**
+   * Label of the button to load the events or save a change again.
    */
   retryButtonLabel: string;
   eventNotLoadedError: string;

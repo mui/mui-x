@@ -35,7 +35,7 @@ import {
   plainDateFromDayNumber,
 } from '@mui/x-scheduler-internals/internals';
 import type { SchedulerHeldSave } from '@mui/x-scheduler-internals/internals';
-import { SavingStatus } from '../SavingAnnouncer';
+import { DelayedStatus } from '../DataSourceAnnouncer';
 import { useEventEditingStyledContext } from './EventEditingStyledContext';
 import { useEventEditingOptionalRenderers } from './EventEditingOptionalRenderersContext';
 import type { EventDialogFormValues } from '../event-dialog/utils';
@@ -231,6 +231,16 @@ export function FormContent(props: FormContentProps) {
   );
 }
 
+/**
+ * When and where the event is. The source can reject one of them because of the others.
+ */
+const SCHEDULE_KEYS = ['startDate', 'startTime', 'endDate', 'endTime', 'allDay', 'resourceIds'];
+
+interface RejectedSchedule {
+  values: Record<string, unknown>;
+  errorKeys: string[];
+}
+
 function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
   const { onClose, dragHandlerRef, isDraggable, anchor } = props;
 
@@ -265,6 +275,19 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
   }, []);
 
   const [submitError, setSubmitError] = React.useState<string | null>(null);
+  const [rejectedSchedule, setRejectedSchedule] = React.useState<RejectedSchedule | null>(null);
+  React.useEffect(() => {
+    if (rejectedSchedule === null) {
+      return undefined;
+    }
+    return formStore.subscribe(({ values }) => {
+      if (SCHEDULE_KEYS.some((key) => values[key] !== rejectedSchedule.values[key])) {
+        formStore.clearErrors(rejectedSchedule.errorKeys);
+        setSubmitError(null);
+        setRejectedSchedule(null);
+      }
+    });
+  }, [formStore, rejectedSchedule]);
   const formRef = React.useRef<HTMLFormElement>(null);
   const heldSaveRef = React.useRef<SchedulerHeldSave | null>(null);
   React.useEffect(
@@ -308,6 +331,7 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
 
     const messages: string[] = [];
     const fieldErrors: string[] = [];
+    const errorKeys: string[] = [];
     if (outcome.status === 'rejected') {
       const { message, fields = {} } = outcome.errors ?? {};
       if (message) {
@@ -321,6 +345,7 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
         if (key !== null && formStore.hasField(key)) {
           formStore.setError(key, error);
           fieldErrors.push(error);
+          errorKeys.push(key);
         } else {
           messages.push(error);
         }
@@ -335,6 +360,10 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
         setTabValue('general');
       }
       setSubmitError(messages.length > 0 ? messages.join(' ') : null);
+      setRejectedSchedule({
+        values: formStore.state.values,
+        errorKeys: errorKeys.filter((key) => SCHEDULE_KEYS.includes(key)),
+      });
     });
     // A custom field can use the value without rendering its error.
     const missingErrors = fieldErrors.filter(
@@ -431,6 +460,7 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
     }
 
     setSubmitError(null);
+    setRejectedSchedule(null);
     formStore.setSubmitting(true);
     let save: SchedulerHeldSave | null = null;
     try {
@@ -728,7 +758,7 @@ function FormSavingStatus() {
   const { localeText } = useEventEditingStyledContext();
   const formStore = useEventDialogFormContext();
   const isSaving = useStore(formStore, eventDialogFormSelectors.isSaving);
-  return <SavingStatus isSaving={isSaving} label={localeText.savingChanges} />;
+  return <DelayedStatus isActive={isSaving} label={localeText.savingChanges} />;
 }
 
 // Subscribes to isSubmitting and whether the event is deletable on its own so a change only re-renders the buttons.

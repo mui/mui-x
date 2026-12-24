@@ -220,6 +220,9 @@ function Schedule({ events, range, visibleDate }) {
 }
 ```
 
+The `ttl` counts from when `createCachedDataSource()` is called.
+Add `loadedAt` to `initialData` when the page can be displayed again with the same data, for example from the cache of a router: when the data is older than the `ttl`, it is still displayed first, and loaded again.
+
 Without `createCachedDataSource()`, return those events from `getInitialEvents()`.
 It's only called for the first render, and `getEvents()` still runs after it.
 
@@ -241,9 +244,12 @@ subscribe: (type, listener) => {
 ## Error handling
 
 When the `dataSource.getEvents()` method rejects, the Event Calendar displays an error with a button to load the events again.
-When `persist()` throws or rejects, the change is undone, and a generic error is displayed, in the event dialog if it is open.
+When `persist()` throws or rejects, the change is undone, and an error is displayed, in the event dialog if it is open.
 The events are then loaded again, as the server can have saved a part of the change.
-You can translate them with the `loadingError`, `retryButtonLabel`, and `somethingWentWrongError` keys of the `localeText` prop.
+Otherwise, the error has a button to save the change again.
+The server can have saved a created event before failing: it is sent again with the same temporary id, so use it to not save the event twice.
+When the component is unmounted before `persist()` settles, the error is only logged to the console: show it from `persist()` if the user can leave the page.
+You can translate them with the `loadingError`, `savingError`, `retryButtonLabel`, and `somethingWentWrongError` keys of the `localeText` prop.
 The original error is logged to the console.
 Use the toggle button to simulate a server error.
 

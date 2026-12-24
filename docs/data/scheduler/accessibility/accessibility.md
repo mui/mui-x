@@ -176,7 +176,7 @@ The Resources sidebar uses the [MUI X Rich Tree View](/x/react-tree-view/) inte
 
 The Event Calendar has a visually hidden `role="status"` region.
 When the view or the visible dates change (for example, clicking **Next week** or opening a day from the Month view), screen readers announce the new view and dates, like "Day view, Monday, July 7, 2025", without requiring focus to move.
-With a `dataSource`, "Saving" is also announced when a change takes more than one second to save.
+With a `dataSource`, "Loading events" and "Saving" are also announced when a load or a save takes more than one second, and "Saved" once that change is saved.
 
 ## Event dialog
 

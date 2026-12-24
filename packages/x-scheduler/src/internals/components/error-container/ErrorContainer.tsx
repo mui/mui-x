@@ -5,7 +5,9 @@ import { styled } from '@mui/material/styles';
 import { useStore } from '@base-ui/utils/store';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
+import CloseRounded from '@mui/icons-material/CloseRounded';
 import { useSchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
 import { schedulerOtherSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
 import { useSharedComponentsStyledContext } from '../SharedComponentsStyledContext';
@@ -63,7 +65,7 @@ export function ErrorContainer(props: ErrorContainerProps) {
       tabIndex={-1}
       className={clsx(classes.errorContainer, className)}
     >
-      {errors.map(({ key, retry, ...error }) => (
+      {errors.map(({ key, retry, isDismissible, ...error }) => (
         <ErrorAlert
           className={classes.errorAlert}
           severity="error"
@@ -71,17 +73,32 @@ export function ErrorContainer(props: ErrorContainerProps) {
           onClose={retry ? undefined : () => store.dismissError(key)}
           action={
             retry && (
-              <Button
-                color="inherit"
-                size="small"
-                onClick={() => {
-                  // The button goes away with its error.
-                  rootRef.current?.focus({ preventScroll: true });
-                  retry();
-                }}
-              >
-                {localeText.retryButtonLabel}
-              </Button>
+              <React.Fragment>
+                <Button
+                  color="inherit"
+                  size="small"
+                  onClick={() => {
+                    // The button goes away with its error.
+                    rootRef.current?.focus({ preventScroll: true });
+                    retry();
+                  }}
+                >
+                  {localeText.retryButtonLabel}
+                </Button>
+                {isDismissible && (
+                  <IconButton
+                    color="inherit"
+                    size="small"
+                    aria-label={localeText.closeButtonAriaLabel}
+                    onClick={() => {
+                      rootRef.current?.focus({ preventScroll: true });
+                      store.dismissError(key);
+                    }}
+                  >
+                    <CloseRounded fontSize="small" />
+                  </IconButton>
+                )}
+              </React.Fragment>
             )
           }
         >

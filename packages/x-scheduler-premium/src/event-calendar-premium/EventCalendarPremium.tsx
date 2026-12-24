@@ -14,7 +14,7 @@ import {
   EventDialogProvider,
   EventCalendarRoot,
   SharedComponentsStyledContext,
-  SavingAnnouncer,
+  DataSourceAnnouncer,
   SchedulerSlotsProvider,
   SchedulerDirectionProvider,
   EVENT_CALENDAR_DEFAULT_LOCALE_TEXT,
@@ -99,7 +99,7 @@ const EventCalendarPremium = React.forwardRef(function EventCalendarPremium<
                   optionalRenderers={features.recurringEvents?.optionalRenderers}
                 >
                   <EventCalendarRoot className={className} {...other} ref={forwardedRef}>
-                    <SavingAnnouncer />
+                    <DataSourceAnnouncer />
                     {watermark}
                   </EventCalendarRoot>
                 </EventDialogProvider>

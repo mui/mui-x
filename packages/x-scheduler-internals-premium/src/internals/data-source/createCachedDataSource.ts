@@ -9,6 +9,7 @@ import type {
 import { copyChanges, getDependencyId, settleChanges } from './changes';
 import { readDependencies, readEvents } from './readResult';
 import { createRangeCache } from './createRangeCache';
+import { getMissingRange } from './ranges';
 import type { TimeRange } from './ranges';
 
 export interface CreateCachedDataSourceOptions<TEvent extends object> {
@@ -28,6 +29,11 @@ export interface CreateCachedDataSourceOptions<TEvent extends object> {
   initialData?: Pick<SchedulerDataSourceQuery, 'range'> & {
     events: readonly TEvent[];
     dependencies?: readonly SchedulerDependency[];
+    /**
+     * When the data was loaded. The `ttl` counts from then.
+     * @default Date.now()
+     */
+    loadedAt?: Date | number;
   };
 }
 
@@ -83,7 +89,11 @@ export function createCachedDataSource<TEvent extends object>(
   let unsubscribeFromSource: (() => void) | null = null;
   let hasMissedChanges = false;
 
+  // Kept for the first render, which must be the one of the server.
+  let expiredInitialData: typeof initialData;
+
   const clear = () => {
+    expiredInitialData = undefined;
     eventCache.clear();
     dependencyCache?.clear();
   };
@@ -117,6 +127,7 @@ export function createCachedDataSource<TEvent extends object>(
       invalidate();
       return;
     }
+    expiredInitialData = undefined;
     eventCache.applyChanges(events);
     dependencyCache?.applyChanges(links);
     // An event can move to any range, with its dependencies.
@@ -160,11 +171,22 @@ export function createCachedDataSource<TEvent extends object>(
 
   if (initialData) {
     const range = toTimeRange(initialData);
-    eventCache.store(range, initialData.events);
-    if (initialData.dependencies) {
-      dependencyCache?.store(range, initialData.dependencies);
+    const loadedAt = Number(initialData.loadedAt ?? Date.now());
+    if (loadedAt + ttl <= Date.now()) {
+      expiredInitialData = initialData;
+    } else {
+      eventCache.store(range, initialData.events, loadedAt);
+      if (initialData.dependencies) {
+        dependencyCache?.store(range, initialData.dependencies, loadedAt);
+      }
     }
   }
+
+  const readExpired = (query: SchedulerDataSourceQuery) =>
+    expiredInitialData &&
+    getMissingRange(toTimeRange(query), [toTimeRange(expiredInitialData)]) === null
+      ? expiredInitialData
+      : undefined;
 
   return {
     getEvents: ({ query, signal }) => {
@@ -172,12 +194,13 @@ export function createCachedDataSource<TEvent extends object>(
       const events = eventCache.read(range);
       return events
         ? { events }
-        : eventCache
-            .load(range, query.displayTimezone, signal)
-            .then((loaded) => ({ events: loaded }));
+        : eventCache.load(range, query.displayTimezone, signal).then((loaded) => {
+            expiredInitialData = undefined;
+            return { events: loaded };
+          });
     },
     getInitialEvents: ({ query }) => {
-      const events = eventCache.read(toTimeRange(query));
+      const events = eventCache.read(toTimeRange(query)) ?? readExpired(query)?.events;
       return events ? { events } : source.getInitialEvents?.({ query });
     },
     capabilities: {
@@ -193,7 +216,8 @@ export function createCachedDataSource<TEvent extends object>(
                   .then((loaded) => ({ dependencies: loaded }));
           },
           getInitialDependencies: ({ query }) => {
-            const loaded = dependencyCache.read(toTimeRange(query));
+            const loaded =
+              dependencyCache.read(toTimeRange(query)) ?? readExpired(query)?.dependencies;
             return loaded
               ? { dependencies: loaded }
               : dependencies!.getInitialDependencies?.({ query });

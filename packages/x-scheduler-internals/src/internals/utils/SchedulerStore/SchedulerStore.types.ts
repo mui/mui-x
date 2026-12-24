@@ -29,6 +29,7 @@ import type { SchedulerRecurringEventsPluginInterface } from '../../plugins/Sche
 export type SchedulerUserFacingErrorCode =
   | 'somethingWentWrongError'
   | 'loadingError'
+  | 'savingError'
   | 'eventNotLoadedError'
   | 'eventChangedWhileConfirmingError'
   | 'datesNotWritableError'
@@ -93,9 +94,13 @@ export type UserFacingError = SchedulerUserFacingErrorDescriptor & {
    */
   key: string;
   /**
-   * Tries what failed again. The error can't be closed then: it stays until a retry succeeds.
+   * Tries what failed again.
    */
   retry?: () => void;
+  /**
+   * Whether an error with a `retry` can be closed. Otherwise it stays until a retry succeeds.
+   */
+  isDismissible?: boolean;
 };
 
 /**

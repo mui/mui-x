@@ -155,6 +155,33 @@ describe('createCachedDataSource', () => {
     expect(source.getEvents.mock.calls).to.have.length(0);
   });
 
+  it('should count the ttl of the initial data from when it was loaded', async () => {
+    vi.setSystemTime(10_000);
+    const { cached, source } = setup({
+      ttl: 1000,
+      initialData: { range: range(0, 7), events: [buildEvent('a', 1)], loadedAt: 9_500 },
+    });
+    await load(cached.getEvents(request(0, 7)));
+    expect(source.getEvents.mock.calls).to.have.length(0);
+    await vi.advanceTimersByTimeAsync(500);
+    await load(cached.getEvents(request(0, 7)));
+    expect(source.getEvents.mock.calls).to.have.length(1);
+  });
+
+  it('should show the initial data that is too old on the first render, and request it again', async () => {
+    vi.setSystemTime(10_000);
+    const { cached, source } = setup({
+      ttl: 1000,
+      initialData: { range: range(0, 7), events: [buildEvent('old', 1)], loadedAt: new Date(0) },
+    });
+    expect(ids(cached.getInitialEvents({ query: query(1, 5) }))).to.deep.equal(['old']);
+    expect(cached.getInitialEvents({ query: query(1, 9) })).to.equal(undefined);
+    expect(ids(await load(cached.getEvents(request(0, 7))))).to.deep.equal(['a']);
+    expect(source.getEvents.mock.calls).to.have.length(1);
+    cached.invalidate();
+    expect(cached.getInitialEvents({ query: query(0, 7) })).to.equal(undefined);
+  });
+
   it('should send one request when two components ask for the same range', async () => {
     const { cached, source } = setup();
     const first = new AbortController();

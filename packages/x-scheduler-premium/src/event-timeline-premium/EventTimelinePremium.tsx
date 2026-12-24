@@ -13,7 +13,7 @@ import { SchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-
 import { useId } from '@base-ui/utils/useId';
 import {
   ErrorContainer,
-  SavingAnnouncer,
+  DataSourceAnnouncer,
   SharedComponentsStyledContext,
   SchedulerSlotsProvider,
   SchedulerDirectionProvider,
@@ -187,7 +187,7 @@ const EventTimelinePremium = React.forwardRef(function EventTimelinePremium<
                   >
                     <EventTimelinePremiumContent />
                     <ErrorContainer />
-                    <SavingAnnouncer />
+                    <DataSourceAnnouncer />
                     {watermark}
                   </EventTimelinePremiumRoot>
                 </SchedulerDirectionProvider>

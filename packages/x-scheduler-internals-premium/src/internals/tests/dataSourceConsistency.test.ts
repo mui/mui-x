@@ -350,7 +350,12 @@ describe('Data source consistency', () => {
         /* eslint-disable no-await-in-loop */
         await vi.advanceTimersByTimeAsync(random.int(1500));
         for (let step = 0; step < 14; step += 1) {
-          if (random.next() < 0.15) {
+          const failedSave = random
+            .pick(stores)
+            .state.errors.find(({ code }: any) => code === 'savingError');
+          if (failedSave && random.next() < 0.5) {
+            failedSave.retry();
+          } else if (random.next() < 0.15) {
             server.changeOutside();
           } else {
             const run = random.next() < 0.4 ? actFromSurface : act;

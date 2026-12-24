@@ -199,6 +199,7 @@ export class SchedulerLazyLoadingPlugin<
     this.writesBeforeReload.clear();
     this.unsubscribeFromSource?.();
     this.unsubscribeFromSource = null;
+    this.dismissSaveErrors();
     if (this.session) {
       this.publish();
       this.loadVisibleRange();
@@ -715,8 +716,19 @@ export class SchedulerLazyLoadingPlugin<
       return;
     }
 
+    this.dismissSaveErrors();
+    this.queueWrite(session, { [key]: changes });
+  }
+
+  private dismissSaveErrors() {
     this.saveErrorKeys.forEach((errorKey) => this.store.dismissError(errorKey));
     this.saveErrorKeys = [];
+  }
+
+  private queueWrite(
+    session: SourceSession<TEvent>,
+    changes: Partial<Pick<PendingWrite<TEvent>, 'events' | 'dependencies'>>,
+  ) {
     let resolveSettled: (outcome: SchedulerSaveOutcome) => void = () => {};
     const write: PendingWrite<TEvent> = {
       events: { created: [], updated: [], deleted: [] },
@@ -726,8 +738,8 @@ export class SchedulerLazyLoadingPlugin<
       settled: new Promise((resolve) => {
         resolveSettled = resolve;
       }),
+      ...changes,
     };
-    write[key] = changes;
     this.unsentWrite = write;
     if (this.isHolding) {
       this.heldWrite = write;
@@ -782,9 +794,7 @@ export class SchedulerLazyLoadingPlugin<
       } else if (write.isHeld) {
         this.store.logUserFacingError('somethingWentWrongError', error);
       } else {
-        this.saveErrorKeys.push(
-          this.store.pushUserFacingError({ code: 'somethingWentWrongError' }, { error }),
-        );
+        this.pushFailedSave(write, session, error);
       }
     }
     if (settled) {
@@ -804,6 +814,8 @@ export class SchedulerLazyLoadingPlugin<
         ),
       );
     }
+
+    this.store.publishEvent('saveSettled', { isSaved: settled !== null });
 
     const isCurrent = session === this.session;
     session.pendingWrites = session.pendingWrites.filter((entry) => entry !== write);
@@ -851,6 +863,51 @@ export class SchedulerLazyLoadingPlugin<
       this.reload();
     }
   };
+
+  private pushFailedSave(
+    write: PendingWrite<TEvent>,
+    session: SourceSession<TEvent>,
+    error: unknown,
+  ) {
+    const newerWrites = session.pendingWrites.slice(session.pendingWrites.indexOf(write) + 1);
+    if (
+      session !== this.session ||
+      // Trying again would undo what the user did after.
+      newerWrites.some((entry) => this.getRequiredWrites(entry, [write]).length > 0)
+    ) {
+      this.saveErrorKeys.push(
+        this.store.pushUserFacingError({ code: 'somethingWentWrongError' }, { error }),
+      );
+      return;
+    }
+    const errorKey = this.store.pushUserFacingError(
+      { code: 'savingError' },
+      { error, isDismissible: true, retry: () => this.retrySave(write, session, errorKey) },
+    );
+    this.saveErrorKeys.push(errorKey);
+  }
+
+  private retrySave(
+    { events, dependencies }: PendingWrite<TEvent>,
+    session: SourceSession<TEvent>,
+    errorKey: string,
+  ) {
+    this.store.dismissError(errorKey);
+    this.saveErrorKeys = this.saveErrorKeys.filter((key) => key !== errorKey);
+    // The server can have saved the change before failing, with the ids of the client.
+    const eventIds = new Set(session.loaded.events.map(this.getEventId));
+    const dependencyIds = new Set(session.loaded.dependencies?.map(getDependencyId));
+    this.queueWrite(session, {
+      events: {
+        ...events,
+        created: events.created.filter((event) => !eventIds.has(this.getEventId(event))),
+      },
+      dependencies: {
+        ...dependencies,
+        created: dependencies.created.filter(({ id }) => !dependencyIds.has(id)),
+      },
+    });
+  }
 
   /**
    * Throws when an event returned by the source cannot be displayed, before it is applied.

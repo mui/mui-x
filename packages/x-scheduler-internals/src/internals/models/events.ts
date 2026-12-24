@@ -14,6 +14,12 @@ interface SchedulerEventLookup<TEvent extends object> {
       created: TEvent[];
     };
   };
+  /**
+   * Fired when the data source answers to a change, before the result shows.
+   */
+  saveSettled: {
+    parameters: { isSaved: boolean };
+  };
 }
 
 export type SchedulerEvents = keyof SchedulerEventLookup<object>;
