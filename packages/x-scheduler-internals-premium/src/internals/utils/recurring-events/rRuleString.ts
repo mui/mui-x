@@ -128,7 +128,7 @@ function throwInvalidInterval(value: string | number): never {
   throw new Error(
     `Scheduler: Invalid INTERVAL value "${value}". ` +
       'INTERVAL must be a positive integer (1 or greater). ' +
-      'Use a number in a rule object, or only digits in an RRULE string.',
+      'Set it like `interval: 2` in a rule object, or `INTERVAL=2` in an RRULE string.',
   );
 }
 
@@ -136,7 +136,7 @@ function throwInvalidCount(value: string | number): never {
   throw new Error(
     `Scheduler: Invalid COUNT value "${value}". ` +
       'COUNT must be a positive integer (1 or greater). ' +
-      'Use a number in a rule object, or only digits in an RRULE string.',
+      'Set it like `count: 2` in a rule object, or `COUNT=2` in an RRULE string.',
   );
 }
 
