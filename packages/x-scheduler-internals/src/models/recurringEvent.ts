@@ -83,7 +83,7 @@ export interface SchedulerProcessedEventRecurrenceRule {
    */
   until?: BaseTemporal.PlainDate | BaseTemporal.PlainDateTime;
   /**
-   * The number of occurrences at which to range-bound the recurrence.
+   * Positive integer representing the number of occurrences at which to range-bound the recurrence.
    * Must not be specified when the until property is set.
    * Corresponds to the COUNT property of the string-based RRULE.
    */

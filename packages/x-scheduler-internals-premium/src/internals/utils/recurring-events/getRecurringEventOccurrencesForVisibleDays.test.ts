@@ -525,23 +525,6 @@ describe('recurring-events/getRecurringEventOccurrencesForVisibleDays', () => {
       // Days: 1, 3, 5, 7 => 4 occurrences
       expect(result.map((o) => o.start.day)).to.deep.equal([1, 3, 5, 7]);
     });
-
-    it('should round a fractional COUNT up', () => {
-      const event = EventBuilder.new()
-        .singleDay('2025-01-01T09:00:00Z')
-        .rrule({ freq: 'DAILY', count: 1.5 })
-        .toProcessed();
-      const expand = (start: string, end: string) =>
-        getRecurringEventOccurrencesForVisibleDays(
-          event,
-          Date.parse(start),
-          Date.parse(end),
-          'default',
-        ).map((o) => o.start.day);
-
-      expect(expand('2025-01-01T00:00:00Z', '2025-01-31T00:00:00Z')).to.deep.equal([1, 2]);
-      expect(expand('2025-01-03T00:00:00Z', '2025-01-05T00:00:00Z')).to.deep.equal([]);
-    });
   });
 
   describe('weekly frequency', () => {

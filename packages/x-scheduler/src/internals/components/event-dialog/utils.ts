@@ -485,7 +485,8 @@ export function getEndsSelectionFromRRule(rrule?: {
   if (rrule.until !== undefined) {
     return 'until';
   }
-  if (rrule.count && rrule.count > 0) {
+  // A count of 0 keeps the field enabled, so its validation can block the submit.
+  if (rrule.count != null) {
     return 'after';
   }
   return 'never';

@@ -132,12 +132,31 @@ function throwInvalidInterval(value: string | number): never {
   );
 }
 
+function throwInvalidCount(value: string | number): never {
+  throw new Error(
+    `Scheduler: Invalid COUNT value "${value}". ` +
+      'COUNT must be a positive integer (1 or greater). ' +
+      'Provide a valid count value.',
+  );
+}
+
 function throwInvalidByMonthDay(value: string): never {
   throw new Error(
     `Scheduler: Invalid BYMONTHDAY values "${value}". ` +
       'BYMONTHDAY values must be integers between 1 and 31. ' +
       'Provide valid day of month values.',
   );
+}
+
+function isPositiveInteger(value: number): boolean {
+  return Number.isInteger(value) && value >= 1;
+}
+
+/**
+ * Reads a number made of digits only (RFC 5545), `NaN` otherwise.
+ */
+function readDigits(value: string): number {
+  return /^\d+$/.test(value) ? Number(value) : NaN;
 }
 
 function isValidMonthDay(day: number): boolean {
@@ -200,8 +219,7 @@ function validateRule(rule: SchedulerProcessedEventRecurrenceRule): void {
 }
 
 /**
- * Reads a rule object. Its INTERVAL is truncated, and an INTERVAL below 1 counts as 1.
- * Its BYMONTHDAY values are validated like the ones of an RRULE string.
+ * Reads a rule object. Its values are validated like the ones of an RRULE string.
  */
 function readRuleObject(
   input: SchedulerEventRecurrenceRule,
@@ -211,14 +229,11 @@ function readRuleObject(
   // The typed object API validates `freq` as-is; unlike the RRULE string below, it is not normalized.
   validateFreq(input.freq);
   let rule = input as SchedulerProcessedEventRecurrenceRule;
-  if (input.interval != null) {
-    if (!Number.isFinite(input.interval)) {
-      throwInvalidInterval(input.interval);
-    }
-    const interval = Math.max(1, Math.trunc(input.interval));
-    if (interval !== input.interval) {
-      rule = { ...rule, interval };
-    }
+  if (input.interval != null && !isPositiveInteger(input.interval)) {
+    throwInvalidInterval(input.interval);
+  }
+  if (input.count != null && !isPositiveInteger(input.count)) {
+    throwInvalidCount(input.count);
   }
   if (input.byMonthDay != null && !input.byMonthDay.every(isValidMonthDay)) {
     throwInvalidByMonthDay(input.byMonthDay.join(','));
@@ -341,8 +356,8 @@ function readRuleString(
   };
 
   if (rruleObject.INTERVAL) {
-    const interval = Number(rruleObject.INTERVAL);
-    if (!Number.isInteger(interval) || interval < 1) {
+    const interval = readDigits(rruleObject.INTERVAL);
+    if (!isPositiveInteger(interval)) {
       throwInvalidInterval(rruleObject.INTERVAL);
     }
     rrule.interval = interval;
@@ -374,13 +389,9 @@ function readRuleString(
   }
 
   if (rruleObject.COUNT) {
-    const count = Number(rruleObject.COUNT);
-    if (Number.isNaN(count) || count < 1) {
-      throw new Error(
-        `Scheduler: Invalid COUNT value "${rruleObject.COUNT}". ` +
-          'COUNT must be a positive integer (1 or greater). ' +
-          'Provide a valid count value.',
-      );
+    const count = readDigits(rruleObject.COUNT);
+    if (!isPositiveInteger(count)) {
+      throwInvalidCount(rruleObject.COUNT);
     }
     rrule.count = count;
   }
