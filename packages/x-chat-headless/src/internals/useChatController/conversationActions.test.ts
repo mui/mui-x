@@ -47,6 +47,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await loadConversationMessages(undefined);
@@ -65,6 +66,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await loadConversationMessages(undefined, { resetWhenUndefined: false });
@@ -88,6 +90,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       // Should not throw and should not add messages
@@ -110,6 +113,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await loadConversationMessages('c2');
@@ -132,6 +136,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await loadConversationMessages('c1', { resetWhenUndefined: false });
@@ -161,6 +166,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await loadConversationMessages('c1');
@@ -199,6 +205,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const promise = loadConversationMessages('c2');
@@ -243,6 +250,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef,
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const promise = loadConversationMessages('c1');
@@ -277,6 +285,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const promise = loadConversationMessages('c1');
@@ -306,6 +315,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await loadConversationMessages('c1');
@@ -340,6 +350,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef,
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const promise = loadConversationMessages('c1');
@@ -365,6 +376,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await loadMoreHistory();
@@ -396,6 +408,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await loadMoreHistory();
@@ -432,6 +445,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await loadMoreHistory();
@@ -458,6 +472,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await loadMoreHistory();
@@ -483,6 +498,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await setActiveConversation('c1');
@@ -510,6 +526,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await setActiveConversation('c2');
@@ -534,6 +551,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
       return { store, setRuntimeError, ...actions };
     }
@@ -615,6 +633,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       expect(store.state.isLoadingHistory).toBe(false);
@@ -652,6 +671,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const promise = loadConversationMessages('c1');
@@ -685,6 +705,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const promise = loadMoreHistory();
@@ -723,6 +744,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const promise = loadMoreHistory();
@@ -763,6 +785,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const promise = loadMoreHistory();
@@ -793,6 +816,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       // conversationId == null
@@ -819,6 +843,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await actionsWithoutConversation.loadMoreHistory();
@@ -840,6 +865,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await actionsWithBareAdapter.loadMoreHistory();
@@ -870,6 +896,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const firstLoad = loadConversationMessages('c1');
@@ -914,6 +941,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const firstLoad = loadConversationMessages('c1');
@@ -950,6 +978,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const loadMorePromise = loadMoreHistory();
@@ -986,6 +1015,7 @@ describe('createConversationActions', () => {
         inFlightRunRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const firstLoad = loadConversationMessages('c1');
