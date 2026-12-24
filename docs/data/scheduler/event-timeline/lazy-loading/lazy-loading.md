@@ -338,6 +338,9 @@ function Schedule({ events, range, visibleDate }) {
 These events are displayed first, and `getEvents()` is called after the first render to load them again.
 They can be old, for example when a router restores the page from its cache.
 
+With Next.js, load the events in `getEvents()` from a route handler instead of a server function.
+The browser runs the server functions one after the other, so a load would wait for the changes being saved, and the `signal` could not abort it.
+
 Without `createCachedDataSource()`, return those events from `getInitialEvents()`.
 It's only called for the first render, and `getEvents()` still runs after it.
 
