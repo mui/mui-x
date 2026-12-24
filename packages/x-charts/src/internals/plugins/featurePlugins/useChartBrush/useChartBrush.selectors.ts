@@ -7,10 +7,6 @@ import { selectorChartSeriesProcessed } from '../../corePlugins/useChartSeries';
 export const selectorBrush: ChartOptionalRootSelector<UseChartBrushSignature> = (state) =>
   state.brush;
 
-export const selectorBrushStart = createSelector(selectorBrush, (brush) => brush?.start);
-
-export const selectorBrushCurrent = createSelector(selectorBrush, (brush) => brush?.current);
-
 export const selectorBrushStartX = createSelector(
   selectorBrush,
   (brush) => brush?.start?.x ?? null,
