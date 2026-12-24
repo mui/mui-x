@@ -2,6 +2,7 @@ import type * as React from 'react';
 import type { ChatAdapter, ChatListMessagesResult } from '../../adapters';
 import type { ChatStore } from '../../store';
 import type { ChatError } from '../../types/chat-error';
+import type { AdapterRealtimeMessageBuffer } from './realtimeMessageBuffer';
 import { createRuntimeError, getErrorMessage } from './useChatControllerHelpers';
 
 export interface ConversationActionsRuntimeRef<Cursor = string> {
@@ -14,9 +15,10 @@ export function createConversationActions<Cursor = string>(params: {
   setRuntimeError: (error: ChatError | null) => void;
   stopStreaming: () => void;
   keepStreamOnSwitch: (conversationId: string | undefined) => boolean;
-  conversationNavigationRequestIdRef: React.MutableRefObject<number>;
+  conversationNavigationRequestIdRef: React.MutableRefObject<string | undefined | null>;
   conversationLoadRequestIdRef: React.MutableRefObject<number>;
   historyLoadRequestIdRef: React.MutableRefObject<number>;
+  realtimeMessageBufferRef: React.RefObject<AdapterRealtimeMessageBuffer | null>;
 }) {
   const {
     store,
@@ -27,7 +29,27 @@ export function createConversationActions<Cursor = string>(params: {
     conversationNavigationRequestIdRef,
     conversationLoadRequestIdRef,
     historyLoadRequestIdRef,
+    realtimeMessageBufferRef,
   } = params;
+
+  function replayHeldMessages(conversationId: string | undefined) {
+    const held = realtimeMessageBufferRef.current;
+    if (conversationId == null || !held) {
+      return;
+    }
+
+    // Held messages predate the current thread, which keeps its own copy and position of a shared id.
+    const currentIds = new Set(store.state.messageIds);
+    const messages = held.buffer
+      .flush(conversationId, [], false)
+      .filter((message) => !currentIds.has(message.id));
+    if (held.adapter === runtimeRef.current.adapter && messages.length > 0) {
+      store.setMessages([
+        ...messages,
+        ...store.state.messageIds.map((id) => store.state.messagesById[id]),
+      ]);
+    }
+  }
 
   async function loadConversationMessages(
     conversationId: string | undefined,
@@ -48,9 +70,31 @@ export function createConversationActions<Cursor = string>(params: {
       return;
     }
 
-    if (!runtimeRef.current.adapter.listMessages) {
+    const held = realtimeMessageBufferRef.current;
+    const { adapter } = runtimeRef.current;
+    const isCurrentLoad = () =>
+      requestId === conversationLoadRequestIdRef.current &&
+      store.state.activeConversationId === conversationId;
+    // A render can switch adapters before the subscription changes.
+    const replayBuffer = () =>
+      held?.adapter === adapter &&
+      realtimeMessageBufferRef.current === held &&
+      runtimeRef.current.adapter === adapter
+        ? held.buffer
+        : null;
+
+    if (!adapter.listMessages) {
       if (shouldResetMessages) {
         store.resetMessages();
+        if (!isCurrentLoad()) {
+          return;
+        }
+
+        if (replayBuffer()) {
+          replayHeldMessages(conversationId);
+        } else {
+          held?.buffer.clear(conversationId);
+        }
       }
       store.setHistoryStatus('idle');
       return;
@@ -66,33 +110,32 @@ export function createConversationActions<Cursor = string>(params: {
     store.setHistoryStatus('loading');
 
     try {
-      const result = await runtimeRef.current.adapter.listMessages({
+      const result = await adapter.listMessages({
         conversationId,
         direction: 'backward',
       });
 
-      if (
-        requestId !== conversationLoadRequestIdRef.current ||
-        store.state.activeConversationId !== conversationId
-      ) {
+      if (!isCurrentLoad()) {
         return;
       }
 
-      store.setMessages(result.messages);
-      store.setHistoryState({
-        cursor: result.cursor,
-        hasMore: result.hasMore ?? false,
-      });
+      const hasMore = result.hasMore ?? false;
+      const buffer = replayBuffer();
+      store.setMessages(buffer?.flush(conversationId, result.messages, hasMore) ?? result.messages);
+      if (!buffer) {
+        held?.buffer.clear(conversationId);
+      }
+      store.setHistoryState({ cursor: result.cursor, hasMore });
       store.setHistoryStatus('loaded');
       store.setError(null);
     } catch (error) {
-      if (
-        requestId !== conversationLoadRequestIdRef.current ||
-        store.state.activeConversationId !== conversationId
-      ) {
+      if (!isCurrentLoad()) {
         return;
       }
 
+      // Nothing stays held for an open conversation: the retry fetches these from the backend,
+      // and a kept copy could later undo a change made to the visible thread.
+      held?.buffer.clear(conversationId);
       store.setHistoryStatus('error');
       setRuntimeError(
         createRuntimeError(
@@ -192,21 +235,41 @@ export function createConversationActions<Cursor = string>(params: {
   }
 
   async function setActiveConversation(id: string | undefined): Promise<void> {
-    if (store.state.activeConversationId === id) {
+    const previousId = store.state.activeConversationId;
+    if (previousId === id) {
       return;
     }
 
+    const loadId = conversationLoadRequestIdRef.current;
     // A kept stream is the new conversation's reply, so its messages are not reloaded.
     const keepsStream = keepStreamOnSwitch(id);
     if (!keepsStream) {
       stopStreaming();
     }
-    conversationNavigationRequestIdRef.current += 1;
-    store.setActiveConversation(id);
-    if (!keepsStream) {
-      await loadConversationMessages(id);
+    // A listener notified by the stream change may have navigated already.
+    if (conversationLoadRequestIdRef.current !== loadId) {
+      return;
+    }
+    conversationNavigationRequestIdRef.current = id;
+    try {
+      store.setActiveConversation(id);
+    } finally {
+      // A hidden provider reads the request when it is revealed, so it stays while it still holds.
+      if (store.state.activeConversationId !== id) {
+        conversationNavigationRequestIdRef.current = null;
+      }
+    }
+    // A change listener may have opened another conversation and even switched back.
+    const activeId = store.state.activeConversationId;
+    if (conversationLoadRequestIdRef.current !== loadId || activeId === previousId) {
+      return;
+    }
+    if (keepsStream && activeId === id) {
+      replayHeldMessages(id);
+    } else {
+      await loadConversationMessages(activeId);
     }
   }
 
-  return { loadConversationMessages, loadMoreHistory, setActiveConversation };
+  return { loadConversationMessages, loadMoreHistory, setActiveConversation, replayHeldMessages };
 }
