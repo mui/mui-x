@@ -20,6 +20,7 @@ interface ConversationSwitch {
   left?: { id: string | undefined; keepsStream: boolean };
   // `isStreaming` stays `true` after a stop, until the reset or the end of the stream.
   stopPhase?: 'stopping' | 'stopped';
+  nestedSwitches: number;
 }
 
 export function createConversationActions<Cursor = string>(params: {
@@ -292,13 +293,17 @@ export function createConversationActions<Cursor = string>(params: {
     shouldStop: () => boolean,
   ): boolean {
     const previousId = store.state.activeConversationId;
-    const wasRemoval = current.isRemoval;
+    const nestedSwitches = current.nestedSwitches;
     const keepsStream = keepOrStopStream(current, id, shouldStop);
     const activeId = store.state.activeConversationId;
     // A removal of the conversation being left opens nothing, so the destination still stands.
-    const wasRemoved = activeId === undefined && !wasRemoval && current.isRemoval === true;
+    const wasRemoved = activeId === undefined && current.isRemoval === true;
     if (activeId !== previousId && !wasRemoved) {
       return false;
+    }
+    // A switch away and back during the stop may have started a stream; it is left too.
+    if (!keepsStream && current.nestedSwitches !== nestedSwitches && hasStreamToStop(current)) {
+      attempt(current, stopStreaming, true);
     }
     current.left = { id, keepsStream };
     return true;
@@ -345,6 +350,7 @@ export function createConversationActions<Cursor = string>(params: {
       if (currentSwitch.left?.id !== store.state.activeConversationId) {
         currentSwitch.left = undefined;
       }
+      currentSwitch.nestedSwitches += 1;
       operation(currentSwitch);
       return currentSwitch;
     }
@@ -355,7 +361,7 @@ export function createConversationActions<Cursor = string>(params: {
       resolve = res;
       reject = rej;
     });
-    const current: ConversationSwitch = { completion, reject };
+    const current: ConversationSwitch = { completion, reject, nestedSwitches: 0 };
     const previousRun = inFlightRunRef.current;
     const previousRunConversationId = previousRun?.conversationId;
     const wasStreaming = store.state.isStreaming;
@@ -373,7 +379,10 @@ export function createConversationActions<Cursor = string>(params: {
             store.state.activeConversationId === settledId &&
             (!isStreaming ||
               streamingConversationId === settledId ||
-              (wasStreaming && streamingConversationId === previousStreamingId)) &&
+              // A controller present after a stop belongs to a stream started since.
+              (wasStreaming &&
+                streamingConversationId === previousStreamingId &&
+                !(current.stopPhase && store.state.activeStreamAbortController))) &&
             (!run ||
               run.conversationId === settledId ||
               (run === previousRun && run.conversationId === previousRunConversationId))

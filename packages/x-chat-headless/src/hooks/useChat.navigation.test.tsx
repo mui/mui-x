@@ -1921,6 +1921,81 @@ describe('switching again during a conversation switch', () => {
       expect(view.store.state.activeConversationId).toBe('A');
     });
 
+    it('opens the last destination when stop() removes every conversation left', async () => {
+      const view = setup({
+        initialConversations: conversations,
+        initialActiveConversationId: 'A',
+        onActiveConversationChange: (id) => {
+          if (id === 'B') {
+            void view.chat.setActiveConversation('C');
+          }
+        },
+      });
+      await view.settle();
+      view.adapter.stop.mockImplementation(() => {
+        const conversationId = view.store.state.activeConversationId;
+        if (conversationId !== undefined) {
+          view.emit({ type: 'conversation-removed', conversationId });
+        }
+      });
+      await act(async () => {
+        await view.chat.setActiveConversation('B');
+      });
+      expect(view.store.state.activeConversationId).toBe('C');
+    });
+
+    it('stops a reply started while stopping when the conversation left is active again', async () => {
+      let started: AbortController | null = null;
+      const view = setup({
+        initialConversations: conversations,
+        initialActiveConversationId: 'A',
+        onActiveConversationChange: (id) => {
+          if (id === 'C') {
+            void view.chat.sendMessage({ parts: [{ type: 'text', text: 'x' }] });
+            started = view.store.state.activeStreamAbortController;
+            view.store.setActiveConversation('A');
+          }
+        },
+      });
+      await view.settle();
+      view.adapter.stop.mockImplementationOnce(() => {
+        void view.chat.setActiveConversation('C');
+      });
+      await act(async () => {
+        await view.chat.setActiveConversation('B');
+      });
+      expect(started).not.toBe(null);
+      expect(started!.signal.aborted).toBe(true);
+      expect(view.store.state.activeConversationId).toBe('B');
+      expect(view.store.state.messageIds).toEqual(['B-1']);
+    });
+
+    it('stops an unscoped stream the callback installs in place of an unscoped one', async () => {
+      const previous = new AbortController();
+      const replacement = new AbortController();
+      const view = setup({
+        initialConversations: conversations,
+        initialActiveConversationId: 'A',
+        onActiveConversationChange: (id) => {
+          if (id === 'B') {
+            view.store.setActiveStreamAbortController(replacement);
+            view.store.setStreaming(true);
+            view.store.setActiveConversation('A');
+          }
+        },
+      });
+      await view.settle();
+      act(() => {
+        view.store.setActiveStreamAbortController(previous);
+        view.store.setStreaming(true);
+      });
+      await act(async () => {
+        await view.chat.setActiveConversation('B');
+      });
+      expect(previous.signal.aborted).toBe(true);
+      expect(replacement.signal.aborted).toBe(true);
+    });
+
     it.each(both)(
       'does not stop a stream without a controller the callback starts while idle (%s)',
       async (route) => {
