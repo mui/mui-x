@@ -34,17 +34,19 @@ export function DataSourceAnnouncer() {
       }),
     [store],
   );
-  const getSavedLabel = React.useCallback(() => {
-    return isEverythingSavedRef.current ? localeText.savedAnnouncement : '';
-  }, [localeText]);
 
   return (
     <React.Fragment>
-      <DelayedStatus isActive={isLoading} label={localeText.loadingAnnouncement} />
+      <DelayedStatus isActive={isLoading} getLabel={() => localeText.loadingAnnouncement} />
       <DelayedStatus
         isActive={isSaving}
-        label={localeText.eventAriaLabelSaving}
-        getEndLabel={getSavedLabel}
+        getLabel={() =>
+          // The form announces its own save.
+          schedulerOtherSelectors.editingMode(store.state) === 'edit'
+            ? ''
+            : localeText.eventAriaLabelSaving
+        }
+        getEndLabel={() => (isEverythingSavedRef.current ? localeText.savedAnnouncement : '')}
       />
     </React.Fragment>
   );
@@ -52,9 +54,12 @@ export function DataSourceAnnouncer() {
 
 interface DelayedStatusProps {
   isActive: boolean;
-  label: string;
   /**
-   * Returns what to announce at the end. Called each time, but only announced after `label`.
+   * Returns what to announce when it takes long.
+   */
+  getLabel: () => string;
+  /**
+   * Returns what to announce at the end, when it took long.
    */
   getEndLabel?: () => string;
 }
@@ -63,31 +68,32 @@ interface DelayedStatusProps {
  * A live region for what takes long. A modal needs its own, as the rest of the page is hidden from
  * screen readers while it is open.
  */
-export function DelayedStatus({ isActive, label, getEndLabel }: DelayedStatusProps) {
+export function DelayedStatus({ isActive, getLabel, getEndLabel }: DelayedStatusProps) {
   const [text, setText] = React.useState('');
-  const getEndLabelRef = React.useRef(getEndLabel);
+  const labelsRef = React.useRef({ getLabel, getEndLabel });
   React.useEffect(() => {
-    getEndLabelRef.current = getEndLabel;
+    labelsRef.current = { getLabel, getEndLabel };
   });
 
   React.useEffect(() => {
     if (!isActive) {
       return undefined;
     }
-    let isAnnounced = false;
+    let isLong = false;
     setText('');
     const timeout = setTimeout(() => {
-      isAnnounced = true;
-      setText(label);
+      isLong = true;
+      setText(labelsRef.current.getLabel());
     }, ANNOUNCEMENT_DELAY);
     return () => {
       clearTimeout(timeout);
-      const endLabel = getEndLabelRef.current?.() ?? '';
-      if (isAnnounced) {
+      // Called each time, as it can depend on what happened since the previous one.
+      const endLabel = labelsRef.current.getEndLabel?.() ?? '';
+      if (isLong) {
         setText(endLabel);
       }
     };
-  }, [isActive, label]);
+  }, [isActive]);
 
   return (
     <div role="status" style={visuallyHidden}>

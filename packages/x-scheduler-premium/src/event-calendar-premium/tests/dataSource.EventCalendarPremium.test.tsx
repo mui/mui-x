@@ -221,7 +221,7 @@ describe('<EventCalendarPremium /> - Data Source', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(saves).to.have.length(2));
-    expect(saves[1].changes.events.updated[0]).to.include({
+    expect(saves[1].changes.events.updated[0].model).to.include({
       id: 'server-1',
       title: 'Standup one two',
     });

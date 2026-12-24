@@ -123,12 +123,17 @@ export class SchedulerFormStore<
   private fieldCounts = new Map<string, number>();
 
   /**
-   * Keys seeded from a `defaultValue` and written afterwards: an explicit pick of
-   * the default must submit, unlike a model value reverted to its seed.
+   * Keys that stay dirty whatever their value: seeded from a `defaultValue` and written
+   * afterwards, or edited before their model value changed.
    */
-  private writtenDefaultKeys = new Set<string>();
+  private writtenKeys = new Set<string>();
 
   private defaultSeededKeys = new Set<string>();
+
+  /**
+   * Bumped each time the user changes a value.
+   */
+  public editsRevision = 0;
 
   /**
    * Bumped on every registration change so a pending `validateAll` can detect it.
@@ -195,8 +200,11 @@ export class SchedulerFormStore<
 
     for (const key of changedKeys) {
       if (this.defaultSeededKeys.has(key)) {
-        this.writtenDefaultKeys.add(key);
+        this.writtenKeys.add(key);
       }
+    }
+    if (hasValueChange) {
+      this.editsRevision += 1;
     }
     this.update({ values, errors });
     this.formParameters.onValuesChange?.(values, changedKeys);
@@ -313,6 +321,30 @@ export class SchedulerFormStore<
   };
 
   /**
+   * Follows the changes of the model in the fields the user did not edit, without marking them
+   * dirty.
+   */
+  public refreshValues = (changes: Record<string, unknown>) => {
+    const dirtyValues = this.getDirtyValues();
+    const values = { ...this.state.values };
+    const refreshedKeys: string[] = [];
+    for (const [key, value] of Object.entries(changes)) {
+      if (hasOwn(dirtyValues, key)) {
+        this.writtenKeys.add(key);
+      } else {
+        this.defaultSeededKeys.delete(key);
+        setOwn(this.initialValues as Record<string, unknown>, key, value);
+        setOwn(values as Record<string, unknown>, key, value);
+        refreshedKeys.push(key);
+      }
+    }
+    if (refreshedKeys.length > 0) {
+      this.clearErrors(refreshedKeys);
+      this.set('values', values);
+    }
+  };
+
+  /**
    * Runs the validators of every field in registration order, stopping at the
    * field's first failure and storing it.
    * Restarts when a value is written or a validator is (un)registered while an async
@@ -385,8 +417,7 @@ export class SchedulerFormStore<
     const dirty: Record<string, unknown> = {};
     for (const key of Object.keys(values)) {
       const isDirty =
-        this.writtenDefaultKeys.has(key) ||
-        !Object.is(values[key], getOwn(this.initialValues, key));
+        this.writtenKeys.has(key) || !Object.is(values[key], getOwn(this.initialValues, key));
       if (isDirty) {
         setOwn(dirty, key, values[key]);
       }

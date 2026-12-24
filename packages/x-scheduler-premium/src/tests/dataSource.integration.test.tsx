@@ -19,6 +19,7 @@ import { recurringEventsFeature } from '@mui/x-scheduler-premium/recurring-event
 import { StandaloneDayViewPremium } from '@mui/x-scheduler-premium/day-view-premium';
 import { StandaloneWeekViewPremium } from '@mui/x-scheduler-premium/week-view-premium';
 import { StandaloneMonthViewPremium } from '@mui/x-scheduler-premium/month-view-premium';
+import { StandaloneCompactDayViewPremium } from '@mui/x-scheduler-premium/compact-day-view-premium';
 import { StandaloneAgendaViewPremium } from '@mui/x-scheduler-premium/agenda-view-premium';
 import { createCachedDataSource, dataSourceFeature } from '@mui/x-scheduler-premium/data-source';
 import type { SchedulerDataSource } from '@mui/x-scheduler-premium/models';
@@ -28,6 +29,7 @@ import { useEventDialogFormField } from '@mui/x-scheduler/event-dialog';
 import { describe, expect, it, vi } from 'vitest';
 
 const resource = ResourceBuilder.new().id('r1').title('Room').build();
+const otherResource = ResourceBuilder.new().id('r2').title('Studio').build();
 const event = EventBuilder.new()
   .id('meeting')
   .title('Meeting')
@@ -58,7 +60,11 @@ function createServer(initialEvents: SchedulerEvent[]) {
           persist: vi.fn(async ({ changes: { events } }: any) => {
             server.events = server.events
               .filter(({ id }) => !events.deleted.some((deleted: any) => deleted.id === id))
-              .map((current) => events.updated.find(({ id }: any) => id === current.id) ?? current);
+              .map(
+                (current) =>
+                  events.updated.find(({ model }: any) => model.id === current.id)?.model ??
+                  current,
+              );
           }),
         },
       },
@@ -461,17 +467,24 @@ describe('Data source integration', () => {
         renderComponent = (dataSource: SchedulerDataSource<SchedulerEvent>) => (
           <EventCalendarPremium
             {...props}
+            resources={[resource, otherResource]}
             features={{ dataSource: dataSourceFeature, recurringEvents: recurringEventsFeature }}
             dataSource={dataSource}
             defaultView="week"
           />
         ),
+        openEditor,
+      }: {
+        edited?: SchedulerEvent;
+        renderComponent?: (dataSource: SchedulerDataSource<SchedulerEvent>) => React.ReactElement;
+        openEditor?: (user: any) => Promise<void>;
       } = {},
     ) => {
       const server = createServer([edited]);
       server.source.capabilities.editing.persist.mockImplementation(persist);
       const { user } = await renderSettled(renderComponent(server.source));
-      await user.click(await screen.findByRole('button', { name: /^Meeting/ }));
+      await user.click((await screen.findAllByRole('button', { name: /^Meeting/ }))[0]);
+      await openEditor?.(user);
       const dialog = await screen.findByRole('dialog');
       const title = within(dialog).getByLabelText(/event title/i);
       await user.clear(title);
@@ -692,6 +705,28 @@ describe('Data source integration', () => {
       expect((await within(dialog).findByRole('alert')).textContent).to.equal('Too many people.');
     });
 
+    it('should show in the message the error of a custom field when another text of the form contains it', async () => {
+      function GeneralTab() {
+        const { value } = useEventDialogFormField('attendees');
+        return <span>{String(value)} (Too many people. is an error)</span>;
+      }
+      const { user, dialog } = await openDialog(
+        async () => ({ action: 'reject', errors: { fields: { attendees: 'Too many people.' } } }),
+        {
+          renderComponent: (dataSource) => (
+            <EventCalendarPremium
+              {...props}
+              dataSource={dataSource}
+              defaultView="week"
+              slots={{ eventDialogGeneralTab: GeneralTab }}
+            />
+          ),
+        },
+      );
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      expect((await within(dialog).findByRole('alert')).textContent).to.equal('Too many people.');
+    });
+
     it('should show in the message the error of a custom field when a built-in field shows its own', async () => {
       function GeneralTab() {
         const { value } = useEventDialogFormField('attendees');
@@ -743,8 +778,8 @@ describe('Data source integration', () => {
 
     it('should not open the dialog again when the saved event left the view and comes back', async () => {
       const { user, dialog, server } = await openDialog(async ({ changes: { events } }) => {
-        const updated = events.updated.map((item: any) => ({
-          ...item,
+        const updated = events.updated.map(({ model }: any) => ({
+          ...model,
           start: '2025-07-20T09:00:00Z',
           end: '2025-07-20T10:00:00Z',
         }));
@@ -837,8 +872,8 @@ describe('Data source integration', () => {
             const id = keepsId ? temporaryId : `server-${saved.size}`;
             saved.set(temporaryId, { ...created, id: saved.get(temporaryId)?.id ?? id });
           });
-          events.updated.forEach((updated: SchedulerEvent) => {
-            saved.set(String(updated.id), updated);
+          events.updated.forEach(({ model }: any) => {
+            saved.set(String(model.id), model);
           });
           server.events = [...saved.values()];
           if (isResponseLost) {
@@ -877,18 +912,76 @@ describe('Data source integration', () => {
       });
     });
 
-    it('should not send the fields the user did not edit over the change of another user', async () => {
-      const { user, dialog, server } = await openDialog(async () => {});
-      await act(async () => server.change([{ ...event, description: 'Bring the keys' }]));
-      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
-      await waitFor(() => expect(screen.queryByRole('dialog')).to.equal(null));
-      const [
-        {
-          changes: { events },
-        },
-      ] = server.source.capabilities.editing.persist.mock.calls[0];
-      expect(events.updated).to.have.length(1);
-      expect(events.updated[0]).to.include({ title: 'Review', description: 'Bring the keys' });
+    describe('a change of another user while the dialog is open', () => {
+      const getUpdates = (server: ReturnType<typeof createServer>) =>
+        server.source.capabilities.editing.persist.mock.calls.map(
+          ([{ changes }]) => changes.events.updated[0].model,
+        );
+
+      [
+        { property: 'description', value: 'Bring the keys' },
+        { property: 'resource', value: 'r2' },
+        { property: 'resource', value: undefined },
+        { property: 'color', value: 'pink' },
+        { property: 'start', value: '2025-07-03T09:30:00Z' },
+      ].forEach(({ property, value }) => {
+        it(`should keep it when it sets "${property}" to ${value} and the user edits another field`, async () => {
+          const { user, dialog, server } = await openDialog(async () => {});
+          await act(async () => server.change([{ ...event, [property]: value }]));
+          await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+          await waitFor(() => expect(screen.queryByRole('dialog')).to.equal(null));
+          const [update] = getUpdates(server);
+          expect(update.title).to.equal('Review');
+          expect(update[property]).to.equal(value);
+        });
+      });
+
+      it('should keep an event another user makes all-day', async () => {
+        const { user, dialog, server } = await openDialog(async () => {});
+        const dates = { start: '2025-07-03', end: '2025-07-04', allDay: true };
+        await act(async () => server.change([{ ...event, ...dates }]));
+        expect(within(dialog).getByLabelText(/all day/i)).to.have.property('checked', true);
+        await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).to.equal(null));
+        expect(getUpdates(server)[0]).to.include({ title: 'Review', ...dates });
+      });
+
+      it('should show it in the fields the user did not edit', async () => {
+        const { user, dialog, title, server } = await openDialog(async () => {});
+        await act(async () =>
+          server.change([
+            {
+              ...event,
+              title: 'Standup',
+              description: 'Bring the keys',
+              start: '2025-07-03T09:30:00Z',
+            },
+          ]),
+        );
+        expect(title).to.have.value('Review');
+        expect(within(dialog).getByLabelText(/description/i)).to.have.value('Bring the keys');
+        expect(within(dialog).getByLabelText(/start time/i)).to.have.value('09:30');
+
+        // Back to the title the dialog was opened with, which is not the saved one anymore.
+        await user.clear(title);
+        await user.type(title, 'Meeting');
+        await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).to.equal(null));
+        expect(getUpdates(server)[0].title).to.equal('Meeting');
+      });
+
+      it('should keep the reason of a rejected change when the event is loaded again', async () => {
+        const { user, dialog, title, server } = await openDialog(async () => {
+          server.events = [{ ...event, description: 'Bring the keys' }];
+          return { action: 'reject', errors: { message: 'Someone else changed it.' } };
+        });
+        await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+        await waitFor(() =>
+          expect(within(dialog).getByLabelText(/description/i)).to.have.value('Bring the keys'),
+        );
+        expect(within(dialog).getByRole('alert').textContent).to.equal('Someone else changed it.');
+        expect(title).to.have.value('Review');
+      });
     });
 
     it('should wait for the save of a recurring event once the scope is picked', async () => {
@@ -960,6 +1053,53 @@ describe('Data source integration', () => {
           ),
         );
       });
+    });
+
+    [
+      { name: 'the all-day switch', getControl: () => screen.getByLabelText(/all day/i) },
+      {
+        name: 'the recurrence tab',
+        getControl: () => screen.getByRole('radio', { name: 'Never' }),
+        rrule: 'FREQ=DAILY;INTERVAL=2',
+      },
+    ].forEach(({ name, getControl, rrule }) => {
+      it(`should keep the focus on ${name} when saving from it with the keyboard`, async () => {
+        const save = createDeferred();
+        const { user, dialog } = await openDialog(() => save.promise, {
+          edited: rrule ? { ...event, rrule } : event,
+        });
+        if (rrule) {
+          await user.click(within(dialog).getByRole('tab', { name: /recurrence/i }));
+        }
+        const control = getControl();
+        await act(async () => control.focus());
+        fireEvent.submit(control.closest('form')!);
+        if (rrule) {
+          await user.click(await screen.findByText(/all events/i));
+          await user.click(screen.getByRole('button', { name: /confirm/i }));
+          await act(async () => control.focus());
+        }
+        await screen.findByRole('button', { name: 'Saving' });
+        expect(control).to.have.property('disabled', false);
+        expect(document.activeElement).to.equal(control);
+        await act(async () => save.settle({ action: 'reject', errors: { message: 'Taken' } }));
+      });
+    });
+
+    it('should tell screen readers once that the drawer of the compact views is saving', async () => {
+      const save = createDeferred();
+      const { user, dialog } = await openDialog(() => save.promise, {
+        renderComponent: (dataSource) => (
+          <StandaloneCompactDayViewPremium {...props} dataSource={dataSource} />
+        ),
+        openEditor: async (openUser: any) =>
+          openUser.click(await screen.findByRole('button', { name: /edit/i })),
+      });
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(getAnnouncements()).to.include('Saving'), { timeout: 2000 });
+      expect(getAnnouncements().filter((text) => text === 'Saving')).to.have.length(1);
+      await act(async () => save.settle());
+      await waitFor(() => expect(getAnnouncements()).to.include('Saved'));
     });
 
     it('should tell screen readers that the dialog is saving, when it takes long', async () => {

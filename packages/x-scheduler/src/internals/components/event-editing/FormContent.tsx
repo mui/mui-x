@@ -1,19 +1,23 @@
 'use client';
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
+import clsx from 'clsx';
 import { useStore } from '@base-ui/utils/store';
 import { useRefWithInit } from '@base-ui/utils/useRefWithInit';
+import { isDeepEqual } from '@mui/x-internals/isDeepEqual';
 import { warnOnce } from '@mui/x-internals/warning';
 import { styled } from '@mui/material/styles';
 import Alert from '@mui/material/Alert';
-import Button from '@mui/material/Button';
+import Button, { buttonClasses } from '@mui/material/Button';
 import DialogActions from '@mui/material/DialogActions';
 import MuiDialogContent from '@mui/material/DialogContent';
 import Divider from '@mui/material/Divider';
 import Tabs from '@mui/material/Tabs';
 import Tab from '@mui/material/Tab';
 import type {
+  SchedulerEventId,
   SchedulerEventUpdatedProperties,
+  SchedulerProcessedEvent,
   RecurringEventFrequency,
   SchedulerProcessedEventRecurrenceRule,
   SchedulerRenderableEventOccurrence,
@@ -49,6 +53,7 @@ import {
   validateRange,
   hasProp,
   BUILT_IN_FORM_KEYS,
+  RANGE_FORM_KEYS,
   getErrorFormKey,
   getResentRangeBounds,
   getRulePlainDate,
@@ -129,6 +134,92 @@ interface FormContentProps {
   anchor?: HTMLElement | null;
 }
 
+/**
+ * The form values of the built-in properties, besides the recurrence.
+ */
+function getEventFormValues(event: SchedulerRenderableEventOccurrence | SchedulerProcessedEvent) {
+  const startFields = formatDateAndTimeFields(event.start);
+  // The form shows the last day of an all-day event, the day before its exclusive end.
+  const endFields = formatDateAndTimeFields(
+    event.allDay
+      ? plainDateFromDayNumber(getOccurrenceLastDayNumber(event)).toPlainDateTime('23:59')
+      : event.end,
+  );
+  return {
+    title: event.title,
+    description: hasProp(event, 'description') ? (event.description ?? '') : '',
+    startDate: startFields.date,
+    endDate: endFields.date,
+    startTime: startFields.time,
+    endTime: endFields.time,
+    resourceIds: getEventResourceIds(event.resource),
+    allDay: !!event.allDay,
+    color: hasProp(event, 'color') ? (event.color ?? null) : null,
+  };
+}
+
+/**
+ * The form values of the custom properties. The occurrence only carries the built-in ones, so they
+ * come from the raw model. When creating an event there is no model yet.
+ */
+function getCustomFormValues(
+  store: ReturnType<typeof useSchedulerStoreContext>,
+  eventId: SchedulerEventId,
+): Record<string, unknown> {
+  const model = schedulerEventSelectors.modelLookup(store.state).get(eventId);
+  // Keys holding an explicit `undefined` (e.g. from a spread) would otherwise
+  // count as seeded and shadow the field's `defaultValue`.
+  return Object.fromEntries(
+    Object.entries(model ? getCustomEventProperties(model) : {}).filter(
+      ([, value]) => value !== undefined,
+    ),
+  );
+}
+
+/**
+ * Shows the changes another user makes on the event while its form is open.
+ */
+function useFollowEvent() {
+  const store = useSchedulerStoreContext();
+  const formStore = useEventDialogFormContext();
+  const { occurrence, initialDisplayTimezone } = formStore;
+
+  React.useEffect(() => {
+    const getEvent = () => schedulerEventSelectors.processedEvent(store.state, occurrence.id);
+    const getValues = (event: SchedulerProcessedEvent): Record<string, unknown> => ({
+      ...getCustomFormValues(store, occurrence.id),
+      ...getEventFormValues(event),
+    });
+    let event = getEvent();
+    let values = event ? getValues(event) : null;
+
+    return store.subscribe(() => {
+      const newEvent = getEvent();
+      if (!newEvent || newEvent === event) {
+        return;
+      }
+      const newValues = getValues(newEvent);
+      const isRangeFollowed =
+        !newEvent.rrule &&
+        schedulerOtherSelectors.displayTimezone(store.state) === initialDisplayTimezone;
+      const changes = Object.fromEntries(
+        Object.keys({ ...values, ...newValues })
+          .filter(
+            (key) =>
+              values !== null &&
+              !isDeepEqual(values[key], newValues[key]) &&
+              // The dates of a recurring event are not the ones of the occurrence.
+              (isRangeFollowed || !(RANGE_FORM_KEYS as readonly string[]).includes(key)),
+          )
+          .map((key) => [key, newValues[key]]),
+      );
+      event = newEvent;
+      values = newValues;
+      formStore.refreshEventValues(changes);
+    });
+  }, [store, formStore, occurrence.id, initialDisplayTimezone]);
+}
+
 export function FormContent(props: FormContentProps) {
   const { occurrence } = props;
 
@@ -152,26 +243,9 @@ export function FormContent(props: FormContentProps) {
 
   // Built once: the provider ignores later values anyway.
   const initialValues = useRefWithInit((): EventDialogFormValues => {
-    const startFields = formatDateAndTimeFields(occurrence.start);
-    // The form shows the last day of an all-day event, the day before its exclusive end.
-    const endFields = formatDateAndTimeFields(
-      occurrence.allDay
-        ? plainDateFromDayNumber(getOccurrenceLastDayNumber(occurrence)).toPlainDateTime('23:59')
-        : occurrence.end,
-    );
-
     // The rule is read and written in the event's timezone, not the display one.
     const base = isEventOccurrence(occurrence) ? occurrence.rrule : undefined;
-    // The occurrence only carries the built-in event properties — custom fields
-    // come from the raw model. When creating an event there is no model yet.
-    const model = schedulerEventSelectors.modelLookup(store.state).get(occurrence.id);
-    // Keys holding an explicit `undefined` (e.g. from a spread) would otherwise
-    // count as seeded and shadow the field's `defaultValue`.
-    const customProperties = Object.fromEntries(
-      Object.entries(model ? getCustomEventProperties(model) : {}).filter(
-        ([, value]) => value !== undefined,
-      ),
-    );
+    const customProperties = getCustomFormValues(store, occurrence.id);
 
     if (process.env.NODE_ENV !== 'production') {
       for (const key of Object.keys(customProperties)) {
@@ -189,15 +263,7 @@ export function FormContent(props: FormContentProps) {
 
     return {
       ...customProperties,
-      title: occurrence.title,
-      description: hasProp(occurrence, 'description') ? (occurrence.description ?? '') : '',
-      startDate: startFields.date,
-      endDate: endFields.date,
-      startTime: startFields.time,
-      endTime: endFields.time,
-      resourceIds: getEventResourceIds(occurrence.resource),
-      allDay: !!occurrence.allDay,
-      color: hasProp(occurrence, 'color') ? occurrence.color : null,
+      ...getEventFormValues(occurrence),
       recurrenceSelection: schedulerRecurringEventSelectors.defaultPresetKey(
         store.state,
         base,
@@ -238,6 +304,7 @@ export function FormContent(props: FormContentProps) {
 const SCHEDULE_KEYS = ['startDate', 'startTime', 'endDate', 'endTime', 'allDay', 'resourceIds'];
 
 interface RejectedSchedule {
+  editsRevision: number;
   values: Record<string, unknown>;
   errorKeys: string[];
 }
@@ -250,6 +317,7 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
   const store = useSchedulerStoreContext();
   const formStore = useEventDialogFormContext();
   const { occurrence, resourceSelectionMode, initialDisplayTimezone } = formStore;
+  useFollowEvent();
 
   // Selector hooks — only what the render itself needs; the submit continuation
   // reads its own `ResolutionSettings` snapshot instead of subscribing here.
@@ -287,7 +355,7 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
       return undefined;
     }
     return formStore.subscribe(({ values }) => {
-      if (values !== rejectedSchedule.values) {
+      if (formStore.editsRevision !== rejectedSchedule.editsRevision) {
         // Any edit can fix the reason of the message.
         setSubmitError(null);
         refusalRef.current = null;
@@ -358,6 +426,9 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
       return;
     }
 
+    const countInForm = (text: string) =>
+      (formRef.current?.textContent ?? '').split(text).length - 1;
+    const previousCounts = new Map<string, number>();
     const messages: string[] = [];
     const fieldErrors: string[] = [];
     const errorKeys: string[] = [];
@@ -372,6 +443,7 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
           continue;
         }
         if (key !== null && formStore.hasField(key)) {
+          previousCounts.set(error, previousCounts.get(error) ?? countInForm(error));
           formStore.setError(key, error);
           fieldErrors.push(error);
           errorKeys.push(key);
@@ -391,14 +463,18 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
       }
       setSubmitError(messages.length > 0 ? messages.join(' ') : null);
       setRejectedSchedule({
+        editsRevision: formStore.editsRevision,
         values: formStore.state.values,
         errorKeys: errorKeys.filter((key) => SCHEDULE_KEYS.includes(key)),
       });
     });
     // A custom field can use the value without rendering its error.
-    const missingErrors = fieldErrors.filter(
-      (error) => !formRef.current?.textContent?.includes(error),
-    );
+    const missingErrors = Array.from(previousCounts)
+      .filter(
+        ([error, previousCount]) =>
+          countInForm(error) - previousCount < fieldErrors.filter((item) => item === error).length,
+      )
+      .map(([error]) => error);
     if (missingErrors.length > 0) {
       setSubmitError([...messages, ...missingErrors].join(' '));
     }
@@ -813,7 +889,7 @@ function FormSavingStatus() {
   const { localeText } = useEventEditingStyledContext();
   const formStore = useEventDialogFormContext();
   const isSaving = useStore(formStore, eventDialogFormSelectors.isSaving);
-  return <DelayedStatus isActive={isSaving} label={localeText.savingChanges} />;
+  return <DelayedStatus isActive={isSaving} getLabel={() => localeText.savingChanges} />;
 }
 
 // Subscribes to isSubmitting and whether the event is deletable on its own so a change only re-renders the buttons.
@@ -843,12 +919,15 @@ function FormActionButtons(props: { onDelete: () => void }) {
         </Button>
       )}
       <Button
-        className={classes.eventDialogSaveButton}
+        className={clsx(classes.eventDialogSaveButton, isSubmitting && buttonClasses.disabled)}
         variant="contained"
         type="submit"
         // Not `disabled`, which would lose the focus. The form ignores the submit meanwhile.
         aria-disabled={isSubmitting || undefined}
-        sx={isSubmitting ? { opacity: 0.6, cursor: 'default' } : undefined}
+        // A press must not reach what is behind the button.
+        sx={
+          isSubmitting ? { [`&.${buttonClasses.disabled}`]: { pointerEvents: 'auto' } } : undefined
+        }
       >
         {isSaving ? localeText.savingChanges : localeText.saveChanges}
       </Button>

@@ -32,6 +32,7 @@ import {
 import { processEvent } from '@mui/x-scheduler-internals/process-event';
 import { EventCalendarPremiumStore } from '@mui/x-scheduler-internals-premium/use-event-calendar-premium';
 import type { SchedulerEvent } from '@mui/x-scheduler/models';
+import type { SchedulerDataSourceChanges } from '@mui/x-scheduler-premium/models';
 import { eventCalendarClasses } from '@mui/x-scheduler/event-calendar';
 import {
   EventCalendarProvider,
@@ -3039,13 +3040,13 @@ describe('<EventDialogContent open />', () => {
           .withDataTimezone('UTC')
           .span('2025-05-26T10:00:00', '2025-05-26T11:00:00')
           .build();
-        const persistCalls: { updated: SchedulerEvent[] }[] = [];
+        const persistCalls: SchedulerDataSourceChanges<SchedulerEvent>['events'][] = [];
         let resolvePersist: () => void = () => {};
         const dataSource = {
           getEvents: async () => ({ events: [event] }),
           capabilities: {
             editing: {
-              persist: ({ changes }: { changes: { events: { updated: SchedulerEvent[] } } }) => {
+              persist: ({ changes }: { changes: SchedulerDataSourceChanges<SchedulerEvent> }) => {
                 persistCalls.push(changes.events);
                 return new Promise<void>((resolve) => {
                   resolvePersist = resolve;
@@ -3107,7 +3108,7 @@ describe('<EventDialogContent open />', () => {
         expect(persistCalls).to.have.length(1);
         await act(async () => resolvePersist());
         await waitFor(() => expect(persistCalls).to.have.length(2));
-        const renamed = persistCalls[1].updated[0];
+        const renamed = persistCalls[1].updated[0].model;
         expect(renamed.title).to.equal('Renamed');
         expect(createDate(renamed.end, 'UTC')).toEqualDateTime(resizedEnd);
       });

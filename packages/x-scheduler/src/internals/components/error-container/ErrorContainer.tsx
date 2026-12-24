@@ -45,11 +45,6 @@ const ErrorMessage = styled(Typography, {
   slot: 'Message',
 })({
   wordBreak: 'break-word',
-  display: '-webkit-box',
-  WebkitLineClamp: 3,
-  WebkitBoxOrient: 'vertical',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
   overflowWrap: 'break-word',
 });
 
@@ -59,6 +54,8 @@ export function ErrorContainer(props: ErrorContainerProps) {
   const { classes, localeText } = useSharedComponentsStyledContext();
   const errors = useStore(store, schedulerOtherSelectors.errors);
   const rootRef = React.useRef<HTMLDivElement>(null);
+  // It keeps the focus of the buttons that go away with their error.
+  const [isFocused, setIsFocused] = React.useState(false);
 
   // Screen readers miss the errors added while a modal hides the page. Mounting them again once it
   // closes announces them.
@@ -83,8 +80,12 @@ export function ErrorContainer(props: ErrorContainerProps) {
     <ErrorContainerRoot
       ref={rootRef}
       tabIndex={-1}
-      role="group"
-      aria-label={localeText.errorContainerLabel}
+      {...((errors.length > 0 || isFocused) && {
+        role: 'group',
+        'aria-label': localeText.errorContainerLabel,
+      })}
+      onFocus={() => setIsFocused(true)}
+      onBlur={() => setIsFocused(false)}
       className={clsx(classes.errorContainer, className)}
     >
       {errors.map(({ key, retry, isDismissible, ...error }) => (

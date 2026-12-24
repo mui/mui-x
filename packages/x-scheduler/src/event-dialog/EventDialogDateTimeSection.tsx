@@ -25,6 +25,7 @@ import {
 import { EventDialogSectionFieldset } from './EventDialogSectionFieldset';
 import { EventDialogSectionHeaderTitle } from './EventDialogSectionHeaderTitle';
 import { useEventDialogFormContext } from '../internals/components/event-dialog/form/EventDialogFormContext';
+import { useIsFormPropertyReadOnly } from '../internals/components/event-dialog/form/useIsFormPropertyReadOnly';
 import { useEventDialogFormField } from './useEventDialogFormField';
 
 const DateTimeFieldsContainer = styled('div', {
@@ -109,6 +110,7 @@ export function EventDialogDateTimeSection() {
     validate: createDateTimeValidator('endTime'),
   });
   const allDay = useEventDialogFormField('allDay');
+  const isAllDayReadOnly = useIsFormPropertyReadOnly('allDay');
 
   const handleAllDayChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     formStore.clearErrors(RANGE_ERROR_KEYS);
@@ -216,7 +218,7 @@ export function EventDialogDateTimeSection() {
               id={`${schedulerId}-enable-all-day-switch-${sectionId}`}
               checked={allDay.value}
               onChange={handleAllDayChange}
-              disabled={allDay.readOnly}
+              disabled={isAllDayReadOnly}
             />
           }
           label={localeText.allDayLabel}
