@@ -88,9 +88,12 @@ export interface GridDataSourcePrivateApiPro {
   /**
    * Initiates the fetch of the children of a row.
    * @param {string} id The id of the group to be fetched.
-   * @param {GridGetRowsParamsPro} fetchParams The fetch parameters for the children.
+   * @param {GridDataSourceFetchRowsParams<GridGetRowsParamsPro>} fetchParams The fetch parameters for the children.
    */
-  fetchRowChildren: (id: GridRowId, fetchParams?: GridGetRowsParamsPro) => void;
+  fetchRowChildren: (
+    id: GridRowId,
+    fetchParams?: GridDataSourceFetchRowsParams<GridGetRowsParamsPro>,
+  ) => void;
   /**
    * Fetches the rows like `dataSource.fetchRows()`, without replacing any request in flight:
    * a root fetch does not abort the children requests, and a fetch for a range that is already
