@@ -33,6 +33,7 @@ async function getExpectedGitRemoteUrl(): Promise<string | null> {
 // Package scripts set INIT_CWD to the directory the test command was started from.
 beforeEach(() => {
   vi.stubEnv('INIT_CWD', undefined);
+  vi.stubEnv('npm_config_local_prefix', undefined);
 });
 
 afterEach(() => {

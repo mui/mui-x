@@ -1,7 +1,13 @@
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { createHash } from 'crypto';
 import path from 'path';
 
 const readFileSyncSpy = vi.fn();
+
+type ExecCallback = (error: Error | null, result?: { stdout: string }) => void;
+const execSpy = vi.fn();
+
+vi.mock('child_process', () => ({ default: { exec: execSpy }, exec: execSpy }));
 
 vi.mock('fs', () => ({
   default: { readFileSync: readFileSyncSpy },
@@ -11,6 +17,10 @@ vi.mock('fs', () => ({
 // Package scripts set INIT_CWD to the directory the test command was started from.
 beforeEach(() => {
   vi.stubEnv('INIT_CWD', undefined);
+  vi.stubEnv('npm_config_local_prefix', undefined);
+  execSpy.mockImplementation((_command: string, _options: object, callback: ExecCallback) =>
+    callback(new Error('not a git repository')),
+  );
 });
 
 afterEach(() => {
@@ -37,6 +47,28 @@ describe('getPackageName', () => {
     const { getPackageName } = await import('./get-project-id');
     expect(getPackageName()).toBe('my-app');
     expect(readFileSyncSpy).toHaveBeenCalledWith(path.join(installDir, 'package.json'), 'utf-8');
+  });
+
+  it('should stay in a workspace package inside the project root', async () => {
+    const installDir = path.resolve('/work/repo/packages/my-app');
+    vi.stubEnv('INIT_CWD', installDir);
+    vi.stubEnv('npm_config_local_prefix', path.resolve('/work/repo'));
+    readFileSyncSpy.mockReturnValueOnce(JSON.stringify({ name: 'my-app' }));
+
+    const { getPackageName } = await import('./get-project-id');
+    expect(getPackageName()).toBe('my-app');
+    expect(readFileSyncSpy).toHaveBeenCalledWith(path.join(installDir, 'package.json'), 'utf-8');
+  });
+
+  it('should use the project root when the install was started outside of it', async () => {
+    const projectRoot = path.resolve('/work/my-app');
+    vi.stubEnv('INIT_CWD', path.resolve('/work/other'));
+    vi.stubEnv('npm_config_local_prefix', projectRoot);
+    readFileSyncSpy.mockReturnValueOnce(JSON.stringify({ name: 'my-app' }));
+
+    const { getPackageName } = await import('./get-project-id');
+    expect(getPackageName()).toBe('my-app');
+    expect(readFileSyncSpy).toHaveBeenCalledWith(path.join(projectRoot, 'package.json'), 'utf-8');
   });
 
   it('should walk up directories if cwd has no package.json', async () => {
@@ -109,6 +141,23 @@ describe('getAnonymousRepoHash', () => {
 
     // null when git is not available, SHA-256 hex string otherwise
     expect(result === null || /^[a-f0-9]{64}$/.test(result)).toBe(true);
+  });
+});
+
+describe('git commands', () => {
+  it('should run in the directory the install was started from', async () => {
+    const installDir = path.resolve('/work/my-app');
+    vi.stubEnv('INIT_CWD', installDir);
+    execSpy.mockImplementation((_command: string, _options: object, callback: ExecCallback) =>
+      callback(null, { stdout: 'git@github.com:acme/my-app.git\n' }),
+    );
+
+    const { getAnonymousRepoHash } = await import('./get-project-id');
+
+    expect(await getAnonymousRepoHash()).toBe(
+      createHash('sha256').update('https://github.com/acme/my-app.git').digest('hex'),
+    );
+    expect(execSpy.mock.calls[0][1]).toMatchObject({ cwd: installDir });
   });
 });
 

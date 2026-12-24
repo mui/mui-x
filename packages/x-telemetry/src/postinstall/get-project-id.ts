@@ -9,7 +9,16 @@ const asyncExec = util.promisify(exec);
 // Package managers run postinstall from this package's own folder, inside node_modules or a store.
 // INIT_CWD is the directory the install was started from.
 function getInstallDirectory(): string {
-  return process.env.INIT_CWD || process.cwd();
+  const initCwd = process.env.INIT_CWD;
+  // npm and Bun set the project root. `npm --prefix` can start the install outside of it.
+  const projectRoot = process.env.npm_config_local_prefix;
+  if (initCwd && projectRoot) {
+    const relative = path.relative(projectRoot, initCwd);
+    if (relative.startsWith('..') || path.isAbsolute(relative)) {
+      return projectRoot;
+    }
+  }
+  return initCwd || projectRoot || process.cwd();
 }
 
 async function execCLI(command: string): Promise<string | null> {
