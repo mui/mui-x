@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCachedDataSource } from '../data-source/createCachedDataSource';
+import { DEBOUNCE_MS } from '../data-source/createRangeCache';
 
 const DAY = 86_400_000;
 const day = (index: number) => new Date(index * DAY);
@@ -43,6 +44,13 @@ function setup(options: object = {}) {
   };
   return { server, source, listeners, cached: createCachedDataSource<any>(source, options) };
 }
+/**
+ * Loads a range, waiting for the request when it follows another one.
+ */
+const load = async <T>(result: T) => {
+  const [loaded] = await Promise.all([result, vi.advanceTimersByTimeAsync(DEBOUNCE_MS)]);
+  return loaded;
+};
 const ids = (result: any) => result?.events.map((event: any) => event.id);
 
 describe('createCachedDataSource', () => {
@@ -55,18 +63,18 @@ describe('createCachedDataSource', () => {
 
   it('should not request a covered range again until the ttl', async () => {
     const { cached, source } = setup({ ttl: 1000 });
-    await cached.getEvents(request(0, 7));
-    await cached.getEvents(request(1, 5));
+    await load(cached.getEvents(request(0, 7)));
+    await load(cached.getEvents(request(1, 5)));
     expect(source.getEvents.mock.calls).to.have.length(1);
     await vi.advanceTimersByTimeAsync(1001);
-    await cached.getEvents(request(1, 5));
+    await load(cached.getEvents(request(1, 5)));
     expect(source.getEvents.mock.calls).to.have.length(2);
   });
 
   it('should only request the missing days and return the whole range', async () => {
     const { cached, source } = setup();
-    await cached.getEvents(request(0, 7));
-    const result = await cached.getEvents(request(1, 10));
+    await load(cached.getEvents(request(0, 7)));
+    const result = await load(cached.getEvents(request(1, 10)));
     expect(source.getEvents.mock.calls[1][0].query.range).to.deep.equal(range(7, 10));
     expect(ids(result)).to.deep.equal(['a', 'b']);
   });
@@ -74,9 +82,57 @@ describe('createCachedDataSource', () => {
   it('should return synchronously what it holds, and nothing for a range it does not cover', async () => {
     const { cached } = setup();
     expect(cached.getInitialEvents!({ query: query(0, 7) })).to.equal(undefined);
-    await cached.getEvents(request(0, 7));
+    await load(cached.getEvents(request(0, 7)));
     expect(ids(cached.getInitialEvents!({ query: query(0, 7) }))).to.deep.equal(['a']);
     expect(cached.getInitialEvents!({ query: query(0, 9) })).to.equal(undefined);
+  });
+
+  it('should not return a promise for a covered range', async () => {
+    const { cached } = setup();
+    await load(cached.getEvents(request(0, 7)));
+    expect(ids(cached.getEvents(request(1, 5)))).to.deep.equal(['a']);
+  });
+
+  it('should request the first range at once', async () => {
+    const { cached, source } = setup();
+    cached.getEvents(request(0, 7));
+    expect(source.getEvents.mock.calls).to.have.length(1);
+  });
+
+  it('should skip the ranges in between when the user goes through several in a row', async () => {
+    const { cached, source } = setup();
+    await cached.getEvents(request(0, 7));
+    const leave = async (start: number) => {
+      const controller = new AbortController();
+      const result = cached.getEvents(request(start, start + 7, controller.signal));
+      await vi.advanceTimersByTimeAsync(100);
+      const rejection = expect(result).rejects.to.have.property('name', 'AbortError');
+      controller.abort();
+      await rejection;
+    };
+    await leave(7);
+    await leave(14);
+    cached.getEvents(request(21, 28));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(source.getEvents.mock.calls).to.have.length(1);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(source.getEvents.mock.calls.map(([{ query: sent }]) => sent.range)).to.deep.equal([
+      range(0, 7),
+      range(21, 28),
+    ]);
+  });
+
+  it('should keep an outside change when a save settles before the range is requested', async () => {
+    const { server, cached } = setup();
+    await cached.getEvents(request(0, 7));
+    const loading = cached.getEvents(request(7, 14));
+    await cached.capabilities.editing!.persist({
+      events: { ...EMPTY, updated: [buildEvent('b', 8, 'saved b')] },
+      dependencies: EMPTY,
+    });
+    server.events = [buildEvent('b', 8, 'outside b')];
+    await vi.advanceTimersByTimeAsync(150);
+    expect((await loading).events.map(({ title }) => title)).to.deep.equal(['outside b']);
   });
 
   it('should not mix up the events without an id', async () => {
@@ -85,8 +141,8 @@ describe('createCachedDataSource', () => {
       { ...buildEvent('x', 2), id: undefined as any },
       { ...buildEvent('y', 3), id: undefined as any },
     );
-    const first = await cached.getEvents(request(0, 7));
-    const second = await cached.getEvents(request(0, 7));
+    const first = await load(cached.getEvents(request(0, 7)));
+    const second = await load(cached.getEvents(request(0, 7)));
     expect(ids(second)).to.deep.equal(ids(first));
   });
 
@@ -95,7 +151,7 @@ describe('createCachedDataSource', () => {
       initialData: { range: range(0, 7), events: [buildEvent('a', 1)] },
     });
     expect(ids(cached.getInitialEvents!({ query: query(0, 7) }))).to.deep.equal(['a']);
-    await cached.getEvents(request(0, 7));
+    await load(cached.getEvents(request(0, 7)));
     expect(source.getEvents.mock.calls).to.have.length(0);
   });
 
@@ -103,7 +159,7 @@ describe('createCachedDataSource', () => {
     const { cached, source } = setup();
     const first = new AbortController();
     const [, result] = await Promise.all([
-      cached.getEvents(request(0, 7, first.signal)).catch(() => null),
+      Promise.resolve(cached.getEvents(request(0, 7, first.signal))).catch(() => null),
       cached.getEvents(request(0, 7)),
       Promise.resolve().then(() => first.abort()),
     ]);
@@ -117,8 +173,8 @@ describe('createCachedDataSource', () => {
     source.getEvents.mockImplementation(() => new Promise(() => {}));
     const first = new AbortController();
     const second = new AbortController();
-    cached.getEvents(request(0, 7, first.signal)).catch(() => {});
-    cached.getEvents(request(0, 7, second.signal)).catch(() => {});
+    Promise.resolve(cached.getEvents(request(0, 7, first.signal))).catch(() => {});
+    Promise.resolve(cached.getEvents(request(0, 7, second.signal))).catch(() => {});
     first.abort();
     expect(source.getEvents.mock.calls[0][0].signal.aborted).to.equal(false);
     second.abort();
@@ -129,13 +185,13 @@ describe('createCachedDataSource', () => {
     const { cached, source } = setup();
     const listener = vi.fn();
     cached.subscribe!('change', listener);
-    await cached.getEvents(request(0, 14));
+    await load(cached.getEvents(request(0, 14)));
     await cached.capabilities!.editing!.persist({
       events: { ...EMPTY, updated: [buildEvent('a', 9, 'new a')], deleted: [buildEvent('b', 9)] },
       dependencies: EMPTY,
     });
     expect(listener.mock.calls).to.have.length(1);
-    const result = await cached.getEvents(request(0, 14));
+    const result = await load(cached.getEvents(request(0, 14)));
     expect(source.getEvents.mock.calls).to.have.length(1);
     expect(result.events.map((event: any) => event.title)).to.deep.equal(['new a']);
   });
@@ -146,19 +202,19 @@ describe('createCachedDataSource', () => {
       action: 'accept',
       events: { created: [buildEvent('server-1', 2)] },
     });
-    await cached.getEvents(request(0, 7));
+    await load(cached.getEvents(request(0, 7)));
     await cached.capabilities!.editing!.persist({
       events: { ...EMPTY, created: [buildEvent('temporary', 2)] },
       dependencies: EMPTY,
     });
-    expect(ids(await cached.getEvents(request(0, 7)))).to.deep.equal(['a', 'server-1']);
+    expect(ids(await load(cached.getEvents(request(0, 7))))).to.deep.equal(['a', 'server-1']);
   });
 
   it('should keep the cache untouched when the save is discarded or rejected', async () => {
     const { cached, source } = setup();
     const listener = vi.fn();
     cached.subscribe!('change', listener);
-    await cached.getEvents(request(0, 7));
+    await load(cached.getEvents(request(0, 7)));
     const changes = {
       events: { ...EMPTY, updated: [buildEvent('a', 1, 'new a')] },
       dependencies: EMPTY,
@@ -168,7 +224,7 @@ describe('createCachedDataSource', () => {
     source.capabilities.editing.persist.mockResolvedValueOnce({ action: 'reject' });
     await cached.capabilities!.editing!.persist(changes);
     expect(listener.mock.calls).to.have.length(0);
-    const result = await cached.getEvents(request(0, 7));
+    const result = await load(cached.getEvents(request(0, 7)));
     expect(result.events[0].title).to.equal('old a');
   });
 
@@ -176,7 +232,7 @@ describe('createCachedDataSource', () => {
     const { cached, source } = setup();
     const listener = vi.fn();
     cached.subscribe!('change', listener);
-    await cached.getEvents(request(0, 7));
+    await load(cached.getEvents(request(0, 7)));
     source.capabilities.editing.persist.mockRejectedValueOnce(new Error('timeout'));
     await cached
       .capabilities!.editing!.persist({
@@ -185,17 +241,17 @@ describe('createCachedDataSource', () => {
       })
       .catch(() => {});
     expect(listener.mock.calls).to.have.length(1);
-    await cached.getEvents(request(0, 7));
+    await load(cached.getEvents(request(0, 7)));
     expect(source.getEvents.mock.calls).to.have.length(2);
   });
 
   it('should request again when it missed changes while nobody was listening', async () => {
     const { cached, source } = setup();
     const unsubscribe = cached.subscribe!('change', () => {});
-    await cached.getEvents(request(0, 7));
+    await load(cached.getEvents(request(0, 7)));
     unsubscribe();
     cached.subscribe!('change', () => {});
-    await cached.getEvents(request(0, 7));
+    await load(cached.getEvents(request(0, 7)));
     expect(source.getEvents.mock.calls).to.have.length(2);
   });
 
@@ -206,24 +262,26 @@ describe('createCachedDataSource', () => {
       const origin = request(0, 1).query.range.start.getTime();
       return [start, end].map((date: Date) => (date.getTime() - origin) / 86_400_000);
     };
-    await cached.getEvents(request(10, 15));
-    await cached.getEvents(request(5, 12));
+    await load(cached.getEvents(request(10, 15)));
+    await load(cached.getEvents(request(5, 12)));
     expect(days()).to.deep.equal([5, 10]);
-    await cached.getEvents(request(20, 25));
-    await cached.getEvents(request(12, 22));
+    await load(cached.getEvents(request(20, 25)));
+    await load(cached.getEvents(request(12, 22)));
     expect(days()).to.deep.equal([15, 20]);
-    await cached.getEvents(request(5, 25));
+    await load(cached.getEvents(request(5, 25)));
     expect(source.getEvents.mock.calls).to.have.length(4);
   });
 
   it('should request whole days when the display timezone changes', async () => {
     const { cached, source } = setup();
-    await cached.getEvents(request(1, 8));
+    await load(cached.getEvents(request(1, 8)));
     const inTokyo = (index: number) => new Date(index * DAY - 9 * 3_600_000);
-    await cached.getEvents({
-      query: { range: { start: inTokyo(1), end: inTokyo(8) }, displayTimezone: 'Asia/Tokyo' },
-      signal: new AbortController().signal,
-    });
+    await load(
+      cached.getEvents({
+        query: { range: { start: inTokyo(1), end: inTokyo(8) }, displayTimezone: 'Asia/Tokyo' },
+        signal: new AbortController().signal,
+      }),
+    );
     expect(source.getEvents.mock.calls[1][0].query).to.deep.equal({
       range: { start: inTokyo(1), end: inTokyo(2) },
       displayTimezone: 'Asia/Tokyo',
@@ -234,14 +292,14 @@ describe('createCachedDataSource', () => {
     const { cached, source, server } = setup();
     const listener = vi.fn();
     cached.subscribe!('change', listener);
-    await cached.getEvents(request(0, 7));
+    await load(cached.getEvents(request(0, 7)));
     await cached.capabilities!.editing!.persist({
       events: { ...EMPTY, created: [buildEvent('temporary', 2)] },
       dependencies: EMPTY,
     });
     server.events.push(buildEvent('server-1', 2));
     expect(listener.mock.calls).to.have.length(1);
-    expect(ids(await cached.getEvents(request(0, 7)))).to.deep.equal(['a', 'server-1']);
+    expect(ids(await load(cached.getEvents(request(0, 7))))).to.deep.equal(['a', 'server-1']);
     expect(source.getEvents.mock.calls).to.have.length(2);
   });
 
@@ -249,7 +307,7 @@ describe('createCachedDataSource', () => {
     const { cached, source } = setup();
     const listener = vi.fn();
     cached.subscribe!('change', listener);
-    await cached.getEvents(request(0, 7));
+    await load(cached.getEvents(request(0, 7)));
     const save = (title: string) =>
       cached.capabilities!.editing!.persist({
         events: { ...EMPTY, updated: [buildEvent('a', 1, title)] },
@@ -258,7 +316,7 @@ describe('createCachedDataSource', () => {
     // The order of the responses is not the order the server saved them in.
     await Promise.all([save('one'), save('two')]);
     expect(listener).toHaveBeenCalled();
-    await cached.getEvents(request(0, 7));
+    await load(cached.getEvents(request(0, 7)));
     expect(source.getEvents.mock.calls).to.have.length(2);
   });
 
@@ -266,10 +324,10 @@ describe('createCachedDataSource', () => {
     const { cached, source, listeners } = setup();
     const listener = vi.fn();
     cached.subscribe!('change', listener);
-    await cached.getEvents(request(0, 7));
+    await load(cached.getEvents(request(0, 7)));
     listeners.forEach((notify) => notify());
     expect(listener.mock.calls).to.have.length(1);
-    await cached.getEvents(request(0, 7));
+    await load(cached.getEvents(request(0, 7)));
     expect(source.getEvents.mock.calls).to.have.length(2);
   });
 
@@ -278,7 +336,7 @@ describe('createCachedDataSource', () => {
     const pending = cached.getEvents(request(0, 7));
     cached.invalidate();
     await pending;
-    await cached.getEvents(request(0, 7));
+    await load(cached.getEvents(request(0, 7)));
     expect(source.getEvents.mock.calls).to.have.length(2);
   });
 
@@ -303,7 +361,7 @@ describe('createCachedDataSource', () => {
     });
     respond();
     expect((await pending).events[0].title).to.equal('new a');
-    expect((await slow.getEvents(request(0, 7))).events[0].title).to.equal('new a');
+    expect((await load(slow.getEvents(request(0, 7)))).events[0].title).to.equal('new a');
   });
 
   describe('capabilities', () => {
@@ -330,9 +388,9 @@ describe('createCachedDataSource', () => {
       const { dependencies } = cached.capabilities!;
       const initial = dependencies!.getInitialDependencies!({ query: query(0, 7) });
       expect(initial!.dependencies.map(({ id }) => id)).to.deep.equal(['d1']);
-      const loaded = await dependencies!.getDependencies(request(0, 14));
+      const loaded = await load(dependencies!.getDependencies(request(0, 14)));
       expect(loaded.dependencies.map(({ id }) => id)).to.deep.equal(['d1', 'd2']);
-      await dependencies!.getDependencies(request(0, 14));
+      await load(dependencies!.getDependencies(request(0, 14)));
       expect(getDependencies.mock.calls).to.have.length(1);
     });
   });
@@ -352,21 +410,23 @@ describe('createCachedDataSource', () => {
       },
     });
     const { getDependencies } = cached.capabilities!.dependencies!;
-    await cached.getEvents(request(0, 7));
-    await getDependencies(request(0, 7));
-    await cached.getEvents(request(7, 14));
-    await getDependencies(request(7, 14));
+    await load(cached.getEvents(request(0, 7)));
+    await load(getDependencies(request(0, 7)));
+    await load(cached.getEvents(request(7, 14)));
+    await load(getDependencies(request(7, 14)));
     await cached.capabilities!.editing!.persist({
       events: { ...EMPTY, updated: [buildEvent('a', 9)] },
       dependencies: EMPTY,
     });
-    expect(await getDependencies(request(7, 14))).to.deep.equal({ dependencies: [dependency] });
+    expect(await load(getDependencies(request(7, 14)))).to.deep.equal({
+      dependencies: [dependency],
+    });
   });
 
   it('should load again after a save when the events have no `id` and `getEventId` is missing', async () => {
     const { cached, source, server } = setup();
     server.events = [{ key: 'a', title: 'old', start: 1, end: 2 } as any];
-    await cached.getEvents(request(0, 7));
+    await load(cached.getEvents(request(0, 7)));
     server.events = [{ key: 'a', title: 'new', start: 1, end: 2 } as any];
     await expect(() =>
       cached.capabilities!.editing!.persist({
@@ -374,7 +434,7 @@ describe('createCachedDataSource', () => {
         dependencies: EMPTY,
       }),
     ).toWarnDev('MUI X Scheduler: `createCachedDataSource()` found an event without an id');
-    expect((await cached.getEvents(request(0, 7))).events).to.deep.equal(server.events);
+    expect((await load(cached.getEvents(request(0, 7)))).events).to.deep.equal(server.events);
     expect(source.getEvents.mock.calls).to.have.length(2);
   });
 
@@ -391,6 +451,6 @@ describe('createCachedDataSource', () => {
     const { cached, source } = setup();
     source.getEvents.mockRejectedValueOnce(new Error('offline'));
     await expect(cached.getEvents(request(0, 7))).rejects.toThrow('offline');
-    expect(ids(await cached.getEvents(request(0, 7)))).to.deep.equal(['a']);
+    expect(ids(await load(cached.getEvents(request(0, 7))))).to.deep.equal(['a']);
   });
 });

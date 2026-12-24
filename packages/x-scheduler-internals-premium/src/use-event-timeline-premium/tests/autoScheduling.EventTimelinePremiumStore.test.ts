@@ -10,7 +10,7 @@ import type { SchedulerEvent } from '@mui/x-scheduler-internals/models';
 import type { SchedulerDependency } from '@mui/x-scheduler-internals-premium/models';
 import { applyInternalDragOrResizeOccurrencePlaceholder } from '@mui/x-scheduler-internals/internals';
 import type { SchedulerStoreInContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
-import { flushDebounce, flushEffect, noopPersist } from '../../internals/tests/disposeTestHelpers';
+import { flushFetch, flushEffect, noopPersist } from '../../internals/tests/disposeTestHelpers';
 import type { EventTimelinePremiumStore } from '../EventTimelinePremiumStore';
 
 const TEST_RESOURCES = [ResourceBuilder.new().id('r1').title('Resource 1').build()];
@@ -451,7 +451,7 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
         const store = new EventTimelinePremiumStoreWithFeatures(params);
         store.updateStateFromParameters(params);
         await flushEffect();
-        await flushDebounce();
+        await flushFetch();
 
         store.updateEvent({
           id: 'a',
@@ -459,7 +459,7 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
           end: date('2025-07-03T12:00:00Z'),
         });
         await flushEffect();
-        await flushDebounce();
+        await flushFetch();
 
         expect(dataSource.capabilities.editing.persist.mock.calls.length).to.equal(0);
       } finally {
@@ -1017,7 +1017,7 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
         const store = new EventTimelinePremiumStoreWithFeatures(params);
         store.updateStateFromParameters(params);
         await flushEffect();
-        await flushDebounce();
+        await flushFetch();
 
         store.updateEvent({
           id: 'a',

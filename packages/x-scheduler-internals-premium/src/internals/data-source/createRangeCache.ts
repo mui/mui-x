@@ -5,6 +5,11 @@ import type { TimeRange } from './ranges';
 
 type Id = string | number;
 
+/**
+ * How long to wait before a request sent right after another one.
+ */
+export const DEBOUNCE_MS = 150;
+
 interface ListChanges<T extends object> {
   created: readonly T[];
   updated: readonly T[];
@@ -32,6 +37,20 @@ interface CreateRangeCacheParameters<T extends object> {
   fetchRange: (range: TimeRange, timezone: string, signal: AbortSignal) => Promise<readonly T[]>;
 }
 
+function wait(duration: number, signal: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    const timeout = setTimeout(resolve, duration);
+    signal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timeout);
+        reject(signal.reason);
+      },
+      { once: true },
+    );
+  });
+}
+
 /**
  * Keeps the items of the loaded ranges, and only requests the days that are missing.
  */
@@ -41,6 +60,7 @@ export function createRangeCache<T extends object>(parameters: CreateRangeCacheP
   let segments: Segment[] = [];
   const items = new Map<unknown, T>();
   const fetches = new Map<string, Fetch<T>>();
+  let lastRequest = -Infinity;
 
   // An item without an id is kept apart, for the component to warn about it.
   const getKey = (item: T) => getId(item) ?? item;
@@ -89,20 +109,32 @@ export function createRangeCache<T extends object>(parameters: CreateRangeCacheP
     return Array.from(keys).flatMap((key) => items.get(key) ?? []);
   };
 
-  const load = (range: TimeRange, timezone: string, signal: AbortSignal) => {
+  const request = (range: TimeRange, timezone: string, signal: AbortSignal) => {
     const fetchKey = `${range.start}:${range.end}:${timezone}`;
     let entry = fetches.get(fetchKey);
     if (entry === undefined) {
       const controller = new AbortController();
+      // Going through several ranges in a row skips the ones in between.
+      const isRepeated = Date.now() - lastRequest < DEBOUNCE_MS;
+      lastRequest = Date.now();
+      const saved: ListChanges<T>[] = [];
+      const send = () => fetchRange(range, timezone, controller.signal);
+      const response = isRepeated
+        ? wait(DEBOUNCE_MS, controller.signal).then(() => {
+            // The changes from before the request was sent are in its response.
+            saved.length = 0;
+            return send();
+          })
+        : send();
       const created: Fetch<T> = {
         controller,
         consumers: 0,
-        saved: [],
-        promise: fetchRange(range, timezone, controller.signal)
-          .then((response) => {
-            const result = created.saved.reduce(
+        saved,
+        promise: response
+          .then((loaded) => {
+            const result = saved.reduce(
               (current, changes) => applyListChanges(current, changes, getId),
-              response,
+              loaded,
             );
             // Not when the request was aborted, or sent before `clear()`.
             if (fetches.get(fetchKey) === created) {
@@ -143,23 +175,23 @@ export function createRangeCache<T extends object>(parameters: CreateRangeCacheP
   return {
     store,
     read,
-    get: async (range: TimeRange, timezone: string, signal: AbortSignal): Promise<readonly T[]> => {
-      const cached = read(range);
-      if (cached) {
-        return cached;
-      }
-      const uncovered = getMissingRange(range, segments)!;
+    load: async (
+      range: TimeRange,
+      timezone: string,
+      signal: AbortSignal,
+    ): Promise<readonly T[]> => {
+      const uncovered = getMissingRange(range, segments) ?? range;
       // The ranges loaded in another timezone end in the middle of a day.
       const missing = {
         start: Math.max(range.start, getStartOfDayMs(uncovered.start, timezone)),
         end: Math.min(range.end, getEndOfDayMs(uncovered.end - 1, timezone) + 1),
       };
-      const result = await load(missing, timezone, signal);
+      const result = await request(missing, timezone, signal);
       if (missing.start === range.start && missing.end === range.end) {
         return result;
       }
       // The part that was cached can expire or be cleared during the request.
-      return read(range) ?? load(range, timezone, signal);
+      return read(range) ?? request(range, timezone, signal);
     },
     applyChanges: (changes: ListChanges<T>) => {
       for (const id of changes.deleted.map(getId)) {

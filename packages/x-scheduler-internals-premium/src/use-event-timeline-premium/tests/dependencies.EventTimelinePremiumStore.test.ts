@@ -5,7 +5,7 @@ import {
   ResourceBuilder,
 } from 'test/utils/scheduler';
 import type { SchedulerDependency } from '@mui/x-scheduler-internals-premium/models';
-import { DEBOUNCE_MS } from '../../internals/plugins/SchedulerLazyLoadingPlugin';
+import { DEBOUNCE_MS } from '../../internals/data-source/createRangeCache';
 import { noopUIEvent } from '../../internals/tests/disposeTestHelpers';
 import { eventTimelinePremiumDependencySelectors } from '../../event-timeline-premium-selectors/eventTimelinePremiumDependencySelectors';
 import type { EventTimelinePremiumStore } from '../EventTimelinePremiumStore';
@@ -36,7 +36,7 @@ const flushEffect = async () => {
   await Promise.resolve();
 };
 
-const flushDebounce = () => vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+const flushFetch = () => vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
 
 describe('Dependencies - EventTimelinePremiumStore', () => {
   describe('prop: dependencies', () => {
@@ -515,7 +515,7 @@ describe('Dependencies - EventTimelinePremiumStore', () => {
         store.updateStateFromParameters(params);
 
         await flushEffect();
-        await flushDebounce();
+        await flushFetch();
 
         const result = store.addDependency({
           source: 'event-c',
@@ -1287,7 +1287,7 @@ describe('Dependencies - EventTimelinePremiumStore', () => {
         store.updateStateFromParameters(params);
 
         await flushEffect();
-        await flushDebounce();
+        await flushFetch();
 
         expect(() => {
           store.updateStateFromParameters({

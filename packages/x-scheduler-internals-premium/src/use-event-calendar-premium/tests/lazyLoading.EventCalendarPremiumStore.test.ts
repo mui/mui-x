@@ -11,7 +11,7 @@ import type { BaseTemporal } from '@mui/x-scheduler-internals/internals';
 import { schedulerOtherSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
 import { isJSDOM } from 'test/utils/skipIf';
 import { eventCalendarAgendaSelectors } from '@mui/x-scheduler-internals/event-calendar-selectors';
-import { DEBOUNCE_MS } from '../../internals/plugins/SchedulerLazyLoadingPlugin';
+import { DEBOUNCE_MS } from '../../internals/data-source/createRangeCache';
 import { createCachedDataSource } from '../../internals/data-source';
 import type { SchedulerGetEventsRequest } from '../../internals/tests/dataSourceTestHelpers';
 import { EventCalendarPremiumStore } from '../EventCalendarPremiumStore';
@@ -42,7 +42,7 @@ const flushEffect = async () => {
   await Promise.resolve();
 };
 
-const flushDebounce = () => vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+const flushFetch = () => vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
 
 const CACHE_TTL_MS = 300_000;
 
@@ -96,7 +96,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     store.setViewDefinition(buildViewDefinition());
 
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     expect(dataSource.getEvents.mock.calls.length).to.equal(1);
     expect(store.state.eventIdList).to.have.length(1);
@@ -121,7 +121,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     store.setViewDefinition(buildViewDefinition());
 
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     expect(store.state.eventIdList).to.deep.equal(['1']);
     expect(store.state.errors).to.deep.equal([]);
@@ -155,7 +155,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
       store.setViewDefinition(buildViewDefinition(1));
 
       await flushEffect();
-      await flushDebounce();
+      await flushFetch();
 
       expect(dataSource.getEvents.mock.calls.length).to.equal(1);
       expect(getFetchedRange(dataSource.getEvents)).to.deep.equal([
@@ -184,7 +184,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     store.setViewDefinition(buildViewDefinition(1));
 
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     expect(dataSource.getEvents.mock.calls.length).to.equal(1);
     // The range ends after the repeated hour.
@@ -218,7 +218,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
       store.setViewDefinition(buildViewDefinition(1));
 
       await flushEffect();
-      await flushDebounce();
+      await flushFetch();
 
       // The whole July 1st of the display timezone.
       expect(getFetchedRange(dataSource.getEvents)).to.deep.equal([
@@ -230,25 +230,6 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
       ).to.equal('2025-07-01T00:00:00');
     },
   );
-
-  it('should fire the initial fetch without waiting for the debounce window', async () => {
-    const dataSource = {
-      getEvents: vi.fn(async () => ({ events: buildEvents() })),
-      capabilities: {
-        editing: {
-          persist: noopPersist,
-        },
-      },
-    };
-    const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
-    store.setViewDefinition(buildViewDefinition());
-
-    // Only flush microtasks + a short advance well below the debounce window.
-    await flushEffect();
-    await vi.advanceTimersByTimeAsync(50);
-
-    expect(dataSource.getEvents.mock.calls.length).to.equal(1);
-  });
 
   it('should NOT fetch before a view registers (visibleDays empty)', async () => {
     const dataSource = {
@@ -265,7 +246,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     store.goToDate(addDays(DEFAULT_TESTING_VISIBLE_DATE, 30), noopUIEvent);
 
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     expect(dataSource.getEvents.mock.calls.length).to.equal(0);
   });
@@ -283,12 +264,12 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     store.setViewDefinition(buildViewDefinition());
 
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
     expect(dataSource.getEvents.mock.calls.length).to.equal(1);
 
     store.goToDate(addDays(DEFAULT_TESTING_VISIBLE_DATE, 30), noopUIEvent);
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     expect(dataSource.getEvents.mock.calls.length).to.equal(2);
   });
@@ -306,7 +287,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     store.setViewDefinition(buildViewDefinition());
 
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
     expect(dataSource.getEvents.mock.calls.length).to.equal(1);
 
     // Two synchronous navigations within the same tick. Without coalescing, the
@@ -316,7 +297,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     store.goToDate(addDays(DEFAULT_TESTING_VISIBLE_DATE, 60), noopUIEvent);
 
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     expect(dataSource.getEvents.mock.calls.length).to.equal(2);
 
@@ -324,7 +305,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     // `isFetchScheduled` isn't reset and the lazy loader freezes after the first batch.
     store.goToDate(addDays(DEFAULT_TESTING_VISIBLE_DATE, 90), noopUIEvent);
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     expect(dataSource.getEvents.mock.calls.length).to.equal(3);
   });
@@ -370,12 +351,12 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
     store.setViewDefinition(buildViewDefinition());
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     // Navigate to B before A resolves.
     store.goToDate(createDate('2025-09-15T00:00:00Z'), noopUIEvent);
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
     expect(dataSource.getEvents.mock.calls.length).to.equal(2);
 
     resolveB({ events: eventsB });
@@ -413,12 +394,12 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
     store.setViewDefinition(buildViewDefinition());
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     // Navigate to B before A resolves.
     store.goToDate(createDate('2025-09-15T00:00:00Z'), noopUIEvent);
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
     expect(dataSource.getEvents.mock.calls.length).to.equal(2);
     expect(store.state.isLoading).to.equal(true);
 
@@ -456,12 +437,12 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
     store.setViewDefinition(buildViewDefinition());
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     // Navigate to B before A rejects.
     store.goToDate(createDate('2025-09-15T00:00:00Z'), noopUIEvent);
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
     expect(dataSource.getEvents.mock.calls.length).to.equal(2);
 
     rejectA(new Error('Network error'));
@@ -505,12 +486,12 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     const store = new EventCalendarPremiumStore(parameters);
     store.setViewDefinition(buildViewDefinition());
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     // Same calendar days, but different timestamps.
     store.updateStateFromParameters({ ...parameters, displayTimezone: 'America/New_York' });
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
     expect(dataSource.getEvents.mock.calls.length).to.equal(2);
 
     resolveA({ events: [] });
@@ -540,13 +521,13 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     const store = new EventCalendarPremiumStore(parameters);
     store.setViewDefinition(buildViewDefinition(1));
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     // The view shows July 1st in New York. The cache holds its last 4 hours, on July 2nd in UTC, but
     // a source that compares days needs the whole one.
     store.updateStateFromParameters({ ...parameters, displayTimezone: 'America/New_York' });
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     expect(source.getEvents.mock.calls.length).to.equal(2);
     expect(getFetchedRange(source.getEvents, 1)).to.deep.equal([
@@ -589,21 +570,21 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     });
     store.setViewDefinition(buildViewDefinition(10));
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
     expect(store.state.eventIdList).to.include('cached');
 
     // Navigate just before the cache expires: only the days after July 10 are requested.
     await vi.advanceTimersByTimeAsync(CACHE_TTL_MS - 1_000);
     store.goToDate(createDate('2025-07-05T00:00:00Z'), noopUIEvent);
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
     expect(source.getEvents.mock.calls).to.have.length(2);
 
     // The cached July 5 to 10 expires before the request settles.
     await vi.advanceTimersByTimeAsync(2_000);
     resolvePending();
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     expect(source.getEvents.mock.calls).to.have.length(3);
     expect(store.state.isLoading).to.equal(false);
@@ -638,20 +619,20 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     const store = new EventCalendarPremiumStore(parameters);
     store.setViewDefinition(buildViewDefinition(10));
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     // July 5 to 14 in New York: the cached UTC days trim the request partway through July 9.
     await vi.advanceTimersByTimeAsync(60_000);
     store.updateStateFromParameters({ ...parameters, displayTimezone: 'America/New_York' });
     store.goToDate(createDate('2025-07-05T12:00:00Z'), noopUIEvent);
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     // The UTC days expire, the New York ones are still cached.
     await vi.advanceTimersByTimeAsync(CACHE_TTL_MS - 30_000);
     store.goToDate(createDate('2025-07-09T12:00:00Z'), noopUIEvent);
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     expect(store.state.isLoading).to.equal(false);
     expect(store.state.eventIdList).to.include('late');
@@ -676,14 +657,14 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
 
     store.setViewDefinition(buildViewDefinition(1));
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
     expect(dataSource.getEvents.mock.calls).to.have.length(1);
     const { start } = dataSource.getEvents.mock.calls[0][0].query.range;
     expect(start).toEqualDateTime(startOfDay(morning));
 
     store.goToDate(startOfDay(morning), noopUIEvent);
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     expect(dataSource.getEvents.mock.calls).to.have.length(1);
   });
@@ -701,7 +682,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     store.setViewDefinition(buildViewDefinition(7));
 
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     const { start, end } = dataSource.getEvents.mock.calls[0][0].query.range;
     expect(start).toEqualDateTime(startOfDay(DEFAULT_TESTING_VISIBLE_DATE));
@@ -730,7 +711,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
       store.setViewDefinition(buildViewDefinition(0));
 
       await flushEffect();
-      await flushDebounce();
+      await flushFetch();
 
       expect(dataSource.getEvents.mock.calls).to.have.length(0);
     });
@@ -753,7 +734,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
       store.setViewDefinition(agendaViewDefinition);
 
       await flushEffect();
-      await flushDebounce();
+      await flushFetch();
 
       expect(dataSource.getEvents.mock.calls).to.have.length(1);
       const { start, end } = dataSource.getEvents.mock.calls[0][0].query.range;
@@ -781,11 +762,11 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
 
       store.setViewDefinition(agendaViewDefinition);
       await flushEffect();
-      await flushDebounce();
+      await flushFetch();
 
       store.goToDate(addDays(DEFAULT_TESTING_VISIBLE_DATE, 12), noopUIEvent);
       await flushEffect();
-      await flushDebounce();
+      await flushFetch();
 
       expect(source.getEvents.mock.calls).to.have.length(2);
       const { start, end } = source.getEvents.mock.calls[1][0].query.range;
@@ -795,7 +776,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
       // Navigating back to the cached horizon fetches nothing
       store.goToDate(DEFAULT_TESTING_VISIBLE_DATE, noopUIEvent);
       await flushEffect();
-      await flushDebounce();
+      await flushFetch();
 
       expect(source.getEvents.mock.calls).to.have.length(2);
       expect(store.state.isLoading).to.equal(false);
@@ -820,9 +801,9 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
       store.setViewDefinition(agendaViewDefinition);
 
       await flushEffect();
-      await flushDebounce();
+      await flushFetch();
       await flushEffect();
-      await flushDebounce();
+      await flushFetch();
 
       expect(dataSource.getEvents.mock.calls).to.have.length(1);
       expect(store.state.isLoading).to.equal(false);

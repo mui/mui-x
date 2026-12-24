@@ -103,6 +103,7 @@ async function createCalendar(server: ReturnType<typeof createServer>, params: o
     storeFeatures: { recurringEvents: schedulerRecurringEventsPlugin },
     ...params,
   } as any);
+  store.prepareInitialView(viewDefinition);
   store.setViewDefinition(viewDefinition);
   await flush();
   return store;
@@ -322,14 +323,45 @@ afterEach(() => {
         let store: any;
         await expect(async () => {
           store = await create(server);
-        }).toErrorDev(
-          // The timeline also reads them before its first render.
-          Array(name === 'EventTimelinePremiumStore' ? 2 : 1).fill(
-            '`dataSource.getInitialEvents()` failed',
-          ),
-        );
+        }).toErrorDev('`dataSource.getInitialEvents()` failed');
         expect(titles(store)).to.deep.equal({ a: 'old a', b: 'old b' });
         expect(store.state.isLoading).to.equal(false);
+      });
+
+      it('should only read the initial events before the first load', async () => {
+        const server = createServer([...twoEvents(), buildEvent('c', '2025-09-19')]);
+        server.source.getInitialEvents = vi.fn(() => undefined);
+        const store = await create(server);
+        expect(server.source.getInitialEvents.mock.calls.length).to.be.greaterThan(0);
+        server.source.getInitialEvents.mockClear();
+        store.goToDate(FAR_DATE, {} as any);
+        await flush();
+        store.goToDate(VISIBLE_DATE, {} as any);
+        await flush();
+        expect(server.source.getInitialEvents.mock.calls).to.have.length(0);
+      });
+
+      it('should show the events without a loading state when `getEvents` does not return a promise', async () => {
+        const server = createServer([...twoEvents(), buildEvent('c', '2025-09-19')]);
+        const store = await create(server);
+        const loadingStates: boolean[] = [];
+        store.subscribe((state: any) => loadingStates.push(state.isLoading));
+        server.source.getEvents.mockImplementation(() => ({ events: server.events }));
+        store.goToDate(FAR_DATE, {} as any);
+        await flush(0);
+        expect(Object.keys(titles(store))).to.include('c');
+        expect(loadingStates).not.to.include(true);
+      });
+
+      it('should show an error when `getEvents` throws without returning a promise', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const server = createServer(twoEvents());
+        server.source.getEvents.mockImplementation(() => {
+          throw new Error('Offline');
+        });
+        const store = await create(server);
+        expect(store.state.isLoading).to.equal(false);
+        expect(store.state.errors.map(({ code }: any) => code)).to.deep.equal(['loadingError']);
       });
 
       it('should abort the request of a range the user left', async () => {
@@ -564,7 +596,7 @@ afterEach(() => {
         store.updateEvent({ id: 'a', title: 'new a' });
         await flush();
         // Reads the server before the save is applied.
-        store.lazyLoading.queueDataFetchForRange(store.lazyLoading.getVisibleRange(), true);
+        store.lazyLoading.loadRange(store.lazyLoading.getVisibleRange());
         await flush();
         server.saves[0].resolve();
         await flush();
@@ -593,21 +625,6 @@ afterEach(() => {
         server.loads.forEach(({ resolve }) => resolve());
         await flush();
         expect(titles(store).a).to.equal('outside a');
-      });
-
-      it('should keep an outside change when a save settles right before the range is requested', async () => {
-        const server = createServer(twoEvents());
-        const store = await create(server);
-        store.updateEvent({ id: 'a', title: 'new a' });
-        await flush();
-        const [saved] = server.saves[0].request.events.updated;
-        server.events = [{ ...saved, title: 'changed outside' }];
-        store.goToDate(createDate('2025-07-04T00:00:00Z'), {} as any);
-        // During the debounce of the request.
-        await flush(50);
-        server.saves[0].resolve({ action: 'accept', events: { updated: [saved] } });
-        await flush();
-        expect(titles(store)).to.deep.equal({ a: 'changed outside' });
       });
 
       it('should not duplicate a created event when "change" fires before its save settles', async () => {
@@ -2096,16 +2113,6 @@ describe('EventTimelinePremiumStore - data source dependencies', () => {
     });
   });
 
-  it('should load once when the source changes before the request is sent', async () => {
-    const server = createServer([buildEvent('a', '2025-07-04')]);
-    const store = await createCalendar(server);
-    store.goToDate(FAR_DATE, {});
-    await flush(50);
-    server.listeners.forEach((listener) => listener());
-    await flush();
-    expect(server.source.getEvents.mock.calls).to.have.length(2);
-  });
-
   it('should show a cached range without skeletons', async () => {
     const server = createServer([buildEvent('a', '2025-07-04')]);
     const store = await createCalendar(server, {
@@ -2119,9 +2126,11 @@ describe('EventTimelinePremiumStore - data source dependencies', () => {
     expect(titles(store)).to.deep.equal({ a: 'old a' });
   });
 
-  it('should only request the last range of a fast navigation', async () => {
+  it('should skip the ranges in between when navigating fast with a cached source', async () => {
     const server = createServer([]);
-    const store = await createCalendar(server);
+    const store = await createCalendar(server, {
+      dataSource: createCachedDataSource(server.source),
+    });
     for (const day of ['2025-08-01', '2025-08-11', '2025-08-21']) {
       store.goToDate(createDate(`${day}T00:00:00Z`), {});
       // eslint-disable-next-line no-await-in-loop
@@ -2129,8 +2138,11 @@ describe('EventTimelinePremiumStore - data source dependencies', () => {
     }
     await flush();
     const { calls } = server.source.getEvents.mock;
-    expect(calls).to.have.length(2);
-    expect(calls[1][0].query.range.start.toISOString()).to.equal('2025-08-21T00:00:00.000Z');
+    expect(calls.map(([{ query }]: any) => query.range.start.toISOString())).to.deep.equal([
+      '2025-07-03T00:00:00.000Z',
+      '2025-08-01T00:00:00.000Z',
+      '2025-08-21T00:00:00.000Z',
+    ]);
   });
 
   it('should send the changes still waiting when the component unmounts', async () => {

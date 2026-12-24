@@ -94,7 +94,7 @@ export interface SchedulerDataSourceDependenciesCapability {
    */
   getDependencies: (
     request: SchedulerDataSourceRequest,
-  ) => Promise<SchedulerDataSourceDependenciesResult>;
+  ) => SchedulerDataSourceDependenciesResult | Promise<SchedulerDataSourceDependenciesResult>;
   /**
    * Same as `getInitialEvents`, for the dependencies.
    */
@@ -120,14 +120,16 @@ export interface SchedulerDataSourceCapabilities<TEvent extends object> {
 
 export interface SchedulerDataSource<TEvent extends object> {
   /**
-   * Loads the events of the visible range.
+   * Loads the events of the visible range. When they are already loaded, return them without a
+   * promise to display them at once, without a loading state.
    */
   getEvents: (
     request: SchedulerDataSourceRequest,
-  ) => Promise<SchedulerDataSourceEventsResult<TEvent>>;
+  ) => SchedulerDataSourceEventsResult<TEvent> | Promise<SchedulerDataSourceEventsResult<TEvent>>;
   /**
-   * Returns what is already loaded for the range, or `undefined` when a part of it is missing.
-   * It must be synchronous, as it is also called while rendering, on the server too.
+   * Returns the events of the first render, or `undefined` when a part of the range is missing.
+   * It must be synchronous, as it is called while rendering, on the server too. `getEvents` is
+   * still called after the first render.
    */
   getInitialEvents?: (request: {
     query: SchedulerDataSourceQuery;

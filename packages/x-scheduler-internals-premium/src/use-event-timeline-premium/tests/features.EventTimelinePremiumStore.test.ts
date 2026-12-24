@@ -10,7 +10,6 @@ import {
   schedulerOccurrenceSelectors,
 } from '@mui/x-scheduler-internals/scheduler-selectors';
 import type { SchedulerDependency } from '@mui/x-scheduler-internals-premium/models';
-import { DEBOUNCE_MS } from '../../internals/plugins/SchedulerLazyLoadingPlugin';
 import { schedulerRecurringEventsPlugin } from '../../internals/plugins/schedulerRecurringEventsPlugin';
 import { dependenciesStoreFeature } from '../../internals/features/dependenciesStoreFeature';
 import { EventTimelinePremiumStore } from '../EventTimelinePremiumStore';
@@ -211,7 +210,7 @@ describe('Features - EventTimelinePremiumStore', () => {
         store.updateStateFromParameters(parameters);
         await Promise.resolve();
         await Promise.resolve();
-        await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+        await vi.advanceTimersByTimeAsync(0);
       }).toWarnDev(FEATURE_WARNING);
       expect(store.state.eventIdList).to.deep.equal(['daily']);
     });

@@ -18,7 +18,6 @@ import {
   getProcessedEventFromModel,
   getStartOfDayMs,
   MS_PER_DAY,
-  TimeoutManager,
 } from '@mui/x-scheduler-internals/internals';
 import { isDeepEqual } from '@mui/x-internals/isDeepEqual';
 import { warnOnce } from '@mui/x-internals/warning';
@@ -27,6 +26,8 @@ import { schedulerEventSelectors } from '@mui/x-scheduler-internals/scheduler-se
 import type {
   SchedulerDataSource,
   SchedulerDataSourceChanges,
+  SchedulerDataSourceDependenciesResult,
+  SchedulerDataSourceEventsResult,
   SchedulerDataSourcePersistResult,
   SchedulerDataSourceQuery,
   SchedulerDataSourceRequest,
@@ -36,7 +37,7 @@ import type {
   SchedulerLazyLoadingParameters,
 } from '../../models';
 import { areDependenciesFromSource } from '../data-source/areDependenciesFromSource';
-import { readDependencies, readEvents } from '../data-source/readResult';
+import { isPromise, readDependencies, readEvents } from '../data-source/readResult';
 import {
   applyChanges,
   copyChanges,
@@ -52,8 +53,6 @@ import type {
   PendingUpdate,
   PendingWrite,
 } from '../data-source/pendingWrites';
-
-export const DEBOUNCE_MS = 150;
 
 const EMPTY_RESULT = { events: [], dependencies: [] };
 
@@ -72,6 +71,19 @@ interface SourceSession<TEvent extends object> {
 const TIME_PROPERTIES = ['start', 'end', 'allDay'] as const;
 
 const OCCURRENCE_TIME_PROPERTIES = [...TIME_PROPERTIES, 'timezone'] as const;
+
+interface LoadRequest<TEvent extends object> {
+  key: string;
+  controller: AbortController;
+  /**
+   * Whether the source changed after the request was sent.
+   */
+  isOutdated: boolean;
+  /**
+   * The changes saved since the request was sent, which its response can miss.
+   */
+  saved: SchedulerDataSourceChanges<TEvent>[];
+}
 
 /**
  * A range of dates to fetch, as timestamps in milliseconds. `end` is inclusive.
@@ -103,8 +115,6 @@ export class SchedulerLazyLoadingPlugin<
 
   protected readonly disposables = new DisposableStack();
 
-  private timeoutManager = this.disposables.use(new TimeoutManager());
-
   private session: SourceSession<TEvent> | null = null;
 
   /**
@@ -114,19 +124,7 @@ export class SchedulerLazyLoadingPlugin<
 
   private loadedKey: string | null = null;
 
-  private request: {
-    range: DateRange;
-    key: string;
-    controller: AbortController;
-    /**
-     * Whether the source changed after the request was sent.
-     */
-    isOutdated: boolean;
-    /**
-     * The changes saved since the request was sent, which its response can miss.
-     */
-    saved: SchedulerDataSourceChanges<TEvent>[];
-  } | null = null;
+  private request: LoadRequest<TEvent> | null = null;
 
   /**
    * The write of the current tick, not sent yet. An action can change the events and the
@@ -139,8 +137,6 @@ export class SchedulerLazyLoadingPlugin<
   private saveErrorKeys: string[] = [];
 
   private isFetchScheduled = false;
-
-  private pendingIsInstantLoad = false;
 
   constructor(store: SchedulerStore<TEvent, any, State, Parameters>) {
     this.store = store;
@@ -222,10 +218,10 @@ export class SchedulerLazyLoadingPlugin<
     return null;
   }
 
-  private loadVisibleRange(immediate = true) {
+  private loadVisibleRange() {
     const range = this.getVisibleRange();
     if (range !== null) {
-      this.queueDataFetchForRange(range, immediate);
+      this.loadRange(range);
     }
   }
 
@@ -374,23 +370,20 @@ export class SchedulerLazyLoadingPlugin<
   }
 
   /**
-   * Shows what the source already holds for the range, if it holds all of it.
+   * Shows what the source already holds for the first render, if it holds all of the range.
    */
-  public showInitialEvents(range: DateRange): boolean {
+  public showInitialEvents(range: DateRange) {
     const wholeDays = toWholeDays(range, this.store.state.displayTimezone);
     try {
       const loaded = this.readInitialData(this.toQuery(wholeDays));
-      if (loaded === null) {
-        return false;
+      if (loaded !== null) {
+        this.showLoaded(loaded, getDateRangeKey(wholeDays));
       }
-      this.showLoaded(loaded, getDateRangeKey(wholeDays));
-      return true;
     } catch (error) {
       console.error(
         'MUI X Scheduler: `dataSource.getInitialEvents()` failed, so the range is loaded with `dataSource.getEvents()` instead.',
         error,
       );
-      return false;
     }
   }
 
@@ -433,10 +426,9 @@ export class SchedulerLazyLoadingPlugin<
 
   /**
    * Coalesces multiple calls within the same tick into one microtask, which reads the visible
-   * range. `isInstantLoad=true` is sticky across coalesced calls.
+   * range.
    */
-  protected scheduleFetch = (isInstantLoad: boolean) => {
-    this.pendingIsInstantLoad ||= isInstantLoad;
+  protected scheduleFetch = () => {
     if (this.isFetchScheduled) {
       return;
     }
@@ -444,10 +436,8 @@ export class SchedulerLazyLoadingPlugin<
 
     queueMicrotask(() => {
       this.isFetchScheduled = false;
-      const immediate = this.pendingIsInstantLoad;
-      this.pendingIsInstantLoad = false;
       if (!this.disposables.disposed) {
-        this.loadVisibleRange(immediate);
+        this.loadVisibleRange();
       }
     });
   };
@@ -455,17 +445,15 @@ export class SchedulerLazyLoadingPlugin<
   /**
    * Loads the events of the days from `range.start` to `range.end`, read in the display timezone.
    */
-  public queueDataFetchForRange = async (range: DateRange, immediate = false): Promise<void> => {
+  public loadRange = (range: DateRange) => {
     if (this.disposables.disposed || !this.session) {
       return;
     }
     const wholeDays = toWholeDays(range, this.store.state.displayTimezone);
-    const key = getDateRangeKey(wholeDays);
 
     this.request?.controller.abort();
-    const request = {
-      range: wholeDays,
-      key,
+    const request: LoadRequest<TEvent> = {
+      key: getDateRangeKey(wholeDays),
       controller: new AbortController(),
       isOutdated: false,
       saved: [],
@@ -473,20 +461,26 @@ export class SchedulerLazyLoadingPlugin<
     this.request = request;
     // After setting the request: a source can call its listener when subscribing.
     this.subscribeToSource();
+    request.isOutdated = false;
 
-    const isShown = this.loadedKey === key || this.showInitialEvents(range);
-    // Before the debounce, so the skeletons show at once.
-    this.store.set('isLoading', !isShown);
-
-    this.timeoutManager.clearTimeout('debounce');
-    if (!immediate) {
-      await new Promise<void>((resolve) => {
-        request.controller.signal.addEventListener('abort', () => resolve(), { once: true });
-        this.timeoutManager.startTimeout('debounce', DEBOUNCE_MS, () => resolve());
+    let response: LoadedData<TEvent> | Promise<LoadedData<TEvent>>;
+    try {
+      response = this.loadFromSource(this.session.source, {
+        query: this.toQuery(wholeDays),
+        signal: request.controller.signal,
       });
+    } catch (error) {
+      this.failLoad(request, error);
+      return;
     }
-    if (this.request === request) {
-      await this.load(request);
+    if (isPromise(response)) {
+      this.store.set('isLoading', this.loadedKey !== request.key);
+      response.then(
+        (loaded) => this.completeLoad(request, loaded),
+        (error) => this.failLoad(request, error),
+      );
+    } else {
+      this.completeLoad(request, response);
     }
   };
 
@@ -514,64 +508,74 @@ export class SchedulerLazyLoadingPlugin<
    */
   private writesBeforeReload = new Set<PendingWrite<TEvent>>();
 
-  private load = async (request: NonNullable<typeof this.request>) => {
-    const { range, key, controller } = request;
-    const session = this.session!;
-    // The changes from before the request was sent are in its response.
-    request.isOutdated = false;
-    request.saved = [];
+  private completeLoad(request: LoadRequest<TEvent>, response: LoadedData<TEvent>) {
+    if (this.request !== request) {
+      return;
+    }
+    this.dismissLoadError();
     try {
-      const response = await this.loadFromSource(session.source, {
-        query: this.toQuery(range),
-        signal: controller.signal,
-      });
-      if (this.request !== request) {
-        return;
-      }
-      this.dismissLoadError();
       this.showLoaded(
         request.saved.reduce(
           (result, changes) => applyChanges(result, changes, this.getEventId),
           response,
         ),
-        key,
+        request.key,
       );
-      if (this.request === request) {
-        this.request = null;
-      }
     } catch (error) {
-      if (this.request !== request) {
-        return;
-      }
+      this.failLoad(request, error);
+      return;
+    }
+    this.finishLoad(request);
+  }
+
+  private failLoad(request: LoadRequest<TEvent>, error: unknown) {
+    if (this.request !== request) {
+      return;
+    }
+    // One of the two requests can still be running.
+    request.controller.abort();
+    this.dismissLoadError();
+    this.loadErrorKey = this.store.pushUserFacingError(
+      { code: 'loadingError' },
+      { error, retry: this.retryLoad },
+    );
+    this.store.set('isLoading', false);
+    this.finishLoad(request);
+  }
+
+  private finishLoad(request: LoadRequest<TEvent>) {
+    // Showing the result can have started another request.
+    if (this.request === request) {
       this.request = null;
-      // One of the two requests can still be running.
-      controller.abort();
-      this.dismissLoadError();
-      this.loadErrorKey = this.store.pushUserFacingError(
-        { code: 'loadingError' },
-        { error, retry: this.retryLoad },
-      );
-      this.store.set('isLoading', false);
     }
     if (request.isOutdated) {
       this.reload();
     }
-  };
+  }
 
-  private loadFromSource = async (
+  private loadFromSource(
     source: SchedulerDataSource<TEvent>,
     request: SchedulerDataSourceRequest,
-  ): Promise<LoadedData<TEvent>> => {
+  ): LoadedData<TEvent> | Promise<LoadedData<TEvent>> {
+    const events = source.getEvents(request);
     if (!this.hasSourceDependencies()) {
-      return { events: readEvents(await source.getEvents(request)) };
+      return isPromise(events)
+        ? events.then((result) => ({ events: readEvents(result) }))
+        : { events: readEvents(events) };
     }
+    const dependencies = source.capabilities!.dependencies!.getDependencies(request);
+    const read = (
+      eventsResult: SchedulerDataSourceEventsResult<TEvent>,
+      dependenciesResult: SchedulerDataSourceDependenciesResult,
+    ) => ({
+      events: readEvents(eventsResult),
+      dependencies: readDependencies(dependenciesResult),
+    });
     // Shown together: moving an event without its dependencies would not move its successors.
-    const [events, dependencies] = await Promise.all([
-      source.getEvents(request),
-      source.capabilities!.dependencies!.getDependencies(request),
-    ]);
-    return { events: readEvents(events), dependencies: readDependencies(dependencies) };
-  };
+    return isPromise(events) || isPromise(dependencies)
+      ? Promise.all([events, dependencies]).then((results) => read(...results))
+      : read(events, dependencies);
+  }
 
   private retryLoad = () => {
     this.dismissLoadError();

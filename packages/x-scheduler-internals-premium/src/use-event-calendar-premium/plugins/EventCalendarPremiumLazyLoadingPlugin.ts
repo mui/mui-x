@@ -42,7 +42,7 @@ export class EventCalendarPremiumLazyLoadingPlugin<
             return;
           }
 
-          this.scheduleFetch(previousKey === null);
+          this.scheduleFetch();
         },
       ),
     );

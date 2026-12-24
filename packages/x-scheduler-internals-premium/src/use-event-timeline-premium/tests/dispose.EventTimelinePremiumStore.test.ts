@@ -5,7 +5,7 @@ import type { SchedulerEvent } from '@mui/x-scheduler-internals/models';
 import {
   buildEvents,
   DEFAULT_PARAMS,
-  flushDebounce,
+  flushFetch,
   flushEffect,
   noopPersist,
   noopUIEvent,
@@ -40,7 +40,7 @@ describe('Dispose - EventTimelinePremiumStore', () => {
     store.updateStateFromParameters(params);
 
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     expect(dataSource.getEvents.mock.calls.length).to.equal(1);
     expect(store.state.eventIdList).to.have.length(0);
@@ -54,7 +54,7 @@ describe('Dispose - EventTimelinePremiumStore', () => {
     expect(store.state.eventIdList).to.have.length(0);
   });
 
-  it('should not fetch when the debounce timer fires after dispose', async () => {
+  it('should not fetch when it is disposed right after a navigation', async () => {
     const dataSource = {
       getEvents: vi.fn(async () => ({ events: buildEvents() })),
       capabilities: {
@@ -67,19 +67,14 @@ describe('Dispose - EventTimelinePremiumStore', () => {
     const store = new EventTimelinePremiumStore(params);
     store.updateStateFromParameters(params);
 
-    // Initial fetch is immediate; let it settle.
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
     expect(dataSource.getEvents.mock.calls.length).to.equal(1);
 
-    // A subsequent navigation goes through the debounced path.
     store.goToNextVisibleDate(noopUIEvent);
-
-    await flushEffect();
-
     store[disposeSymbol]();
 
-    await flushDebounce();
+    await flushFetch();
     await flushEffect();
 
     expect(dataSource.getEvents.mock.calls.length).to.equal(1);
@@ -99,7 +94,7 @@ describe('Dispose - EventTimelinePremiumStore', () => {
     store.updateStateFromParameters(params);
 
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     store[disposeSymbol]();
 
@@ -134,7 +129,7 @@ describe('Dispose - EventTimelinePremiumStore', () => {
     store.updateStateFromParameters(params);
 
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
     expect(dataSource.getEvents.mock.calls.length).to.equal(1);
 
     store[disposeSymbol]();
@@ -142,7 +137,7 @@ describe('Dispose - EventTimelinePremiumStore', () => {
     store.goToNextVisibleDate(noopUIEvent);
 
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     expect(dataSource.getEvents.mock.calls.length).to.equal(1);
   });
@@ -161,7 +156,7 @@ describe('Dispose - EventTimelinePremiumStore', () => {
     store.updateStateFromParameters(params);
 
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     store[disposeSymbol]();
     expect(() => store[disposeSymbol]()).not.to.throw();
@@ -183,16 +178,16 @@ describe('Dispose - EventTimelinePremiumStore', () => {
 
     // First fetch hydrates the cache for the initial range.
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
     expect(source.getEvents.mock.calls.length).to.equal(1);
 
     // Navigate away and back: the second navigation hits the cache.
     store.goToNextVisibleDate(noopUIEvent);
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
     store.goToPreviousVisibleDate(noopUIEvent);
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     expect(() => store[disposeSymbol]()).not.to.throw();
     // No third fetch: the return navigation was served from the cache.
@@ -219,7 +214,7 @@ describe('Dispose - EventTimelinePremiumStore', () => {
     store.updateStateFromParameters(params);
 
     await flushEffect();
-    await flushDebounce();
+    await flushFetch();
 
     const updated = EventBuilder.new()
       .id('1')

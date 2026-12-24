@@ -167,9 +167,15 @@ export function createCachedDataSource<TEvent extends object>(
   }
 
   return {
-    getEvents: async ({ query, signal }) => ({
-      events: await eventCache.get(toTimeRange(query), query.displayTimezone, signal),
-    }),
+    getEvents: ({ query, signal }) => {
+      const range = toTimeRange(query);
+      const events = eventCache.read(range);
+      return events
+        ? { events }
+        : eventCache
+            .load(range, query.displayTimezone, signal)
+            .then((loaded) => ({ events: loaded }));
+    },
     getInitialEvents: ({ query }) => {
       const events = eventCache.read(toTimeRange(query));
       return events ? { events } : source.getInitialEvents?.({ query });
@@ -177,13 +183,15 @@ export function createCachedDataSource<TEvent extends object>(
     capabilities: {
       ...(dependencyCache && {
         dependencies: {
-          getDependencies: async ({ query, signal }) => ({
-            dependencies: await dependencyCache.get(
-              toTimeRange(query),
-              query.displayTimezone,
-              signal,
-            ),
-          }),
+          getDependencies: ({ query, signal }) => {
+            const range = toTimeRange(query);
+            const links = dependencyCache.read(range);
+            return links
+              ? { dependencies: links }
+              : dependencyCache
+                  .load(range, query.displayTimezone, signal)
+                  .then((loaded) => ({ dependencies: loaded }));
+          },
           getInitialDependencies: ({ query }) => {
             const loaded = dependencyCache.read(toTimeRange(query));
             return loaded

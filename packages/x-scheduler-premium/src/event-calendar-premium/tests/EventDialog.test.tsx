@@ -3074,10 +3074,10 @@ describe('<EventDialogContent open />', () => {
               context={SchedulerStoreContext}
               onMount={(mountedStore) => {
                 store = mountedStore;
-                (mountedStore as any).lazyLoading.queueDataFetchForRange(
-                  { start: Date.UTC(2025, 4, 26), end: Date.UTC(2025, 4, 26) },
-                  true,
-                );
+                (mountedStore as any).lazyLoading.loadRange({
+                  start: Date.UTC(2025, 4, 26),
+                  end: Date.UTC(2025, 4, 26),
+                });
               }}
             />
             <TestEventDialogContent open {...defaultProps} occurrence={resizedOccurrence} />

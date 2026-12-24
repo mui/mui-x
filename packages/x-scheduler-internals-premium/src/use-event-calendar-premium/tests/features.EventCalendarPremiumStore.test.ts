@@ -6,7 +6,7 @@ import {
   schedulerOccurrenceSelectors,
   schedulerOtherSelectors,
 } from '@mui/x-scheduler-internals/scheduler-selectors';
-import { flushDebounce, flushEffect, noopPersist } from '../../internals/tests/disposeTestHelpers';
+import { flushFetch, flushEffect, noopPersist } from '../../internals/tests/disposeTestHelpers';
 import { schedulerRecurringEventsPlugin } from '../../internals/plugins/schedulerRecurringEventsPlugin';
 import { EventCalendarPremiumStore } from '../EventCalendarPremiumStore';
 
@@ -103,7 +103,7 @@ describe('Features - EventCalendarPremiumStore', () => {
         // The first fetch fires when a view registers its definition.
         store.setViewDefinition(buildViewDefinition());
         await flushEffect();
-        await flushDebounce();
+        await flushFetch();
       }).toWarnDev(FEATURE_WARNING);
 
       expect(store.state.eventIdList).to.deep.equal(['daily']);

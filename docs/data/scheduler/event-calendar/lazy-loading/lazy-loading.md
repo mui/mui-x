@@ -76,6 +76,7 @@ The `start` and `end` of an all-day event are `YYYY-MM-DD` dates, `end` being th
 
 The `signal` is aborted when the user leaves the range before the response arrives.
 While a new range loads, the Event Calendar displays skeletons instead of the events.
+When the events are already loaded, return `{ events }` directly instead of a promise, and they show at once.
 
 When `showEmptyDaysInAgenda` is `false`, the agenda view requests the 180 days starting from the visible date instead of only the visible ones, so it can find the next days with events. When `viewConfig.agenda.dayCount` is `'month'`, it requests the visible month instead.
 
@@ -141,7 +142,7 @@ Move an event of the demo over another one of the same room, or change its time 
 ## Caching
 
 `createCachedDataSource()` keeps the ranges it loaded for five minutes, or for the `ttl` option in milliseconds.
-It only requests the days that are missing.
+It only requests the days that are missing, and when the user goes through several ranges in a row, it skips the ones in between.
 Without it, every navigation loads the whole range again.
 
 If `eventModelStructure` reads the id from another property, pass the `getEventId` option.
@@ -151,6 +152,8 @@ Pass the same object to several components to share the events between them.
 If your app already has a cache, such as TanStack Query, use it in `getEvents()` instead of `createCachedDataSource()`:
 
 ```tsx
+const STALE_TIME = 10_000;
+
 const getQueryKey = ({ range, displayTimezone }: SchedulerDataSourceQuery) => [
   'events',
   displayTimezone,
@@ -159,19 +162,23 @@ const getQueryKey = ({ range, displayTimezone }: SchedulerDataSourceQuery) => [
 ];
 
 const dataSource: SchedulerDataSource<SchedulerEvent> = {
-  getEvents: ({ query }) =>
-    queryClient.fetchQuery({
-      queryKey: getQueryKey(query),
+  getEvents: ({ query }) => {
+    const queryKey = getQueryKey(query);
+    const state = queryClient.getQueryState<{ events: SchedulerEvent[] }>(queryKey);
+    if (
+      state?.data &&
+      !state.isInvalidated &&
+      Date.now() - state.dataUpdatedAt < STALE_TIME
+    ) {
+      return state.data;
+    }
+    return queryClient.fetchQuery({
+      queryKey,
       queryFn: async () => ({
         events: await fetchEvents(query.range.start, query.range.end),
       }),
-      staleTime: 10_000,
-    }),
-  getInitialEvents: ({ query }) => {
-    const state = queryClient.getQueryState<{ events: SchedulerEvent[] }>(
-      getQueryKey(query),
-    );
-    return state?.isInvalidated ? undefined : state?.data;
+      staleTime: STALE_TIME,
+    });
   },
   capabilities: {
     editing: {
@@ -187,7 +194,7 @@ const dataSource: SchedulerDataSource<SchedulerEvent> = {
 };
 ```
 
-`getInitialEvents()` displays the ranges that are already loaded without a loading state.
+The ranges that are already loaded are returned without a promise, so they show without a loading state.
 Once `persist()` settles, `getEvents()` must return the saved events, so invalidate the cache of your app before.
 A range requested before the save can keep the previous events until its `staleTime`, so keep it short.
 
@@ -212,6 +219,9 @@ function Schedule({ events, range, visibleDate }) {
   );
 }
 ```
+
+Without `createCachedDataSource()`, return those events from `getInitialEvents()`.
+It's only called for the first render, and `getEvents()` still runs after it.
 
 Pass the visible date from the server, and set the `displayTimezone` prop, so the server and the browser display the same days.
 The dates without a UTC offset also need the `timezone` property of the event, otherwise each side reads them in its own timezone.
