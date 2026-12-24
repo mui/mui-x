@@ -153,8 +153,6 @@ describe('createCachedDataSource', () => {
       initialData: { range: range(0, 7), events: [buildEvent('old', 1)] },
     });
     expect(ids(cached.getInitialEvents({ query: query(1, 5) }))).to.deep.equal(['old']);
-    // A part of the range is missing.
-    expect(cached.getInitialEvents({ query: query(1, 9) })).to.equal(undefined);
     expect(ids(await load(cached.getEvents(request(0, 7))))).to.deep.equal(['a']);
     expect(source.getEvents.mock.calls).to.have.length(1);
     expect(ids(cached.getInitialEvents({ query: query(0, 7) }))).to.deep.equal(['a']);
@@ -313,6 +311,44 @@ describe('createCachedDataSource', () => {
     });
     expect(ids(await load(cached.getEvents(request(0, 7))))).to.deep.equal(['a', 'created']);
     expect(source.getEvents.mock.calls).to.have.length(1);
+  });
+
+  it('should warn when the initial data does not cover the first range', () => {
+    const source = { getEvents: async () => ({ events: [] }) };
+    const cached = createCachedDataSource<any>(source, {
+      initialData: { range: request(0, 7).query.range, events: [] },
+    });
+    let result: any;
+    expect(() => {
+      result = cached.getInitialEvents(request(0, 8));
+    }).toWarnDev(
+      '`initialData` of `createCachedDataSource()` does not cover the first visible range',
+    );
+    expect(result).to.equal(undefined);
+  });
+
+  it('should load the dependencies again when a saved event was not loaded', async () => {
+    const getDependencies = vi.fn(async () => ({ dependencies: [] }));
+    const cached = createCachedDataSource<any>({
+      getEvents: async () => ({ events: [buildEvent('a', 1)] }),
+      capabilities: {
+        editing: { persist: async () => {} },
+        dependencies: { getDependencies },
+      },
+    });
+    const { dependencies, editing } = cached.capabilities as any;
+    await load(cached.getEvents(request(0, 7)));
+    await load(Promise.resolve(dependencies.getDependencies(request(0, 7))));
+    const save = (id: string) =>
+      editing.persist({
+        changes: { events: { ...EMPTY, updated: [buildEvent(id, 2)] }, dependencies: EMPTY },
+      });
+    await save('a');
+    await load(Promise.resolve(dependencies.getDependencies(request(0, 7))));
+    expect(getDependencies.mock.calls).to.have.length(1);
+    await save('unknown');
+    await load(Promise.resolve(dependencies.getDependencies(request(0, 7))));
+    expect(getDependencies.mock.calls).to.have.length(2);
   });
 
   it('should ignore the types of changes it does not know', () => {

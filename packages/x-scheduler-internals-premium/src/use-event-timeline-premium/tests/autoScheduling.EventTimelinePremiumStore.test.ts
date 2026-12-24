@@ -12,6 +12,8 @@ import { applyInternalDragOrResizeOccurrencePlaceholder } from '@mui/x-scheduler
 import type { SchedulerStoreInContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
 import { flushFetch, flushEffect, noopPersist } from '../../internals/tests/disposeTestHelpers';
 import type { EventTimelinePremiumStore } from '../EventTimelinePremiumStore';
+import { dataSourceStoreFeature } from '../../internals/features/dataSourceStoreFeature';
+import { dependenciesStoreFeature } from '../../internals/features/dependenciesStoreFeature';
 
 const TEST_RESOURCES = [ResourceBuilder.new().id('r1').title('Resource 1').build()];
 const eventA = EventBuilder.new().id('a').singleDay('2025-07-03T09:00:00Z').build();
@@ -447,6 +449,10 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
           dependencies: [DEP_AB],
           onDependenciesChange: () => {},
           dataSource,
+          storeFeatures: {
+            dataSource: dataSourceStoreFeature,
+            dependencies: dependenciesStoreFeature,
+          },
         };
         const store = new EventTimelinePremiumStoreWithFeatures(params);
         store.updateStateFromParameters(params);
@@ -1013,6 +1019,10 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
           dependencies: [DEP_AB],
           onDependenciesChange: () => {},
           dataSource,
+          storeFeatures: {
+            dataSource: dataSourceStoreFeature,
+            dependencies: dependenciesStoreFeature,
+          },
         };
         const store = new EventTimelinePremiumStoreWithFeatures(params);
         store.updateStateFromParameters(params);

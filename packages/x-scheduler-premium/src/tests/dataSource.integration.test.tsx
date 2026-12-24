@@ -16,7 +16,7 @@ import {
   eventTimelinePremiumClasses,
 } from '@mui/x-scheduler-premium/event-timeline-premium';
 import { recurringEventsFeature } from '@mui/x-scheduler-premium/recurring-events';
-import { createCachedDataSource } from '@mui/x-scheduler-premium/data-source';
+import { createCachedDataSource, dataSourceFeature } from '@mui/x-scheduler-premium/data-source';
 import type { SchedulerDataSource } from '@mui/x-scheduler-premium/models';
 import type { SchedulerEvent } from '@mui/x-scheduler/models';
 import { eventCalendarClasses } from '@mui/x-scheduler/event-calendar';
@@ -71,6 +71,7 @@ function createServer(initialEvents: SchedulerEvent[]) {
 }
 
 const props = {
+  features: { dataSource: dataSourceFeature },
   resources: [resource],
   defaultVisibleDate: DEFAULT_TESTING_VISIBLE_DATE,
 };
@@ -408,7 +409,7 @@ describe('Data source integration', () => {
         renderComponent = (dataSource: SchedulerDataSource<SchedulerEvent>) => (
           <EventCalendarPremium
             {...props}
-            features={{ recurringEvents: recurringEventsFeature }}
+            features={{ dataSource: dataSourceFeature, recurringEvents: recurringEventsFeature }}
             dataSource={dataSource}
             defaultView="week"
           />
@@ -804,7 +805,7 @@ describe('Data source integration', () => {
       const { user } = await renderSettled(
         <EventCalendarPremium
           {...props}
-          features={{ recurringEvents: recurringEventsFeature }}
+          features={{ dataSource: dataSourceFeature, recurringEvents: recurringEventsFeature }}
           dataSource={server.source}
           defaultView="week"
         />,
@@ -837,7 +838,7 @@ describe('Data source integration', () => {
         const { user } = await renderSettled(
           <EventCalendarPremium
             {...props}
-            features={{ recurringEvents: recurringEventsFeature }}
+            features={{ dataSource: dataSourceFeature, recurringEvents: recurringEventsFeature }}
             dataSource={server.source}
             defaultView="month"
           />,
@@ -887,7 +888,7 @@ describe('Data source integration', () => {
           {...props}
           resources={[resource]}
           visibleResources={{ [resource.id]: isVisible }}
-          features={{ recurringEvents: recurringEventsFeature }}
+          features={{ dataSource: dataSourceFeature, recurringEvents: recurringEventsFeature }}
           dataSource={server.source}
           defaultView="week"
         />

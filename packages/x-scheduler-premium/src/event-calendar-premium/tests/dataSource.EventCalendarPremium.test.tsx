@@ -10,6 +10,7 @@ import { recurringEventsFeature } from '@mui/x-scheduler-premium/recurring-event
 import { eventCalendarClasses } from '@mui/x-scheduler/event-calendar';
 import type { SchedulerEvent } from '@mui/x-scheduler/models';
 import { vi, describe, it, expect } from 'vitest';
+import { dataSourceFeature } from '@mui/x-scheduler-premium/data-source';
 
 // Renders the component rather than constructing the store, to cover the
 // `useExtractEventCalendarPremiumParameters` wiring.
@@ -29,6 +30,7 @@ describe('<EventCalendarPremium /> - Data Source', () => {
 
     await renderSettled(
       <EventCalendarPremium
+        features={{ dataSource: dataSourceFeature }}
         dataSource={dataSource}
         defaultView="day"
         defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
@@ -58,6 +60,7 @@ describe('<EventCalendarPremium /> - Data Source', () => {
 
     await renderSettled(
       <EventCalendarPremium
+        features={{ dataSource: dataSourceFeature }}
         dataSource={dataSource}
         defaultView="day"
         defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
@@ -96,6 +99,7 @@ describe('<EventCalendarPremium /> - Data Source', () => {
     await expect(async () => {
       await renderSettled(
         <EventCalendarPremium
+          features={{ dataSource: dataSourceFeature }}
           dataSource={dataSource}
           defaultView="agenda"
           defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
@@ -128,6 +132,7 @@ describe('<EventCalendarPremium /> - Data Source', () => {
     await expect(async () => {
       await renderSettled(
         <EventCalendarPremium
+          features={{ dataSource: dataSourceFeature }}
           dataSource={dataSource}
           defaultView="day"
           defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
@@ -154,6 +159,7 @@ describe('<EventCalendarPremium /> - Data Source', () => {
 
     await renderSettled(
       <EventCalendarPremium
+        features={{ dataSource: dataSourceFeature }}
         dataSource={dataSource}
         defaultView="day"
         defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
@@ -185,7 +191,7 @@ describe('<EventCalendarPremium /> - Data Source', () => {
     };
     const { user } = await renderSettled(
       <EventCalendarPremium
-        features={{ recurringEvents: recurringEventsFeature }}
+        features={{ dataSource: dataSourceFeature, recurringEvents: recurringEventsFeature }}
         dataSource={dataSource}
         defaultView="day"
         defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}

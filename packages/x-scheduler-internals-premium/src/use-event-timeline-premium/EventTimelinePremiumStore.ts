@@ -33,13 +33,14 @@ import type {
   EventTimelinePremiumStoreParameters,
   EventTimelinePremiumActions,
 } from './EventTimelinePremiumStore.types';
-import { EventTimelinePremiumLazyLoadingPlugin } from './plugins/EventTimelinePremiumLazyLoadingPlugin';
+import type { EventTimelinePremiumLazyLoadingPlugin } from './plugins/EventTimelinePremiumLazyLoadingPlugin';
 import type { SchedulerSchedulingPlugin } from '../internals/plugins/SchedulerSchedulingPlugin';
 import {
   EVENT_TIMELINE_PREMIUM_PRESET_DEFINITIONS,
   getPresetPxPerDay,
 } from '../internals/utils/preset-utils';
 import type { EventTimelinePremiumDependenciesStoreFeature } from '../internals/features/eventTimelinePremiumStoreFeatures';
+import { warnMissingDataSourceFeature } from '../internals/data-source/warnMissingDataSourceFeature';
 import { areDependenciesFromSource } from '../internals/data-source/areDependenciesFromSource';
 
 const EMPTY_DEPENDENCIES_STATE: SchedulerDependenciesState = {
@@ -137,10 +138,11 @@ const deriveStateFromParameters = <TEvent extends object, TResource extends obje
 // the one `updateDependencies` emits for a value without a handler.
 const deriveAreDependenciesEnabled = (
   dependenciesFeature: EventTimelinePremiumDependenciesStoreFeature | null,
-  parameters: SchedulerDependenciesParameters & SchedulerLazyLoadingParameters<any>,
+  parameters: SchedulerDependenciesParameters &
+    SchedulerLazyLoadingParameters<any> & { storeFeatures?: { dataSource?: object } },
 ) => {
   if (process.env.NODE_ENV !== 'production') {
-    const hasSourceDependencies = parameters.dataSource?.capabilities?.dependencies !== undefined;
+    const hasSourceDependencies = areDependenciesFromSource(parameters);
     if (
       dependenciesFeature === null &&
       (parameters.dependencies !== undefined || hasSourceDependencies)
@@ -240,7 +242,7 @@ export class EventTimelinePremiumStore<
   EventTimelinePremiumState,
   EventTimelinePremiumStoreParameters<TEvent, TResource>
 > {
-  declare public lazyLoading: EventTimelinePremiumLazyLoadingPlugin<TEvent>;
+  declare public lazyLoading: EventTimelinePremiumLazyLoadingPlugin<TEvent> | null;
 
   declare public scheduling: SchedulerSchedulingPlugin<
     TEvent,
@@ -277,10 +279,16 @@ export class EventTimelinePremiumStore<
             }),
           );
     this.schedulingPlugin = this.scheduling;
-    this.lazyLoading = this.disposables.use(new EventTimelinePremiumLazyLoadingPlugin(this));
-    this.holdSave = this.lazyLoading.holdSave;
-    if (this.scheduling) {
-      this.scheduling.persistDependencies = this.lazyLoading.handleDependenciesUpdated;
+    const dataSourceFeature = parameters.storeFeatures?.dataSource;
+    if (dataSourceFeature) {
+      this.lazyLoading = this.disposables.use(dataSourceFeature.createTimelinePlugin(this));
+      this.holdSave = this.lazyLoading.holdSave;
+      if (this.scheduling) {
+        this.scheduling.persistDependencies = this.lazyLoading.handleDependenciesUpdated;
+      }
+    } else {
+      this.lazyLoading = null;
+      warnMissingDataSourceFeature(parameters.dataSource);
     }
 
     // The feature is frozen at construction: without it, no dependency is ever selected or edited.
@@ -351,7 +359,11 @@ export class EventTimelinePremiumStore<
   }
 
   protected onParametersUpdated() {
-    this.lazyLoading.handleParametersUpdated();
+    if (this.lazyLoading) {
+      this.lazyLoading.handleParametersUpdated();
+    } else {
+      warnMissingDataSourceFeature(this.parameters.dataSource);
+    }
   }
 
   private assertPresetValidity(preset: EventTimelinePremiumPreset) {

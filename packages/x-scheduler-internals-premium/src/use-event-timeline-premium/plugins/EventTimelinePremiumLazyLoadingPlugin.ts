@@ -9,7 +9,7 @@ import type {
 import type { SchedulerDependency, SchedulerDependencyId } from '../../models';
 import type { EventTimelinePremiumStore } from '../EventTimelinePremiumStore';
 import { eventTimelinePremiumPresetSelectors } from '../../event-timeline-premium-selectors';
-import type { DateRange } from '../../internals/plugins/SchedulerLazyLoadingPlugin';
+import type { TimeRange } from '../../internals/data-source/ranges';
 
 /**
  * The first fetch is gated on `state.hasInitialized`: without it, the selector
@@ -81,7 +81,7 @@ export class EventTimelinePremiumLazyLoadingPlugin<
 /**
  * Returns the days of the visible range of the preset.
  */
-function getRangeToFetch(state: EventTimelinePremiumState): DateRange {
+function getRangeToFetch(state: EventTimelinePremiumState): TimeRange {
   const config = eventTimelinePremiumPresetSelectors.config(state);
-  return { start: config.start, end: config.end };
+  return { start: config.start, end: config.end + 1 };
 }

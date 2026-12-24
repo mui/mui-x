@@ -33,6 +33,7 @@ import type {
 } from '@mui/x-scheduler-premium/models';
 import { vi, describe, it, expect } from 'vitest';
 import { getEventRow, mockAllEventRowBounds } from './tests/dependencyTestUtils';
+import { dataSourceFeature } from '@mui/x-scheduler-premium/data-source';
 
 const engineering = ResourceBuilder.new().build();
 const design = ResourceBuilder.new().build();
@@ -1168,6 +1169,7 @@ describe('<EventTimelinePremium />', () => {
       await renderSettled(
         <EventTimelinePremium
           resources={baseResources}
+          features={{ dataSource: dataSourceFeature }}
           dataSource={dataSource}
           defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
           defaultPreset="dayAndMonth"
@@ -1193,6 +1195,7 @@ describe('<EventTimelinePremium />', () => {
           <React.Fragment>
             <EventTimelinePremium
               resources={baseResources}
+              features={{ dataSource: dataSourceFeature }}
               dataSource={dataSource}
               visibleDate={visibleDate}
               defaultPreset="dayAndMonth"
@@ -1237,6 +1240,7 @@ describe('<EventTimelinePremium />', () => {
       await renderSettled(
         <EventTimelinePremium
           resources={baseResources}
+          features={{ dataSource: dataSourceFeature }}
           dataSource={dataSource}
           defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
           defaultPreset="dayAndMonth"
@@ -1284,6 +1288,7 @@ describe('<EventTimelinePremium />', () => {
         await renderSettled(
           <EventTimelinePremium
             resources={baseResources}
+            features={{ dataSource: dataSourceFeature }}
             dataSource={dataSource}
             defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
             defaultPreset="dayAndMonth"
@@ -1321,6 +1326,7 @@ describe('<EventTimelinePremium />', () => {
           <React.Fragment>
             <EventTimelinePremium
               resources={baseResources}
+              features={{ dataSource: dataSourceFeature }}
               dataSource={dataSource}
               visibleDate={visibleDate}
               defaultPreset="dayAndMonth"
@@ -1376,6 +1382,7 @@ describe('<EventTimelinePremium />', () => {
           <React.Fragment>
             <EventTimelinePremium
               resources={baseResources}
+              features={{ dataSource: dataSourceFeature }}
               dataSource={dataSource}
               visibleDate={visibleDate}
               defaultPreset="dayAndMonth"
@@ -1428,6 +1435,7 @@ describe('<EventTimelinePremium />', () => {
         await renderSettled(
           <EventTimelinePremium
             resources={baseResources}
+            features={{ dataSource: dataSourceFeature }}
             dataSource={dataSource}
             defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
             defaultPreset="dayAndMonth"

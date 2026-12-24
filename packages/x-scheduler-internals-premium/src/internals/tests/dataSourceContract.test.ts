@@ -9,6 +9,7 @@ import { EventTimelinePremiumStore } from '../../use-event-timeline-premium';
 import { dependenciesStoreFeature } from '../features/dependenciesStoreFeature';
 import { schedulerRecurringEventsPlugin } from '../plugins';
 import { createCachedDataSource } from '../data-source';
+import { dataSourceStoreFeature } from '../features/dataSourceStoreFeature';
 
 const VISIBLE_DATE = createDate('2025-07-03T00:00:00Z');
 const FAR_DATE = createDate('2025-09-18T00:00:00Z');
@@ -100,7 +101,10 @@ async function createCalendar(server: ReturnType<typeof createServer>, params: o
     resources: RESOURCES,
     defaultVisibleDate: VISIBLE_DATE,
     dataSource: server.source,
-    storeFeatures: { recurringEvents: schedulerRecurringEventsPlugin },
+    storeFeatures: {
+      dataSource: dataSourceStoreFeature,
+      recurringEvents: schedulerRecurringEventsPlugin,
+    },
     ...params,
   } as any);
   store.prepareInitialView(viewDefinition);
@@ -116,6 +120,7 @@ async function createTimeline(server: ReturnType<typeof createServer>, params: o
     defaultPreset: 'dayAndMonth',
     dataSource: server.source,
     storeFeatures: {
+      dataSource: dataSourceStoreFeature,
       recurringEvents: schedulerRecurringEventsPlugin,
       dependencies: dependenciesStoreFeature,
     },
@@ -143,10 +148,13 @@ afterEach(() => {
   describe(`${name} - data source contract`, () => {
     const twoEvents = () => [buildEvent('a', '2025-07-04'), buildEvent('b', '2025-07-05')];
 
-    it('should save the changes without calling `onEventsChange`', async () => {
+    it('should save the changes without calling `onEventsChange`, and warn about it', async () => {
       const onEventsChange = vi.fn();
       const server = createServer(twoEvents());
-      const store = await create(server, { onEventsChange });
+      let store: any;
+      await expect(async () => {
+        store = await create(server, { onEventsChange });
+      }).toWarnDev('`onEventsChange` is not called when there is a `dataSource`');
       store.updateEvent({ id: 'a', title: 'new a' });
       store.deleteEvent('b');
       await flush();
@@ -1667,6 +1675,43 @@ afterEach(() => {
       });
     });
 
+    it('should ignore the source and warn without the data source feature', async () => {
+      const server = createServer(twoEvents());
+      let store: any;
+      await expect(async () => {
+        store = await create(server, {
+          events: [buildEvent('prop', '2025-07-04')],
+          storeFeatures: {},
+        });
+      }).toWarnDev('the data source feature is missing');
+      expect(server.source.getEvents.mock.calls).to.have.length(0);
+      expect(titles(store)).to.deep.equal({ prop: 'old prop' });
+      expect(store.state.isLoading).to.equal(false);
+    });
+
+    it('should warn when the source changes on every render', async () => {
+      const store = await create(createServer(twoEvents()));
+      const changeSource = () =>
+        store.updateStateFromParameters({
+          ...store.parameters,
+          dataSource: createServer(twoEvents()).source,
+        });
+      changeSource();
+      changeSource();
+      expect(changeSource).toWarnDev('`dataSource` changed on every one of the last renders');
+    });
+
+    it('should not warn when the source changes from time to time', async () => {
+      const store = await create(createServer(twoEvents()));
+      for (let index = 0; index < 4; index += 1) {
+        store.updateStateFromParameters({
+          ...store.parameters,
+          dataSource: createServer(twoEvents()).source,
+        });
+        store.updateStateFromParameters({ ...store.parameters });
+      }
+    });
+
     it('should close what was being edited when the source is replaced', async () => {
       const server = createServer([buildEvent('a', '2025-07-04', { rrule: 'FREQ=DAILY;COUNT=3' })]);
       const store = await create(server);
@@ -2187,7 +2232,10 @@ describe('EventTimelinePremiumStore - data source dependencies', () => {
         resources: RESOURCES,
         defaultVisibleDate: VISIBLE_DATE,
         dataSource: server.source,
-        storeFeatures: { dependencies: dependenciesStoreFeature },
+        storeFeatures: {
+          dataSource: dataSourceStoreFeature,
+          dependencies: dependenciesStoreFeature,
+        },
       } as any) as any;
     };
     const loaded = createLoaded(() => ({ dependencies: [dependency] }));

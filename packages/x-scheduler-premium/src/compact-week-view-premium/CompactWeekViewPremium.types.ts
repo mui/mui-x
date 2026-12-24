@@ -40,7 +40,8 @@ export interface StandaloneCompactWeekViewPremiumProps<
    */
   localeText?: Partial<EventCalendarLocaleText>;
   /**
-   * The optional features of the view: `recurringEvents` from `@mui/x-scheduler-premium/recurring-events`.
+   * The optional features of the view: `recurringEvents` from `@mui/x-scheduler-premium/recurring-events`
+   * and `dataSource` from `@mui/x-scheduler-premium/data-source`.
    * They are read once when the component mounts, later changes are ignored.
    * @example { recurringEvents: recurringEventsFeature }
    */

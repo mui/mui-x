@@ -235,7 +235,7 @@ export function settleChanges<TEvent extends object>(
         changes.dependencies.updated,
         { created: [], updated: saved?.dependencies?.updated ?? [], deleted: [] },
         getDependencyId,
-      ).map(rename),
+      ) as SchedulerDependency[],
       deleted: changes.dependencies.deleted,
     },
   };

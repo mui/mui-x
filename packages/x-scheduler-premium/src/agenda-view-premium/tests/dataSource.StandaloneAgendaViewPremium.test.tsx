@@ -11,7 +11,7 @@ import {
 } from 'test/utils/scheduler';
 import { StandaloneAgendaViewPremium } from '@mui/x-scheduler-premium/agenda-view-premium';
 import { recurringEventsFeature } from '@mui/x-scheduler-premium/recurring-events';
-import { createCachedDataSource } from '@mui/x-scheduler-premium/data-source';
+import { createCachedDataSource, dataSourceFeature } from '@mui/x-scheduler-premium/data-source';
 import type { SchedulerDataSource } from '@mui/x-scheduler-premium/models';
 import { eventCalendarClasses } from '@mui/x-scheduler/event-calendar';
 import type { SchedulerEvent } from '@mui/x-scheduler/models';
@@ -30,7 +30,7 @@ describe('<StandaloneAgendaViewPremium /> - Data Source', () => {
   ) {
     return render(
       <StandaloneAgendaViewPremium
-        features={{ recurringEvents: recurringEventsFeature }}
+        features={{ dataSource: dataSourceFeature, recurringEvents: recurringEventsFeature }}
         dataSource={{
           getEvents,
           capabilities: {
@@ -183,7 +183,7 @@ describe('<StandaloneAgendaViewPremium /> - Data Source', () => {
         return (
           <React.Fragment>
             <StandaloneAgendaViewPremium
-              features={{ recurringEvents: recurringEventsFeature }}
+              features={{ dataSource: dataSourceFeature, recurringEvents: recurringEventsFeature }}
               dataSource={dataSource}
               visibleDate={visibleDate}
               onVisibleDateChange={setVisibleDate}

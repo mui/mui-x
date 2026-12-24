@@ -14,6 +14,7 @@ import {
 } from '../../internals/tests/disposeTestHelpers';
 import { createCachedDataSource } from '../../internals/data-source';
 import { EventCalendarPremiumStore } from '../EventCalendarPremiumStore';
+import { dataSourceStoreFeature } from '../../internals/features/dataSourceStoreFeature';
 
 const buildViewDefinition = (): any => ({
   siblingVisibleDateGetter: ({ visibleDate }: any) => visibleDate,
@@ -45,7 +46,11 @@ describe('Dispose - EventCalendarPremiumStore', () => {
         },
       },
     };
-    const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
+    const store = new EventCalendarPremiumStore({
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    });
     store.setViewDefinition(buildViewDefinition());
 
     await flushEffect();
@@ -72,7 +77,11 @@ describe('Dispose - EventCalendarPremiumStore', () => {
         },
       },
     };
-    const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
+    const store = new EventCalendarPremiumStore({
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    });
     store.setViewDefinition(buildViewDefinition());
 
     await flushEffect();
@@ -97,7 +106,11 @@ describe('Dispose - EventCalendarPremiumStore', () => {
         },
       },
     };
-    const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
+    const store = new EventCalendarPremiumStore({
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    });
     store.setViewDefinition(buildViewDefinition());
 
     await flushEffect();
@@ -131,7 +144,11 @@ describe('Dispose - EventCalendarPremiumStore', () => {
         },
       },
     };
-    const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
+    const store = new EventCalendarPremiumStore({
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    });
     store.setViewDefinition(buildViewDefinition());
 
     await flushEffect();
@@ -157,7 +174,11 @@ describe('Dispose - EventCalendarPremiumStore', () => {
         },
       },
     };
-    const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
+    const store = new EventCalendarPremiumStore({
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    });
     store.setViewDefinition(buildViewDefinition());
 
     await flushEffect();
@@ -177,7 +198,11 @@ describe('Dispose - EventCalendarPremiumStore', () => {
       },
     };
     const dataSource = createCachedDataSource(source);
-    const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
+    const store = new EventCalendarPremiumStore({
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    });
     store.setViewDefinition(buildViewDefinition());
 
     // First fetch hydrates the cache for the initial range.
@@ -213,7 +238,11 @@ describe('Dispose - EventCalendarPremiumStore', () => {
         },
       },
     };
-    const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
+    const store = new EventCalendarPremiumStore({
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    });
     store.setViewDefinition(buildViewDefinition());
 
     await flushEffect();

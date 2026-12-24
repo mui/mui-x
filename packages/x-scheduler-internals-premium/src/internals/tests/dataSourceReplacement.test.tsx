@@ -7,7 +7,9 @@ import { useEventCalendarPremium } from '../../use-event-calendar-premium/useEve
 import { useExtractEventCalendarPremiumParameters } from '../../use-event-calendar-premium/useExtractEventCalendarPremiumParameters';
 import { useEventTimelinePremium } from '../../use-event-timeline-premium/useEventTimelinePremium';
 import { useExtractEventTimelinePremiumParameters } from '../../use-event-timeline-premium/useExtractEventTimelinePremiumParameters';
+import { dataSourceStoreFeature } from '../features/dataSourceStoreFeature';
 
+const storeFeatures = { dataSource: dataSourceStoreFeature };
 const RESOURCES = [ResourceBuilder.new().id('r1').build()];
 
 const createSource = (id: string) => ({
@@ -31,14 +33,14 @@ describe('Data source replacement', () => {
       name: 'useEventCalendarPremium',
       useStore: (props: any): any => {
         const { parameters } = useExtractEventCalendarPremiumParameters<any, any, any>(props);
-        return useEventCalendarPremium(parameters);
+        return useEventCalendarPremium({ ...parameters, storeFeatures });
       },
     },
     {
       name: 'useEventTimelinePremium',
       useStore: (props: any): any => {
         const { parameters } = useExtractEventTimelinePremiumParameters<any, any, any>(props);
-        return useEventTimelinePremium(parameters);
+        return useEventTimelinePremium({ ...parameters, storeFeatures });
       },
     },
   ].forEach(({ name, useStore }) => {

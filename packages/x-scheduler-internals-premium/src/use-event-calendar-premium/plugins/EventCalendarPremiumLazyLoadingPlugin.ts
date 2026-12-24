@@ -8,7 +8,7 @@ import {
   SchedulerLazyLoadingPlugin,
   getDateRangeKey,
 } from '../../internals/plugins/SchedulerLazyLoadingPlugin';
-import type { DateRange } from '../../internals/plugins/SchedulerLazyLoadingPlugin';
+import type { TimeRange } from '../../internals/data-source/ranges';
 import type {
   EventCalendarPremiumState,
   EventCalendarPremiumParameters,
@@ -76,7 +76,7 @@ export class EventCalendarPremiumLazyLoadingPlugin<
  * Returns the range to fetch for the registered view, spanning whole days of the display timezone,
  * or `null` when there is nothing to fetch.
  */
-function getRangeToFetch(state: EventCalendarPremiumState): DateRange | null {
+function getRangeToFetch(state: EventCalendarPremiumState): TimeRange | null {
   const { viewDefinition, displayTimezone } = state;
   if (!viewDefinition) {
     return null;
@@ -93,5 +93,6 @@ function getRangeToFetch(state: EventCalendarPremiumState): DateRange | null {
     }
     range = { start: days[0], end: days[days.length - 1] };
   }
-  return getPlainDateRangeMs(range.start, range.end, displayTimezone);
+  const { start, end } = getPlainDateRangeMs(range.start, range.end, displayTimezone);
+  return { start, end: end + 1 };
 }

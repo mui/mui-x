@@ -9,6 +9,7 @@ import { EventCalendarPremium } from '@mui/x-scheduler-premium/event-calendar-pr
 import { recurringEventsFeature } from '@mui/x-scheduler-premium/recurring-events';
 import type { SchedulerEvent } from '@mui/x-scheduler/models';
 import { describe, it, expect } from 'vitest';
+import { dataSourceFeature } from '@mui/x-scheduler-premium/data-source';
 
 function deleteThroughContextMenu(row: HTMLElement, scope?: RegExp) {
   fireEvent.contextMenu(row);
@@ -57,7 +58,7 @@ describe('<EventCalendarPremium /> - Agenda view event deletion (Data Source)', 
 
     await renderSettled(
       <EventCalendarPremium
-        features={{ recurringEvents: recurringEventsFeature }}
+        features={{ dataSource: dataSourceFeature, recurringEvents: recurringEventsFeature }}
         dataSource={dataSource}
         defaultView="agenda"
         defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
@@ -112,7 +113,7 @@ describe('<EventCalendarPremium /> - Agenda view event deletion (Data Source)', 
 
     await renderSettled(
       <EventCalendarPremium
-        features={{ recurringEvents: recurringEventsFeature }}
+        features={{ dataSource: dataSourceFeature, recurringEvents: recurringEventsFeature }}
         dataSource={dataSource}
         defaultView="agenda"
         defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}

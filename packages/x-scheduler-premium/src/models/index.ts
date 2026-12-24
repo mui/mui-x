@@ -6,6 +6,8 @@ export type {
   EventTimelinePremiumPreferences,
   SchedulerDataSource,
   SchedulerDataSourceChanges,
+  SchedulerDataSourceCreatedEvent,
+  SchedulerDataSourcePersistRequest,
   SchedulerDataSourcePersistResult,
   SchedulerDataSourceQuery,
   SchedulerDataSourceCapabilities,

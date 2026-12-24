@@ -15,6 +15,7 @@ import { DEBOUNCE_MS } from '../../internals/data-source/createRangeCache';
 import { createCachedDataSource } from '../../internals/data-source';
 import type { SchedulerGetEventsRequest } from '../../internals/tests/dataSourceTestHelpers';
 import { EventCalendarPremiumStore } from '../EventCalendarPremiumStore';
+import { dataSourceStoreFeature } from '../../internals/features/dataSourceStoreFeature';
 
 interface TestEvent {
   id: string;
@@ -90,7 +91,11 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
         },
       },
     };
-    const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
+    const store = new EventCalendarPremiumStore({
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    });
 
     // View mounts and registers its config. Mirrors `<View>`'s setViewDefinition call.
     store.setViewDefinition(buildViewDefinition());
@@ -117,7 +122,11 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
         },
       },
     };
-    const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
+    const store = new EventCalendarPremiumStore({
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    });
     store.setViewDefinition(buildViewDefinition());
 
     await flushEffect();
@@ -148,6 +157,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
       const store = new EventCalendarPremiumStore({
         ...DEFAULT_PARAMS,
         dataSource,
+        storeFeatures: { dataSource: dataSourceStoreFeature },
         displayTimezone: 'America/Santiago',
         // Midnight on April 5th, 2026 in Santiago.
         defaultVisibleDate: createDate('2026-04-05T04:00:00Z'),
@@ -177,6 +187,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     const store = new EventCalendarPremiumStore({
       ...DEFAULT_PARAMS,
       dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
       displayTimezone: 'America/Santiago',
       // Midnight on April 4th, 2026 in Santiago, whose last hour occurs twice.
       defaultVisibleDate: createDate('2026-04-04T03:00:00Z'),
@@ -212,6 +223,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
       const store = new EventCalendarPremiumStore({
         ...DEFAULT_PARAMS,
         dataSource,
+        storeFeatures: { dataSource: dataSourceStoreFeature },
         displayTimezone,
         defaultVisibleDate: createDate('2025-07-01T00:00:00', displayTimezone),
       });
@@ -240,7 +252,11 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
         },
       },
     };
-    const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
+    const store = new EventCalendarPremiumStore({
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    });
 
     // No setViewDefinition call. visibleDaysSelector returns [] → effect must bail.
     store.goToDate(addDays(DEFAULT_TESTING_VISIBLE_DATE, 30), noopUIEvent);
@@ -260,7 +276,11 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
         },
       },
     };
-    const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
+    const store = new EventCalendarPremiumStore({
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    });
     store.setViewDefinition(buildViewDefinition());
 
     await flushEffect();
@@ -283,7 +303,11 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
         },
       },
     };
-    const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
+    const store = new EventCalendarPremiumStore({
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    });
     store.setViewDefinition(buildViewDefinition());
 
     await flushEffect();
@@ -348,7 +372,11 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
         },
       },
     };
-    const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
+    const store = new EventCalendarPremiumStore({
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    });
     store.setViewDefinition(buildViewDefinition());
     await flushEffect();
     await flushFetch();
@@ -391,7 +419,11 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
         },
       },
     };
-    const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
+    const store = new EventCalendarPremiumStore({
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    });
     store.setViewDefinition(buildViewDefinition());
     await flushEffect();
     await flushFetch();
@@ -434,7 +466,11 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
         },
       },
     };
-    const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
+    const store = new EventCalendarPremiumStore({
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    });
     store.setViewDefinition(buildViewDefinition());
     await flushEffect();
     await flushFetch();
@@ -480,6 +516,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     const parameters = {
       ...DEFAULT_PARAMS,
       dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
       defaultVisibleDate: createDate('2025-07-01T12:00:00Z'),
       displayTimezone: 'UTC',
     };
@@ -515,6 +552,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     const parameters = {
       ...DEFAULT_PARAMS,
       dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
       defaultVisibleDate: createDate('2025-07-02T00:00:00Z'),
       displayTimezone: 'UTC',
     };
@@ -566,6 +604,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     const store = new EventCalendarPremiumStore({
       ...DEFAULT_PARAMS,
       dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
       defaultVisibleDate: createDate('2025-07-01T00:00:00Z'),
     });
     store.setViewDefinition(buildViewDefinition(10));
@@ -613,6 +652,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     const parameters = {
       ...DEFAULT_PARAMS,
       dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
       defaultVisibleDate: createDate('2025-07-10T12:00:00Z'),
       displayTimezone: 'UTC',
     };
@@ -652,6 +692,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     const store = new EventCalendarPremiumStore({
       ...DEFAULT_PARAMS,
       dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
       defaultVisibleDate: morning,
     });
 
@@ -678,7 +719,11 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
         },
       },
     };
-    const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
+    const store = new EventCalendarPremiumStore({
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    });
     store.setViewDefinition(buildViewDefinition(7));
 
     await flushEffect();
@@ -706,7 +751,11 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
           },
         },
       };
-      const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
+      const store = new EventCalendarPremiumStore({
+        ...DEFAULT_PARAMS,
+        dataSource,
+        storeFeatures: { dataSource: dataSourceStoreFeature },
+      });
 
       store.setViewDefinition(buildViewDefinition(0));
 
@@ -728,6 +777,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
       const store = new EventCalendarPremiumStore({
         ...DEFAULT_PARAMS,
         dataSource,
+        storeFeatures: { dataSource: dataSourceStoreFeature },
         defaultPreferences: { showEmptyDaysInAgenda: false },
       });
 
@@ -757,6 +807,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
       const store = new EventCalendarPremiumStore({
         ...DEFAULT_PARAMS,
         dataSource,
+        storeFeatures: { dataSource: dataSourceStoreFeature },
         defaultPreferences: { showEmptyDaysInAgenda: false },
       });
 
@@ -794,6 +845,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
       const store = new EventCalendarPremiumStore({
         ...DEFAULT_PARAMS,
         dataSource,
+        storeFeatures: { dataSource: dataSourceStoreFeature },
         defaultVisibleDate: createDate('2025-07-01T00:00:00Z'), // Tuesday
         defaultPreferences: { showEmptyDaysInAgenda: false, showWeekends: false },
       });

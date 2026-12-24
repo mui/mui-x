@@ -12,6 +12,7 @@ import {
 } from '../../internals/tests/disposeTestHelpers';
 import { createCachedDataSource } from '../../internals/data-source';
 import { EventTimelinePremiumStore } from '../EventTimelinePremiumStore';
+import { dataSourceStoreFeature } from '../../internals/features/dataSourceStoreFeature';
 
 describe('Dispose - EventTimelinePremiumStore', () => {
   beforeEach(() => {
@@ -35,7 +36,11 @@ describe('Dispose - EventTimelinePremiumStore', () => {
         },
       },
     };
-    const params = { ...DEFAULT_PARAMS, dataSource };
+    const params = {
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    };
     const store = new EventTimelinePremiumStore(params);
     store.updateStateFromParameters(params);
 
@@ -63,7 +68,11 @@ describe('Dispose - EventTimelinePremiumStore', () => {
         },
       },
     };
-    const params = { ...DEFAULT_PARAMS, dataSource };
+    const params = {
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    };
     const store = new EventTimelinePremiumStore(params);
     store.updateStateFromParameters(params);
 
@@ -89,7 +98,11 @@ describe('Dispose - EventTimelinePremiumStore', () => {
         },
       },
     };
-    const params = { ...DEFAULT_PARAMS, dataSource };
+    const params = {
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    };
     const store = new EventTimelinePremiumStore(params);
     store.updateStateFromParameters(params);
 
@@ -124,7 +137,11 @@ describe('Dispose - EventTimelinePremiumStore', () => {
         },
       },
     };
-    const params = { ...DEFAULT_PARAMS, dataSource };
+    const params = {
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    };
     const store = new EventTimelinePremiumStore(params);
     store.updateStateFromParameters(params);
 
@@ -151,7 +168,11 @@ describe('Dispose - EventTimelinePremiumStore', () => {
         },
       },
     };
-    const params = { ...DEFAULT_PARAMS, dataSource };
+    const params = {
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    };
     const store = new EventTimelinePremiumStore(params);
     store.updateStateFromParameters(params);
 
@@ -172,7 +193,11 @@ describe('Dispose - EventTimelinePremiumStore', () => {
       },
     };
     const dataSource = createCachedDataSource(source);
-    const params = { ...DEFAULT_PARAMS, dataSource };
+    const params = {
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    };
     const store = new EventTimelinePremiumStore(params);
     store.updateStateFromParameters(params);
 
@@ -209,7 +234,11 @@ describe('Dispose - EventTimelinePremiumStore', () => {
         },
       },
     };
-    const params = { ...DEFAULT_PARAMS, dataSource };
+    const params = {
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    };
     const store = new EventTimelinePremiumStore(params);
     store.updateStateFromParameters(params);
 

@@ -11,6 +11,7 @@ import { StandaloneCompactDayViewPremium } from '@mui/x-scheduler-premium/compac
 import type { SchedulerDataSource } from '@mui/x-scheduler-premium/models';
 import { recurringEventsFeature } from '@mui/x-scheduler-premium/recurring-events';
 import { describe, it, expect } from 'vitest';
+import { dataSourceFeature } from '@mui/x-scheduler-premium/data-source';
 
 describe('CompactDayViewPremium - recurring event editing', () => {
   const { render, renderSettled } = createSchedulerRenderer({
@@ -102,7 +103,7 @@ describe('CompactDayViewPremium - recurring event editing', () => {
     };
     const { user } = await renderSettled(
       <StandaloneCompactDayViewPremium
-        features={{ recurringEvents: recurringEventsFeature }}
+        features={{ dataSource: dataSourceFeature, recurringEvents: recurringEventsFeature }}
         dataSource={dataSource}
         visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
       />,

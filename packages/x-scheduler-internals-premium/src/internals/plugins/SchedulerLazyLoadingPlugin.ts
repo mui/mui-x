@@ -10,13 +10,11 @@ import type {
 } from '@mui/x-scheduler-internals/internals';
 import {
   buildEventsState,
-  getEndOfDayMs,
   getEventPropertyStructure,
   getOccurrenceEnd,
   getOccurrencePlainDate,
   getOccurrenceStart,
   getProcessedEventFromModel,
-  getStartOfDayMs,
   MS_PER_DAY,
 } from '@mui/x-scheduler-internals/internals';
 import { isDeepEqual } from '@mui/x-internals/isDeepEqual';
@@ -36,6 +34,7 @@ import type {
   SchedulerDependencyId,
   SchedulerLazyLoadingParameters,
 } from '../../models';
+import type { TimeRange } from '../data-source/ranges';
 import { areDependenciesFromSource } from '../data-source/areDependenciesFromSource';
 import { isPromise, readDependencies, readEvents } from '../data-source/readResult';
 import {
@@ -85,15 +84,7 @@ interface LoadRequest<TEvent extends object> {
   saved: ModelChanges<TEvent>[];
 }
 
-/**
- * A range of dates to fetch, as timestamps in milliseconds. `end` is inclusive.
- */
-export interface DateRange {
-  start: number;
-  end: number;
-}
-
-export function getDateRangeKey(range: DateRange): string {
+export function getDateRangeKey(range: TimeRange): string {
   return `${range.start}:${range.end}`;
 }
 
@@ -149,6 +140,7 @@ export class SchedulerLazyLoadingPlugin<
       this.session = { source: dataSource, loaded: EMPTY_RESULT, pendingWrites: [] };
     }
     this.usesSourceDependencies = this.hasSourceDependencies();
+    this.warnIgnoredParameters();
     this.disposables.defer(() => this.unsubscribeFromSource?.());
     this.disposables.defer(store.subscribeEvent('eventsUpdated', this.handleEventsUpdated));
     this.disposables.defer(() => {
@@ -187,7 +179,9 @@ export class SchedulerLazyLoadingPlugin<
    */
   public handleParametersUpdated() {
     const { dataSource } = this.store.parameters;
+    this.warnIgnoredParameters();
     if (dataSource === this.session?.source) {
+      this.sourceChangeCount = 0;
       const hadSourceDependencies = this.usesSourceDependencies;
       this.usesSourceDependencies = this.hasSourceDependencies();
       if (this.session && this.usesSourceDependencies && !hadSourceDependencies) {
@@ -197,6 +191,16 @@ export class SchedulerLazyLoadingPlugin<
         this.loadVisibleRange();
       }
       return;
+    }
+    this.sourceChangeCount += 1;
+    if (process.env.NODE_ENV !== 'production' && this.sourceChangeCount >= 3) {
+      warnOnce(
+        [
+          'MUI X Scheduler: The `dataSource` changed on every one of the last renders.',
+          'Each change loads the events again and drops what the user is editing, which can end in an infinite loop.',
+          'Create the `dataSource` outside of the component, or memoize it with `React.useMemo()`.',
+        ].join('\n'),
+      );
     }
     // The saves of the previous source go on, without showing their result.
     this.session = dataSource
@@ -228,9 +232,35 @@ export class SchedulerLazyLoadingPlugin<
   }
 
   /**
+   * How many updates in a row changed the source.
+   */
+  private sourceChangeCount = 0;
+
+  private warnIgnoredParameters() {
+    const { dataSource, onEventsChange, onDependenciesChange } = this.store.parameters;
+    if (process.env.NODE_ENV === 'production' || !dataSource) {
+      return;
+    }
+    const ignored = [
+      onEventsChange && 'onEventsChange',
+      onDependenciesChange && this.hasSourceDependencies() && 'onDependenciesChange',
+    ].filter(Boolean);
+    if (ignored.length > 0) {
+      const names = ignored.map((name) => `\`${name}\``).join(', ');
+      warnOnce(
+        [
+          `MUI X Scheduler: ${names} is not called when there is a \`dataSource\`.`,
+          'The changes are only sent to its `capabilities.editing.persist()`.',
+          'Handle them there, or remove the `dataSource`.',
+        ].join('\n'),
+      );
+    }
+  }
+
+  /**
    * The range to load, or `null` when there is nothing to load yet.
    */
-  protected getVisibleRange(): DateRange | null {
+  protected getVisibleRange(): TimeRange | null {
     return null;
   }
 
@@ -388,12 +418,11 @@ export class SchedulerLazyLoadingPlugin<
   /**
    * Shows what the source already holds for the first render, if it holds all of the range.
    */
-  public showInitialEvents(range: DateRange) {
-    const wholeDays = toWholeDays(range, this.store.state.displayTimezone);
+  public showInitialEvents(range: TimeRange) {
     try {
-      const loaded = this.readInitialData(this.toQuery(wholeDays));
+      const loaded = this.readInitialData(this.toQuery(range));
       if (loaded !== null) {
-        this.showLoaded(loaded, getDateRangeKey(wholeDays));
+        this.showLoaded(loaded, getDateRangeKey(range));
       }
     } catch (error) {
       console.error(
@@ -433,9 +462,9 @@ export class SchedulerLazyLoadingPlugin<
     this.loadedKey = key;
   }
 
-  private toQuery(range: DateRange): SchedulerDataSourceQuery {
+  private toQuery(range: TimeRange): SchedulerDataSourceQuery {
     return {
-      range: { start: new Date(range.start), end: new Date(range.end + 1) },
+      range: { start: new Date(range.start), end: new Date(range.end) },
       displayTimezone: this.store.state.displayTimezone,
     };
   }
@@ -459,17 +488,15 @@ export class SchedulerLazyLoadingPlugin<
   };
 
   /**
-   * Loads the events of the days from `range.start` to `range.end`, read in the display timezone.
+   * Loads the events of a range, which spans whole days of the display timezone.
    */
-  public loadRange = (range: DateRange) => {
+  public loadRange = (range: TimeRange) => {
     if (this.disposables.disposed || !this.session) {
       return;
     }
-    const wholeDays = toWholeDays(range, this.store.state.displayTimezone);
-
     this.request?.controller.abort();
     const request: LoadRequest<TEvent> = {
-      key: getDateRangeKey(wholeDays),
+      key: getDateRangeKey(range),
       controller: new AbortController(),
       isOutdated: false,
       saved: [],
@@ -482,7 +509,7 @@ export class SchedulerLazyLoadingPlugin<
     let response: LoadedData<TEvent> | Promise<LoadedData<TEvent>>;
     try {
       response = this.loadFromSource(this.session.source, {
-        query: this.toQuery(wholeDays),
+        query: this.toQuery(range),
         signal: request.controller.signal,
       });
     } catch (error) {
@@ -1132,7 +1159,7 @@ export class SchedulerLazyLoadingPlugin<
     this.readProperty(event, 'extractedFromId');
 
   /**
-   * Uses the ids of the server in the changes still waiting, and in the loaded dependencies.
+   * Uses the ids of the server in the changes still waiting.
    */
   private replaceIds(
     { changes, eventIds, dependencyIds }: SettledChanges<TEvent>,
@@ -1189,12 +1216,6 @@ export class SchedulerLazyLoadingPlugin<
         ({ source, target }) => source !== target,
       );
     }
-    session.loaded = {
-      ...session.loaded,
-      dependencies: session.loaded.dependencies?.map((dependency) =>
-        renameDependencyEvents(dependency, eventIds),
-      ),
-    };
   }
 
   /**
@@ -1303,14 +1324,4 @@ function isEmpty({
   deleted,
 }: Record<'created' | 'updated' | 'deleted', readonly unknown[]>) {
   return created.length + updated.length + deleted.length === 0;
-}
-
-/**
- * Extends a range to the whole days it touches in `timezone`.
- */
-function toWholeDays(range: DateRange, timezone: string): DateRange {
-  return {
-    start: getStartOfDayMs(range.start, timezone),
-    end: getEndOfDayMs(range.end, timezone),
-  };
 }

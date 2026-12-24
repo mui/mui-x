@@ -269,11 +269,16 @@ function isDatesMove(changes: SchedulerEventUpdatedProperties): boolean {
 }
 
 /**
- * Reads the Premium-only `dataSource` parameter (see `SchedulerLazyLoadingParameters`).
+ * Reads the Premium-only `dataSource` parameter (see `SchedulerLazyLoadingParameters`), which is
+ * ignored without its feature.
  * Truthiness on purpose, to match the Premium plugin guards.
  */
 function hasDataSource(parameters: object): boolean {
-  return Boolean((parameters as { dataSource?: unknown }).dataSource);
+  const { dataSource, storeFeatures } = parameters as {
+    dataSource?: unknown;
+    storeFeatures?: { dataSource?: unknown };
+  };
+  return Boolean(dataSource && storeFeatures?.dataSource);
 }
 
 /**
@@ -283,7 +288,7 @@ function isDataSourceReadOnly(parameters: object): boolean {
   const { dataSource } = parameters as {
     dataSource?: { capabilities?: { editing?: unknown } };
   };
-  return Boolean(dataSource) && !dataSource!.capabilities?.editing;
+  return hasDataSource(parameters) && !dataSource!.capabilities?.editing;
 }
 
 /**

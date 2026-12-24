@@ -9,6 +9,7 @@ import {
 import { flushFetch, flushEffect, noopPersist } from '../../internals/tests/disposeTestHelpers';
 import { schedulerRecurringEventsPlugin } from '../../internals/plugins/schedulerRecurringEventsPlugin';
 import { EventCalendarPremiumStore } from '../EventCalendarPremiumStore';
+import { dataSourceStoreFeature } from '../../internals/features/dataSourceStoreFeature';
 
 const resource = ResourceBuilder.new().id('r1').build();
 const dailyEvent = EventBuilder.new()
@@ -95,6 +96,7 @@ describe('Features - EventCalendarPremiumStore', () => {
         events: [],
         resources: [resource],
         dataSource,
+        storeFeatures: { dataSource: dataSourceStoreFeature },
         defaultVisibleDate: DEFAULT_TESTING_VISIBLE_DATE,
       };
       const store = new EventCalendarPremiumStore(parameters);

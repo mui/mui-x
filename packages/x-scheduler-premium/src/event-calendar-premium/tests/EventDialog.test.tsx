@@ -25,7 +25,10 @@ import { useStore } from '@base-ui/utils/store';
 import { SchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
 import { schedulerOtherSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
 import { ExtendableEventCalendarStore } from '@mui/x-scheduler-internals/use-event-calendar';
-import { schedulerRecurringEventsPlugin } from '@mui/x-scheduler-internals-premium/internals';
+import {
+  schedulerRecurringEventsPlugin,
+  dataSourceStoreFeature,
+} from '@mui/x-scheduler-internals-premium/internals';
 import { processEvent } from '@mui/x-scheduler-internals/process-event';
 import { EventCalendarPremiumStore } from '@mui/x-scheduler-internals-premium/use-event-calendar-premium';
 import type { SchedulerEvent } from '@mui/x-scheduler/models';
@@ -3065,7 +3068,10 @@ describe('<EventDialogContent open />', () => {
           <EventCalendarProvider
             {...({
               dataSource,
-              storeFeatures: { recurringEvents: schedulerRecurringEventsPlugin },
+              storeFeatures: {
+                dataSource: dataSourceStoreFeature,
+                recurringEvents: schedulerRecurringEventsPlugin,
+              },
             } as {})}
             resources={resources}
             storeClass={EventCalendarPremiumStore}

@@ -13,7 +13,7 @@ import { createRangeCache } from './createRangeCache';
 import { getMissingRange } from './ranges';
 import type { TimeRange } from './ranges';
 
-export interface CreateCachedDataSourceOptions<TEvent extends object> {
+export interface SchedulerCachedDataSourceOptions<TEvent extends object> {
   /**
    * How long a loaded range is reused, in milliseconds.
    * @default 300_000 (5 minutes)
@@ -33,7 +33,7 @@ export interface CreateCachedDataSourceOptions<TEvent extends object> {
   };
 }
 
-export interface CachedSchedulerDataSource<TEvent extends object> extends Required<
+export interface SchedulerCachedDataSource<TEvent extends object> extends Required<
   SchedulerDataSource<TEvent>
 > {
   /**
@@ -58,17 +58,17 @@ const toQuery = (range: TimeRange, displayTimezone: string): SchedulerDataSource
  */
 export function createCachedDataSource<TEvent extends { id: SchedulerEventId }>(
   source: SchedulerDataSource<TEvent>,
-  options?: CreateCachedDataSourceOptions<TEvent>,
-): CachedSchedulerDataSource<TEvent>;
+  options?: SchedulerCachedDataSourceOptions<TEvent>,
+): SchedulerCachedDataSource<TEvent>;
 export function createCachedDataSource<TEvent extends object>(
   source: SchedulerDataSource<TEvent>,
-  options: CreateCachedDataSourceOptions<TEvent> &
-    Required<Pick<CreateCachedDataSourceOptions<TEvent>, 'getEventId'>>,
-): CachedSchedulerDataSource<TEvent>;
+  options: SchedulerCachedDataSourceOptions<TEvent> &
+    Required<Pick<SchedulerCachedDataSourceOptions<TEvent>, 'getEventId'>>,
+): SchedulerCachedDataSource<TEvent>;
 export function createCachedDataSource<TEvent extends object>(
   source: SchedulerDataSource<TEvent>,
-  options: CreateCachedDataSourceOptions<TEvent> = {},
-): CachedSchedulerDataSource<TEvent> {
+  options: SchedulerCachedDataSourceOptions<TEvent> = {},
+): SchedulerCachedDataSource<TEvent> {
   const { ttl = 300_000, getEventId = (event) => (event as any).id } = options;
   const { editing, dependencies } = source.capabilities ?? {};
 
@@ -170,10 +170,24 @@ export function createCachedDataSource<TEvent extends object>(
     }
   };
 
-  const readInitialData = (query: SchedulerDataSourceQuery) =>
-    initialData && getMissingRange(toTimeRange(query), [toTimeRange(initialData)]) === null
-      ? initialData
-      : undefined;
+  const readInitialData = (query: SchedulerDataSourceQuery) => {
+    if (!initialData) {
+      return undefined;
+    }
+    if (getMissingRange(toTimeRange(query), [toTimeRange(initialData)]) === null) {
+      return initialData;
+    }
+    if (process.env.NODE_ENV !== 'production') {
+      warnOnce(
+        [
+          'MUI X Scheduler: The `initialData` of `createCachedDataSource()` does not cover the first visible range.',
+          `It goes from ${initialData.range.start.toISOString()} to ${initialData.range.end.toISOString()}, and the visible range from ${query.range.start.toISOString()} to ${query.range.end.toISOString()}, so it is not displayed.`,
+          'Load a wider range, as the visible one depends on the time zone and on the view.',
+        ].join('\n'),
+      );
+    }
+    return undefined;
+  };
 
   return {
     getEvents: ({ query, signal }) => {

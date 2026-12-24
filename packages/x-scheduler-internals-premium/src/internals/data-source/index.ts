@@ -1,5 +1,5 @@
 export { createCachedDataSource } from './createCachedDataSource';
 export type {
-  CachedSchedulerDataSource,
-  CreateCachedDataSourceOptions,
+  SchedulerCachedDataSource,
+  SchedulerCachedDataSourceOptions,
 } from './createCachedDataSource';

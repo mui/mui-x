@@ -9,6 +9,8 @@ import { DEBOUNCE_MS } from '../../internals/data-source/createRangeCache';
 import { noopUIEvent } from '../../internals/tests/disposeTestHelpers';
 import { eventTimelinePremiumDependencySelectors } from '../../event-timeline-premium-selectors/eventTimelinePremiumDependencySelectors';
 import type { EventTimelinePremiumStore } from '../EventTimelinePremiumStore';
+import { dataSourceStoreFeature } from '../../internals/features/dataSourceStoreFeature';
+import { dependenciesStoreFeature } from '../../internals/features/dependenciesStoreFeature';
 
 const TEST_RESOURCES = [ResourceBuilder.new().id('r1').title('Resource 1').build()];
 // In chronological order (`event-e` first), so adding a forward FS dependency keeps the
@@ -201,6 +203,10 @@ describe('Dependencies - EventTimelinePremiumStore', () => {
         events: [],
         resources: TEST_RESOURCES,
         dataSource,
+        storeFeatures: {
+          dataSource: dataSourceStoreFeature,
+          dependencies: dependenciesStoreFeature,
+        },
       });
 
       const result = store.addDependency({
@@ -505,6 +511,10 @@ describe('Dependencies - EventTimelinePremiumStore', () => {
           events: [],
           resources: TEST_RESOURCES,
           dataSource,
+          storeFeatures: {
+            dataSource: dataSourceStoreFeature,
+            dependencies: dependenciesStoreFeature,
+          },
           dependencies: [
             { id: 'dep-1', source: 'event-a', target: 'event-x', type: 'FinishToStart' },
             { id: 'dep-2', source: 'event-x', target: 'event-c', type: 'FinishToStart' },
@@ -1262,6 +1272,10 @@ describe('Dependencies - EventTimelinePremiumStore', () => {
         new EventTimelinePremiumStoreWithFeatures({
           ...DEFAULT_PARAMS,
           dataSource,
+          storeFeatures: {
+            dataSource: dataSourceStoreFeature,
+            dependencies: dependenciesStoreFeature,
+          },
           dependencies: [{ id: 'dep-x', source: 'event-a', target: 'nope', type: 'FinishToStart' }],
         });
       }).not.toWarnDev();

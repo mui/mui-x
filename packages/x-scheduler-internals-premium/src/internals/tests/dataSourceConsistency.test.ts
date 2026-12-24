@@ -6,6 +6,7 @@ import { EventTimelinePremiumStore } from '../../use-event-timeline-premium';
 import { createCachedDataSource } from '../data-source';
 import { dependenciesStoreFeature } from '../features/dependenciesStoreFeature';
 import { schedulerRecurringEventsPlugin } from '../plugins';
+import { dataSourceStoreFeature } from '../features/dataSourceStoreFeature';
 
 const DAY = 86_400_000;
 const FIRST_DAY = Date.UTC(2025, 6, 1);
@@ -202,7 +203,10 @@ function createCalendar(dataSource: any) {
     resources: RESOURCES,
     defaultVisibleDate: new Date(FIRST_DAY),
     dataSource,
-    storeFeatures: { recurringEvents: schedulerRecurringEventsPlugin },
+    storeFeatures: {
+      dataSource: dataSourceStoreFeature,
+      recurringEvents: schedulerRecurringEventsPlugin,
+    },
   } as any);
   store.setViewDefinition(viewDefinition);
   return store;
@@ -215,6 +219,7 @@ function createTimeline(dataSource: any) {
     defaultPreset: 'dayAndMonth',
     dataSource,
     storeFeatures: {
+      dataSource: dataSourceStoreFeature,
       dependencies: dependenciesStoreFeature,
       recurringEvents: schedulerRecurringEventsPlugin,
     },

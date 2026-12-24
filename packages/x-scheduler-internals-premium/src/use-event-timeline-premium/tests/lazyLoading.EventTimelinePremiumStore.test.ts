@@ -9,6 +9,7 @@ import { DEBOUNCE_MS } from '../../internals/data-source/createRangeCache';
 import { createCachedDataSource } from '../../internals/data-source';
 import type { SchedulerGetEventsRequest } from '../../internals/tests/dataSourceTestHelpers';
 import { EventTimelinePremiumStore } from '../EventTimelinePremiumStore';
+import { dataSourceStoreFeature } from '../../internals/features/dataSourceStoreFeature';
 
 interface TestEvent {
   id: string;
@@ -72,7 +73,11 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
         },
       },
     };
-    const params = { ...DEFAULT_PARAMS, dataSource };
+    const params = {
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    };
     const store = new EventTimelinePremiumStore(params);
     store.updateStateFromParameters(params);
 
@@ -95,6 +100,7 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
     const params = {
       ...DEFAULT_PARAMS,
       dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
       defaultPreset: 'dayAndHour' as const,
       // July 1st at midnight in UTC is June 30th at 20:00 in New York, where the 4 days of the
       // preset start.
@@ -124,7 +130,11 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
         },
       },
     };
-    const params = { ...DEFAULT_PARAMS, dataSource };
+    const params = {
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    };
     const store = new EventTimelinePremiumStore(params);
 
     // Mutate the visible date so the range key would change if the selector were live.
@@ -148,7 +158,11 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
         },
       },
     };
-    const params = { ...DEFAULT_PARAMS, dataSource };
+    const params = {
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    };
     const store = new EventTimelinePremiumStore(params);
     store.updateStateFromParameters(params);
 
@@ -207,8 +221,16 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
       ...DEFAULT_PARAMS,
       defaultPreset: 'dayAndWeek' as const,
     };
-    const store = new EventTimelinePremiumStore({ ...params, dataSource });
-    store.updateStateFromParameters({ ...params, dataSource });
+    const store = new EventTimelinePremiumStore({
+      ...params,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    });
+    store.updateStateFromParameters({
+      ...params,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    });
     await flushEffect();
     await flushFetch();
 
@@ -238,7 +260,11 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
         },
       },
     };
-    const params = { ...DEFAULT_PARAMS, dataSource };
+    const params = {
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    };
     const store = new EventTimelinePremiumStore(params);
     store.updateStateFromParameters(params);
 
@@ -265,7 +291,12 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
         },
       },
     };
-    const params = { ...DEFAULT_PARAMS, defaultPreset: 'dayAndHour' as const, dataSource };
+    const params = {
+      ...DEFAULT_PARAMS,
+      defaultPreset: 'dayAndHour' as const,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    };
     const store = new EventTimelinePremiumStore(params);
     store.updateStateFromParameters(params);
 
@@ -290,7 +321,11 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
         },
       },
     };
-    const params = { ...DEFAULT_PARAMS, dataSource };
+    const params = {
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    };
     const store = new EventTimelinePremiumStore(params);
     store.updateStateFromParameters(params);
 
@@ -328,7 +363,11 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
       },
     };
     const dataSource = createCachedDataSource(source);
-    const params = { ...DEFAULT_PARAMS, dataSource };
+    const params = {
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    };
     const store = new EventTimelinePremiumStore(params);
     store.updateStateFromParameters(params);
 
@@ -364,7 +403,11 @@ describe('Lazy loading - EventTimelinePremiumStore', () => {
         },
       },
     };
-    const params = { ...DEFAULT_PARAMS, dataSource };
+    const params = {
+      ...DEFAULT_PARAMS,
+      dataSource,
+      storeFeatures: { dataSource: dataSourceStoreFeature },
+    };
     const store = new EventTimelinePremiumStore(params);
     store.updateStateFromParameters(params);
 

@@ -13,6 +13,7 @@ import type { SchedulerDependency } from '@mui/x-scheduler-internals-premium/mod
 import { schedulerRecurringEventsPlugin } from '../../internals/plugins/schedulerRecurringEventsPlugin';
 import { dependenciesStoreFeature } from '../../internals/features/dependenciesStoreFeature';
 import { EventTimelinePremiumStore } from '../EventTimelinePremiumStore';
+import { dataSourceStoreFeature } from '../../internals/features/dataSourceStoreFeature';
 
 const resource = ResourceBuilder.new().id('r1').build();
 const dailyEvent = EventBuilder.new()
@@ -202,6 +203,7 @@ describe('Features - EventTimelinePremiumStore', () => {
         events: [],
         resources: [resource],
         dataSource,
+        storeFeatures: { dataSource: dataSourceStoreFeature },
         defaultVisibleDate: DEFAULT_TESTING_VISIBLE_DATE,
       };
       const store = new EventTimelinePremiumStore(parameters);

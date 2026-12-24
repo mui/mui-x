@@ -6,6 +6,12 @@ import type { SchedulerDependenciesParameters, SchedulerLazyLoadingParameters } 
 export function areDependenciesFromSource({
   dataSource,
   dependencies,
-}: SchedulerLazyLoadingParameters<any> & SchedulerDependenciesParameters): boolean {
-  return dependencies === undefined && dataSource?.capabilities?.dependencies !== undefined;
+  storeFeatures,
+}: SchedulerLazyLoadingParameters<any> &
+  SchedulerDependenciesParameters & { storeFeatures?: { dataSource?: object } }): boolean {
+  return (
+    Boolean(storeFeatures?.dataSource) &&
+    dependencies === undefined &&
+    dataSource?.capabilities?.dependencies !== undefined
+  );
 }
