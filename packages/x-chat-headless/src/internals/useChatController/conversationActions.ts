@@ -15,12 +15,11 @@ interface ConversationSwitch {
   // The first error to rethrow on routes without a promise.
   thrown?: { error: unknown };
   load?: Promise<void>;
-  isAction?: boolean;
   isRemoval?: boolean;
-  // The controller present before callbacks can start a replacement stream.
-  initialController: AbortController | null;
-  // The run this switch already stopped. `isStreaming` stays true until the reset.
-  stoppedRun?: InFlightRun | null;
+  // The conversation the stream was already kept or stopped for, before its id was published.
+  left?: { id: string | undefined; keepsStream: boolean };
+  // `isStreaming` stays `true` after a stop, until the reset or the end of the stream.
+  stopPhase?: 'stopping' | 'stopped';
 }
 
 export function createConversationActions<Cursor = string>(params: {
@@ -252,40 +251,23 @@ export function createConversationActions<Cursor = string>(params: {
     current.load.catch(current.reject);
   }
 
-  function shouldStopStream(current: ConversationSwitch, id: string | undefined): boolean {
-    const {
-      isStreaming,
-      streamingConversationId,
-      activeStreamAbortController: controller,
-    } = store.state;
+  function hasStreamToStop({ stopPhase }: ConversationSwitch): boolean {
+    const { isStreaming, activeStreamAbortController: controller } = store.state;
     const run = inFlightRunRef.current;
-    if (current.stoppedRun === run) {
-      return false;
-    }
-    if (isStreaming) {
-      // App-driven streams may be unscoped, so routes that close a conversation also stop its original stream.
-      return (
-        streamingConversationId !== id ||
-        (controller === current.initialController &&
-          (current.isAction === true || current.isRemoval === true))
-      );
-    }
+    const isAbortable = controller != null && !controller.signal.aborted;
     // `isStreaming` is `false` while a disconnected run waits to reconnect.
-    const isWaitingToReconnect =
-      run != null && !run.isFinished && controller != null && !controller.signal.aborted;
-    // With nothing in flight, only the `setActiveConversation` action calls `adapter.stop()`.
-    return (
-      isWaitingToReconnect ||
-      (current.isAction === true && controller === current.initialController)
-    );
+    return isStreaming
+      ? stopPhase === undefined || isAbortable
+      : isAbortable && run != null && !run.isFinished;
   }
 
-  function settle(current: ConversationSwitch, id: string | undefined): void {
-    settledId = id;
-    current.load = undefined;
-    loadingSwitch?.finish();
-
-    // Only throws once the stream is kept. Its messages are the reply's, so they are not reloaded.
+  // Returns whether the stream is kept. Its messages are the reply's, so they are not reloaded.
+  function keepOrStopStream(
+    current: ConversationSwitch,
+    id: string | undefined,
+    shouldStop: () => boolean,
+  ): boolean {
+    // Only throws once the stream is kept.
     let keepsStream = true;
     attempt(
       current,
@@ -294,15 +276,48 @@ export function createConversationActions<Cursor = string>(params: {
       },
       true,
     );
-    if (keepsStream) {
-      return;
-    }
-
-    if (shouldStopStream(current, id)) {
-      current.stoppedRun = inFlightRunRef.current;
+    if (!keepsStream && shouldStop()) {
+      current.stopPhase = 'stopping';
       attempt(current, stopStreaming, true);
+      current.stopPhase = 'stopped';
     }
-    if (store.state.activeConversationId !== id) {
+    return keepsStream;
+  }
+
+  // Runs before `id` is published, so a stream that a callback starts is never taken for the one left.
+  // Returns `false` when user code opened another conversation meanwhile: that one wins.
+  function leaveConversation(
+    current: ConversationSwitch,
+    id: string | undefined,
+    shouldStop: () => boolean,
+  ): boolean {
+    const previousId = store.state.activeConversationId;
+    const keepsStream = keepOrStopStream(current, id, shouldStop);
+    if (store.state.activeConversationId !== previousId) {
+      return false;
+    }
+    current.left = { id, keepsStream };
+    return true;
+  }
+
+  function settle(current: ConversationSwitch, id: string | undefined): void {
+    settledId = id;
+    current.load = undefined;
+    loadingSwitch?.finish();
+
+    const { left } = current;
+    current.left = undefined;
+    const keepsStream =
+      left && left.id === id
+        ? left.keepsStream
+        : keepOrStopStream(
+            current,
+            id,
+            () =>
+              hasStreamToStop(current) &&
+              !(store.state.isStreaming && store.state.streamingConversationId === id),
+          );
+    if (keepsStream || store.state.activeConversationId !== id) {
       return;
     }
     if (current.isRemoval) {
@@ -322,6 +337,10 @@ export function createConversationActions<Cursor = string>(params: {
   // Runs `operation` with the user code it calls, then settles for the conversation left active.
   function runSwitch(operation: (current: ConversationSwitch) => void): ConversationSwitch {
     if (currentSwitch) {
+      // Once another conversation has been opened, its stream has to be checked again.
+      if (currentSwitch.left?.id !== store.state.activeConversationId) {
+        currentSwitch.left = undefined;
+      }
       operation(currentSwitch);
       return currentSwitch;
     }
@@ -332,23 +351,27 @@ export function createConversationActions<Cursor = string>(params: {
       resolve = res;
       reject = rej;
     });
-    const current: ConversationSwitch = {
-      completion,
-      reject,
-      initialController: store.state.activeStreamAbortController,
-    };
+    const current: ConversationSwitch = { completion, reject };
     const previousRun = inFlightRunRef.current;
+    const previousRunConversationId = previousRun?.conversationId;
+    const previousStreamingId = store.state.streamingConversationId;
     currentSwitch = current;
     try {
       attempt(current, () => operation(current), true);
       attempt(
         current,
         () => {
-          // After a switch back, only a run started for another conversation needs settling.
+          // After a switch back, only a stream started or kept for another conversation needs settling.
           const run = inFlightRunRef.current;
+          const { isStreaming, streamingConversationId } = store.state;
           if (
             store.state.activeConversationId === settledId &&
-            (!run || run === previousRun || run.conversationId === settledId)
+            (!isStreaming ||
+              streamingConversationId === settledId ||
+              streamingConversationId === previousStreamingId) &&
+            (!run ||
+              run.conversationId === settledId ||
+              (run === previousRun && run.conversationId === previousRunConversationId))
           ) {
             return;
           }
@@ -418,15 +441,20 @@ export function createConversationActions<Cursor = string>(params: {
     }
 
     return runSwitch((current) => {
-      current.isAction = true;
-      attempt(current, () => store.setActiveConversation(id));
+      // Calls `adapter.stop()` even with nothing in flight, but not again from inside a stop.
+      const shouldStop = () => current.stopPhase !== 'stopping';
+      if (leaveConversation(current, id, shouldStop)) {
+        attempt(current, () => store.setActiveConversation(id));
+      }
     }).completion;
   }
 
   function removeActiveConversation(): void {
     runSwitchOrThrow((current) => {
       current.isRemoval = true;
-      store.setActiveConversation(undefined);
+      if (leaveConversation(current, undefined, () => hasStreamToStop(current))) {
+        store.setActiveConversation(undefined);
+      }
     });
   }
 
