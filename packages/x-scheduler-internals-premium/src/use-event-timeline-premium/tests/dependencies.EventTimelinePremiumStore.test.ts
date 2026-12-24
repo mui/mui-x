@@ -1271,6 +1271,7 @@ describe('Dependencies - EventTimelinePremiumStore', () => {
         // eslint-disable-next-line no-new
         new EventTimelinePremiumStoreWithFeatures({
           ...DEFAULT_PARAMS,
+          events: undefined,
           dataSource,
           storeFeatures: {
             dataSource: dataSourceStoreFeature,

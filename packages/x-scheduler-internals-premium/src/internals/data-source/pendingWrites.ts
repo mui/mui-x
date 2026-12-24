@@ -1,7 +1,7 @@
 import type { SchedulerSaveOutcome } from '@mui/x-scheduler-internals/internals';
 import { isDeepEqual } from '@mui/x-internals/isDeepEqual';
 import type { SchedulerDependency } from '../../models';
-import type { ModelChanges } from './changes';
+import type { ResolvedChanges } from './changes';
 
 type Id = string | number;
 
@@ -127,9 +127,10 @@ function resolveListChanges<T extends object>(
   });
   return {
     created,
-    updated: updated.map((update) =>
-      rebaseModel(current.get(update.id) ?? update.before, update, merge),
-    ),
+    updated: updated.map((update) => {
+      const previousModel = current.get(update.id) ?? update.before;
+      return { model: rebaseModel(previousModel, update, merge), previousModel };
+    }),
     deleted: deleted.map((item) => current.get(getId(item)) ?? item),
   };
 }
@@ -142,7 +143,7 @@ export function resolveWrite<TEvent extends object>(
   current: { events: readonly TEvent[]; dependencies?: readonly SchedulerDependency[] },
   getEventId: (event: TEvent) => Id,
   mergeEvent: MergeModel<TEvent>,
-): ModelChanges<TEvent> {
+): ResolvedChanges<TEvent> {
   return {
     events: resolveListChanges(write.events, current.events, getEventId, mergeEvent),
     dependencies: resolveListChanges(write.dependencies, current.dependencies, ({ id }) => id),

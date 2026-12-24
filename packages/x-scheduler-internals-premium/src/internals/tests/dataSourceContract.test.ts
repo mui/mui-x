@@ -171,16 +171,46 @@ afterEach(() => {
       expect(schedulerEventSelectors.isReadOnly(store.state, 'a')).to.equal(true);
     });
 
-    it('should drop the change of an event that is not read-only when the source cannot save', async () => {
+    it('should be read-only when the source cannot save, whatever the event and its resource say', async () => {
       const server = createServer([buildEvent('a', '2025-07-04', { readOnly: false })]);
+      delete server.source.capabilities.editing;
+      const store = await create(server, {
+        resources: [{ ...RESOURCES[0], areEventsReadOnly: false }],
+      });
+      expect(schedulerEventSelectors.isReadOnly(store.state, 'a')).to.equal(true);
+    });
+
+    it('should drop a change when the source cannot save', async () => {
+      const server = createServer(twoEvents());
       delete server.source.capabilities.editing;
       const store = await create(server);
       expect(() => store.updateEvent({ id: 'a', title: 'new a' })).toWarnDev(
         'MUI X Scheduler: A change was ignored because the `dataSource` cannot save it.',
       );
       await flush();
-      expect(titles(store)).to.deep.equal({ a: 'old a' });
+      expect(titles(store)).to.deep.equal({ a: 'old a', b: 'old b' });
       expect(store.state.pendingEventIds.size).to.equal(0);
+    });
+
+    it('should warn when there is also an `events` prop', async () => {
+      const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      await create(createServer(twoEvents()), { events: twoEvents() });
+      expect(consoleWarn.mock.calls.flat().join()).to.contain(
+        '`events` is ignored when there is a `dataSource`',
+      );
+      consoleWarn.mockRestore();
+    });
+
+    it('should not paste an event that is not loaded anymore', async () => {
+      const store = await create(createServer(twoEvents()));
+      store.copyEvent('a');
+      store.goToDate(FAR_DATE);
+      await flush();
+      let pastedId: any;
+      expect(() => {
+        pastedId = store.pasteEvent({ start: FAR_DATE });
+      }).toWarnDev('The event with id="a" was not pasted');
+      expect(pastedId).to.equal(null);
     });
 
     describe('rejected changes', () => {
@@ -283,7 +313,7 @@ afterEach(() => {
         server.saves[0].resolve();
         await flush();
         expect(titles(store).a).to.equal('new a');
-        expect(server.saves[1].request.events.updated[0]).to.include({
+        expect(server.saves[1].request.events.updated[0].model).to.include({
           title: 'new a',
           description: 'other',
         });
@@ -565,20 +595,47 @@ afterEach(() => {
         expect(titles(store)).to.deep.equal({ a: 'new a', b: 'new b' });
       });
 
-      it('should load the range again when a change is refused, as the events can be old', async () => {
-        for (const action of ['reject', 'discard']) {
-          const server = createServer(twoEvents());
-          // eslint-disable-next-line no-await-in-loop
-          const store = await create(server);
-          store.updateEvent({ id: 'a', title: 'mine' });
-          // eslint-disable-next-line no-await-in-loop
-          await flush();
-          server.events = [{ ...server.events[0], title: 'theirs' }];
-          server.saves[0].resolve({ action });
-          // eslint-disable-next-line no-await-in-loop
-          await flush();
-          expect(titles(store)).to.deep.equal({ a: 'theirs' });
-        }
+      it('should load the range again when a change is rejected, as the events can be old', async () => {
+        const server = createServer(twoEvents());
+        const store = await create(server);
+        store.updateEvent({ id: 'a', title: 'mine' });
+        await flush();
+        server.events = [{ ...server.events[0], title: 'theirs' }];
+        server.saves[0].resolve({ action: 'reject' });
+        await flush();
+        expect(titles(store)).to.deep.equal({ a: 'theirs' });
+      });
+
+      it('should not load the range again when a change is discarded', async () => {
+        const server = createServer(twoEvents());
+        const store = await create(server);
+        store.updateEvent({ id: 'a', title: 'mine' });
+        await flush();
+        server.source.getEvents.mockClear();
+        server.saves[0].resolve({ action: 'discard' });
+        await flush();
+        expect(titles(store)).to.deep.equal({ a: 'old a', b: 'old b' });
+        expect(server.source.getEvents.mock.calls).to.have.length(0);
+      });
+
+      it('should send the previous model of an updated event', async () => {
+        const server = createServer(twoEvents());
+        const store = await create(server);
+        store.updateEvent({ id: 'a', title: 'first' });
+        await flush();
+        store.updateEvent({ id: 'a', title: 'second' });
+        await flush();
+        const [first] = server.saves[0].request.events.updated;
+        expect(first.previousModel).to.deep.equal(server.events[0]);
+        server.saves[0].resolve({
+          action: 'accept',
+          events: { updated: [{ ...first.model, version: 2 }] },
+        });
+        await flush();
+        const [second] = server.saves[1].request.events.updated;
+        // What the server saved, for example to compare its version.
+        expect(second.previousModel).to.include({ title: 'first', version: 2 });
+        expect(second.model).to.include({ title: 'second', version: 2 });
       });
 
       it('should only undo the change that failed', async () => {
@@ -634,7 +691,7 @@ afterEach(() => {
         const store = await create(server);
         store.updateEvent({ id: 'a', title: 'new a' });
         await flush();
-        const [saved] = server.saves[0].request.events.updated;
+        const [{ model: saved }] = server.saves[0].request.events.updated;
         server.saves[0].resolve({
           action: 'accept',
           events: {
@@ -685,7 +742,7 @@ afterEach(() => {
         await flush();
         store.updateEvent({ id: 'a', title: 'new a' });
         await flush();
-        const [saved] = server.saves[0].request.events.updated;
+        const [{ model: saved }] = server.saves[0].request.events.updated;
         // Another user changes the event after the save, whose response is still on its way.
         server.events = [{ ...saved, title: 'outside a' }, server.events[1]];
         server.listeners.forEach((listener) => listener());
@@ -766,14 +823,14 @@ afterEach(() => {
         expect(store.state.eventModelList[0]).to.include({ title: 'first', description: 'second' });
         expect(server.saves).to.have.length(1);
 
-        const [first] = server.saves[0].request.events.updated;
+        const [{ model: first }] = server.saves[0].request.events.updated;
         server.saves[0].resolve({
           action: 'accept',
           events: { updated: [{ ...first, title: 'FIRST', version: 2 }] },
         });
         await flush();
         expect(server.saves).to.have.length(2);
-        expect(server.saves[1].request.events.updated[0]).to.include({
+        expect(server.saves[1].request.events.updated[0].model).to.include({
           title: 'FIRST',
           description: 'second',
           version: 2,
@@ -809,7 +866,7 @@ afterEach(() => {
           await flush();
           expect(
             server.saves.map(({ request }) =>
-              new Date(request.events.updated[0].start).toISOString().slice(8, 10),
+              new Date(request.events.updated[0].model.start).toISOString().slice(8, 10),
             ),
           ).to.deep.equal(days);
           expect(starts(store).a).to.equal(`2025-07-${days[2]}T09:00:00.000Z`);
@@ -825,7 +882,7 @@ afterEach(() => {
         await flush();
         server.saves[0].resolve({ action: 'discard' });
         await flush();
-        expect(server.saves[1].request.events.updated[0]).to.include({
+        expect(server.saves[1].request.events.updated[0].model).to.include({
           title: 'old a',
           description: 'kept',
         });
@@ -869,7 +926,7 @@ afterEach(() => {
           events: { created: [{ ...created, id: 'server-1' }] },
         });
         await flush();
-        expect(server.saves[1].request.events.updated[0]).to.include({
+        expect(server.saves[1].request.events.updated[0].model).to.include({
           id: 'server-1',
           title: 'edited',
         });
@@ -951,7 +1008,7 @@ afterEach(() => {
         await flush();
         server.saves[0].resolve({ action: 'discard' });
         await flush();
-        expect(times(server.saves[1].request.events.updated[0])).to.deep.equal([14, 17]);
+        expect(times(server.saves[1].request.events.updated[0].model)).to.deep.equal([14, 17]);
       });
 
       it('should keep the range of a resize made while a surface moves the event', async () => {
@@ -963,7 +1020,7 @@ afterEach(() => {
         await flush();
         server.saves[0].resolve();
         await flush();
-        expect(times(server.saves[1].request.events.updated[0])).to.deep.equal([9, 11]);
+        expect(times(server.saves[1].request.events.updated[0].model)).to.deep.equal([9, 11]);
       });
 
       it('should keep an occurrence whose deletion is rejected when another one is deleted', async () => {
@@ -975,7 +1032,7 @@ afterEach(() => {
         await flush();
         server.saves[0].resolve({ action: 'discard' });
         await flush();
-        expect(exDays(server.saves[1].request.events.updated[0])).to.deep.equal([6]);
+        expect(exDays(server.saves[1].request.events.updated[0].model)).to.deep.equal([6]);
       });
 
       it('should delete an occurrence while a surface detaches another one', async () => {
@@ -987,7 +1044,7 @@ afterEach(() => {
         await flush();
         server.saves[0].resolve();
         await flush();
-        expect(exDays(server.saves[1].request.events.updated[0])).to.deep.equal([4, 6]);
+        expect(exDays(server.saves[1].request.events.updated[0].model)).to.deep.equal([4, 6]);
       });
 
       describe('taking occurrences out of a series', () => {
@@ -1096,7 +1153,7 @@ afterEach(() => {
           await flush();
           edit(store, 6, 9, 'only-this', { color: 'green' });
           await flush();
-          const [saved] = server.saves[0].request.events.updated;
+          const [{ model: saved }] = server.saves[0].request.events.updated;
           server.saves[0].resolve({
             action: 'accept',
             events: { updated: [{ ...saved, title: 'NEW', color: 'pink' }] },
@@ -1164,6 +1221,20 @@ afterEach(() => {
         expect(first.listeners.size).to.equal(0);
         expect(second.listeners.size).to.equal(1);
         expect(titles(store)).to.deep.equal({ z: 'old z' });
+      });
+
+      it('should load the new source when the old one cannot be unsubscribed from', async () => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const first = createServer(twoEvents());
+        first.source.subscribe = () => () => {
+          throw new Error('closed');
+        };
+        const store = await create(first);
+        const second = createServer([buildEvent('z', '2025-07-04')]);
+        store.updateStateFromParameters({ ...store.parameters, dataSource: second.source });
+        await flush();
+        expect(titles(store)).to.deep.equal({ z: 'old z' });
+        consoleError.mockRestore();
       });
 
       it('should load the new source again when a save of the old one settles', async () => {
@@ -1235,7 +1306,7 @@ afterEach(() => {
         first.saves[0].resolve();
         await flush();
         // The change waiting for the first one still reaches the source it was made on.
-        expect(first.saves[1].request.events.updated[0]).to.include({
+        expect(first.saves[1].request.events.updated[0].model).to.include({
           title: 'first',
           description: 'second',
         });
@@ -1275,7 +1346,10 @@ afterEach(() => {
           await flush();
           server.saves[0].resolve(result);
           await flush();
-          expect(server.saves[1].request.events.updated[0]).to.include({ id, title: 'renamed' });
+          expect(server.saves[1].request.events.updated[0].model).to.include({
+            id,
+            title: 'renamed',
+          });
           expect(titles(store)).to.deep.equal({ [id]: 'renamed' });
           expect(server.source.getEvents.mock.calls).to.have.length(1);
         });
@@ -1439,7 +1513,7 @@ afterEach(() => {
         });
         await flush();
         expect(shown.id).to.equal(temporaryId);
-        expect(server.saves[1].request.events.updated[0]).to.include({
+        expect(server.saves[1].request.events.updated[0].model).to.include({
           id: 'server-1',
           title: 'edited',
         });
@@ -1464,7 +1538,7 @@ afterEach(() => {
         // For example a drag that started before the response.
         store.updateEvent({ id: temporaryId, title: 'dropped' });
         await flush();
-        expect(server.saves[1].request.events.updated[0]).to.include({
+        expect(server.saves[1].request.events.updated[0].model).to.include({
           id: 'server-1',
           title: 'dropped',
         });
@@ -1617,7 +1691,9 @@ afterEach(() => {
           }
           await flush();
           const requests = server.saves.map(({ request }) => request.events);
-          const updated = requests.flatMap((events) => events.updated);
+          const updated = requests.flatMap((events) =>
+            events.updated.map(({ model }: any) => model),
+          );
           const created = requests.flatMap((events) => events.created);
           expect(updated).to.deep.equal([
             { ...buildCustomEvent('a', '2025-07-04'), name: 'new a' },
@@ -1653,7 +1729,7 @@ afterEach(() => {
       expect(server.saves).to.have.length(1);
       const { created, updated, deleted } = server.saves[0].request.events;
       expect(deleted.map((event: any) => event.title)).to.deep.equal(['old a', 'old b']);
-      expect(updated.map((event: any) => event.title)).to.deep.equal(['new c', 'new d']);
+      expect(updated.map(({ model }: any) => model.title)).to.deep.equal(['new c', 'new d']);
       expect(created.map((event: any) => event.title)).to.deep.equal(['one', 'two']);
       server.saves[0].resolve({
         action: 'accept',
@@ -1682,7 +1758,7 @@ afterEach(() => {
       store.updateEvent({ id: 'a', title: 'new a' });
       store.deleteEvent('a');
       await flush();
-      const [first] = server.saves[0].request.events.updated;
+      const [{ model: first }] = server.saves[0].request.events.updated;
       server.saves[0].resolve({ action: 'accept', events: { updated: [{ ...first, etag: '2' }] } });
       await flush();
       expect(server.saves[1].request.events.deleted[0]).to.include({ id: 'a', etag: '2' });
@@ -1780,29 +1856,13 @@ afterEach(() => {
         await failSave(server);
         store.state.errors[0].retry();
         await flush();
-        expect(server.saves[1].request.events.updated[0]).to.include({
+        expect(server.saves[1].request.events.updated[0].model).to.include({
           title: 'new a',
           description: 'outside',
         });
       });
 
-      it('should send a created event with the same temporary id', async () => {
-        const server = createServer(twoEvents());
-        const store = await create(server);
-        const id = store.createEvent({
-          title: 'created',
-          start: createDate('2025-07-04T09:00:00Z'),
-          end: createDate('2025-07-04T10:00:00Z'),
-          resource: 'r1',
-        });
-        await flush();
-        await failSave(server);
-        store.state.errors[0].retry();
-        await flush();
-        expect(server.saves[1].request.events.created[0].id).to.equal(id);
-      });
-
-      it('should not create an event again when the server saved it with its id', async () => {
+      it('should not be possible for a creation, as the server can have saved it with another id', async () => {
         const server = createServer(twoEvents());
         const store = await create(server);
         store.createEvent({
@@ -1812,17 +1872,12 @@ afterEach(() => {
           resource: 'r1',
         });
         await flush();
-        const [created] = server.saves[0].request.events.created;
-        server.events = [
-          ...server.events,
-          { ...created, start: '2025-07-04T09:00:00.000Z', end: '2025-07-04T10:00:00.000Z' },
-        ];
+        server.events = [...server.events, buildEvent('server-1', '2025-07-04')];
         await failSave(server);
-        store.state.errors[0].retry();
-        await flush();
-        expect(server.saves).to.have.length(1);
-        expect(store.state.errors).to.have.length(0);
-        expect(store.state.eventModelList).to.have.length(3);
+        expect(store.state.errors.map(({ code, retry }: any) => [code, retry])).to.deep.equal([
+          ['somethingWentWrongError', undefined],
+        ]);
+        expect(titles(store)).to.deep.equal({ a: 'old a', b: 'old b', 'server-1': 'old server-1' });
       });
 
       it('should keep the other failed saves', async () => {
@@ -2156,19 +2211,18 @@ describe('EventTimelinePremiumStore - data source dependencies', () => {
     expect(store.state.dependencyModelList[0]).to.include({ lag: 2, lagUnit: 'day' });
   });
 
-  it('should not create a dependency again when the server saved it before failing', async () => {
+  it('should not offer to create a dependency again when its save fails', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const server = createServer([buildEvent('a', '2025-07-04'), buildEvent('b', '2025-07-06')], []);
     const store = await createTimeline(server);
-    const { id } = store.addDependency({ source: 'a', target: 'b', type: 'FinishToStart' });
+    store.addDependency({ source: 'a', target: 'b', type: 'FinishToStart' });
     await flush();
-    server.dependencies = [link(id, 'a', 'b')];
+    server.dependencies = [link('server-d', 'a', 'b')];
     server.saves[0].reject(new Error('timeout'));
     await flush();
-    store.state.errors[0].retry();
-    await flush();
-    expect(server.saves).to.have.length(1);
-    expect(dependencyIds(store)).to.deep.equal([id]);
+    expect(store.state.errors).to.have.length(1);
+    expect(store.state.errors[0].retry).to.equal(undefined);
+    expect(dependencyIds(store)).to.deep.equal(['server-d']);
     consoleError.mockRestore();
   });
 
@@ -2194,7 +2248,7 @@ describe('EventTimelinePremiumStore - data source dependencies', () => {
     });
     await flush();
     expect(server.saves).to.have.length(1);
-    expect(server.saves[0].request.events.updated.map((event: any) => event.id)).to.deep.equal([
+    expect(server.saves[0].request.events.updated.map(({ model }: any) => model.id)).to.deep.equal([
       'a',
       'b',
     ]);
@@ -2215,7 +2269,7 @@ describe('EventTimelinePremiumStore - data source dependencies', () => {
     expect(server.saves).to.have.length(1);
     const { request } = server.saves[0];
     expect(request.dependencies.created).to.have.length(1);
-    expect(request.events.updated.map((event: any) => event.id)).to.deep.equal(['b']);
+    expect(request.events.updated.map(({ model }: any) => model.id)).to.deep.equal(['b']);
     expect(dependencyIds(store)).to.have.length(1);
     server.saves[0].resolve({ action: 'discard' });
     await flush();
@@ -2342,8 +2396,8 @@ describe('EventTimelinePremiumStore - data source dependencies', () => {
     server.saves[0].resolve();
     await flush();
     const updated = server.saves[1].request.events.updated;
-    expect(updated.map((event: any) => event.id)).to.deep.equal(['a', 'b']);
-    expect(updated[1].title).to.equal('renamed');
+    expect(updated.map(({ model }: any) => model.id)).to.deep.equal(['a', 'b']);
+    expect(updated[1].model.title).to.equal('renamed');
   });
 
   it('should edit and delete a dependency the server did not create yet', async () => {
@@ -2359,7 +2413,10 @@ describe('EventTimelinePremiumStore - data source dependencies', () => {
       dependencies: { created: [{ ...created, id: 'server-d' }] },
     });
     await flush();
-    expect(server.saves[1].request.dependencies.updated[0]).to.include({ id: 'server-d', lag: 1 });
+    expect(server.saves[1].request.dependencies.updated[0].model).to.include({
+      id: 'server-d',
+      lag: 1,
+    });
     store.deleteDependency('server-d');
     await flush();
     server.saves[1].resolve();
@@ -2387,9 +2444,9 @@ describe('EventTimelinePremiumStore - data source dependencies', () => {
       // eslint-disable-next-line no-await-in-loop
       await flush();
     }
-    expect(server.saves.map(({ request }) => request.dependencies.updated[0].lag)).to.deep.equal([
-      1, 2, 1,
-    ]);
+    expect(
+      server.saves.map(({ request }) => request.dependencies.updated[0].model.lag),
+    ).to.deep.equal([1, 2, 1]);
   });
 
   it('should drop a dependency waiting for two events when one is not created', async () => {
@@ -2624,7 +2681,7 @@ describe('EventTimelinePremiumStore - data source dependencies', () => {
       created[0].id = 's1';
       server.saves[0].resolve({ action: 'accept', events: { created } });
       await flush();
-      expect(server.saves[1].request.events.updated[0]).to.deep.include({
+      expect(server.saves[1].request.events.updated[0].model).to.deep.include({
         id: 's1',
         title: 'renamed',
       });
@@ -2683,7 +2740,7 @@ describe('EventTimelinePremiumStore - data source dependencies', () => {
     store[Symbol.dispose]();
     server.saves[0].resolve();
     await flush();
-    expect(server.saves[1].request.events.updated[0].title).to.equal('second');
+    expect(server.saves[1].request.events.updated[0].model.title).to.equal('second');
   });
 
   it('should load the events again when a created event is returned without an id', async () => {

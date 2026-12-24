@@ -239,6 +239,10 @@ export interface SchedulerState<TEvent extends object = any> {
    */
   readOnly: boolean;
   /**
+   * Whether the data source cannot save the changes, which makes every event read-only.
+   */
+  isDataSourceReadOnly: boolean;
+  /**
    * Pending operation to apply when the user selects the scope in the recurring scope dialog.
    */
   pendingRecurringEventOperation: PendingRecurringEventOperation | null;

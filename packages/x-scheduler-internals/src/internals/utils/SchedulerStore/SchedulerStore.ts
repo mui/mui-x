@@ -414,6 +414,7 @@ export class SchedulerStore<
       eventColor: parameters.eventColor ?? 'teal',
       showCurrentTimeIndicator: parameters.showCurrentTimeIndicator ?? true,
       readOnly: parameters.readOnly || isDataSourceReadOnly(parameters),
+      isDataSourceReadOnly: isDataSourceReadOnly(parameters),
       eventCreation: parameters.eventCreation ?? true,
     };
   }
@@ -1523,7 +1524,24 @@ export class SchedulerStore<
       return null;
     }
 
-    const original = schedulerEventSelectors.processedEventRequired(this.state, copiedEvent.id);
+    const refuse = (reason: string) => {
+      if (process.env.NODE_ENV !== 'production') {
+        warnOnce(
+          [
+            `MUI X Scheduler: The event with id="${String(copiedEvent.id)}" was not pasted.`,
+            reason,
+          ].join('\n'),
+        );
+      }
+      return null;
+    };
+
+    const original = schedulerEventSelectors.processedEvent(this.state, copiedEvent.id);
+    if (!original) {
+      return refuse(
+        'It is not loaded anymore, for example because it was deleted or is out of the visible range of the `dataSource`.',
+      );
+    }
     const { displayTimezone } = this.state;
     const cleanChanges: Partial<SchedulerEventUpdatedProperties> = { ...changes };
     const allDay = cleanChanges.allDay ?? original.allDay ?? false;
@@ -1560,18 +1578,6 @@ export class SchedulerStore<
       );
     }
     const isMovingDates = cleanChanges.start != null;
-
-    const refuse = (reason: string) => {
-      if (process.env.NODE_ENV !== 'production') {
-        warnOnce(
-          [
-            `MUI X Scheduler: The event with id="${String(copiedEvent.id)}" was not pasted.`,
-            reason,
-          ].join('\n'),
-        );
-      }
-      return null;
-    };
 
     // A change of row or all-day status must apply together with the new dates.
     if (

@@ -43,6 +43,7 @@ import {
   getDependencyId,
   renameDependencyEvents,
   settleChanges,
+  toModelChanges,
 } from '../data-source/changes';
 import type { LoadedData, ModelChanges, SettledChanges } from '../data-source/changes';
 import { rebaseCopy, rebaseUpdates, resolveWrite } from '../data-source/pendingWrites';
@@ -141,7 +142,7 @@ export class SchedulerLazyLoadingPlugin<
     }
     this.usesSourceDependencies = this.hasSourceDependencies();
     this.warnIgnoredParameters();
-    this.disposables.defer(() => this.unsubscribeFromSource?.());
+    this.disposables.defer(() => this.stopListening());
     this.disposables.defer(store.subscribeEvent('eventsUpdated', this.handleEventsUpdated));
     this.disposables.defer(() => {
       this.request?.controller.abort();
@@ -172,6 +173,19 @@ export class SchedulerLazyLoadingPlugin<
   }
 
   private unsubscribeFromSource: (() => void) | null = null;
+
+  private stopListening() {
+    const unsubscribe = this.unsubscribeFromSource;
+    this.unsubscribeFromSource = null;
+    try {
+      unsubscribe?.();
+    } catch (error) {
+      console.error(
+        'MUI X Scheduler: The function returned by `dataSource.subscribe()` failed, so the previous source can still notify its changes.',
+        error,
+      );
+    }
+  }
 
   /**
    * Loads the range from the new source when the `dataSource` parameter changes, or goes back to
@@ -212,8 +226,7 @@ export class SchedulerLazyLoadingPlugin<
     this.loadedKey = null;
     this.unsentWrite = null;
     this.writesBeforeReload.clear();
-    this.unsubscribeFromSource?.();
-    this.unsubscribeFromSource = null;
+    this.stopListening();
     this.dismissSaveErrors();
     // The events of the two sources can have the same ids.
     this.store.stopEditing();
@@ -238,9 +251,18 @@ export class SchedulerLazyLoadingPlugin<
   private sourceChangeCount = 0;
 
   private warnIgnoredParameters() {
-    const { dataSource, onEventsChange, onDependenciesChange } = this.store.parameters;
+    const { dataSource, events, onEventsChange, onDependenciesChange } = this.store.parameters;
     if (process.env.NODE_ENV === 'production' || !dataSource) {
       return;
+    }
+    if (events && events.length > 0) {
+      warnOnce(
+        [
+          'MUI X Scheduler: `events` is ignored when there is a `dataSource`.',
+          'Only the events of the data source are displayed.',
+          'Return them from `dataSource.getEvents()`, or remove one of the two.',
+        ].join('\n'),
+      );
     }
     const ignored = [
       onEventsChange && 'onEventsChange',
@@ -753,8 +775,8 @@ export class SchedulerLazyLoadingPlugin<
         warnOnce(
           [
             'MUI X Scheduler: A change was ignored because the `dataSource` cannot save it.',
-            'Without `capabilities.editing`, the component is read-only, but an event or a resource that sets its own read-only property to `false` can still be edited.',
-            'Add `capabilities.editing.persist` to the `dataSource`, or remove that property.',
+            'Without `capabilities.editing`, the component is read-only.',
+            'Add `capabilities.editing.persist` to the `dataSource`.',
           ].join('\n'),
         );
       }
@@ -788,6 +810,13 @@ export class SchedulerLazyLoadingPlugin<
   }
 
   private addSaveError(errorKey: string, { events, dependencies }: PendingWrite<TEvent>) {
+    const shownKeys = new Set(this.store.state.errors.map(({ key }) => key));
+    this.saveErrors.forEach((_, key) => {
+      if (!shownKeys.has(key)) {
+        // Closed by the user.
+        this.saveErrors.delete(key);
+      }
+    });
     this.saveErrors.set(
       errorKey,
       new Set([
@@ -848,11 +877,11 @@ export class SchedulerLazyLoadingPlugin<
         if (!isEmpty(changes.events) || !isEmpty(changes.dependencies)) {
           const result: SchedulerDataSourcePersistResult<TEvent> | void =
             await session.source.capabilities!.editing!.persist({ changes: copyChanges(changes) });
-          const settledChanges = settleChanges(changes, result, this.getEventId);
+          const settledChanges = settleChanges(toModelChanges(changes), result, this.getEventId);
           this.assertReadable(settledChanges);
           settled = settledChanges;
-          isRefused = settled === null;
           if (result?.action === 'reject') {
+            isRefused = true;
             outcome = { status: 'rejected', errors: result.errors };
           }
         }
@@ -947,6 +976,8 @@ export class SchedulerLazyLoadingPlugin<
   ) {
     const newerWrites = session.pendingWrites.slice(session.pendingWrites.indexOf(write) + 1);
     if (
+      // The server can have saved it with another id before failing.
+      write.events.created.length + write.dependencies.created.length > 0 ||
       session !== this.session ||
       // Trying again would undo what the user did after.
       newerWrites.some((entry) => this.getRequiredWrites(entry, [write]).length > 0)
@@ -971,19 +1002,7 @@ export class SchedulerLazyLoadingPlugin<
   ) {
     this.store.dismissError(errorKey);
     this.saveErrors.delete(errorKey);
-    // The server can have saved the change before failing, with the ids of the client.
-    const eventIds = new Set(session.loaded.events.map(this.getEventId));
-    const dependencyIds = new Set(session.loaded.dependencies?.map(getDependencyId));
-    this.queueWrite(session, {
-      events: {
-        ...events,
-        created: events.created.filter((event) => !eventIds.has(this.getEventId(event))),
-      },
-      dependencies: {
-        ...dependencies,
-        created: dependencies.created.filter(({ id }) => !dependencyIds.has(id)),
-      },
-    });
+    this.queueWrite(session, { events, dependencies });
   }
 
   /**
@@ -1254,7 +1273,7 @@ export class SchedulerLazyLoadingPlugin<
     let { loaded: result } = this.session!;
     const pendingEventIds = new Set<SchedulerEventId>();
     for (const write of this.session!.pendingWrites) {
-      const changes = resolveWrite(write, result, this.getEventId, this.mergeEvent);
+      const changes = toModelChanges(resolveWrite(write, result, this.getEventId, this.mergeEvent));
       if (!write.isHeld) {
         result = applyChanges(result, changes, this.getEventId);
       }

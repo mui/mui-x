@@ -3,6 +3,7 @@ import type { SchedulerEventId } from '@mui/x-scheduler-internals/models';
 import type {
   SchedulerDataSourceChanges,
   SchedulerDataSourcePersistResult,
+  SchedulerDataSourceUpdate,
   SchedulerDependency,
 } from '../../models';
 
@@ -15,6 +16,22 @@ type Id = string | number;
  */
 export interface ModelChanges<TEvent extends object> {
   events: { created: TEvent[]; updated: TEvent[]; deleted: TEvent[] };
+  dependencies: {
+    created: SchedulerDependency[];
+    updated: SchedulerDependency[];
+    deleted: SchedulerDependency[];
+  };
+}
+
+/**
+ * Same as `SchedulerDataSourceChanges`, with complete models.
+ */
+export interface ResolvedChanges<TEvent extends object> {
+  events: {
+    created: TEvent[];
+    updated: SchedulerDataSourceUpdate<TEvent>[];
+    deleted: TEvent[];
+  };
   dependencies: SchedulerDataSourceChanges<TEvent>['dependencies'];
 }
 
@@ -157,11 +174,34 @@ export function renameDependencyEvents(
     : { ...dependency, source, target };
 }
 
-const copyLists = <T extends object>(lists: { created: T[]; updated: T[]; deleted: T[] }) => {
+const getModels = <T extends object>(updates: readonly SchedulerDataSourceUpdate<T>[]) =>
+  updates.map(({ model }) => model);
+
+/**
+ * The changes with only the new models of the updates.
+ */
+export function toModelChanges<TEvent extends object>({
+  events,
+  dependencies,
+}: ResolvedChanges<TEvent>): ModelChanges<TEvent> {
+  return {
+    events: { ...events, updated: getModels(events.updated) },
+    dependencies: { ...dependencies, updated: getModels(dependencies.updated) },
+  };
+}
+
+const copyLists = <T extends object>(lists: {
+  created: T[];
+  updated: SchedulerDataSourceUpdate<T>[];
+  deleted: T[];
+}) => {
   const copy = (list: T[]) => list.map((item) => ({ ...item }));
   return {
     created: copy(lists.created),
-    updated: copy(lists.updated),
+    updated: lists.updated.map(({ model, previousModel }) => ({
+      model: { ...model },
+      previousModel: { ...previousModel },
+    })),
     deleted: copy(lists.deleted),
   };
 };
@@ -172,7 +212,7 @@ const copyLists = <T extends object>(lists: { created: T[]; updated: T[]; delete
 export function copyChanges<TEvent extends object>({
   events,
   dependencies,
-}: ModelChanges<TEvent>): SchedulerDataSourceChanges<TEvent> {
+}: ResolvedChanges<TEvent>): SchedulerDataSourceChanges<TEvent> {
   return { events: copyLists(events), dependencies: copyLists(dependencies) };
 }
 

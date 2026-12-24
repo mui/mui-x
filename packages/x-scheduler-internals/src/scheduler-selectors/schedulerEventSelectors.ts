@@ -65,6 +65,9 @@ const isEventReadOnlySelector = (state: State, eventId: SchedulerEventId) => {
   if (!processedEvent) {
     return false;
   }
+  if (state.isDataSourceReadOnly) {
+    return true;
+  }
 
   return resolveEventProperty({
     state,

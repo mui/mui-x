@@ -20,6 +20,7 @@ const buildEvent = (id: string, index: number, title = `old ${id}`) => ({
   end: day(index).getTime() + 1000,
 });
 const EMPTY = { created: [], updated: [], deleted: [] };
+const toUpdate = <T extends object>(model: T) => ({ model, previousModel: model });
 
 function setup(options: object = {}) {
   const server = { events: [buildEvent('a', 1), buildEvent('b', 8)] };
@@ -128,7 +129,7 @@ describe('createCachedDataSource', () => {
     const loading = cached.getEvents(request(7, 14));
     await cached.capabilities.editing!.persist({
       changes: {
-        events: { ...EMPTY, updated: [buildEvent('b', 8, 'saved b')] },
+        events: { ...EMPTY, updated: [toUpdate(buildEvent('b', 8, 'saved b'))] },
         dependencies: EMPTY,
       },
     });
@@ -193,7 +194,11 @@ describe('createCachedDataSource', () => {
     await load(cached.getEvents(request(0, 14)));
     await cached.capabilities!.editing!.persist({
       changes: {
-        events: { ...EMPTY, updated: [buildEvent('a', 9, 'new a')], deleted: [buildEvent('b', 9)] },
+        events: {
+          ...EMPTY,
+          updated: [toUpdate(buildEvent('a', 9, 'new a'))],
+          deleted: [buildEvent('b', 9)],
+        },
         dependencies: EMPTY,
       },
     });
@@ -219,23 +224,66 @@ describe('createCachedDataSource', () => {
     expect(ids(await load(cached.getEvents(request(0, 7))))).to.deep.equal(['a', 'server-1']);
   });
 
-  it('should request again when the save is discarded or rejected, as the events can be old', async () => {
+  [
+    { action: 'discard', name: 'keep the loaded ranges when a save is discarded', changes: 0 },
+    {
+      action: 'reject',
+      name: 'request again when a save is rejected, as the events can be old',
+      changes: 1,
+    },
+  ].forEach(({ action, name, changes: expectedChanges }) => {
+    it(`should ${name}`, async () => {
+      const { cached, source } = setup();
+      const listener = vi.fn();
+      cached.subscribe!('change', listener);
+      await load(cached.getEvents(request(0, 7)));
+      source.capabilities.editing.persist.mockResolvedValueOnce({ action });
+      await cached.capabilities!.editing!.persist({
+        changes: {
+          events: { ...EMPTY, updated: [toUpdate(buildEvent('a', 1, 'new a'))] },
+          dependencies: EMPTY,
+        },
+      });
+      await load(cached.getEvents(request(0, 7)));
+      expect(listener.mock.calls).to.have.length(expectedChanges);
+      expect(source.getEvents.mock.calls).to.have.length(1 + expectedChanges);
+    });
+  });
+
+  it('should request again at once when it is invalidated during a request', async () => {
     const { cached, source } = setup();
-    const listener = vi.fn();
-    cached.subscribe!('change', listener);
-    const changes = {
-      events: { ...EMPTY, updated: [buildEvent('a', 1, 'new a')] },
-      dependencies: EMPTY,
-    };
-    await load(cached.getEvents(request(0, 7)));
-    source.capabilities.editing.persist.mockResolvedValueOnce({ action: 'discard' });
-    await cached.capabilities!.editing!.persist({ changes });
-    await load(cached.getEvents(request(0, 7)));
-    source.capabilities.editing.persist.mockResolvedValueOnce({ action: 'reject' });
-    await cached.capabilities!.editing!.persist({ changes });
-    await load(cached.getEvents(request(0, 7)));
-    expect(listener.mock.calls).to.have.length(2);
-    expect(source.getEvents.mock.calls).to.have.length(3);
+    const signals: AbortSignal[] = [];
+    let filter = 'old';
+    source.getEvents.mockImplementation(({ signal }: any) => {
+      signals.push(signal);
+      const events = [buildEvent(filter, 1)];
+      return new Promise((resolve) => {
+        setTimeout(() => resolve({ events }), 1000);
+      });
+    });
+    const result = Promise.resolve(cached.getEvents(request(0, 7)));
+    await vi.advanceTimersByTimeAsync(500);
+    filter = 'new';
+    cached.invalidate();
+    await vi.advanceTimersByTimeAsync(1500);
+    expect((await result).events.map(({ id }: any) => id)).to.deep.equal(['new']);
+    expect(signals.map(({ aborted }) => aborted)).to.deep.equal([true, false]);
+  });
+
+  it('should abort the request sent after an invalidation when the component leaves the range', async () => {
+    const { cached, source } = setup();
+    source.getEvents.mockImplementation(() => new Promise(() => {}));
+    const controller = new AbortController();
+    const result = Promise.resolve(
+      cached.getEvents({ ...request(0, 7), signal: controller.signal }),
+    );
+    const settled = result.catch((error: any) => error.name);
+    await vi.advanceTimersByTimeAsync(500);
+    cached.invalidate();
+    await vi.advanceTimersByTimeAsync(500);
+    controller.abort();
+    expect(await settled).to.equal('AbortError');
+    expect((source.getEvents.mock.calls as any).at(-1)[0].signal.aborted).to.equal(true);
   });
 
   it('should request again when a save fails, as the server can have saved a part of it', async () => {
@@ -244,14 +292,14 @@ describe('createCachedDataSource', () => {
     cached.subscribe!('change', listener);
     await load(cached.getEvents(request(0, 7)));
     source.capabilities.editing.persist.mockRejectedValueOnce(new Error('timeout'));
-    await cached
-      .capabilities!.editing!.persist({
+    await Promise.resolve(
+      cached.capabilities!.editing!.persist({
         changes: {
-          events: { ...EMPTY, updated: [buildEvent('a', 1, 'new a')] },
+          events: { ...EMPTY, updated: [toUpdate(buildEvent('a', 1, 'new a'))] },
           dependencies: EMPTY,
         },
-      })
-      .catch(() => {});
+      }),
+    ).catch(() => {});
     expect(listener.mock.calls).to.have.length(1);
     await load(cached.getEvents(request(0, 7)));
     expect(source.getEvents.mock.calls).to.have.length(2);
@@ -341,7 +389,10 @@ describe('createCachedDataSource', () => {
     await load(Promise.resolve(dependencies.getDependencies(request(0, 7))));
     const save = (id: string) =>
       editing.persist({
-        changes: { events: { ...EMPTY, updated: [buildEvent(id, 2)] }, dependencies: EMPTY },
+        changes: {
+          events: { ...EMPTY, updated: [toUpdate(buildEvent(id, 2))] },
+          dependencies: EMPTY,
+        },
       });
     await save('a');
     await load(Promise.resolve(dependencies.getDependencies(request(0, 7))));
@@ -363,7 +414,7 @@ describe('createCachedDataSource', () => {
     await load(cached.getEvents(request(0, 7)));
     const saving = cached.capabilities!.editing!.persist({
       changes: {
-        events: { ...EMPTY, updated: [buildEvent('a', 1, 'new a')] },
+        events: { ...EMPTY, updated: [toUpdate(buildEvent('a', 1, 'new a'))] },
         dependencies: EMPTY,
       },
     });
@@ -398,7 +449,10 @@ describe('createCachedDataSource', () => {
     const { dependencies, editing } = cached.capabilities as any;
     await load(Promise.resolve(dependencies.getDependencies(request(0, 7))));
     await editing.persist({
-      changes: { events: EMPTY, dependencies: { ...EMPTY, updated: [{ ...dependency, lag: 1 }] } },
+      changes: {
+        events: EMPTY,
+        dependencies: { ...EMPTY, updated: [toUpdate({ ...dependency, lag: 1 })] },
+      },
     });
     const { dependencies: links } = await dependencies.getDependencies(request(0, 7));
     expect(links[0].lag).to.equal(1);
@@ -421,7 +475,7 @@ describe('createCachedDataSource', () => {
     const save = (title: string) =>
       cached.capabilities!.editing!.persist({
         changes: {
-          events: { ...EMPTY, updated: [buildEvent('a', 1, title)] },
+          events: { ...EMPTY, updated: [toUpdate(buildEvent('a', 1, title))] },
           dependencies: EMPTY,
         },
       });
@@ -447,7 +501,7 @@ describe('createCachedDataSource', () => {
     const { cached, source } = setup();
     const pending = cached.getEvents(request(0, 7));
     cached.invalidate();
-    await pending;
+    await load(pending);
     await load(cached.getEvents(request(0, 7)));
     expect(source.getEvents.mock.calls).to.have.length(2);
   });
@@ -469,7 +523,7 @@ describe('createCachedDataSource', () => {
     const pending = slow.getEvents(request(0, 7));
     await slow.capabilities!.editing!.persist({
       changes: {
-        events: { ...EMPTY, updated: [buildEvent('a', 1, 'new a')] },
+        events: { ...EMPTY, updated: [toUpdate(buildEvent('a', 1, 'new a'))] },
         dependencies: EMPTY,
       },
     });
@@ -530,7 +584,7 @@ describe('createCachedDataSource', () => {
     await load(getDependencies(request(7, 14)));
     await cached.capabilities!.editing!.persist({
       changes: {
-        events: { ...EMPTY, updated: [buildEvent('a', 9)] },
+        events: { ...EMPTY, updated: [toUpdate(buildEvent('a', 9))] },
         dependencies: EMPTY,
       },
     });
@@ -547,7 +601,7 @@ describe('createCachedDataSource', () => {
     await expect(() =>
       cached.capabilities!.editing!.persist({
         changes: {
-          events: { ...EMPTY, updated: server.events },
+          events: { ...EMPTY, updated: server.events.map(toUpdate) },
           dependencies: EMPTY,
         },
       }),

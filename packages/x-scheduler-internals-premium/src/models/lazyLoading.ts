@@ -1,4 +1,5 @@
 import type { SchedulerChangeErrors } from '@mui/x-scheduler-internals/internals';
+import type { SchedulerEvent } from '@mui/x-scheduler-internals/models';
 import type { SchedulerDependency } from './dependency';
 
 /**
@@ -47,13 +48,21 @@ export type SchedulerDataSourceCreatedEvent<TEvent extends object> = Partial<TEv
   Pick<TEvent, Extract<keyof TEvent, 'id' | 'title' | 'start' | 'end'>>;
 
 /**
+ * A model changed by the user, with the last one the data source returned or saved.
+ */
+export interface SchedulerDataSourceUpdate<TModel extends object> {
+  model: TModel;
+  previousModel: TModel;
+}
+
+/**
  * A change to save. It is all-or-nothing: moving an event can move its successors, and editing a
  * recurring event can update one event and create another.
  */
 export interface SchedulerDataSourceChanges<TEvent extends object> {
   events: {
     created: SchedulerDataSourceCreatedEvent<TEvent>[];
-    updated: TEvent[];
+    updated: SchedulerDataSourceUpdate<TEvent>[];
     deleted: TEvent[];
   };
   /**
@@ -62,7 +71,7 @@ export interface SchedulerDataSourceChanges<TEvent extends object> {
    */
   dependencies: {
     created: SchedulerDependency[];
-    updated: SchedulerDependency[];
+    updated: SchedulerDataSourceUpdate<SchedulerDependency>[];
     deleted: SchedulerDependency[];
   };
 }
@@ -76,10 +85,9 @@ export interface SchedulerDataSourcePersistRequest<TEvent extends object> {
  *   have the length and order of the request, `updated` can contain any other event the server changed.
  *   Without `created`, the created models keep the id they were sent with.
  * - `reject`: the change is undone, and `errors` tells the user why, or a generic error without it.
- *   The event dialog stays open with what the user wrote.
+ *   The event dialog stays open with what the user wrote. The range is loaded again, as the events
+ *   on screen can be old.
  * - `discard`: the change is undone without showing an error, and the event dialog closes.
- *
- * The range is loaded again after `reject` and `discard`, as the events on screen can be old.
  */
 export type SchedulerDataSourcePersistResult<TEvent extends object> =
   | {
@@ -90,8 +98,13 @@ export type SchedulerDataSourcePersistResult<TEvent extends object> =
         updated?: readonly SchedulerDependency[];
       };
     }
-  | { action: 'reject'; errors?: SchedulerChangeErrors }
-  | { action: 'discard' };
+  | {
+      action: 'reject';
+      errors?: SchedulerChangeErrors;
+      events?: never;
+      dependencies?: never;
+    }
+  | { action: 'discard'; events?: never; dependencies?: never };
 
 export interface SchedulerDataSourceEditingCapability<TEvent extends object> {
   /**
@@ -102,7 +115,10 @@ export interface SchedulerDataSourceEditingCapability<TEvent extends object> {
    */
   persist: (
     request: SchedulerDataSourcePersistRequest<TEvent>,
-  ) => Promise<SchedulerDataSourcePersistResult<TEvent> | void>;
+  ) =>
+    | SchedulerDataSourcePersistResult<TEvent>
+    | void
+    | Promise<SchedulerDataSourcePersistResult<TEvent> | void>;
 }
 
 export interface SchedulerDataSourceDependenciesCapability {
@@ -135,7 +151,29 @@ export interface SchedulerDataSourceCapabilities<TEvent extends object> {
   dependencies?: SchedulerDataSourceDependenciesCapability;
 }
 
-export interface SchedulerDataSource<TEvent extends object> {
+/**
+ * What a data source can notify, with the payload of each event.
+ */
+export interface SchedulerDataSourceEvents {
+  /**
+   * The data changed outside of the component.
+   */
+  change: void;
+}
+
+/**
+ * An event and its listener, kept together so checking the event narrows both.
+ */
+export type SchedulerDataSourceSubscribeArgs = {
+  [Event in keyof SchedulerDataSourceEvents]: [
+    event: Event,
+    listener: SchedulerDataSourceEvents[Event] extends void
+      ? () => void
+      : (payload: SchedulerDataSourceEvents[Event]) => void,
+  ];
+}[keyof SchedulerDataSourceEvents];
+
+export interface SchedulerDataSource<TEvent extends object = SchedulerEvent> {
   /**
    * Loads the events of the visible range. When they are already loaded, return them without a
    * promise to display them at once, without a loading state.
@@ -153,9 +191,9 @@ export interface SchedulerDataSource<TEvent extends object> {
   }) => SchedulerDataSourceEventsResult<TEvent> | undefined;
   /**
    * Registers a listener to call when the data changed outside of the component.
-   * The component then loads its range again. Ignore the types you don't know: others can be added.
+   * The component then loads its range again. Ignore the events you don't know: others can be added.
    */
-  subscribe?: (type: 'change', listener: () => void) => () => void;
+  subscribe?: (...args: SchedulerDataSourceSubscribeArgs) => () => void;
   /**
    * The optional operations of the data source.
    */

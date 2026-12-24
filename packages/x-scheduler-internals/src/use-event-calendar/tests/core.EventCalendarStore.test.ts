@@ -107,6 +107,7 @@ describe('Core - EventCalendarStore', () => {
         occurrencePlaceholder: null,
         pendingEventIds: new Set(),
         isSaving: false,
+        isDataSourceReadOnly: false,
         eventCreationIds: new Map(),
         pendingDeleteConfirmation: null,
         pendingRecurringEventOperation: null,

@@ -6,8 +6,8 @@ import type {
   SchedulerDataSourceQuery,
   SchedulerDependency,
 } from '../../models';
-import { copyChanges, getDependencyId, settleChanges } from './changes';
-import type { ModelChanges } from './changes';
+import { copyChanges, getDependencyId, settleChanges, toModelChanges } from './changes';
+import type { ModelChanges, ResolvedChanges } from './changes';
 import { readDependencies, readEvents } from './readResult';
 import { createRangeCache } from './createRangeCache';
 import { getMissingRange } from './ranges';
@@ -114,6 +114,43 @@ export function createCachedDataSource<TEvent extends object>(
     emitChange();
   };
 
+  // The loads the components wait for.
+  const runningLoads = new Set<() => void>();
+
+  /**
+   * Runs a load again when `invalidate()` is called before it settles, for example because a
+   * filter changed. The other changes don't restart it: with a source that changes often, it would
+   * never settle.
+   */
+  const loadLatest = async <T>(
+    load: (signal: AbortSignal) => Promise<T>,
+    signal: AbortSignal,
+  ): Promise<T> => {
+    let isRestarted = false;
+    const controller = new AbortController();
+    const handleAbort = () => controller.abort(signal.reason);
+    const restart = () => {
+      isRestarted = true;
+      controller.abort();
+    };
+    signal.addEventListener('abort', handleAbort, { once: true });
+    runningLoads.add(restart);
+    try {
+      const result = await load(controller.signal);
+      if (!isRestarted) {
+        return result;
+      }
+    } catch (error) {
+      if (!isRestarted || signal.aborted) {
+        throw error;
+      }
+    } finally {
+      runningLoads.delete(restart);
+      signal.removeEventListener('abort', handleAbort);
+    }
+    return loadLatest(load, signal);
+  };
+
   const applySavedChanges = ({ events, dependencies: links }: ModelChanges<TEvent>) => {
     const movedIds = new Set([...events.created, ...events.updated].map(getEventId));
     if (movedIds.has(undefined as any)) {
@@ -144,7 +181,7 @@ export function createCachedDataSource<TEvent extends object>(
   };
 
   const persist = async (request: SchedulerDataSourcePersistRequest<TEvent>) => {
-    const changes = request.changes as ModelChanges<TEvent>;
+    const changes = request.changes as ResolvedChanges<TEvent>;
     // Another component saves at the same time, and only the server knows which change is last.
     const entry = { isOutdated: saves.size > 0 };
     saves.forEach((other) => {
@@ -153,10 +190,10 @@ export function createCachedDataSource<TEvent extends object>(
     saves.add(entry);
     try {
       const result = await editing!.persist({ changes: copyChanges(changes) });
-      const settled = settleChanges(changes, result, getEventId);
+      const settled = settleChanges(toModelChanges(changes), result, getEventId);
       if (settled && !entry.isOutdated && !settled.hasTemporaryIds) {
         applySavedChanges(settled.changes);
-      } else {
+      } else if (result?.action !== 'discard') {
         // The server can refuse a change because the loaded events are old.
         invalidate();
       }
@@ -195,7 +232,10 @@ export function createCachedDataSource<TEvent extends object>(
       const events = eventCache.read(range);
       return events
         ? { events }
-        : eventCache.load(range, query.displayTimezone, signal).then((loaded) => {
+        : loadLatest(
+            (loadSignal) => eventCache.load(range, query.displayTimezone, loadSignal),
+            signal,
+          ).then((loaded) => {
             initialData = undefined;
             return { events: loaded };
           });
@@ -212,9 +252,10 @@ export function createCachedDataSource<TEvent extends object>(
             const links = dependencyCache.read(range);
             return links
               ? { dependencies: links }
-              : dependencyCache
-                  .load(range, query.displayTimezone, signal)
-                  .then((loaded) => ({ dependencies: loaded }));
+              : loadLatest(
+                  (loadSignal) => dependencyCache.load(range, query.displayTimezone, loadSignal),
+                  signal,
+                ).then((loaded) => ({ dependencies: loaded }));
           },
           getInitialDependencies: ({ query }) => {
             const loaded =
@@ -227,8 +268,8 @@ export function createCachedDataSource<TEvent extends object>(
       }),
       ...(editing && { editing: { persist } }),
     },
-    subscribe: (type, listener) => {
-      if (type !== 'change') {
+    subscribe: (event, listener) => {
+      if (event !== 'change') {
         return () => {};
       }
       if (listeners.size === 0 && source.subscribe) {
@@ -247,6 +288,9 @@ export function createCachedDataSource<TEvent extends object>(
         }
       };
     },
-    invalidate,
+    invalidate: () => {
+      invalidate();
+      Array.from(runningLoads).forEach((restart) => restart());
+    },
   };
 }

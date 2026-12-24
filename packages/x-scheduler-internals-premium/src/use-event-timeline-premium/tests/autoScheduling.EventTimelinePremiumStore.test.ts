@@ -1042,14 +1042,14 @@ describe('Auto-scheduling - EventTimelinePremiumStore', () => {
             changes: { events: batch },
           },
         ] = dataSource.capabilities.editing.persist.mock.lastCall! as unknown as [
-          { changes: { events: { updated: SchedulerEvent[] } } },
+          { changes: { events: { updated: { model: SchedulerEvent }[] } } },
         ];
-        const updatedIds = batch.updated.map((event: SchedulerEvent) => event.id);
+        const updatedIds = batch.updated.map(({ model }) => model.id);
         expect(updatedIds).to.have.members(['a', 'b']);
-        const persistedA = batch.updated.find((event: SchedulerEvent) => event.id === 'a')!;
+        const persistedA = batch.updated.find(({ model }) => model.id === 'a')!.model;
         expect(timestampOf(persistedA.start)).to.equal(date('2025-07-03T11:00:00Z').getTime());
         expect(timestampOf(persistedA.end)).to.equal(date('2025-07-03T12:00:00Z').getTime());
-        const persistedB = batch.updated.find((event: SchedulerEvent) => event.id === 'b')!;
+        const persistedB = batch.updated.find(({ model }) => model.id === 'b')!.model;
         expect(timestampOf(persistedB.start)).to.equal(date('2025-07-03T12:00:00Z').getTime());
       } finally {
         vi.useRealTimers();
