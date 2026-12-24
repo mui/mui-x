@@ -209,6 +209,19 @@ describe.runIf(isJSDOM)('Telemetry: sendMuiXTelemetryEvent', () => {
       expect(retrySpy).toHaveBeenCalledTimes(1);
     });
 
+    it('should send again when the page reloads before the request completes', async () => {
+      fetchSpy.mockReturnValue(new Promise(() => {}));
+      const { default: sendMuiXTelemetryEvent } = await import('./sender');
+      sendMuiXTelemetryEvent(getEvent('x-data-grid-pro', 'key-1'));
+      await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+
+      vi.resetModules();
+      const { default: reloadedSendMuiXTelemetryEvent } = await import('./sender');
+      reloadedSendMuiXTelemetryEvent(getEvent('x-data-grid-pro', 'key-1'));
+
+      await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    });
+
     it('should not send the key to the server', async () => {
       const { default: sendMuiXTelemetryEvent } = await import('./sender');
       await sendMuiXTelemetryEvent(getEvent('x-data-grid-pro', 'key-1'));

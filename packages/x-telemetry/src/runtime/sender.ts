@@ -6,6 +6,9 @@ import { getWindowStorageItem, setWindowStorageItem } from './window-storage';
 
 const sendMuiXTelemetryRetries = 3;
 
+// Keeps concurrent calls from sending the same event twice.
+const pendingSessionKeys = new Set<string>();
+
 function shouldSendTelemetry(telemetryContext: TelemetryContextType): boolean {
   // Disable reporting in SSR / Node.js
   if (typeof window === 'undefined') {
@@ -60,37 +63,43 @@ async function sendMuiXTelemetryEvent(event: TelemetryEvent | null) {
       return;
     }
 
-    // Mark the event before sending it, so concurrent calls don't send it twice.
     const sentStorageKey = sessionKey && `sent_${event.eventName}_${sessionKey}`;
     // Comparing the day keeps long-lived tabs in the daily activity counts.
     const today = new Date().toISOString().slice(0, 10);
     if (sentStorageKey) {
-      if (getWindowStorageItem('sessionStorage', sentStorageKey) === today) {
+      if (
+        pendingSessionKeys.has(sentStorageKey) ||
+        getWindowStorageItem('sessionStorage', sentStorageKey) === today
+      ) {
         return;
       }
-      setWindowStorageItem('sessionStorage', sentStorageKey, today);
+      pendingSessionKeys.add(sentStorageKey);
     }
 
-    // TODO: batch events and send them in a single request when there will be more
-    await fetchWithRetry(
-      'https://x-telemetry.mui.com/v2/telemetry/record',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Telemetry-Client-Version': process.env.MUI_VERSION ?? '<dev>',
-          'X-Telemetry-Node-Env': process.env.NODE_ENV ?? '<unknown>',
+    try {
+      // TODO: batch events and send them in a single request when there will be more
+      await fetchWithRetry(
+        'https://x-telemetry.mui.com/v2/telemetry/record',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Telemetry-Client-Version': process.env.MUI_VERSION ?? '<dev>',
+            'X-Telemetry-Node-Env': process.env.NODE_ENV ?? '<unknown>',
+          },
+          body: JSON.stringify([eventPayload]),
         },
-        body: JSON.stringify([eventPayload]),
-      },
-      sendMuiXTelemetryRetries,
-    ).catch((error) => {
+        sendMuiXTelemetryRetries,
+      );
       if (sentStorageKey) {
-        // Let the next page load try again.
-        setWindowStorageItem('sessionStorage', sentStorageKey, '');
+        // Marked only after the request succeeds, so a reload during it sends again.
+        setWindowStorageItem('sessionStorage', sentStorageKey, today);
       }
-      throw error;
-    });
+    } finally {
+      if (sentStorageKey) {
+        pendingSessionKeys.delete(sentStorageKey);
+      }
+    }
   } catch (_) {
     console.log('[mui-x-telemetry] error', _);
   }
