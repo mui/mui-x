@@ -405,4 +405,141 @@ describe('Data source consistency', () => {
       }
     });
   });
+
+  // The previous simulation compares the screen with the server, which can agree on a lost change.
+  [
+    { name: 'a calendar', create: createCalendar, links: [] },
+    {
+      name: 'a timeline',
+      create: createTimeline,
+      links: [
+        { id: 'd1', source: 'e0', target: 'e1', type: 'FinishToStart' },
+        { id: 'd2', source: 'e1', target: 'e2', type: 'FinishToStart' },
+      ],
+    },
+  ].forEach(({ name, create, links }) => {
+    it(`should save the same events as ${name} without a data source, however slow the server is`, async () => {
+      const firstSeed = Number(process.env.FIRST_SEED ?? 1);
+      const toTime = (day: number) => FIRST_DAY + day * DAY + 9 * 3_600_000;
+      for (let seed = firstSeed; seed < firstSeed + RUNS; seed += 1) {
+        vi.setSystemTime(createDate('2025-07-01T00:00:00Z'));
+        const random = createRandom(seed);
+        const initialEvents = [0, 1, 2].map((index) => ({
+          id: `e${index}`,
+          title: `e${index}`,
+          start: new Date(toTime(index)).toISOString(),
+          end: new Date(toTime(index) + 3_600_000).toISOString(),
+          resource: 'r1',
+        }));
+
+        const saved = {
+          events: new Map<string, any>(initialEvents.map((event) => [event.id, event])),
+          dependencies: new Map<string, any>(links.map((link) => [link.id, link])),
+        };
+        const store = create({
+          getEvents: async () => ({ events: [...saved.events.values()] }),
+          capabilities: {
+            dependencies: {
+              getDependencies: async () => ({ dependencies: [...saved.dependencies.values()] }),
+            },
+            editing: {
+              persist: async ({ changes }: any) => {
+                await wait(random.int(900));
+                const created = changes.events.created.map((event: any) => ({
+                  ...event,
+                  id: `server ${event.title}`,
+                }));
+                created.forEach((event: any) => saved.events.set(event.id, event));
+                changes.events.updated.forEach(({ model }: any) =>
+                  saved.events.set(model.id, model),
+                );
+                changes.events.deleted.forEach(({ id }: any) => saved.events.delete(id));
+                changes.dependencies.updated.forEach(({ model }: any) =>
+                  saved.dependencies.set(model.id, model),
+                );
+                changes.dependencies.deleted.forEach(({ id }: any) =>
+                  saved.dependencies.delete(id),
+                );
+                return { action: 'accept', events: { created } };
+              },
+            },
+          },
+        });
+
+        const reference = create(undefined);
+        const setReference = (parameters: object) =>
+          reference.updateStateFromParameters({ ...reference.parameters, ...parameters });
+        setReference({
+          events: initialEvents,
+          dependencies: links,
+          onEventsChange: (events: any) => setReference({ events }),
+          onDependenciesChange: (dependencies: any) => setReference({ dependencies }),
+        });
+
+        /* eslint-disable no-await-in-loop */
+        await vi.advanceTimersByTimeAsync(100);
+        const titles = initialEvents.map(({ title }) => title);
+        for (let step = 0; step < 12; step += 1) {
+          const action = random.next();
+          const title = random.pick(titles);
+          // Few values, for a change to go back to a previous one.
+          const start = toTime(random.int(3));
+          const lag = random.int(3);
+          const linkId = random.pick(['d1', 'd2']);
+          if (action < 0.15) {
+            titles.push(`created ${step}`);
+          }
+          for (const current of [store, reference]) {
+            const id = current.state.eventModelList.find((event: any) => event.title === title)?.id;
+            if (action < 0.15) {
+              current.createEvent({
+                title: `created ${step}`,
+                start: new Date(start),
+                end: new Date(start + 3_600_000),
+                resource: 'r1',
+              });
+            } else if (action < 0.3 && links.length > 0) {
+              if (current.state.dependencyModelList.some((link: any) => link.id === linkId)) {
+                current.updateDependency(linkId, { lag });
+              }
+            } else if (id !== undefined && action < 0.35) {
+              current.deleteEvent(id);
+            } else if (id !== undefined && action < 0.55) {
+              current.updateEvent({ id, description: `note ${lag}` });
+            } else if (id !== undefined) {
+              current.updateEvent({
+                id,
+                start: new Date(start),
+                end: new Date(start + 3_600_000),
+              });
+            }
+          }
+          await vi.advanceTimersByTimeAsync(random.pick([0, 0, 50, 300, 1200]));
+        }
+        await vi.advanceTimersByTimeAsync(60_000);
+        /* eslint-enable no-await-in-loop */
+
+        const read = (events: Iterable<any>) =>
+          [...events]
+            .map((event) => ({
+              title: event.title,
+              description: event.description,
+              start: new Date(event.start).toISOString(),
+              end: new Date(event.end).toISOString(),
+            }))
+            .sort((a, b) => a.title.localeCompare(b.title));
+        const context = `${name}, seed ${seed}`;
+        const expected = read(reference.state.eventModelList);
+        expect(read(saved.events.values()), context).to.deep.equal(expected);
+        expect(read(store.state.eventModelList), context).to.deep.equal(expected);
+        const readLags = (dependencies: Iterable<any> = []) =>
+          [...dependencies].map(({ id, lag }) => [id, lag]).sort();
+        expect(readLags(saved.dependencies.values()), context).to.deep.equal(
+          readLags(reference.state.dependencyModelList),
+        );
+        store[Symbol.dispose]();
+        reference[Symbol.dispose]();
+      }
+    });
+  });
 });
