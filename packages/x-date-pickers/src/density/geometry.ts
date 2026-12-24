@@ -17,6 +17,18 @@ export function getPickersDensityGeometry(theme: Theme) {
   const calendarWidth = (columns: number | string) =>
     `max(calc(${touchTarget} * 10), calc(${dayRow} * ${columns} + 2 * ${spacing('large')}))`;
   const minTargetSize = 24;
+  const dayColumnWidth = `100cqi / ${dayColumns}`;
+  const dayMargin = 'var(--_dayMargin)';
+  const daySize = `min(var(--PickerDay-size), ${touchTarget})`;
+  const dayBox = {
+    '--_dayMargin': `max(0px, min(var(--PickerDay-horizontalMargin), calc((${dayColumnWidth} - ${minTargetSize}px) / 2)))`,
+    width: `min(${daySize}, calc(${dayColumnWidth}))`,
+    maxWidth: `calc(${dayColumnWidth} - 2 * ${dayMargin})`,
+    height: daySize,
+    minWidth: minTargetSize,
+    marginLeft: dayMargin,
+    marginRight: dayMargin,
+  };
   return {
     dayGutter,
     dayRow,
@@ -28,5 +40,8 @@ export function getPickersDensityGeometry(theme: Theme) {
     dayColumns,
     calendarWidth,
     minTargetSize,
+    dayColumnWidth,
+    daySize,
+    dayBox,
   };
 }

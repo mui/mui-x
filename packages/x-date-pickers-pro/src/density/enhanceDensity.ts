@@ -44,7 +44,10 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     dayCellsWidth,
     dayColumns,
     calendarWidth,
+    dayColumnWidth,
+    daySize,
     minTargetSize,
+    dayBox,
   } = getPickersDensityGeometry(theme);
   addStyleOverride(components, 'MuiPickersLayout', 'root', {
     [`&:has(.${dateRangeCalendarClasses.root})`]: {
@@ -52,11 +55,16 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
         { maxHeight: `max(360px, ${viewHeight})` },
     },
   });
+  const dayFillMargin = `calc((${dayColumnWidth} - max(${minTargetSize}px, min(${daySize}, calc(${dayColumnWidth} - 2 * var(--_dayMargin))))) / 2)`;
   addStyleOverride(components, 'MuiDateRangePickerDay', 'root', {
     '--PickerDay-size': touchTarget,
     '--PickerDay-horizontalMargin': dayGutter,
-    width: `min(var(--PickerDay-size), calc(100cqi / ${dayColumns} - 2 * var(--PickerDay-horizontalMargin)))`,
-    minWidth: minTargetSize,
+    ...dayBox,
+    marginLeft: dayFillMargin,
+    marginRight: dayFillMargin,
+    '&::before, &::after': {
+      '--PickerDay-horizontalMargin': `calc((${dayColumnWidth} - 100%) / 2)`,
+    },
   });
 
   // Each month column wraps an internal DayCalendar (six weeks high) and, with

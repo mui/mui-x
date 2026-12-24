@@ -54,19 +54,16 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     dayColumns,
     calendarWidth,
     minTargetSize,
+    dayColumnWidth,
+    dayBox,
   } = getPickersDensityGeometry(theme);
   const gridWidth = dayGridWidth(dayColumns);
   const cellsWidth = dayCellsWidth(dayColumns);
   const dayGridRow = { width: gridWidth, marginInline: 'auto', justifyContent: 'space-around' };
-  const dayColumnWidth = `100cqi / ${dayColumns}`;
-  const dayMargin = `max(0px, min(var(--PickerDay-horizontalMargin), calc((${dayColumnWidth} - ${minTargetSize}px) / 2)))`;
   addStyleOverride(components, 'MuiPickerDay', 'root', {
     '--PickerDay-size': touchTarget,
     '--PickerDay-horizontalMargin': '0px',
-    width: `min(var(--PickerDay-size), calc(${dayColumnWidth} - 2 * ${dayMargin}))`,
-    minWidth: minTargetSize,
-    marginLeft: dayMargin,
-    marginRight: dayMargin,
+    ...dayBox,
   });
   const dayCellWidth = { width: `min(${touchTarget}, 100%)`, minWidth: minTargetSize };
   const dayLabel = { ...dayCellWidth, height: dayRow, marginInline: 0 };

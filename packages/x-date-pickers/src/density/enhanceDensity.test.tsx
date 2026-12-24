@@ -271,6 +271,53 @@ describe('enhanceDensity', () => {
       );
     });
 
+    it('keeps the day square when the margin is a unitless zero', () => {
+      render(
+        <ThemeProvider theme={enhanceDensity(enhanceMaterial(createTheme()))}>
+          <LocalizationProvider dateAdapter={AdapterDayjs}>
+            <DateCalendar
+              referenceDate={dayjs('2026-04-17')}
+              slotProps={{ day: { sx: { '--PickerDay-horizontalMargin': 0 } } }}
+            />
+          </LocalizationProvider>
+        </ThemeProvider>,
+      );
+      const day = Array.from(document.querySelectorAll('.MuiPickerDay-root')).find(
+        (element) => element.textContent === '15',
+      )!;
+      const { width, height } = day.getBoundingClientRect();
+      expect(width).to.equal(height);
+    });
+
+    it.each([
+      ['default', undefined, '40px', 32],
+      ['high', highScale, '32px', 24],
+    ] as const)(
+      'caps a day size larger than the touch target at the %s scale so the six-week month fits',
+      (_, scale, size, touchTarget) => {
+        const components = {
+          MuiPickerDay: { styleOverrides: { root: { '--PickerDay-size': size } } },
+        };
+        render(
+          <ThemeProvider
+            theme={enhanceDensity(enhanceMaterial(createTheme({ components }), scale))}
+          >
+            <LocalizationProvider dateAdapter={AdapterDayjs}>
+              <DateCalendar referenceDate={dayjs('2026-05-01')} />
+            </LocalizationProvider>
+          </ThemeProvider>,
+        );
+        const weeks = document.querySelectorAll('.MuiDayCalendar-weekContainer');
+        const lastDay = weeks[weeks.length - 1]
+          .querySelector('.MuiPickerDay-root')!
+          .getBoundingClientRect();
+        const calendar = document.querySelector('.MuiDateCalendar-root')!.getBoundingClientRect();
+        expect(weeks.length).to.equal(6);
+        expect(lastDay.bottom).to.be.at.most(calendar.bottom);
+        expect([lastDay.width, lastDay.height]).to.deep.equal([touchTarget, touchTarget]);
+      },
+    );
+
     it.each([
       ['high', highScale],
       ['low', lowScale],
