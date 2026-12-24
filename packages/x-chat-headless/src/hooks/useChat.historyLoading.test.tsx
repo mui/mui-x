@@ -256,6 +256,7 @@ describe('requests while the first page of history loads', () => {
     expect(view.chat.activeConversationId).toBe('c-new');
     expect(view.pages).toHaveLength(1);
     expect(view.chat.isStreaming).toBe(true);
+    expect(view.chat.isLoadingHistory).toBe(false);
 
     await view.resolve(0, [u1]);
     expect(view.chat.historyStatus).toBe('idle');
