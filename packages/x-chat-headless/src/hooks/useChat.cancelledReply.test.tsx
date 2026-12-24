@@ -880,6 +880,88 @@ describe('refusals while a cancelled reply settles', () => {
     expect(view.sendMessage).toHaveBeenCalledTimes(1);
   });
 
+  it.each(['sendMessage', 'regenerate'] as const)(
+    'accepts a message a store subscriber sends on the last write of a finished reply (%s, pin)',
+    async (action) => {
+      const view: View = setup({ adapter: { regenerate: async () => view.reply() } });
+      await view.send('u1');
+      await view.finish(0);
+      if (action === 'regenerate') {
+        await view.run(() => void view.chat.regenerate('r1'));
+      } else {
+        await view.send('u2');
+      }
+      const requests = view.sendMessage.mock.calls.length;
+      let isQueued = true;
+      view.store.subscribe((state) => {
+        if (isQueued && !state.isStreaming && state.activeStreamAbortController === null) {
+          isQueued = false;
+          void view.chat.sendMessage({ id: 'queued', parts });
+        }
+      });
+      await view.finish(1);
+      expect(isQueued).toBe(false);
+      expect(view.sendMessage).toHaveBeenCalledTimes(requests + 1);
+    },
+  );
+
+  it('accepts a message after a store subscriber threw on the last write of a reply (pin)', async () => {
+    const view = setup();
+    let sent!: Promise<unknown>;
+    await view.run(() => {
+      sent = view.chat.sendMessage({ id: 'u1', parts }).catch((error: unknown) => error);
+    });
+    let shouldThrow = true;
+    view.store.subscribe((state) => {
+      if (shouldThrow && !state.isStreaming && state.activeStreamAbortController === null) {
+        shouldThrow = false;
+        throw new Error('subscriber');
+      }
+    });
+    await view.finish(0);
+    await act(async () => {
+      await sent;
+    });
+    expect(shouldThrow).toBe(false);
+    await view.send('u2');
+    expect(view.sendMessage).toHaveBeenCalledTimes(2);
+  });
+
+  it('makes no request from `onFinish` when a child stops the stream as the chat unmounts (pin)', async () => {
+    const sendMessage = vi.fn<SendMessage>(
+      async () =>
+        new ReadableStream<ChatMessageChunk>({
+          start(controller) {
+            controller.enqueue({ type: 'start', messageId: 'r1' });
+          },
+        }),
+    );
+    let chat!: ReturnType<typeof useChat>;
+    const view = renderHook(
+      () => {
+        chat = useChat();
+        const { stopStreaming } = chat;
+        React.useEffect(() => () => stopStreaming(), [stopStreaming]);
+      },
+      {
+        wrapper: ({ children }: React.PropsWithChildren) => (
+          <ChatProvider
+            adapter={{ sendMessage }}
+            initialActiveConversationId="A"
+            onFinish={() => void chat.sendMessage({ id: 'u2', parts })}
+          >
+            {children}
+          </ChatProvider>
+        ),
+      },
+    );
+    act(() => void chat.sendMessage({ id: 'u1', parts }));
+    await tick();
+    view.unmount();
+    await tick();
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+  });
+
   it('makes no request from `onFinish` when the chat unmounts right after a stop (pin)', async () => {
     const view: View = setup({
       onFinish: () => void view.chat.sendMessage({ id: 'u2', parts }),

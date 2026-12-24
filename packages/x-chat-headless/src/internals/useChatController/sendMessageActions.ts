@@ -43,6 +43,8 @@ export interface InFlightRun extends ProcessStreamRun {
   signal: AbortSignal;
   /** Set once the stop that aborted the run is over; before that, the stop would also hit a new request. */
   isReplaceable?: boolean;
+  /** Sticky: a callback of a reply aborted by unmounting must not start a request nothing can stop. */
+  isUnmounted?: boolean;
 }
 
 /** Records, for an unscoped run in flight, how it first saw each conversation. */
@@ -98,7 +100,8 @@ export function createSendMessageActions<Cursor = string>(params: {
   // messages it does: until the parent renders, the store may hold the thread that was left.
   function isBusy(): boolean {
     const run = inFlightRunRef.current;
-    const isReplaceable = run?.isReplaceable && store.parameters.messages === undefined;
+    const isReplaceable =
+      run?.isReplaceable && !run.isUnmounted && store.parameters.messages === undefined;
     return isStarting || store.state.isStreaming || (run != null && !isReplaceable);
   }
 
@@ -468,13 +471,14 @@ export function createSendMessageActions<Cursor = string>(params: {
       );
       clearStreaming(run);
     } finally {
+      // First: the write below notifies subscribers, and one of them may send or throw.
+      endRun(run);
       if (runByUserMessageId.get(nextMessage.id) === run) {
         runByUserMessageId.delete(nextMessage.id);
       }
       if (store.state.activeStreamAbortController === abortController) {
         store.setActiveStreamAbortController(null);
       }
-      endRun(run);
     }
   }
 
@@ -739,10 +743,10 @@ export function createSendMessageActions<Cursor = string>(params: {
         ),
       );
     } finally {
+      endRun(run);
       if (store.state.activeStreamAbortController === abortController) {
         store.setActiveStreamAbortController(null);
       }
-      endRun(run);
     }
   }
 

@@ -445,9 +445,8 @@ export function useChatController<Cursor = string>({
 
   React.useEffect(
     () => () => {
-      // A callback of the aborted reply must not start a request that nothing can stop.
       if (inFlightRunRef.current) {
-        inFlightRunRef.current.isReplaceable = false;
+        inFlightRunRef.current.isUnmounted = true;
       }
       store.state.activeStreamAbortController?.abort();
       store.setActiveStreamAbortController(null);
