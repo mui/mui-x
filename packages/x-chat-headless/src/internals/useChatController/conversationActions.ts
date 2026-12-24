@@ -318,7 +318,8 @@ export function createConversationActions<Cursor = string>(params: {
     // A switch away and back during the stop may have started a stream; it is left too.
     if (
       !keepsStream &&
-      activeId !== id &&
+      // Unless it was started for the destination, which a nested switch already reached.
+      !(activeId === id && store.state.isStreaming && store.state.streamingConversationId === id) &&
       current.nestedSwitches !== nestedSwitches &&
       hasStreamToStop(current)
     ) {

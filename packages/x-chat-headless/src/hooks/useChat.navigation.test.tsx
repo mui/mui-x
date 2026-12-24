@@ -2041,6 +2041,32 @@ describe('switching again during a conversation switch', () => {
       },
     );
 
+    it('stops a reply started while stopping when the chat ends up on the destination', async () => {
+      let started: AbortController | null = null;
+      const view = setup({
+        initialConversations: conversations,
+        initialActiveConversationId: 'A',
+        onActiveConversationChange: (id) => {
+          if (id === 'C') {
+            void view.chat.sendMessage({ parts: [{ type: 'text', text: 'x' }] });
+            started = view.store.state.activeStreamAbortController;
+            view.store.setActiveConversation(undefined);
+          }
+        },
+      });
+      await view.settle();
+      view.adapter.stop.mockImplementationOnce(() => {
+        view.emit({ type: 'conversation-removed', conversationId: 'A' });
+        void view.chat.setActiveConversation('C');
+      });
+      await act(async () => {
+        await view.chat.setActiveConversation(undefined);
+      });
+      expect(started).not.toBe(null);
+      expect(started!.signal.aborted).toBe(true);
+      expect(view.store.state.activeConversationId).toBe(undefined);
+    });
+
     it.each(both)(
       'does not stop a stream without a controller the callback starts while idle (%s)',
       async (route) => {
