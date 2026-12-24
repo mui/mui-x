@@ -2,11 +2,19 @@ import type { ChatStore } from '../../store';
 import type { ChatMessage } from '../../types';
 import type { ChatError, ChatErrorCode } from '../../types/chat-error';
 import type { ChatRealtimeEvent } from '../../types/chat-realtime';
+import type { ChatInternalState } from '../../types/chat-state';
 
 export function getMessages(store: ChatStore<unknown>): ChatMessage[] {
   return store.state.messageIds
     .map((id) => store.state.messagesById[id])
     .filter((message): message is ChatMessage => message != null);
+}
+
+// While a switch opens the new chat, the status is still the one of the conversation being left.
+export function isFirstPageLoading(
+  state: Pick<ChatInternalState, 'activeConversationId' | 'historyStatus'>,
+): boolean {
+  return state.activeConversationId != null && state.historyStatus === 'loading';
 }
 
 export function createRuntimeError(

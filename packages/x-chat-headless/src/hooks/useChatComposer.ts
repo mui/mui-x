@@ -8,6 +8,7 @@ import type { ChatDraftAttachment } from '../types/chat-entities';
 import type { ChatInternalState } from '../types/chat-state';
 import type { ChatMessagePart } from '../types/chat-message-parts';
 import { createLocalId } from '../internals/createLocalId';
+import { isFirstPageLoading } from '../internals/useChatController/useChatControllerHelpers';
 import { useChatStore } from './useChatStore';
 
 export interface UseChatComposerValue {
@@ -177,6 +178,7 @@ export function useChatComposer<Cursor = string>(): UseChatComposerValue {
 
     if (
       store.state.isStreaming ||
+      isFirstPageLoading(store.state) ||
       store.state.composerIsComposing ||
       (!hasText && !hasAttachments)
     ) {

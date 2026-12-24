@@ -13,6 +13,11 @@ export interface ComposerContextValue extends ComposerOwnerState {
   attachments: ChatDraftAttachment[];
   attachmentConfig?: ChatAttachmentsConfig;
   error: ChatError | null;
+  /**
+   * Whether messages can be sent: `false` while the first page of history loads.
+   * @default true
+   */
+  isHistoryReady: boolean;
   setComposerIsComposing(value: boolean): void;
 }
 
@@ -34,6 +39,7 @@ const ComposerContext = React.createContext<ComposerContextValue>({
   attachments: [],
   attachmentConfig: undefined,
   error: null,
+  isHistoryReady: true,
   setComposerIsComposing: () => {},
 });
 

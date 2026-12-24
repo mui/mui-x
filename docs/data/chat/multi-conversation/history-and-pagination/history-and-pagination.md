@@ -54,6 +54,19 @@ const adapter: ChatAdapter = {
 };
 ```
 
+## Sending while the history loads
+
+While the first page of a conversation loads, `sendMessage()`, `retry()`, and `regenerate()` are ignored, with a warning in development.
+Otherwise the adapter would receive an incomplete `messages` array, and the loaded page would replace the new message.
+Wait until `historyStatus` from `useChat()` is no longer `'loading'`, or await `setActiveConversation()` before sending.
+
+The composer's send button is disabled meanwhile.
+The user can keep typing, and submitting keeps the draft.
+In a custom composer control, read `isHistoryReady` from `useComposerContext()`.
+
+Loading older messages doesn't block sending.
+Neither does a failed first page: the adapter then receives only the messages already in the store.
+
 ## Cursor-based pagination
 
 The adapter interface is generic over the cursor type. The default is `string`, which covers opaque server cursors, Base64 tokens, and ISO timestamps.

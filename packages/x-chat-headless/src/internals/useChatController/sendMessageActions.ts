@@ -22,6 +22,7 @@ import {
   getErrorMessage,
   findAssistantMessageIdsForRetry,
   removeAssistantMessageIds,
+  isFirstPageLoading,
   resolveRegenerateAnchor,
 } from './useChatControllerHelpers';
 import { getFinishMessage, hasConversationConflict } from '../../stream/streamHelpers';
@@ -297,6 +298,20 @@ export function createSendMessageActions<Cursor = string>(params: {
       return true;
     }
 
+    if (isFirstPageLoading(store.state)) {
+      if (process.env.NODE_ENV !== 'production') {
+        warnOnce(
+          [
+            `MUI X Chat: \`${action}()\` was ignored because the message history of conversation "${activeConversationId}" is still loading.`,
+            'The adapter would receive the conversation without its earlier messages, and the loaded page would then replace the new message.',
+            "Wait until `historyStatus` from `useChat()` is no longer `'loading'`, or await `setActiveConversation()` before sending.",
+            'See https://mui.com/x/react-chat/multi-conversation/history-and-pagination/#sending-while-the-history-loads.',
+          ].join('\n'),
+        );
+      }
+      return true;
+    }
+
     return false;
   }
 
@@ -436,7 +451,7 @@ export function createSendMessageActions<Cursor = string>(params: {
     await sendExistingMessage(message, input.attachments);
   }
 
-  // Returns `null` instead of silently dropping the message when a send is in progress or the target is refused.
+  // Returns `null` instead of silently dropping the message when a send is in progress or the request is refused.
   function sendMessageIfIdle(input: UseChatSendMessageInput): Promise<void> | null {
     if (isRequestRefused('sendMessage', input.conversationId)) {
       return null;

@@ -346,7 +346,13 @@ export function createConversationActions<Cursor = string>(params: {
               hasStreamToStop(current) &&
               !(store.state.isStreaming && store.state.streamingConversationId === id),
           );
-    if (keepsStream || store.state.activeConversationId !== id) {
+    if (keepsStream) {
+      // A first page still pending must not replace the kept reply, nor leave `'loading'` behind.
+      conversationLoadRequestIdRef.current += 1;
+      attempt(current, () => store.setHistoryStatus('idle'));
+      return;
+    }
+    if (store.state.activeConversationId !== id) {
       return;
     }
     if (current.isRemoval) {

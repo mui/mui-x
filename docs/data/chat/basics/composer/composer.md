@@ -92,6 +92,7 @@ To build a custom input with `useChatComposer()`, see [IME-safe submission](/x/r
 - The text area is empty and there are no queued attachments.
 - A response is currently streaming.
 - The composer is explicitly disabled.
+- The first page of the conversation's history is loading.
 
 ## Attach button
 

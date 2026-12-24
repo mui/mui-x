@@ -81,7 +81,8 @@ export const ComposerSendButton = React.forwardRef(function ComposerSendButton(
         Boolean(rootProps.disabled) ||
         (!ownerState.hasValue && ownerState.attachmentCount === 0) ||
         ownerState.isStreaming ||
-        ownerState.disabled
+        ownerState.disabled ||
+        !composer.isHistoryReady
       }
       type={rootProps.type ?? 'submit'}
     />
