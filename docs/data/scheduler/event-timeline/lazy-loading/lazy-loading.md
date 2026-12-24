@@ -268,7 +268,7 @@ subscribe: (type, listener) => {
 When `getEvents()` or `getDependencies()` rejects, the Event Timeline displays an error with a button to load the events again.
 When `persist()` throws or rejects, the change is undone, and an error is displayed, in the event dialog if it is open.
 The events are then loaded again, as the server can have saved a part of the change.
-Otherwise, the error has a button to save the change again.
+Outside of the event dialog, the error has a button to save the change again.
 The server can have saved a created event before failing: it is sent again with the same temporary id, a UUID, so store this id to recognize an event that is already saved.
 When the component is unmounted before `persist()` settles, the error is only logged to the console: show it from `persist()` if the user can leave the page.
 You can translate them with the `loadingError`, `savingError`, `retryButtonLabel`, and `somethingWentWrongError` keys of the `localeText` prop.
