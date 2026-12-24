@@ -1372,6 +1372,10 @@ describe('useChat', () => {
           },
         },
       });
+      // A message sent while the first page loads is ignored.
+      await waitFor(() => {
+        expect(view.result.current.chat.historyStatus).toBe('loaded');
+      });
       await view.send();
       view.signals[0].addEventListener('abort', () => {
         onEvent({ type: 'conversation-removed', conversationId: 'c1' });
