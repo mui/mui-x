@@ -462,10 +462,7 @@ export function useMessageListBehavior(parameters: {
       // frame, or a reader elsewhere in the buffer zone, is not moved.
       if (isScrollableToBottom(root, 1, previousHeight)) {
         pinToBottom();
-        // A resize that moved nothing (rounded offsets under zoom) starts no clamp to recognise.
-        if (programmaticScrollTopRef.current != null) {
-          repinnedScrollTopRef.current = root.scrollTop;
-        }
+        repinnedScrollTopRef.current = root.scrollTop;
       }
     });
     observer.observe(root);
