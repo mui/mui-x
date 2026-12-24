@@ -160,8 +160,6 @@ export default withDeploymentConfig({
     CHAT_VERSION: chatPkg.version,
     EXPERIMENT_PAGES: JSON.stringify(experimentPages),
     PICKERS_ADAPTERS_DEPS: JSON.stringify(pickersAdaptersDeps),
-    MUI_CHAT_API_BASE_URL: 'https://chat-backend.mui.com',
-    MUI_CHAT_SCOPES: 'x-data-grid,x-date-pickers,x-charts,x-tree-view',
   },
   turbopack: {
     resolveExtensions: ['.mjs', '.tsx', '.ts', '.jsx', '.js', '.json'],

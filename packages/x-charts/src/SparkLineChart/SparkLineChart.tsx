@@ -172,6 +172,8 @@ export interface SparkLineChartProps<PlotType extends 'line' | 'bar' = 'line' | 
 
 const SPARK_LINE_DEFAULT_MARGIN = 5;
 
+const defaultValueFormatter = (value: number | null) => (value === null ? '' : value.toString());
+
 /**
  * Demos:
  *
@@ -188,12 +190,9 @@ const SparkLineChart = React.forwardRef(function SparkLineChart(
   const {
     xAxis: xAxisProps,
     yAxis: yAxisProps,
-    width,
-    height,
     margin = SPARK_LINE_DEFAULT_MARGIN,
     color,
     baseline,
-    sx,
     showTooltip,
     showHighlight,
     axisHighlight: inAxisHighlight,
@@ -202,41 +201,25 @@ const SparkLineChart = React.forwardRef(function SparkLineChart(
     slotProps,
     data,
     plotType = 'line',
-    valueFormatter = (value: number | null) => (value === null ? '' : value.toString()),
+    valueFormatter = defaultValueFormatter,
     area,
     curve = 'linear',
     className,
     disableClipping,
     clipAreaOffset,
-    onHighlightedAxisChange,
     disableAxisListener,
     ...other
   } = props;
   const id = useId();
   const clipPathId = `${id}-clip-path`;
-  const clipPathOffset = React.useMemo(
-    () => ({
-      top: clipAreaOffset?.top ?? 1,
-      right: clipAreaOffset?.right ?? 1,
-      bottom: clipAreaOffset?.bottom ?? 1,
-      left: clipAreaOffset?.left ?? 1,
-    }),
-    [clipAreaOffset?.bottom, clipAreaOffset?.left, clipAreaOffset?.right, clipAreaOffset?.top],
-  );
+  const axisHighlight: ChartsAxisHighlightProps = {
+    x: showHighlight && plotType === 'bar' ? 'band' : 'none',
+    ...inAxisHighlight,
+  };
 
-  const defaultXHighlight: { x: 'band' | 'none' } = React.useMemo(
-    () => (showHighlight && plotType === 'bar' ? { x: 'band' } : { x: 'none' }),
-    [plotType, showHighlight],
-  );
-  const axisHighlight = React.useMemo(
-    () => ({
-      ...defaultXHighlight,
-      ...inAxisHighlight,
-    }),
-    [defaultXHighlight, inAxisHighlight],
-  );
-
-  const Tooltip = props.slots?.tooltip ?? ChartsTooltip;
+  const hasAxisHighlight =
+    (axisHighlight.x ?? 'none') !== 'none' || (axisHighlight.y ?? 'none') !== 'none';
+  const Tooltip = slots?.tooltip ?? ChartsTooltip;
 
   const colors: ChartsColorPalette | undefined = React.useMemo(() => {
     if (color == null) {
@@ -284,21 +267,16 @@ const SparkLineChart = React.forwardRef(function SparkLineChart(
   const { chartsDataProviderProps, chartsSurfaceProps } = useChartsContainerProps({
     ...other,
     series,
-    width,
-    height,
     margin,
     colors,
     xAxis,
     yAxis,
-    onHighlightedAxisChange,
-    sx,
     disableAxisListener:
       disableAxisListener ??
-      (onHighlightedAxisChange === undefined &&
+      (other.onHighlightedAxisChange === undefined &&
         (!showTooltip || (slotProps?.tooltip?.trigger ?? 'axis') !== 'axis') &&
         !(showHighlight && plotType === 'line') &&
-        (axisHighlight?.x ?? 'none') === 'none' &&
-        (axisHighlight?.y ?? 'none') === 'none'),
+        !hasAxisHighlight),
   });
   return (
     <ChartsDataProvider {...chartsDataProviderProps}>
@@ -320,11 +298,21 @@ const SparkLineChart = React.forwardRef(function SparkLineChart(
             <FocusedLineMark />
           </React.Fragment>
         )}
-        {disableClipping ? null : <ChartsClipPath id={clipPathId} offset={clipPathOffset} />}
-        <ChartsAxisHighlight {...axisHighlight} />
+        {!disableClipping && (
+          <ChartsClipPath
+            id={clipPathId}
+            offset={{
+              top: clipAreaOffset?.top ?? 1,
+              right: clipAreaOffset?.right ?? 1,
+              bottom: clipAreaOffset?.bottom ?? 1,
+              left: clipAreaOffset?.left ?? 1,
+            }}
+          />
+        )}
+        {hasAxisHighlight && <ChartsAxisHighlight {...axisHighlight} />}
         {children}
       </ChartsSurface>
-      {showTooltip && <Tooltip {...props.slotProps?.tooltip} />}
+      {showTooltip && <Tooltip {...slotProps?.tooltip} />}
     </ChartsDataProvider>
   );
 });

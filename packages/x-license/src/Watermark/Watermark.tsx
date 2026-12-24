@@ -51,8 +51,9 @@ function Watermark(props: WatermarkProps) {
         zIndex: 100000,
         width: '100%',
         textAlign: 'center',
-        bottom: '50%',
+        top: '50%',
         right: 0,
+        transform: 'translateY(-50%)',
         letterSpacing: 5,
         fontSize: 24,
       }}

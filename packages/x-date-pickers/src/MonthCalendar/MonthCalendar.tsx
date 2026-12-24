@@ -2,7 +2,6 @@
 import * as React from 'react';
 import PropTypes from 'prop-types';
 import clsx from 'clsx';
-import { useRtl } from '@mui/system/RtlProvider';
 import { shouldForwardProp } from '@mui/system/createStyled';
 import { styled, useThemeProps } from '@mui/material/styles';
 import useControlled from '@mui/utils/useControlled';
@@ -11,6 +10,7 @@ import useEventCallback from '@mui/utils/useEventCallback';
 import type { DefaultizedProps } from '@mui/x-internals/types';
 import { MonthCalendarButton } from './MonthCalendarButton';
 import { useNow } from '../internals/hooks/useUtils';
+import { useCalendarGridKeyDown } from '../internals/hooks/useCalendarGridKeyDown';
 import type { MonthCalendarClasses } from './monthCalendarClasses';
 import { getMonthCalendarUtilityClass } from './monthCalendarClasses';
 import { findClosestEnabledNumber, getMonthsInYear } from '../internals/utils/date-utils';
@@ -139,7 +139,6 @@ export const MonthCalendar = React.forwardRef(function MonthCalendar(
   });
 
   const now = useNow(timezone);
-  const isRtl = useRtl();
   const adapter = usePickerAdapter();
   const { ownerState } = usePickerPrivateContext();
 
@@ -178,42 +177,26 @@ export const MonthCalendar = React.forwardRef(function MonthCalendar(
     default: autoFocus ?? false,
   });
 
-  const changeHasFocus = useEventCallback((newHasFocus: boolean) => {
+  const changeHasFocus = (newHasFocus: boolean) => {
     setInternalHasFocus(newHasFocus);
+    onFocusedViewChange?.(newHasFocus);
+  };
 
-    if (onFocusedViewChange) {
-      onFocusedViewChange(newHasFocus);
-    }
-  });
-
-  const isMonthDisabled = React.useCallback(
-    (dateToValidate: PickerValidDate) => {
-      const firstEnabledMonth = adapter.startOfMonth(
-        disablePast && adapter.isAfter(now, minDate) ? now : minDate,
-      );
-
-      const lastEnabledMonth = adapter.startOfMonth(
-        disableFuture && adapter.isBefore(now, maxDate) ? now : maxDate,
-      );
-
-      const monthToValidate = adapter.startOfMonth(dateToValidate);
-
-      if (adapter.isBefore(monthToValidate, firstEnabledMonth)) {
-        return true;
-      }
-
-      if (adapter.isAfter(monthToValidate, lastEnabledMonth)) {
-        return true;
-      }
-
-      if (!shouldDisableMonth) {
-        return false;
-      }
-
-      return shouldDisableMonth(monthToValidate);
-    },
-    [disableFuture, disablePast, maxDate, minDate, now, shouldDisableMonth, adapter],
+  const firstEnabledMonth = adapter.startOfMonth(
+    disablePast && adapter.isAfter(now, minDate) ? now : minDate,
   );
+  const lastEnabledMonth = adapter.startOfMonth(
+    disableFuture && adapter.isBefore(now, maxDate) ? now : maxDate,
+  );
+
+  const isMonthDisabled = (dateToValidate: PickerValidDate) => {
+    const monthToValidate = adapter.startOfMonth(dateToValidate);
+    return (
+      adapter.isBefore(monthToValidate, firstEnabledMonth) ||
+      adapter.isAfter(monthToValidate, lastEnabledMonth) ||
+      (shouldDisableMonth?.(monthToValidate) ?? false)
+    );
+  };
 
   const handleMonthSelection = useEventCallback((_event: React.UIEvent, month: number) => {
     if (readOnly) {
@@ -232,60 +215,29 @@ export const MonthCalendar = React.forwardRef(function MonthCalendar(
     handleValueChange(newDate);
   });
 
-  const focusMonth = useEventCallback((month: number) => {
-    if (!isMonthDisabled(adapter.setMonth(currentMonth ?? value ?? referenceDate, month))) {
+  const displayedDate = currentMonth ?? value ?? referenceDate;
+  const handleMonthFocus = useEventCallback((_event: React.SyntheticEvent, month: number) => {
+    if (!isMonthDisabled(adapter.setMonth(displayedDate, month))) {
       setFocusedMonth(month);
       changeHasFocus(true);
-      if (onMonthFocus) {
-        onMonthFocus(month);
-      }
+      onMonthFocus?.(month);
     }
   });
 
   React.useEffect(() => {
-    setFocusedMonth((prevFocusedMonth) =>
-      selectedMonth !== null && prevFocusedMonth !== selectedMonth
-        ? selectedMonth
-        : prevFocusedMonth,
-    );
+    if (selectedMonth !== null) {
+      setFocusedMonth(selectedMonth);
+    }
   }, [selectedMonth]);
 
-  const handleKeyDown = useEventCallback((event: React.KeyboardEvent, month: number) => {
-    const monthsInYear = 12;
+  const handleKeyDown = useCalendarGridKeyDown(
+    monthsPerRow,
+    // Wrap months within the displayed year.
+    (event, month) => handleMonthFocus(event, (month + 12) % 12),
+    handleMonthSelection,
+  );
 
-    switch (event.key) {
-      case 'ArrowUp':
-        focusMonth((monthsInYear + month - monthsPerRow) % monthsInYear);
-        event.preventDefault();
-        break;
-      case 'ArrowDown':
-        focusMonth((monthsInYear + month + monthsPerRow) % monthsInYear);
-        event.preventDefault();
-        break;
-      case 'ArrowLeft':
-        focusMonth((monthsInYear + month + (isRtl ? 1 : -1)) % monthsInYear);
-
-        event.preventDefault();
-        break;
-      case 'ArrowRight':
-        focusMonth((monthsInYear + month + (isRtl ? -1 : 1)) % monthsInYear);
-        event.preventDefault();
-        break;
-      case 'Enter':
-      case ' ':
-        handleMonthSelection(event, month);
-        event.preventDefault();
-        break;
-      default:
-        break;
-    }
-  });
-
-  const handleMonthFocus = useEventCallback((event: React.FocusEvent, month: number) => {
-    focusMonth(month);
-  });
-
-  const months = getMonthsInYear(adapter, currentMonth ?? value ?? referenceDate).map((month) => ({
+  const months = getMonthsInYear(adapter, displayedDate).map((month) => ({
     date: month,
     monthNumber: adapter.getMonth(month),
     isDisabled: disabled || isMonthDisabled(month),
