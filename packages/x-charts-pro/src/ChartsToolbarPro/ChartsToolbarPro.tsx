@@ -4,6 +4,7 @@ import * as React from 'react';
 import PropTypes from 'prop-types';
 import clsx from 'clsx';
 import { styled } from '@mui/material/styles';
+import { mergeSlotProps } from '@mui/material/utils';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { Toolbar, ToolbarButton } from '@mui/x-charts/Toolbar';
 import type { ChartsToolbarProps } from '@mui/x-charts/Toolbar';
@@ -219,11 +220,12 @@ function ChartsToolbarPro({
           position="bottom-end"
         >
           <MenuList
-            id={exportMenuId}
-            aria-labelledby={exportMenuTriggerId}
-            onKeyDown={handleListKeyDown}
-            autoFocusItem
-            {...slotProps?.baseMenuList}
+            {...mergeSlotProps(slotProps?.baseMenuList, {
+              id: exportMenuId,
+              'aria-labelledby': exportMenuTriggerId,
+              onKeyDown: handleListKeyDown,
+              autoFocusItem: true,
+            })}
           >
             {!printOptions?.disableToolbarButton && (
               <ChartsToolbarPrintExportTrigger

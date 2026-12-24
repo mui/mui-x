@@ -3,6 +3,7 @@ import * as React from 'react';
 import PropTypes from 'prop-types';
 import useEnhancedEffect from '@mui/utils/useEnhancedEffect';
 import HTMLElementType from '@mui/utils/HTMLElementType';
+import { mergeSlotProps } from '@mui/material/utils';
 import { useChartsSlots } from '@mui/x-charts/internals';
 import type { ChartsSlotsPro } from '../../internals/material';
 import type { ChartBasePopperProps, Placement } from '../../internals/slots/chartBaseSlotProps';
@@ -41,14 +42,15 @@ function ChartsMenu(props: ChartsMenuProps) {
 
   return (
     <Popper
-      target={target}
-      transition
-      placement={position}
-      onClickAway={handleClickAway}
-      onExited={onExited}
-      clickAwayMouseEvent="onMouseDown"
-      {...other}
-      {...slotProps?.basePopper}
+      {...mergeSlotProps(slotProps?.basePopper, {
+        target,
+        transition: true,
+        placement: position,
+        onClickAway: handleClickAway,
+        onExited,
+        clickAwayMouseEvent: 'onMouseDown',
+        ...other,
+      })}
       open={open}
     >
       {children}

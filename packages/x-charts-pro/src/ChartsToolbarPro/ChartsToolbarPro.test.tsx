@@ -1,8 +1,8 @@
 import * as React from 'react';
-import { createRenderer, screen } from '@mui/internal-test-utils';
+import { createRenderer, fireEvent, screen, waitFor } from '@mui/internal-test-utils';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import type {} from '@mui/x-charts-pro/themeAugmentation';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { BarChartPro } from '../BarChartPro';
 import { ScatterChartPro } from '../ScatterChartPro';
 import { LineChartPro } from '../LineChartPro';
@@ -49,6 +49,35 @@ describe('<ChartsToolbarPro />', () => {
       await user.click(screen.getByRole('button', { name: 'Export' }));
 
       expect(screen.getByRole('menu')).not.to.equal(null);
+    });
+
+    it('should close the export menu on click away when slotProps.basePopper sets onClickAway', async () => {
+      const onClickAway = vi.fn();
+      const { user } = render(
+        <div>
+          <button type="button">Outside</button>
+          <BarChartPro {...baselineProps} slotProps={{ basePopper: { onClickAway } }} />
+        </div>,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Export' }));
+      fireEvent.mouseDown(screen.getByRole('button', { name: 'Outside' }));
+
+      expect(onClickAway).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(screen.queryByRole('menu')).to.equal(null));
+    });
+
+    it('should close the export menu on Escape when slotProps.baseMenuList sets onKeyDown', async () => {
+      const onKeyDown = vi.fn((event: React.KeyboardEvent) => event.stopPropagation());
+      const { user } = render(
+        <BarChartPro {...baselineProps} slotProps={{ baseMenuList: { onKeyDown } }} />,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Export' }));
+      await user.keyboard('{Escape}');
+
+      expect(onKeyDown).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(screen.queryByRole('menu')).to.equal(null));
     });
 
     it('should open the export menu of ScatterChartPro when slotProps.basePopper sets open', async () => {
