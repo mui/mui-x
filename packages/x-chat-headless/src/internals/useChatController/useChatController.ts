@@ -22,6 +22,8 @@ import {
 } from './useChatControllerHelpers';
 import { createRealtimeActions } from './realtimeActions';
 import { createConversationActions } from './conversationActions';
+import { createRealtimeMessageBuffer } from './realtimeMessageBuffer';
+import type { AdapterRealtimeMessageBuffer } from './realtimeMessageBuffer';
 import { createSendMessageActions, markConversationsSeen } from './sendMessageActions';
 import type { InFlightRun } from './sendMessageActions';
 import { createTypingActions } from './typingActions';
@@ -84,6 +86,7 @@ export function useChatController<Cursor = string>({
   const inFlightRunRef = React.useRef<InFlightRun | null>(null);
   const conversationLoadRequestIdRef = React.useRef(0);
   const historyLoadRequestIdRef = React.useRef(0);
+  const realtimeMessageBufferRef = React.useRef<AdapterRealtimeMessageBuffer | null>(null);
   const storeUnknown = asCursorAgnosticChatStore(store);
 
   runtimeRef.current = {
@@ -204,12 +207,12 @@ export function useChatController<Cursor = string>({
         inFlightRunRef,
         conversationLoadRequestIdRef,
         historyLoadRequestIdRef,
+        realtimeMessageBufferRef,
       }),
 
     [setRuntimeError, stopStreaming, keepStreamOnSwitch, store],
   );
   runSwitchRef.current = runSwitchOrThrow;
-
   const { sendMessage, sendMessageIfIdle, retry, regenerate, pruneAttachmentsByMessageIds } =
     React.useMemo(
       () =>
@@ -309,16 +312,6 @@ export function useChatController<Cursor = string>({
     [setRuntimeError, store, storeUnknown],
   );
 
-  const { handleRealtimeEvent } = React.useMemo(
-    () =>
-      createRealtimeActions({
-        store: storeUnknown,
-        removeActiveConversation,
-        inFlightRunRef,
-      }),
-    [storeUnknown, removeActiveConversation],
-  );
-
   const {
     handleComposerValueChange,
     handleActiveConversationChange,
@@ -373,11 +366,32 @@ export function useChatController<Cursor = string>({
     let isDisposed = false;
     let cleanup: (() => void) | undefined;
 
+    // Kept across reconnects to the same adapter (e.g. `<Activity>`), replaced when it changes.
+    if (realtimeMessageBufferRef.current?.adapter !== adapter) {
+      realtimeMessageBufferRef.current = { adapter, buffer: createRealtimeMessageBuffer() };
+    }
+    const realtimeMessageBuffer = realtimeMessageBufferRef.current.buffer;
+
     if (!adapter.subscribe) {
       return undefined;
     }
 
-    void Promise.resolve(adapter.subscribe({ onEvent: handleRealtimeEvent }))
+    const { handleRealtimeEvent } = createRealtimeActions({
+      store: storeUnknown,
+      removeActiveConversation,
+      inFlightRunRef,
+      realtimeMessageBuffer,
+    });
+
+    void Promise.resolve(
+      adapter.subscribe({
+        onEvent(event) {
+          if (!isDisposed) {
+            handleRealtimeEvent(event);
+          }
+        },
+      }),
+    )
       .then((resolvedCleanup) => {
         if (isDisposed) {
           resolvedCleanup?.();
@@ -406,7 +420,7 @@ export function useChatController<Cursor = string>({
       isDisposed = true;
       cleanup?.();
     };
-  }, [adapter, handleRealtimeEvent, setRuntimeError]);
+  }, [adapter, setRuntimeError, removeActiveConversation, storeUnknown]);
 
   useStoreEffect(
     store,

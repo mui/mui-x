@@ -160,12 +160,20 @@ export const useGridColumnReorder = (
 
   const handleDragEnter = React.useCallback<
     GridEventListener<'cellDragEnter' | 'columnHeaderDragEnter'>
-  >((params, event) => {
-    event.preventDefault();
-    // Prevent drag events propagation.
-    // For more information check here https://github.com/mui/mui-x/issues/2680.
-    event.stopPropagation();
-  }, []);
+  >(
+    (params, event) => {
+      // Let drags that are not a column reorder, like a file dragged from the desktop, bubble.
+      if (!gridColumnReorderDragColSelector(apiRef)) {
+        return;
+      }
+
+      event.preventDefault();
+      // Prevent drag events propagation.
+      // For more information check here https://github.com/mui/mui-x/issues/2680.
+      event.stopPropagation();
+    },
+    [apiRef],
+  );
 
   const handleDragOver = React.useCallback<
     GridEventListener<'cellDragOver' | 'columnHeaderDragOver'>

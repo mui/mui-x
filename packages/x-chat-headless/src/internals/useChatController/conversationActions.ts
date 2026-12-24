@@ -2,6 +2,7 @@ import type * as React from 'react';
 import type { ChatAdapter, ChatListMessagesResult } from '../../adapters';
 import type { ChatStore } from '../../store';
 import type { ChatError } from '../../types/chat-error';
+import type { AdapterRealtimeMessageBuffer } from './realtimeMessageBuffer';
 import type { InFlightRun } from './sendMessageActions';
 import { createRuntimeError, getErrorMessage } from './useChatControllerHelpers';
 
@@ -32,6 +33,7 @@ export function createConversationActions<Cursor = string>(params: {
   inFlightRunRef: React.MutableRefObject<InFlightRun | null>;
   conversationLoadRequestIdRef: React.MutableRefObject<number>;
   historyLoadRequestIdRef: React.MutableRefObject<number>;
+  realtimeMessageBufferRef: React.RefObject<AdapterRealtimeMessageBuffer | null>;
 }) {
   const {
     store,
@@ -42,7 +44,27 @@ export function createConversationActions<Cursor = string>(params: {
     inFlightRunRef,
     conversationLoadRequestIdRef,
     historyLoadRequestIdRef,
+    realtimeMessageBufferRef,
   } = params;
+
+  function replayHeldMessages(conversationId: string | undefined) {
+    const held = realtimeMessageBufferRef.current;
+    if (conversationId == null || !held) {
+      return;
+    }
+
+    // Held messages predate the current thread, which keeps its own copy and position of a shared id.
+    const currentIds = new Set(store.state.messageIds);
+    const messages = held.buffer
+      .flush(conversationId, [], false)
+      .filter((message) => !currentIds.has(message.id));
+    if (held.adapter === runtimeRef.current.adapter && messages.length > 0) {
+      store.setMessages([
+        ...messages,
+        ...store.state.messageIds.map((id) => store.state.messagesById[id]),
+      ]);
+    }
+  }
 
   async function loadConversationMessages(
     conversationId: string | undefined,
@@ -61,6 +83,16 @@ export function createConversationActions<Cursor = string>(params: {
     const isStale = () =>
       requestId !== conversationLoadRequestIdRef.current ||
       store.state.activeConversationId !== conversationId;
+
+    const held = realtimeMessageBufferRef.current;
+    const { adapter } = runtimeRef.current;
+    // A render can switch adapters before the subscription changes.
+    const replayBuffer = () =>
+      held?.adapter === adapter &&
+      realtimeMessageBufferRef.current === held &&
+      runtimeRef.current.adapter === adapter
+        ? held.buffer
+        : null;
 
     const publish = (write: () => void) => {
       attempt(write);
@@ -89,7 +121,19 @@ export function createConversationActions<Cursor = string>(params: {
       return;
     }
 
-    if (conversationId == null || !runtimeRef.current.adapter.listMessages) {
+    if (conversationId == null || !adapter.listMessages) {
+      if (shouldResetMessages && conversationId != null) {
+        const replay = () => {
+          if (replayBuffer()) {
+            replayHeldMessages(conversationId);
+          } else {
+            held?.buffer.clear(conversationId);
+          }
+        };
+        if (!publish(replay)) {
+          return;
+        }
+      }
       publish(() => store.setHistoryStatus('idle'));
       return;
     }
@@ -107,7 +151,7 @@ export function createConversationActions<Cursor = string>(params: {
 
       let request: Promise<ChatListMessagesResult<Cursor>>;
       try {
-        request = runtimeRef.current.adapter.listMessages({
+        request = adapter.listMessages({
           conversationId,
           direction: 'backward',
         });
@@ -123,14 +167,16 @@ export function createConversationActions<Cursor = string>(params: {
         return;
       }
 
-      store.setMessages(result.messages);
+      const hasMore = result.hasMore ?? false;
+      const buffer = replayBuffer();
+      store.setMessages(buffer?.flush(conversationId, result.messages, hasMore) ?? result.messages);
+      if (!buffer) {
+        held?.buffer.clear(conversationId);
+      }
       if (isStale()) {
         return;
       }
-      store.setHistoryState({
-        cursor: result.cursor,
-        hasMore: result.hasMore ?? false,
-      });
+      store.setHistoryState({ cursor: result.cursor, hasMore });
       if (isStale()) {
         return;
       }
@@ -144,6 +190,9 @@ export function createConversationActions<Cursor = string>(params: {
         return;
       }
 
+      // Nothing stays held for an open conversation: the retry fetches these from the backend,
+      // and a kept copy could later undo a change made to the visible thread.
+      held?.buffer.clear(conversationId);
       store.setHistoryStatus('error');
       setRuntimeError(
         createRuntimeError(
@@ -350,6 +399,9 @@ export function createConversationActions<Cursor = string>(params: {
       // A first page still pending must not replace the kept reply, nor leave `'loading'` behind.
       conversationLoadRequestIdRef.current += 1;
       attempt(current, () => store.setHistoryStatus('idle'));
+      if (store.state.activeConversationId === id) {
+        attempt(current, () => replayHeldMessages(id), true);
+      }
       return;
     }
     if (store.state.activeConversationId !== id) {

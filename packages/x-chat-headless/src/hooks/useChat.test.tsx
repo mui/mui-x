@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { act, renderHook, waitFor } from '@mui/internal-test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import type { ChatAdapter } from '../adapters';
+import type { ChatAdapter, ChatSubscribeInput } from '../adapters';
 import { createEchoAdapter } from '../adapters/createEchoAdapter';
 import { ChatProvider } from '../ChatProvider';
 import type { ChatProviderProps } from '../ChatProvider';
@@ -1265,6 +1265,147 @@ describe('useChat', () => {
 
       await view.finish();
       expectReplyIn(view.getMessages(), 'c-new');
+    });
+
+    it.each(['controlled', 'imperative'])(
+      'replays held messages before a kept stream during %s navigation',
+      async (mode) => {
+        let onEvent: ChatSubscribeInput['onEvent'] = () => {};
+        const listMessages = vi.fn(async () => ({ messages: [] }));
+        const view = renderStreamingChat({
+          controlledActiveConversation: mode === 'controlled',
+          adapter: {
+            listMessages,
+            subscribe({ onEvent: handler }) {
+              onEvent = handler;
+              return () => {};
+            },
+          },
+        });
+        const open = (activeConversationId: string | undefined) =>
+          mode === 'controlled'
+            ? view.switchTo({ activeConversationId })
+            : act(() => view.result.current.chat.setActiveConversation(activeConversationId));
+
+        await open('c1');
+        const message: ChatMessage = { id: 'm1', conversationId: 'c-new', role: 'user', parts: [] };
+        act(() => {
+          onEvent({ type: 'message-added', message });
+          // Held copies of the reply and of its prompt, in the opposite order.
+          onEvent({
+            type: 'message-added',
+            message: { ...message, id: 'assistant-new', role: 'assistant' },
+          });
+          onEvent({ type: 'message-added', message: { ...message, id: 'user' } });
+        });
+        await open(undefined);
+        const parts = [{ type: 'text' as const, text: 'New chat' }];
+        act(() => {
+          void view.result.current.chat.sendMessage({ id: 'user', parts });
+        });
+        await startReply(view.stream, 'c-new');
+        listMessages.mockClear();
+        await open('c-new');
+
+        expect(listMessages).not.toHaveBeenCalled();
+        expect(view.getMessages()[0]).toEqual(message);
+        expect(view.getMessages()[1]).toMatchObject({ id: 'user', parts });
+        await view.finish();
+        expectReplyIn(view.getMessages().slice(1), 'c-new');
+
+        act(() => onEvent({ type: 'message-updated', message }));
+        act(() => view.result.current.store.removeMessage('m1'));
+        await open('c1');
+        await open('c-new');
+        expect(view.getMessages()).toEqual([]);
+      },
+    );
+
+    it('does not mix held messages when a listener opens another conversation while the stream is adopted', async () => {
+      let onEvent: ChatSubscribeInput['onEvent'] = () => {};
+      const view = renderStreamingChat({
+        controlledActiveConversation: false,
+        adapter: {
+          subscribe({ onEvent: handler }) {
+            onEvent = handler;
+            return () => {};
+          },
+        },
+      });
+      const { chat, store } = view.result.current;
+      await act(() => chat.setActiveConversation('c1'));
+      const message: ChatMessage = { id: 'held', conversationId: 'c-new', role: 'user', parts: [] };
+      act(() => {
+        onEvent({ type: 'message-added', message });
+        onEvent({
+          type: 'message-added',
+          message: { ...message, id: 'other', conversationId: 'c-other' },
+        });
+      });
+      await act(() => chat.setActiveConversation(undefined));
+      await view.send();
+      await startReply(view.stream, 'c-new');
+      const unsubscribe = store.subscribe((state) => {
+        if (state.streamingConversationId === 'c-new') {
+          unsubscribe();
+          void chat.setActiveConversation('c-other');
+        }
+      });
+      await act(() => chat.setActiveConversation('c-new'));
+      unsubscribe();
+
+      expect(store.state.activeConversationId).toBe('c-other');
+      expect(view.getMessages().map((item) => item.id)).toEqual(['other']);
+    });
+
+    it('opens the requested conversation when aborting the stream removes the previous one', async () => {
+      let onEvent: ChatSubscribeInput['onEvent'] = () => {};
+      const listMessages = vi.fn(async () => ({ messages: [] }));
+      const view = renderStreamingChat({
+        controlledActiveConversation: false,
+        initialActiveConversationId: 'c1',
+        adapter: {
+          listMessages,
+          subscribe({ onEvent: handler }) {
+            onEvent = handler;
+            return () => {};
+          },
+        },
+      });
+      await view.send();
+      view.signals[0].addEventListener('abort', () => {
+        onEvent({ type: 'conversation-removed', conversationId: 'c1' });
+      });
+      listMessages.mockClear();
+      await act(() => view.result.current.chat.setActiveConversation('c2'));
+
+      expect(view.result.current.chat.activeConversationId).toBe('c2');
+      expect(listMessages).toHaveBeenCalledTimes(1);
+      expect(listMessages).toHaveBeenCalledWith(expect.objectContaining({ conversationId: 'c2' }));
+    });
+
+    it('stops a kept stream when a change listener redirects through the store', async () => {
+      const listMessages = vi.fn(async () => ({ messages: [] }));
+      const view = renderStreamingChat({
+        controlledActiveConversation: false,
+        adapter: { listMessages },
+        onActiveConversationChange(id) {
+          if (id === 'c-new') {
+            view.result.current.store.setActiveConversation('c-other');
+          }
+        },
+      });
+      await view.send();
+      await startReply(view.stream, 'c-new');
+      await act(() => view.result.current.chat.setActiveConversation('c-new'));
+
+      expect(view.result.current.chat.activeConversationId).toBe('c-other');
+      expect(view.signals[0].aborted).toBe(true);
+      expect(listMessages).toHaveBeenCalledTimes(1);
+      expect(listMessages).toHaveBeenCalledWith(
+        expect.objectContaining({ conversationId: 'c-other' }),
+      );
+      expect(view.getMessages()).toEqual([]);
     });
 
     it('stops a kept stream when a realtime `conversation-removed` removes its conversation', async () => {
@@ -3374,5 +3515,300 @@ describe('useChat', () => {
     });
 
     expect(result.current.status.typingUserIds).toEqual(['u2']);
+  });
+
+  describe('switching conversations through the store in `onActiveConversationChange`', () => {
+    const original: ChatMessage = { id: 'm1', conversationId: 'c1', role: 'user', parts: [] };
+    const held = { ...original, id: 'm2', conversationId: 'c2' };
+
+    function renderWithHeldMessage() {
+      let onEvent: ChatSubscribeInput['onEvent'] = () => {};
+      const adapter = createAdapter({
+        subscribe({ onEvent: handler }) {
+          onEvent = handler;
+          return () => {};
+        },
+      });
+      const onActiveConversationChange = vi.fn();
+      const { Wrapper } = createProviderWrapper({
+        adapter,
+        initialActiveConversationId: 'c1',
+        initialMessages: [original],
+        onActiveConversationChange,
+      });
+      const { result } = renderHook(() => ({ chat: useChat(), store: useChatStore() }), {
+        wrapper: Wrapper,
+      });
+      act(() => onEvent({ type: 'message-added', message: held }));
+      return { result, onEvent, onActiveConversationChange };
+    }
+
+    it('preserves the thread after a veto and handles the next switch', async () => {
+      const { result, onActiveConversationChange } = renderWithHeldMessage();
+      const { chat, store } = result.current;
+      onActiveConversationChange.mockImplementationOnce(() => store.setActiveConversation('c1'));
+      await act(() => chat.setActiveConversation('c2'));
+      const afterVeto = result.current.chat.messages;
+
+      act(() => store.setActiveConversation('c2'));
+      expect(result.current.chat.messages).toEqual([held]);
+      expect(afterVeto).toEqual([original]);
+    });
+
+    it('replays held messages when a removal listener opens another conversation', () => {
+      const { result, onEvent, onActiveConversationChange } = renderWithHeldMessage();
+      onActiveConversationChange.mockImplementationOnce(() => {
+        result.current.store.setActiveConversation('c2');
+      });
+      act(() => onEvent({ type: 'conversation-removed', conversationId: 'c1' }));
+
+      expect(result.current.chat.activeConversationId).toBe('c2');
+      expect(result.current.chat.messages).toEqual([held]);
+    });
+  });
+
+  it('replays realtime messages for another conversation when it opens, until the adapter changes', async () => {
+    const onEventByAdapter: Array<ChatSubscribeInput['onEvent']> = [];
+    function createSubscribingAdapter() {
+      return createAdapter({
+        subscribe({ onEvent }) {
+          onEventByAdapter.push(onEvent);
+          return () => {};
+        },
+      });
+    }
+    const message = (id: string): ChatMessage => ({
+      id,
+      role: 'user',
+      conversationId: 'c2',
+      parts: [{ type: 'text', text: id }],
+    });
+    const firstAdapter = createSubscribingAdapter();
+    const { Wrapper, setProps } = createProviderWrapper({
+      adapter: firstAdapter,
+      initialActiveConversationId: 'c1',
+    });
+    const { result, rerender } = renderHook(() => useChat(), { wrapper: Wrapper });
+    await waitFor(() => expect(onEventByAdapter).toHaveLength(1));
+
+    act(() => onEventByAdapter[0]({ type: 'message-added', message: message('m1') }));
+    expect(result.current.messages).toEqual([]);
+
+    await act(() => result.current.setActiveConversation('c2'));
+    expect(result.current.messages.map((item) => item.id)).toEqual(['m1']);
+
+    await act(() => result.current.setActiveConversation('c1'));
+    act(() => onEventByAdapter[0]({ type: 'message-added', message: message('m2') }));
+    setProps({ adapter: createSubscribingAdapter(), initialActiveConversationId: 'c1' });
+    rerender();
+    await waitFor(() => expect(onEventByAdapter).toHaveLength(2));
+
+    await act(() => result.current.setActiveConversation('c2'));
+    expect(result.current.messages).toEqual([]);
+  });
+
+  it('does not replay a late message from a replaced adapter when its conversation opens', async () => {
+    const onEventByAdapter: Array<ChatSubscribeInput['onEvent']> = [];
+    const firstAdapter = createAdapter({
+      subscribe({ onEvent }) {
+        onEventByAdapter.push(onEvent);
+        return new Promise(() => {});
+      },
+    });
+    const { Wrapper, setProps } = createProviderWrapper({
+      adapter: firstAdapter,
+      initialActiveConversationId: 'c1',
+    });
+    const { result, rerender } = renderHook(() => useChat(), { wrapper: Wrapper });
+    await waitFor(() => expect(onEventByAdapter).toHaveLength(1));
+
+    setProps({ adapter: createAdapter(), initialActiveConversationId: 'c1' });
+    rerender();
+    act(() =>
+      onEventByAdapter[0]({
+        type: 'message-added',
+        message: { id: 'm1', role: 'user', conversationId: 'c2', parts: [] },
+      }),
+    );
+
+    await act(() => result.current.setActiveConversation('c2'));
+    expect(result.current.messages).toEqual([]);
+  });
+
+  it("does not replay a replaced adapter's messages into a conversation opened in the same commit", async () => {
+    const onEventByAdapter: Array<ChatSubscribeInput['onEvent']> = [];
+    const firstAdapter = createAdapter({
+      subscribe({ onEvent }) {
+        onEventByAdapter.push(onEvent);
+        return () => {};
+      },
+    });
+    const { Wrapper, setProps } = createProviderWrapper({
+      adapter: firstAdapter,
+      initialActiveConversationId: 'c1',
+    });
+    const { result, rerender } = renderHook(
+      ({ open }: { open: boolean }) => {
+        const chat = useChat();
+        React.useLayoutEffect(() => {
+          if (open && chat.activeConversationId === 'c1') {
+            // The replaced subscription is still live until the passive cleanup.
+            onEventByAdapter[0]({
+              type: 'message-added',
+              message: { id: 'm2', role: 'user', conversationId: 'c2', parts: [] },
+            });
+            void chat.setActiveConversation('c2');
+          }
+        }, [chat, open]);
+        return chat;
+      },
+      { wrapper: Wrapper, initialProps: { open: false } },
+    );
+    await waitFor(() => expect(onEventByAdapter).toHaveLength(1));
+
+    act(() =>
+      onEventByAdapter[0]({
+        type: 'message-added',
+        message: { id: 'm1', role: 'user', conversationId: 'c2', parts: [] },
+      }),
+    );
+    setProps({ adapter: createAdapter(), initialActiveConversationId: 'c1' });
+    rerender({ open: true });
+
+    await waitFor(() => expect(result.current.activeConversationId).toBe('c2'));
+    expect(result.current.messages).toEqual([]);
+  });
+
+  describe.skipIf(!('Activity' in React))('reconnecting to the same adapter', () => {
+    function renderReconnectingChat(listMessages?: ChatAdapter['listMessages']) {
+      const handlers: Array<ChatSubscribeInput['onEvent']> = [];
+      const adapter = createAdapter({
+        listMessages,
+        subscribe({ onEvent }) {
+          handlers.push(onEvent);
+          return new Promise(() => {});
+        },
+      });
+      let setHidden: (hidden: boolean) => void = () => {};
+      function Wrapper({ children }: React.PropsWithChildren) {
+        const [hidden, setHiddenState] = React.useState(false);
+        setHidden = setHiddenState;
+        return (
+          <React.Activity mode={hidden ? 'hidden' : 'visible'}>
+            <ChatProvider adapter={adapter} initialActiveConversationId="c1">
+              {children}
+            </ChatProvider>
+          </React.Activity>
+        );
+      }
+      const { result } = renderHook(() => useChat(), { wrapper: Wrapper });
+      return {
+        result,
+        handlers,
+        setHidden: (hidden: boolean) => act(async () => setHidden(hidden)),
+        reconnect() {
+          act(() => setHidden(true));
+          act(() => setHidden(false));
+        },
+      };
+    }
+
+    const message: ChatMessage = { id: 'm1', role: 'user', conversationId: 'c2', parts: [] };
+
+    it('keeps held messages', async () => {
+      const { result, handlers, reconnect } = renderReconnectingChat();
+      act(() => handlers[0]({ type: 'message-added', message }));
+      reconnect();
+      await waitFor(() => expect(handlers).toHaveLength(2));
+
+      await act(() => result.current.setActiveConversation('c2'));
+      expect(result.current.messages.map((item) => item.id)).toEqual(['m1']);
+    });
+
+    it('keeps a thread opened while hidden', async () => {
+      const { result, handlers, setHidden: hide } = renderReconnectingChat();
+      act(() => handlers[0]({ type: 'message-added', message }));
+      await hide(true);
+      await act(() => result.current.setActiveConversation('c2'));
+      await hide(false);
+
+      await waitFor(() => expect(result.current.activeConversationId).toBe('c2'));
+      expect(result.current.messages.map((item) => item.id)).toEqual(['m1']);
+    });
+
+    it('loads a conversation opened while hidden once', async () => {
+      const listMessages = vi.fn(async () => ({ messages: [] }));
+      const { result, setHidden: hide } = renderReconnectingChat(listMessages);
+      await waitFor(() => expect(listMessages).toHaveBeenCalledTimes(1));
+      await hide(true);
+      await act(() => result.current.setActiveConversation('c2'));
+      listMessages.mockClear();
+      await hide(false);
+
+      // The reveal reloads the open conversation; the navigation is not handled again.
+      expect(listMessages).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores late events from a retired subscription', async () => {
+      const { result, handlers, reconnect } = renderReconnectingChat(async () => ({
+        messages: [],
+      }));
+      reconnect();
+      await waitFor(() => expect(handlers).toHaveLength(2));
+      act(() => {
+        handlers[1]({ type: 'message-added', message });
+        handlers[1]({ type: 'message-removed', messageId: 'm1', conversationId: 'c2' });
+        handlers[0]({ type: 'message-added', message });
+      });
+
+      await act(() => result.current.setActiveConversation('c2'));
+      expect(result.current.messages).toEqual([]);
+    });
+  });
+
+  it('keeps held messages when an adapter change is never committed', async () => {
+    const onEventByAdapter: Array<ChatSubscribeInput['onEvent']> = [];
+    const firstAdapter = createAdapter({
+      subscribe({ onEvent }) {
+        onEventByAdapter.push(onEvent);
+        return () => {};
+      },
+    });
+    const secondAdapter = createAdapter();
+    let setProps: (props: { adapter: ChatAdapter }) => void = () => {};
+    function SuspendWith({ adapter }: { adapter: ChatAdapter }) {
+      if (adapter === secondAdapter) {
+        throw new Promise(() => {});
+      }
+      return null;
+    }
+    function Wrapper({ children }: React.PropsWithChildren) {
+      const [{ adapter }, setPropsState] = React.useState({ adapter: firstAdapter });
+      setProps = setPropsState;
+      return (
+        <React.Suspense fallback={null}>
+          <ChatProvider adapter={adapter} initialActiveConversationId="c1">
+            <SuspendWith adapter={adapter} />
+            {children}
+          </ChatProvider>
+        </React.Suspense>
+      );
+    }
+    const { result } = renderHook(() => useChat(), { wrapper: Wrapper });
+    await waitFor(() => expect(onEventByAdapter).toHaveLength(1));
+
+    act(() =>
+      onEventByAdapter[0]({
+        type: 'message-added',
+        message: { id: 'm1', role: 'user', conversationId: 'c2', parts: [] },
+      }),
+    );
+    // The transition suspends, so the first adapter stays committed; then the provider re-renders with it.
+    act(() => React.startTransition(() => setProps({ adapter: secondAdapter })));
+    act(() => setProps({ adapter: firstAdapter }));
+
+    await act(() => result.current.setActiveConversation('c2'));
+    expect(result.current.messages.map((message) => message.id)).toEqual(['m1']);
+    expect(onEventByAdapter).toHaveLength(1);
   });
 });

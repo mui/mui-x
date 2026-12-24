@@ -1,6 +1,7 @@
 import type * as React from 'react';
 import type { ChatStore } from '../../store';
 import type { ChatRealtimeEvent } from '../../types/chat-realtime';
+import type { RealtimeMessageBuffer } from './realtimeMessageBuffer';
 import { markConversationsSeen } from './sendMessageActions';
 import type { InFlightRun } from './sendMessageActions';
 import { applyPresenceUpdate, applyReadUpdate } from './useChatControllerHelpers';
@@ -9,22 +10,46 @@ export function createRealtimeActions(params: {
   store: ChatStore<unknown>;
   removeActiveConversation: () => void;
   inFlightRunRef: React.MutableRefObject<InFlightRun | null>;
+  realtimeMessageBuffer: RealtimeMessageBuffer;
 }) {
-  const { store, removeActiveConversation, inFlightRunRef } = params;
+  const { store, removeActiveConversation, inFlightRunRef, realtimeMessageBuffer } = params;
 
   function handleRealtimeEvent(event: ChatRealtimeEvent): void {
     switch (event.type) {
       case 'message-added':
-        store.addMessage(event.message);
-        return;
-      case 'message-updated':
-        if (store.state.messagesById[event.message.id]) {
-          store.updateMessage(event.message.id, event.message);
-        } else {
-          store.addMessage(event.message);
+      case 'message-updated': {
+        const { message } = event;
+        const isUpdate = event.type === 'message-updated';
+        const isStored = Boolean(store.state.messagesById[message.id]);
+        const { activeConversationId } = store.state;
+
+        // A message for another conversation stays out of the visible thread; stored ones are
+        // applied whatever their conversation.
+        if (
+          !isStored &&
+          activeConversationId != null &&
+          message.conversationId != null &&
+          message.conversationId !== activeConversationId
+        ) {
+          // A controlled thread is owned by the parent, so nothing is replayed into it.
+          if (store.parameters.messages === undefined) {
+            realtimeMessageBuffer.add(message.conversationId, message, isUpdate);
+          }
+          return;
         }
+        // Before the store write: its change callback may open the conversation and replay the buffer.
+        const discardVisibleCopies = realtimeMessageBuffer.updateIfPresent(message, isUpdate);
+        if (isStored && isUpdate) {
+          store.updateMessage(message.id, message);
+        } else {
+          store.addMessage(message);
+        }
+        // A pending load of the active conversation still needs its copy when the page arrives.
+        discardVisibleCopies?.(store.state.activeConversationId);
         return;
+      }
       case 'message-removed':
+        realtimeMessageBuffer.remove(event.messageId, event.conversationId);
         store.removeMessage(event.messageId);
         return;
       case 'conversation-added':
@@ -40,6 +65,7 @@ export function createRealtimeActions(params: {
         }
         return;
       case 'conversation-removed':
+        realtimeMessageBuffer.clear(event.conversationId);
         store.removeConversation(event.conversationId);
 
         if (store.state.activeConversationId === event.conversationId) {
