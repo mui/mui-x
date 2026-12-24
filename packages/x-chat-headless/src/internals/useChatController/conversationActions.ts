@@ -399,6 +399,7 @@ export function createConversationActions<Cursor = string>(params: {
       // A first page still pending must not replace the kept reply, nor leave `'loading'` behind.
       conversationLoadRequestIdRef.current += 1;
       attempt(current, () => store.setHistoryStatus('idle'));
+      attempt(current, () => store.setHistoryLoading(false));
       if (store.state.activeConversationId === id) {
         attempt(current, () => replayHeldMessages(id), true);
       }
