@@ -85,7 +85,7 @@ const defaultFormats: AdapterFormats = {
 };
 
 function throwMissingTimezonePluginError() {
-  throw new Error(`MUI X: Missing timezone plugin.
+  throw new Error(`Missing timezone plugin.
 To be able to use timezones, you have to pass the default export from \`moment-timezone\` to the \`dateLibInstance\` prop of \`LocalizationProvider\`.
 Find more information on https://mui.com/x/react-date-pickers/timezone/#moment-and-timezone`);
 }

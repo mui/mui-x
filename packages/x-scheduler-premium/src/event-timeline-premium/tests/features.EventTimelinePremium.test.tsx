@@ -216,6 +216,27 @@ describe('EventTimelinePremium - features', () => {
       expect(handleDependenciesChange.mock.calls[0][0]).to.deep.equal([]);
     });
 
+    it('should remove dependencies when deleting an editable event in a read-only timeline', async () => {
+      const onDependenciesChange = vi.fn();
+      const onEventsChange = vi.fn();
+      const { user } = await renderSettled(
+        <DependenciesTimeline
+          readOnly
+          events={[{ ...predecessor, readOnly: false }, successor]}
+          dependencies={[dependency]}
+          onDependenciesChange={onDependenciesChange}
+          onEventsChange={onEventsChange}
+          eventDeletion={{ confirmation: false }}
+        />,
+      );
+
+      await user.click(getAllEventsByTitle(predecessor.title)[0]);
+      await user.click(await screen.findByRole('button', { name: 'Delete event' }));
+
+      expect(onEventsChange.mock.calls[0][0]).to.deep.equal([successor]);
+      expect(onDependenciesChange.mock.calls[0][0]).to.deep.equal([]);
+    });
+
     it('should render a new `dependencies` value', async () => {
       const { setProps } = await renderSettled(
         <DependenciesTimeline dependencies={[dependency]} onDependenciesChange={() => {}} />,

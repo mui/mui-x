@@ -23,7 +23,7 @@ function getLicenseErrorMessage(licenseStatus: LicenseStatus) {
       return 'MUI X License key version mismatch';
     default:
       throw new Error(
-        'MUI X: Unhandled license status encountered in watermark display. ' +
+        'Unhandled license status encountered in watermark display. ' +
           'This is an internal error indicating an unknown license status. ' +
           'Please report this issue if you encounter it.',
       );
@@ -51,8 +51,9 @@ function Watermark(props: WatermarkProps) {
         zIndex: 100000,
         width: '100%',
         textAlign: 'center',
-        bottom: '50%',
+        top: '50%',
         right: 0,
+        transform: 'translateY(-50%)',
         letterSpacing: 5,
         fontSize: 24,
       }}

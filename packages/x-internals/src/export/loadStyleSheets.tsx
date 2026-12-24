@@ -40,12 +40,15 @@ export function loadStyleSheets(
   // TODO v10: remove the string form, which `@mui/x-*` 9.14.0 and earlier pass.
   const {
     nonce,
-    onStylesheetError: handleStylesheetError = (element, reason) =>
-      warnOnce(
-        reason === 'content-security-policy'
-          ? `MUI X: The Content Security Policy blocked the stylesheet "${element.getAttribute('href')}" in the export document. The export continues without it, so the result may be missing styles.\nSet the \`nonce\` export option to the nonce used by your Content Security Policy, or pass \`onStylesheetError\` to the export to handle this yourself.`
-          : `MUI X: The stylesheet "${element.getAttribute('href')}", or a stylesheet it imports, failed to load in the export document. The export continues, so the result may be missing some styles.\nPass \`onStylesheetError\` to the export to handle this yourself.`,
-      ),
+    onStylesheetError: handleStylesheetError = (element, reason) => {
+      if (process.env.NODE_ENV !== 'production') {
+        warnOnce(
+          reason === 'content-security-policy'
+            ? `MUI X: The Content Security Policy blocked the stylesheet "${element.getAttribute('href')}" in the export document. The export continues without it, so the result may be missing styles.\nSet the \`nonce\` export option to the nonce used by your Content Security Policy, or pass \`onStylesheetError\` to the export to handle this yourself.`
+            : `MUI X: The stylesheet "${element.getAttribute('href')}", or a stylesheet it imports, failed to load in the export document. The export continues, so the result may be missing some styles.\nPass \`onStylesheetError\` to the export to handle this yourself.`,
+        );
+      }
+    },
   }: LoadStyleSheetsOptions = typeof options === 'string' ? { nonce: options } : options;
   const stylesheetLoadPromises: Promise<boolean>[] = [];
 

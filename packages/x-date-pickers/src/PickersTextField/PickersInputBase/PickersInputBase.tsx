@@ -43,8 +43,6 @@ function mergePickersInputBaseSectionContentSlotProps(
   };
 }
 
-const round = (value: number) => Math.round(value * 1e5) / 1e5;
-
 export const PickersInputBaseRoot = styled('div', {
   name: 'MuiPickersInputBase',
   slot: 'Root',
@@ -58,7 +56,6 @@ export const PickersInputBaseRoot = styled('div', {
   alignItems: 'center',
   position: 'relative',
   boxSizing: 'border-box', // Prevent padding issue with fullWidth.
-  letterSpacing: `${round(0.15 / 16)}em`,
   [`&.${pickersInputBaseClasses.disabled}`]: {
     color: (theme.vars || theme).palette.action.disabled,
     cursor: 'default',
@@ -343,9 +340,7 @@ const PickersInputBase = React.forwardRef(function PickersInputBase(
   const handleRootRef = useForkRef(ref, rootRef);
   const muiFormControl = useFormControl();
   if (!muiFormControl) {
-    throw new Error(
-      'MUI X: PickersInputBase should always be used inside a PickersTextField component',
-    );
+    throw new Error('PickersInputBase should always be used inside a PickersTextField component');
   }
 
   const ownerState = ownerStateProp ?? ownerStateContext;

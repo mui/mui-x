@@ -656,14 +656,14 @@ export function createFormulaFunctionRegistry(
     const name = definition.name.toUpperCase();
     if (RESERVED_NAME_SET.has(name)) {
       throw new Error(
-        `MUI X Data Grid: The formula function name "${name}" is reserved by the formula syntax. ` +
+        `Data Grid: The formula function name "${name}" is reserved by the formula syntax. ` +
           'Registering it would make the function unreachable in formulas. ' +
           'Rename the custom function to a non-reserved name.',
       );
     }
     if (!VALID_FUNCTION_NAME_REGEX.test(name)) {
       throw new Error(
-        `MUI X Data Grid: "${definition.name}" is not a valid formula function name. ` +
+        `Data Grid: "${definition.name}" is not a valid formula function name. ` +
           'The formula parser can never produce a call to it, which would make the function unreachable in formulas. ' +
           'Function names must start with a letter or underscore and contain only letters, digits, and underscores.',
       );

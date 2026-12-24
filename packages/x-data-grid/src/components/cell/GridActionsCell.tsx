@@ -412,7 +412,7 @@ function GridActionsCellWrapper(props: GridRenderCellParams) {
   const apiRef = useGridApiContext();
 
   if (!hasActions(colDef)) {
-    throw new Error('MUI X: Missing the `getActions` property in the `GridColDef`.');
+    throw new Error('Missing the `getActions` property in the `GridColDef`.');
   }
 
   const actions = colDef.getActions(apiRef.current.getRowParams(id));
