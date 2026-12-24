@@ -99,7 +99,7 @@ export function enhanceDensity<T extends Theme>(theme: T): DensityEnhancedTheme<
     gap: halfStep,
     padding: spacing('xxSmall'),
     marginBottom: spacing('small'),
-    minHeight: 0,
+    minHeight: 'min-content',
   });
 
   return markDensityEnhanced(theme, { ...theme, components }, 'Charts');
