@@ -63,11 +63,12 @@ const dataSource: SchedulerDataSource<SchedulerEvent> = {
         },
       }) => {
         await wait();
+        const updatedEvents = updated.map(({ model }) => model);
         const nextEvents = events
           .filter((event) => !deleted.some(({ id }) => id === event.id))
-          .map((event) => updated.find((change) => change.id === event.id) ?? event)
+          .map((event) => updatedEvents.find(({ id }) => id === event.id) ?? event)
           .concat(created);
-        const isBooked = [...created, ...updated].some((change) =>
+        const isBooked = [...created, ...updatedEvents].some((change) =>
           nextEvents.some((event) => isDoubleBooking(change, event)),
         );
         if (isBooked) {

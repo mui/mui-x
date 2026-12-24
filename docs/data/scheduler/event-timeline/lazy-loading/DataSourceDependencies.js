@@ -51,7 +51,10 @@ const wait = () =>
 function applyChanges(items, changes) {
   return items
     .filter((item) => !changes.deleted.some(({ id }) => id === item.id))
-    .map((item) => changes.updated.find((change) => change.id === item.id) ?? item)
+    .map(
+      (item) =>
+        changes.updated.find(({ model }) => model.id === item.id)?.model ?? item,
+    )
     .concat(changes.created);
 }
 

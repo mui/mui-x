@@ -44,7 +44,10 @@ const server = {
         await wait();
         ALL_EVENTS = ALL_EVENTS.filter(
           (event) => !deleted.some(({ id }) => id === event.id),
-        ).map((event) => updated.find((change) => change.id === event.id) ?? event);
+        ).map(
+          (event) =>
+            updated.find(({ model }) => model.id === event.id)?.model ?? event,
+        );
         const saved = created.map((event) => {
           const id = `server-${nextId}`;
           nextId += 1;

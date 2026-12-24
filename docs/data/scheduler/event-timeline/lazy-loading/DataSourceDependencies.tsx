@@ -1,6 +1,7 @@
 import * as React from 'react';
 import type {
   SchedulerDataSource,
+  SchedulerDataSourceUpdate,
   SchedulerDependency,
   SchedulerEvent,
   SchedulerResource,
@@ -56,11 +57,14 @@ const wait = () =>
 
 function applyChanges<T extends { id: string | number }>(
   items: T[],
-  changes: { created: T[]; updated: T[]; deleted: T[] },
+  changes: { created: T[]; updated: SchedulerDataSourceUpdate<T>[]; deleted: T[] },
 ): T[] {
   return items
     .filter((item) => !changes.deleted.some(({ id }) => id === item.id))
-    .map((item) => changes.updated.find((change) => change.id === item.id) ?? item)
+    .map(
+      (item) =>
+        changes.updated.find(({ model }) => model.id === item.id)?.model ?? item,
+    )
     .concat(changes.created);
 }
 
