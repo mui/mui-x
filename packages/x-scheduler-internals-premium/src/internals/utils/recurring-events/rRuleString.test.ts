@@ -348,11 +348,11 @@ describe('recurring-events/rRuleString', () => {
 
     it('should throw for invalid INTERVAL value', () => {
       expect(() => parseRRule('FREQ=DAILY;INTERVAL=zero', 'default')).to.throw(
-        'Scheduler: Invalid INTERVAL value "ZERO". INTERVAL must be a positive integer (1 or greater). Provide a valid interval value.',
+        'Scheduler: Invalid INTERVAL value "ZERO". INTERVAL must be a positive integer (1 or greater). Use a number in a rule object, or only digits in an RRULE string.',
       );
     });
 
-    it.each(['0', '-1', '+2', '1.5', '2.0', '1e1', '0x2', '1e999'])(
+    it.each(['0', '-1', '+2', '1.5', '2.0', '1e1', '0x2', '1e999', '9'.repeat(22)])(
       'should throw for the INTERVAL "%s", which is not a positive integer',
       (value) => {
         expect(() => parseRRule(`FREQ=DAILY;INTERVAL=${value}`, 'default')).to.throw(
@@ -370,6 +370,15 @@ describe('recurring-events/rRuleString', () => {
       );
     });
 
+    it.each(['+2', '1e1', '0x2', '2.0'])(
+      'should throw for the BYMONTHDAY "%s", which is not made of digits only',
+      (value) => {
+        expect(() => parseRRule(`FREQ=MONTHLY;BYMONTHDAY=${value}`, 'default')).to.throw(
+          `Scheduler: Invalid BYMONTHDAY values "${value.toUpperCase()}".`,
+        );
+      },
+    );
+
     it('should throw for byMonthDay values of a rule object that are not integers between 1 and 31', () => {
       for (const byMonthDay of [[-1], [0], [1.5], [32], [1, NaN]]) {
         expect(() => parseRRule({ freq: 'MONTHLY', byMonthDay }, 'default')).to.throw(
@@ -386,11 +395,11 @@ describe('recurring-events/rRuleString', () => {
 
     it('should throw for invalid COUNT value', () => {
       expect(() => parseRRule('FREQ=DAILY;COUNT=-2', 'default')).to.throw(
-        'Scheduler: Invalid COUNT value "-2". COUNT must be a positive integer (1 or greater). Provide a valid count value.',
+        'Scheduler: Invalid COUNT value "-2". COUNT must be a positive integer (1 or greater). Use a number in a rule object, or only digits in an RRULE string.',
       );
     });
 
-    it.each(['0', '+2', '1.5', '2.0', '1e1', '0x2', '1e999'])(
+    it.each(['0', '+2', '1.5', '2.0', '1e1', '0x2', '1e999', '9'.repeat(22)])(
       'should throw for the COUNT "%s", which is not a positive integer',
       (value) => {
         expect(() => parseRRule(`FREQ=DAILY;COUNT=${value}`, 'default')).to.throw(
@@ -448,7 +457,7 @@ describe('recurring-events/rRuleString', () => {
       );
     });
 
-    it.each([0, -1, 1.5, NaN, Infinity])(
+    it.each([0, -1, 1.5, 1e21, NaN, Infinity])(
       'should throw for a rule object whose interval is %s',
       (interval) => {
         expect(() => parseRRule({ freq: 'DAILY', interval }, 'default')).to.throw(
@@ -457,7 +466,7 @@ describe('recurring-events/rRuleString', () => {
       },
     );
 
-    it.each([0, -1, 1.5, NaN, Infinity])(
+    it.each([0, -1, 1.5, 1e21, NaN, Infinity])(
       'should throw for a rule object whose count is %s',
       (count) => {
         expect(() => parseRRule({ freq: 'DAILY', count }, 'default')).to.throw(
@@ -620,6 +629,14 @@ describe('recurring-events/rRuleString', () => {
     const timed = { untilReference: '2027-01-05T08:00:00Z', timezone: 'UTC', allDay: false };
     const allDay = { untilReference: '2027-01-05', timezone: 'UTC', allDay: true };
     const march2nd = BaseTemporal.PlainDate.from('2027-03-02');
+
+    it('should write an invalid rule as it is', () => {
+      const rule: SchedulerEventRecurrenceRule = { freq: 'DAILY', interval: 0 };
+      expect(getRRuleInModelShape(rule, { ...timed, asObject: false })).to.equal(rule);
+      expect(getRRuleInModelShape('FREQ=DAILY;INTERVAL=0', { ...timed, asObject: true })).to.equal(
+        'FREQ=DAILY;INTERVAL=0',
+      );
+    });
 
     it('should return a string as it is when the model has a string', () => {
       const rrule = 'freq=daily;interval=1';

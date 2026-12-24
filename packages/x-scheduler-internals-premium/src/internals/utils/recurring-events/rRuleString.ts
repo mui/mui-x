@@ -128,7 +128,7 @@ function throwInvalidInterval(value: string | number): never {
   throw new Error(
     `Scheduler: Invalid INTERVAL value "${value}". ` +
       'INTERVAL must be a positive integer (1 or greater). ' +
-      'Provide a valid interval value.',
+      'Use a number in a rule object, or only digits in an RRULE string.',
   );
 }
 
@@ -136,7 +136,7 @@ function throwInvalidCount(value: string | number): never {
   throw new Error(
     `Scheduler: Invalid COUNT value "${value}". ` +
       'COUNT must be a positive integer (1 or greater). ' +
-      'Provide a valid count value.',
+      'Use a number in a rule object, or only digits in an RRULE string.',
   );
 }
 
@@ -149,7 +149,7 @@ function throwInvalidByMonthDay(value: string): never {
 }
 
 function isPositiveInteger(value: number): boolean {
-  return Number.isInteger(value) && value >= 1;
+  return Number.isSafeInteger(value) && value >= 1;
 }
 
 /**
@@ -167,7 +167,7 @@ function isValidMonthDay(day: number): boolean {
  * Rejects the rules whose occurrences can't be computed, for the string and object forms.
  */
 function validateRule(rule: SchedulerProcessedEventRecurrenceRule): void {
-  const hasCount = typeof rule.count === 'number' && rule.count > 0;
+  const hasCount = rule.count != null;
   if (hasCount && rule.until) {
     throw new Error(
       'Scheduler: The recurring rule cannot have both count and until properties. ' +
@@ -219,7 +219,8 @@ function validateRule(rule: SchedulerProcessedEventRecurrenceRule): void {
 }
 
 /**
- * Reads a rule object. Its values are validated like the ones of an RRULE string.
+ * Reads a rule object. Its INTERVAL, COUNT and BYMONTHDAY are validated like the ones of an RRULE
+ * string.
  */
 function readRuleObject(
   input: SchedulerEventRecurrenceRule,
@@ -369,7 +370,7 @@ function readRuleString(
   }
 
   if (rruleObject.BYMONTHDAY) {
-    const days = rruleObject.BYMONTHDAY.split(',').map((d) => Number(d.trim()));
+    const days = rruleObject.BYMONTHDAY.split(',').map((d) => readDigits(d.trim()));
     if (!days.every(isValidMonthDay)) {
       throwInvalidByMonthDay(rruleObject.BYMONTHDAY);
     }
@@ -457,13 +458,32 @@ export function serializeRRule(
   return parts.join(';');
 }
 
+interface RRuleShapeParameters {
+  asObject: boolean;
+  untilReference: string;
+  timezone: string;
+  allDay: boolean;
+}
+
 /**
  * Writes a rule in the shape of the model: an object when the event it comes from had an object
- * (`asObject`), an RRULE string otherwise.
+ * (`asObject`), an RRULE string otherwise. An invalid rule is written as it is: the error is logged
+ * when the event is read.
  */
 export function getRRuleInModelShape(
   rrule: SchedulerEventRecurrenceRule | SchedulerProcessedEventRecurrenceRule | string,
-  parameters: { asObject: boolean; untilReference: string; timezone: string; allDay: boolean },
+  parameters: RRuleShapeParameters,
+): NonNullable<SchedulerEvent['rrule']> {
+  try {
+    return convertRRuleToModelShape(rrule, parameters);
+  } catch {
+    return rrule as NonNullable<SchedulerEvent['rrule']>;
+  }
+}
+
+function convertRRuleToModelShape(
+  rrule: SchedulerEventRecurrenceRule | SchedulerProcessedEventRecurrenceRule | string,
+  parameters: RRuleShapeParameters,
 ): NonNullable<SchedulerEvent['rrule']> {
   const { asObject, untilReference, timezone, allDay } = parameters;
 

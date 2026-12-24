@@ -315,6 +315,15 @@ premiumStoreClasses.forEach((storeClass) => {
     });
 
     describe('event without a rule', () => {
+      it('should create the event with an invalid rule object as it is', () => {
+        const { store, getEvents } = createStore([]);
+        const rrule = { freq: 'DAILY' as const, interval: 0 };
+
+        store.createEvent({ title: 'Stand-up', start: SERIES.start, end: SERIES.end, rrule });
+
+        expect(getEvents().map((event) => event.rrule)).to.deep.equal([rrule]);
+      });
+
       it('should return the rule of a new event as a string', () => {
         const { store, getEvents } = createStore([]);
 

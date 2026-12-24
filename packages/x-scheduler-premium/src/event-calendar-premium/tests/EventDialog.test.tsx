@@ -3635,12 +3635,16 @@ describe('<EventDialogContent open />', () => {
         });
 
         [
-          { field: 'interval', value: '0' },
-          { field: 'interval', value: '1.5' },
-          { field: 'count', value: '0' },
-          { field: 'count', value: '1.5' },
-        ].forEach(({ field, value }) => {
-          it(`should not submit a custom recurrence with the ${field} ${value}`, async () => {
+          { field: 'interval', name: '0', keys: '0', value: '0' },
+          { field: 'interval', name: '1.5', keys: '1.5', value: '1.5' },
+          { field: 'interval', name: '-1', keys: '-1', value: '-1' },
+          { field: 'interval', name: 'empty', keys: '{Backspace}', value: '' },
+          { field: 'count', name: '0', keys: '0', value: '0' },
+          { field: 'count', name: '1.5', keys: '1.5', value: '1.5' },
+          { field: 'count', name: '-1', keys: '-1', value: '-1' },
+          { field: 'count', name: 'empty', keys: '{Backspace}', value: '' },
+        ].forEach(({ field, name, keys, value }) => {
+          it(`should not submit a custom recurrence with the ${field} ${name}`, async () => {
             const onEventsChange = vi.fn();
 
             const { user } = render(
@@ -3664,7 +3668,7 @@ describe('<EventDialogContent open />', () => {
               field === 'count' ? endsFieldset : screen.getByRole('group', { name: /repeat/i });
             const input = within(group).getByRole('spinbutton') as HTMLInputElement;
             await user.click(input);
-            await user.keyboard(`{Control>}a{/Control}${value}`);
+            await user.keyboard(`{Control>}a{/Control}${keys}`);
             expect(input.value).to.equal(value);
 
             await user.click(screen.getByRole('button', { name: /save/i }));
@@ -3672,9 +3676,12 @@ describe('<EventDialogContent open />', () => {
             expect(input.validity.valid).to.equal(false);
 
             await user.click(input);
-            await user.keyboard('{Control>}a{/Control}3');
+            await user.keyboard('{Control>}a{/Control}{Backspace}3');
             await user.click(screen.getByRole('button', { name: /save/i }));
             expect(onEventsChange.mock.calls.length).to.equal(1);
+            expect(onEventsChange.mock.calls[0][0][0].rrule).to.equal(
+              field === 'count' ? 'FREQ=WEEKLY;COUNT=3' : 'FREQ=WEEKLY;INTERVAL=3;COUNT=1',
+            );
           });
         });
 
