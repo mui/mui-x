@@ -173,7 +173,6 @@ export const schedulerEventSelectors = {
   creationIds: (state: State) => state.eventCreationIds,
   /** Whether the event has a change the data source did not confirm yet. */
   isPending: (state: State, eventId: SchedulerEventId) => state.pendingEventIds.has(eventId),
-  hasPending: (state: State) => state.pendingEventIds.size > 0,
   /** Used by writers where no event exists yet (a creation), or that write the whole model into a new one (a copy). */
   canWriteEventDates: (state: State) => canWriteEventDatesSelector(state.eventModelStructure),
   /** A creation must be able to store the all-day flag and row imposed by its target. */

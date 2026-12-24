@@ -1,5 +1,6 @@
 'use client';
 import * as React from 'react';
+import * as ReactDOM from 'react-dom';
 import clsx from 'clsx';
 import { styled } from '@mui/material/styles';
 import { useStore } from '@base-ui/utils/store';
@@ -59,17 +60,38 @@ export function ErrorContainer(props: ErrorContainerProps) {
   const errors = useStore(store, schedulerOtherSelectors.errors);
   const rootRef = React.useRef<HTMLDivElement>(null);
 
+  // Screen readers miss the errors added while a modal hides the page. Mounting them again once it
+  // closes announces them.
+  const [announcementKey, setAnnouncementKey] = React.useState(0);
+  React.useEffect(() => {
+    const hiddenAncestor = rootRef.current?.closest('[aria-hidden="true"]');
+    if (errors.length === 0 || !hiddenAncestor) {
+      return undefined;
+    }
+    const observer = new MutationObserver(() => {
+      if (!rootRef.current?.closest('[aria-hidden="true"]')) {
+        observer.disconnect();
+        // Before the user can reach the errors.
+        ReactDOM.flushSync(() => setAnnouncementKey((previous) => previous + 1));
+      }
+    });
+    observer.observe(hiddenAncestor, { attributes: true, attributeFilter: ['aria-hidden'] });
+    return () => observer.disconnect();
+  }, [errors]);
+
   return (
     <ErrorContainerRoot
       ref={rootRef}
       tabIndex={-1}
+      role="group"
+      aria-label={localeText.errorContainerLabel}
       className={clsx(classes.errorContainer, className)}
     >
       {errors.map(({ key, retry, isDismissible, ...error }) => (
         <ErrorAlert
           className={classes.errorAlert}
           severity="error"
-          key={key}
+          key={`${key}-${announcementKey}`}
           onClose={retry ? undefined : () => store.dismissError(key)}
           action={
             retry && (

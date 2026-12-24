@@ -265,10 +265,11 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
   // State hooks
   const [tabValue, setTabValue] = React.useState('general');
 
-  // Both surfaces unmount the form when the editing session stops, so the cleanup
-  // marks the end of the session for submissions still awaiting async validation.
   // The same for each save of the form, for the server to recognize the event.
   const [creationId] = React.useState(generateUniqueId);
+
+  // Both surfaces unmount the form when the editing session stops, so the cleanup
+  // marks the end of the session for submissions still awaiting async validation.
   const isSessionAliveRef = React.useRef(true);
   React.useEffect(() => {
     isSessionAliveRef.current = true;
@@ -284,13 +285,38 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
       return undefined;
     }
     return formStore.subscribe(({ values }) => {
+      if (values !== rejectedSchedule.values) {
+        // Any edit can fix the reason of the message.
+        setSubmitError(null);
+        refusalRef.current = null;
+      }
       if (SCHEDULE_KEYS.some((key) => values[key] !== rejectedSchedule.values[key])) {
         formStore.clearErrors(rejectedSchedule.errorKeys);
-        setSubmitError(null);
         setRejectedSchedule(null);
       }
     });
   }, [formStore, rejectedSchedule]);
+  // The reasons of a refused save, until the user edits the form.
+  const refusalRef = React.useRef<string[] | null>(null);
+  React.useEffect(
+    () => () => {
+      const { editingOccurrence } = store.state;
+      if (
+        refusalRef.current !== null &&
+        editingOccurrence !== null &&
+        editingOccurrence.occurrence.key === occurrence.key
+      ) {
+        // The user did not close the surface: its event left the view, for example because it was
+        // loaded again.
+        store.stopEditing();
+        store.pushUserFacingError({
+          code: 'changeRejectedError',
+          params: { messages: refusalRef.current },
+        });
+      }
+    },
+    [store, occurrence.key],
+  );
   const formRef = React.useRef<HTMLFormElement>(null);
   const heldSaveRef = React.useRef<SchedulerHeldSave | null>(null);
   React.useEffect(
@@ -357,6 +383,7 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
     if (messages.length === 0 && fieldErrors.length === 0) {
       messages.push(localeText.somethingWentWrongError);
     }
+    refusalRef.current = [...messages, ...fieldErrors];
     // Rendered synchronously so the failing field is on screen to take the focus.
     ReactDOM.flushSync(() => {
       if (fieldErrors.length > 0) {
@@ -464,6 +491,7 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
 
     setSubmitError(null);
     setRejectedSchedule(null);
+    refusalRef.current = null;
     formStore.setSubmitting(true);
     let save: SchedulerHeldSave | null = null;
     try {

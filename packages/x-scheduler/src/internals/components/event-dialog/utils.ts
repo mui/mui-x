@@ -111,7 +111,6 @@ export function getErrorFormKey(property: string, allDay: boolean): string | nul
       return allDay ? 'endDate' : 'endTime';
     case 'resource':
       return 'resourceIds';
-    case 'description':
     case 'allDay':
     case 'color':
     case 'rrule':

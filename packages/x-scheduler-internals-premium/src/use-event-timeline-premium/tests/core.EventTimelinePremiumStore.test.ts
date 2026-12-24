@@ -47,6 +47,7 @@ describe('Core - EventTimelinePremiumStore', () => {
         nowTimestamp: Date.now(),
         occurrencePlaceholder: null,
         pendingEventIds: new Set(),
+        isSaving: false,
         eventCreationIds: new Map(),
         pendingDeleteConfirmation: null,
         pendingRecurringEventOperation: null,

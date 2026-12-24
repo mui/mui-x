@@ -3,10 +3,7 @@ import * as React from 'react';
 import { useStore } from '@base-ui/utils/store';
 import visuallyHidden from '@mui/utils/visuallyHidden';
 import { useSchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
-import {
-  schedulerEventSelectors,
-  schedulerOtherSelectors,
-} from '@mui/x-scheduler-internals/scheduler-selectors';
+import { schedulerOtherSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
 import { useSharedComponentsStyledContext } from './SharedComponentsStyledContext';
 
 /**
@@ -21,10 +18,15 @@ export function DataSourceAnnouncer() {
   const store = useSchedulerStoreContext();
   const { localeText } = useSharedComponentsStyledContext();
   const isLoading = useStore(store, schedulerOtherSelectors.isLoading);
-  const isSaving = useStore(store, schedulerEventSelectors.hasPending);
+  const isSaving = useStore(store, schedulerOtherSelectors.isSaving);
 
   // An undone change shows its own error, or none when it is discarded.
   const isEverythingSavedRef = React.useRef(true);
+  React.useEffect(() => {
+    if (isSaving) {
+      isEverythingSavedRef.current = true;
+    }
+  }, [isSaving]);
   React.useEffect(
     () =>
       store.subscribeEvent('saveSettled', ({ isSaved }) => {
@@ -33,9 +35,7 @@ export function DataSourceAnnouncer() {
     [store],
   );
   const getSavedLabel = React.useCallback(() => {
-    const isEverythingSaved = isEverythingSavedRef.current;
-    isEverythingSavedRef.current = true;
-    return isEverythingSaved ? localeText.savedAnnouncement : '';
+    return isEverythingSavedRef.current ? localeText.savedAnnouncement : '';
   }, [localeText]);
 
   return (

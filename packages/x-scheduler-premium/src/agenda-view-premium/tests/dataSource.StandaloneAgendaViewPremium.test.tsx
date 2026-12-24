@@ -70,14 +70,14 @@ describe('<StandaloneAgendaViewPremium /> - Data Source', () => {
         expect(getSkeletons()).to.have.length(12);
       });
       expect(getRows()).to.have.length(12);
-      expect(screen.queryByRole('status')).to.equal(null);
+      expect(screen.queryByText('No upcoming events')).to.equal(null);
     });
 
     it('should replace the loading skeletons with the empty state once the data source resolves without events', async () => {
       renderWithDataSource(async () => ({ events: [] }), hideEmptyDays);
 
       await waitFor(() => {
-        expect(screen.getByRole('status')).to.have.text('No upcoming events');
+        expect(screen.getByText('No upcoming events')).to.have.attribute('role', 'status');
       });
       expect(getSkeletons()).to.have.length(0);
     });
@@ -93,7 +93,7 @@ describe('<StandaloneAgendaViewPremium /> - Data Source', () => {
         expect(screen.getByRole('button', { name: /Kickoff/ })).not.to.equal(null);
       });
       expect(getRows()).to.have.length(1);
-      expect(screen.queryByRole('status')).to.equal(null);
+      expect(screen.queryByText('No upcoming events')).to.equal(null);
     });
 
     it('should render the empty state when the data source fails', async () => {
@@ -104,7 +104,7 @@ describe('<StandaloneAgendaViewPremium /> - Data Source', () => {
       await expect(async () => {
         renderWithDataSource(getEvents, hideEmptyDays);
         await waitFor(() => {
-          expect(screen.getByRole('status')).to.have.text('No upcoming events');
+          expect(screen.getByText('No upcoming events')).to.have.attribute('role', 'status');
         });
       }).toErrorDev([
         'MUI X Scheduler: The user was shown the `loadingError` error, caused by: Error: Network down',
@@ -123,7 +123,7 @@ describe('<StandaloneAgendaViewPremium /> - Data Source', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByRole('status')).to.have.text('No upcoming events');
+        expect(screen.getByText('No upcoming events')).to.have.attribute('role', 'status');
       });
       expect(getEvents.mock.calls).to.have.length(1);
       expect(getSkeletons()).to.have.length(0);
@@ -163,7 +163,7 @@ describe('<StandaloneAgendaViewPremium /> - Data Source', () => {
         expect(screen.getByRole('button', { name: /Far away/ })).not.to.equal(null);
       });
       expect(getEvents.mock.calls).to.have.length(1);
-      expect(screen.queryByRole('status')).to.equal(null);
+      expect(screen.queryByText('No upcoming events')).to.equal(null);
     });
 
     it('should only fetch the days past the cached horizon when navigating forward', async () => {
@@ -199,7 +199,7 @@ describe('<StandaloneAgendaViewPremium /> - Data Source', () => {
       const { user } = render(<Test />);
 
       await waitFor(() => {
-        expect(screen.getByRole('status')).to.have.text('No upcoming events');
+        expect(screen.getByText('No upcoming events')).to.have.attribute('role', 'status');
       });
       expect(getEvents.mock.calls).to.have.length(1);
 
@@ -213,7 +213,7 @@ describe('<StandaloneAgendaViewPremium /> - Data Source', () => {
       expect(isSameDay(nextEnd, addDays(DEFAULT_TESTING_VISIBLE_DATE, 192))).to.equal(true);
 
       await waitFor(() => {
-        expect(screen.getByRole('status')).to.have.text('No upcoming events');
+        expect(screen.getByText('No upcoming events')).to.have.attribute('role', 'status');
       });
       expect(getSkeletons()).to.have.length(0);
     });

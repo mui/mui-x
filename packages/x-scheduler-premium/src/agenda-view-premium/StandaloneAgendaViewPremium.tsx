@@ -8,7 +8,11 @@ import {
   useExtractEventCalendarPremiumParameters,
 } from '@mui/x-scheduler-internals-premium/use-event-calendar-premium';
 import { AgendaView } from '@mui/x-scheduler/agenda-view';
-import { EventCalendarProvider, EventDialogProvider } from '@mui/x-scheduler/internals';
+import {
+  DataSourceAnnouncer,
+  EventCalendarProvider,
+  EventDialogProvider,
+} from '@mui/x-scheduler/internals';
 import { useFrozenEventCalendarPremiumFeatures } from '../event-calendar-premium/features/useFrozenEventCalendarPremiumFeatures';
 import type { StandaloneAgendaViewPremiumProps } from './AgendaViewPremium.types';
 
@@ -57,6 +61,7 @@ const StandaloneAgendaViewPremium = React.forwardRef(function StandaloneAgendaVi
     >
       <EventDialogProvider optionalRenderers={features.recurringEvents?.optionalRenderers}>
         <AgendaView ref={forwardedRef} {...other} />
+        <DataSourceAnnouncer />
         {watermark}
       </EventDialogProvider>
     </EventCalendarProvider>

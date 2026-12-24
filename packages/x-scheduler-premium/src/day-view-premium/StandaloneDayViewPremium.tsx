@@ -8,7 +8,11 @@ import {
   useExtractEventCalendarPremiumParameters,
 } from '@mui/x-scheduler-internals-premium/use-event-calendar-premium';
 import { DayView } from '@mui/x-scheduler/day-view';
-import { EventCalendarProvider, EventDialogProvider } from '@mui/x-scheduler/internals';
+import {
+  DataSourceAnnouncer,
+  EventCalendarProvider,
+  EventDialogProvider,
+} from '@mui/x-scheduler/internals';
 import { useFrozenEventCalendarPremiumFeatures } from '../event-calendar-premium/features/useFrozenEventCalendarPremiumFeatures';
 import type { StandaloneDayViewPremiumProps } from './DayViewPremium.types';
 
@@ -57,6 +61,7 @@ const StandaloneDayViewPremium = React.forwardRef(function StandaloneDayViewPrem
     >
       <EventDialogProvider optionalRenderers={features.recurringEvents?.optionalRenderers}>
         <DayView ref={forwardedRef} {...other} />
+        <DataSourceAnnouncer />
         {watermark}
       </EventDialogProvider>
     </EventCalendarProvider>

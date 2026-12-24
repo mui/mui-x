@@ -288,6 +288,10 @@ export interface SchedulerState<TEvent extends object = any> {
    */
   pendingEventIds: ReadonlySet<SchedulerEventId>;
   /**
+   * Whether the data source has changes to confirm, deletions included.
+   */
+  isSaving: boolean;
+  /**
    * The ids the events were created with, by the id the data source gave them.
    */
   eventCreationIds: ReadonlyMap<SchedulerEventId, SchedulerEventId>;

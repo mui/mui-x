@@ -8,7 +8,11 @@ import {
   useExtractEventCalendarPremiumParameters,
 } from '@mui/x-scheduler-internals-premium/use-event-calendar-premium';
 import { MonthView } from '@mui/x-scheduler/month-view';
-import { EventCalendarProvider, EventDialogProvider } from '@mui/x-scheduler/internals';
+import {
+  DataSourceAnnouncer,
+  EventCalendarProvider,
+  EventDialogProvider,
+} from '@mui/x-scheduler/internals';
 import { useFrozenEventCalendarPremiumFeatures } from '../event-calendar-premium/features/useFrozenEventCalendarPremiumFeatures';
 import type { StandaloneMonthViewPremiumProps } from './MonthViewPremium.types';
 
@@ -57,6 +61,7 @@ const StandaloneMonthViewPremium = React.forwardRef(function StandaloneMonthView
     >
       <EventDialogProvider optionalRenderers={features.recurringEvents?.optionalRenderers}>
         <MonthView ref={forwardedRef} {...other} />
+        <DataSourceAnnouncer />
         {watermark}
       </EventDialogProvider>
     </EventCalendarProvider>

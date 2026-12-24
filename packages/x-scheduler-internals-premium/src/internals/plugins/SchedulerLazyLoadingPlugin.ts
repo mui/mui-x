@@ -228,6 +228,7 @@ export class SchedulerLazyLoadingPlugin<
     this.updateEventsState(this.store.parameters.events, {
       isLoading: false,
       pendingEventIds: new Set(),
+      isSaving: false,
     });
   }
 
@@ -1236,6 +1237,7 @@ export class SchedulerLazyLoadingPlugin<
       ...state,
       ...(this.hasSourceDependencies() ? this.getDependenciesState(result.dependencies) : null),
       pendingEventIds,
+      isSaving: this.session!.pendingWrites.length > 0,
     });
   }
 

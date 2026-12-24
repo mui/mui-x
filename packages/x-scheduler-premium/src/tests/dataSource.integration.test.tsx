@@ -16,6 +16,10 @@ import {
   eventTimelinePremiumClasses,
 } from '@mui/x-scheduler-premium/event-timeline-premium';
 import { recurringEventsFeature } from '@mui/x-scheduler-premium/recurring-events';
+import { StandaloneDayViewPremium } from '@mui/x-scheduler-premium/day-view-premium';
+import { StandaloneWeekViewPremium } from '@mui/x-scheduler-premium/week-view-premium';
+import { StandaloneMonthViewPremium } from '@mui/x-scheduler-premium/month-view-premium';
+import { StandaloneAgendaViewPremium } from '@mui/x-scheduler-premium/agenda-view-premium';
 import { createCachedDataSource, dataSourceFeature } from '@mui/x-scheduler-premium/data-source';
 import type { SchedulerDataSource } from '@mui/x-scheduler-premium/models';
 import type { SchedulerEvent } from '@mui/x-scheduler/models';
@@ -401,6 +405,27 @@ describe('Data source integration', () => {
     });
   });
 
+  [
+    { name: 'StandaloneDayViewPremium', Component: StandaloneDayViewPremium },
+    { name: 'StandaloneWeekViewPremium', Component: StandaloneWeekViewPremium },
+    { name: 'StandaloneMonthViewPremium', Component: StandaloneMonthViewPremium },
+    { name: 'StandaloneAgendaViewPremium', Component: StandaloneAgendaViewPremium },
+  ].forEach(({ name, Component }) => {
+    it(`should show the error of a load and try again in ${name}`, async () => {
+      const server = createServer([event]);
+      server.source.getEvents.mockRejectedValueOnce(new Error('offline'));
+      let user: any;
+      await expect(async () => {
+        ({ user } = await renderSettled(<Component {...props} dataSource={server.source} />));
+        await screen.findByRole('alert');
+      }).toErrorDev('The user was shown the `loadingError` error');
+      await user.click(screen.getByRole('button', { name: 'Try again' }));
+      await screen.findByRole('button', { name: /Meeting/ });
+      expect(screen.queryByRole('alert')).to.equal(null);
+      expect(document.activeElement).toHaveAccessibleName('Errors');
+    });
+  });
+
   describe('saving from the event dialog', () => {
     const openDialog = async (
       persist: (changes: any) => Promise<any>,
@@ -444,6 +469,7 @@ describe('Data source integration', () => {
       expect(button).to.have.attribute('aria-disabled', 'true');
       expect(document.activeElement).to.equal(button);
       // The dialog closes with what was sent.
+      expect(title).to.have.attribute('readonly');
       await user.type(title, ' later');
       expect(title).to.have.value('Review');
       await act(async () => save.settle());
@@ -543,6 +569,39 @@ describe('Data source integration', () => {
       expect(within(dialog).queryByText('The change was refused.')).to.equal(null);
       // It does not depend on the time.
       expect(within(dialog).queryByText('Pick another title.')).not.to.equal(null);
+    });
+
+    it('should hide the message once any field changes', async () => {
+      const { user, dialog, title } = await openDialog(async () => ({
+        action: 'reject',
+        errors: { message: 'The title is taken.' },
+      }));
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      await within(dialog).findByRole('alert');
+      await user.type(title, ' 2');
+      expect(within(dialog).queryByRole('alert')).to.equal(null);
+    });
+
+    it('should show the error of the description on its field', async () => {
+      const { user, dialog } = await openDialog(async () => ({
+        action: 'reject',
+        errors: { fields: { description: 'Too long.' } },
+      }));
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      await within(dialog).findByText('Too long.');
+      expect(within(dialog).getByLabelText(/description/i)).toHaveAccessibleDescription(
+        'Too long.',
+      );
+    });
+
+    it('should show the reason outside of the dialog when its event is gone after a rejection', async () => {
+      const save = createDeferred();
+      const { user, dialog, server } = await openDialog(() => save.promise);
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      server.source.getEvents.mockImplementation(async () => ({ events: [] }));
+      save.settle({ action: 'reject', errors: { message: 'The event was deleted.' } });
+      await waitFor(() => expect(screen.queryByRole('dialog')).to.equal(null));
+      expect((await screen.findByRole('alert')).textContent).to.equal('The event was deleted.');
     });
 
     it('should go back to the General tab to show the error of a field', async () => {

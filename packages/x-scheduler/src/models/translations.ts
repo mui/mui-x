@@ -46,6 +46,10 @@ export interface SchedulerErrorLocaleText {
    */
   savedAnnouncement: string;
   /**
+   * Accessible name of the group with the errors.
+   */
+  errorContainerLabel: string;
+  /**
    * Label of the button to load the events or save a change again.
    */
   retryButtonLabel: string;

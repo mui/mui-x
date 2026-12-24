@@ -362,6 +362,7 @@ export class SchedulerStore<
       errors: [],
       isLoading: hasDataSource(parameters),
       pendingEventIds: EMPTY_SET,
+      isSaving: false,
       eventCreationIds: EMPTY_MAP,
       recurringEventsPlugin,
       eventDeletion: getEventDeletionState(parameters.eventDeletion),

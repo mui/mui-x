@@ -28,7 +28,7 @@ describe('getErrorFormKey', () => {
   });
 
   it('should return null for the properties whose field does not show errors', () => {
-    ['description', 'allDay', 'color', 'rrule'].forEach((property) => {
+    ['allDay', 'color', 'rrule'].forEach((property) => {
       expect(getErrorFormKey(property, false)).to.equal(null);
     });
   });

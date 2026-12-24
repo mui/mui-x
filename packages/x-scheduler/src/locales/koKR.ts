@@ -159,6 +159,7 @@ const koKRDialog: SchedulerDialogTranslations = {
   // savingError: 'The change could not be saved.',
   // loadingAnnouncement: 'Loading events',
   // savedAnnouncement: 'Saved',
+  // errorContainerLabel: 'Errors',
   // retryButtonLabel: 'Try again',
   // eventNotLoadedError: 'This event is no longer available, so the change was not applied.',
   eventChangedWhileConfirmingError:
