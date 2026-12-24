@@ -537,7 +537,8 @@ describe('createConversationActions', () => {
       expect(stopStreaming).toHaveBeenCalledTimes(1);
       expect(store.state.activeConversationId).toBe('c2');
       expect(onChange).toHaveReturnedWith('c2');
-      expect(conversationNavigationRequestIdRef.current).toBeNull();
+      // No controller effect consumes the request here.
+      expect(conversationNavigationRequestIdRef.current).toBe('c2');
       expect(store.state.messageIds).toEqual(['m1']);
     });
   });

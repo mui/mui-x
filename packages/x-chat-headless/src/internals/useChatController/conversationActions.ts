@@ -243,7 +243,10 @@ export function createConversationActions<Cursor = string>(params: {
     try {
       store.setActiveConversation(id);
     } finally {
-      conversationNavigationRequestIdRef.current = null;
+      // A hidden provider reads the request when it is revealed, so it stays while it still holds.
+      if (store.state.activeConversationId !== id) {
+        conversationNavigationRequestIdRef.current = null;
+      }
     }
     // A change listener may have opened another conversation and even switched back.
     const activeId = store.state.activeConversationId;

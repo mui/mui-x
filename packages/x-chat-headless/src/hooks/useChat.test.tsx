@@ -3215,6 +3215,7 @@ describe('useChat', () => {
       return {
         result,
         handlers,
+        setHidden: (hidden: boolean) => act(async () => setHidden(hidden)),
         reconnect() {
           act(() => setHidden(true));
           act(() => setHidden(false));
@@ -3232,6 +3233,30 @@ describe('useChat', () => {
 
       await act(() => result.current.setActiveConversation('c2'));
       expect(result.current.messages.map((item) => item.id)).toEqual(['m1']);
+    });
+
+    it('keeps a thread opened while hidden', async () => {
+      const { result, handlers, setHidden: hide } = renderReconnectingChat();
+      act(() => handlers[0]({ type: 'message-added', message }));
+      await hide(true);
+      await act(() => result.current.setActiveConversation('c2'));
+      await hide(false);
+
+      await waitFor(() => expect(result.current.activeConversationId).toBe('c2'));
+      expect(result.current.messages.map((item) => item.id)).toEqual(['m1']);
+    });
+
+    it('loads a conversation opened while hidden once', async () => {
+      const listMessages = vi.fn(async () => ({ messages: [] }));
+      const { result, setHidden: hide } = renderReconnectingChat(listMessages);
+      await waitFor(() => expect(listMessages).toHaveBeenCalledTimes(1));
+      await hide(true);
+      await act(() => result.current.setActiveConversation('c2'));
+      listMessages.mockClear();
+      await hide(false);
+
+      // The reveal reloads the open conversation; the navigation is not handled again.
+      expect(listMessages).toHaveBeenCalledTimes(1);
     });
 
     it('ignores late events from a retired subscription', async () => {
