@@ -4,8 +4,12 @@ import { createCachedDataSource } from '../data-source/createCachedDataSource';
 const DAY = 86_400_000;
 const day = (index: number) => new Date(index * DAY);
 const range = (start: number, end: number) => ({ start: day(start), end: day(end) });
+const query = (start: number, end: number) => ({
+  range: range(start, end),
+  displayTimezone: 'UTC',
+});
 const request = (start: number, end: number, signal = new AbortController().signal) => ({
-  query: { range: range(start, end) },
+  query: query(start, end),
   signal,
 });
 const buildEvent = (id: string, index: number, title = `old ${id}`) => ({
@@ -20,10 +24,9 @@ function setup(options: object = {}) {
   const server = { events: [buildEvent('a', 1), buildEvent('b', 8)] };
   const listeners = new Set<() => void>();
   const source = {
-    getEvents: vi.fn(async ({ query }: any) => ({
+    getEvents: vi.fn(async ({ query: { range: requested } }: any) => ({
       events: server.events.filter(
-        (event) =>
-          event.start < query.range.end.getTime() && event.end > query.range.start.getTime(),
+        (event) => event.start < requested.end.getTime() && event.end > requested.start.getTime(),
       ),
     })),
     capabilities: {
@@ -70,10 +73,10 @@ describe('createCachedDataSource', () => {
 
   it('should return synchronously what it holds, and nothing for a range it does not cover', async () => {
     const { cached } = setup();
-    expect(cached.getInitialEvents!({ query: { range: range(0, 7) } })).to.equal(undefined);
+    expect(cached.getInitialEvents!({ query: query(0, 7) })).to.equal(undefined);
     await cached.getEvents(request(0, 7));
-    expect(ids(cached.getInitialEvents!({ query: { range: range(0, 7) } }))).to.deep.equal(['a']);
-    expect(cached.getInitialEvents!({ query: { range: range(0, 9) } })).to.equal(undefined);
+    expect(ids(cached.getInitialEvents!({ query: query(0, 7) }))).to.deep.equal(['a']);
+    expect(cached.getInitialEvents!({ query: query(0, 9) })).to.equal(undefined);
   });
 
   it('should not mix up the events without an id', async () => {
@@ -91,7 +94,7 @@ describe('createCachedDataSource', () => {
     const { cached, source } = setup({
       initialData: { range: range(0, 7), events: [buildEvent('a', 1)] },
     });
-    expect(ids(cached.getInitialEvents!({ query: { range: range(0, 7) } }))).to.deep.equal(['a']);
+    expect(ids(cached.getInitialEvents!({ query: query(0, 7) }))).to.deep.equal(['a']);
     await cached.getEvents(request(0, 7));
     expect(source.getEvents.mock.calls).to.have.length(0);
   });
@@ -213,6 +216,35 @@ describe('createCachedDataSource', () => {
     expect(source.getEvents.mock.calls).to.have.length(4);
   });
 
+  it('should request whole days when the display timezone changes', async () => {
+    const { cached, source } = setup();
+    await cached.getEvents(request(1, 8));
+    const inTokyo = (index: number) => new Date(index * DAY - 9 * 3_600_000);
+    await cached.getEvents({
+      query: { range: { start: inTokyo(1), end: inTokyo(8) }, displayTimezone: 'Asia/Tokyo' },
+      signal: new AbortController().signal,
+    });
+    expect(source.getEvents.mock.calls[1][0].query).to.deep.equal({
+      range: { start: inTokyo(1), end: inTokyo(2) },
+      displayTimezone: 'Asia/Tokyo',
+    });
+  });
+
+  it('should request again when a created event is not returned, as its id is not known', async () => {
+    const { cached, source, server } = setup();
+    const listener = vi.fn();
+    cached.subscribe!('change', listener);
+    await cached.getEvents(request(0, 7));
+    await cached.capabilities!.editing!.persist({
+      events: { ...EMPTY, created: [buildEvent('temporary', 2)] },
+      dependencies: EMPTY,
+    });
+    server.events.push(buildEvent('server-1', 2));
+    expect(listener.mock.calls).to.have.length(1);
+    expect(ids(await cached.getEvents(request(0, 7)))).to.deep.equal(['a', 'server-1']);
+    expect(source.getEvents.mock.calls).to.have.length(2);
+  });
+
   it('should request again when two saves of the same event overlap', async () => {
     const { cached, source } = setup();
     const listener = vi.fn();
@@ -296,7 +328,7 @@ describe('createCachedDataSource', () => {
         { initialData: { events: [], dependencies: [link('d1')], range: range(0, 7) } },
       );
       const { dependencies } = cached.capabilities!;
-      const initial = dependencies!.getInitialDependencies!({ query: { range: range(0, 7) } });
+      const initial = dependencies!.getInitialDependencies!({ query: query(0, 7) });
       expect(initial!.dependencies.map(({ id }) => id)).to.deep.equal(['d1']);
       const loaded = await dependencies!.getDependencies(request(0, 14));
       expect(loaded.dependencies.map(({ id }) => id)).to.deep.equal(['d1', 'd2']);
@@ -313,8 +345,8 @@ describe('createCachedDataSource', () => {
       capabilities: {
         ...source.capabilities,
         dependencies: {
-          getDependencies: async ({ query }: any) => ({
-            dependencies: query.range.start.getTime() < day(7).getTime() ? [dependency] : [],
+          getDependencies: async (params: any) => ({
+            dependencies: params.query.range.start.getTime() < day(7).getTime() ? [dependency] : [],
           }),
         },
       },
@@ -352,7 +384,7 @@ describe('createCachedDataSource', () => {
       ...source,
       getInitialEvents: () => ({ events: [buildEvent('a', 1)] }),
     });
-    expect(ids(cached.getInitialEvents!({ query: { range: range(0, 7) } }))).to.deep.equal(['a']);
+    expect(ids(cached.getInitialEvents!({ query: query(0, 7) }))).to.deep.equal(['a']);
   });
 
   it('should request a range again after it failed', async () => {

@@ -111,6 +111,9 @@ describe('Data source integration', () => {
         const container = document.createElement('div');
         container.innerHTML = ReactDOMServer.renderToString(renderComponent(dataSource));
         expect(container.innerHTML).not.to.include('eventSkeleton');
+        // The timeline measures its size to know which rows to render.
+        const isRenderedOnServer = name === 'EventCalendarPremium';
+        expect(container.textContent!.includes('Meeting')).to.equal(isRenderedOnServer);
         expect(server.source.getEvents.mock.calls).to.have.length(0);
         expect(server.listeners.size).to.equal(0);
       });
@@ -495,6 +498,40 @@ describe('Data source integration', () => {
       expect((await within(dialog).findByRole('alert')).textContent).to.equal('Too many people.');
     });
 
+    it('should show in the message the error of a custom field when a built-in field shows its own', async () => {
+      function GeneralTab() {
+        const { value } = useEventDialogFormField('attendees');
+        return <span>{String(value)}</span>;
+      }
+      const { user, dialog } = await openDialog(
+        async () => ({
+          action: 'reject',
+          errors: { fields: { title: 'Pick another title.', attendees: 'Too many people.' } },
+        }),
+        {
+          renderComponent: (dataSource) => (
+            <EventCalendarPremium
+              {...props}
+              dataSource={dataSource}
+              defaultView="week"
+              slots={{ eventDialogGeneralTab: GeneralTab }}
+            />
+          ),
+        },
+      );
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      expect((await within(dialog).findByRole('alert')).textContent).to.equal('Too many people.');
+      expect(within(dialog).getByText('Pick another title.')).not.to.equal(null);
+    });
+
+    it('should close the dialog when the event became recurring', async () => {
+      const { server } = await openDialog(async () => {});
+      act(() => screen.getByLabelText(/event title/i).blur());
+      await act(async () => server.change([{ ...event, rrule: 'FREQ=DAILY;COUNT=1' }]));
+      await waitFor(() => expect(screen.queryByRole('dialog')).to.equal(null));
+      expect(server.source.capabilities.editing.persist.mock.calls).to.have.length(0);
+    });
+
     it('should hide the previous reason while saving again', async () => {
       const { user, dialog, server } = await openDialog(async () => ({
         action: 'reject',
@@ -576,7 +613,10 @@ describe('Data source integration', () => {
       await within(dialog).findByRole('alert');
       expect(within(dialog).getByLabelText(/event title/i)).to.have.value('Workshop');
 
-      server.source.capabilities.editing.persist.mockImplementation(async () => {});
+      server.source.capabilities.editing.persist.mockImplementation((async ({ events }: any) => ({
+        action: 'accept',
+        events: { created: events.created },
+      })) as any);
       await user.click(within(dialog).getByRole('button', { name: 'Save' }));
       await waitFor(() => expect(screen.queryByRole('dialog')).to.equal(null));
       const { calls } = server.source.capabilities.editing.persist.mock;
@@ -618,6 +658,48 @@ describe('Data source integration', () => {
       await waitFor(() => expect(screen.queryByLabelText(/event title/i)).to.equal(null));
       expect(persist.mock.calls).to.have.length(2);
       expect(screen.getAllByRole('button', { name: /^Review/ })).to.have.length(2);
+    });
+
+    ['Only this event', 'This and following events'].forEach((scope) => {
+      it(`should move focus to the event once a save with "${scope}" moves it out of the series`, async () => {
+        const save = createDeferred();
+        const server = createServer([{ ...event, rrule: 'FREQ=DAILY;COUNT=3' }]);
+        server.source.capabilities.editing.persist.mockImplementation(() => save.promise);
+        const { user } = await renderSettled(
+          <EventCalendarPremium
+            {...props}
+            features={{ recurringEvents: recurringEventsFeature }}
+            dataSource={server.source}
+            defaultView="month"
+          />,
+        );
+        await user.click((await screen.findAllByRole('button', { name: /^Meeting/ }))[0]);
+        await user.type(await screen.findByLabelText(/event title/i), ' edited');
+        await user.click(screen.getByRole('button', { name: 'Save' }));
+        await user.click(await screen.findByRole('radio', { name: scope }));
+        await user.click(screen.getByRole('button', { name: 'Confirm' }));
+        await screen.findByRole('button', { name: 'Saving' });
+        const [{ events }] = server.source.capabilities.editing.persist.mock.calls[0];
+        const created = events.created.map((item: any) => ({ ...item, id: 'server-1' }));
+        await act(async () => save.settle({ action: 'accept', events: { created } }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).to.equal(null));
+        await waitFor(() =>
+          expect(document.activeElement).to.equal(
+            screen.getAllByRole('button', { name: /^Meeting edited/ })[0],
+          ),
+        );
+      });
+    });
+
+    it('should tell screen readers that the dialog is saving, when it takes long', async () => {
+      const save = createDeferred();
+      const { user, dialog } = await openDialog(() => save.promise);
+      const status = within(dialog).getByRole('status');
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      expect(status.textContent).to.equal('');
+      await waitFor(() => expect(status.textContent).to.equal('Saving'), { timeout: 2000 });
+      await act(async () => save.settle({ action: 'reject', errors: { message: 'Taken' } }));
+      expect(status.textContent).to.equal('');
     });
 
     it('should show the reason on the calendar when the scope is picked after the form is closed', async () => {

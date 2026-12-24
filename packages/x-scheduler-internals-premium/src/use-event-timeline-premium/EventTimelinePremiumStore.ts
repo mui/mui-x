@@ -40,6 +40,7 @@ import {
   getPresetPxPerDay,
 } from '../internals/utils/preset-utils';
 import type { EventTimelinePremiumDependenciesStoreFeature } from '../internals/features/eventTimelinePremiumStoreFeatures';
+import { areDependenciesFromSource } from '../internals/data-source/areDependenciesFromSource';
 
 const EMPTY_DEPENDENCIES_STATE: SchedulerDependenciesState = {
   dependencyModelList: EMPTY_ARRAY,
@@ -166,8 +167,7 @@ const deriveAreDependenciesEnabled = (
   }
   return (
     dependenciesFeature !== null &&
-    (parameters.dependencies !== undefined ||
-      Boolean(parameters.dataSource?.capabilities?.dependencies))
+    (parameters.dependencies !== undefined || areDependenciesFromSource(parameters))
   );
 };
 
@@ -212,7 +212,7 @@ const mapper: SchedulerParametersToStateMapper<
       ...newSchedulerState,
       ...deriveStateFromParameters(parameters),
       // The dependencies of the data source stay in the state.
-      ...(parameters.dataSource?.capabilities?.dependencies && parameters.dependencies === undefined
+      ...(areDependenciesFromSource(parameters)
         ? null
         : buildDependenciesState(dependenciesFeature, parameters)),
       areDependenciesEnabled,

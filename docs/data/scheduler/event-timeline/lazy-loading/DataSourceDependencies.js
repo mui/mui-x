@@ -68,6 +68,11 @@ const dataSource = {
         await wait();
         events = applyChanges(events, changes.events);
         dependencies = applyChanges(dependencies, changes.dependencies);
+        return {
+          action: 'accept',
+          events: { created: changes.events.created },
+          dependencies: { created: changes.dependencies.created },
+        };
       },
     },
   },

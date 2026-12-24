@@ -41,6 +41,7 @@ import {
   isDependencyType,
 } from '../utils/dependency-utils';
 import type { SchedulerDependencyLagIssue } from '../utils/dependency-utils';
+import { areDependenciesFromSource } from '../data-source/areDependenciesFromSource';
 
 const DEPENDENCY_LAG_WARNINGS: Record<
   SchedulerDependencyLagIssue,
@@ -122,8 +123,7 @@ export class SchedulerSchedulingPlugin<
   }
 
   private updateDependencies(newDependencies: SchedulerDependency[]) {
-    const { dataSource, dependencies } = this.store.parameters;
-    if (dataSource?.capabilities?.dependencies && dependencies === undefined) {
+    if (areDependenciesFromSource(this.store.parameters)) {
       this.persistDependencies?.(this.store.state.dependencyModelList, newDependencies);
       return;
     }

@@ -1,3 +1,4 @@
+import { getEndOfDayMs, getStartOfDayMs } from '@mui/x-scheduler-internals/internals';
 import { applyListChanges } from './changes';
 import { getMissingRange } from './ranges';
 import type { TimeRange } from './ranges';
@@ -28,7 +29,7 @@ interface Fetch<T extends object> {
 interface CreateRangeCacheParameters<T extends object> {
   ttl: number;
   getId: (item: T) => Id;
-  fetchRange: (range: TimeRange, signal: AbortSignal) => Promise<readonly T[]>;
+  fetchRange: (range: TimeRange, timezone: string, signal: AbortSignal) => Promise<readonly T[]>;
 }
 
 /**
@@ -88,8 +89,8 @@ export function createRangeCache<T extends object>(parameters: CreateRangeCacheP
     return Array.from(keys).flatMap((key) => items.get(key) ?? []);
   };
 
-  const load = (range: TimeRange, signal: AbortSignal) => {
-    const fetchKey = `${range.start}:${range.end}`;
+  const load = (range: TimeRange, timezone: string, signal: AbortSignal) => {
+    const fetchKey = `${range.start}:${range.end}:${timezone}`;
     let entry = fetches.get(fetchKey);
     if (entry === undefined) {
       const controller = new AbortController();
@@ -97,7 +98,7 @@ export function createRangeCache<T extends object>(parameters: CreateRangeCacheP
         controller,
         consumers: 0,
         saved: [],
-        promise: fetchRange(range, controller.signal)
+        promise: fetchRange(range, timezone, controller.signal)
           .then((response) => {
             const result = created.saved.reduce(
               (current, changes) => applyListChanges(current, changes, getId),
@@ -142,18 +143,23 @@ export function createRangeCache<T extends object>(parameters: CreateRangeCacheP
   return {
     store,
     read,
-    get: async (range: TimeRange, signal: AbortSignal): Promise<readonly T[]> => {
+    get: async (range: TimeRange, timezone: string, signal: AbortSignal): Promise<readonly T[]> => {
       const cached = read(range);
       if (cached) {
         return cached;
       }
-      const missing = getMissingRange(range, segments)!;
-      const result = await load(missing, signal);
+      const uncovered = getMissingRange(range, segments)!;
+      // The ranges loaded in another timezone end in the middle of a day.
+      const missing = {
+        start: Math.max(range.start, getStartOfDayMs(uncovered.start, timezone)),
+        end: Math.min(range.end, getEndOfDayMs(uncovered.end - 1, timezone) + 1),
+      };
+      const result = await load(missing, timezone, signal);
       if (missing.start === range.start && missing.end === range.end) {
         return result;
       }
       // The part that was cached can expire or be cleared during the request.
-      return read(range) ?? load(range, signal);
+      return read(range) ?? load(range, timezone, signal);
     },
     applyChanges: (changes: ListChanges<T>) => {
       for (const id of changes.deleted.map(getId)) {

@@ -67,6 +67,44 @@ describe('applyInternalDragOrResizeOccurrencePlaceholder - all-day days without 
 
 premiumStoreClasses.forEach((storeClass) => {
   describe(`applyInternalDragOrResizeOccurrencePlaceholder - ${storeClass.name}`, () => {
+    [
+      { name: 'became recurring', wasRecurring: false },
+      { name: 'is not recurring anymore', wasRecurring: true },
+    ].forEach(({ name, wasRecurring }) => {
+      it(`should show an error when the event ${name} during the drag`, () => {
+        const single = EventBuilder.new().id('meeting');
+        const recurring = EventBuilder.new().id('meeting').recurrent('DAILY');
+        const [dragged, live] = wasRecurring ? [recurring, single] : [single, recurring];
+        const occurrence = dragged.toOccurrence();
+        const onEventsChange = vi.fn();
+        const store = new storeClass.Value({
+          resources: [ResourceBuilder.new().id('r1').title('Resource 1').build()],
+          events: [live.build()],
+          onEventsChange,
+        });
+
+        applyInternalDragOrResizeOccurrencePlaceholder(
+          store as unknown as SchedulerStoreInContext<any, any>,
+          {
+            type: 'internal-drag',
+            surfaceType: 'time-grid',
+            eventId: 'meeting',
+            occurrenceKey: occurrence.key,
+            originalOccurrence: occurrence,
+            allDay: false,
+            sourceResourceId: null,
+            resourceId: null,
+            start: occurrence.start.epochMilliseconds + 3_600_000,
+            end: occurrence.end.epochMilliseconds + 3_600_000,
+          },
+        );
+
+        expect(onEventsChange.mock.calls.length).to.equal(0);
+        expect(store.state.pendingRecurringEventOperation).to.equal(null);
+        expect(store.state.errors.map(({ code }) => code)).to.deep.equal(['eventNotLoadedError']);
+      });
+    });
+
     it('should snap a timeline drop of an all-day occurrence to whole days', () => {
       const builder = utcJuly4AllDayBuilder().id('holiday').withDisplayTimezone('UTC');
       const occurrence = builder.toOccurrence();

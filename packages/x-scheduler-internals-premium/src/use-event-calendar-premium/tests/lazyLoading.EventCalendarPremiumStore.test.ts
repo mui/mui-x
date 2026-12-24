@@ -521,7 +521,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     expect(store.state.eventIdList).to.have.length(1);
   });
 
-  it('should only fetch the hours missing from the cache when the display timezone changes', async () => {
+  it('should fetch whole days when the display timezone changes', async () => {
     const source = {
       getEvents: vi.fn(async () => ({ events: buildEvents() })),
       capabilities: {
@@ -542,8 +542,8 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     await flushEffect();
     await flushDebounce();
 
-    // The view shows July 1st in New York, whose last 4 hours are on July 2nd in UTC, which the
-    // cache already holds.
+    // The view shows July 1st in New York. The cache holds its last 4 hours, on July 2nd in UTC, but
+    // a source that compares days needs the whole one.
     store.updateStateFromParameters({ ...parameters, displayTimezone: 'America/New_York' });
     await flushEffect();
     await flushDebounce();
@@ -551,7 +551,7 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     expect(source.getEvents.mock.calls.length).to.equal(2);
     expect(getFetchedRange(source.getEvents, 1)).to.deep.equal([
       '2025-07-01T04:00:00.000Z',
-      '2025-07-02T00:00:00.000Z',
+      '2025-07-02T04:00:00.000Z',
     ]);
   });
 

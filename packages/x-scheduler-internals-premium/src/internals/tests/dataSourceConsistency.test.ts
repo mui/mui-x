@@ -238,7 +238,7 @@ function actOnSeries(
   random: ReturnType<typeof createRandom>,
   step: number,
 ) {
-  const interval = series.rrule.freq === 'WEEKLY' ? 7 : 1;
+  const interval = store.state.processedEventLookup.get(series.id).rrule.freq === 'WEEKLY' ? 7 : 1;
   const start = new Date(series.start).getTime() + random.int(10) * interval * DAY;
   let occurrence: any;
   try {

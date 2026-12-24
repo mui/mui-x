@@ -18,7 +18,14 @@ export function SavingAnnouncer() {
   const store = useSchedulerStoreContext();
   const { localeText } = useSharedComponentsStyledContext();
   const isSaving = useStore(store, schedulerEventSelectors.hasPending);
+  return <SavingStatus isSaving={isSaving} label={localeText.eventAriaLabelSaving} />;
+}
 
+/**
+ * The live region of a save. A modal needs its own, as the rest of the page is hidden from screen
+ * readers while it is open.
+ */
+export function SavingStatus({ isSaving, label }: { isSaving: boolean; label: string }) {
   const [isAnnounced, setIsAnnounced] = React.useState(false);
   React.useEffect(() => {
     if (!isSaving) {
@@ -33,7 +40,7 @@ export function SavingAnnouncer() {
 
   return (
     <div role="status" style={visuallyHidden}>
-      {isAnnounced ? localeText.eventAriaLabelSaving : ''}
+      {isAnnounced ? label : ''}
     </div>
   );
 }

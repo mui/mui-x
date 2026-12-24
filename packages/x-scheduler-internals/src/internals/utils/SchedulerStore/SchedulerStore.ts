@@ -1278,12 +1278,15 @@ export class SchedulerStore<
       this.pushUserFacingError(EVENT_NOT_LOADED_ERROR, { transient: true });
       return;
     }
+    // Nor can it be changed by scope once it lost its recurrence rule.
     if (!original.rrule) {
-      throw new Error(
-        'Scheduler: The event targeted by the recurring scope dialog is not recurring. ' +
-          'Recurring scope changes require an event with a recurrence rule. ' +
-          'Use updateEvent() or deleteEvent() for non-recurring events.',
+      this.pushUserFacingError(
+        pendingRecurringEventOperation.kind === 'delete'
+          ? EVENT_CHANGED_WHILE_CONFIRMING_ERROR
+          : EVENT_NOT_LOADED_ERROR,
+        { transient: true },
       );
+      return;
     }
 
     let updatedEvents: UpdateEventsParameters;
@@ -1361,21 +1364,12 @@ export class SchedulerStore<
     };
 
     if (onSave && save) {
-      let isReleased = false;
-      onSave({
-        settled: save.settled.then((outcome) => {
-          if (outcome.status === 'saved' && !isReleased) {
-            reconcile();
-            // Not left to the surface: the reconciled occurrence can mount a new one.
-            queueMicrotask(() => onSubmit?.(scope));
-          }
-          return outcome;
-        }),
-        release: () => {
-          isReleased = true;
-          save.release();
-        },
+      save.onSaved(() => {
+        reconcile();
+        // Not left to the surface: the reconciled occurrence can mount a new one.
+        queueMicrotask(() => onSubmit?.(scope));
       });
+      onSave(save);
       return;
     }
 

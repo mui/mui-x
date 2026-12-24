@@ -68,7 +68,7 @@ const dataSource = {
           };
         }
         events = nextEvents;
-        return { action: 'accept' };
+        return { action: 'accept', events: { created } };
       },
     },
   },

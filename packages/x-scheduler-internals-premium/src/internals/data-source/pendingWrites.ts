@@ -33,6 +33,10 @@ export interface PendingWrite<TEvent extends object> {
    */
   isHeld: boolean;
   /**
+   * What the surface runs once the change is on screen.
+   */
+  onSaved?: () => void;
+  /**
    * The held writes that were not on screen when the user made this change.
    */
   unseenWrites: PendingWrite<TEvent>[];

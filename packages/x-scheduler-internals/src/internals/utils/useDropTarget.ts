@@ -349,8 +349,10 @@ export function applyInternalDragOrResizeOccurrencePlaceholder(
 
   const { eventId, originalOccurrence } = placeholder;
 
-  // The event can be deleted during the drag, for example by another user.
-  if (schedulerEventSelectors.processedEvent(store.state, eventId) == null) {
+  // The event can be deleted during the drag, for example by another user, or its recurrence rule
+  // added or removed: the dragged occurrence is not one of the event anymore.
+  const liveEvent = schedulerEventSelectors.processedEvent(store.state, eventId);
+  if (liveEvent == null || Boolean(liveEvent.rrule) !== Boolean(originalOccurrence.rrule)) {
     store.pushUserFacingError({ code: 'eventNotLoadedError' }, { transient: true });
     return;
   }

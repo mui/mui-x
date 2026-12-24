@@ -73,7 +73,7 @@ const dataSource: SchedulerDataSource<SchedulerEvent> = {
           };
         }
         events = nextEvents;
-        return { action: 'accept' };
+        return { action: 'accept', events: { created } };
       },
     },
   },

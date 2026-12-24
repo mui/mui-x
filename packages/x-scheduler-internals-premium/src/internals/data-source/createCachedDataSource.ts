@@ -7,6 +7,7 @@ import type {
   SchedulerDependency,
 } from '../../models';
 import { copyChanges, getDependencyId, settleChanges } from './changes';
+import { readDependencies, readEvents } from './readResult';
 import { createRangeCache } from './createRangeCache';
 import type { TimeRange } from './ranges';
 
@@ -24,7 +25,7 @@ export interface CreateCachedDataSourceOptions<TEvent extends object> {
   /**
    * Data already loaded, for example on the server.
    */
-  initialData?: SchedulerDataSourceQuery & {
+  initialData?: Pick<SchedulerDataSourceQuery, 'range'> & {
     events: readonly TEvent[];
     dependencies?: readonly SchedulerDependency[];
   };
@@ -39,13 +40,14 @@ export interface CachedSchedulerDataSource<TEvent extends object> extends Requir
   invalidate: () => void;
 }
 
-const toTimeRange = ({ range }: SchedulerDataSourceQuery): TimeRange => ({
+const toTimeRange = ({ range }: Pick<SchedulerDataSourceQuery, 'range'>): TimeRange => ({
   start: range.start.getTime(),
   end: range.end.getTime(),
 });
 
-const toQuery = (range: TimeRange): SchedulerDataSourceQuery => ({
+const toQuery = (range: TimeRange, displayTimezone: string): SchedulerDataSourceQuery => ({
   range: { start: new Date(range.start), end: new Date(range.end) },
+  displayTimezone,
 });
 
 /**
@@ -62,15 +64,17 @@ export function createCachedDataSource<TEvent extends object>(
   const eventCache = createRangeCache<TEvent>({
     ttl,
     getId: getEventId,
-    fetchRange: async (range, signal) =>
-      (await source.getEvents({ query: toQuery(range), signal })).events,
+    fetchRange: async (range, timezone, signal) =>
+      readEvents(await source.getEvents({ query: toQuery(range, timezone), signal })),
   });
   const dependencyCache = dependencies
     ? createRangeCache<SchedulerDependency>({
         ttl,
         getId: getDependencyId,
-        fetchRange: async (range, signal) =>
-          (await dependencies.getDependencies({ query: toQuery(range), signal })).dependencies,
+        fetchRange: async (range, timezone, signal) =>
+          readDependencies(
+            await dependencies.getDependencies({ query: toQuery(range, timezone), signal }),
+          ),
       })
     : null;
 
@@ -137,8 +141,9 @@ export function createCachedDataSource<TEvent extends object>(
     try {
       const result = await editing!.persist(copyChanges(changes));
       const settled = settleChanges(changes, result, getEventId);
-      if (settled && entry.isOutdated) {
-        // Another change happened during the save. Only the server knows which one is last.
+      if (settled && (entry.isOutdated || settled.hasTemporaryIds)) {
+        // Only the server knows the ids it gave, or which change is last when another one happened
+        // during the save.
         invalidate();
       } else if (settled) {
         applySavedChanges(settled.changes);
@@ -163,7 +168,7 @@ export function createCachedDataSource<TEvent extends object>(
 
   return {
     getEvents: async ({ query, signal }) => ({
-      events: await eventCache.get(toTimeRange(query), signal),
+      events: await eventCache.get(toTimeRange(query), query.displayTimezone, signal),
     }),
     getInitialEvents: ({ query }) => {
       const events = eventCache.read(toTimeRange(query));
@@ -173,7 +178,11 @@ export function createCachedDataSource<TEvent extends object>(
       ...(dependencyCache && {
         dependencies: {
           getDependencies: async ({ query, signal }) => ({
-            dependencies: await dependencyCache.get(toTimeRange(query), signal),
+            dependencies: await dependencyCache.get(
+              toTimeRange(query),
+              query.displayTimezone,
+              signal,
+            ),
           }),
           getInitialDependencies: ({ query }) => {
             const loaded = dependencyCache.read(toTimeRange(query));

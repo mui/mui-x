@@ -17,6 +17,7 @@ import {
   getOccurrenceStart,
   getProcessedEventFromModel,
   getStartOfDayMs,
+  MS_PER_DAY,
   TimeoutManager,
 } from '@mui/x-scheduler-internals/internals';
 import { isDeepEqual } from '@mui/x-internals/isDeepEqual';
@@ -34,6 +35,8 @@ import type {
   SchedulerDependencyId,
   SchedulerLazyLoadingParameters,
 } from '../../models';
+import { areDependenciesFromSource } from '../data-source/areDependenciesFromSource';
+import { readDependencies, readEvents } from '../data-source/readResult';
 import {
   applyChanges,
   copyChanges,
@@ -69,8 +72,6 @@ interface SourceSession<TEvent extends object> {
 const TIME_PROPERTIES = ['start', 'end', 'allDay'] as const;
 
 const OCCURRENCE_TIME_PROPERTIES = [...TIME_PROPERTIES, 'timezone'] as const;
-
-const DAY_MS = 86_400_000;
 
 /**
  * A range of dates to fetch, as timestamps in milliseconds. `end` is inclusive.
@@ -352,7 +353,12 @@ export class SchedulerLazyLoadingPlugin<
     }
     const day = getOccurrencePlainDate(occurrence);
     const rebasedOccurrence = recurringEventsPlugin
-      .getOccurrencesForVisibleDays(seriesAfter, start - DAY_MS, start + DAY_MS, displayTimezone)
+      .getOccurrencesForVisibleDays(
+        seriesAfter,
+        start - MS_PER_DAY,
+        start + MS_PER_DAY,
+        displayTimezone,
+      )
       .find((other) => getOccurrencePlainDate(other).equals(day));
     if (!rebasedOccurrence) {
       return null;
@@ -372,25 +378,57 @@ export class SchedulerLazyLoadingPlugin<
    */
   public showInitialEvents(range: DateRange): boolean {
     const wholeDays = toWholeDays(range, this.store.state.displayTimezone);
-    const query = toQuery(wholeDays);
-    const result = this.session?.source.getInitialEvents?.({ query });
-    if (!this.session || !result) {
-      return false;
-    }
-    const { events } = result;
-    if (this.hasSourceDependencies()) {
-      const { capabilities } = this.session.source;
-      const dependencies = capabilities!.dependencies!.getInitialDependencies?.({ query });
-      if (!dependencies) {
+    try {
+      const loaded = this.readInitialData(this.toQuery(wholeDays));
+      if (loaded === null) {
         return false;
       }
-      this.session.loaded = { events, dependencies: dependencies.dependencies };
-    } else {
-      this.session.loaded = { events };
+      this.showLoaded(loaded, getDateRangeKey(wholeDays));
+      return true;
+    } catch (error) {
+      console.error(
+        'MUI X Scheduler: `dataSource.getInitialEvents()` failed, so the range is loaded with `dataSource.getEvents()` instead.',
+        error,
+      );
+      return false;
     }
-    this.loadedKey = getDateRangeKey(wholeDays);
-    this.publish({ isLoading: false });
-    return true;
+  }
+
+  private readInitialData(query: SchedulerDataSourceQuery): LoadedData<TEvent> | null {
+    const { source } = this.session ?? {};
+    const result = source?.getInitialEvents?.({ query });
+    if (!result) {
+      return null;
+    }
+    if (!this.hasSourceDependencies()) {
+      return { events: result.events };
+    }
+    const links = source!.capabilities!.dependencies!.getInitialDependencies?.({ query });
+    return links ? { events: result.events, dependencies: links.dependencies } : null;
+  }
+
+  /**
+   * Shows the data of a range. When it cannot be read, throws and keeps the previous one, for the
+   * next updates not to fail too.
+   */
+  private showLoaded(loaded: LoadedData<TEvent>, key: string) {
+    const session = this.session!;
+    const previous = session.loaded;
+    session.loaded = loaded;
+    try {
+      this.publish({ isLoading: false });
+    } catch (error) {
+      session.loaded = previous;
+      throw error;
+    }
+    this.loadedKey = key;
+  }
+
+  private toQuery(range: DateRange): SchedulerDataSourceQuery {
+    return {
+      range: { start: new Date(range.start), end: new Date(range.end + 1) },
+      displayTimezone: this.store.state.displayTimezone,
+    };
   }
 
   /**
@@ -484,20 +522,23 @@ export class SchedulerLazyLoadingPlugin<
     request.saved = [];
     try {
       const response = await this.loadFromSource(session.source, {
-        query: toQuery(range),
+        query: this.toQuery(range),
         signal: controller.signal,
       });
       if (this.request !== request) {
         return;
       }
-      session.loaded = request.saved.reduce(
-        (result, changes) => applyChanges(result, changes, this.getEventId),
-        response,
-      );
-      this.loadedKey = key;
-      this.request = null;
       this.dismissLoadError();
-      this.publish({ isLoading: false });
+      this.showLoaded(
+        request.saved.reduce(
+          (result, changes) => applyChanges(result, changes, this.getEventId),
+          response,
+        ),
+        key,
+      );
+      if (this.request === request) {
+        this.request = null;
+      }
     } catch (error) {
       if (this.request !== request) {
         return;
@@ -522,14 +563,14 @@ export class SchedulerLazyLoadingPlugin<
     request: SchedulerDataSourceRequest,
   ): Promise<LoadedData<TEvent>> => {
     if (!this.hasSourceDependencies()) {
-      return { events: (await source.getEvents(request)).events };
+      return { events: readEvents(await source.getEvents(request)) };
     }
     // Shown together: moving an event without its dependencies would not move its successors.
-    const [{ events }, { dependencies }] = await Promise.all([
+    const [events, dependencies] = await Promise.all([
       source.getEvents(request),
       source.capabilities!.dependencies!.getDependencies(request),
     ]);
-    return { events, dependencies };
+    return { events: readEvents(events), dependencies: readDependencies(dependencies) };
   };
 
   private retryLoad = () => {
@@ -548,9 +589,7 @@ export class SchedulerLazyLoadingPlugin<
    * Whether the dependencies come from the source, instead of the `dependencies` prop.
    */
   private hasSourceDependencies = () =>
-    this.canShowDependencies() &&
-    this.store.parameters.dependencies === undefined &&
-    this.session?.source.capabilities?.dependencies !== undefined;
+    this.canShowDependencies() && areDependenciesFromSource(this.store.parameters);
 
   /**
    * Whether the component supports the dependencies.
@@ -627,6 +666,9 @@ export class SchedulerLazyLoadingPlugin<
     }
     return {
       settled: write.settled,
+      onSaved: (callback) => {
+        write.onSaved = callback;
+      },
       release: () => {
         write.isHeld = false;
         if (this.session?.pendingWrites.includes(write) && !this.disposables.disposed) {
@@ -717,7 +759,9 @@ export class SchedulerLazyLoadingPlugin<
         if (!isEmpty(changes.events) || !isEmpty(changes.dependencies)) {
           const result: SchedulerDataSourcePersistResult<TEvent> | void =
             await session.source.capabilities!.editing!.persist(copyChanges(changes));
-          settled = settleChanges(changes, result, this.getEventId);
+          const settledChanges = settleChanges(changes, result, this.getEventId);
+          this.assertReadable(settledChanges);
+          settled = settledChanges;
           if (result?.action === 'reject') {
             outcome = { status: 'rejected', errors: result.errors };
           }
@@ -759,31 +803,39 @@ export class SchedulerLazyLoadingPlugin<
 
     const isCurrent = session === this.session;
     session.pendingWrites = session.pendingWrites.filter((entry) => entry !== write);
-    let entersRange = false;
-    if (settled) {
-      const loadedIds = new Set(session.loaded.events.map(this.getEventId));
-      entersRange =
-        this.hasSourceDependencies() &&
-        settled.changes.events.updated.some((event) => !loadedIds.has(this.getEventId(event)));
-      session.loaded = applyChanges(session.loaded, settled.changes, this.getEventId);
-      this.replaceIds(settled, session);
-      if (isCurrent) {
-        this.request?.saved.push(this.withMovedDependencies(settled.changes));
-      }
-    }
-    this.rebasePendingWrites(write, settled, session);
-    if (isCurrent && !this.disposables.disposed) {
+    let needsReload = isUnsure || settled?.hasTemporaryIds === true;
+    try {
       if (settled) {
-        this.publish({
-          ...this.store.getReplacedEventIdsState(settled.eventIds),
-          ...this.getReplacedDependencyIdsState(settled.dependencyIds),
-        });
-      } else {
-        this.publish();
-        this.disarmUndoneEvent(write);
+        const loadedIds = new Set(session.loaded.events.map(this.getEventId));
+        // The dependencies of an event that was not in the range are not loaded.
+        needsReload ||=
+          this.hasSourceDependencies() &&
+          settled.changes.events.updated.some((event) => !loadedIds.has(this.getEventId(event)));
+        session.loaded = applyChanges(session.loaded, settled.changes, this.getEventId);
+        this.replaceIds(settled, session);
+        if (isCurrent) {
+          this.request?.saved.push(this.withMovedDependencies(settled.changes));
+        }
       }
+      this.rebasePendingWrites(write, settled, session);
+      if (isCurrent && !this.disposables.disposed) {
+        if (settled) {
+          this.publish({
+            ...this.store.getReplacedEventIdsState(settled.eventIds),
+            ...this.getReplacedDependencyIdsState(settled.dependencyIds),
+          });
+          if (write.isHeld) {
+            write.onSaved?.();
+          }
+        } else {
+          this.publish();
+          this.disarmUndoneEvent(write);
+        }
+      }
+    } finally {
+      // Even when the update fails: a surface or another change can be waiting.
+      resolveSettled(outcome);
     }
-    resolveSettled(outcome);
     if (!isCurrent) {
       // The new source can read from the same server, and have loaded before this save.
       this.reload();
@@ -791,11 +843,26 @@ export class SchedulerLazyLoadingPlugin<
     }
     const isLastAwaited =
       this.writesBeforeReload.delete(write) && this.writesBeforeReload.size === 0;
-    // The dependencies of an event that was not in the range are not loaded.
-    if ((isUnsure || isLastAwaited || entersRange) && !this.disposables.disposed) {
+    if ((needsReload || isLastAwaited) && !this.disposables.disposed) {
       this.reload();
     }
   };
+
+  /**
+   * Throws when an event returned by the source cannot be displayed, before it is applied.
+   */
+  private assertReadable(settled: SettledChanges<TEvent> | null) {
+    const { displayTimezone, recurringEventsPlugin } = this.store.state;
+    const { created = [], updated = [] } = settled?.changes.events ?? {};
+    [...created, ...updated].forEach((event) =>
+      getProcessedEventFromModel(
+        event,
+        this.store.parameters.eventModelStructure,
+        displayTimezone,
+        recurringEventsPlugin,
+      ),
+    );
+  }
 
   /**
    * Adds the loaded dependencies of the changed events, which can now be in the requested range.
@@ -818,13 +885,18 @@ export class SchedulerLazyLoadingPlugin<
   }
 
   /**
-   * An armed event holds the times of the change, which its toolbar would open the form with.
+   * An armed event holds the times of the change, which its toolbar would open the form with, and
+   * an event that was not created cannot be edited anymore.
    */
   private disarmUndoneEvent({ events }: PendingWrite<TEvent>) {
     const { editingOccurrence } = this.store.state;
+    if (!editingOccurrence) {
+      return;
+    }
+    const { mode, occurrence } = editingOccurrence;
     if (
-      editingOccurrence?.mode === 'armed' &&
-      events.updated.some(({ id }) => id === editingOccurrence.occurrence.id)
+      (mode === 'armed' && events.updated.some(({ id }) => id === occurrence.id)) ||
+      events.created.some((event) => this.getEventId(event) === occurrence.id)
     ) {
       this.store.stopEditing();
     }
@@ -841,7 +913,7 @@ export class SchedulerLazyLoadingPlugin<
 
   /**
    * The pending writes that must be settled first: the ones changing the same event or dependency,
-   * and the ones creating (`isCreator`) something `write` refers to, whose id is still temporary.
+   * and the ones creating (`isCreator`) an event `write` refers to, whose id is still temporary.
    * `isSplit` is for the ones that also change the recurrence rule of the same series.
    */
   private getRequiredWrites(
@@ -867,12 +939,14 @@ export class SchedulerLazyLoadingPlugin<
       ),
     ]);
     return pendingWrites.flatMap((entry) => {
-      const isCreator =
-        entry.events.created.some((event) => usedEvents.has(this.getEventId(event))) ||
-        entry.dependencies.created.some(({ id }) => changedDependencies.has(id));
+      const isCreator = entry.events.created.some((event) =>
+        usedEvents.has(this.getEventId(event)),
+      );
       const isEditor =
         entry.events.updated.some(({ id }) => changedEvents.has(id)) ||
-        entry.dependencies.updated.some(({ id }) => changedDependencies.has(id));
+        [...entry.dependencies.created, ...entry.dependencies.updated].some(({ id }) =>
+          changedDependencies.has(id),
+        );
       const isSplit = getSplitIds(entry.events).some((id) => splitEvents.has(id));
       return isCreator || isEditor
         ? [{ settled: entry.settled, isCreator, isSplit, isUnseen: unseenWrites.includes(entry) }]
@@ -896,6 +970,8 @@ export class SchedulerLazyLoadingPlugin<
     const savedEvents = toLookup(settled?.changes.events, this.getEventId);
     const savedDependencies = toLookup(settled?.changes.dependencies, getDependencyId);
     const settledUpdates = new Map(events.updated.map((update) => [update.id, update]));
+    // Nothing is left to change in a dependency that was not created.
+    const missingDependencies = new Set(settled ? [] : dependencies.created.map(getDependencyId));
     const rebaseCreated = ({ created, updated, deleted }: PendingListChanges<TEvent>) => {
       const changedIds = new Set([...updated.map(({ id }) => id), ...deleted.map(this.getEventId)]);
       return created.map((event) => {
@@ -921,7 +997,12 @@ export class SchedulerLazyLoadingPlugin<
       };
       write.dependencies = {
         ...write.dependencies,
-        updated: rebaseUpdates(write.dependencies.updated, dependencies.updated, savedDependencies),
+        updated: rebaseUpdates(
+          write.dependencies.updated,
+          dependencies.updated,
+          savedDependencies,
+        ).filter(({ id }) => !missingDependencies.has(id)),
+        deleted: write.dependencies.deleted.filter(({ id }) => !missingDependencies.has(id)),
       };
     }
   }
@@ -933,7 +1014,7 @@ export class SchedulerLazyLoadingPlugin<
    * Uses the ids of the server in the changes still waiting, and in the loaded dependencies.
    */
   private replaceIds(
-    { eventIds, dependencyIds }: SettledChanges<TEvent>,
+    { changes, eventIds, dependencyIds }: SettledChanges<TEvent>,
     session: SourceSession<TEvent>,
   ) {
     if (eventIds.size === 0 && dependencyIds.size === 0) {
@@ -957,20 +1038,29 @@ export class SchedulerLazyLoadingPlugin<
       return id === undefined ? renamed : { ...renamed, id };
     };
     const renameChanges = <T extends object>(
-      changes: PendingListChanges<T>,
+      { created, updated, deleted }: PendingListChanges<T>,
       ids: Map<string | number, string | number>,
       rename: (item: T) => T,
     ): PendingListChanges<T> => ({
-      created: changes.created.map(rename),
-      updated: changes.updated.map(({ id, before, after }) => ({
+      created: created.map(rename),
+      updated: updated.map(({ id, before, after }) => ({
         id: ids.get(id) ?? id,
         before: rename(before),
         after: rename(after),
       })),
-      deleted: changes.deleted.map(rename),
+      deleted: deleted.map(rename),
     });
+    const savedEvents = new Map(
+      changes.events.created.map((event) => [this.getEventId(event), event]),
+    );
     for (const write of session.pendingWrites) {
-      write.events = renameChanges(write.events, eventIds, renameEvent);
+      write.events = {
+        ...renameChanges(write.events, eventIds, renameEvent),
+        // The saved event, as the id of the model can have no setter.
+        deleted: write.events.deleted.map(
+          (event) => savedEvents.get(eventIds.get(this.getEventId(event))!) ?? renameEvent(event),
+        ),
+      };
       write.dependencies = renameChanges(write.dependencies, dependencyIds, renameDependency);
       // A range loaded during the save can hold the server copy of the created event, so both can
       // be linked until they turn out to be the same one.
@@ -1072,10 +1162,6 @@ function isEmpty({
   deleted,
 }: Record<'created' | 'updated' | 'deleted', readonly unknown[]>) {
   return created.length + updated.length + deleted.length === 0;
-}
-
-function toQuery(range: DateRange): SchedulerDataSourceQuery {
-  return { range: { start: new Date(range.start), end: new Date(range.end + 1) } };
 }
 
 /**

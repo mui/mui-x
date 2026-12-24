@@ -28,6 +28,10 @@ export interface SettledChanges<TEvent extends object> {
    */
   eventIds: Map<Id, SchedulerEventId>;
   dependencyIds: Map<Id, Id>;
+  /**
+   * Whether a created model still has its temporary id, as the server did not return it.
+   */
+  hasTemporaryIds: boolean;
 }
 
 export const getDependencyId = (dependency: SchedulerDependency) => dependency.id;
@@ -89,11 +93,16 @@ function matchCreated<T extends object>(
   returned: readonly T[] | undefined,
   getId: (item: T) => Id,
   ids: Map<Id, Id>,
+  onMissingId: () => void,
 ): T[] {
   if (returned === undefined) {
+    if (sent.length > 0) {
+      onMissingId();
+    }
     return [...sent];
   }
   if (returned.length !== sent.length) {
+    onMissingId();
     if (process.env.NODE_ENV !== 'production') {
       warnOnce(
         [
@@ -109,6 +118,7 @@ function matchCreated<T extends object>(
     const temporaryId = getId(sent[index]);
     const id = getId(item);
     if (id == null) {
+      onMissingId();
       if (process.env.NODE_ENV !== 'production') {
         warnOnce(
           [
@@ -183,43 +193,46 @@ export function settleChanges<TEvent extends object>(
   const eventIds = new Map<Id, SchedulerEventId>();
   const dependencyIds = new Map<Id, Id>();
   const rename = (dependency: SchedulerDependency) => renameDependencyEvents(dependency, eventIds);
+  let hasTemporaryIds = false;
+  const handleMissingId = () => {
+    hasTemporaryIds = true;
+  };
 
-  return {
-    eventIds,
-    dependencyIds,
-    changes: {
-      events: {
-        created: matchCreated(
-          'events',
-          changes.events.created,
-          saved?.events?.created,
+  const settledChanges: SchedulerDataSourceChanges<TEvent> = {
+    events: {
+      created: matchCreated(
+        'events',
+        changes.events.created,
+        saved?.events?.created,
+        getEventId,
+        eventIds as Map<Id, Id>,
+        handleMissingId,
+      ),
+      updated: [
+        ...applyListChanges(
+          changes.events.updated,
+          { created: [], updated: saved?.events?.updated ?? [], deleted: [] },
           getEventId,
-          eventIds as Map<Id, Id>,
         ),
-        updated: [
-          ...applyListChanges(
-            changes.events.updated,
-            { created: [], updated: saved?.events?.updated ?? [], deleted: [] },
-            getEventId,
-          ),
-        ],
-        deleted: changes.events.deleted,
-      },
-      dependencies: {
-        created: matchCreated(
-          'dependencies',
-          changes.dependencies.created,
-          saved?.dependencies?.created,
-          getDependencyId,
-          dependencyIds,
-        ).map(rename),
-        updated: applyListChanges(
-          changes.dependencies.updated,
-          { created: [], updated: saved?.dependencies?.updated ?? [], deleted: [] },
-          getDependencyId,
-        ).map(rename),
-        deleted: changes.dependencies.deleted,
-      },
+      ],
+      deleted: changes.events.deleted,
+    },
+    dependencies: {
+      created: matchCreated(
+        'dependencies',
+        changes.dependencies.created,
+        saved?.dependencies?.created,
+        getDependencyId,
+        dependencyIds,
+        handleMissingId,
+      ).map(rename),
+      updated: applyListChanges(
+        changes.dependencies.updated,
+        { created: [], updated: saved?.dependencies?.updated ?? [], deleted: [] },
+        getDependencyId,
+      ).map(rename),
+      deleted: changes.dependencies.deleted,
     },
   };
+  return { changes: settledChanges, eventIds, dependencyIds, hasTemporaryIds };
 }

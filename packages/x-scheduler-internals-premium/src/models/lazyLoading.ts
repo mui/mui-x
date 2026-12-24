@@ -9,6 +9,11 @@ export interface SchedulerDataSourceQuery {
    * The visible range, in whole days of the display timezone. `end` is exclusive.
    */
   range: { start: Date; end: Date };
+  /**
+   * The timezone the days are displayed in, as an identifier such as "America/New_York".
+   * Needed to read the days of the range, for example to find its all-day events.
+   */
+  displayTimezone: string;
 }
 
 /**
@@ -42,7 +47,8 @@ export interface SchedulerDataSourceDependenciesResult {
 export interface SchedulerDataSourceChanges<TEvent extends object> {
   events: { created: TEvent[]; updated: TEvent[]; deleted: TEvent[] };
   /**
-   * Empty when the data source has no `capabilities.dependencies`.
+   * Empty when the dependencies do not come from the data source: without
+   * `capabilities.dependencies`, with the `dependencies` prop, or in the Event Calendar.
    */
   dependencies: {
     created: SchedulerDependency[];
@@ -72,7 +78,8 @@ export type SchedulerDataSourcePersistResult<TEvent extends object> =
 
 export interface SchedulerDataSourceEditingCapability<TEvent extends object> {
   /**
-   * Saves a change. Returning nothing accepts it.
+   * Saves a change. Returning nothing accepts it, and loads the range again when the change created
+   * something, to get its id.
    * Throwing undoes the change, shows a generic error, and loads the range again, as the server
    * can have saved a part of it.
    */

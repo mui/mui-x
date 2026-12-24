@@ -35,6 +35,7 @@ import {
   plainDateFromDayNumber,
 } from '@mui/x-scheduler-internals/internals';
 import type { SchedulerHeldSave } from '@mui/x-scheduler-internals/internals';
+import { SavingStatus } from '../SavingAnnouncer';
 import { useEventEditingStyledContext } from './EventEditingStyledContext';
 import { useEventEditingOptionalRenderers } from './EventEditingOptionalRenderersContext';
 import type { EventDialogFormValues } from '../event-dialog/utils';
@@ -335,9 +336,12 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
       }
       setSubmitError(messages.length > 0 ? messages.join(' ') : null);
     });
-    if (fieldErrors.length > 0 && !formRef.current?.querySelector('[aria-invalid="true"]')) {
-      // A custom field can use the value without rendering its error.
-      setSubmitError([...messages, ...fieldErrors].join(' '));
+    // A custom field can use the value without rendering its error.
+    const missingErrors = fieldErrors.filter(
+      (error) => !formRef.current?.textContent?.includes(error),
+    );
+    if (missingErrors.length > 0) {
+      setSubmitError([...messages, ...missingErrors].join(' '));
     }
     if (formRef.current) {
       focusFirstInvalid(formRef.current);
@@ -712,11 +716,19 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
             {submitError}
           </Alert>
         )}
+        <FormSavingStatus />
         <Divider className={classes.eventDialogFormDivider} />
         <FormActionButtons onDelete={handleDelete} />
       </EventDialogForm>
     </EventDialogContentRoot>
   );
+}
+
+function FormSavingStatus() {
+  const { localeText } = useEventEditingStyledContext();
+  const formStore = useEventDialogFormContext();
+  const isSaving = useStore(formStore, eventDialogFormSelectors.isSaving);
+  return <SavingStatus isSaving={isSaving} label={localeText.savingChanges} />;
 }
 
 // Subscribes to isSubmitting and whether the event is deletable on its own so a change only re-renders the buttons.

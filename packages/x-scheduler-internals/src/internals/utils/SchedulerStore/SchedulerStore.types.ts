@@ -76,6 +76,11 @@ export type SchedulerSaveOutcome =
 export interface SchedulerHeldSave {
   settled: Promise<SchedulerSaveOutcome>;
   /**
+   * Registers what to run in the same tick as the saved change shows, unless it was released.
+   * After `settled`, the components have already rendered.
+   */
+  onSaved: (callback: () => void) => void;
+  /**
    * Shows the change, and its errors on the component, because the surface is gone.
    */
   release: () => void;

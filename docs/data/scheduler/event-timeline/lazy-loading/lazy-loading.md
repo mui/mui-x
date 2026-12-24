@@ -31,7 +31,8 @@ const dataSource = createCachedDataSource<SchedulerEvent>({
   capabilities: {
     editing: {
       persist: async (changes) => {
-        await saveChanges(changes);
+        const { created } = await saveChanges(changes);
+        return { action: 'accept', events: { created } };
       },
     },
   },
@@ -69,10 +70,11 @@ In this example, `series_end` is the end of the last occurrence, computed when t
 You can return a series without any occurrence in the range: nothing is displayed for it.
 
 The `start` and `end` of the range are instants that bound the visible days of `displayTimezone`, `end` being excluded.
-Compare them with the instants of your events, or read their days in `displayTimezone`, as the timezone of the browser can put them on other days.
-The `start` and `end` of an all-day event are `YYYY-MM-DD` dates, `end` being the day after its last day: compare them with the dates of the range in `displayTimezone`.
+Compare them with the instants of your events, or read their days in `query.displayTimezone`, as the timezone of the server can put them on other days.
+The `start` and `end` of an all-day event are `YYYY-MM-DD` dates, `end` being the day after its last day: compare them with the dates of the range in `query.displayTimezone`.
 
 The `signal` is aborted when the user leaves the range before the response arrives.
+While a new range loads, the Event Timeline displays skeletons instead of the events.
 
 ## Saving changes
 
@@ -83,16 +85,16 @@ They can still be edited: the changes of an event are saved one after the other.
 
 What it returns decides what happens next:
 
-| Result                       | Effect                                                                         |
-| :--------------------------- | :----------------------------------------------------------------------------- |
-| Nothing                      | The change is saved as it was sent.                                            |
-| `{ action: 'accept', … }`    | The change is saved with the values of the server, for example its ids.        |
-| `{ action: 'reject', … }`    | The change is undone, and its errors are displayed.                            |
-| `{ action: 'discard' }`      | The change is undone, without an error.                                        |
-| The method throws or rejects | The change is undone, a generic error is displayed, and the events load again. |
+| Result                       | Effect                                                                                           |
+| :--------------------------- | :----------------------------------------------------------------------------------------------- |
+| Nothing                      | The change is saved as it was sent. If it created an event, the events load again to get its id. |
+| `{ action: 'accept', … }`    | The change is saved with the values of the server, for example its ids.                          |
+| `{ action: 'reject', … }`    | The change is undone, and its errors are displayed.                                              |
+| `{ action: 'discard' }`      | The change is undone, without an error.                                                          |
+| The method throws or rejects | The change is undone, a generic error is displayed, and the events load again.                   |
 
 The id of a created event is temporary, and a copied event has the custom properties of the original.
-Return the created events in the order you received them, so each one gets its id:
+Return the complete created events in the order you received them, so each one gets its id without loading the events again:
 
 ```tsx
 persist: async (changes) => {
@@ -102,6 +104,7 @@ persist: async (changes) => {
 ```
 
 The `updated` list can also hold other events that the server changed.
+The next changes of the same event and the realtime updates wait for a save to settle, so make a request that takes too long fail.
 Reject or discard a change on an event that no longer exists: an accepted change is displayed as saved.
 
 ### Rejecting a change
@@ -110,7 +113,7 @@ Reject a change that the server refuses, for example because the room is already
 
 ```tsx
 persist: async (changes) => {
-  const conflict = await saveChanges(changes);
+  const { conflict, created } = await saveChanges(changes);
   if (conflict) {
     return {
       action: 'reject',
@@ -120,7 +123,7 @@ persist: async (changes) => {
       },
     };
   }
-  return { action: 'accept' };
+  return { action: 'accept', events: { created } };
 },
 ```
 
@@ -158,7 +161,7 @@ Move an event of the demo to see the ones that depend on it saving together.
 ## Caching
 
 `createCachedDataSource()` keeps the ranges it loaded for five minutes, or for the `ttl` option in milliseconds.
-It only requests the part of the range that is missing.
+It only requests the days that are missing.
 Without it, every navigation loads the whole range again.
 
 If `eventModelStructure` reads the id from another property, pass the `getEventId` option.
@@ -168,8 +171,9 @@ Pass the same object to several components to share the events between them.
 If your app already has a cache, such as TanStack Query, use it in `getEvents()` instead of `createCachedDataSource()`:
 
 ```tsx
-const getQueryKey = ({ range }: SchedulerDataSourceQuery) => [
+const getQueryKey = ({ range, displayTimezone }: SchedulerDataSourceQuery) => [
   'events',
+  displayTimezone,
   range.start.toISOString(),
   range.end.toISOString(),
 ];
@@ -209,7 +213,8 @@ A range requested before the save can keep the previous events until its `staleT
 
 ### Server-side rendering
 
-Use the `initialData` option to display events that you loaded on the server, without a loading state.
+Use the `initialData` option to display events that you loaded on the server, without a request nor a loading state.
+The Event Timeline renders its events in the browser, once it knows its size.
 When the data source has `capabilities.dependencies`, add the `dependencies` too.
 The `range` of `initialData` must cover the visible one, otherwise the Event Timeline loads its events as usual:
 
@@ -231,6 +236,7 @@ function Schedule({ events, range, visibleDate }) {
 ```
 
 Pass the visible date from the server, and set the `displayTimezone` prop, so the server and the browser display the same days.
+The dates without a UTC offset also need the `timezone` property of the event, otherwise each side reads them in its own timezone.
 
 ## Realtime updates
 
@@ -249,7 +255,7 @@ subscribe: (type, listener) => {
 When `getEvents()` or `getDependencies()` rejects, the Event Timeline displays an error with a button to load the events again.
 When `persist()` throws or rejects, the change is undone, and a generic error is displayed, in the event dialog if it is open.
 The events are then loaded again, as the server can have saved a part of the change.
-You can translate both messages with the `loadingError` and `somethingWentWrongError` keys of the `localeText` prop.
+You can translate them with the `loadingError`, `retryButtonLabel`, and `somethingWentWrongError` keys of the `localeText` prop.
 The original error is logged to the console.
 Use the toggle button to simulate a server error.
 
