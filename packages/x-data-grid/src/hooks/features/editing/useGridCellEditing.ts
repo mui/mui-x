@@ -329,8 +329,8 @@ export const useGridCellEditing = (
       if (newProps !== null) {
         newModel[id] = { ...newModel[id], [field]: { ...newProps } };
       } else {
-        const { [field]: fieldToRemove, ...otherFields } = newModel[id]; // Ensure that we have a new object, not a reference
-        newModel[id] = otherFields;
+        newModel[id] = { ...newModel[id] }; // Ensure that we have a new object, not a reference
+        delete newModel[id][field];
         if (Object.keys(newModel[id]).length === 0) {
           delete newModel[id];
         }
