@@ -130,7 +130,7 @@ If you pass a `conversationId` to `sendMessage()`, it must be the active one.
 Omit it to target the active conversation, or the new chat when none is active.
 A call that targets another conversation is ignored, with a warning in development.
 To send to another conversation, open it first: call `setActiveConversation()`, or change the controlled `activeConversationId` prop.
-A changed `activeConversationId` prop reaches the runtime after the provider's effects run, so wait until `useChat().activeConversationId` matches the target before sending. To switch and send in the same event handler, call `setActiveConversation()` instead.
+A changed `activeConversationId` prop reaches the runtime after the provider's effects run, so wait until `useChat().activeConversationId` matches the target before sending. To switch and send in the same event handler, await `setActiveConversation()` before sending.
 `initialActiveConversationId` only sets the conversation the chat starts with.
 
 Because `useChat()` subscribes to several store slices at once — messages, conversations, the active conversation ID, streaming, history, and error state — it re-renders whenever any of them change.
