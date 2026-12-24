@@ -304,7 +304,7 @@ export function createSendMessageActions<Cursor = string>(params: {
           [
             `MUI X Chat: \`${action}()\` was ignored because the message history of conversation "${activeConversationId}" is still loading.`,
             'The adapter would receive the conversation without its earlier messages, and the loaded page would then replace the new message.',
-            "Wait until `historyStatus` from `useChat()` is no longer `'loading'`, or await `setActiveConversation()` before sending.",
+            "Wait until `historyStatus` from `useChat()` is no longer `'loading'` before sending.",
             'See https://mui.com/x/react-chat/multi-conversation/history-and-pagination/#sending-while-the-history-loads.',
           ].join('\n'),
         );

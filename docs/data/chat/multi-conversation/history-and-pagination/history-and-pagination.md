@@ -58,7 +58,8 @@ const adapter: ChatAdapter = {
 
 While the first page of a conversation loads, `sendMessage()`, `retry()`, and `regenerate()` are ignored, with a warning in development.
 Otherwise the adapter would receive an incomplete `messages` array, and the loaded page would replace the new message.
-Wait until `historyStatus` from `useChat()` is no longer `'loading'`, or await `setActiveConversation()` before sending.
+Wait until `historyStatus` from `useChat()` is no longer `'loading'` before sending.
+When you switch to another conversation with `setActiveConversation()`, you can await its promise instead. For a conversation that is already active, the promise resolves immediately, even while its first page loads.
 
 The composer's send button is disabled meanwhile.
 The user can keep typing, and submitting keeps the draft.

@@ -117,7 +117,7 @@ describe('requests while the first page of history loads', () => {
       [
         loadingWarning('sendMessage'),
         'The adapter would receive the conversation without its earlier messages, and the loaded page would then replace the new message.',
-        "Wait until `historyStatus` from `useChat()` is no longer `'loading'`, or await `setActiveConversation()` before sending.",
+        "Wait until `historyStatus` from `useChat()` is no longer `'loading'` before sending.",
         'See https://mui.com/x/react-chat/multi-conversation/history-and-pagination/#sending-while-the-history-loads.',
       ].join('\n'),
     );
