@@ -43,8 +43,8 @@ export interface InFlightRun extends ProcessStreamRun {
   signal: AbortSignal;
   /** Set once the stop that aborted the run is over; before that, the stop would also hit a new request. */
   isReplaceable?: boolean;
-  /** Sticky: a callback of a reply aborted by unmounting must not start a request nothing can stop. */
-  isUnmounted?: boolean;
+  /** Set during a stop: only the outermost one may make the run replaceable. */
+  isStopping?: boolean;
 }
 
 /** Records, for an unscoped run in flight, how it first saw each conversation. */
@@ -78,6 +78,9 @@ export function createSendMessageActions<Cursor = string>(params: {
 
   // Set while a request writes to the store before its run takes the slot, so a subscriber can't send.
   let isStarting = false;
+  // While unmounted, a callback of a reply still settling must not start a request nothing can stop.
+  let isUnmounted = false;
+  const unsettledRuns = new Set<InFlightRun>();
   // The run that last sent each user message; only that run writes its final status.
   const runByUserMessageId = new Map<string, InFlightRun>();
   const attachmentsByUserMessageId = new Map<string, ChatDraftAttachment[]>();
@@ -100,9 +103,17 @@ export function createSendMessageActions<Cursor = string>(params: {
   // messages it does: until the parent renders, the store may hold the thread that was left.
   function isBusy(): boolean {
     const run = inFlightRunRef.current;
-    const isReplaceable =
-      run?.isReplaceable && !run.isUnmounted && store.parameters.messages === undefined;
-    return isStarting || store.state.isStreaming || (run != null && !isReplaceable);
+    const isReplaceable = run?.isReplaceable && store.parameters.messages === undefined;
+    return (
+      isStarting ||
+      store.state.isStreaming ||
+      (run != null && !isReplaceable) ||
+      (isUnmounted && unsettledRuns.size > 0)
+    );
+  }
+
+  function setUnmounted(value: boolean) {
+    isUnmounted = value;
   }
 
   function startRun(conversationId: string | undefined, signal: AbortSignal): InFlightRun {
@@ -118,11 +129,13 @@ export function createSendMessageActions<Cursor = string>(params: {
       inFlightRunRef.current.isReplaced = true;
     }
     inFlightRunRef.current = run;
+    unsettledRuns.add(run);
     isStarting = false;
     return run;
   }
 
   function endRun(run: InFlightRun) {
+    unsettledRuns.delete(run);
     if (inFlightRunRef.current === run) {
       inFlightRunRef.current = null;
     }
@@ -157,10 +170,12 @@ export function createSendMessageActions<Cursor = string>(params: {
     // A conflicting `start` stops the reading; end the request as `stopStreaming` does, before `onFinish`.
     const endConflictingRequest = () => {
       if (hasConversationConflict(run) && !abortController.signal.aborted) {
+        run.isStopping = true;
         try {
           abortController.abort();
           adapter.stop?.();
         } finally {
+          run.isStopping = false;
           run.isReplaceable = true;
         }
       }
@@ -750,5 +765,12 @@ export function createSendMessageActions<Cursor = string>(params: {
     }
   }
 
-  return { sendMessage, sendMessageIfIdle, retry, regenerate, pruneAttachmentsByMessageIds };
+  return {
+    sendMessage,
+    sendMessageIfIdle,
+    retry,
+    regenerate,
+    pruneAttachmentsByMessageIds,
+    setUnmounted,
+  };
 }

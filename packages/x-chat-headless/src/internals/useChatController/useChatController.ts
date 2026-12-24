@@ -117,7 +117,10 @@ export function useChatController<Cursor = string>({
 
   const stopStreaming = React.useCallback(() => {
     const run = inFlightRunRef.current;
-    if (run) {
+    // A stop nested in another would let a new request in before the outer one is over.
+    const isOutermost = run != null && !run.isStopping;
+    if (isOutermost) {
+      run.isStopping = true;
       run.isReplaceable = false;
     }
     try {
@@ -125,7 +128,8 @@ export function useChatController<Cursor = string>({
       store.setActiveStreamAbortController(null);
       runtimeRef.current.adapter.stop?.();
     } finally {
-      if (run) {
+      if (isOutermost) {
+        run.isStopping = false;
         run.isReplaceable = run.signal.aborted;
       }
     }
@@ -223,20 +227,26 @@ export function useChatController<Cursor = string>({
     [setRuntimeError, stopStreaming, keepStreamOnSwitch, store],
   );
   runSwitchRef.current = runSwitchOrThrow;
-  const { sendMessage, sendMessageIfIdle, retry, regenerate, pruneAttachmentsByMessageIds } =
-    React.useMemo(
-      () =>
-        createSendMessageActions({
-          store,
-          storeUnknown,
-          runtimeRef,
-          setRuntimeError,
-          assistantMessageIdByUserMessageIdRef,
-          inFlightRunRef,
-        }),
+  const {
+    sendMessage,
+    sendMessageIfIdle,
+    retry,
+    regenerate,
+    pruneAttachmentsByMessageIds,
+    setUnmounted,
+  } = React.useMemo(
+    () =>
+      createSendMessageActions({
+        store,
+        storeUnknown,
+        runtimeRef,
+        setRuntimeError,
+        assistantMessageIdByUserMessageIdRef,
+        inFlightRunRef,
+      }),
 
-      [setRuntimeError, store, storeUnknown],
-    );
+    [setRuntimeError, store, storeUnknown],
+  );
 
   const setError = React.useCallback<ChatRuntimeActions<Cursor>['setError']>(
     (error) => {
@@ -457,17 +467,13 @@ export function useChatController<Cursor = string>({
 
   React.useEffect(() => loadInitialMessages(), [loadInitialMessages]);
 
-  React.useEffect(
-    () => () => {
-      if (inFlightRunRef.current) {
-        inFlightRunRef.current.isUnmounted = true;
-      }
-      store.state.activeStreamAbortController?.abort();
-      store.setActiveStreamAbortController(null);
-      runtimeRef.current.adapter.stop?.();
-    },
-    [store],
-  );
+  React.useEffect(() => {
+    setUnmounted(false);
+    return () => {
+      setUnmounted(true);
+      stopStreaming();
+    };
+  }, [setUnmounted, stopStreaming]);
 
   const actions = React.useMemo(
     () => ({

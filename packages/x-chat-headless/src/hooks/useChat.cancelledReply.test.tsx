@@ -962,6 +962,69 @@ describe('refusals while a cancelled reply settles', () => {
     expect(sendMessage).toHaveBeenCalledTimes(1);
   });
 
+  it('refuses a message sent from an abort listener that also switches (pin)', async () => {
+    const view = setup();
+    await view.send('u1');
+    const { chat } = view;
+    view.sendMessage.mock.calls[0][0].signal.addEventListener('abort', () => {
+      void chat.setActiveConversation('B');
+      void chat.sendMessage({ id: 'u2', parts });
+    });
+    await view.run(() => view.chat.stopStreaming());
+    expect(view.sendMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes no request from `onFinish` of a replaced reply once the chat unmounted (pin)', async () => {
+    let resume = () => {};
+    const view: View = setup({
+      onFinish: (async ({ message }: ChatOnFinishPayload) => {
+        if (message.id === 'r1') {
+          await new Promise<void>((resolve) => {
+            resume = resolve;
+          });
+          void view.chat.sendMessage({ id: 'u3', parts });
+        }
+      }) as ChatProviderProps['onFinish'],
+    });
+    await view.send('u1');
+    await view.run(() => view.chat.stopStreaming());
+    await view.send('u2');
+    expect(view.sendMessage).toHaveBeenCalledTimes(2);
+    view.unmount();
+    await tick();
+    resume();
+    await tick();
+    expect(view.sendMessage).toHaveBeenCalledTimes(2);
+  });
+
+  it.skipIf(!('Activity' in React))(
+    'sends after the chat was hidden and revealed while the request left behind never settles',
+    async () => {
+      let setHidden: (hidden: boolean) => void = () => {};
+      const sendMessage = vi.fn<SendMessage>(() => new Promise(() => {}));
+      function Wrapper({ children }: React.PropsWithChildren) {
+        const [hidden, setHiddenState] = React.useState(false);
+        setHidden = setHiddenState;
+        return (
+          <React.Activity mode={hidden ? 'hidden' : 'visible'}>
+            <ChatProvider adapter={{ sendMessage }} initialActiveConversationId="A">
+              {children}
+            </ChatProvider>
+          </React.Activity>
+        );
+      }
+      const { result } = renderHook(() => useChat(), { wrapper: Wrapper });
+      act(() => void result.current.sendMessage({ id: 'u1', parts }));
+      await tick();
+      act(() => setHidden(true));
+      act(() => setHidden(false));
+      await act(() => result.current.setActiveConversation('B'));
+      act(() => void result.current.sendMessage({ id: 'u2', parts }));
+      await tick();
+      expect(sendMessage).toHaveBeenCalledTimes(2);
+    },
+  );
+
   it('makes no request from `onFinish` when the chat unmounts right after a stop (pin)', async () => {
     const view: View = setup({
       onFinish: () => void view.chat.sendMessage({ id: 'u2', parts }),
