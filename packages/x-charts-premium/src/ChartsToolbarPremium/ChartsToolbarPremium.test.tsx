@@ -291,6 +291,23 @@ describe('<ChartsToolbarPremium /> - slotProps from the chart', () => {
     ),
   };
 
+  it('should pass slotProps.exportIcon from CandlestickChart to the export icon', () => {
+    render(
+      <CandlestickChart
+        width={300}
+        height={200}
+        showToolbar
+        slotProps={{ exportIcon: { fontSize: 'large' } }}
+        series={[{ data: [[100, 110, 90, 105]] }]}
+        xAxis={[{ id: 'x', data: ['A'] }]}
+      />,
+    );
+
+    expect(screen.getByLabelText('Export').querySelector('svg')).to.have.class(
+      'MuiSvgIcon-fontSizeLarge',
+    );
+  });
+
   Object.entries(charts).forEach(([name, chart]) => {
     it(`should pass slotProps.baseIcon from ${name} to the toolbar icons`, () => {
       render(chart);

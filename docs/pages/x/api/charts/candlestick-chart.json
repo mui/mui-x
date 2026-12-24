@@ -206,6 +206,12 @@
       "class": null
     },
     {
+      "name": "baseDivider",
+      "description": "The component used for dividers.",
+      "default": "Divider",
+      "class": null
+    },
+    {
       "name": "baseIcon",
       "description": "The component used to render the default icons.",
       "default": "SvgIcon",
@@ -218,6 +224,24 @@
       "class": null
     },
     {
+      "name": "baseMenuItem",
+      "description": "The component used for menu items.",
+      "default": "MenuItem",
+      "class": null
+    },
+    {
+      "name": "baseMenuList",
+      "description": "The component used for menu lists.",
+      "default": "MenuList",
+      "class": null
+    },
+    {
+      "name": "basePopper",
+      "description": "The component used for poppers.",
+      "default": "Popper",
+      "class": null
+    },
+    {
       "name": "baseToggleButton",
       "description": "The component used for toggle buttons.\nNote: MUI's `ToggleButton` has an incompatible `href` prop, so it must be cast:\n`ToggleButton as unknown as React.ComponentType<ChartBaseToggleButtonProps & BaseToggleButtonPropsOverrides>`.",
       "default": "ToggleButton",
@@ -227,6 +251,18 @@
       "name": "baseToggleButtonGroup",
       "description": "The component used for toggle button groups.",
       "default": "ToggleButtonGroup",
+      "class": null
+    },
+    {
+      "name": "baseTooltip",
+      "description": "The component used for tooltips.",
+      "default": "Tooltip",
+      "class": null
+    },
+    {
+      "name": "exportIcon",
+      "description": "Icon displayed on the toolbar's export button.",
+      "default": "ChartsExportIcon",
       "class": null
     },
     {
@@ -269,6 +305,18 @@
       "name": "yAxis",
       "description": "Custom component for the y-axis.",
       "default": "ChartsYAxis",
+      "class": null
+    },
+    {
+      "name": "zoomInIcon",
+      "description": "Icon displayed on the toolbar's zoom in button.",
+      "default": "ChartsZoomInIcon",
+      "class": null
+    },
+    {
+      "name": "zoomOutIcon",
+      "description": "Icon displayed on the toolbar's zoom out button.",
+      "default": "ChartsZoomOutIcon",
       "class": null
     }
   ],
