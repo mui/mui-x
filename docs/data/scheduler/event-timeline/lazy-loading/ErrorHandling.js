@@ -7,6 +7,7 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import Switch from '@mui/material/Switch';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import { dataSourceFeature } from '@mui/x-scheduler-premium/data-source';
 import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
 import {
   resources as allResources,
@@ -14,6 +15,8 @@ import {
   dataSource,
   failingDataSource,
 } from './fakeServer';
+
+const features = { dataSource: dataSourceFeature };
 
 const resources = allResources.slice(0, 5);
 
@@ -64,6 +67,7 @@ export default function ErrorHandling() {
       </Stack>
       <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
         <EventTimelinePremium
+          features={features}
           actionsRef={actionsRef}
           dataSource={failRequests ? failingDataSource : dataSource}
           resources={resources}

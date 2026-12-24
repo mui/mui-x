@@ -2,6 +2,7 @@ import * as React from 'react';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
 import Switch from '@mui/material/Switch';
+import { dataSourceFeature } from '@mui/x-scheduler-premium/data-source';
 import { EventCalendarPremium } from '@mui/x-scheduler-premium/event-calendar-premium';
 import { recurringEventsFeature } from '@mui/x-scheduler-premium/recurring-events';
 import {
@@ -11,7 +12,10 @@ import {
   failingDataSource,
 } from './fakeServer';
 
-const features = { recurringEvents: recurringEventsFeature };
+const features = {
+  dataSource: dataSourceFeature,
+  recurringEvents: recurringEventsFeature,
+};
 
 export default function ErrorHandling() {
   const [failRequests, setFailRequests] = React.useState(false);

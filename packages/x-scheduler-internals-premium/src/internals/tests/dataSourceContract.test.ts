@@ -465,6 +465,38 @@ afterEach(() => {
         expect(titles(store)).to.deep.equal({ b: 'old b' });
       });
 
+      it('should listen to the source only once when navigating', async () => {
+        const server = createServer(twoEvents());
+        const subscribe = vi.spyOn(server.source, 'subscribe');
+        const store = await create(server);
+        store.goToDate(FAR_DATE);
+        await flush();
+        expect(server.source.getEvents.mock.calls).to.have.length(2);
+        expect(subscribe.mock.calls).to.have.length(1);
+      });
+
+      it('should abort the request when disposed', async () => {
+        const server = createServer(twoEvents());
+        server.manualLoads = true;
+        const store = await create(server);
+        store.lazyLoading[Symbol.dispose ?? Symbol.for('Symbol.dispose')]?.();
+        expect(server.loads[0].request.signal.aborted).to.equal(true);
+      });
+
+      it('should keep the previous events when the new ones cannot be read', async () => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const server = createServer(twoEvents());
+        const store = await create(server);
+        server.source.getEvents.mockResolvedValueOnce({ events: [null] } as any);
+        server.listeners.forEach((listener) => listener());
+        await flush();
+        expect(store.state.errors[0].code).to.equal('loadingError');
+        expect(titles(store)).to.deep.equal({ a: 'old a', b: 'old b' });
+        store.updateEvent({ id: 'a', title: 'new a' });
+        expect(titles(store)).to.deep.equal({ a: 'new a', b: 'old b' });
+        consoleError.mockRestore();
+      });
+
       it('should stop listening once disposed', async () => {
         const server = createServer(twoEvents());
         const store = await create(server);
@@ -1086,6 +1118,49 @@ afterEach(() => {
         expect(first.listeners.size).to.equal(0);
         expect(second.listeners.size).to.equal(1);
         expect(titles(store)).to.deep.equal({ z: 'old z' });
+      });
+
+      it('should load the new source again when a save of the old one settles', async () => {
+        const first = createServer(twoEvents());
+        const second = createServer(twoEvents());
+        const store = await create(first);
+        store.updateEvent({ id: 'a', title: 'new a' });
+        await flush();
+        store.updateStateFromParameters({ ...store.parameters, dataSource: second.source });
+        await flush();
+        // Both read from the same server.
+        second.events = [{ ...second.events[0], title: 'new a' }];
+        first.saves[0].resolve();
+        await flush();
+        expect(titles(store)).to.deep.equal({ a: 'new a' });
+      });
+
+      it('should load the new source without waiting for the saves of the old one', async () => {
+        const first = createServer(twoEvents());
+        const second = createServer(twoEvents());
+        const store = await create(first);
+        store.updateEvent({ id: 'a', title: 'new a' });
+        await flush();
+        first.listeners.forEach((listener) => listener());
+        store.updateStateFromParameters({ ...store.parameters, dataSource: second.source });
+        await flush();
+        store.updateEvent({ id: 'b', title: 'new b' });
+        await flush();
+        second.source.getEvents.mockClear();
+        second.saves[0].resolve();
+        await flush();
+        expect(second.source.getEvents.mock.calls).to.have.length(0);
+      });
+
+      it('should hide the error of the load when the source is removed', async () => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const server = createServer([]);
+        server.source.getEvents.mockRejectedValue(new Error('offline'));
+        const store = await create(server);
+        expect(store.state.errors).to.have.length(1);
+        store.updateStateFromParameters({ ...store.parameters, dataSource: undefined });
+        expect(store.state.errors).to.have.length(0);
+        consoleError.mockRestore();
       });
 
       it('should not mix a save of the old source with the events of the new one', async () => {
@@ -1913,6 +1988,47 @@ describe('EventTimelinePremiumStore - data source dependencies', () => {
     await flush();
     expect(store.state.errors).to.deep.equal([]);
     expect(dependencyIds(store)).to.deep.equal(['d1']);
+    consoleError.mockRestore();
+  });
+
+  it('should abort the request of the events when the dependencies fail', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const server = chain();
+    server.manualLoads = true;
+    server.source.capabilities.dependencies.getDependencies.mockRejectedValueOnce(
+      new Error('offline'),
+    );
+    await createTimeline(server);
+    expect(server.loads[0].request.signal.aborted).to.equal(true);
+    consoleError.mockRestore();
+  });
+
+  it('should show the dependencies the server changes when saving', async () => {
+    const server = chain();
+    const store = await createTimeline(server);
+    store.updateEvent({ id: 'a', title: 'new a' });
+    await flush();
+    server.saves[0].resolve({
+      action: 'accept',
+      dependencies: { updated: [{ ...link('d1', 'a', 'b'), lag: 2, lagUnit: 'day' }] },
+    });
+    await flush();
+    expect(store.state.dependencyModelList[0]).to.include({ lag: 2, lagUnit: 'day' });
+  });
+
+  it('should not create a dependency again when the server saved it before failing', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const server = createServer([buildEvent('a', '2025-07-04'), buildEvent('b', '2025-07-06')], []);
+    const store = await createTimeline(server);
+    const { id } = store.addDependency({ source: 'a', target: 'b', type: 'FinishToStart' });
+    await flush();
+    server.dependencies = [link(id, 'a', 'b')];
+    server.saves[0].reject(new Error('timeout'));
+    await flush();
+    store.state.errors[0].retry();
+    await flush();
+    expect(server.saves).to.have.length(1);
+    expect(dependencyIds(store)).to.deep.equal([id]);
     consoleError.mockRestore();
   });
 

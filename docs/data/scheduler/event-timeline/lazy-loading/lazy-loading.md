@@ -16,12 +16,17 @@ The `dataSource.getEvents()` method is called whenever the visible date range ch
 
 ## Basic usage
 
-Pass a `dataSource` object with a `getEvents()` method to load the events.
+Add `dataSourceFeature` to the `features` prop, and pass a `dataSource` object with a `getEvents()` method to load the events.
 Add `capabilities.editing.persist()` to save the changes of the users: without it, the Event Timeline is read-only.
-Create it outside of the component or memoize it: a new object is a new data source, and the Event Timeline loads its events again.
+Create it outside of the component or memoize it: a new object is a new data source, so with an inline one the Event Timeline loads its events in a loop.
 
 ```tsx
-import { createCachedDataSource } from '@mui/x-scheduler-premium/data-source';
+import {
+  createCachedDataSource,
+  dataSourceFeature,
+} from '@mui/x-scheduler-premium/data-source';
+
+const features = { dataSource: dataSourceFeature };
 
 const dataSource = createCachedDataSource<SchedulerEvent>({
   getEvents: async ({ query, signal }) => {
@@ -30,7 +35,7 @@ const dataSource = createCachedDataSource<SchedulerEvent>({
   },
   capabilities: {
     editing: {
-      persist: async (changes) => {
+      persist: async ({ changes }) => {
         const { created } = await saveChanges(changes);
         return { action: 'accept', events: { created } };
       },
@@ -38,13 +43,13 @@ const dataSource = createCachedDataSource<SchedulerEvent>({
   },
 });
 
-<EventTimelinePremium dataSource={dataSource} />;
+<EventTimelinePremium features={features} dataSource={dataSource} />;
 ```
 
 `createCachedDataSource()` reuses the ranges that are already loaded.
 If your app has its own cache, pass the object directly instead: see [Caching](#caching).
 
-You don't need the `events` and `onEventsChange` props: the events come from the data source, which also saves the changes.
+The `events` and `onEventsChange` props are ignored: the events come from the data source, which also saves the changes.
 Load the resources yourself, and pass them to the `resources` prop.
 
 {{"demo": "BasicDataSource.js", "bg": "inline", "defaultCodeOpen": false}}
@@ -79,41 +84,87 @@ When the events are already loaded, return `{ events }` directly instead of a pr
 
 ## Saving changes
 
-`persist()` receives the changes as lists of `created`, `updated`, and `deleted` events.
+`persist()` receives the `changes`: the whole events that are created, updated, and deleted.
+
+```ts
+{
+  events: { created: [], updated: [], deleted: [] },
+  dependencies: { created: [], updated: [], deleted: [] },
+}
+```
+
 Moving, resizing, or deleting an event shows at once, and a change made in the event dialog shows once it is accepted.
 Until it settles, the events have the `data-pending` attribute, and stripes when the save is not immediate.
-They can still be edited: the changes of an event are saved one after the other.
+They can still be edited: the changes are saved one after the other.
 
 What it returns decides what happens next:
 
-| Result                       | Effect                                                                                           |
-| :--------------------------- | :----------------------------------------------------------------------------------------------- |
-| Nothing                      | The change is saved as it was sent. If it created an event, the events load again to get its id. |
-| `{ action: 'accept', … }`    | The change is saved with the values of the server, for example its ids.                          |
-| `{ action: 'reject', … }`    | The change is undone, and its errors are displayed.                                              |
-| `{ action: 'discard' }`      | The change is undone, without an error.                                                          |
-| The method throws or rejects | The change is undone, a generic error is displayed, and the events load again.                   |
+| Result                       | Effect                                                                         |
+| :--------------------------- | :----------------------------------------------------------------------------- |
+| Nothing                      | The change is saved as it was sent. A created event keeps its id.              |
+| `{ action: 'accept', … }`    | The change is saved with the values of the server, for example its ids.        |
+| `{ action: 'reject', … }`    | The change is undone, its errors are displayed, and the events load again.     |
+| `{ action: 'discard' }`      | The change is undone without an error, and the events load again.              |
+| The method throws or rejects | The change is undone, a generic error is displayed, and the events load again. |
 
-The id of a created event is temporary, and a copied event has the custom properties of the original.
-Return the complete created events in the order you received them, so each one gets its id without loading the events again:
+A created event has a UUID as its id, and a copied event has the custom properties of the original.
+If your server gives its own ids, return the complete created events in the order you received them:
 
 ```tsx
-persist: async (changes) => {
+persist: async ({ changes }) => {
   const { created } = await saveChanges(changes);
   return { action: 'accept', events: { created } };
 },
 ```
 
 The `updated` list can also hold other events that the server changed.
-The next changes of the same event and the realtime updates wait for a save to settle, so make a request that takes too long fail.
+The next changes wait for a save to settle, so make a request that takes too long fail, for example with `AbortSignal.timeout()`.
 Reject or discard a change on an event that no longer exists: an accepted change is displayed as saved.
+
+With a REST API, throw when a response is not successful, as `fetch()` only rejects when the network fails:
+
+```tsx
+const send = async (method: string, path: string, event?: SchedulerEvent) => {
+  const response = await fetch(`/api/events${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: event && JSON.stringify(event),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) {
+    throw new Error(`The request failed with the status ${response.status}.`);
+  }
+  return response.status === 204 ? undefined : response.json();
+};
+
+persist: async ({ changes: { events } }) => {
+  await Promise.all([
+    ...events.updated.map((event) => send('PATCH', `/${event.id}`, event)),
+    ...events.deleted.map((event) => send('DELETE', `/${event.id}`)),
+  ]);
+  const created = await Promise.all(
+    events.created.map((event) => send('POST', '', event)),
+  );
+  return { action: 'accept', events: { created } };
+},
+```
+
+Editing a recurring event can update the series and create an event at once.
+Save the changes in a single request and transaction if your server supports it, so they never end up half saved.
+
+### Format of the dates
+
+The dates that a user changes keep the format of the original: an instant such as `2025-07-04T14:00:00.000Z`, or a wall time such as `2025-07-04T14:00:00`, to read in the `timezone` of the event.
+A new event has instants, or `YYYY-MM-DD` dates when it's an all-day event.
+An event separated from a recurring one keeps the format and the `timezone` of the series, and has its id in `extractedFromId`.
+When it replaces a single occurrence, the date of this occurrence is also added to the `exDates` of the series.
 
 ### Rejecting a change
 
 Reject a change that the server refuses, for example because the room is already booked, with the reasons to show:
 
 ```tsx
-persist: async (changes) => {
+persist: async ({ changes }) => {
   const { conflict, created } = await saveChanges(changes);
   if (conflict) {
     return {
@@ -139,7 +190,7 @@ Move an event of the demo over another one of the same room, or change its time 
 ### Dependencies
 
 Add `capabilities.dependencies` to load the dependencies from the data source, instead of passing the `dependencies` prop.
-The Event Timeline also needs `dependenciesFeature` in its `features` prop:
+The Event Timeline also needs `dependenciesFeature` in its `features` prop, next to `dataSourceFeature`:
 
 ```tsx
 capabilities: {
@@ -154,10 +205,38 @@ capabilities: {
 ```
 
 The events and their dependencies show together, once both are loaded.
+Return the dependencies with at least one of their events in the range.
 The events moved by a dependency are saved in the same `persist()` call.
+Only the loaded events are moved: if a dependency can point to an event out of the range, move it on the server, and return it in the `updated` list.
+Check there too that a new dependency doesn't create a cycle through events that are not loaded.
 Move an event of the demo to see the ones that depend on it saving together.
 
 {{"demo": "DataSourceDependencies.js", "bg": "inline", "defaultCodeOpen": false}}
+
+### Conflicts between users
+
+Add a custom property to your events with their version, and compare it on the server with the saved one.
+When it's different, another user changed the event: reject the change, and the Event Timeline loads the current events.
+
+## Filtering events
+
+Read the filter in `getEvents()`, and call `dataSource.invalidate()` when it changes:
+
+```tsx
+const filterRef = React.useRef('all');
+const [dataSource] = React.useState(() =>
+  createCachedDataSource<SchedulerEvent>({
+    getEvents: async ({ query, signal }) => ({
+      events: await fetchEvents(query.range, filterRef.current, { signal }),
+    }),
+  }),
+);
+
+const handleFilterChange = (filter: string) => {
+  filterRef.current = filter;
+  dataSource.invalidate();
+};
+```
 
 ## Caching
 
@@ -174,16 +253,9 @@ If your app already has a cache, such as TanStack Query, use it in `getEvents()`
 ```tsx
 const STALE_TIME = 10_000;
 
-const getQueryKey = ({ range, displayTimezone }: SchedulerDataSourceQuery) => [
-  'events',
-  displayTimezone,
-  range.start.toISOString(),
-  range.end.toISOString(),
-];
-
 const dataSource: SchedulerDataSource<SchedulerEvent> = {
-  getEvents: ({ query }) => {
-    const queryKey = getQueryKey(query);
+  getEvents: ({ query, signal }) => {
+    const queryKey = ['events', query];
     const state = queryClient.getQueryState<{ events: SchedulerEvent[] }>(queryKey);
     if (
       state?.data &&
@@ -195,14 +267,29 @@ const dataSource: SchedulerDataSource<SchedulerEvent> = {
     return queryClient.fetchQuery({
       queryKey,
       queryFn: async () => ({
-        events: await fetchEvents(query.range.start, query.range.end),
+        events: await fetchEvents(query.range.start, query.range.end, { signal }),
       }),
       staleTime: STALE_TIME,
     });
   },
+  subscribe: (type, listener) => {
+    if (type !== 'change') {
+      return () => {};
+    }
+    // Load again when the app invalidates the events.
+    return queryClient.getQueryCache().subscribe((event) => {
+      if (
+        event.type === 'updated' &&
+        event.action.type === 'invalidate' &&
+        event.query.queryKey[0] === 'events'
+      ) {
+        listener();
+      }
+    });
+  },
   capabilities: {
     editing: {
-      persist: async (changes) => {
+      persist: async ({ changes }) => {
         try {
           await saveChanges(changes);
         } finally {
@@ -214,6 +301,7 @@ const dataSource: SchedulerDataSource<SchedulerEvent> = {
 };
 ```
 
+Use the whole `query` in the key, so the cache stays correct if other parameters are added to it.
 The ranges that are already loaded are returned without a promise, so they show without a loading state.
 Once `persist()` settles, `getEvents()` must return the saved events, so invalidate the cache of your app before.
 A range requested before the save can keep the previous events until its `staleTime`, so keep it short.
@@ -223,7 +311,8 @@ A range requested before the save can keep the previous events until its `staleT
 Use the `initialData` option to display events that you loaded on the server, without a loading state.
 The Event Timeline renders its events in the browser, once it knows its size.
 When the data source has `capabilities.dependencies`, add the `dependencies` too.
-The `range` of `initialData` must cover the visible one, otherwise the Event Timeline loads its events as usual:
+The `range` of `initialData` must cover the visible one, otherwise the Event Timeline loads its events as usual.
+The visible one depends on the view and the timezone, so load a wider range, for example one month on each side of the visible date:
 
 ```tsx
 'use client';
@@ -237,7 +326,11 @@ function Schedule({ events, range, visibleDate }) {
   );
 
   return (
-    <EventTimelinePremium dataSource={dataSource} defaultVisibleDate={visibleDate} />
+    <EventTimelinePremium
+      features={features}
+      dataSource={dataSource}
+      defaultVisibleDate={visibleDate}
+    />
   );
 }
 ```
@@ -257,11 +350,16 @@ Add a `subscribe()` method to load the events again when they change outside of 
 
 ```tsx
 subscribe: (type, listener) => {
+  if (type !== 'change') {
+    return () => {};
+  }
   const handleChange = () => listener();
   socket.on('events-changed', handleChange);
   return () => socket.off('events-changed', handleChange);
 },
 ```
+
+Ignore the types you don't know, as others can be added.
 
 ## Error handling
 

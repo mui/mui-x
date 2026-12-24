@@ -1,8 +1,12 @@
 import * as React from 'react';
 import { dependenciesFeature } from '@mui/x-scheduler-premium/dependencies';
+import { dataSourceFeature } from '@mui/x-scheduler-premium/data-source';
 import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
 
-const features = { dependencies: dependenciesFeature };
+const features = {
+  dataSource: dataSourceFeature,
+  dependencies: dependenciesFeature,
+};
 
 const resources = [
   { id: 'design', title: 'Design', eventColor: 'purple' },
@@ -64,7 +68,7 @@ const dataSource = {
       },
     },
     editing: {
-      persist: async (changes) => {
+      persist: async ({ changes }) => {
         await wait();
         events = applyChanges(events, changes.events);
         dependencies = applyChanges(dependencies, changes.dependencies);

@@ -351,6 +351,60 @@ describe('createCachedDataSource', () => {
     expect(getDependencies.mock.calls).to.have.length(2);
   });
 
+  it('should request again when the source changes during a save', async () => {
+    const { cached, source } = setup();
+    let settle: () => void = () => {};
+    source.capabilities.editing.persist.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          settle = () => resolve(undefined);
+        }),
+    );
+    await load(cached.getEvents(request(0, 7)));
+    const saving = cached.capabilities!.editing!.persist({
+      changes: {
+        events: { ...EMPTY, updated: [buildEvent('a', 1, 'new a')] },
+        dependencies: EMPTY,
+      },
+    });
+    cached.invalidate();
+    await load(cached.getEvents(request(0, 7)));
+    settle();
+    await saving;
+    await load(cached.getEvents(request(0, 7)));
+    expect(source.getEvents.mock.calls).to.have.length(3);
+  });
+
+  it('should forget the initial data once a change is saved', async () => {
+    const { cached } = setup({
+      initialData: { range: range(0, 7), events: [buildEvent('a', 1)] },
+    });
+    await cached.capabilities!.editing!.persist({
+      changes: { events: { ...EMPTY, deleted: [buildEvent('a', 1)] }, dependencies: EMPTY },
+    });
+    expect(cached.getInitialEvents(request(0, 7))).to.equal(undefined);
+  });
+
+  it('should keep the saved dependencies', async () => {
+    const dependency = { id: 'd1', source: 'a', target: 'b', type: 'FinishToStart' as const };
+    const getDependencies = vi.fn(async () => ({ dependencies: [dependency] }));
+    const cached = createCachedDataSource<any>({
+      getEvents: async () => ({ events: [] }),
+      capabilities: {
+        editing: { persist: async () => {} },
+        dependencies: { getDependencies },
+      },
+    });
+    const { dependencies, editing } = cached.capabilities as any;
+    await load(Promise.resolve(dependencies.getDependencies(request(0, 7))));
+    await editing.persist({
+      changes: { events: EMPTY, dependencies: { ...EMPTY, updated: [{ ...dependency, lag: 1 }] } },
+    });
+    const { dependencies: links } = await dependencies.getDependencies(request(0, 7));
+    expect(links[0].lag).to.equal(1);
+    expect(getDependencies.mock.calls).to.have.length(1);
+  });
+
   it('should ignore the types of changes it does not know', () => {
     const { cached } = setup();
     const listener = vi.fn();

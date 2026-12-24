@@ -4,7 +4,10 @@ import type {
   SchedulerEvent,
   SchedulerResource,
 } from '@mui/x-scheduler-premium/models';
+import { dataSourceFeature } from '@mui/x-scheduler-premium/data-source';
 import { EventCalendarPremium } from '@mui/x-scheduler-premium/event-calendar-premium';
+
+const features = { dataSource: dataSourceFeature };
 
 const resources: SchedulerResource[] = [
   { id: 'ada', title: 'Room Ada', eventColor: 'purple' },
@@ -87,6 +90,7 @@ export default function RejectChanges() {
   return (
     <div style={{ height: '600px', width: '100%' }}>
       <EventCalendarPremium
+        features={features}
         dataSource={dataSource}
         resources={resources}
         defaultVisibleDate={new Date('2025-07-01T00:00:00')}

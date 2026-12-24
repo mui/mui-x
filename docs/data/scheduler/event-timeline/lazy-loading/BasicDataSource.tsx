@@ -6,6 +6,7 @@ import Select from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import { dataSourceFeature } from '@mui/x-scheduler-premium/data-source';
 import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
 import type { EventTimelinePremiumActions } from '@mui/x-scheduler-premium/event-timeline-premium';
 import type { EventTimelinePremiumPreset } from '@mui/x-scheduler-internals-premium/models';
@@ -14,6 +15,8 @@ import {
   defaultVisibleDate,
   dataSource,
 } from './fakeServer';
+
+const features = { dataSource: dataSourceFeature };
 
 const resources = allResources.slice(0, 5);
 
@@ -53,6 +56,7 @@ export default function BasicDataSource() {
       </Stack>
       <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
         <EventTimelinePremium
+          features={features}
           actionsRef={actionsRef}
           dataSource={dataSource}
           resources={resources}

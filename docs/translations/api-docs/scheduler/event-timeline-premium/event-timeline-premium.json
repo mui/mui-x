@@ -63,7 +63,7 @@
       "description": "The events currently available in the calendar.<br>Event models are compared by reference to avoid reprocessing unchanged events. Replace an event model with a new object when updating it instead of mutating it in place."
     },
     "features": {
-      "description": "The optional features of the Event Timeline: <code>recurringEvents</code> from <code>@mui/x-scheduler-premium/recurring-events</code> and <code>dependencies</code> from <code>@mui/x-scheduler-premium/dependencies</code>. They are read once when the component mounts, later changes are ignored."
+      "description": "The optional features of the Event Timeline: <code>recurringEvents</code> from <code>@mui/x-scheduler-premium/recurring-events</code>, <code>dependencies</code> from <code>@mui/x-scheduler-premium/dependencies</code> and <code>dataSource</code> from <code>@mui/x-scheduler-premium/data-source</code>. They are read once when the component mounts, later changes are ignored."
     },
     "getEventAriaLabel": {
       "description": "Returns the accessible name of an event block. Use it to announce details rendered through the <code>timelineEventContent</code> slot.",
@@ -81,7 +81,9 @@
     "onCollapsedResourcesChange": {
       "description": "Event handler called when the collapsed resources change."
     },
-    "onDependenciesChange": { "description": "Event handler called when the dependencies change." },
+    "onDependenciesChange": {
+      "description": "Event handler called when the dependencies change. Not called when the dependencies come from the <code>dataSource</code>, which saves the changes itself."
+    },
     "onEventEditingStart": {
       "description": "Event handler called right before the built-in event dialog (or its mobile drawer variant) opens, regardless of what triggered it (pointer, keyboard, the armed toolbar&#39;s Edit action or event creation). <code>eventDetails.reason</code> is <code>&quot;creation&quot;</code> when the user is creating a new event, <code>&quot;view&quot;</code> when the occurrence is read-only (through the event, its resource or the <code>readOnly</code> prop) and the dialog opens in view-only mode, and <code>&quot;edit&quot;</code> otherwise. Call <code>eventDetails.cancel()</code> to keep it closed and handle the interaction in your own UI."
     },

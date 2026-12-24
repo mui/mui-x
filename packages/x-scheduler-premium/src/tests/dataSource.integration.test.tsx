@@ -315,6 +315,32 @@ describe('Data source integration', () => {
     expect(getAnnouncements()).not.to.include('Saved');
   });
 
+  it('should tell screen readers that a deletion is saved, after another change was not', async () => {
+    const server = createServer([event]);
+    const settles: ((result?: any) => void)[] = [];
+    server.source.capabilities.editing.persist.mockImplementation(
+      () =>
+        new Promise<any>((resolve) => {
+          settles.push(resolve);
+        }),
+    );
+    const { user } = await renderSettled(
+      <EventCalendarPremium {...props} dataSource={server.source} defaultView="day" />,
+    );
+    const deleteEvent = async () => {
+      await user.click(await screen.findByRole('button', { name: /^Meeting/ }));
+      await user.click(await screen.findByRole('button', { name: 'Delete event' }));
+      const confirmation = await screen.findByRole('dialog', { name: /delete this event/i });
+      await user.click(within(confirmation).getByRole('button', { name: /delete/i }));
+    };
+    await deleteEvent();
+    await act(async () => settles[0]({ action: 'discard' }));
+    await deleteEvent();
+    await waitFor(() => expect(getAnnouncements()).to.include('Saving'), { timeout: 2000 });
+    await act(async () => settles[1]());
+    expect(getAnnouncements()).to.include('Saved');
+  });
+
   it('should tell screen readers that the events are loading, when it takes long', async () => {
     const server = createServer([event]);
     let resolveEvents: () => void = () => {};
@@ -357,6 +383,7 @@ describe('Data source integration', () => {
     };
     await user.click((await failDeletion()).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('alert')).to.equal(null);
+    expect(document.activeElement).toHaveAccessibleName('Errors');
     expect(persist.mock.calls).to.have.length(1);
 
     await user.click((await failDeletion()).getByRole('button', { name: 'Try again' }));
@@ -541,6 +568,16 @@ describe('Data source integration', () => {
       await user.click(within(dialog).getByRole('button', { name: 'Save' }));
       await within(dialog).findByText('Pick another day.');
       expect(document.activeElement).to.equal(within(dialog).getByLabelText(/start date/i));
+    });
+
+    it('should show the error of the end on its time', async () => {
+      const { user, dialog } = await openDialog(async () => ({
+        action: 'reject',
+        errors: { fields: { end: 'It closes earlier.' } },
+      }));
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      await within(dialog).findByText('It closes earlier.');
+      expect(document.activeElement).to.equal(within(dialog).getByLabelText(/end time/i));
     });
 
     it('should show the error of a resource that is not required', async () => {

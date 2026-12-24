@@ -1,4 +1,5 @@
 <EventCalendarPremium
+  features={features}
   dataSource={dataSource}
   resources={resources}
   defaultVisibleDate={new Date('2025-07-01T00:00:00')}

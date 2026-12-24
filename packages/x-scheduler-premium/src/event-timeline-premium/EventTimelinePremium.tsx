@@ -409,8 +409,8 @@ EventTimelinePremium.propTypes /* remove-proptypes */ = {
    */
   events: PropTypes.arrayOf(PropTypes.object),
   /**
-   * The optional features of the Event Timeline: `recurringEvents` from `@mui/x-scheduler-premium/recurring-events`
-   * and `dependencies` from `@mui/x-scheduler-premium/dependencies`.
+   * The optional features of the Event Timeline: `recurringEvents` from `@mui/x-scheduler-premium/recurring-events`,
+   * `dependencies` from `@mui/x-scheduler-premium/dependencies` and `dataSource` from `@mui/x-scheduler-premium/data-source`.
    * They are read once when the component mounts, later changes are ignored.
    * @example { recurringEvents: recurringEventsFeature, dependencies: dependenciesFeature }
    */
@@ -434,6 +434,7 @@ EventTimelinePremium.propTypes /* remove-proptypes */ = {
   onCollapsedResourcesChange: PropTypes.func,
   /**
    * Event handler called when the dependencies change.
+   * Not called when the dependencies come from the `dataSource`, which saves the changes itself.
    */
   onDependenciesChange: PropTypes.func,
   /**

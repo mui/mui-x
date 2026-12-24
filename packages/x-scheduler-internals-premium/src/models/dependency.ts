@@ -224,6 +224,7 @@ export interface SchedulerDependenciesParameters {
   dependencies?: readonly SchedulerDependency[];
   /**
    * Event handler called when the dependencies change.
+   * Not called when the dependencies come from the `dataSource`, which saves the changes itself.
    */
   onDependenciesChange?: (
     value: SchedulerDependency[],

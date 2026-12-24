@@ -1,5 +1,8 @@
 import * as React from 'react';
+import { dataSourceFeature } from '@mui/x-scheduler-premium/data-source';
 import { EventCalendarPremium } from '@mui/x-scheduler-premium/event-calendar-premium';
+
+const features = { dataSource: dataSourceFeature };
 
 const resources = [
   { id: 'ada', title: 'Room Ada', eventColor: 'purple' },
@@ -49,7 +52,11 @@ const dataSource = {
   },
   capabilities: {
     editing: {
-      persist: async ({ events: { created, updated, deleted } }) => {
+      persist: async ({
+        changes: {
+          events: { created, updated, deleted },
+        },
+      }) => {
         await wait();
         const nextEvents = events
           .filter((event) => !deleted.some(({ id }) => id === event.id))
@@ -78,6 +85,7 @@ export default function RejectChanges() {
   return (
     <div style={{ height: '600px', width: '100%' }}>
       <EventCalendarPremium
+        features={features}
         dataSource={dataSource}
         resources={resources}
         defaultVisibleDate={new Date('2025-07-01T00:00:00')}

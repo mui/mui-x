@@ -6,9 +6,13 @@ import type {
   SchedulerResource,
 } from '@mui/x-scheduler-premium/models';
 import { dependenciesFeature } from '@mui/x-scheduler-premium/dependencies';
+import { dataSourceFeature } from '@mui/x-scheduler-premium/data-source';
 import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
 
-const features = { dependencies: dependenciesFeature };
+const features = {
+  dataSource: dataSourceFeature,
+  dependencies: dependenciesFeature,
+};
 
 const resources: SchedulerResource[] = [
   { id: 'design', title: 'Design', eventColor: 'purple' },
