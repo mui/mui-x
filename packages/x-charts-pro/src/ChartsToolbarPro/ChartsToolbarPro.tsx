@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import PropTypes from 'prop-types';
-import clsx from 'clsx';
 import { styled } from '@mui/material/styles';
 import { mergeSlotProps } from '@mui/material/utils';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
@@ -145,10 +144,10 @@ function ChartsToolbarPro({
         <span>
           <ChartsToolbarZoomInTrigger render={<ToolbarButton size="small" />}>
             <ZoomInIcon
-              fontSize="small"
-              {...slotProps.baseIcon}
-              {...slotProps.zoomInIcon}
-              className={clsx(slotProps.baseIcon?.className, slotProps.zoomInIcon?.className)}
+              {...mergeSlotProps(
+                slotProps.zoomInIcon,
+                mergeSlotProps(slotProps.baseIcon, { fontSize: 'small' }),
+              )}
             />
           </ChartsToolbarZoomInTrigger>
         </span>
@@ -159,10 +158,10 @@ function ChartsToolbarPro({
         <span>
           <ChartsToolbarZoomOutTrigger render={<ToolbarButton size="small" />}>
             <ZoomOutIcon
-              fontSize="small"
-              {...slotProps.baseIcon}
-              {...slotProps.zoomOutIcon}
-              className={clsx(slotProps.baseIcon?.className, slotProps.zoomOutIcon?.className)}
+              {...mergeSlotProps(
+                slotProps.zoomOutIcon,
+                mergeSlotProps(slotProps.baseIcon, { fontSize: 'small' }),
+              )}
             />
           </ChartsToolbarZoomOutTrigger>
         </span>
@@ -205,10 +204,10 @@ function ChartsToolbarPro({
             size="small"
           >
             <ExportIcon
-              fontSize="small"
-              {...slotProps.baseIcon}
-              {...slotProps.exportIcon}
-              className={clsx(slotProps.baseIcon?.className, slotProps.exportIcon?.className)}
+              {...mergeSlotProps(
+                slotProps.exportIcon,
+                mergeSlotProps(slotProps.baseIcon, { fontSize: 'small' }),
+              )}
             />
           </ToolbarButton>
         </Tooltip>

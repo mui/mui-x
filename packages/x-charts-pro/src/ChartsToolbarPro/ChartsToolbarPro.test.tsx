@@ -188,6 +188,37 @@ describe('<ChartsToolbarPro />', () => {
       expect(getToolbarIcon('Export')).to.have.class('export-icon');
     });
 
+    it('should keep the MuiSvgIcon className from the theme when no icon class is set', () => {
+      const theme = createTheme({
+        components: { MuiSvgIcon: { defaultProps: { className: 'theme-icon' } } },
+      });
+      render(
+        <ThemeProvider theme={theme}>
+          <ScatterChartPro {...zoomProps} />
+        </ThemeProvider>,
+      );
+
+      expect(getToolbarIcon('Zoom in')).to.have.class('theme-icon');
+      expect(getToolbarIcon('Zoom out')).to.have.class('theme-icon');
+      expect(getToolbarIcon('Export')).to.have.class('theme-icon');
+    });
+
+    it('should merge the style of slotProps.baseIcon and of a specific icon', () => {
+      render(
+        <ScatterChartPro
+          {...zoomProps}
+          slotProps={{
+            baseIcon: { style: { color: 'red', opacity: 0.5 } },
+            exportIcon: { style: { color: 'blue' } },
+          }}
+        />,
+      );
+
+      expect(getToolbarIcon('Export').style.color).to.equal('blue');
+      expect(getToolbarIcon('Export').style.opacity).to.equal('0.5');
+      expect(getToolbarIcon('Zoom in').style.color).to.equal('red');
+    });
+
     it('should apply slotProps.baseIcon from the theme', () => {
       const theme = createTheme({
         components: {
