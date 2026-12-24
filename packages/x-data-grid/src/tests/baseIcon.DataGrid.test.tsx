@@ -4,7 +4,13 @@ import { ThemeProvider, createTheme, styled } from '@mui/material/styles';
 import SvgIcon from '@mui/material/SvgIcon';
 import type { SvgIconProps } from '@mui/material/SvgIcon';
 import type {} from '@mui/x-data-grid/themeAugmentation';
-import { DataGrid, GridActionsCellItem, GridAddIcon, gridClasses } from '@mui/x-data-grid';
+import {
+  DataGrid,
+  GridActionsCellItem,
+  GridAddIcon,
+  GridSeparatorIcon,
+  gridClasses,
+} from '@mui/x-data-grid';
 import type { DataGridProps } from '@mui/x-data-grid';
 import { getCell, getColumnHeaderCell } from 'test/utils/helperFn';
 import { describe, it, expect } from 'vitest';
@@ -80,6 +86,16 @@ describe('<DataGrid /> - baseIcon', () => {
     const separator = document.querySelector(`.${gridClasses.iconSeparator}`)!;
     expect(separator).to.have.class('MuiSvgIcon-fontSizeMedium');
     expect(separator).to.have.class('custom-icon');
+  });
+
+  it('should keep the size of a custom column separator', () => {
+    function LargeSeparatorIcon(props: React.ComponentProps<typeof GridSeparatorIcon>) {
+      return <GridSeparatorIcon fontSize="large" {...props} />;
+    }
+    render(<TestCase slots={{ columnResizeIcon: LargeSeparatorIcon }} />);
+
+    const separator = document.querySelector(`.${gridClasses.iconSeparator}`)!;
+    expect(separator).to.have.class('MuiSvgIcon-fontSizeLarge');
   });
 
   it('should keep the props an icon requires', () => {

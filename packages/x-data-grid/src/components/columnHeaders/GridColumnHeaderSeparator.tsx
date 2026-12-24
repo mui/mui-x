@@ -50,6 +50,7 @@ function GridColumnHeaderSeparatorRaw(props: GridColumnHeaderSeparatorProps) {
   const rootProps = useGridRootProps();
   const ownerState = { ...props, side, classes: rootProps.classes };
   const classes = useUtilityClasses(ownerState);
+  const { fontSize, ...baseIconProps } = rootProps.slotProps?.baseIcon ?? {};
 
   const stopClick = React.useCallback((event: React.MouseEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -60,9 +61,8 @@ function GridColumnHeaderSeparatorRaw(props: GridColumnHeaderSeparatorProps) {
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events,jsx-a11y/no-static-element-interactions
     <div className={classes.root} style={{ minHeight: height }} {...other} onClick={stopClick}>
       <rootProps.slots.columnResizeIcon
-        {...rootProps.slotProps?.baseIcon}
-        fontSize={undefined}
-        className={clsx(classes.icon, rootProps.slotProps?.baseIcon?.className)}
+        {...baseIconProps}
+        className={clsx(classes.icon, baseIconProps.className)}
       />
     </div>
   );
