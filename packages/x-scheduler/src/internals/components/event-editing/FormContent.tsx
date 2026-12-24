@@ -265,6 +265,8 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
   // State hooks
   const [tabValue, setTabValue] = React.useState('general');
 
+  // The reasons of a refused save, until the user edits the form.
+  const refusalRef = React.useRef<string[] | null>(null);
   // The same for each save of the form, for the server to recognize the event.
   const [creationId] = React.useState(generateUniqueId);
 
@@ -296,8 +298,6 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
       }
     });
   }, [formStore, rejectedSchedule]);
-  // The reasons of a refused save, until the user edits the form.
-  const refusalRef = React.useRef<string[] | null>(null);
   React.useEffect(
     () => () => {
       const { editingOccurrence } = store.state;

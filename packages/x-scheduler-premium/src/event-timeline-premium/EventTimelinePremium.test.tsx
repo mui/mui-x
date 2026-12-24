@@ -32,8 +32,8 @@ import type {
   TimelineResourceTitlePropsOverrides,
 } from '@mui/x-scheduler-premium/models';
 import { vi, describe, it, expect } from 'vitest';
-import { getEventRow, mockAllEventRowBounds } from './tests/dependencyTestUtils';
 import { dataSourceFeature } from '@mui/x-scheduler-premium/data-source';
+import { getEventRow, mockAllEventRowBounds } from './tests/dependencyTestUtils';
 
 const engineering = ResourceBuilder.new().build();
 const design = ResourceBuilder.new().build();
