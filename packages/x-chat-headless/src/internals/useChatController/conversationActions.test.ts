@@ -44,9 +44,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await loadConversationMessages(undefined);
@@ -62,9 +63,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await loadConversationMessages(undefined, { resetWhenUndefined: false });
@@ -85,9 +87,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       // Should not throw and should not add messages
@@ -107,9 +110,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await loadConversationMessages('c2');
@@ -129,9 +133,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await loadConversationMessages('c1', { resetWhenUndefined: false });
@@ -158,9 +163,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await loadConversationMessages('c1');
@@ -196,9 +202,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const promise = loadConversationMessages('c2');
@@ -240,9 +247,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef,
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const promise = loadConversationMessages('c1');
@@ -274,9 +282,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const promise = loadConversationMessages('c1');
@@ -303,9 +312,10 @@ describe('createConversationActions', () => {
         setRuntimeError,
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await loadConversationMessages('c1');
@@ -337,9 +347,10 @@ describe('createConversationActions', () => {
         setRuntimeError,
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef,
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const promise = loadConversationMessages('c1');
@@ -362,9 +373,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await loadMoreHistory();
@@ -393,9 +405,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await loadMoreHistory();
@@ -429,9 +442,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await loadMoreHistory();
@@ -455,9 +469,10 @@ describe('createConversationActions', () => {
         setRuntimeError,
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await loadMoreHistory();
@@ -480,9 +495,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming,
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await setActiveConversation('c1');
@@ -491,11 +507,13 @@ describe('createConversationActions', () => {
       expect(adapter.listMessages).not.toHaveBeenCalled();
     });
 
-    it('calls stopStreaming, increments navigation requestId, sets active conversation, and loads messages', async () => {
+    it('stops streaming, marks the requested conversation during the switch, and loads messages', async () => {
       const store = new ChatStore();
       store.setActiveConversation('c1');
       const stopStreaming = vi.fn();
-      const conversationNavigationRequestIdRef = { current: 0 };
+      const conversationNavigationRequestIdRef = { current: null };
+      const onChange = vi.fn(() => conversationNavigationRequestIdRef.current);
+      store.subscribe(onChange);
 
       const messages: ChatMessage[] = [{ id: 'm1', role: 'user', parts: [] }];
       const adapter = createAdapter({
@@ -511,13 +529,16 @@ describe('createConversationActions', () => {
         conversationNavigationRequestIdRef,
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await setActiveConversation('c2');
 
       expect(stopStreaming).toHaveBeenCalledTimes(1);
       expect(store.state.activeConversationId).toBe('c2');
-      expect(conversationNavigationRequestIdRef.current).toBe(1);
+      expect(onChange).toHaveReturnedWith('c2');
+      // No controller effect consumes the request here.
+      expect(conversationNavigationRequestIdRef.current).toBe('c2');
       expect(store.state.messageIds).toEqual(['m1']);
     });
   });
@@ -533,9 +554,10 @@ describe('createConversationActions', () => {
         setRuntimeError,
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
       return { store, setRuntimeError, ...actions };
     }
@@ -614,9 +636,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       expect(store.state.isLoadingHistory).toBe(false);
@@ -651,9 +674,10 @@ describe('createConversationActions', () => {
         setRuntimeError,
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const promise = loadConversationMessages('c1');
@@ -684,9 +708,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const promise = loadMoreHistory();
@@ -722,9 +747,10 @@ describe('createConversationActions', () => {
         setRuntimeError,
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const promise = loadMoreHistory();
@@ -762,9 +788,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const promise = loadMoreHistory();
@@ -792,9 +819,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       // conversationId == null
@@ -818,9 +846,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await actionsWithoutConversation.loadMoreHistory();
@@ -839,9 +868,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       await actionsWithBareAdapter.loadMoreHistory();
@@ -869,9 +899,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const firstLoad = loadConversationMessages('c1');
@@ -913,9 +944,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const firstLoad = loadConversationMessages('c1');
@@ -949,9 +981,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const loadMorePromise = loadMoreHistory();
@@ -985,9 +1018,10 @@ describe('createConversationActions', () => {
         setRuntimeError: vi.fn(),
         stopStreaming: vi.fn(),
         keepStreamOnSwitch: () => false,
-        conversationNavigationRequestIdRef: { current: 0 },
+        conversationNavigationRequestIdRef: { current: null },
         conversationLoadRequestIdRef: { current: 0 },
         historyLoadRequestIdRef: { current: 0 },
+        realtimeMessageBufferRef: { current: null },
       });
 
       const firstLoad = loadConversationMessages('c1');
