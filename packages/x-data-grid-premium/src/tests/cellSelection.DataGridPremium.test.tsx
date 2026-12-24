@@ -457,6 +457,41 @@ describe('<DataGridPremium /> - Cell selection', () => {
 
         expect(getCell(3, 0)).to.have.class(gridClasses['cell--rangeTop']);
       });
+
+      it('should not add the right edge to a column-spanned cell cut short by the pinned columns', () => {
+        render(
+          <TestDataGridSelection
+            rows={mergedRows}
+            columns={[
+              { field: 'a' },
+              { field: 'b', colSpan: (_value, row) => (row.id === 1 ? 3 : 1) },
+              { field: 'c' },
+              { field: 'd' },
+            ]}
+            initialState={{ pinnedColumns: { left: ['a', 'b'] } }}
+          />,
+        );
+        act(() => apiRef.current!.selectCellRange({ id: 0, field: 'a' }, { id: 1, field: 'c' }));
+
+        expect(getCell(1, 1)).not.to.have.class(gridClasses['cell--rangeRight']);
+      });
+
+      it('should draw one range around the selected cells of a pinned row', () => {
+        render(
+          <TestDataGridSelection
+            rows={mergedRows}
+            columns={[{ field: 'a' }, { field: 'b' }, { field: 'c' }, { field: 'd' }]}
+            pinnedRows={{ bottom: [{ id: 'total', a: 'ta', b: 'tb', c: 'tc', d: 'td' }] }}
+            cellSelectionModel={{ total: { a: true, b: true, c: true } }}
+          />,
+        );
+        const getPinnedCell = (field: string) => apiRef.current!.getCellElement('total', field)!;
+
+        expect(getPinnedCell('a')).not.to.have.class(gridClasses['cell--rangeRight']);
+        expect(getPinnedCell('b')).not.to.have.class(gridClasses['cell--rangeLeft']);
+        expect(getPinnedCell('b')).not.to.have.class(gridClasses['cell--rangeRight']);
+        expect(getPinnedCell('c')).not.to.have.class(gridClasses['cell--rangeLeft']);
+      });
     });
 
     describe.skipIf(isJSDOM)('range border', () => {

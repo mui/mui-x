@@ -1660,31 +1660,37 @@ export const useGridCellSelection = (
       const { spannedCells, hiddenCellOriginMap } =
         apiRef.current.virtualizer.store.state.rowSpanning.caches;
 
-      const colSpanInfo = apiRef.current.unstable_getCellColSpanInfo(id, columnIndex);
-      const colSpan =
-        colSpanInfo && !colSpanInfo.spannedByColSpan ? colSpanInfo.cellProps.colSpan : 1;
+      const isCoveredByThisCell = (index: number) => {
+        const info = apiRef.current.unstable_getCellColSpanInfo(id, index);
+        return !!info?.spannedByColSpan && info.leftVisibleCellIndex === columnIndex;
+      };
+      let nextColumnIndex = columnIndex + 1;
+      while (isCoveredByThisCell(nextColumnIndex)) {
+        nextColumnIndex += 1;
+      }
       const rowSpan = spannedCells[id]?.[columnIndex] ?? 1;
 
       const isRangeEdge = (neighborRowIndex: number, neighborColumnIndex: number) => {
         const originRowIndex =
           hiddenCellOriginMap[neighborRowIndex]?.[neighborColumnIndex] ?? neighborRowIndex;
-        const neighborRow = visibleRows.rows[originRowIndex];
+        const neighborRowId =
+          originRowIndex === rowIndex ? id : visibleRows.rows[originRowIndex]?.id;
         if (
-          !neighborRow ||
+          neighborRowId === undefined ||
           neighborColumnIndex < 0 ||
           neighborColumnIndex >= visibleColumns.length
         ) {
           return true;
         }
         const neighborColSpanInfo = apiRef.current.unstable_getCellColSpanInfo(
-          neighborRow.id,
+          neighborRowId,
           neighborColumnIndex,
         );
         const originColumnIndex = neighborColSpanInfo?.spannedByColSpan
           ? neighborColSpanInfo.leftVisibleCellIndex
           : neighborColumnIndex;
         return !apiRef.current.isCellSelected(
-          neighborRow.id,
+          neighborRowId,
           visibleColumns[originColumnIndex].field,
         );
       };
@@ -1692,7 +1698,7 @@ export const useGridCellSelection = (
       const isTop = isRangeEdge(rowIndex - 1, columnIndex);
       const isBottom = isRangeEdge(rowIndex + rowSpan, columnIndex);
       const isLeft = isRangeEdge(rowIndex, columnIndex - 1);
-      const isRight = isRangeEdge(rowIndex, columnIndex + colSpan);
+      const isRight = isRangeEdge(rowIndex, nextColumnIndex);
 
       if (isTop) {
         newClasses.push(gridClasses['cell--rangeTop']);
