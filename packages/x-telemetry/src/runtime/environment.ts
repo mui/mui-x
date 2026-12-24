@@ -13,5 +13,5 @@ export function isRuntimeCI(): boolean {
 /** Playwright, Selenium, and other automation tools set `navigator.webdriver`. */
 export function isAutomatedBrowser(): boolean | undefined {
   // eslint-disable-next-line n/no-unsupported-features/node-builtins
-  return typeof window === 'undefined' ? undefined : window.navigator.webdriver;
+  return typeof window === 'undefined' ? undefined : window.navigator?.webdriver;
 }
