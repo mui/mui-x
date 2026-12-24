@@ -78,6 +78,10 @@ export function createRealtimeActions(params: {
         if (store.state.activeConversationId === event.conversationId) {
           if (store.state.isStreaming) {
             stopStreaming();
+            // An abort listener may have opened another conversation.
+            if (store.state.activeConversationId !== event.conversationId) {
+              return;
+            }
           }
           conversationNavigationRequestIdRef.current = undefined;
           try {
