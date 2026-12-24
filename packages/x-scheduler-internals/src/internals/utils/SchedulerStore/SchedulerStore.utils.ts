@@ -215,6 +215,7 @@ function isRuleObject(rrule: SchedulerEvent['rrule'] | null): boolean {
  * The dates of an all-day event are the days of its instants in the display timezone.
  * `sourceBuiltInModel` is the event the new one is extracted from, if any: the rule of the new
  * event is written like its rule, or as it is with `keepsRRule`.
+ * `id` is generated, unless the same creation is submitted again.
  */
 export function createEventModel<TEvent extends object>(
   event: SchedulerEventCreationProperties,
@@ -224,9 +225,8 @@ export function createEventModel<TEvent extends object>(
   recurringEventsPlugin: SchedulerRecurringEventsPluginInterface | null,
   sourceBuiltInModel?: SchedulerEvent,
   keepsRRule: boolean = false,
+  id: SchedulerEventId = generateUniqueId(),
 ) {
-  const id = generateUniqueId();
-
   const formatNewDate = (value: string | Date): string => {
     if (typeof value === 'string') {
       return value;

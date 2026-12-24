@@ -759,7 +759,10 @@ export class SchedulerStore<
    */
   protected updateEvents(
     rawParameters: UpdateEventsParameters,
-    { skipScheduling = false }: { skipScheduling?: boolean } = {},
+    {
+      skipScheduling = false,
+      createdId,
+    }: { skipScheduling?: boolean; createdId?: SchedulerEventId } = {},
   ) {
     const parameters = this.toCurrentEventIds(rawParameters);
     const { deleted: deletedParam, updated: updatedParam = [], created = [] } = parameters;
@@ -957,6 +960,7 @@ export class SchedulerStore<
         processedSource?.modelInBuiltInFormat,
         processedSource != null &&
           hasInvalidRRule(processedSource, this.state.recurringEventsPlugin),
+        createdId,
       );
       newEvents.push(response.model);
       createdEvents.push(response.model);
@@ -1049,6 +1053,7 @@ export class SchedulerStore<
    */
   public createEvent = (
     calendarEvent: SchedulerEventCreationProperties,
+    createdId?: SchedulerEventId,
   ): SchedulerEventId | undefined => {
     if (this.state.recurringEventsPlugin == null && calendarEvent.rrule) {
       if (process.env.NODE_ENV !== 'production') {
@@ -1060,9 +1065,10 @@ export class SchedulerStore<
           ].join('\n'),
         );
       }
-      return this.updateEvents({ created: [{ ...calendarEvent, rrule: undefined }] }).created[0];
+      return this.updateEvents({ created: [{ ...calendarEvent, rrule: undefined }] }, { createdId })
+        .created[0];
     }
-    return this.updateEvents({ created: [calendarEvent] }).created[0];
+    return this.updateEvents({ created: [calendarEvent] }, { createdId }).created[0];
   };
 
   /**

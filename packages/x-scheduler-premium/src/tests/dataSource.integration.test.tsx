@@ -722,6 +722,70 @@ describe('Data source integration', () => {
       expect(screen.getAllByRole('button', { name: /^Workshop/ })).to.have.length(1);
     });
 
+    [
+      { name: 'recognizes the event by its temporary id', keepsId: false },
+      { name: 'saves the event with its temporary id', keepsId: true },
+    ].forEach(({ name, keepsId }) => {
+      it(`should not create an event twice when the response is lost and the server ${name}`, async () => {
+        const server = createServer([]);
+        const saved = new Map<string, SchedulerEvent>();
+        let isResponseLost = true;
+        server.source.capabilities.editing.persist.mockImplementation((async ({ events }: any) => {
+          events.created.forEach((created: SchedulerEvent) => {
+            const temporaryId = String(created.id);
+            const id = keepsId ? temporaryId : `server-${saved.size}`;
+            saved.set(temporaryId, { ...created, id: saved.get(temporaryId)?.id ?? id });
+          });
+          events.updated.forEach((updated: SchedulerEvent) => {
+            saved.set(String(updated.id), updated);
+          });
+          server.events = [...saved.values()];
+          if (isResponseLost) {
+            isResponseLost = false;
+            throw new Error('Network down');
+          }
+          return {
+            action: 'accept',
+            events: { created: events.created.map(({ id }: any) => saved.get(String(id))) },
+          };
+        }) as any);
+        const { user } = await renderSettled(
+          <EventCalendarPremium
+            {...props}
+            dataSource={server.source}
+            defaultView="month"
+            defaultPreferences={{ isSidePanelOpen: false }}
+          />,
+        );
+        await waitFor(() => expect(getSkeletons()).to.have.length(0));
+        await user.click(screen.getAllByRole('gridcell')[10]);
+        const dialog = await screen.findByRole('dialog');
+        const title = within(dialog).getByLabelText(/event title/i);
+        await user.type(title, 'Workshop');
+        await expect(async () => {
+          await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+          await within(dialog).findByRole('alert');
+        }).toErrorDev('caused by: Error: Network down');
+        await waitFor(() => expect(server.source.getEvents.mock.calls).to.have.length(2));
+
+        await user.type(title, ' 2');
+        await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).to.equal(null));
+        expect([...saved.values()].map((entry) => entry.title)).to.deep.equal(['Workshop 2']);
+        expect(screen.getAllByRole('button', { name: /^Workshop/ })).to.have.length(1);
+      });
+    });
+
+    it('should not send the fields the user did not edit over the change of another user', async () => {
+      const { user, dialog, server } = await openDialog(async () => {});
+      await act(async () => server.change([{ ...event, description: 'Bring the keys' }]));
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).to.equal(null));
+      const [{ events }] = server.source.capabilities.editing.persist.mock.calls[0];
+      expect(events.updated).to.have.length(1);
+      expect(events.updated[0]).to.include({ title: 'Review', description: 'Bring the keys' });
+    });
+
     it('should wait for the save of a recurring event once the scope is picked', async () => {
       const server = createServer([{ ...event, rrule: 'FREQ=DAILY;COUNT=2' }]);
       const persist = server.source.capabilities.editing.persist;

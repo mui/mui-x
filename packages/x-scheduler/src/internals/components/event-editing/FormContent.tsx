@@ -26,6 +26,7 @@ import {
   schedulerRecurringEventSelectors,
 } from '@mui/x-scheduler-internals/scheduler-selectors';
 import {
+  generateUniqueId,
   getCustomEventProperties,
   getEventResourceIds,
   getOccurrenceLastDayNumber,
@@ -266,6 +267,8 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
 
   // Both surfaces unmount the form when the editing session stops, so the cleanup
   // marks the end of the session for submissions still awaiting async validation.
+  // The same for each save of the form, for the server to recognize the event.
+  const [creationId] = React.useState(generateUniqueId);
   const isSessionAliveRef = React.useRef(true);
   React.useEffect(() => {
     isSessionAliveRef.current = true;
@@ -563,13 +566,29 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
         return;
       }
 
-      const metaChanges = {
-        ...submittedCustomValues,
+      const builtInValues = {
         title: values.title.trim(),
         description: values.description.trim(),
         allDay: values.allDay,
         resource: resourceSelectionMode === 'multiple' ? values.resourceIds : values.resourceIds[0],
         color: values.color === null ? undefined : values.color,
+      };
+      const liveModel = isCreation ? undefined : liveEvent?.modelInBuiltInFormat;
+      // Another user can have changed the fields this one did not edit.
+      const metaChanges = {
+        ...submittedCustomValues,
+        ...builtInValues,
+        ...(liveModel && !('title' in dirtyValues) && { title: liveModel.title }),
+        ...(liveModel &&
+          !('description' in dirtyValues) && { description: liveModel.description ?? '' }),
+        ...(liveModel?.resource != null &&
+          !('resourceIds' in dirtyValues) && { resource: liveModel.resource }),
+        // The submitted dates are written in the format of the form's `allDay`.
+        ...(liveModel &&
+          !('allDay' in dirtyValues) &&
+          !submitStart &&
+          !submitEnd && { allDay: liveModel.allDay ?? false }),
+        ...(liveModel && !('color' in dirtyValues) && { color: liveModel.color }),
       };
 
       // A preset is built on the start the event ends up with, in the event's timezone; the
@@ -602,9 +621,17 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
       const start = new Date(range.start);
       const end = new Date(range.end);
       if (isCreation) {
-        ({ save } = store.saveFromSurface(() =>
-          store.createEvent({ ...metaChanges, start, end, rrule: rruleToSubmit }),
-        ));
+        const newEvent = { ...metaChanges, start, end, rrule: rruleToSubmit };
+        // A save whose response was lost can already have created the event.
+        const isAlreadyCreated =
+          schedulerEventSelectors.processedEvent(store.state, creationId) != null;
+        ({ save } = store.saveFromSurface(() => {
+          if (isAlreadyCreated) {
+            store.updateEvent({ ...newEvent, id: creationId });
+          } else {
+            store.createEvent(newEvent, creationId);
+          }
+        }));
       } else if (current.showRecurrence && isEventOccurrence(occurrence) && occurrence.rrule) {
         const recurrenceModified = !schedulerRecurringEventSelectors.isSameRRule(
           store.state,
