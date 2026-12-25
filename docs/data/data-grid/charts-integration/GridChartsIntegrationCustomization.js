@@ -12,7 +12,7 @@ import {
   ChartsRenderer,
   configurationOptions,
 } from '@mui/x-charts-premium/ChartsRenderer';
-import { downloads } from './dataset';
+import downloads from './dataset.json';
 
 const columns = [
   { field: 'id', chartable: false },
