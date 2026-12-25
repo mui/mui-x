@@ -4,12 +4,14 @@ import {
   absorbObserverFrames,
   createDate,
   createSchedulerRenderer,
+  DEFAULT_TESTING_VISIBLE_DATE,
   DEFAULT_TESTING_VISIBLE_DATE_STR,
   EventBuilder,
   mockElementBounds,
   ResourceBuilder,
   simulateDragAndDrop,
 } from 'test/utils/scheduler';
+import { StandaloneDayViewPremium } from '@mui/x-scheduler-premium/day-view-premium';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   buildDependency,
@@ -1257,6 +1259,81 @@ describe('<EventTimelinePremium /> dependency terminals', () => {
       expect(handleDependenciesChange.mock.calls.length).to.equal(1);
     });
 
+    it('should deselect the arrow when an event receives focus, and delete the event', async () => {
+      const handleDependenciesChange = vi.fn();
+      const { store } = await renderTimeline({
+        events: [eventA, eventB],
+        dependencies: [buildDependency('dep-1', 'event-a', 'event-b')],
+        onDependenciesChange: handleDependenciesChange,
+      });
+      const event = getEventElement('Event A');
+
+      fireEvent.click(document.querySelector('[data-dependency-hit="dep-1"]')!);
+      act(() => event.focus());
+      expect(store.state.selection).to.equal(null);
+
+      fireEvent.keyDown(event, { key: 'Delete' });
+      await screen.findByRole('dialog', { name: /delete this event/i });
+
+      expect(store.state.pendingDeleteConfirmation?.eventId).to.equal('event-a');
+      expect(handleDependenciesChange).not.toHaveBeenCalled();
+    });
+
+    it.each(['Delete', 'Escape'])(
+      'should keep the selected arrow when another widget stops the propagation of %s',
+      async (key) => {
+        const { store } = await renderTimeline({
+          events: [eventA, eventB],
+          dependencies: [buildDependency('dep-1', 'event-a', 'event-b')],
+        });
+        const widget = document.createElement('button');
+        widget.addEventListener('keydown', (event) => event.stopPropagation());
+        document.body.appendChild(widget);
+
+        fireEvent.click(document.querySelector('[data-dependency-hit="dep-1"]')!);
+        act(() => widget.focus());
+        fireEvent.keyDown(widget, { key });
+        widget.remove();
+
+        expect(store.state.selection).to.deep.equal({ type: 'dependency', id: 'dep-1' });
+        expect(getArrowPaths()).to.have.length(1);
+      },
+    );
+
+    it('should keep the selected arrow when an event of a calendar on the same page is deleted', async () => {
+      const handleEventsChange = vi.fn();
+      let store!: any;
+      await renderSettled(
+        <div style={{ width: 1200, height: 1400 }}>
+          <TestTimeline
+            events={[eventA, eventB]}
+            resources={[resource1]}
+            dependencies={[buildDependency('dep-1', 'event-a', 'event-b')]}
+            onStoreReady={(mountedStore) => {
+              store = mountedStore;
+            }}
+          />
+          <StandaloneDayViewPremium
+            events={[
+              EventBuilder.new().title('Calendar event').singleDay('2025-07-03T09:00:00Z').build(),
+            ]}
+            onEventsChange={handleEventsChange}
+            defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+            eventDeletion={{ confirmation: false }}
+          />
+        </div>,
+      );
+      const calendarEvent = screen.getByRole('button', { name: /^Calendar event,/ });
+
+      fireEvent.click(document.querySelector('[data-dependency-hit="dep-1"]')!);
+      act(() => calendarEvent.focus());
+      fireEvent.keyDown(calendarEvent, { key: 'Delete' });
+
+      expect(handleEventsChange.mock.calls[0][0]).to.deep.equal([]);
+      expect(store.state.selection).to.deep.equal({ type: 'dependency', id: 'dep-1' });
+      expect(getArrowPaths()).to.have.length(1);
+    });
+
     it('should deselect with the Escape key', async () => {
       const { store } = await renderTimeline({
         events: [eventA, eventB],
@@ -2189,6 +2266,17 @@ describe('<EventTimelinePremium /> dependency terminals', () => {
       });
       expect(handleDependenciesChangeB.mock.calls.length).to.equal(0);
       expect(storeB.state.errors).to.have.length(0);
+    });
+
+    it('should deselect the arrow when an event of another timeline receives focus', async () => {
+      const { storeA } = await renderTwoTimelines({
+        dependenciesA: [buildDependency('dep-a1', 'event-a', 'event-b')],
+      });
+
+      fireEvent.click(document.querySelector('[data-dependency-hit="dep-a1"]')!);
+      act(() => getEventElement('Event C').focus());
+
+      expect(storeA.state.selection).to.equal(null);
     });
 
     it('should not accept a terminal dropped from another timeline', async () => {

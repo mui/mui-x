@@ -614,6 +614,100 @@ describe('EventContextMenu', () => {
     expect(onEventsChange.mock.calls[0][0]).to.have.length(0);
   });
 
+  describe('Delete and Backspace', () => {
+    function pressKey(event: HTMLElement, init: KeyboardEventInit) {
+      act(() => event.focus());
+      fireEvent.keyDown(event, init);
+    }
+
+    it.each(['Delete', 'Backspace'])(
+      'should delete the focused event on %s, after a confirmation',
+      async (key) => {
+        renderStatefulEvent();
+        const column = getEvent().closest<HTMLElement>('[role="gridcell"]')!;
+
+        pressKey(getEvent(), { key });
+        await screen.findByRole('dialog', { name: /delete this event/i });
+        fireEvent.click(screen.getByRole('button', { name: 'Delete event' }));
+
+        await waitFor(() => {
+          expect(document.activeElement).to.equal(column);
+        });
+        expect(screen.queryByRole('button', { name: /Morning Meeting/i })).to.equal(null);
+      },
+    );
+
+    it('should keep the event and return focus to it when the confirmation is canceled', async () => {
+      const { onEventsChange } = renderEvent();
+
+      pressKey(getEvent(), { key: 'Delete' });
+      fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+      await waitFor(() => {
+        expect(document.activeElement).to.equal(getEvent());
+      });
+      expect(onEventsChange).not.toHaveBeenCalled();
+    });
+
+    it('should delete the event immediately when `eventDeletion.confirmation` is `false`', () => {
+      const { onEventsChange } = renderEvent(vi.fn(), { eventDeletion: { confirmation: false } });
+
+      pressKey(getEvent(), { key: 'Delete' });
+
+      expect(onEventsChange).toHaveBeenCalledOnce();
+      expect(onEventsChange.mock.calls[0][0]).to.have.length(0);
+    });
+
+    it.each([
+      { name: 'the key is held down', init: { repeat: true } },
+      { name: 'Ctrl is pressed', init: { ctrlKey: true } },
+      { name: 'Meta is pressed', init: { metaKey: true } },
+      { name: 'Alt is pressed', init: { altKey: true } },
+      { name: 'Shift is pressed', init: { shiftKey: true } },
+    ])('should not delete the event when $name', ({ init }) => {
+      const { onEventsChange } = renderEvent(vi.fn(), { eventDeletion: { confirmation: false } });
+
+      pressKey(getEvent(), { key: 'Delete', ...init });
+
+      expect(onEventsChange).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { name: '`eventDeletion` is `false`', props: { eventDeletion: false } },
+      {
+        name: 'the scheduler is read-only',
+        props: { readOnly: true, eventDeletion: { confirmation: false } },
+      },
+    ])('should not delete the event when $name', ({ props }) => {
+      const { onEventsChange } = renderEvent(vi.fn(), props);
+
+      pressKey(getEvent(), { key: 'Delete' });
+
+      expect(onEventsChange).not.toHaveBeenCalled();
+      expect(screen.queryByRole('dialog')).to.equal(null);
+    });
+
+    it('should not delete the event when the key comes from an element inside it', () => {
+      const { onEventsChange } = renderEvent(vi.fn(), { eventDeletion: { confirmation: false } });
+      const input = document.createElement('input');
+      getEvent().appendChild(input);
+
+      pressKey(input, { key: 'Backspace' });
+
+      expect(onEventsChange).not.toHaveBeenCalled();
+    });
+
+    it('should not delete the event when its content cancels the key', () => {
+      const { onEventsChange } = renderEvent(vi.fn(), { eventDeletion: { confirmation: false } });
+      const event = getEvent();
+      event.addEventListener('keydown', (nativeEvent) => nativeEvent.preventDefault());
+
+      pressKey(event, { key: 'Delete' });
+
+      expect(onEventsChange).not.toHaveBeenCalled();
+    });
+  });
+
   describe('read-only events', () => {
     function renderReadOnlyEvent(onEventsChange = vi.fn()) {
       const event = EventBuilder.new()
@@ -673,6 +767,16 @@ describe('EventContextMenu', () => {
       expect(screen.queryByRole('textbox', { name: /Event title/i })).to.equal(null);
     });
 
+    it('should not open the confirmation dialog on Delete', () => {
+      renderReadOnlyEvent();
+      const event = getEvent(/Read-only event/i);
+      act(() => event.focus());
+
+      fireEvent.keyDown(event, { key: 'Delete' });
+
+      expect(screen.queryByRole('dialog')).to.equal(null);
+    });
+
     it('should not offer Delete when opened with the keyboard either', () => {
       renderReadOnlyEvent();
       const event = getEvent(/Read-only event/i);
@@ -721,6 +825,47 @@ describe('EventContextMenu', () => {
       fireEvent.keyUp(event, { key: ' ' });
 
       expect(screen.queryByRole('menu')).to.equal(null);
+      expect(screen.getByRole('button', { name: 'Edit event' })).not.to.equal(null);
+    });
+
+    it('should close the toolbar when the armed event is deleted with the Delete key', () => {
+      // The event stays rendered, so only disarming it closes the toolbar.
+      renderEvent(vi.fn(), { eventDeletion: { confirmation: false } });
+      fireEvent.click(getEvent());
+      expect(screen.getByRole('button', { name: 'Edit event' })).not.to.equal(null);
+
+      act(() => getEvent().focus());
+      fireEvent.keyDown(getEvent(), { key: 'Delete' });
+
+      expect(screen.queryByRole('button', { name: 'Edit event' })).to.equal(null);
+    });
+
+    it('should keep the toolbar open when the deletion of the armed event is canceled', async () => {
+      renderEvent();
+      fireEvent.click(getEvent());
+
+      act(() => getEvent().focus());
+      fireEvent.keyDown(getEvent(), { key: 'Delete' });
+      fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+      expect(await screen.findByRole('button', { name: 'Edit event' })).not.to.equal(null);
+    });
+
+    it('should keep the toolbar open when another event is deleted with the Delete key', () => {
+      const otherEvent = EventBuilder.new()
+        .title('Lunch')
+        .singleDay('2025-07-03T13:00:00Z', 60)
+        .build();
+      const { event, setProps, onEventsChange } = renderEvent(vi.fn(), {
+        eventDeletion: { confirmation: false },
+      });
+      setProps({ events: [event, otherEvent] });
+      fireEvent.click(getEvent());
+
+      act(() => getEvent(/Lunch/).focus());
+      fireEvent.keyDown(getEvent(/Lunch/), { key: 'Delete' });
+
+      expect(onEventsChange.mock.calls[0][0]).to.deep.equal([event]);
       expect(screen.getByRole('button', { name: 'Edit event' })).not.to.equal(null);
     });
   });

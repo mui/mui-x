@@ -118,6 +118,16 @@ describe('CompactDayView - event toolbar', () => {
     expect(screen.getByRole('button', { name: 'Delete event' })).not.to.equal(null);
   });
 
+  it('should close the toolbar when the armed event is deleted from its context menu', () => {
+    renderEvent(vi.fn(), { eventDeletion: { confirmation: false } });
+    fireEvent.click(getEvent());
+
+    fireEvent.contextMenu(getEvent());
+    fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
+
+    expect(screen.queryByRole('button', { name: 'Edit event' })).to.equal(null);
+  });
+
   it('should open the editing form when the toolbar Edit is tapped', () => {
     renderEvent();
     fireEvent.click(getEvent());

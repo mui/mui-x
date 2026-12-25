@@ -22,6 +22,22 @@ export function isContextMenuKey(event: { key: string; shiftKey: boolean }): boo
 }
 
 /**
+ * Whether the key press is Delete or Backspace, without a modifier and not held down.
+ */
+export function isDeleteKey(
+  event: Pick<KeyboardEvent, 'key' | 'repeat' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>,
+): boolean {
+  return (
+    (event.key === 'Delete' || event.key === 'Backspace') &&
+    !event.repeat &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey &&
+    !event.shiftKey
+  );
+}
+
+/**
  * Returns the center of the part of the element that is in view, in viewport coordinates:
  * the element is clipped by the viewport and by its scrollable ancestors.
  * When no part of it is in view, returns the closest point that is.
