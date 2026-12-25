@@ -1,12 +1,51 @@
 import * as React from 'react';
-import { createRenderer } from '@mui/internal-test-utils';
-import { DataGrid } from '@mui/x-data-grid';
+import { act, createRenderer, waitFor } from '@mui/internal-test-utils';
+import { DataGrid, gridClasses } from '@mui/x-data-grid';
+import { isJSDOM } from 'test/utils/skipIf';
 import { getCell, spyApi } from 'test/utils/helperFn';
 import { describe, it, expect } from 'vitest';
 import type { GridApiCommunity } from '../models/api/gridApiCommunity';
 
 describe('<DataGrid /> - Scrolling', () => {
   const { render } = createRenderer();
+
+  it.skipIf(isJSDOM)('keeps the scroll position while auto row heights are measured', async () => {
+    const apiRef = React.createRef<GridApiCommunity>();
+    render(
+      <div style={{ width: 450, height: 300 }}>
+        <DataGrid
+          apiRef={apiRef}
+          columns={[
+            {
+              field: 'id',
+              flex: 1,
+              renderCell: ({ value }) => <div style={{ height: 100 }}>{value}</div>,
+            },
+          ]}
+          rows={Array.from({ length: 10 }, (_, id) => ({ id }))}
+          getRowHeight={() => 'auto'}
+          hideFooter
+        />
+      </div>,
+    );
+    const scrollbar = document.querySelector<HTMLElement>(
+      `.${gridClasses['scrollbar--vertical']}`,
+    )!;
+
+    await act(async () => {
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => resolve());
+      });
+      expect(scrollbar.scrollHeight - scrollbar.clientHeight).to.be.lessThan(500);
+      apiRef.current!.scroll({ top: 500 });
+      expect(apiRef.current!.getScrollPosition().top).to.equal(500);
+    });
+
+    await waitFor(() => {
+      expect(scrollbar.scrollTop).to.equal(500);
+      expect(apiRef.current!.getScrollPosition().top).to.equal(500);
+    });
+  });
 
   describe('apiRef: scrollToIndexes', () => {
     it('should accept a row index in the current page', () => {
