@@ -3,16 +3,13 @@ import * as React from 'react';
 import Box from '@mui/material/Box';
 import CssBaseline from '@mui/material/CssBaseline';
 import Paper from '@mui/material/Paper';
+import Slider from '@mui/material/Slider';
 import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { ChatBox } from '@mui/x-chat';
-import {
-  ChoiceControl,
-  NumberControl,
-} from 'docs/src/modules/components/chat-playground/controls';
 import { createEchoAdapter } from 'docs/data/chat/core/examples/shared/demoUtils';
 import {
   inboxConversations,
@@ -25,6 +22,9 @@ import {
 const PREVIEW_HEIGHT = 540;
 // `shape.borderRadius` stays in a range that reads on chat bubbles without turning them into pills.
 const MAX_BORDER_RADIUS = 28;
+
+const VARIANTS = ['default', 'compact'];
+const DENSITIES = ['compact', 'standard', 'comfortable'];
 
 const PRIMARY_PRESETS = [
   { label: 'Indigo', value: '#5b6cff' },
@@ -101,18 +101,56 @@ export default function LookAndFeelPlayground() {
           Every change re-themes the live chat on the left.
         </Typography>
 
-        <ChoiceControl
-          label="variant"
-          value={variant}
-          options={['default', 'compact']}
-          onChange={setVariant}
-        />
-        <ChoiceControl
-          label="density"
-          value={density}
-          options={['compact', 'standard', 'comfortable']}
-          onChange={setDensity}
-        />
+        <Stack spacing={0.5}>
+          <Typography variant="caption" color="text.secondary">
+            variant
+          </Typography>
+          <ToggleButtonGroup
+            exclusive
+            fullWidth
+            orientation="vertical"
+            size="small"
+            value={variant}
+            onChange={(_, next) => {
+              if (next !== null) {
+                setVariant(next);
+              }
+            }}
+            aria-label="variant"
+          >
+            {VARIANTS.map((option) => (
+              <ToggleButton key={option} value={option}>
+                {option}
+              </ToggleButton>
+            ))}
+          </ToggleButtonGroup>
+        </Stack>
+
+        <Stack spacing={0.5}>
+          <Typography variant="caption" color="text.secondary">
+            density
+          </Typography>
+          <ToggleButtonGroup
+            exclusive
+            fullWidth
+            orientation="vertical"
+            size="small"
+            value={density}
+            onChange={(_, next) => {
+              if (next !== null) {
+                setDensity(next);
+              }
+            }}
+            aria-label="density"
+          >
+            {DENSITIES.map((option) => (
+              <ToggleButton key={option} value={option}>
+                {option}
+              </ToggleButton>
+            ))}
+          </ToggleButtonGroup>
+        </Stack>
+
         <Stack spacing={0.5}>
           <Typography variant="caption" color="text.secondary">
             palette.primary.main
@@ -153,14 +191,19 @@ export default function LookAndFeelPlayground() {
           </ToggleButtonGroup>
         </Stack>
 
-        <NumberControl
-          label="shape.borderRadius"
-          value={radius}
-          min={0}
-          max={MAX_BORDER_RADIUS}
-          valueFormatter={(value) => `${value}px`}
-          onChange={setRadius}
-        />
+        <Stack spacing={0.5}>
+          <Typography variant="caption" color="text.secondary">
+            shape.borderRadius: {radius}px
+          </Typography>
+          <Slider
+            size="small"
+            value={radius}
+            min={0}
+            max={MAX_BORDER_RADIUS}
+            onChange={(_, next) => setRadius(next)}
+            aria-label="shape.borderRadius"
+          />
+        </Stack>
       </Stack>
     </Box>
   );

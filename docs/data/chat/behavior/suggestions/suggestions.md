@@ -19,7 +19,7 @@ Clicking a suggestion pre-fills the composer with the suggestion text, giving us
 
 Edit the suggestion list and toggle layout options:
 
-{{"demo": "ChatSuggestionsPlayground.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "ChatSuggestionsPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideEditButton": true}}
 
 ## Implementing suggestions
 

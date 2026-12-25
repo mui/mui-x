@@ -110,7 +110,7 @@ The same hook supports any rule: for example, group by the viewer's **local** da
 
 The playground below renders the divider between two messages and lets you change `formatDate` and the second message's `createdAt`:
 
-{{"demo": "ChatDateDividerPlayground.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "ChatDateDividerPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideEditButton": true}}
 
 ## See also
 
