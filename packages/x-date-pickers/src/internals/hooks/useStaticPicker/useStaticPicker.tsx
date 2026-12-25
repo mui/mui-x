@@ -4,7 +4,7 @@ import { styled } from '@mui/material/styles';
 import type { UseStaticPickerParams, UseStaticPickerProps } from './useStaticPicker.types';
 import { usePicker } from '../usePicker';
 import { PickerProvider } from '../../components/PickerProvider';
-import { PickersLayout } from '../../../PickersLayout';
+import { PickersLayout, pickersLayoutClasses } from '../../../PickersLayout';
 import { DIALOG_WIDTH } from '../../constants/dimensions';
 import type { DateOrTimeViewWithMeridiem, PickerValue } from '../../models';
 import { extractRootForwardedProps, mergeSx } from '../../utils/utils';
@@ -14,6 +14,10 @@ const PickerStaticLayout = styled(PickersLayout, {
   slot: 'internal',
 })(({ theme }) => ({
   overflow: 'hidden',
+  // Keep the landscape layout usable when the container is narrower than its content.
+  [`&.${pickersLayoutClasses.landscape}`]: {
+    overflowX: 'auto',
+  },
   minWidth: DIALOG_WIDTH,
   backgroundColor: (theme.vars || theme).palette.background.paper,
 })) as unknown as typeof PickersLayout;
