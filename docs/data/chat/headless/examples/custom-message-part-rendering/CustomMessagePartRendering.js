@@ -8,15 +8,9 @@ import {
   MessageList,
   getDefaultMessagePartRenderer,
 } from '@mui/x-chat/headless';
-import { createEchoAdapter } from 'docs/data/chat/headless/examples/shared/demoUtils';
-import {
-  demoLocaleText,
-  demoSlotProps,
-} from 'docs/data/chat/headless/examples/shared/DemoPrimitives';
-import {
-  demoUsers,
-  partRenderingMessages,
-} from 'docs/data/chat/headless/examples/shared/demoData';
+import { createEchoAdapter } from '../shared/demoUtils';
+import { demoLocaleText, demoSlotProps } from '../shared/DemoPrimitives';
+import { demoUsers, partRenderingMessages } from '../shared/demoData';
 
 const partRenderers = {
   reasoning: ({ part }) => (

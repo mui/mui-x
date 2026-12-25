@@ -1,7 +1,7 @@
 'use client';
 import { ChatBox } from '@mui/x-chat';
 import type { ChatAdapter } from '@mui/x-chat/headless';
-import { createChunkStream } from 'docs/data/chat/core/examples/shared/demoUtils';
+import { createChunkStream } from '../../core/examples/shared/demoUtils';
 
 const CONVERSATION_ID = 'reasoning-demo';
 

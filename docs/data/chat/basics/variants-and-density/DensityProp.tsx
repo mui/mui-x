@@ -6,11 +6,8 @@ import type { ChatConversation, ChatMessage } from '@mui/x-chat/headless';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import ToggleButton from '@mui/material/ToggleButton';
 import Stack from '@mui/material/Stack';
-import { createEchoAdapter } from 'docs/data/chat/core/examples/shared/demoUtils';
-import {
-  createTextMessage,
-  demoUsers,
-} from 'docs/data/chat/core/examples/shared/demoData';
+import { createEchoAdapter } from '../../core/examples/shared/demoUtils';
+import { createTextMessage, demoUsers } from '../../core/examples/shared/demoData';
 
 const adapter = createEchoAdapter();
 

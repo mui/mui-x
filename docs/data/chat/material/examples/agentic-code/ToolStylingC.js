@@ -6,7 +6,7 @@ import {
   randomId,
   splitText,
   syncConversationPreview,
-} from 'docs/data/chat/core/examples/shared/demoUtils';
+} from '../../../core/examples/shared/demoUtils';
 
 // ── Avatar helper ─────────────────────────────────────────────────────────────
 

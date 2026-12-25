@@ -2,11 +2,8 @@
 import * as React from 'react';
 import { ChatBox } from '@mui/x-chat';
 import { createTimeWindowGroupKey } from '@mui/x-chat/headless';
-import { createEchoAdapter } from 'docs/data/chat/core/examples/shared/demoUtils';
-import {
-  createTextMessage,
-  demoUsers,
-} from 'docs/data/chat/core/examples/shared/demoData';
+import { createEchoAdapter } from '../../core/examples/shared/demoUtils';
+import { createTextMessage, demoUsers } from '../../core/examples/shared/demoData';
 
 const adapter = createEchoAdapter();
 

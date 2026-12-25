@@ -4,7 +4,7 @@ import { ChatBox } from '@mui/x-chat';
 import {
   createChunkStream,
   randomId,
-} from 'docs/data/chat/core/examples/shared/demoUtils';
+} from '../../../core/examples/shared/demoUtils';
 
 // Register the payload type for the `data-ticket-status` part. This merges with
 // the docs-wide augmentation, so the `data` field is typed everywhere below.

@@ -1,13 +1,13 @@
 'use client';
 import * as React from 'react';
 import { ChatBox } from '@mui/x-chat';
+import type { ChatAdapter, ChatMessageChunk } from '@mui/x-chat/headless';
 import {
   minimalConversation,
   minimalMessages,
   demoUsers,
-} from 'docs/data/chat/core/examples/shared/demoData';
-import { randomId } from 'docs/data/chat/core/examples/shared/demoUtils';
-import type { ChatAdapter, ChatMessageChunk } from '@mui/x-chat/headless';
+} from '../../core/examples/shared/demoData';
+import { randomId } from '../../core/examples/shared/demoUtils';
 
 function splitIntoDeltas(text: string, size = 15): string[] {
   const pieces: string[] = [];

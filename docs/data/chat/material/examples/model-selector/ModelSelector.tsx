@@ -4,11 +4,11 @@ import MenuItem from '@mui/material/MenuItem';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import Select from '@mui/material/Select';
 import { ChatBox } from '@mui/x-chat';
-import { createEchoAdapter } from 'docs/data/chat/core/examples/shared/demoUtils';
+import { createEchoAdapter } from '../../../core/examples/shared/demoUtils';
 import {
   minimalConversation,
   minimalMessages,
-} from 'docs/data/chat/core/examples/shared/demoData';
+} from '../../../core/examples/shared/demoData';
 
 const MODELS = [
   { id: 'gpt-4o', label: 'GPT-4o' },
