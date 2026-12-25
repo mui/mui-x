@@ -337,6 +337,10 @@ describe('<AdapterLuxon />', () => {
 
       const { render, adapter } = createPickerRenderer({ Adapter: AdapterLuxonBuddhist });
       const { renderWithProps } = buildFieldInteractions({ render, Component: DateField });
+      const { renderWithProps: renderTimeField } = buildFieldInteractions({
+        render,
+        Component: TimeField,
+      });
 
       beforeEach(() => {
         Settings.defaultOutputCalendar = outputCalendar;
@@ -381,6 +385,33 @@ describe('<AdapterLuxon />', () => {
         await view.user.paste(view.getSectionsContainer().textContent!);
 
         expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2022-02-01T00:00:00');
+      });
+
+      // Without separators, the first four digits are not always the year.
+      it('should publish a pasted date without separators', async () => {
+        const onChange = vi.fn();
+        const view = renderWithProps({ format: 'ddMMyyyy', onChange });
+
+        await view.selectSection('day');
+        await view.user.keyboard('{Control>}a{/Control}');
+        await view.user.paste('29022567');
+
+        expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2024-02-29T00:00:00');
+      });
+
+      it('should publish a pasted time without separators', async () => {
+        const onChange = vi.fn();
+        const view = renderTimeField({
+          defaultValue: adapter.date('2022-02-01T10:20:00'),
+          format: 'HHmm',
+          onChange,
+        });
+
+        await view.selectSection('hours');
+        await view.user.keyboard('{Control>}a{/Control}');
+        await view.user.paste('1745');
+
+        expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2022-02-01T17:45:00');
       });
     });
 

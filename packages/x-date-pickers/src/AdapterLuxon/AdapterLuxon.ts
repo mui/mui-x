@@ -227,20 +227,22 @@ export class AdapterLuxon implements MuiPickersAdapter<string> {
 
     // By default, Luxon parses only Latin digits, and the month names of the default calendar
     // of the locale, for example the Persian calendar of `fa`.
-    let latinValue = Array.from(value, (char) => {
+    const latinValue = Array.from(value, (char) => {
       const digit = digits.indexOf(char);
       return digit === -1 ? char : String(digit);
     }).join('');
+    const options = { locale: gregorianLocale, numberingSystem: 'latn' } as const;
+    let date = DateTime.fromFormat(latinValue, formatString, options);
     if (outputCalendar === 'buddhist') {
-      latinValue = latinValue.replace(/\d{4}/, (year) =>
-        String(Number(year) - BUDDHIST_YEAR_OFFSET),
-      );
+      // Convert the parsed year, because `fromFormat` looks for February 29 in the Buddhist year.
+      const { result } = DateTime.fromFormatExplain(latinValue, formatString, options);
+      if (result?.year !== undefined) {
+        date = DateTime.fromObject(
+          { ...result, year: result.year - BUDDHIST_YEAR_OFFSET },
+          options,
+        );
+      }
     }
-
-    const date = DateTime.fromFormat(latinValue, formatString, {
-      locale: gregorianLocale,
-      numberingSystem: 'latn',
-    });
 
     // The date keeps the parse options, which change its formatted digits.
     return date.isValid
