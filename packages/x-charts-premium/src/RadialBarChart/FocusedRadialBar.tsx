@@ -10,6 +10,8 @@ import {
 } from '@mui/x-charts/internals';
 import { useRadialBarPlotData } from './useRadialBarPlotData';
 
+const MIN_FOCUS_RADIUS = 8;
+
 export function FocusedRadialBar() {
   const theme = useTheme();
   const focusedItem = useFocusedItem();
@@ -23,7 +25,9 @@ export function FocusedRadialBar() {
   const bar = completedData
     .find((series) => series.seriesId === focusedItem.seriesId)
     ?.data.find((item) => item.dataIndex === focusedItem.dataIndex);
-  const d = bar && !bar.hidden ? d3Arc()(bar) : null;
+  const shape =
+    bar && bar.outerRadius < 1 ? { ...bar, outerRadius: bar.innerRadius + MIN_FOCUS_RADIUS } : bar;
+  const d = shape && !shape.hidden ? d3Arc()(shape) : null;
   if (!d) {
     return null;
   }
