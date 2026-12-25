@@ -86,8 +86,13 @@ export type DataGridProps<R extends GridValidRowModel = any> = Omit<
   Partial<DataGridPropsWithDefaultValues<R>> &
     DataGridPropsWithComplexDefaultValueBeforeProcessing &
     DataGridPropsWithoutDefaultValue<R>,
-  DataGridForcedPropsKey
+  DataGridForcedPropsKey | 'columns'
 > & {
+  /**
+   * Set of columns of type [[GridColDef]][].
+   * @default []
+   */
+  columns?: DataGridPropsWithoutDefaultValue<R>['columns'];
   /**
    * Pagination is always enabled in the Data Grid.
    * Use the Data Grid Pro to disable it.
