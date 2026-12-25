@@ -83,6 +83,8 @@ export const useRadialBarChartProps = (props: RadialBarChartProps) => {
     radiusAxis,
     skipAnimation,
     plugins: RADIAL_BAR_CHART_PLUGINS,
+    slots,
+    slotProps,
   };
 
   const isHorizontal = series.some((s) => s.layout === 'horizontal');

@@ -15,7 +15,7 @@ function GridHeaderFilterClearButton(props: GridHeaderFilterClearIconProps) {
       {...rootProps.slotProps?.baseIconButton}
       {...props}
     >
-      <rootProps.slots.columnMenuClearIcon fontSize="inherit" />
+      <rootProps.slots.columnMenuClearIcon {...rootProps.slotProps?.baseIcon} fontSize="inherit" />
     </rootProps.slots.baseIconButton>
   );
 }

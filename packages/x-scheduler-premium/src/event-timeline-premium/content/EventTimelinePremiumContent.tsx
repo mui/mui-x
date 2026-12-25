@@ -569,6 +569,7 @@ function EventList({
         <EventContextMenuTrigger
           key={getOccurrenceReactKey(occurrence, creationIds)}
           occurrence={occurrence}
+          sourceResourceId={resourceId}
         >
           <EventTimelinePremiumEvent
             occurrence={occurrence}

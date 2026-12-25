@@ -171,6 +171,9 @@ export const schedulerEventSelectors = {
 
     return event;
   },
+  canMoveDates: canMoveDatesSelector,
+  canWriteEventProperty: (state: State, property: keyof SchedulerEvent) =>
+    !isPropertyMissingSetter(state.eventModelStructure, property),
   isReadOnly: isEventReadOnlySelector,
   currentId: currentIdSelector,
   creationIds: (state: State) => state.eventCreationIds,

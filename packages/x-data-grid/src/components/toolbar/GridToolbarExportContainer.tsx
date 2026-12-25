@@ -59,7 +59,7 @@ const GridToolbarExportContainer = forwardRef<
       >
         <rootProps.slots.baseButton
           size="small"
-          startIcon={<rootProps.slots.exportIcon />}
+          startIcon={<rootProps.slots.exportIcon {...rootProps.slotProps?.baseIcon} />}
           aria-expanded={open}
           aria-label={apiRef.current.getLocaleText('toolbarExportLabel')}
           aria-haspopup="menu"

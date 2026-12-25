@@ -24,7 +24,7 @@ import {
 } from '../../scheduler-selectors';
 import { isInternalDragOrResizePlaceholder } from './drag-utils';
 import type { StandaloneEvent } from '../../standalone-event';
-import { isPropertyMissingSetter } from './event-utils';
+import { getResourceChange, isPropertyMissingSetter } from './event-utils';
 import { getAllDayDayCount } from './date-utils';
 import { snapAllDayBounds } from './plain-date-utils/date';
 import { addDaysToDayStart, getStartOfDayMs } from './plain-date-utils/timeZone';
@@ -380,30 +380,15 @@ export function applyInternalDragOrResizeOccurrencePlaceholder(
     changes.end = new Date(end);
   }
 
-  // If `undefined`, we want to set the event resource to `undefined` (no resource).
-  // If `null`, we want to keep the original event resource.
   if (placeholder.resourceId !== null) {
-    const destinationResourceId = placeholder.resourceId;
-    const originalResource = originalOccurrence.resource;
-
-    if (!Array.isArray(originalResource)) {
-      changes.resource = destinationResourceId;
-    } else if (
-      placeholder.sourceResourceId != null &&
-      placeholder.sourceResourceId !== destinationResourceId
-    ) {
-      // Multi-resource event: replace only the row it was dragged from, keep the rest
-      // (never collapse the array down to the single destination resource). Deduped
-      // in case the destination row already held the event (e.g. [A, B] dragged from
-      // A onto B must become [B], not [B, B]).
-      changes.resource = Array.from(
-        new Set(
-          originalResource.map((id) =>
-            id === placeholder.sourceResourceId ? destinationResourceId : id,
-          ),
-        ),
-      );
-    }
+    Object.assign(
+      changes,
+      getResourceChange(
+        originalOccurrence.resource,
+        placeholder.sourceResourceId,
+        placeholder.resourceId,
+      ),
+    );
   }
 
   Object.assign(changes, additionalChanges);

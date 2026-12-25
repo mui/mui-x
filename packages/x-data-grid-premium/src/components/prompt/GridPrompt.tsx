@@ -1,5 +1,6 @@
 'use client';
 import * as React from 'react';
+import clsx from 'clsx';
 import {
   getDataGridUtilityClass,
   gridClasses,
@@ -446,10 +447,11 @@ function GridPrompt(props: GridPromptProps) {
           <rootProps.slots.baseCircularProgress size={20} />
         ) : (
           <PromptIcon
+            fontSize="small"
+            {...rootProps.slotProps?.baseIcon}
             as={rootProps.slots.promptIcon}
             ownerState={ownerState}
-            className={classes.icon}
-            fontSize="small"
+            className={clsx(classes.icon, rootProps.slotProps?.baseIcon?.className)}
           />
         )}
       </PromptIconContainer>
@@ -471,9 +473,10 @@ function GridPrompt(props: GridPromptProps) {
             >
               {apiRef.current.getLocaleText('promptAppliedChanges')}
               <PromptChangesToggleIcon
+                fontSize="small"
+                {...rootProps.slotProps?.baseIcon}
                 as={rootProps.slots.promptChangesToggleIcon}
                 ownerState={ownerState}
-                fontSize="small"
               />
             </PromptChangesToggle>
             {showChanges && (
@@ -486,7 +489,7 @@ function GridPrompt(props: GridPromptProps) {
                   <rootProps.slots.baseTooltip key={change.label} title={change.description}>
                     <rootProps.slots.baseChip
                       label={change.label}
-                      icon={<change.icon />}
+                      icon={<change.icon {...rootProps.slotProps?.baseIcon} />}
                       size="small"
                     />
                   </rootProps.slots.baseTooltip>
@@ -501,7 +504,7 @@ function GridPrompt(props: GridPromptProps) {
         enterDelay={500}
       >
         <rootProps.slots.baseIconButton size="small" className={classes.action} onClick={onRerun}>
-          <rootProps.slots.promptRerunIcon fontSize="small" />
+          <rootProps.slots.promptRerunIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
         </rootProps.slots.baseIconButton>
       </rootProps.slots.baseTooltip>
     </PromptItem>
