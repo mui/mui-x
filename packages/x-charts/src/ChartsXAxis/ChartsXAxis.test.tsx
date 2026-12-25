@@ -42,6 +42,71 @@ describe('<ChartsXAxis />', () => {
     expect(screen.getByText('Downloads')).toBeTruthy();
   });
 
+  it.each([
+    { direction: 'ltr', tickLabelStyle: { textAnchor: 'start' }, label: 'First' },
+    { direction: 'rtl', tickLabelStyle: { textAnchor: 'start' }, label: 'Last' },
+    {
+      direction: 'ltr',
+      tickLabelStyle: { angle: 90, dominantBaseline: 'text-before-edge' },
+      label: 'Last',
+    },
+    {
+      direction: 'ltr',
+      tickLabelStyle: { angle: -90, dominantBaseline: 'text-before-edge' },
+      label: 'First',
+    },
+  ] as const)(
+    'keeps a tick label facing into the SVG at its edge ($direction, $tickLabelStyle)',
+    ({ direction, tickLabelStyle, label }) => {
+      render(
+        <ThemeProvider theme={createTheme({ direction })}>
+          <div dir={direction}>
+            <ChartsContainer
+              width={400}
+              height={160}
+              margin={{ left: 0, right: 0 }}
+              series={[{ type: 'line', data: [1, 2] }]}
+              yAxis={[{ position: 'none' }]}
+              xAxis={[{ scaleType: 'point', data: ['First', 'Last'], height: 60, tickLabelStyle }]}
+            >
+              <ChartsXAxis />
+            </ChartsContainer>
+          </div>
+        </ThemeProvider>,
+      );
+
+      expect(screen.getByText(label)).toBeTruthy();
+    },
+  );
+
+  it.skipIf(isJSDOM)('measures rotated tick labels line by line at the SVG edge', () => {
+    const { container } = render(
+      <ChartsContainer
+        width={400}
+        height={300}
+        margin={{ left: 12, right: 12 }}
+        series={[{ type: 'line', data: [1, 2, 3] }]}
+        yAxis={[{ position: 'none' }]}
+        xAxis={[
+          {
+            scaleType: 'point',
+            data: ['First', 'January\nFebruary', 'A\nB\nC\nD\nE'],
+            height: 110,
+            tickLabelStyle: { angle: 90, fontSize: 16, fontFamily: 'monospace' },
+          },
+        ]}
+      >
+        <ChartsXAxis />
+      </ChartsContainer>,
+    );
+
+    const svg = container.querySelector('svg')!.getBoundingClientRect();
+    const labels = screen.getAllByTestId('ChartsXAxisTickLabel');
+    expect(labels[1].textContent).to.equal('JanuaryFebruary');
+    expect(labels[2].getBoundingClientRect().right).to.be.at.most(svg.right);
+    expect(labels[2].textContent).to.equal('A…');
+  });
+
   it('should apply className to root element', () => {
     const { container } = render(
       <ChartsContainer {...defaultProps}>
