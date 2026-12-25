@@ -272,9 +272,10 @@ function getSectionValueText(
         return adapter.isValid(dateWithMonth) ? adapter.format(dateWithMonth, 'month') : '';
       }
       const parsedDate = adapter.parse(section.value, section.format);
+      // The adapter cannot parse the month names of each calendar.
       return parsedDate && adapter.isValid(parsedDate)
         ? adapter.format(parsedDate, 'month')
-        : undefined;
+        : section.value;
     }
     case 'day':
       if (section.contentType === 'digit') {
@@ -332,7 +333,9 @@ function getSectionValueNow(
         return Number(nonLocalizedValue);
       }
       const parsedDate = adapter.parse(section.value, section.format);
-      return parsedDate ? adapter.getMonth(parsedDate) + 1 : undefined;
+      return parsedDate && adapter.isValid(parsedDate)
+        ? adapter.getMonth(parsedDate) + 1
+        : undefined;
     }
     default:
       return section.contentType !== 'letter' ? Number(nonLocalizedValue) : undefined;

@@ -1,7 +1,6 @@
 import useEventCallback from '@mui/utils/useEventCallback';
 import type { FieldSection, InferFieldSection } from '../../../models';
 import {
-  changeSectionValueFormat,
   cleanDigitSectionValue,
   doesSectionFormatHaveLeadingZeros,
   getDateSectionConfigFromFormatToken,
@@ -118,7 +117,6 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
       queryValue: string,
       activeSection: InferFieldSection<TValue>,
       fallbackFormat?: string,
-      formatFallbackValue?: (fallbackValue: string, fallbackOptions: string[]) => string,
     ) => {
       const getOptions = (format: string) =>
         getLetterEditingOptions(adapter, timezone, activeSection.type, format);
@@ -136,7 +134,6 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
       // We just have to make sure that the default month / weekDay format is a letter format,
       if (
         fallbackFormat &&
-        formatFallbackValue != null &&
         getDateSectionConfigFromFormatToken(adapter, fallbackFormat).contentType === 'letter'
       ) {
         const fallbackOptions = getOptions(fallbackFormat);
@@ -145,9 +142,12 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
           return { saveQuery: false };
         }
 
+        // The adapter cannot parse each name, so use the index of the name.
         return {
           ...response,
-          sectionValue: formatFallbackValue(response.sectionValue, fallbackOptions),
+          sectionValue: getOptions(activeSection.format)[
+            fallbackOptions.indexOf(response.sectionValue)
+          ],
         };
       }
 
@@ -160,32 +160,18 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
     ) => {
       switch (activeSection.type) {
         case 'month': {
-          const formatFallbackValue = (fallbackValue: string) =>
-            changeSectionValueFormat(
-              adapter,
-              fallbackValue,
-              adapter.formats.month,
-              activeSection.format,
-            );
-
           return testQueryOnFormatAndFallbackFormat(
             queryValue,
             activeSection,
             adapter.formats.month,
-            formatFallbackValue,
           );
         }
 
         case 'weekDay': {
-          // The number of a week day depends on the token, and its digits depend on the locale.
-          const formatFallbackValue = (fallbackValue: string, fallbackOptions: string[]) =>
-            getDaysInWeekStr(adapter, activeSection.format)[fallbackOptions.indexOf(fallbackValue)];
-
           return testQueryOnFormatAndFallbackFormat(
             queryValue,
             activeSection,
             adapter.formats.weekday,
-            formatFallbackValue,
           );
         }
 

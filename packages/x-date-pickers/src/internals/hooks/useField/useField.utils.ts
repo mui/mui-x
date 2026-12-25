@@ -266,23 +266,6 @@ export const getSectionVisibleValue = (
   return value;
 };
 
-export const changeSectionValueFormat = (
-  adapter: MuiPickersAdapter,
-  valueStr: string,
-  currentFormat: string,
-  newFormat: string,
-) => {
-  if (process.env.NODE_ENV !== 'production') {
-    if (getDateSectionConfigFromFormatToken(adapter, currentFormat).type === 'weekDay') {
-      // TODO: fix mui/no-guarded-throw
-      // eslint-disable-next-line mui/no-guarded-throw
-      throw new Error("changeSectionValueFormat doesn't support week day formats");
-    }
-  }
-
-  return adapter.formatByString(adapter.parse(valueStr, currentFormat)!, newFormat);
-};
-
 const isFourDigitYearFormat = (adapter: MuiPickersAdapter, format: string) =>
   adapter.formatByString(adapter.date(undefined, 'system'), format).length === 4;
 
@@ -300,7 +283,6 @@ export const doesSectionFormatHaveLeadingZeros = (
   const now = adapter.date(undefined, 'default');
 
   switch (sectionType) {
-    // We can't use `changeSectionValueFormat`, because  `adapter.parse('1', 'YYYY')` returns `1971` instead of `1`.
     case 'year': {
       // Remove once https://github.com/iamkun/dayjs/pull/2847 is merged and bump dayjs version
       if (adapter.lib === 'dayjs' && format === 'YY') {

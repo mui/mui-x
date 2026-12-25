@@ -84,6 +84,30 @@ const defaultFormats: AdapterFormats = {
   keyboardDateTime24h: 'D T',
 };
 
+// The other calendars of `Intl`, for example the Persian calendar, also have other months and days.
+const calendarsWithGregorianMonths = ['gregory', 'iso8601', 'buddhist', 'japanese', 'roc'];
+
+const BUDDHIST_YEAR_OFFSET = 543;
+
+// `D`, `F` and `f` are the first letters of the macro tokens with a date.
+const DATE_TOKEN_REGEX = /[yMLdDFf]/;
+
+interface LocaleData {
+  locale: string;
+  /**
+   * The digits of the formatted dates.
+   */
+  digits: string[];
+  /**
+   * The locale with the Gregorian calendar, which gives the month names and the date patterns to parse.
+   */
+  gregorianLocale: string;
+  /**
+   * The calendar of the formatted dates.
+   */
+  outputCalendar: string;
+}
+
 declare module '@mui/x-date-pickers/models' {
   interface PickerValidDateLookup {
     luxon: DateTime;
@@ -192,13 +216,27 @@ export class AdapterLuxon implements MuiPickersAdapter<string> {
       return null;
     }
 
+    const { digits, gregorianLocale, outputCalendar } = this.getLocaleData();
+    // Luxon parses only Gregorian dates, so it would read the date of another calendar as a wrong date.
+    if (
+      !calendarsWithGregorianMonths.includes(outputCalendar) &&
+      DATE_TOKEN_REGEX.test(formatString)
+    ) {
+      return this.getInvalidDate();
+    }
+
     // By default, Luxon parses only Latin digits, and the month names of the default calendar
     // of the locale, for example the Persian calendar of `fa`.
-    const { digits, gregorianLocale } = this.getLocaleData();
-    const latinValue = Array.from(value, (char) => {
+    let latinValue = Array.from(value, (char) => {
       const digit = digits.indexOf(char);
       return digit === -1 ? char : String(digit);
     }).join('');
+    if (outputCalendar === 'buddhist') {
+      latinValue = latinValue.replace(/\d{4}/, (year) =>
+        String(Number(year) - BUDDHIST_YEAR_OFFSET),
+      );
+    }
+
     const date = DateTime.fromFormat(latinValue, formatString, {
       locale: gregorianLocale,
       numberingSystem: 'latn',
@@ -290,21 +328,28 @@ export class AdapterLuxon implements MuiPickersAdapter<string> {
       .toFormat(format);
   };
 
-  private localeData: { locale: string; digits: string[]; gregorianLocale: string } | null = null;
+  private localeData: LocaleData | null = null;
 
-  // Cache per locale the digits of the formatted dates, and the locale with the Gregorian calendar.
+  // Cache the data of the locale.
   // Global settings, for example `Settings.defaultNumberingSystem`, apply before the first render.
-  private getLocaleData = (): { digits: string[]; gregorianLocale: string } => {
+  private getLocaleData = (): LocaleData => {
     const locale = this.getCurrentLocaleCode();
     if (this.localeData?.locale !== locale) {
+      const now = DateTime.local({ locale });
       let gregorianLocale = locale;
-      if (new Intl.DateTimeFormat(locale).resolvedOptions().calendar !== 'gregory') {
+      // The ISO calendar also has Gregorian dates, and it has its own date pattern.
+      if (!['gregory', 'iso8601'].includes(now.resolvedLocaleOptions().outputCalendar)) {
         gregorianLocale = locale.includes('-u-')
           ? locale.replace('-u-', '-u-ca-gregory-')
           : `${locale}-u-ca-gregory`;
       }
 
-      this.localeData = { locale, digits: getLocalizedDigits(this), gregorianLocale };
+      this.localeData = {
+        locale,
+        digits: getLocalizedDigits(this),
+        gregorianLocale,
+        outputCalendar: now.outputCalendar ?? 'gregory',
+      };
     }
 
     return this.localeData;

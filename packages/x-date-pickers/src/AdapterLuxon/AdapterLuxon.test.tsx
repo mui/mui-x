@@ -1,5 +1,4 @@
-import type { DateTime } from 'luxon';
-import { Settings } from 'luxon';
+import { DateTime, Settings } from 'luxon';
 import { DateField } from '@mui/x-date-pickers/DateField';
 import { DateTimeField } from '@mui/x-date-pickers/DateTimeField';
 import { TimeField } from '@mui/x-date-pickers/TimeField';
@@ -13,7 +12,7 @@ import {
   TEST_DATE_ISO_STRING,
   buildFieldInteractions,
 } from 'test/utils/pickers';
-import { vi, describe, it, expect, afterEach } from 'vitest';
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 describe('<AdapterLuxon />', () => {
   describeGregorianAdapter(AdapterLuxon, {
@@ -110,6 +109,25 @@ describe('<AdapterLuxon />', () => {
 
         expect(formatDate('en-US')).to.equal('1 December 2565');
       });
+
+      // The ISO calendar has the Gregorian dates, but another date format.
+      it('should keep the date format of the ISO calendar', () => {
+        const locale = 'en-u-ca-iso8601';
+        const adapter = new AdapterLuxon({ locale });
+        const luxonFormat = DateTime.expandFormat('D', { locale });
+
+        expect(adapter.expandFormat('D')).to.equal(luxonFormat.replace('yyyyy', 'yyyy'));
+      });
+
+      it.each(['en-u-ca-iso8601', 'ja-JP-u-ca-japanese', 'zh-TW-u-ca-roc'])(
+        'should parse the Gregorian months and days of %s',
+        (locale) => {
+          const adapter = new AdapterLuxon({ locale });
+          const date = adapter.parse('15/05', 'dd/MM')!;
+
+          expect([adapter.getMonth(date), adapter.getDate(date)]).to.deep.equal([4, 15]);
+        },
+      );
     });
   });
 
@@ -296,6 +314,157 @@ describe('<AdapterLuxon />', () => {
       await view.user.paste(view.getSectionsContainer().textContent!);
 
       expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2018-03-25T00:00:00');
+    });
+  });
+
+  // Luxon formats the dates in the output calendar, but it parses only Gregorian dates.
+  describe('Field editing with an explicit output calendar', () => {
+    const { defaultOutputCalendar } = Settings;
+
+    afterEach(() => {
+      Settings.defaultOutputCalendar = defaultOutputCalendar;
+    });
+
+    describe.each([
+      { locale: 'th-u-ca-buddhist', outputCalendar: defaultOutputCalendar },
+      { locale: 'en-US', outputCalendar: 'buddhist' },
+    ] as const)('Buddhist calendar with $locale', ({ locale, outputCalendar }) => {
+      class AdapterLuxonBuddhist extends AdapterLuxon {
+        constructor() {
+          super({ locale });
+        }
+      }
+
+      const { render, adapter } = createPickerRenderer({ Adapter: AdapterLuxonBuddhist });
+      const { renderWithProps } = buildFieldInteractions({ render, Component: DateField });
+
+      beforeEach(() => {
+        Settings.defaultOutputCalendar = outputCalendar;
+      });
+
+      it('should publish the edited year', async () => {
+        const onChange = vi.fn();
+        const view = renderWithProps({
+          defaultValue: adapter.date('2022-02-01T00:00:00'),
+          format: 'dd/MM/yyyy',
+          onChange,
+        });
+
+        await view.selectSection('year');
+        await view.user.keyboard('{ArrowUp}');
+
+        expectFieldValue(view.getSectionsContainer(), '01/02/2566');
+        expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2023-02-01T00:00:00');
+      });
+
+      // The Buddhist year 2567 is the leap year 2024, but the Gregorian year 2567 is not a leap year.
+      it('should publish a typed leap day', async () => {
+        const onChange = vi.fn();
+        const view = renderWithProps({ format: 'dd/MM/yyyy', onChange });
+
+        await view.selectSection('day');
+        await view.user.keyboard('29022567');
+
+        expectFieldValue(view.getSectionsContainer(), '29/02/2567');
+        expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2024-02-29T00:00:00');
+      });
+
+      it('should publish a pasted copy of the displayed value', async () => {
+        const onChange = vi.fn();
+        const view = renderWithProps({
+          defaultValue: adapter.date('2022-02-01T00:00:00'),
+          onChange,
+        });
+
+        await view.selectSection('day');
+        await view.user.keyboard('{Control>}a{/Control}');
+        await view.user.paste(view.getSectionsContainer().textContent!);
+
+        expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2022-02-01T00:00:00');
+      });
+    });
+
+    // Luxon uses the default calendar of a locale when the locale has only a digit system.
+    describe.each(['fa-u-ca-persian', 'fa-u-nu-latn'])('Persian calendar with %s', (locale) => {
+      class AdapterLuxonPersian extends AdapterLuxon {
+        constructor() {
+          super({ locale });
+        }
+      }
+
+      const { render, adapter } = createPickerRenderer({ Adapter: AdapterLuxonPersian });
+      const { renderWithProps } = buildFieldInteractions({ render, Component: DateField });
+      const { renderWithProps: renderTimeField } = buildFieldInteractions({
+        render,
+        Component: TimeField,
+      });
+
+      // The Persian date 1400-11-13 is the Gregorian date 2022-02-02.
+      it('should not publish the edited day as a Gregorian day', async () => {
+        const onChange = vi.fn();
+        const view = renderWithProps({
+          defaultValue: adapter.date('2022-02-01T00:00:00'),
+          format: 'dd/MM/yyyy',
+          onChange,
+        });
+
+        await view.selectSection('day');
+        await view.user.keyboard('{ArrowUp}');
+
+        expectFieldValue(view.getSectionsContainer(), adapter.formatNumber('13/11/1400'));
+        expect(onChange.mock.lastCall?.[1].validationError).to.equal('invalidDate');
+      });
+
+      it('should not publish a pasted date as a Gregorian date', async () => {
+        const onChange = vi.fn();
+        const view = renderWithProps({
+          defaultValue: adapter.date('2022-02-01T00:00:00'),
+          onChange,
+        });
+
+        await view.selectSection('day');
+        await view.user.keyboard('{Control>}a{/Control}');
+        await view.user.paste(view.getSectionsContainer().textContent!);
+
+        expect(onChange.mock.lastCall?.[0]).to.equal(null);
+      });
+
+      it('should publish the edited hour of a time', async () => {
+        const onChange = vi.fn();
+        const view = renderTimeField({
+          defaultValue: adapter.date('2022-02-01T10:20:00'),
+          format: 'HH:mm',
+          onChange,
+        });
+
+        await view.selectSection('hours');
+        await view.user.keyboard('{ArrowUp}');
+
+        expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2022-02-01T11:20:00');
+      });
+
+      it('should select a month when the first letter of its name is typed', async () => {
+        const view = renderWithProps({
+          defaultValue: adapter.date('2022-02-01T00:00:00'),
+          format: 'dd/MM/yyyy',
+        });
+
+        await view.selectSection('month');
+        await view.user.keyboard('د');
+
+        expectFieldValue(view.getSectionsContainer(), adapter.formatNumber('12/10/1400'));
+      });
+
+      it('should expose the name of the month', () => {
+        const view = renderWithProps({
+          defaultValue: adapter.date('2022-02-01T00:00:00'),
+          format: 'dd MMMM yyyy',
+        });
+
+        const monthSection = view.getSection(1);
+        expect(monthSection.getAttribute('aria-valuetext')).to.equal('بهمن');
+        expect(monthSection.getAttribute('aria-valuenow')).to.equal(null);
+      });
     });
   });
 
