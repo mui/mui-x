@@ -143,7 +143,7 @@ Material UI icons need to be passed like `Icon as any` due to typing issues tha
 
 #### Base icon
 
-All the default icons in DataGrid rely on the `baseIcon` slot.
+The default icons of the Data Grid icon slots rely on the `baseIcon` slot.
 Props in `slotProps.baseIcon` go to all of them, so a theme can set the icon size once:
 
 ```tsx
@@ -160,6 +160,7 @@ const theme = createTheme({
 
 `slotProps.baseIcon` replaces the default `fontSize="small"`.
 Some icons inherit their size and stay the same, for example the column menu icon and the sort and filter icons in the column headers.
+The checkbox, select, and pagination icons come from the base components, so `baseIcon` doesn't change them.
 
 To render the default icons with your own component, pass it to `slots.baseIcon`.
 
