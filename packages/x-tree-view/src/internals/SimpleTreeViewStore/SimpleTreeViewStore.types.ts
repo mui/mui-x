@@ -13,6 +13,7 @@ export interface SimpleTreeViewStoreParameters<Multiple extends boolean | undefi
   | 'items'
   | 'isItemDisabled'
   | 'isItemSelectionDisabled'
+  | 'disabledCheckboxVisibility'
   | 'getItemLabel'
   | 'getItemChildren'
   | 'getItemId'

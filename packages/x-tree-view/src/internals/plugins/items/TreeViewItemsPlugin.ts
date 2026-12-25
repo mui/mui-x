@@ -33,6 +33,7 @@ export class TreeViewItemsPlugin<R extends TreeViewValidItem<R>> {
       'items',
       'isItemDisabled',
       'isItemSelectionDisabled',
+      'disabledCheckboxVisibility',
       'getItemId',
       'getItemLabel',
       'getItemChildren',
@@ -52,6 +53,7 @@ export class TreeViewItemsPlugin<R extends TreeViewValidItem<R>> {
       | 'items'
       | 'isItemDisabled'
       | 'isItemSelectionDisabled'
+      | 'disabledCheckboxVisibility'
       | 'getItemId'
       | 'getItemLabel'
       | 'getItemChildren'

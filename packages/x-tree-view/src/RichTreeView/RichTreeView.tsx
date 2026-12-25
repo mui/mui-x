@@ -202,6 +202,19 @@ RichTreeView.propTypes /* remove-proptypes */ = {
    */
   defaultSelectedItems: PropTypes.any,
   /**
+   * Determines if the checkbox of an item with selection disabled by `isItemSelectionDisabled` is rendered.
+   * When `'visible'`, the checkbox is rendered in a disabled state.
+   * Only applies when `checkboxSelection` is `true`.
+   * @template R
+   * @param {R} item The item to check.
+   * @returns {TreeViewDisabledCheckboxVisibility} The visibility of the checkbox of the item.
+   * @default 'hidden'
+   */
+  disabledCheckboxVisibility: PropTypes.oneOfType([
+    PropTypes.oneOf(['hidden', 'visible']),
+    PropTypes.func,
+  ]),
+  /**
    * Whether the items should be focusable when disabled.
    * @default false
    */
