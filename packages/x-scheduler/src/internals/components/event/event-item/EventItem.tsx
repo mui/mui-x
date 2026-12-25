@@ -190,6 +190,7 @@ export const EventItem = React.forwardRef(function EventItem(
   // Selector hooks
   const color = useStore(store, schedulerEventSelectors.color, occurrence.id, undefined);
   const isRecurring = useStore(store, schedulerEventSelectors.isRecurring, occurrence.id);
+  const isReadOnly = useStore(store, schedulerEventSelectors.isReadOnly, occurrence.id);
 
   const formatTime = useFormatTime();
   const accessibleName = useEventAccessibleName({
@@ -268,7 +269,8 @@ export const EventItem = React.forwardRef(function EventItem(
   const cardProps = {
     'data-variant': variant,
     'data-palette': color,
-    'data-editing': isEditing || undefined,
+    'data-editing': isEditing ? '' : undefined,
+    'data-readonly': isReadOnly ? '' : undefined,
     // Read by the agenda's delete-focus fallback (`captureFocusFallback`).
     'data-event-id': occurrence.id,
     // Read by the agenda's delete-focus fallback (`captureFocusFallback`).

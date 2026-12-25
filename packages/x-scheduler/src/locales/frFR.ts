@@ -150,14 +150,15 @@ const frFREvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `Du ${start} au ${end}`,
   eventAriaLabelAllDay: 'Toute la journée',
   eventAriaLabelRecurring: 'Récurrent',
+  eventAriaLabelReadOnly: 'Lecture seule',
   resourceAriaLabel: (resourceName, position) => {
     if (position === 'following') {
       return resourceName;
     }
     return `${position === 'first' ? 'Ressources' : 'Ressource'} : ${resourceName}`;
   },
-  eventAriaLabel: ({ title, when, date, resource, recurring }) =>
-    [title, when, date, resource, recurring].filter(Boolean).join(', '),
+  eventAriaLabel: ({ title, when, date, resource, recurring, readOnly }) =>
+    [title, when, date, resource, recurring, readOnly].filter(Boolean).join(', '),
 };
 
 const frFRCalendar: SchedulerCalendarTranslations = {
@@ -247,6 +248,9 @@ const frFRTimeline: SchedulerTimelineTranslations = {
   timelineResourceTitleHeader: 'Titre de la ressource',
   timelineResourceExpand: 'Développer la ressource',
   timelineResourceCollapse: 'Réduire la ressource',
+
+  // Timeline grid
+  timelineGridAriaLabel: (range) => `${range}, chronologie des événements`,
 
   // Dependency dialog
   dependencyEditTitle: 'Modifier la dépendance',

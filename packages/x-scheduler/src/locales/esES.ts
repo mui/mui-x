@@ -114,6 +114,7 @@ const esESEvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `Del ${start} al ${end}`,
   eventAriaLabelAllDay: 'Todo el día',
   eventAriaLabelRecurring: 'Recurrente',
+  eventAriaLabelReadOnly: 'Solo lectura',
   resourceAriaLabel: (resourceName, position) => {
     if (position === 'following') {
       return resourceName;
@@ -125,8 +126,9 @@ const esESEvent: SchedulerEventTranslations = {
   //   when,
   //   date,
   //   resource,
-  //   recurring
-  // }) => [title, when, date, resource, recurring].filter(Boolean).join(', '),
+  //   recurring,
+  //   readOnly
+  // }) => [title, when, date, resource, recurring, readOnly].filter(Boolean).join(', '),
 };
 
 const esESCalendar: SchedulerCalendarTranslations = {
@@ -216,6 +218,9 @@ const esESTimeline: SchedulerTimelineTranslations = {
   timelineResourceTitleHeader: 'Nombre del recurso',
   // timelineResourceExpand: 'Expand resource',
   // timelineResourceCollapse: 'Collapse resource',
+
+  // Timeline grid
+  timelineGridAriaLabel: (range) => `${range}, línea de tiempo de eventos`,
 
   // Dependency dialog
   // dependencyEditTitle: 'Edit dependency',

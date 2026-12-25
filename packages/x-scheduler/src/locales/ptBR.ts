@@ -145,14 +145,15 @@ const ptBREvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `De ${start} a ${end}`,
   eventAriaLabelAllDay: 'O dia todo',
   eventAriaLabelRecurring: 'Recorrente',
+  eventAriaLabelReadOnly: 'Somente leitura',
   resourceAriaLabel: (resourceName, position) => {
     if (position === 'following') {
       return resourceName;
     }
     return `${position === 'first' ? 'Recursos' : 'Recurso'}: ${resourceName}`;
   },
-  eventAriaLabel: ({ title, when, date, resource, recurring }) =>
-    [title, when, date, resource, recurring].filter(Boolean).join(', '),
+  eventAriaLabel: ({ title, when, date, resource, recurring, readOnly }) =>
+    [title, when, date, resource, recurring, readOnly].filter(Boolean).join(', '),
 };
 
 const ptBRCalendar: SchedulerCalendarTranslations = {
@@ -242,6 +243,9 @@ const ptBRTimeline: SchedulerTimelineTranslations = {
   timelineResourceTitleHeader: 'Título do recurso',
   timelineResourceExpand: 'Expandir recurso',
   timelineResourceCollapse: 'Recolher recurso',
+
+  // Timeline grid
+  timelineGridAriaLabel: (range) => `${range}, linha do tempo de eventos`,
 
   // Dependency dialog
   dependencyEditTitle: 'Editar dependência',

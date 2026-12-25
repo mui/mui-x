@@ -114,14 +114,15 @@ const deDEEvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `Vom ${start} bis zum ${end}`,
   eventAriaLabelAllDay: 'Ganztägig',
   eventAriaLabelRecurring: 'Wiederkehrend',
+  // eventAriaLabelReadOnly: 'Read-only',
   resourceAriaLabel: (resourceName, position) => {
     if (position === 'following') {
       return resourceName;
     }
     return `${position === 'first' ? 'Ressourcen' : 'Ressource'}: ${resourceName}`;
   },
-  eventAriaLabel: ({ title, when, date, resource, recurring }) =>
-    [title, when, date, resource, recurring].filter(Boolean).join(', '),
+  eventAriaLabel: ({ title, when, date, resource, recurring, readOnly }) =>
+    [title, when, date, resource, recurring, readOnly].filter(Boolean).join(', '),
 };
 
 const deDECalendar: SchedulerCalendarTranslations = {
@@ -211,6 +212,9 @@ const deDETimeline: SchedulerTimelineTranslations = {
   timelineResourceTitleHeader: 'Ressourcentitel',
   // timelineResourceExpand: 'Expand resource',
   // timelineResourceCollapse: 'Collapse resource',
+
+  // Timeline grid
+  // timelineGridAriaLabel: range => `${range}, events timeline`,
 
   // Dependency dialog
   // dependencyEditTitle: 'Edit dependency',

@@ -124,6 +124,7 @@ const daDKEvent: SchedulerEventTranslations = {
   // eventAriaLabelDateRange: (start, end) => `From ${start} to ${end}`,
   // eventAriaLabelAllDay: 'All day',
   // eventAriaLabelRecurring: 'Recurring',
+  // eventAriaLabelReadOnly: 'Read-only',
   // resourceAriaLabel: (resourceName, position) => {
   //   if (position === 'following') {
   //     return resourceName;
@@ -135,8 +136,9 @@ const daDKEvent: SchedulerEventTranslations = {
   //   when,
   //   date,
   //   resource,
-  //   recurring
-  // }) => [title, when, date, resource, recurring].filter(Boolean).join(', '),
+  //   recurring,
+  //   readOnly
+  // }) => [title, when, date, resource, recurring, readOnly].filter(Boolean).join(', '),
 };
 
 const daDKCalendar: SchedulerCalendarTranslations = {
@@ -226,6 +228,9 @@ const daDKTimeline: SchedulerTimelineTranslations = {
   // timelineResourceTitleHeader: 'Resource title',
   // timelineResourceExpand: 'Expand resource',
   // timelineResourceCollapse: 'Collapse resource',
+
+  // Timeline grid
+  // timelineGridAriaLabel: range => `${range}, events timeline`,
 
   // Dependency dialog
   // dependencyEditTitle: 'Edit dependency',

@@ -42,7 +42,10 @@ import {
   useEventEditingContext,
   getCellFocusBackground,
 } from '@mui/x-scheduler/internals';
-import { useTimelineDragAutoScroll } from '@mui/x-scheduler-internals/internals';
+import {
+  formatMonthDayOfMonthAndYearRange,
+  useTimelineDragAutoScroll,
+} from '@mui/x-scheduler-internals/internals';
 import { EventTimelinePremiumHeader } from './timeline-header';
 import type { EventTimelinePremiumContentProps } from './EventTimelinePremiumContent.types';
 import EventTimelinePremiumTitleCell from './timeline-title-cell/EventTimelinePremiumTitleCell';
@@ -666,7 +669,7 @@ export const EventTimelinePremiumContent = React.forwardRef(function EventTimeli
 ) {
   // Context hooks
   const store = useEventTimelinePremiumStoreContext();
-  const { classes } = useEventTimelinePremiumStyledContext();
+  const { classes, localeText } = useEventTimelinePremiumStyledContext();
   const { recurringEvents, dependencies } = useEventTimelinePremiumFeatures();
 
   // Ref hooks
@@ -682,6 +685,7 @@ export const EventTimelinePremiumContent = React.forwardRef(function EventTimeli
   );
   const config = useStore(store, eventTimelinePremiumPresetSelectors.config);
   const hasNestedResources = useStore(store, schedulerResourceSelectors.hasNestedResources);
+  const locale = useStore(store, schedulerOtherSelectors.dateLocale);
   const isNowInView = nowTimestamp >= config.start && nowTimestamp <= config.end;
   const showCurrentTimeIndicator = showCurrentTimeIndicatorSetting && isNowInView;
 
@@ -946,6 +950,13 @@ export const EventTimelinePremiumContent = React.forwardRef(function EventTimeli
               // Overrides the scroller's `presentation` role. Nested resources form a tree:
               // rows carry `aria-level` and `aria-expanded`.
               role={hasNestedResources ? 'treegrid' : 'grid'}
+              aria-label={localeText.timelineGridAriaLabel(
+                formatMonthDayOfMonthAndYearRange(
+                  locale,
+                  config.startPlainDate,
+                  config.endPlainDate.add({ days: -1 }),
+                ),
+              )}
               ref={gridMergedRef}
               onKeyDown={handleEventTabKeyDown}
               scrollRowIntoView={scrollRowIntoView}
