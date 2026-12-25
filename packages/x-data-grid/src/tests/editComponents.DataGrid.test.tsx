@@ -140,4 +140,42 @@ describe('<DataGrid /> - Edit components', () => {
       expect(popup).to.have.attribute('aria-label', 'bio');
     });
   });
+
+  // https://github.com/mui/mui-x/issues/12693
+  describe('column type: singleSelect', () => {
+    beforeEach(() => {
+      defaultData.rows = [{ id: 0, brand: 'Nike' }];
+      defaultData.columns = [
+        { field: 'brand', type: 'singleSelect', valueOptions: ['Nike', 'Adidas'], editable: true },
+      ];
+    });
+
+    const keepEditMode: DataGridProps['onCellEditStop'] = (params, event) => {
+      event.defaultMuiPrevented = true;
+    };
+
+    it('should close the menu on backdrop click when the cell stays in edit mode', async () => {
+      const { user } = render(<TestCase onCellEditStop={keepEditMode} />);
+
+      await user.dblClick(getCell(0, 0));
+      expect(screen.queryByRole('listbox')).not.to.equal(null);
+
+      await user.click(document.querySelector('.MuiBackdrop-root')!);
+
+      expect(screen.queryByRole('listbox')).to.equal(null);
+      expect(apiRef.current!.getCellMode(0, 'brand')).to.equal('edit');
+    });
+
+    it('should close the menu on Escape when the cell stays in edit mode', async () => {
+      const { user } = render(<TestCase onCellEditStop={keepEditMode} />);
+
+      await user.dblClick(getCell(0, 0));
+      expect(screen.queryByRole('listbox')).not.to.equal(null);
+
+      await user.keyboard('{Escape}');
+
+      expect(screen.queryByRole('listbox')).to.equal(null);
+      expect(apiRef.current!.getCellMode(0, 'brand')).to.equal('edit');
+    });
+  });
 });
