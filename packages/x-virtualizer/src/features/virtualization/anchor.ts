@@ -44,3 +44,34 @@ export function nextAnchorTop(anchorTop: number, offsetTop: number, isSettled: b
   }
   return anchorTop;
 }
+
+/**
+ * Paint-stable window content.
+ *
+ * Rows paint into the sticky window's composited layer, which re-rasterizes any region
+ * whose offset within the layer changes. Each render-context update moves the window in
+ * the flow, so painting rows directly into it would shift every retained row and
+ * re-rasterize the whole window — seen as blank frames at the leading edge on fast
+ * scroll. Instead the rows live in a `windowContent` box with `paddingTop` of
+ * `offsetTop - anchorTop` and a counter `translateY`: the visual position is unchanged,
+ * but retained rows keep fixed layer offsets, so only entering rows rasterize. The
+ * anchor is held while scrolling and re-quantized once it settles, so the unavoidable
+ * whole-window raster lands with nothing moving to expose it (see the anchor comment above).
+ *
+ * Vertical axis only: column-direction updates still move every cell within the layer,
+ * so they re-rasterize the whole window. A horizontal counter-translation would fix
+ * that, but it sits above the sticky pinned cells, and sticky resolves in layout
+ * coordinates before transforms apply — it would drag them off their clamped position.
+ *
+ * Avoid `will-change: transform` or a background on this box: neither reduces
+ * invalidation here, and both regress text antialiasing and tile memory (a background
+ * also turns the pad into painted content that invalidates on every change).
+ */
+export function padTopFor(offsetTop: number, anchorTop: number) {
+  // Clamped: row positions can change without a context update (e.g. a row-height
+  // change), and a negative padding would be dropped while the counter-translation kept
+  // applying, displacing the rows. At least 1, so the rows' layer has unpainted area at the top
+  // of the scroll as it does elsewhere: one painted edge to edge can count as opaque, which
+  // would hide a `useScrollUnderlay` underlay and keep the browser from drawing it.
+  return Math.max(1, offsetTop - anchorTop);
+}
