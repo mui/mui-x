@@ -1,12 +1,12 @@
 import useEventCallback from '@mui/utils/useEventCallback';
 import type { FieldSection, InferFieldSection } from '../../../models';
 import {
-  changeSectionValueFormat,
   cleanDigitSectionValue,
   doesSectionFormatHaveLeadingZeros,
   getDateSectionConfigFromFormatToken,
   getDaysInWeekStr,
   getLetterEditingOptions,
+  getComparableLetterValue,
   applyLocalizedDigits,
   removeLocalizedDigits,
   isStringNumber,
@@ -98,8 +98,9 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
       options: string[],
       queryValue: string,
     ): ReturnType<QueryApplier<TValue>> => {
+      const comparableQueryValue = getComparableLetterValue(queryValue);
       const matchingValues = options.filter((option) =>
-        option.toLowerCase().startsWith(queryValue),
+        getComparableLetterValue(option).startsWith(comparableQueryValue),
       );
 
       if (matchingValues.length === 0) {
@@ -116,7 +117,6 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
       queryValue: string,
       activeSection: InferFieldSection<TValue>,
       fallbackFormat?: string,
-      formatFallbackValue?: (fallbackValue: string, fallbackOptions: string[]) => string,
     ) => {
       const getOptions = (format: string) =>
         getLetterEditingOptions(adapter, timezone, activeSection.type, format);
@@ -134,7 +134,6 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
       // We just have to make sure that the default month / weekDay format is a letter format,
       if (
         fallbackFormat &&
-        formatFallbackValue != null &&
         getDateSectionConfigFromFormatToken(adapter, fallbackFormat).contentType === 'letter'
       ) {
         const fallbackOptions = getOptions(fallbackFormat);
@@ -143,9 +142,12 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
           return { saveQuery: false };
         }
 
+        // The adapter cannot parse each name, so use the index of the name.
         return {
           ...response,
-          sectionValue: formatFallbackValue(response.sectionValue, fallbackOptions),
+          sectionValue: getOptions(activeSection.format)[
+            fallbackOptions.indexOf(response.sectionValue)
+          ],
         };
       }
 
@@ -158,31 +160,18 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
     ) => {
       switch (activeSection.type) {
         case 'month': {
-          const formatFallbackValue = (fallbackValue: string) =>
-            changeSectionValueFormat(
-              adapter,
-              fallbackValue,
-              adapter.formats.month,
-              activeSection.format,
-            );
-
           return testQueryOnFormatAndFallbackFormat(
             queryValue,
             activeSection,
             adapter.formats.month,
-            formatFallbackValue,
           );
         }
 
         case 'weekDay': {
-          const formatFallbackValue = (fallbackValue: string, fallbackOptions: string[]) =>
-            fallbackOptions.indexOf(fallbackValue).toString();
-
           return testQueryOnFormatAndFallbackFormat(
             queryValue,
             activeSection,
             adapter.formats.weekday,
-            formatFallbackValue,
           );
         }
 
@@ -274,6 +263,7 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
           'digit',
           'month',
           'MM',
+          localizedDigits,
         );
 
         const response = getNewSectionValue({
@@ -293,12 +283,15 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
           return response;
         }
 
-        const formattedValue = changeSectionValueFormat(
+        // Jalaali and Hijri have no `MM` token to parse, so use the month names of the adapter.
+        const monthIndex =
+          Number(removeLocalizedDigits(response.sectionValue, localizedDigits)) - 1;
+        const formattedValue = getLetterEditingOptions(
           adapter,
-          response.sectionValue,
-          'MM',
+          timezone,
+          activeSection.type,
           activeSection.format,
-        );
+        )[monthIndex];
 
         return {
           ...response,
@@ -319,7 +312,7 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
         }
 
         const formattedValue = getDaysInWeekStr(adapter, activeSection.format)[
-          Number(response.sectionValue) - 1
+          Number(removeLocalizedDigits(response.sectionValue, localizedDigits)) - 1
         ];
         return {
           ...response,
@@ -335,15 +328,36 @@ export const useFieldCharacterEditing = <TValue extends PickerValidValue>({
     );
   };
 
+  // Some letter options end with a digit, for example the short Hijri month name `ربيع ٢`.
+  // So a digit continues the typed letters when an option starts with the result.
+  const doesDigitContinueLetterQuery = (sectionIndex: number, digit: string) => {
+    const section = state.sections[sectionIndex];
+    const query = state.characterQuery;
+    if (
+      section.contentType !== 'letter' ||
+      query?.sectionIndex !== sectionIndex ||
+      isStringNumber(query.value, localizedDigits)
+    ) {
+      return false;
+    }
+
+    const queryValue = getComparableLetterValue(`${query.value}${digit}`);
+    return getLetterEditingOptions(adapter, timezone, section.type, section.format).some((option) =>
+      getComparableLetterValue(option).startsWith(queryValue),
+    );
+  };
+
   return useEventCallback((params: ApplyCharacterEditingParameters) => {
     const section = state.sections[params.sectionIndex];
-    const isNumericEditing = isStringNumber(params.keyPressed, localizedDigits);
+    const isDigit = isStringNumber(params.keyPressed, localizedDigits);
+    const keyPressed = isDigit
+      ? applyLocalizedDigits(params.keyPressed, localizedDigits)
+      : params.keyPressed;
+    const isNumericEditing =
+      isDigit && !doesDigitContinueLetterQuery(params.sectionIndex, keyPressed);
     const response = isNumericEditing
-      ? applyNumericEditing({
-          ...params,
-          keyPressed: applyLocalizedDigits(params.keyPressed, localizedDigits),
-        })
-      : applyLetterEditing(params);
+      ? applyNumericEditing({ ...params, keyPressed })
+      : applyLetterEditing({ ...params, keyPressed });
     if (response == null) {
       setTempAndroidValueStr(null);
       return;

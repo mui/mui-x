@@ -137,6 +137,7 @@ const createSection = ({
     sectionConfig.contentType,
     sectionConfig.type,
     token,
+    localizedDigits,
   );
 
   const hasLeadingZerosInInput = shouldRespectLeadingZeros
@@ -308,3 +309,16 @@ export const buildSectionsFromFormat = (parameters: BuildSectionsFromFormatParam
 
   return postProcessSections({ ...parameters, sections });
 };
+
+/**
+ * Puts the groups of a date string copied from an RTL field back in the order of the format.
+ * In RTL, `buildSectionsFromFormat` reverses the space-separated groups of the format,
+ * and isolates each separator that has a space between `\u2069` and `\u2066`.
+ */
+export const restoreFormatOrderOfRtlDateStr = (dateStr: string) =>
+  dateStr
+    // Only the spaces of the isolated separators split the groups. A month name can have a space too.
+    .split(/ (?=[^\u2066\u2069]*\u2066)/)
+    .reverse()
+    .join(' ')
+    .replace(/[\u2066\u2069]/g, '');
