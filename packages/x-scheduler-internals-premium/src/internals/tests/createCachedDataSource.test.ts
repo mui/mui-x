@@ -270,6 +270,20 @@ describe('createCachedDataSource', () => {
     expect(signals.map(({ aborted }) => aborted)).to.deep.equal([true, false]);
   });
 
+  it('should not abort the request a component sends because it is invalidated', async () => {
+    const { cached, source } = setup();
+    const loadRange = () => {
+      Promise.resolve(cached.getEvents(request(0, 7))).catch(() => {});
+    };
+    cached.subscribe('change', loadRange);
+    loadRange();
+    await vi.advanceTimersByTimeAsync(1000);
+    cached.invalidate();
+    await vi.advanceTimersByTimeAsync(1000);
+    const signals = source.getEvents.mock.calls.map(([{ signal }]: any) => signal.aborted);
+    expect(signals).to.deep.equal([false, false]);
+  });
+
   it('should abort the request sent after an invalidation when the component leaves the range', async () => {
     const { cached, source } = setup();
     source.getEvents.mockImplementation(() => new Promise(() => {}));
@@ -607,6 +621,21 @@ describe('createCachedDataSource', () => {
       }),
     ).toWarnDev('MUI X Scheduler: `createCachedDataSource()` found an event without an id');
     expect((await load(cached.getEvents(request(0, 7)))).events).to.deep.equal(server.events);
+    expect(source.getEvents.mock.calls).to.have.length(2);
+  });
+
+  it('should load again after a deletion when the events have no `id` and `getEventId` is missing', async () => {
+    const { cached, source, server } = setup();
+    const event = { key: 'a', title: 'old', start: 1, end: 2 } as any;
+    server.events = [event];
+    await load(cached.getEvents(request(0, 7)));
+    server.events = [];
+    await expect(() =>
+      cached.capabilities!.editing!.persist({
+        changes: { events: { ...EMPTY, deleted: [event] }, dependencies: EMPTY },
+      }),
+    ).toWarnDev('MUI X Scheduler: `createCachedDataSource()` found an event without an id');
+    expect((await load(cached.getEvents(request(0, 7)))).events).to.deep.equal([]);
     expect(source.getEvents.mock.calls).to.have.length(2);
   });
 

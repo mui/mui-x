@@ -153,7 +153,8 @@ export function createCachedDataSource<TEvent extends object>(
 
   const applySavedChanges = ({ events, dependencies: links }: ModelChanges<TEvent>) => {
     const movedIds = new Set([...events.created, ...events.updated].map(getEventId));
-    if (movedIds.has(undefined as any)) {
+    const changedIds = [...movedIds, ...events.deleted.map(getEventId)];
+    if (changedIds.includes(undefined as any)) {
       if (process.env.NODE_ENV !== 'production') {
         warnOnce(
           [
@@ -289,8 +290,10 @@ export function createCachedDataSource<TEvent extends object>(
       };
     },
     invalidate: () => {
+      // Not the loads that the components start now.
+      const staleLoads = Array.from(runningLoads);
       invalidate();
-      Array.from(runningLoads).forEach((restart) => restart());
+      staleLoads.forEach((restart) => restart());
     },
   };
 }
