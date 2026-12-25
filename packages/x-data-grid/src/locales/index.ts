@@ -14,6 +14,7 @@ export * from './faIR';
 export * from './fiFI';
 export * from './frFR';
 export * from './heIL';
+export * from './hiIN';
 export * from './huHU';
 export * from './hyAM';
 export * from './itIT';
