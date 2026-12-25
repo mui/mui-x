@@ -35,11 +35,15 @@ import {
   useGridDataSourcePolling,
   asReplaceUpdates,
 } from '@mui/x-data-grid/internals';
-import type { GridStrategyProcessor, GridPipeProcessor } from '@mui/x-data-grid/internals';
+import type {
+  GridDataSourceFetchRowsParams,
+  GridStrategyProcessor,
+  GridPipeProcessor,
+} from '@mui/x-data-grid/internals';
 import type { GridGetRowsParamsPro as GridGetRowsParams } from '../dataSource/models';
 import type { GridPrivateApiPro } from '../../../models/gridApiPro';
 import type { DataGridProProcessedProps } from '../../../models/dataGridProProps';
-import { findSkeletonRowsSection, adjustRowParams } from '../lazyLoader/utils';
+import { findSkeletonRowsSection, adjustRowParams, isRangeShifted } from '../lazyLoader/utils';
 import { GRID_SKELETON_ROW_ROOT_ID } from '../lazyLoader/useGridLazyLoaderPreProcessors';
 
 enum LoadingTrigger {
@@ -111,7 +115,7 @@ export const useGridDataSourceLazyLoader = (
   const draggedRowId = React.useRef<GridRowId | null>(null);
 
   const fetchRows = React.useCallback(
-    (params: Partial<GridGetRowsParams>) => {
+    (params: GridDataSourceFetchRowsParams<GridGetRowsParams>) => {
       privateApiRef.current.dataSource.fetchRows(GRID_ROOT_GROUP_ID, params);
     },
     [privateApiRef],
@@ -126,11 +130,8 @@ export const useGridDataSourceLazyLoader = (
       return;
     }
 
-    // Check cache first — if data is still cached, skip entirely
-    // (no backend call, no diffing needed)
-    const cache = privateApiRef.current.dataSource.cache;
-    const cachedResponse = cache.get(params as GridGetRowsParams);
-    if (cachedResponse !== undefined) {
+    // Same lookup as `fetchRows()`, so cached rows are not applied over local updates
+    if (privateApiRef.current.hasCachedRows(params)) {
       return;
     }
 
@@ -565,12 +566,16 @@ export const useGridDataSourceLazyLoader = (
       getRowsParams.start = skeletonRowsSection.firstRowIndex;
       getRowsParams.end = skeletonRowsSection.lastRowIndex;
 
-      fetchRows(
-        adjustRowParams(getRowsParams, {
-          pageSize: paginationModel.pageSize,
-          rowCount: privateApiRef.current.state.pagination.rowCount,
-        }),
-      );
+      const adjustedParams = adjustRowParams(getRowsParams, {
+        pageSize: paginationModel.pageSize,
+        rowCount: privateApiRef.current.state.pagination.rowCount,
+      });
+      const rootGroup = privateApiRef.current.state.rows.tree[GRID_ROOT_GROUP_ID] as GridGroupNode;
+
+      fetchRows({
+        ...adjustedParams,
+        skipCache: isRangeShifted(rootGroup.children, adjustedParams, getSkeletonRowId),
+      });
     },
     [privateApiRef, fetchRows, revalidate, startPolling],
   );

@@ -532,6 +532,118 @@ describe.skipIf(isJSDOM)('<DataGridPro /> - Data source lazy loader', () => {
       vi.useRealTimers();
     });
 
+    it('should keep a row deleted with `updateRows()` when scrolling back to a cached range', async () => {
+      render(<TestDataSourceLazyLoader mockServerRowCount={20} lazyLoadingRequestThrottleMs={0} />);
+      await waitFor(() => expect(getRow(0)).not.to.be.undefined);
+      const rowId = apiRef.current!.getRowIdFromRowIndex(3);
+
+      vi.useFakeTimers();
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      fetchRowsSpy.mockClear();
+
+      act(() => {
+        apiRef.current!.updateRows([{ id: rowId, _action: 'delete' }]);
+      });
+      await act(async () => {
+        apiRef.current!.publishEvent('renderedRowsIntervalChange', {
+          firstRowIndex: 1,
+          lastRowIndex: 5,
+          firstColumnIndex: 0,
+          lastColumnIndex: 0,
+        });
+        await vi.advanceTimersByTimeAsync(50);
+      });
+
+      expect(apiRef.current!.getRow(rowId)).to.equal(null);
+      expect(fetchRowsSpy.mock.calls.length).to.equal(0);
+    });
+
+    it('should keep a row updated with `updateRows()` when the cached range spans several chunks', async () => {
+      render(<TestDataSourceLazyLoader mockServerRowCount={30} lazyLoadingRequestThrottleMs={0} />);
+      await waitFor(() => expect(getRow(0)).not.to.be.undefined);
+      act(() => {
+        apiRef.current!.publishEvent('renderedRowsIntervalChange', {
+          firstRowIndex: 10,
+          lastRowIndex: 14,
+          firstColumnIndex: 0,
+          lastColumnIndex: 0,
+        });
+      });
+      await waitFor(() =>
+        expect(apiRef.current!.getRowNode(apiRef.current!.getRowIdFromRowIndex(19))?.type).to.equal(
+          'leaf',
+        ),
+      );
+      const rowId = apiRef.current!.getRowIdFromRowIndex(5);
+
+      vi.useFakeTimers();
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      fetchRowsSpy.mockClear();
+
+      act(() => {
+        apiRef.current!.updateRows([{ id: rowId, extra: 'updated' }]);
+      });
+      // The range is adjusted to rows 0 to 19, cached as two chunks of 10 rows
+      await act(async () => {
+        apiRef.current!.publishEvent('renderedRowsIntervalChange', {
+          firstRowIndex: 5,
+          lastRowIndex: 14,
+          firstColumnIndex: 0,
+          lastColumnIndex: 0,
+        });
+        await vi.advanceTimersByTimeAsync(50);
+      });
+
+      expect(apiRef.current!.getRow(rowId)).to.have.property('extra', 'updated');
+      expect(fetchRowsSpy.mock.calls.length).to.equal(0);
+    });
+
+    [
+      { label: 'some rows', deletedRowCount: 5 },
+      { label: 'all the rows', deletedRowCount: 10 },
+    ].forEach(({ label, deletedRowCount }) => {
+      it(`should not restore ${label} of a cached page after deleting them with \`updateRows()\``, async () => {
+        let serverRows = Array.from({ length: 30 }, (_, id) => ({ id, name: `Row ${id}` }));
+        const getRows = vi.fn(async ({ start, end }: GridGetRowsParams) => ({
+          rows: serverRows.slice(Number(start), end + 1),
+          rowCount: serverRows.length,
+        }));
+        render(
+          <TestDataSourceLazyLoader
+            columns={[{ field: 'name' }]}
+            dataSource={{ getRows }}
+            disableVirtualization={false}
+            lazyLoadingRequestThrottleMs={0}
+          />,
+        );
+        await waitFor(() => expect(apiRef.current?.getRow(9)?.id).to.equal(9));
+        getRows.mockClear();
+
+        const deletedRows = serverRows.slice(0, deletedRowCount);
+        serverRows = serverRows.slice(deletedRowCount);
+        act(() => {
+          apiRef.current!.updateRows(deletedRows.map(({ id }) => ({ id, _action: 'delete' })));
+        });
+        act(() => {
+          apiRef.current!.publishEvent('renderedRowsIntervalChange', {
+            firstRowIndex: 3,
+            lastRowIndex: 8,
+            firstColumnIndex: 0,
+            lastColumnIndex: 0,
+          });
+        });
+
+        const lastRowId = deletedRowCount + 9;
+        await waitFor(() => expect(apiRef.current!.getRow(lastRowId)?.id).to.equal(lastRowId));
+        expect(apiRef.current!.getRow(0)).to.equal(null);
+        expect(getRows.mock.calls.length).to.equal(1);
+      });
+    });
+
     it('should not send a queued revalidation after unmount', async () => {
       const getRows = vi.fn().mockResolvedValue({ rows: [{ id: 1, name: 'One' }], rowCount: 1 });
       const { setProps, unmount } = render(
@@ -1327,6 +1439,76 @@ describe.skipIf(isJSDOM)('<DataGridPro /> - Data source lazy loader', () => {
       expect(localFetchRowsSpy.mock.calls.length).to.equal(0);
 
       vi.useRealTimers();
+    });
+
+    [
+      { label: 'root', rowId: 'B' },
+      { label: 'nested', rowId: 'A-0' },
+    ].forEach(({ label, rowId }) => {
+      it(`should keep a ${label} row updated with \`updateRows()\` when scrolling back to a cached range`, async () => {
+        const localFetchRowsSpy = vi.fn();
+        render(
+          <TestNestedDataSourceLazyLoader
+            defaultGroupingExpansionDepth={1}
+            lazyLoadingRequestThrottleMs={0}
+            onFetchRows={localFetchRowsSpy}
+          />,
+        );
+        await waitFor(() => expect(apiRef.current!.getRow('A-0')).not.to.equal(null));
+
+        vi.useFakeTimers();
+        onTestFinished(() => {
+          vi.useRealTimers();
+        });
+        localFetchRowsSpy.mockClear();
+
+        act(() => {
+          apiRef.current!.updateRows([{ id: rowId, value: -1 }]);
+        });
+        await act(async () => {
+          apiRef.current!.publishEvent('renderedRowsIntervalChange', {
+            firstRowIndex: 1,
+            lastRowIndex: 5,
+            firstColumnIndex: 0,
+            lastColumnIndex: 1,
+          });
+          await vi.advanceTimersByTimeAsync(50);
+        });
+
+        expect(apiRef.current!.getRow<TreeRow>(rowId)!.value).to.equal(-1);
+        expect(localFetchRowsSpy.mock.calls.length).to.equal(0);
+      });
+    });
+
+    it('should not restore root rows of a cached page after deleting them with `updateRows()`', async () => {
+      const deletedRowIds = ['B', 'C', 'D', 'E', 'F'];
+      let isDeleted = false;
+      render(
+        <TestNestedDataSourceLazyLoader
+          lazyLoadingRequestThrottleMs={0}
+          onFetchRows={vi.fn()}
+          transformRows={(rows) =>
+            isDeleted ? rows.filter((row) => !deletedRowIds.includes(row.id)) : rows
+          }
+        />,
+      );
+      await waitFor(() => expect(apiRef.current!.getRow('J')).not.to.equal(null));
+
+      isDeleted = true;
+      act(() => {
+        apiRef.current!.updateRows(deletedRowIds.map((id) => ({ id, _action: 'delete' })));
+      });
+      act(() => {
+        apiRef.current!.publishEvent('renderedRowsIntervalChange', {
+          firstRowIndex: 2,
+          lastRowIndex: 7,
+          firstColumnIndex: 0,
+          lastColumnIndex: 1,
+        });
+      });
+
+      await waitFor(() => expect(apiRef.current!.getRow('L')).not.to.equal(null));
+      expect(apiRef.current!.getRow('B')).to.equal(null);
     });
 
     it('should not restart polling when a child revalidation settles after unmount', async () => {
