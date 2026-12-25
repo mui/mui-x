@@ -42,6 +42,7 @@ export function getShouldEventRequireResource(
 ): boolean {
   const shouldEventRequireResource = parameters.shouldEventRequireResource ?? defaultValue;
   if (
+    process.env.NODE_ENV !== 'production' &&
     shouldEventRequireResource &&
     (parameters.resources == null || parameters.resources.length === 0)
   ) {
