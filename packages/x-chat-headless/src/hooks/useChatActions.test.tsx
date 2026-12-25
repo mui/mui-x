@@ -54,7 +54,7 @@ describe('useChatActions', () => {
         ]),
       ),
     });
-    const Wrapper = createProviderWrapper({ adapter });
+    const Wrapper = createProviderWrapper({ adapter, initialActiveConversationId: 'c1' });
 
     const { result } = renderHook(() => useChatActions(), { wrapper: Wrapper });
     const actionsBefore = result.current;
@@ -66,6 +66,7 @@ describe('useChatActions', () => {
       });
     });
 
+    expect(adapter.sendMessage).toHaveBeenCalledTimes(1);
     // The message round-trip updated the store, but `useChatActions` reads only
     // the runtime context (stable) — so the actions object is reference-equal
     // before and after, i.e. message-state changes never re-derive it.

@@ -8,18 +8,11 @@ import { applyPresenceUpdate, applyReadUpdate } from './useChatControllerHelpers
 
 export function createRealtimeActions(params: {
   store: ChatStore<unknown>;
-  stopStreaming: () => void;
+  removeActiveConversation: () => void;
   inFlightRunRef: React.MutableRefObject<InFlightRun | null>;
-  conversationNavigationRequestIdRef: React.MutableRefObject<string | undefined | null>;
   realtimeMessageBuffer: RealtimeMessageBuffer;
 }) {
-  const {
-    store,
-    stopStreaming,
-    inFlightRunRef,
-    conversationNavigationRequestIdRef,
-    realtimeMessageBuffer,
-  } = params;
+  const { store, removeActiveConversation, inFlightRunRef, realtimeMessageBuffer } = params;
 
   function handleRealtimeEvent(event: ChatRealtimeEvent): void {
     switch (event.type) {
@@ -76,18 +69,7 @@ export function createRealtimeActions(params: {
         store.removeConversation(event.conversationId);
 
         if (store.state.activeConversationId === event.conversationId) {
-          if (store.state.isStreaming) {
-            stopStreaming();
-          }
-          conversationNavigationRequestIdRef.current = undefined;
-          try {
-            store.setActiveConversation(undefined);
-          } finally {
-            conversationNavigationRequestIdRef.current = null;
-          }
-          if (store.state.activeConversationId == null) {
-            store.resetMessages();
-          }
+          removeActiveConversation();
         }
         return;
       case 'presence':
