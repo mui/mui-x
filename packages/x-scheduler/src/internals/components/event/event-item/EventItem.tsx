@@ -28,6 +28,12 @@ import type { PaletteName } from '../../../utils/tokens';
 import { getPaletteVariants } from '../../../utils/tokens';
 import { getArrowEdgeStyles, getArrowFocusVisibleStyles } from '../arrowClips';
 import { doesOccurrenceLastAtLeastOneDay, isOccurrenceMultiDay } from '../../../utils/event-utils';
+import { eventCalendarContentCompactQuery } from '../../../constants';
+
+// On a narrow calendar, the title of an agenda event wraps beside its time.
+const REGULAR_VARIANT_DESCENDANT = '[data-variant="regular"] &';
+const TIME_LINE_HEIGHT = 1.43;
+const RESOURCE_LEGEND_COLOR_SIZE = 8;
 
 const EventItemCard = styled('div', {
   name: 'MuiEventCalendar',
@@ -90,6 +96,13 @@ const EventItemCardWrapper = styled('div', {
   '&[data-variant="compact"], &[data-variant="filled"]': {
     padding: `0 ${theme.spacing(0.5)}`,
   },
+  [eventCalendarContentCompactQuery]: {
+    '&[data-variant="regular"]': {
+      alignItems: 'flex-start',
+      gap: theme.spacing(0.5),
+      paddingBlock: theme.spacing(1),
+    },
+  },
 }));
 
 const EventItemTitle = styled('span', {
@@ -101,6 +114,13 @@ const EventItemTitle = styled('span', {
   fontWeight: theme.typography.fontWeightMedium,
   fontSize: 'var(--EventCalendar-fontSize-eventTitle, 0.75rem)',
   lineHeight: 1.43,
+  [eventCalendarContentCompactQuery]: {
+    // A title that wraps has room for its full size.
+    [REGULAR_VARIANT_DESCENDANT]: {
+      fontSize: 'var(--EventCalendar-fontSize-eventTitle-lg, 0.75rem)',
+      minWidth: 0,
+    },
+  },
   '[data-editing] &': {
     color: 'var(--event-on-surface-selected)',
   },
@@ -114,9 +134,16 @@ const EventItemTime = styled('time', {
   color: (theme.vars || theme).palette.text.secondary,
   fontWeight: theme.typography.fontWeightRegular,
   fontSize: theme.typography.caption.fontSize,
-  lineHeight: 1.43,
+  lineHeight: TIME_LINE_HEIGHT,
   whiteSpace: 'nowrap',
   width: 150,
+  [eventCalendarContentCompactQuery]: {
+    [REGULAR_VARIANT_DESCENDANT]: {
+      flexShrink: 0,
+      width: 'auto',
+      minWidth: 120,
+    },
+  },
   '&[data-compact]': {
     width: 'fit-content',
     marginInlineEnd: theme.spacing(0.5),
@@ -131,6 +158,7 @@ const EventItemRecurringIcon = styled(RepeatRounded, {
   slot: 'EventItemRecurringIcon',
 })(({ theme }) => ({
   color: (theme.vars || theme).palette.text.primary,
+  flexShrink: 0,
   '[data-editing] &': {
     color: 'var(--event-on-surface-selected)',
   },
@@ -139,25 +167,44 @@ const EventItemRecurringIcon = styled(RepeatRounded, {
 const ResourceLegendColor = styled('span', {
   name: 'MuiEventCalendar',
   slot: 'ResourceLegendColor',
-})({
-  width: 8,
-  height: 8,
+})(({ theme }) => ({
+  width: RESOURCE_LEGEND_COLOR_SIZE,
+  height: RESOURCE_LEGEND_COLOR_SIZE,
   borderRadius: '50%',
   flexShrink: 0,
   backgroundColor: 'var(--event-main)',
   '[data-editing] &': {
     backgroundColor: 'var(--event-on-surface-selected)',
   },
-});
+  [eventCalendarContentCompactQuery]: {
+    [REGULAR_VARIANT_DESCENDANT]: {
+      // Centers the dot on the line of the time.
+      marginTop: `calc((${theme.typography.caption.fontSize} * ${TIME_LINE_HEIGHT} - ${RESOURCE_LEGEND_COLOR_SIZE}px) / 2)`,
+      // Centers the dot under the day number of the agenda, so the time starts under the weekday.
+      fontSize: 'var(--EventCalendar-fontSize-agendaDayNumber, 1.5rem)',
+      fontWeight: theme.typography.fontWeightMedium,
+      marginInlineStart: `calc((4ch - ${RESOURCE_LEGEND_COLOR_SIZE}px) / 2 - ${theme.spacing(1)})`,
+      marginInlineEnd: `calc((4ch - ${RESOURCE_LEGEND_COLOR_SIZE}px) / 2)`,
+    },
+  },
+}));
 
 const EventItemCardContent = styled('p', {
   name: 'MuiEventCalendar',
   slot: 'EventItemCardContent',
-})({
+})(({ theme }) => ({
   margin: 0,
   height: 20,
   lineHeight: '20px',
-});
+  [eventCalendarContentCompactQuery]: {
+    [REGULAR_VARIANT_DESCENDANT]: {
+      display: 'flex',
+      alignItems: 'baseline',
+      gap: theme.spacing(1),
+      height: 'auto',
+    },
+  },
+}));
 
 const EventItemLinesClamp = styled('span', {
   name: 'MuiEventCalendar',
@@ -170,6 +217,13 @@ const EventItemLinesClamp = styled('span', {
   textOverflow: 'ellipsis',
   wordBreak: 'break-word',
   overflowWrap: 'break-word',
+  [eventCalendarContentCompactQuery]: {
+    [REGULAR_VARIANT_DESCENDANT]: {
+      display: 'block',
+      flexGrow: 1,
+      minWidth: 0,
+    },
+  },
 });
 
 /**
