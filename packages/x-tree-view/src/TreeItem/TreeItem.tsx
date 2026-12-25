@@ -66,10 +66,9 @@ export const TreeItemContent = styled('div', {
   },
   ...(theme.focusVisible
     ? {
-        '[role="treeitem"]:focus-visible > &':
-          theme.applyFocusVisible?.('inset') ?? theme.focusVisible,
+        '[role="treeitem"]:focus-visible > &': theme.applyFocusVisible?.('inset'),
         [`&:has(> :is(.${treeItemClasses.checkbox}, .${checkboxClasses.root}) input:focus-visible)`]:
-          theme.applyFocusVisible?.('inset') ?? theme.focusVisible,
+          theme.applyFocusVisible?.('inset'),
         '[role="treeitem"]:focus-visible > &[data-disabled]': {
           opacity: 1,
           // The row opacity would also fade the ring, so the children are dimmed instead.

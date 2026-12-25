@@ -69,7 +69,7 @@ const YearCalendarRoot = styled('div', {
   boxSizing: 'border-box',
   position: 'relative',
   ...(theme.focusVisible && {
-    '&:focus-visible': theme.applyFocusVisible?.('inset') ?? theme.focusVisible,
+    '&:focus-visible': theme.applyFocusVisible?.('inset'),
   }),
   variants: [
     {

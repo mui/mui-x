@@ -73,7 +73,7 @@ const DefaultYearButton = styled('button', {
             (theme.vars || theme).palette.action.focusOpacity,
           ),
         },
-        '&:focus-visible': theme.applyFocusVisible?.('inset') ?? theme.focusVisible,
+        '&:focus-visible': theme.applyFocusVisible?.('inset'),
       }
     : {
         '&:focus': {

@@ -16,7 +16,7 @@ const TreeItemLabelInput = styled('input', {
   boxSizing: 'border-box',
   ...(theme.focusVisible && { paddingInline: 4 }),
   '&:focus': theme.focusVisible
-    ? (theme.applyFocusVisible?.('inset') ?? theme.focusVisible)
+    ? theme.applyFocusVisible?.('inset')
     : { outline: `1px solid ${(theme.vars || theme).palette.primary.main}` },
 }));
 

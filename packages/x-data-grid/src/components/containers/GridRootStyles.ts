@@ -38,7 +38,7 @@ const cellEditor = '[data-cell-editor="editing"]';
 const editorParents = [`.${c['cell--editing']}`, `.${c['cell--editing']} > ${cellEditor}`];
 
 function getFocusVisibleStyles(theme: Theme): CSSObject {
-  const insetRing = (theme.applyFocusVisible?.('inset') ?? theme.focusVisible) as CSSObject;
+  const insetRing: CSSObject = theme.applyFocusVisible?.('inset') ?? {};
   const ringLayer: CSSObject = {
     content: '""',
     position: 'absolute',
