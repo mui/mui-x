@@ -73,7 +73,7 @@ When calling `sendMessage`, the input object has the following shape:
 ```ts
 interface UseChatSendMessageInput {
   id?: string; // optional custom message ID
-  conversationId?: string; // target conversation
+  conversationId?: string; // must be the active conversation (default)
   parts: ChatMessagePart[]; // message content
   metadata?: ChatMessageMetadata; // app-specific metadata
   author?: ChatUser; // user identity

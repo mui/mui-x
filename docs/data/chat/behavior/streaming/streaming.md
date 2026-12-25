@@ -241,6 +241,10 @@ stopStreaming();
 Changing the active conversation while a reply streams stops that stream, so the reply does not continue in the conversation you open.
 This applies to `setActiveConversation()`, to a change of the controlled `activeConversationId` prop, and to a realtime `conversation-removed` event for the active conversation.
 
+You can send a message in the conversation you open right away, even if the adapter or a callback of the stopped reply is still pending.
+With an adapter that implements `listMessages()`, wait for the first page of history to load.
+With controlled `messages`, wait until the stopped reply settles: a message sent before that is ignored.
+
 There is one exception.
 A message sent from a new chat has no conversation yet, so its reply streams without one.
 When your app then moves the chat to the conversation the server created for it, the runtime keeps the stream, and the reply ends up in that conversation, if it can tell that conversation is the reply's own.

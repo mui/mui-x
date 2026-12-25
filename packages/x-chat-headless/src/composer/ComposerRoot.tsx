@@ -101,6 +101,7 @@ export const ComposerRoot = React.forwardRef(function ComposerRoot(
       attachments: composer.attachments,
       attachmentConfig,
       error: status.error,
+      isHistoryReady: status.historyStatus !== 'loading',
       setComposerIsComposing: store.setComposerIsComposing,
     }),
     [
@@ -113,6 +114,7 @@ export const ComposerRoot = React.forwardRef(function ComposerRoot(
       composer.value,
       ownerState,
       status.error,
+      status.historyStatus,
       store,
     ],
   );
