@@ -154,7 +154,7 @@ export interface SchedulerDataSourceCapabilities<TEvent extends object> {
 /**
  * What a data source can notify, with the payload of each event.
  */
-export interface SchedulerDataSourceEvents {
+export interface SchedulerDataSourceEventMap {
   /**
    * The data changed outside of the component.
    */
@@ -165,13 +165,13 @@ export interface SchedulerDataSourceEvents {
  * An event and its listener, kept together so checking the event narrows both.
  */
 export type SchedulerDataSourceSubscribeArgs = {
-  [Event in keyof SchedulerDataSourceEvents]: [
+  [Event in keyof SchedulerDataSourceEventMap]: [
     event: Event,
-    listener: SchedulerDataSourceEvents[Event] extends void
+    listener: SchedulerDataSourceEventMap[Event] extends void
       ? () => void
-      : (payload: SchedulerDataSourceEvents[Event]) => void,
+      : (payload: SchedulerDataSourceEventMap[Event]) => void,
   ];
-}[keyof SchedulerDataSourceEvents];
+}[keyof SchedulerDataSourceEventMap];
 
 export interface SchedulerDataSource<TEvent extends object = SchedulerEvent> {
   /**

@@ -16,7 +16,7 @@ export type {
   SchedulerDataSourceEditingCapability,
   SchedulerDataSourceEventsResult,
   SchedulerDataSourceRequest,
-  SchedulerDataSourceEvents,
+  SchedulerDataSourceEventMap,
   SchedulerDataSourceSubscribeArgs,
   SchedulerDataSourceUpdate,
   SchedulerDependency,
