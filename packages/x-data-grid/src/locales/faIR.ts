@@ -8,9 +8,9 @@ const faIRGrid: Partial<GridLocaleText> = {
   // Root
   noRowsLabel: 'بدون سطر',
   noResultsOverlayLabel: 'نتیجه‌ای پیدا نشد.',
-  // noColumnsOverlayLabel: 'No columns',
-  // noColumnsOverlayManageColumns: 'Manage columns',
-  // emptyPivotOverlayLabel: 'Add fields to rows, columns, and values to create a pivot table',
+  noColumnsOverlayLabel: 'بدون ستون',
+  noColumnsOverlayManageColumns: 'مدیریت ستون‌ها',
+  emptyPivotOverlayLabel: 'برای ساخت جدول محوری، فیلدها را به سطرها، ستون‌ها و مقادیر اضافه کنید',
 
   // Density selector toolbar button text
   toolbarDensity: 'تراکم',
@@ -48,89 +48,92 @@ const faIRGrid: Partial<GridLocaleText> = {
   toolbarExportExcel: 'دانلود به صورت اکسل',
 
   // Toolbar pivot button
-  // toolbarPivot: 'Pivot',
+  toolbarPivot: 'جدول محوری',
 
   // Toolbar charts button
-  // toolbarCharts: 'Charts',
+  toolbarCharts: 'نمودارها',
 
   // Toolbar AI Assistant button
-  // toolbarAssistant: 'AI Assistant',
+  toolbarAssistant: 'دستیار هوش مصنوعی',
 
   // Formula bar (Premium formulas)
-  // formulaBarLabel: 'Formula bar',
-  // formulaBarInputLabel: 'Formula',
-  // formulaBarAddressLabel: 'Active cell',
+  formulaBarLabel: 'نوار فرمول',
+  formulaBarInputLabel: 'فرمول',
+  formulaBarAddressLabel: 'سلول فعال',
 
   // Computed columns (Premium)
-  // columnMenuAddComputedColumn: 'Add computed column',
-  // columnMenuEditComputedColumn: 'Edit computed column',
-  // columnMenuViewComputedColumn: 'View computed column',
-  // columnMenuRemoveComputedColumn: 'Remove computed column',
-  // toolbarComputedColumns: 'Computed columns',
-  // computedColumnsPanelTitle: 'Computed columns',
-  // computedColumnsPanelCloseButton: 'Close computed columns panel',
-  // computedColumnsPanelBackButton: 'Back to the list',
-  // computedColumnsPanelEmpty: 'No computed columns yet',
-  // computedColumnsPanelAddButton: 'Add computed column',
-  // computedColumnsPanelItemMenuLabel: 'Computed column actions',
-  // computedColumnsPanelItemReadOnlyLabel: 'Read-only',
-  // computedColumnEditorNewTitle: 'New computed column',
-  // computedColumnEditorEditTitle: 'Edit computed column',
-  // computedColumnEditorViewTitle: 'View computed column',
-  // computedColumnReadOnlyHint: 'This computed column cannot be edited.',
-  // computedColumnNameLabel: 'Name',
-  // computedColumnFieldLabel: 'Field',
-  // computedColumnFormulaLabel: 'Formula',
-  // computedColumnTypeLabel: 'Result type',
-  // computedColumnTypeNumber: 'Number',
-  // computedColumnTypeString: 'Text',
-  // computedColumnTypeBoolean: 'Boolean',
-  // computedColumnTypeDate: 'Date',
-  // computedColumnTypeDateTime: 'Date and time',
-  // computedColumnFormatLabel: 'Format',
-  // computedColumnFormatStyleDecimal: 'Number',
-  // computedColumnFormatStylePercent: 'Percent',
-  // computedColumnFormatStyleCurrency: 'Currency',
-  // computedColumnFormatCurrencyLabel: 'Currency code',
-  // computedColumnFormatDecimalsLabel: 'Decimals',
-  // computedColumnFormatGroupingLabel: 'Thousands separator',
-  // computedColumnPreviewLabel: 'Preview',
-  // computedColumnPreviewRow: rowIndex => `Row ${rowIndex}`,
-  // computedColumnPreviewNoRows: 'No rows to preview',
-  // computedColumnReferenceTitle: 'Insert',
-  // computedColumnReferenceColumns: 'Columns',
-  // computedColumnReferenceFunctions: 'Functions',
-  // computedColumnReferenceSearchPlaceholder: 'Search',
-  // computedColumnReferenceNoResults: 'No matches',
-  // computedColumnApplyButton: 'Apply',
-  // computedColumnAddButton: 'Add column',
-  // computedColumnCancelButton: 'Cancel',
-  // computedColumnCloseButton: 'Close',
-  // computedColumnDeleteButton: 'Delete column',
-  // computedColumnHeaderLabel: 'Computed column',
-  // computedColumnHeaderInvalidLabel: 'Computed column with an invalid formula',
-  // computedColumnErrorNameRequired: 'Enter a name.',
-  // computedColumnErrorFieldRequired: 'Enter a field name.',
-  // computedColumnErrorFieldInvalid: 'Use letters, digits and underscores, starting with a letter or an underscore.',
-  // computedColumnErrorFieldExists: field => `A column with the field "${field}" already exists.`,
-  // computedColumnErrorFieldA1Like: 'This field name reads as a cell address. Choose a longer name.',
-  // computedColumnErrorFormulaRequired: 'Enter a formula.',
-  // computedColumnErrorParse: message => `Formula error: ${message}`,
-  // computedColumnErrorUnknownFunction: name => `Unknown function ${name}.`,
-  // computedColumnErrorUnsupportedReference: 'Computed columns can only reference columns of the same row. Use bare field names.',
-  // computedColumnErrorUnknownField: field => `Column "${field}" does not exist.`,
-  // computedColumnErrorSelfReference: 'A computed column cannot reference itself.',
-  // computedColumnErrorCycle: path => `Circular reference: ${path}.`,
-  // computedCellErrorDivByZero: 'Division by zero in this row. Wrap the division in IFERROR(…, 0) to provide a fallback.',
-  // computedCellErrorValue: 'A value in this row has the wrong type for this operation.',
-  // computedCellErrorRef: 'A referenced column does not exist.',
-  // computedCellErrorName: 'The formula uses an unknown function.',
-  // computedCellErrorCycle: 'The formula depends on itself.',
-  // computedCellErrorGeneric: 'The formula could not be evaluated for this row.',
+  columnMenuAddComputedColumn: 'افزودن ستون محاسباتی',
+  columnMenuEditComputedColumn: 'ویرایش ستون محاسباتی',
+  columnMenuViewComputedColumn: 'مشاهده‌ی ستون محاسباتی',
+  columnMenuRemoveComputedColumn: 'حذف ستون محاسباتی',
+  toolbarComputedColumns: 'ستون‌های محاسباتی',
+  computedColumnsPanelTitle: 'ستون‌های محاسباتی',
+  computedColumnsPanelCloseButton: 'بستن پنل ستون‌های محاسباتی',
+  computedColumnsPanelBackButton: 'بازگشت به فهرست',
+  computedColumnsPanelEmpty: 'هنوز هیچ ستون محاسباتی وجود ندارد',
+  computedColumnsPanelAddButton: 'افزودن ستون محاسباتی',
+  computedColumnsPanelItemMenuLabel: 'عملیات ستون محاسباتی',
+  computedColumnsPanelItemReadOnlyLabel: 'فقط‌خواندنی',
+  computedColumnEditorNewTitle: 'ستون محاسباتی جدید',
+  computedColumnEditorEditTitle: 'ویرایش ستون محاسباتی',
+  computedColumnEditorViewTitle: 'مشاهده‌ی ستون محاسباتی',
+  computedColumnReadOnlyHint: 'این ستون محاسباتی قابل ویرایش نیست.',
+  computedColumnNameLabel: 'نام',
+  computedColumnFieldLabel: 'فیلد',
+  computedColumnFormulaLabel: 'فرمول',
+  computedColumnTypeLabel: 'نوع نتیجه',
+  computedColumnTypeNumber: 'عدد',
+  computedColumnTypeString: 'متن',
+  computedColumnTypeBoolean: 'منطقی',
+  computedColumnTypeDate: 'تاریخ',
+  computedColumnTypeDateTime: 'تاریخ و زمان',
+  computedColumnFormatLabel: 'قالب',
+  computedColumnFormatStyleDecimal: 'عدد',
+  computedColumnFormatStylePercent: 'درصد',
+  computedColumnFormatStyleCurrency: 'واحد پول',
+  computedColumnFormatCurrencyLabel: 'کد واحد پول',
+  computedColumnFormatDecimalsLabel: 'رقم‌های اعشار',
+  computedColumnFormatGroupingLabel: 'جداکننده‌ی هزارگان',
+  computedColumnPreviewLabel: 'پیش‌نمایش',
+  computedColumnPreviewRow: (rowIndex) => `سطر ${rowIndex}`,
+  computedColumnPreviewNoRows: 'سطری برای پیش‌نمایش وجود ندارد',
+  computedColumnReferenceTitle: 'درج',
+  computedColumnReferenceColumns: 'ستون‌ها',
+  computedColumnReferenceFunctions: 'تابع‌ها',
+  computedColumnReferenceSearchPlaceholder: 'جستجو',
+  computedColumnReferenceNoResults: 'موردی یافت نشد',
+  computedColumnApplyButton: 'اعمال',
+  computedColumnAddButton: 'افزودن ستون',
+  computedColumnCancelButton: 'لغو',
+  computedColumnCloseButton: 'بستن',
+  computedColumnDeleteButton: 'حذف ستون',
+  computedColumnHeaderLabel: 'ستون محاسباتی',
+  computedColumnHeaderInvalidLabel: 'ستون محاسباتی با فرمول نامعتبر',
+  computedColumnErrorNameRequired: 'یک نام وارد کنید.',
+  computedColumnErrorFieldRequired: 'نام فیلد را وارد کنید.',
+  computedColumnErrorFieldInvalid:
+    'فقط از حروف انگلیسی، ارقام انگلیسی (0 تا 9) و زیرخط (_) استفاده کنید. نام فیلد نباید با رقم شروع شود.',
+  computedColumnErrorFieldExists: (field) => `ستونی با فیلد «${field}» از قبل وجود دارد.`,
+  computedColumnErrorFieldA1Like: 'این نام فیلد شبیه آدرس یک سلول است. نام طولانی‌تری انتخاب کنید.',
+  computedColumnErrorFormulaRequired: 'یک فرمول وارد کنید.',
+  computedColumnErrorParse: (message) => `خطای فرمول: ${message}`,
+  computedColumnErrorUnknownFunction: (name) => `تابع ناشناخته: ${name}.`,
+  computedColumnErrorUnsupportedReference:
+    'ستون‌های محاسباتی فقط می‌توانند به ستون‌های همان سطر ارجاع دهند. فقط نام فیلدها را به کار ببرید.',
+  computedColumnErrorUnknownField: (field) => `ستون «${field}» وجود ندارد.`,
+  computedColumnErrorSelfReference: 'یک ستون محاسباتی نمی‌تواند به خودش ارجاع دهد.',
+  computedColumnErrorCycle: (path) => `ارجاع چرخه‌ای: ${path}.`,
+  computedCellErrorDivByZero:
+    'تقسیم بر صفر در این سطر. برای تعیین مقدار جایگزین، تقسیم را درون IFERROR(…, 0) قرار دهید.',
+  computedCellErrorValue: 'نوع یکی از مقادیر این سطر برای این عملیات نادرست است.',
+  computedCellErrorRef: 'ستون ارجاع‌داده‌شده وجود ندارد.',
+  computedCellErrorName: 'فرمول از تابعی ناشناخته استفاده می‌کند.',
+  computedCellErrorCycle: 'فرمول به خودش وابسته است.',
+  computedCellErrorGeneric: 'فرمول برای این سطر قابل محاسبه نبود.',
 
   // Columns management text
   columnsManagementSearchTitle: 'جستجو',
-  columnsManagementNoColumns: 'بدون سطر',
+  columnsManagementNoColumns: 'بدون ستون',
   columnsManagementShowHideAllText: 'نمایش/مخفی کردن همه',
   columnsManagementReset: 'بازنشانی',
   columnsManagementDeleteIconLabel: 'پاک کردن',
@@ -149,7 +152,7 @@ const faIRGrid: Partial<GridLocaleText> = {
 
   // Filter operators text
   filterOperatorContains: 'شامل',
-  filterOperatorDoesNotContain: 'شامل نمیشود',
+  filterOperatorDoesNotContain: 'شامل نمی‌شود',
   filterOperatorEquals: 'مساوی',
   filterOperatorDoesNotEqual: 'برابر نیست',
   filterOperatorStartsWith: 'شروع با',
@@ -157,9 +160,9 @@ const faIRGrid: Partial<GridLocaleText> = {
   filterOperatorIs: 'هست',
   filterOperatorNot: 'نیست',
   filterOperatorAfter: 'بعد از',
-  filterOperatorOnOrAfter: 'معادل یا بعدش',
-  filterOperatorBefore: 'قبلش',
-  filterOperatorOnOrBefore: 'معادل یا قبلش',
+  filterOperatorOnOrAfter: 'معادل یا بعد از',
+  filterOperatorBefore: 'قبل از',
+  filterOperatorOnOrBefore: 'معادل یا قبل از',
   filterOperatorIsEmpty: 'خالی است',
   filterOperatorIsNotEmpty: 'خالی نیست',
   filterOperatorIsAnyOf: 'هر یک از',
@@ -172,7 +175,7 @@ const faIRGrid: Partial<GridLocaleText> = {
 
   // Header filter operators text
   headerFilterOperatorContains: 'شامل',
-  headerFilterOperatorDoesNotContain: 'شامل نمیشود',
+  headerFilterOperatorDoesNotContain: 'شامل نمی‌شود',
   headerFilterOperatorEquals: 'مساوی',
   headerFilterOperatorDoesNotEqual: 'برابر نیست',
   headerFilterOperatorStartsWith: 'شروع با',
@@ -188,11 +191,11 @@ const faIRGrid: Partial<GridLocaleText> = {
   headerFilterOperatorIsAnyOf: 'هر یک از',
   'headerFilterOperator=': 'مساوی',
   'headerFilterOperator!=': 'نامساوی',
-  'headerFilterOperator>': 'بزرگتر',
-  'headerFilterOperator>=': 'بزرگتر یا مساوی',
-  'headerFilterOperator<': 'کوچکتر',
-  'headerFilterOperator<=': 'کوچکتر یا مساوی',
-  // headerFilterClear: 'Clear filter',
+  'headerFilterOperator>': 'بزرگ‌تر',
+  'headerFilterOperator>=': 'بزرگ‌تر یا مساوی',
+  'headerFilterOperator<': 'کوچک‌تر',
+  'headerFilterOperator<=': 'کوچک‌تر یا مساوی',
+  headerFilterClear: 'پاک کردن فیلتر',
 
   // Filter values text
   filterValueAny: 'هرچیزی',
@@ -201,40 +204,37 @@ const faIRGrid: Partial<GridLocaleText> = {
 
   // Column menu text
   columnMenuLabel: 'فهرست',
-  // columnMenuAriaLabel: (columnName: string) => `${columnName} column menu`,
+  columnMenuAriaLabel: (columnName: string) => `منوی ستون ${columnName}`,
   columnMenuShowColumns: 'نمایش ستون‌ها',
   columnMenuManageColumns: 'مدیریت ستون‌ها',
   columnMenuFilter: 'فیلتر',
-  columnMenuHideColumn: 'مخفی',
-  columnMenuUnsort: 'نامرتب‌کردن',
+  columnMenuHideColumn: 'مخفی کردن ستون',
+  columnMenuUnsort: 'حذف مرتب‌سازی',
   columnMenuSortAsc: 'مرتب‌سازی صعودی',
   columnMenuSortDesc: 'مرتب‌سازی نزولی',
-  // columnMenuManagePivot: 'Manage pivot',
-  // columnMenuManageCharts: 'Manage charts',
+  columnMenuManagePivot: 'مدیریت جدول محوری',
+  columnMenuManageCharts: 'مدیریت نمودارها',
 
   // Column header text
-  columnHeaderFiltersTooltipActive: (count) =>
-    count !== 1 ? `${count} فیلتر‌های فعال` : `${count} فیلتر فعال`,
+  columnHeaderFiltersTooltipActive: (count) => `${count} فیلتر فعال`,
   columnHeaderFiltersLabel: 'نمایش فیلترها',
   columnHeaderSortIconLabel: 'مرتب‌سازی',
-  // columnHeaderSortIconAriaLabel: (columnName, direction) => {
-  //   if (direction === 'asc') {
-  //     return `Sort ${columnName} in ascending order`;
-  //   }
-  //   if (direction === 'desc') {
-  //     return `Sort ${columnName} in descending order`;
-  //   }
-  //   return `Remove sorting from ${columnName}`;
-  // },
+  columnHeaderSortIconAriaLabel: (columnName, direction) => {
+    if (direction === 'asc') {
+      return `مرتب‌سازی صعودی ${columnName}`;
+    }
+    if (direction === 'desc') {
+      return `مرتب‌سازی نزولی ${columnName}`;
+    }
+    return `حذف مرتب‌سازی ${columnName}`;
+  },
 
   // Number format of the footer and pagination texts
   formatNumber: localeFormatNumber,
 
   // Rows selected footer text
   footerRowSelected: (count, formatNumber = localeFormatNumber) =>
-    count !== 1
-      ? `${formatNumber(count)} سطرهای انتخاب شده`
-      : `${formatNumber(count)} سطر انتخاب شده`,
+    `${formatNumber(count)} سطر انتخاب شده`,
 
   // Total row amount footer text
   footerTotalRows: 'مجموع سطرها:',
@@ -251,11 +251,11 @@ const faIRGrid: Partial<GridLocaleText> = {
   checkboxSelectionUnselectRow: 'لغو انتخاب ردیف',
 
   // Boolean cell text
-  booleanCellTrueLabel: 'صحیح',
-  booleanCellFalseLabel: 'غلط',
+  booleanCellTrueLabel: 'بله',
+  booleanCellFalseLabel: 'خیر',
 
   // Cell editor text
-  // emptyCellLabel: 'Empty',
+  emptyCellLabel: 'خالی',
 
   // Long text cell
   longTextCellExpandLabel: 'بازکردن پنل جزئیات',
@@ -286,20 +286,17 @@ const faIRGrid: Partial<GridLocaleText> = {
 
   // Pagination
   paginationRowsPerPage: 'تعداد سطرهای هر صفحه:',
-  // paginationDisplayedRows: ({
-  //   from,
-  //   to,
-  //   count,
-  //   estimated,
-  //   formatNumber = localeFormatNumber
-  // }) => {
-  //   const unknownRowCount = count == null || count === -1;
-  //   if (!estimated) {
-  //     return `${formatNumber(from)}–${formatNumber(to)} of ${!unknownRowCount ? formatNumber(count) : `more than ${formatNumber(to)}`}`;
-  //   }
-  //   const estimatedLabel = estimated && estimated > to ? `around ${formatNumber(estimated)}` : `more than ${formatNumber(to)}`;
-  //   return `${formatNumber(from)}–${formatNumber(to)} of ${!unknownRowCount ? formatNumber(count) : estimatedLabel}`;
-  // },
+  paginationDisplayedRows: ({ from, to, count, estimated, formatNumber = localeFormatNumber }) => {
+    const unknownRowCount = count == null || count === -1;
+    if (!estimated) {
+      return `${formatNumber(from)}–${formatNumber(to)} از ${!unknownRowCount ? formatNumber(count) : `بیش از ${formatNumber(to)}`}`;
+    }
+    const estimatedLabel =
+      estimated && estimated > to
+        ? `حدود ${formatNumber(estimated)}`
+        : `بیش از ${formatNumber(to)}`;
+    return `${formatNumber(from)}–${formatNumber(to)} از ${!unknownRowCount ? formatNumber(count) : estimatedLabel}`;
+  },
   paginationItemAriaLabel: (type) => {
     if (type === 'first') {
       return 'رفتن به اولین صفحه';
@@ -316,40 +313,30 @@ const faIRGrid: Partial<GridLocaleText> = {
 
   // Row reordering text
   rowReorderingHeaderName: 'ترتیب مجدد سطر',
-  // rowReorderingAnnouncementMoved: ({
-  //   position,
-  //   total
-  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
-  // rowReorderingAnnouncementEdge: ({
-  //   direction
-  // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
-  // rowReorderingAnnouncementSorted: () => "Rows can't be reordered while the grid is sorted.",
-  // rowReorderingAnnouncementInvalid: () => "The row can't be moved there.",
-  // rowReorderingAnnouncementDisabled: () => "This row can't be reordered.",
-  // rowReorderingKeyboardDescription: ({
-  //   modifierKey
-  // }) => `Press ${modifierKey}+Up Arrow or ${modifierKey}+Down Arrow to move the row.`,
+  rowReorderingAnnouncementMoved: ({ position, total }) =>
+    `سطر به موقعیت ${localeFormatNumber(position)} از ${localeFormatNumber(total)} منتقل شد.`,
+  rowReorderingAnnouncementEdge: ({ direction }) =>
+    `سطر را نمی‌توان بیش از این به ${direction === 'up' ? 'بالا' : 'پایین'} برد.`,
+  rowReorderingAnnouncementSorted: () =>
+    'وقتی جدول مرتب شده است، نمی‌توان ترتیب سطرها را تغییر داد.',
+  rowReorderingAnnouncementInvalid: () => 'سطر را نمی‌توان به آنجا منتقل کرد.',
+  rowReorderingAnnouncementDisabled: () => 'ترتیب این سطر قابل تغییر نیست.',
+  rowReorderingKeyboardDescription: ({ modifierKey }) =>
+    `برای جابه‌جایی سطر، ${modifierKey}+پیکان بالا یا ${modifierKey}+پیکان پایین را فشار دهید.`,
 
   // Column reordering text
-  // columnReorderingAnnouncementMoved: ({
-  //   columnName,
-  //   position,
-  //   total
-  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
-  // columnReorderingAnnouncementEdge: ({
-  //   columnName,
-  //   direction
-  // }) => `Can't move column ${columnName} further ${direction === 'left' ? 'left' : 'right'}.`,
-  // columnReorderingAnnouncementDisabled: ({
-  //   columnName
-  // }) => `Column ${columnName} can't be reordered.`,
-  // columnReorderingKeyboardDescription: ({
-  //   modifierKey
-  // }) => `Press ${modifierKey}+Left Arrow or ${modifierKey}+Right Arrow to move the column.`,
+  columnReorderingAnnouncementMoved: ({ columnName, position, total }) =>
+    `ستون ${columnName} به موقعیت ${localeFormatNumber(position)} از ${localeFormatNumber(total)} منتقل شد.`,
+  columnReorderingAnnouncementEdge: ({ columnName, direction }) =>
+    `ستون ${columnName} را نمی‌توان بیش از این به ${direction === 'left' ? 'چپ' : 'راست'} برد.`,
+  columnReorderingAnnouncementDisabled: ({ columnName }) =>
+    `ترتیب ستون ${columnName} قابل تغییر نیست.`,
+  columnReorderingKeyboardDescription: ({ modifierKey }) =>
+    `برای جابه‌جایی ستون، ${modifierKey}+پیکان چپ یا ${modifierKey}+پیکان راست را فشار دهید.`,
 
   // Aggregation
   aggregationMenuItemHeader: 'تجمیع',
-  // aggregationFunctionLabelNone: 'none',
+  aggregationFunctionLabelNone: 'هیچ‌کدام',
   aggregationFunctionLabelSum: 'جمع',
   aggregationFunctionLabelAvg: 'میانگین',
   aggregationFunctionLabelMin: 'حداقل',
@@ -357,108 +344,126 @@ const faIRGrid: Partial<GridLocaleText> = {
   aggregationFunctionLabelSize: 'اندازه',
 
   // Pivot panel
-  // pivotToggleLabel: 'Pivot',
-  // pivotRows: 'Rows',
-  // pivotColumns: 'Columns',
-  // pivotValues: 'Values',
-  // pivotCloseButton: 'Close pivot settings',
-  // pivotSearchButton: 'Search fields',
-  // pivotSearchControlPlaceholder: 'Search fields',
-  // pivotSearchControlLabel: 'Search fields',
-  // pivotSearchControlClear: 'Clear search',
-  // pivotNoFields: 'No fields',
-  // pivotMenuMoveUp: 'Move up',
-  // pivotMenuMoveDown: 'Move down',
-  // pivotMenuMoveToTop: 'Move to top',
-  // pivotMenuMoveToBottom: 'Move to bottom',
-  // pivotMenuRows: 'Rows',
-  // pivotMenuColumns: 'Columns',
-  // pivotMenuValues: 'Values',
-  // pivotMenuOptions: 'Field options',
-  // pivotMenuAddToRows: 'Add to Rows',
-  // pivotMenuAddToColumns: 'Add to Columns',
-  // pivotMenuAddToValues: 'Add to Values',
-  // pivotMenuRemove: 'Remove',
-  // pivotDragToRows: 'Drag here to create rows',
-  // pivotDragToColumns: 'Drag here to create columns',
-  // pivotDragToValues: 'Drag here to create values',
-  // pivotYearColumnHeaderName: '(Year)',
-  // pivotQuarterColumnHeaderName: '(Quarter)',
+  pivotToggleLabel: 'جدول محوری',
+  pivotRows: 'سطرها',
+  pivotColumns: 'ستون‌ها',
+  pivotValues: 'مقادیر',
+  pivotCloseButton: 'بستن تنظیمات جدول محوری',
+  pivotSearchButton: 'جستجوی فیلدها',
+  pivotSearchControlPlaceholder: 'جستجوی فیلدها',
+  pivotSearchControlLabel: 'جستجوی فیلدها',
+  pivotSearchControlClear: 'پاک کردن جستجو',
+  pivotNoFields: 'بدون فیلد',
+  pivotMenuMoveUp: 'انتقال به بالا',
+  pivotMenuMoveDown: 'انتقال به پایین',
+  pivotMenuMoveToTop: 'انتقال به ابتدا',
+  pivotMenuMoveToBottom: 'انتقال به انتها',
+  pivotMenuRows: 'سطرها',
+  pivotMenuColumns: 'ستون‌ها',
+  pivotMenuValues: 'مقادیر',
+  pivotMenuOptions: 'گزینه‌های فیلد',
+  pivotMenuAddToRows: 'افزودن به سطرها',
+  pivotMenuAddToColumns: 'افزودن به ستون‌ها',
+  pivotMenuAddToValues: 'افزودن به مقادیر',
+  pivotMenuRemove: 'حذف',
+  pivotDragToRows: 'برای ایجاد سطر، فیلد را به اینجا بکشید',
+  pivotDragToColumns: 'برای ایجاد ستون، فیلد را به اینجا بکشید',
+  pivotDragToValues: 'برای ایجاد مقدار، فیلد را به اینجا بکشید',
+  pivotYearColumnHeaderName: '(سال)',
+  pivotQuarterColumnHeaderName: '(فصل)',
 
   // Charts configuration panel
-  // chartsNoCharts: 'There are no charts available',
-  // chartsChartNotSelected: 'Select a chart type to configure its options',
-  // chartsTabChart: 'Chart',
-  // chartsTabFields: 'Fields',
-  // chartsTabCustomize: 'Customize',
-  // chartsCloseButton: 'Close charts configuration',
-  // chartsSyncButtonLabel: 'Sync chart',
-  // chartsSearchPlaceholder: 'Search fields',
-  // chartsSearchLabel: 'Search fields',
-  // chartsSearchClear: 'Clear search',
-  // chartsNoFields: 'No fields',
-  // chartsFieldBlocked: 'This field cannot be added to any section',
-  // chartsCategories: 'Categories',
-  // chartsSeries: 'Series',
-  // chartsMenuAddToDimensions: (dimensionLabel: string) => `Add to ${dimensionLabel}`,
-  // chartsMenuAddToValues: (valuesLabel: string) => `Add to ${valuesLabel}`,
-  // chartsMenuMoveUp: 'Move up',
-  // chartsMenuMoveDown: 'Move down',
-  // chartsMenuMoveToTop: 'Move to top',
-  // chartsMenuMoveToBottom: 'Move to bottom',
-  // chartsMenuOptions: 'Field options',
-  // chartsMenuRemove: 'Remove',
-  // chartsDragToDimensions: (dimensionLabel: string) => `Drag here to use column as ${dimensionLabel}`,
-  // chartsDragToValues: (valuesLabel: string) => `Drag here to use column as ${valuesLabel}`,
+  chartsNoCharts: 'هیچ نموداری در دسترس نیست',
+  chartsChartNotSelected: 'برای تنظیم گزینه‌ها، نوع نمودار را انتخاب کنید',
+  chartsTabChart: 'نمودار',
+  chartsTabFields: 'فیلدها',
+  chartsTabCustomize: 'سفارشی‌سازی',
+  chartsCloseButton: 'بستن تنظیمات نمودارها',
+  chartsSyncButtonLabel: 'همگام‌سازی نمودار',
+  chartsSearchPlaceholder: 'جستجوی فیلدها',
+  chartsSearchLabel: 'جستجوی فیلدها',
+  chartsSearchClear: 'پاک کردن جستجو',
+  chartsNoFields: 'بدون فیلد',
+  chartsFieldBlocked: 'این فیلد را نمی‌توان به هیچ بخشی اضافه کرد',
+  chartsCategories: 'دسته‌ها',
+  chartsSeries: 'سری‌ها',
+  chartsMenuAddToDimensions: (dimensionLabel: string) => `افزودن به ${dimensionLabel}`,
+  chartsMenuAddToValues: (valuesLabel: string) => `افزودن به ${valuesLabel}`,
+  chartsMenuMoveUp: 'انتقال به بالا',
+  chartsMenuMoveDown: 'انتقال به پایین',
+  chartsMenuMoveToTop: 'انتقال به ابتدا',
+  chartsMenuMoveToBottom: 'انتقال به انتها',
+  chartsMenuOptions: 'گزینه‌های فیلد',
+  chartsMenuRemove: 'حذف',
+  chartsDragToDimensions: (dimensionLabel: string) =>
+    `برای استفاده از ستون به‌عنوان ${dimensionLabel}، آن را به اینجا بکشید`,
+  chartsDragToValues: (valuesLabel: string) =>
+    `برای استفاده از ستون به‌عنوان ${valuesLabel}، آن را به اینجا بکشید`,
 
   // AI Assistant panel
-  // aiAssistantPanelTitle: 'AI Assistant',
-  // aiAssistantPanelClose: 'Close AI Assistant',
-  // aiAssistantPanelNewConversation: 'New conversation',
-  // aiAssistantPanelConversationHistory: 'Conversation history',
-  // aiAssistantPanelEmptyConversation: 'No prompt history',
-  // aiAssistantSuggestions: 'Suggestions',
+  aiAssistantPanelTitle: 'دستیار هوش مصنوعی',
+  aiAssistantPanelClose: 'بستن دستیار هوش مصنوعی',
+  aiAssistantPanelNewConversation: 'گفتگوی جدید',
+  aiAssistantPanelConversationHistory: 'تاریخچه‌ی گفتگو',
+  aiAssistantPanelEmptyConversation: 'تاریخچه‌ای از درخواست‌ها وجود ندارد',
+  aiAssistantSuggestions: 'پیشنهادها',
 
   // Prompt field
-  // promptFieldLabel: 'Prompt',
-  // promptFieldPlaceholder: 'Type a prompt…',
-  // promptFieldPlaceholderWithRecording: 'Type or record a prompt…',
-  // promptFieldPlaceholderListening: 'Listening for prompt…',
-  // promptFieldSpeechRecognitionNotSupported: 'Speech recognition is not supported in this browser',
-  // promptFieldSend: 'Send',
-  // promptFieldRecord: 'Record',
-  // promptFieldStopRecording: 'Stop recording',
+  promptFieldLabel: 'درخواست',
+  promptFieldPlaceholder: 'درخواستی بنویسید…',
+  promptFieldPlaceholderWithRecording: 'درخواستی بنویسید یا ضبط کنید…',
+  promptFieldPlaceholderListening: 'در حال شنیدن درخواست…',
+  promptFieldSpeechRecognitionNotSupported: 'تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود',
+  promptFieldSend: 'ارسال',
+  promptFieldRecord: 'ضبط',
+  promptFieldStopRecording: 'توقف ضبط',
 
   // Prompt
-  // promptRerun: 'Run again',
-  // promptProcessing: 'Processing…',
-  // promptAppliedChanges: 'Applied changes',
+  promptRerun: 'اجرای دوباره',
+  promptProcessing: 'در حال پردازش…',
+  promptAppliedChanges: 'تغییرات اعمال‌شده',
 
   // Prompt changes
-  // promptChangeGroupDescription: (column: string) => `Group by ${column}`,
-  // promptChangeAggregationLabel: (column: string, aggregation: string) => `${column} (${aggregation})`,
-  // promptChangeAggregationDescription: (column: string, aggregation: string) => `Aggregate ${column} (${aggregation})`,
-  // promptChangeFilterLabel: (column: string, operator: string, value: string, operatorValue?: string) => {
-  //   if (operatorValue === 'isAnyOf') {
-  //     return `${column} ${operator}: ${value}`;
-  //   }
-  //   return `${column} ${operator} ${value}`;
-  // },
-  // promptChangeFilterDescription: (column: string, operator: string, value: string, operatorValue?: string) => {
-  //   if (operatorValue === 'isAnyOf') {
-  //     return `Filter where ${column} ${operator}: ${value}`;
-  //   }
-  //   return `Filter where ${column} ${operator} ${value}`;
-  // },
-  // promptChangeSortDescription: (column: string, direction: string) => `Sort by ${column} (${direction})`,
-  // promptChangePivotEnableLabel: 'Pivot',
-  // promptChangePivotEnableDescription: 'Enable pivot',
-  // promptChangePivotColumnsLabel: (count: number) => `Columns (${count})`,
-  // promptChangePivotColumnsDescription: (column: string, direction: string) => `${column}${direction ? ` (${direction})` : ''}`,
-  // promptChangePivotRowsLabel: (count: number) => `Rows (${count})`,
-  // promptChangePivotValuesLabel: (count: number) => `Values (${count})`,
-  // promptChangePivotValuesDescription: (column: string, aggregation: string) => `${column} (${aggregation})`,
-  // promptChangeChartsLabel: (dimensionsCount: number, valuesCount: number) => `Dimensions (${dimensionsCount}), Values (${valuesCount})`,
+  promptChangeGroupDescription: (column: string) => `گروه‌بندی بر اساس ${column}`,
+  promptChangeAggregationLabel: (column: string, aggregation: string) =>
+    `${column} (${aggregation})`,
+  promptChangeAggregationDescription: (column: string, aggregation: string) =>
+    `تجمیع ${column} (${aggregation})`,
+  promptChangeFilterLabel: (
+    column: string,
+    operator: string,
+    value: string,
+    operatorValue?: string,
+  ) => {
+    if (operatorValue === 'isAnyOf') {
+      return `${column} ${operator}: ${value}`;
+    }
+    return `${column} ${operator} ${value}`;
+  },
+  promptChangeFilterDescription: (
+    column: string,
+    operator: string,
+    value: string,
+    operatorValue?: string,
+  ) => {
+    if (operatorValue === 'isAnyOf') {
+      return `فیلتر سطرهایی که ${column} ${operator}: ${value}`;
+    }
+    return `فیلتر سطرهایی که ${column} ${operator} ${value}`;
+  },
+  promptChangeSortDescription: (column: string, direction: string) =>
+    `مرتب‌سازی بر اساس ${column} (${direction})`,
+  promptChangePivotEnableLabel: 'جدول محوری',
+  promptChangePivotEnableDescription: 'فعال‌سازی جدول محوری',
+  promptChangePivotColumnsLabel: (count: number) => `ستون‌ها (${count})`,
+  promptChangePivotColumnsDescription: (column: string, direction: string) =>
+    `${column}${direction ? ` (${direction})` : ''}`,
+  promptChangePivotRowsLabel: (count: number) => `سطرها (${count})`,
+  promptChangePivotValuesLabel: (count: number) => `مقادیر (${count})`,
+  promptChangePivotValuesDescription: (column: string, aggregation: string) =>
+    `${column} (${aggregation})`,
+  promptChangeChartsLabel: (dimensionsCount: number, valuesCount: number) =>
+    `ابعاد (${dimensionsCount})، مقادیر (${valuesCount})`,
 };
 
 export const faIR: Localization = getGridLocalization(faIRGrid);
