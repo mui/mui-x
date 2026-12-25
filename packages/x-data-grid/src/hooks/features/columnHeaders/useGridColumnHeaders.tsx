@@ -306,8 +306,9 @@ export const useGridColumnHeaders = (props: UseGridColumnHeadersProps) => {
   const getColumnHeadersRow = () => {
     return (
       <GridColumnHeaderRow
-        role="row"
-        aria-rowindex={headerGroupingMaxDepth + 1}
+        // A row without cells is invalid
+        role={visibleColumns.length > 0 ? 'row' : undefined}
+        aria-rowindex={visibleColumns.length > 0 ? headerGroupingMaxDepth + 1 : undefined}
         ownerState={rootProps}
         className={classes['row--borderBottom']}
         style={{ height: headerHeight, '--height': `${headerHeight}px` } as React.CSSProperties}
