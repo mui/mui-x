@@ -95,6 +95,11 @@ StaticDateRangePicker.propTypes /* remove-proptypes */ = {
    */
   className: PropTypes.string,
   /**
+   * If `true`, the picker uses compact dimensions following the Material Design spec.
+   * @default false
+   */
+  compact: PropTypes.bool,
+  /**
    * Position the current month is rendered in.
    * @default 1
    */
