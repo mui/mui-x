@@ -520,6 +520,7 @@ export const useGridRowEditing = (
             column.preProcessEditCellProps!({
               id,
               row,
+              field,
               props: newProps[field],
               hasChanged: newValue !== value,
             }),
@@ -705,6 +706,7 @@ export const useGridRowEditing = (
             column.preProcessEditCellProps({
               id,
               row,
+              field,
               props: newProps,
               hasChanged,
               otherFieldsProps,
@@ -752,6 +754,7 @@ export const useGridRowEditing = (
             fieldColumn.preProcessEditCellProps({
               id,
               row,
+              field: thisField,
               props: fieldProps,
               hasChanged: false,
               otherFieldsProps,
