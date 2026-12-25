@@ -49,7 +49,7 @@ import type { GridFormulaEditableHandle } from '../GridFormulaEditable';
 const FormulaBarRoot = styled('div', {
   name: 'MuiDataGrid',
   slot: 'FormulaBar',
-})({
+})(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
   boxSizing: 'border-box',
@@ -59,7 +59,8 @@ const FormulaBarRoot = styled('div', {
   borderBottom: `1px solid ${vars.colors.border.base}`,
   font: vars.typography.font.body,
   background: vars.colors.background.base,
-});
+  ...(theme.focusVisible && { '&:focus-within': theme.applyFocusVisible?.('inset') }),
+}));
 
 const FormulaBarAddress = styled('div')({
   minWidth: 64,

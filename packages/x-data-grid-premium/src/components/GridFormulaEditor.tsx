@@ -2,6 +2,7 @@
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
 import { styled } from '@mui/material/styles';
+import type { Theme } from '@mui/material/styles';
 import { useRtl } from '@mui/system/RtlProvider';
 import useEnhancedEffect from '@mui/utils/useEnhancedEffect';
 import {
@@ -73,6 +74,21 @@ const GridFormulaEditorAnchorValue = styled('div')({
 // makes it a stacking context, which is why a row-portaled surface could NOT
 // out-z the overlay) while staying below the sticky header and pinned-row
 // containers (z 40), which must keep covering content scrolled beneath them.
+function getSurfaceFocusVisibleStyles(theme: Theme) {
+  const insetRing = theme.focusVisible && theme.applyFocusVisible?.('inset');
+  if (!insetRing) {
+    return {};
+  }
+  return {
+    '&:focus-within': {
+      ...insetRing,
+      ...(insetRing.boxShadow && {
+        boxShadow: `${insetRing.boxShadow}, ${(theme.vars || theme).shadows[4]}`,
+      }),
+    },
+  };
+}
+
 const GridFormulaEditorSurface = styled('div', {
   name: 'MuiDataGrid',
   slot: 'FormulaEditorSurface',
@@ -94,6 +110,7 @@ const GridFormulaEditorSurface = styled('div', {
   boxShadow: (theme.vars || theme).shadows[4],
   overflow: 'hidden',
   ...getFormulaReferencePaletteStyles(theme),
+  ...getSurfaceFocusVisibleStyles(theme),
 }));
 
 /**

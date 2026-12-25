@@ -1,6 +1,7 @@
 import type * as React from 'react';
 import PropTypes from 'prop-types';
 import type { SeriesId } from '../models/seriesType/common';
+import { HIGHLIGHTED_MARKER_SCALE } from './markerScale';
 
 export interface ScatterMarkerProps {
   /**
@@ -49,7 +50,7 @@ function ScatterMarker(props: ScatterMarkerProps) {
     <circle
       cx={0}
       cy={0}
-      r={(isHighlighted ? 1.2 : 1) * size}
+      r={(isHighlighted ? HIGHLIGHTED_MARKER_SCALE : 1) * size}
       transform={`translate(${x}, ${y})`}
       fill={color}
       opacity={isFaded ? 0.3 : 1}

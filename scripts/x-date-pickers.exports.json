@@ -299,6 +299,7 @@
   { "name": "TimeView", "kind": "TypeAlias" },
   { "name": "TimeViewRendererProps", "kind": "TypeAlias" },
   { "name": "TimezoneProps", "kind": "Interface" },
+  { "name": "unstable_enhanceDensity", "kind": "Function" },
   { "name": "Unstable_PickersSectionList", "kind": "Variable" },
   { "name": "Unstable_PickersSectionListRoot", "kind": "Variable" },
   { "name": "Unstable_PickersSectionListSection", "kind": "Variable" },
