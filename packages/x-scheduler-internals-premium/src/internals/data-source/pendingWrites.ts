@@ -15,6 +15,11 @@ export interface PendingUpdate<T extends object> {
    * The model with the change.
    */
   after: T;
+  /**
+   * The properties the user changed, once the update is rebased: `before` can then have their
+   * new values, for example when the change it was made on is undone.
+   */
+  changedKeys?: ReadonlySet<string>;
 }
 
 export interface PendingListChanges<T extends object> {
@@ -51,6 +56,18 @@ export type MergeModel<T extends object> = (model: T, base: T, update: PendingUp
 
 const rebasedModels = new WeakMap<object, { base: object; model: object }>();
 
+function getChangedKeys<T extends object>({ before, after, changedKeys }: PendingUpdate<T>) {
+  const from = before as Record<string, unknown>;
+  const to = after as Record<string, unknown>;
+  const keys = new Set(changedKeys);
+  for (const key of new Set([...Object.keys(from), ...Object.keys(to)])) {
+    if (!isDeepEqual(from[key], to[key])) {
+      keys.add(key);
+    }
+  }
+  return keys;
+}
+
 /**
  * Applies what changed between `before` and `after` on `base`, so a change keeps the properties
  * that the server or another user changed meanwhile. Returns the same model for the same `base`.
@@ -69,12 +86,8 @@ export function rebaseModel<T extends object>(
     return known.model as T;
   }
   const model = { ...base } as Record<string, unknown>;
-  const from = before as Record<string, unknown>;
   const to = after as Record<string, unknown>;
-  for (const key of new Set([...Object.keys(from), ...Object.keys(to)])) {
-    if (isDeepEqual(from[key], to[key])) {
-      continue;
-    }
+  for (const key of getChangedKeys(update)) {
     if (key in to) {
       model[key] = to[key];
     } else {
@@ -162,6 +175,11 @@ export function rebaseUpdates<T extends object>(
     const base = bases.get(update.id);
     return base === undefined
       ? update
-      : { ...update, before: base, after: rebaseModel(base, update, merge) };
+      : {
+          ...update,
+          before: base,
+          after: rebaseModel(base, update, merge),
+          changedKeys: getChangedKeys(update),
+        };
   });
 }

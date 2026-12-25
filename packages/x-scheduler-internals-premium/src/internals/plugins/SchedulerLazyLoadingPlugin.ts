@@ -36,6 +36,7 @@ import type {
 } from '../../models';
 import type { TimeRange } from '../data-source/ranges';
 import { areDependenciesFromSource } from '../data-source/areDependenciesFromSource';
+import type { SchedulerCachedDataSource } from '../data-source/createCachedDataSource';
 import { isPromise, readDependencies, readEvents } from '../data-source/readResult';
 import {
   applyChanges,
@@ -139,6 +140,7 @@ export class SchedulerLazyLoadingPlugin<
     const { dataSource } = store.parameters;
     if (dataSource) {
       this.session = { source: dataSource, loaded: EMPTY_RESULT, pendingWrites: [] };
+      this.usedSources.add(dataSource);
     }
     this.usesSourceDependencies = this.hasSourceDependencies();
     this.warnIgnoredParameters();
@@ -206,7 +208,12 @@ export class SchedulerLazyLoadingPlugin<
       }
       return;
     }
-    this.sourceChangeCount += 1;
+    // An app can switch between sources it keeps.
+    this.sourceChangeCount =
+      dataSource && this.usedSources.has(dataSource) ? 0 : this.sourceChangeCount + 1;
+    if (dataSource) {
+      this.usedSources.add(dataSource);
+    }
     if (process.env.NODE_ENV !== 'production' && this.sourceChangeCount >= 3) {
       warnOnce(
         [
@@ -216,7 +223,7 @@ export class SchedulerLazyLoadingPlugin<
         ].join('\n'),
       );
     }
-    // The saves of the previous source go on, without showing their result.
+    // The saves of the previous source go on: their errors are displayed, their events are not.
     this.session = dataSource
       ? { source: dataSource, loaded: EMPTY_RESULT, pendingWrites: [] }
       : null;
@@ -228,16 +235,18 @@ export class SchedulerLazyLoadingPlugin<
     this.writesBeforeReload.clear();
     this.stopListening();
     this.dismissSaveErrors();
+    this.dismissLoadError();
     // The events of the two sources can have the same ids.
     this.store.stopEditing();
     this.store.selectRecurringEventScope(null);
+    this.store.resolveEventDeletion(false);
     this.store.set('copiedEvent', null);
+    this.store.set('eventCreationIds', new Map());
     if (this.session) {
       this.publish();
       this.loadVisibleRange();
       return;
     }
-    this.dismissLoadError();
     this.updateEventsState(this.store.parameters.events, {
       isLoading: false,
       pendingEventIds: new Set(),
@@ -246,9 +255,11 @@ export class SchedulerLazyLoadingPlugin<
   }
 
   /**
-   * How many updates in a row changed the source.
+   * How many updates in a row changed the source to a new one.
    */
   private sourceChangeCount = 0;
+
+  private usedSources = new WeakSet<object>();
 
   private warnIgnoredParameters() {
     const { dataSource, events, onEventsChange, onDependenciesChange } = this.store.parameters;
@@ -261,6 +272,15 @@ export class SchedulerLazyLoadingPlugin<
           'MUI X Scheduler: `events` is ignored when there is a `dataSource`.',
           'Only the events of the data source are displayed.',
           'Return them from `dataSource.getEvents()`, or remove one of the two.',
+        ].join('\n'),
+      );
+    }
+    if ('persistEvents' in dataSource) {
+      warnOnce(
+        [
+          'MUI X Scheduler: `dataSource.persistEvents` is not supported anymore, so it is never called.',
+          'The changes are saved by `dataSource.capabilities.editing.persist()`, and the events are read-only without it.',
+          'Move the saving logic there.',
         ].join('\n'),
       );
     }
@@ -712,15 +732,18 @@ export class SchedulerLazyLoadingPlugin<
     deleted,
   }: SchedulerEventParameters<TEvent, 'eventsUpdated'>) => {
     const models = schedulerEventSelectors.modelLookup(this.store.state);
-    this.addToWrite('events', {
+    const changes = {
       created,
-      updated: updated.map((after, index) => ({
-        id: this.getEventId(after),
-        before: updatedFrom[index],
-        after,
-      })),
+      updated: updated.flatMap((after, index) => {
+        const before = updatedFrom[index];
+        // Nothing to save, for example when a form is saved without an edit.
+        return isDeepEqual(before, after) ? [] : [{ id: this.getEventId(after), before, after }];
+      }),
       deleted: deleted.flatMap((id) => models.get(id) ?? []),
-    });
+    };
+    if (!isEmpty(changes)) {
+      this.addToWrite('events', changes);
+    }
   };
 
   /**
@@ -899,7 +922,13 @@ export class SchedulerLazyLoadingPlugin<
           const result: SchedulerDataSourcePersistResult<TEvent> | void =
             await session.source.capabilities!.editing!.persist({ changes: copyChanges(changes) });
           const settledChanges = settleChanges(toModelChanges(changes), result, this.getEventId);
-          this.assertReadable(settledChanges);
+          try {
+            this.assertReadable(settledChanges);
+          } catch (error) {
+            // A cache already stored what the source returned.
+            (session.source as Partial<SchedulerCachedDataSource<TEvent>>).invalidate?.();
+            throw error;
+          }
           settled = settledChanges;
           if (result?.action === 'reject') {
             isRefused = true;

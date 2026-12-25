@@ -127,7 +127,7 @@ describe('Dispose - EventCalendarPremiumStore', () => {
       deleted: [],
       updated: [updated],
       created: [],
-      updatedFrom: [updated],
+      updatedFrom: [{ ...updated, title: 'Original' }],
     });
 
     await flushEffect();
@@ -257,7 +257,7 @@ describe('Dispose - EventCalendarPremiumStore', () => {
       deleted: [],
       updated: [updated],
       created: [],
-      updatedFrom: [updated],
+      updatedFrom: [{ ...updated, title: 'Original' }],
     });
 
     // Let `persist` start before we dispose.
