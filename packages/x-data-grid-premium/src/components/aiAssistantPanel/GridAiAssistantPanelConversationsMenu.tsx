@@ -65,7 +65,10 @@ function GridAiAssistantPanelConversationsMenu() {
             onClick={handleOpen}
             ref={triggerRef}
           >
-            <rootProps.slots.aiAssistantPanelHistoryIcon fontSize="small" />
+            <rootProps.slots.aiAssistantPanelHistoryIcon
+              fontSize="small"
+              {...rootProps.slotProps?.baseIcon}
+            />
           </rootProps.slots.baseIconButton>
         </span>
       </rootProps.slots.baseTooltip>

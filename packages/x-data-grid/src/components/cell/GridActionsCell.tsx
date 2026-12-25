@@ -287,7 +287,7 @@ If this is intentional, you can suppress this warning by passing the \`suppressC
           tabIndex={focusedButtonIndex === iconButtons.length ? tabIndex : -1}
           {...rootProps.slotProps?.baseIconButton}
         >
-          <rootProps.slots.moreActionsIcon fontSize="small" />
+          <rootProps.slots.moreActionsIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
         </rootProps.slots.baseIconButton>
       )}
 
@@ -412,7 +412,7 @@ function GridActionsCellWrapper(props: GridRenderCellParams) {
   const apiRef = useGridApiContext();
 
   if (!hasActions(colDef)) {
-    throw new Error('MUI X: Missing the `getActions` property in the `GridColDef`.');
+    throw new Error('Missing the `getActions` property in the `GridColDef`.');
   }
 
   const actions = colDef.getActions(apiRef.current.getRowParams(id));

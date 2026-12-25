@@ -171,7 +171,10 @@ function GridAiAssistantPanel() {
               disabled={!conversations.length || !activeConversation?.prompts.length}
               onClick={createConversation}
             >
-              <rootProps.slots.aiAssistantPanelNewConversationIcon fontSize="small" />
+              <rootProps.slots.aiAssistantPanelNewConversationIcon
+                fontSize="small"
+                {...rootProps.slotProps?.baseIcon}
+              />
             </rootProps.slots.baseIconButton>
           </span>
         </rootProps.slots.baseTooltip>
@@ -181,7 +184,10 @@ function GridAiAssistantPanel() {
           aria-label={apiRef.current.getLocaleText('aiAssistantPanelClose')}
           onClick={apiRef.current.hidePreferences}
         >
-          <rootProps.slots.aiAssistantPanelCloseIcon fontSize="small" />
+          <rootProps.slots.aiAssistantPanelCloseIcon
+            fontSize="small"
+            {...rootProps.slotProps?.baseIcon}
+          />
         </rootProps.slots.baseIconButton>
       </AiAssistantPanelHeader>
       <AiAssistantPanelBody className={classes.body} ownerState={rootProps}>

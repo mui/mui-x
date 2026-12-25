@@ -1204,7 +1204,10 @@ function GridComputedColumnsPanelEditor(props: GridComputedColumnsPanelEditorPro
       <GridComputedColumnsPanelEditorBody ownerState={rootProps}>
         {readOnly && (
           <GridComputedColumnsPanelReadOnlyHint ownerState={rootProps} id={readOnlyHintId}>
-            <rootProps.slots.computedColumnReadOnlyIcon fontSize="small" />
+            <rootProps.slots.computedColumnReadOnlyIcon
+              fontSize="small"
+              {...rootProps.slotProps?.baseIcon}
+            />
             {getLocaleText('computedColumnReadOnlyHint')}
           </GridComputedColumnsPanelReadOnlyHint>
         )}

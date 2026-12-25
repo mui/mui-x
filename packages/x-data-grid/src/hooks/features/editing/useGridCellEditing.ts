@@ -80,7 +80,7 @@ export const useGridCellEditing = (
       const params = apiRef.current.getCellParams(id, field);
       if (!apiRef.current.isCellEditable(params)) {
         throw new Error(
-          `MUI X Data Grid: The cell with id=${id} and field=${field} is not editable. ` +
+          `Data Grid: The cell with id=${id} and field=${field} is not editable. ` +
             'Cell editing requires the cell to be marked as editable. ' +
             'Check the column definition and ensure editable is set to true, or verify the isCellEditable callback.',
         );
@@ -93,7 +93,7 @@ export const useGridCellEditing = (
     (id: GridRowId, field: string, mode: GridCellModes) => {
       if (apiRef.current.getCellMode(id, field) !== mode) {
         throw new Error(
-          `MUI X Data Grid: The cell with id=${id} and field=${field} is not in ${mode} mode. ` +
+          `Data Grid: The cell with id=${id} and field=${field} is not in ${mode} mode. ` +
             'The operation requires the cell to be in a specific editing mode. ' +
             `Ensure the cell is in ${mode} mode before performing this operation.`,
         );
@@ -329,8 +329,8 @@ export const useGridCellEditing = (
       if (newProps !== null) {
         newModel[id] = { ...newModel[id], [field]: { ...newProps } };
       } else {
-        const { [field]: fieldToRemove, ...otherFields } = newModel[id]; // Ensure that we have a new object, not a reference
-        newModel[id] = otherFields;
+        newModel[id] = { ...newModel[id] }; // Ensure that we have a new object, not a reference
+        delete newModel[id][field];
         if (Object.keys(newModel[id]).length === 0) {
           delete newModel[id];
         }

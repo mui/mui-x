@@ -25,7 +25,7 @@ export function usePromptFieldContext() {
 
   if (context === undefined) {
     throw new Error(
-      'MUI X: Missing context. Prompt Field subcomponents must be placed within a <PromptField /> component.',
+      'Missing context. Prompt Field subcomponents must be placed within a <PromptField /> component.',
     );
   }
 

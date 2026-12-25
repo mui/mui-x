@@ -24,7 +24,9 @@ function GridColumnMenuFilterItem(props: GridColumnMenuItemProps) {
   return (
     <rootProps.slots.baseMenuItem
       onClick={showFilter}
-      iconStart={<rootProps.slots.columnMenuFilterIcon fontSize="small" />}
+      iconStart={
+        <rootProps.slots.columnMenuFilterIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
+      }
     >
       {apiRef.current.getLocaleText('columnMenuFilter')}
     </rootProps.slots.baseMenuItem>

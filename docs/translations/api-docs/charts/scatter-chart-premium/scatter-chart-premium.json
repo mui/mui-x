@@ -175,6 +175,7 @@
     "axisTickLabel": "Custom component for tick label.",
     "baseButton": "The component used for buttons.",
     "baseDivider": "The component used for dividers.",
+    "baseIcon": "The component used to render the default icons.",
     "baseIconButton": "The component used for icon buttons.",
     "baseMenuItem": "The component used for menu items.",
     "baseMenuList": "The component used for menu lists.",

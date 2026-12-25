@@ -159,7 +159,7 @@ const GridToolbarFilterButton = forwardRef<HTMLButtonElement, GridToolbarFilterB
               {...rootProps.slotProps?.baseBadge}
               {...badgeProps}
             >
-              <rootProps.slots.openFilterButtonIcon />
+              <rootProps.slots.openFilterButtonIcon {...rootProps.slotProps?.baseIcon} />
             </rootProps.slots.baseBadge>
           }
           {...rootProps.slotProps?.baseButton}

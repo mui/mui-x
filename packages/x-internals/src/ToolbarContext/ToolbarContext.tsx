@@ -18,7 +18,7 @@ export function useToolbarContext() {
 
   if (context === undefined) {
     throw new Error(
-      'MUI X: Missing context. Toolbar subcomponents must be placed within a <Toolbar /> component.',
+      'Missing context. Toolbar subcomponents must be placed within a <Toolbar /> component.',
     );
   }
 

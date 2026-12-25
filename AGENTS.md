@@ -85,7 +85,8 @@ Every error message must:
 
 Format:
 
-- Prefix with `MUI X:` (for internal or generic packages) and `MUI X PackageName:` (for example, `MUI X Charts:` or `MUI X Data Grid:`) for specific packages
+- Start minified errors with the product name, without `MUI X` (for example, `Charts:` or `Data Grid:`), and give errors of internal or generic packages no prefix: the formatter starts the message with `MUI X error #<code>: ` in development and production
+- Prefix errors that aren't minified with `MUI X:` (for internal or generic packages) and `MUI X PackageName:` (for example, `MUI X Charts:` or `MUI X Data Grid:`) for specific packages. This covers errors with `/* minify-error-disabled */`, errors in `process.env.NODE_ENV !== 'production'` branches, and packages without a `#formatErrorMessage` import
 - Use string concatenation for readability
 - Include a documentation link when applicable (`https://mui.com/x/...`)
 
@@ -93,7 +94,7 @@ Example:
 
 ```tsx
 throw new Error(
-  `MUI X Charts: The series configuration is missing a required serializer.
+  `Charts: The series configuration is missing a required serializer.
 This prevents the chart from identifying series items correctly.
 Ensure each series type registers its serializer in the seriesConfig.`,
 );
@@ -111,7 +112,7 @@ The minifier works with both `Error` and `TypeError` constructors.
 
 ### After Adding/Updating Errors
 
-Run `pnpm extract-error-codes` to update `docs/public/static/error-codes.json`.
+Run `pnpm extract-error-codes` to update `docs/data/errors/error-codes.json`.
 
 **Important:** If the update created a new error code, but the new and original message have the same number of arguments and semantics haven't changed, update the original error in `error-codes.json` instead of creating a new code.
 
