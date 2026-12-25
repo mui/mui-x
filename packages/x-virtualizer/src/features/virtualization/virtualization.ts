@@ -340,15 +340,7 @@ function useVirtualization(store: Store<BaseState>, params: ParamsWithDefaults, 
     [store, onRenderContextChange],
   );
 
-  // `isSettlePass` marks the run scheduled by the scroll timeout below. It is the only
-  // caller that knows the scroll stopped: a scroll event carrying no movement is not a
-  // reliable signal, since writing `scrollTop` also echoes one back.
-  const triggerUpdateRenderContext = useEventCallback((isSettlePass: boolean = false) => {
-    const scroller = layout.refs.scroller.current;
-    if (!scroller) {
-      return undefined;
-    }
-
+  const readScrollPosition = (scroller: HTMLElement) => {
     const dimensions = Dimensions.selectors.dimensions(store.state);
     const maxScrollTop = Math.ceil(
       dimensions.contentSize.height - dimensions.viewportInnerSize.height,
@@ -358,12 +350,24 @@ function useVirtualization(store: Store<BaseState>, params: ParamsWithDefaults, 
     );
 
     // Clamp the scroll position to the viewport to avoid re-calculating the render context for scroll bounce
-    const newScroll = {
+    return {
       top: clamp(scroller.scrollTop, 0, maxScrollTop),
       left: isRtl
         ? clamp(scroller.scrollLeft, -Math.abs(maxScrollLeft), 0)
         : clamp(scroller.scrollLeft, 0, maxScrollLeft),
     };
+  };
+
+  // `isSettlePass` marks the run scheduled by the scroll timeout below. It is the only
+  // caller that knows the scroll stopped: a scroll event carrying no movement is not a
+  // reliable signal, since writing `scrollTop` also echoes one back.
+  const triggerUpdateRenderContext = useEventCallback((isSettlePass: boolean = false) => {
+    const scroller = layout.refs.scroller.current;
+    if (!scroller) {
+      return undefined;
+    }
+
+    const newScroll = readScrollPosition(scroller);
 
     const dx = newScroll.left - scrollPosition.current.left;
     const dy = newScroll.top - scrollPosition.current.top;
@@ -372,7 +376,18 @@ function useVirtualization(store: Store<BaseState>, params: ParamsWithDefaults, 
 
     scrollPosition.current = newScroll;
 
-    const direction = isScrolling ? ScrollDirection.forDelta(dx, dy) : ScrollDirection.NONE;
+    // A pass that observes no movement keeps the current direction. Writing `scrollTop`
+    // echoes a scroll event with no delta, and reading it as a stop would rebalance the
+    // buffers and commit, only for the next event to reallocate them and commit again.
+    // Only the settle pass knows that the scroll stopped.
+    let direction: ScrollDirection;
+    if (isScrolling) {
+      direction = ScrollDirection.forDelta(dx, dy);
+    } else if (isSettlePass) {
+      direction = ScrollDirection.NONE;
+    } else {
+      direction = scrollCache.direction;
+    }
 
     const didChangeDirection = scrollCache.direction !== direction;
 
@@ -520,6 +535,37 @@ function useVirtualization(store: Store<BaseState>, params: ParamsWithDefaults, 
 
   const scheduleUpdateRenderContext = () => {
     isUpdateScheduled.current = true;
+  };
+
+  /**
+   * Adopts the scroller's current position as one the consumer wrote, and renders the window
+   * for it. A corrective write, such as one keeping the content anchored while row heights
+   * change, is not the user scrolling: it keeps the scroll direction and the buffers allocated
+   * for it. Otherwise the engine would learn the position only from the scroll event the write
+   * echoes a task later, and read it as a scroll in whichever direction the correction went.
+   * The echoed event then carries no movement. Safe to call from a layout effect: the window
+   * is committed through the store rather than flushed synchronously.
+   */
+  const syncScrollPosition = () => {
+    const scroller = layout.refs.scroller.current;
+    if (!scroller) {
+      return;
+    }
+
+    scrollPosition.current = readScrollPosition(scroller);
+    forceUpdateRenderContext();
+
+    // `updateRenderContext` publishes the position only alongside a new render context.
+    const state = store.state.virtualization;
+    if (
+      state.scrollPosition.current.top !== scrollPosition.current.top ||
+      state.scrollPosition.current.left !== scrollPosition.current.left
+    ) {
+      store.set('virtualization', {
+        ...state,
+        scrollPosition: { current: { ...scrollPosition.current } },
+      });
+    }
   };
 
   const handleScroll = useEventCallback(() => {
@@ -860,6 +906,7 @@ function useVirtualization(store: Store<BaseState>, params: ParamsWithDefaults, 
     setPanels,
     forceUpdateRenderContext,
     scheduleUpdateRenderContext,
+    syncScrollPosition,
     ...createSpanningAPI(),
   };
 }
@@ -1069,6 +1116,7 @@ function deriveRenderContext(
     bufferAfter: scrollCache.buffer.columnAfter,
     positions: inputs.columnPositions,
     lastSize: inputs.lastColumnWidth,
+    carryOverAtEdges: inputs.layoutMode === 'sticky',
   });
 
   const firstColumnToRender = getFirstNonSpannedColumnToRender({
@@ -1190,16 +1238,25 @@ function getRowIndexesToRender(
   // `lastRowIndex` is exclusive: when it points past the last row, the window extends to
   // the end of the rows, trailing zero-height rows included.
   const lastPosition = RowsMeta.getPosition(rowsMeta, renderContext.lastRowIndex);
+  const endEdge =
+    (RowsMeta.getPosition(rowsMeta, rowsMeta.rowCount - 1) ?? 0) + inputs.lastRowHeight;
 
-  const firstIndexPadded = searchRows(rowsMeta, firstPosition, {
+  // In sticky mode, a direction change moves the window without resizing it. To hold that at
+  // the ends of the content, the part of a buffer that falls past one goes to the other side.
+  const carryOverAtEdges = inputs.layoutMode === 'sticky';
+  const unusedBefore = carryOverAtEdges ? Math.max(0, -firstPosition) : 0;
+  const unusedAfter = carryOverAtEdges
+    ? Math.max(0, (lastPosition ?? endEdge) + bufferAfter - endEdge)
+    : 0;
+
+  const firstIndexPadded = searchRows(rowsMeta, firstPosition - unusedAfter, {
     atStart: true,
-    lastPosition:
-      (RowsMeta.getPosition(rowsMeta, rowsMeta.rowCount - 1) ?? 0) + inputs.lastRowHeight,
+    lastPosition: endEdge,
   });
   const lastIndexPadded =
     lastPosition === undefined
       ? inputs.rows.length
-      : searchRows(rowsMeta, lastPosition + bufferAfter) + 1;
+      : searchRows(rowsMeta, lastPosition + bufferAfter + unusedBefore) + 1;
 
   return [
     clamp(firstIndexPadded, 0, inputs.rows.length),
@@ -1216,6 +1273,7 @@ function getIndexesToRender({
   maxLastIndex,
   positions,
   lastSize,
+  carryOverAtEdges = false,
 }: {
   firstIndex: number;
   lastIndex: number;
@@ -1225,9 +1283,25 @@ function getIndexesToRender({
   maxLastIndex: number;
   positions: number[];
   lastSize: number;
+  /**
+   * Gives the part of a buffer that falls past either end of the content to the other side, so
+   * the rendered range keeps its size wherever the viewport is.
+   */
+  carryOverAtEdges?: boolean;
 }) {
-  const firstPosition = positions[firstIndex] - bufferBefore;
-  const lastPosition = positions[lastIndex] + bufferAfter;
+  let firstPosition = positions[firstIndex] - bufferBefore;
+  let lastPosition = positions[lastIndex] + bufferAfter;
+
+  if (carryOverAtEdges) {
+    const startEdge = positions[minFirstIndex] ?? 0;
+    const endEdge = positions[maxLastIndex] ?? (positions[positions.length - 1] ?? 0) + lastSize;
+    // `positions[lastIndex]` is undefined when the viewport reaches the last item.
+    const lastEdge = positions[lastIndex] ?? endEdge;
+    const unusedBefore = Math.max(0, startEdge - firstPosition);
+    const unusedAfter = Math.max(0, lastEdge + bufferAfter - endEdge);
+    firstPosition -= unusedAfter;
+    lastPosition = lastEdge + bufferAfter + unusedBefore;
+  }
 
   const firstIndexPadded = binarySearch(firstPosition, positions, {
     atStart: true,
