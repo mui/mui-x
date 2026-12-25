@@ -1108,6 +1108,29 @@ describe.skipIf(isJSDOM)('<DataGridPro /> - Data source tree data', () => {
       expect(apiRef.current!.getRow('c1').website).to.equal('new');
     });
 
+    it('should bypass and refresh the cache when `dataSource.fetchRows(parentId)` is called with `skipCache`', async () => {
+      let website = 'old';
+      const respond = vi.fn(async (params: GridGetRowsParams) =>
+        NESTED_DATA[JSON.stringify(params.groupKeys)].map((row) => ({ ...row, website })),
+      );
+      await renderWithExpandedParent({ dataSourceCache: undefined, respond });
+      respond.mockClear();
+      website = 'new';
+
+      await act(async () => apiRef.current!.dataSource.fetchRows('p1'));
+      expect(respond.mock.calls.length).to.equal(0);
+      expect(apiRef.current!.getRow('c1').website).to.equal('old');
+
+      await act(async () => apiRef.current!.dataSource.fetchRows('p1', { skipCache: true }));
+      await waitFor(() => expect(apiRef.current!.getRow('c1').website).to.equal('new'));
+      expect(respond.mock.calls.length).to.equal(1);
+      expect(respond.mock.lastCall![0]).not.to.have.property('skipCache');
+
+      await act(async () => apiRef.current!.dataSource.fetchRows('p1'));
+      expect(respond.mock.calls.length).to.equal(1);
+      expect(apiRef.current!.getRow('c1').website).to.equal('new');
+    });
+
     it('should keep an updated nested row under its parent', async () => {
       await renderWithExpandedParent();
 

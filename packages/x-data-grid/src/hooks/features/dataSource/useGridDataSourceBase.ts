@@ -149,7 +149,12 @@ export const useGridDataSourceBase = <Api extends GridPrivateApiCommunity>(
 
       if (parentId != null && parentId !== GRID_ROOT_GROUP_ID && props.signature !== 'DataGrid') {
         // Like the root rows, a public call replaces the request in flight, the grid's own ones don't.
-        options.fetchRowChildren?.([parentId], [fetchParams], showChildrenLoading, invalidate);
+        options.fetchRowChildren?.(
+          [parentId],
+          [{ ...fetchParams, skipCache }],
+          showChildrenLoading,
+          invalidate,
+        );
         return;
       }
 

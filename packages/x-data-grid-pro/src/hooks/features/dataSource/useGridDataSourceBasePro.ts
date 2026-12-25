@@ -163,6 +163,7 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
 
   const fetchRowChildren = React.useCallback<GridDataSourcePrivateApiPro['fetchRowChildren']>(
     async (id, argParams) => {
+      const { skipCache, ...getRowsParams } = argParams ?? {};
       const requestKey = nestedDataManager.getRequestKey(argParams);
       // A request that `clear()` aborted, or that another request for the same range replaced,
       // must not touch the state of the one sent after it.
@@ -195,15 +196,16 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
       const fetchParams = {
         ...gridGetRowsParamsSelector(apiRef),
         ...pipedParams,
-        ...argParams,
+        ...getRowsParams,
         groupKeys: rowNode.path,
       };
 
       const cacheKeys = cacheChunkManager.getCacheKeys(fetchParams);
       const responses = cacheKeys.map((cacheKey) => cache.get(cacheKey));
-      const cachedData = responses.some((response) => response === undefined)
-        ? undefined
-        : CacheChunkManager.mergeResponses(responses as GridGetRowsResponsePro[]);
+      const cachedData =
+        skipCache || responses.some((response) => response === undefined)
+          ? undefined
+          : CacheChunkManager.mergeResponses(responses as GridGetRowsResponsePro[]);
 
       if (cachedData !== undefined) {
         nestedDataManager.setRequestSettled(id, requestKey);
