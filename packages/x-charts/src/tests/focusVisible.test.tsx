@@ -97,7 +97,14 @@ describe.skipIf(isJSDOM)('Charts - theme.focusVisible', () => {
       await act(() => send(userEvent));
     };
 
-    afterEach(() => sendRealInput((input) => input.keyboard('{Tab}')));
+    afterEach(() =>
+      sendRealInput(async (input) => {
+        await input.keyboard('{Tab}');
+        await input.hover(document.documentElement, {
+          position: { x: window.innerWidth - 1, y: window.innerHeight - 1 },
+        });
+      }),
+    );
 
     it('does not draw the container ring', async () => {
       const { container } = renderWithTheme(ringTheme, barChart);
