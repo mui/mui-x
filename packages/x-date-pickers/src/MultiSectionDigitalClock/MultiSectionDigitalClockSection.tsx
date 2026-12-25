@@ -119,10 +119,10 @@ const MultiSectionDigitalClockSectionItem = styled(MenuItem, {
     },
     ...(theme.focusVisible
       ? {
-          '&.Mui-focusVisible': getSelectedFocusVisible(
-            theme,
-            (theme.vars || theme).palette.primary.contrastText,
-          ),
+          '&.Mui-focusVisible, &:focus-visible': {
+            ...theme.applyFocusVisible?.('inset'),
+            ...getSelectedFocusVisible(theme, (theme.vars || theme).palette.primary.contrastText),
+          },
         }
       : {
           '&:focus-visible': {

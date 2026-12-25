@@ -115,8 +115,7 @@ const PickersInputRoot = styled(PickersInputBaseRoot, {
       {
         props: ({ ownerState }) => Boolean(theme.focusVisible) && !ownerState.inputHasUnderline,
         style: {
-          [`&.${pickersInputClasses.focused}`]:
-            theme.applyFocusVisible?.('inset') ?? theme.focusVisible,
+          [`&.${pickersInputClasses.focused}`]: theme.applyFocusVisible?.('inset'),
           paddingInline: 4,
         },
       },

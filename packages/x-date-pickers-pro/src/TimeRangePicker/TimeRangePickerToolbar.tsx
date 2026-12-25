@@ -82,7 +82,7 @@ const TimeRangePickerToolbarRoot = styled(PickersToolbar, {
   },
   ...(theme.focusVisible && {
     [`& .${buttonBaseClasses.root}.${buttonBaseClasses.focusVisible}`]:
-      theme.applyFocusVisible?.('inset') ?? theme.focusVisible,
+      theme.applyFocusVisible?.('inset'),
   }),
 }));
 

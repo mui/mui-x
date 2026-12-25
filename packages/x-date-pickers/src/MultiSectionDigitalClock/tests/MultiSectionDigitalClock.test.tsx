@@ -6,7 +6,9 @@ import {
   adapterToUse,
   multiSectionDigitalClockHandler,
 } from 'test/utils/pickers';
-import { screen, within } from '@mui/internal-test-utils';
+import { act, screen, within } from '@mui/internal-test-utils';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
+import { isJSDOM } from 'test/utils/skipIf';
 import { vi, describe, it, expect } from 'vitest';
 
 describe('<MultiSectionDigitalClock />', () => {
@@ -258,4 +260,31 @@ describe('<MultiSectionDigitalClock />', () => {
       expect(setScrollTop).toHaveBeenCalledTimes(1);
     });
   });
+
+  it.skipIf(isJSDOM)(
+    'draws the focus ring on the selected option when a key keeps the focus after a click with theme.focusVisible',
+    async () => {
+      render(
+        <ThemeProvider theme={createTheme({ focusVisible: true })}>
+          <MultiSectionDigitalClock defaultValue={adapterToUse.date('2019-02-02T08:30:00')} />
+        </ThemeProvider>,
+      );
+      const option = screen.getByRole('option', { name: 'AM' });
+      const { userEvent: input } = await import('vitest/browser');
+
+      await act(async () => {
+        await input.click(option);
+        await input.hover(document.documentElement, {
+          position: { x: window.innerWidth - 1, y: window.innerHeight - 1 },
+        });
+      });
+      expect(option).to.have.attribute('aria-selected', 'true');
+      expect(option).to.have.style('outline-style', 'none');
+
+      await act(() => input.keyboard('{Home}'));
+
+      expect(document.activeElement).to.equal(option);
+      expect(option).to.have.style('outline-style', 'solid');
+    },
+  );
 });

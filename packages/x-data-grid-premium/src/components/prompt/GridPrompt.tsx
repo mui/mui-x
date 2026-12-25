@@ -183,7 +183,7 @@ const PromptChangesToggle = styled('button', {
   },
   ...(theme.focusVisible
     ? {
-        '&:focus-visible': theme.applyFocusVisible?.('inset') ?? theme.focusVisible,
+        '&:focus-visible': theme.applyFocusVisible?.('inset'),
       }
     : {
         '&:focus-visible': {

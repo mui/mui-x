@@ -74,7 +74,8 @@ The demo below uses a two-color focus ring: an outline, with a band in the paper
 
 :::warning
 The charts draw the focus ring of an item as an SVG shape, so only part of `theme.focusVisible` applies to it.
-`outlineWidth` and `outlineOffset` must be numbers or `px` values, and only a `boxShadow` in the form `0 0 0 <length>px <color>` is drawn.
+`outlineWidth` and `outlineOffset` must be numbers or `px` values, and only the `boxShadow` layers in the form `0 0 0 <length>px <color>` are drawn.
+When `outlineColor` is `transparent` and no `boxShadow` layer can be drawn, the charts keep their default focus indicator.
 A negative `outlineOffset` counts as `0`, so the focus ring touches the edge of the item.
 `outlineStyle` and `insetOverrides` don't apply, because the focus ring of an item is always a solid line outside it.
 :::

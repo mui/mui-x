@@ -102,7 +102,6 @@ describe.skipIf(isJSDOM)('Charts - theme.focusVisible', () => {
         await input.keyboard('{Tab}');
         await input.hover(document.documentElement, {
           position: { x: window.innerWidth - 1, y: window.innerHeight - 1 },
-          force: true,
         });
       }),
     );
@@ -205,6 +204,76 @@ describe.skipIf(isJSDOM)('Charts - theme.focusVisible', () => {
     expect(await readPixel(svg, x, y)).not.to.be.oneOf([RING, BAND]);
     expect(await readPixel(svg, rect.right + 1.5, y)).to.equal(BAND);
     expect(await readPixel(svg, rect.right + 5, y)).to.equal(RING);
+  });
+
+  it('paints every band layer of a two-layer ring with a transparent outline', async () => {
+    const OUTER = 'rgb(0, 0, 255)';
+    const { container, user } = renderWithTheme(
+      createTheme({
+        focusVisible: {
+          outlineColor: 'transparent',
+          boxShadow: `0 0 0 2px ${BAND}, 0 0 0 4px ${OUTER}`,
+        },
+      }),
+      <BarChart
+        {...size}
+        {...withoutOverlays}
+        series={[{ data: [4, 7, 3] }]}
+        xAxis={[{ data: ['A', 'B', 'C'] }]}
+      />,
+    );
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+
+    const bar = container.querySelector(`.${barClasses.element}`)!;
+    const svg = bar.closest('svg')!;
+    const { y, rect } = centerOf(bar);
+    expect(await readPixel(svg, rect.right + 1, y)).to.equal(BAND);
+    expect(await readPixel(svg, rect.right + 3, y)).to.equal(OUTER);
+  });
+
+  it('keeps the default indicator when the transparent ring has no band it can draw', async () => {
+    const { container, user } = renderWithTheme(
+      createTheme({ focusVisible: { outlineColor: 'transparent', boxShadow: `0 0 4px ${RING}` } }),
+      <BarChart
+        {...size}
+        {...withoutOverlays}
+        series={[{ data: [4, 7, 3] }]}
+        xAxis={[{ data: ['A', 'B', 'C'] }]}
+      />,
+    );
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+
+    expect(container.querySelector('[stroke="transparent"]')).to.equal(null);
+    expect(container.querySelector('[stroke="rgba(0, 0, 0, 0.87)"]')).not.to.equal(null);
+  });
+
+  it('draws the line mark ring above marks larger than the default', async () => {
+    const { container, user } = renderWithTheme(
+      ringTheme,
+      <LineChart
+        {...size}
+        {...withoutOverlays}
+        series={[
+          { data: [2, 3, 7], showMark: true },
+          { data: [3, 4, 10], showMark: true },
+        ]}
+        xAxis={[{ data: [1, 2, 3] }]}
+        sx={{ [`& .${lineClasses.mark}`]: { r: 12 } }}
+      />,
+    );
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+    await user.keyboard('[ArrowRight]');
+
+    const ring = getRing(container)!;
+    const svg = ring.closest('svg')!;
+    const { y, rect } = centerOf(ring);
+    expect(await readPixel(svg, rect.right + 2.75, y)).to.equal(RING);
   });
 
   it('keeps the ring outside a non-circle line mark', async () => {

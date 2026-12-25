@@ -69,4 +69,24 @@ describe.skipIf(isJSDOM)('Premium charts - theme.focusVisible', () => {
     expect(ringRect.width).to.be.closeTo(itemRect.width, 0.5);
     expect(ringRect.height).to.be.closeTo(itemRect.height, 0.5);
   });
+
+  it('draws the ring around a radial bar whose value is zero', async () => {
+    const { container, user } = render(
+      <ThemeProvider theme={theme}>
+        <RadialBarChart
+          {...config}
+          series={[{ data: [0, 5] }]}
+          rotationAxis={[{ scaleType: 'band', data: ['Jan', 'Feb'] }]}
+        />
+      </ThemeProvider>,
+    );
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+
+    const ring = [...container.querySelectorAll(`[stroke="${RING}"]`)].find(
+      (element) => !element.closest('mask'),
+    )!;
+    expect(ring.getBoundingClientRect().width).to.be.greaterThan(4);
+  });
 });

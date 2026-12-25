@@ -75,7 +75,7 @@ const DefaultMonthButton = styled('button', {
             (theme.vars || theme).palette.action.hoverOpacity,
           ),
         },
-        '&:focus-visible': theme.applyFocusVisible?.('inset') ?? theme.focusVisible,
+        '&:focus-visible': theme.applyFocusVisible?.('inset'),
       }
     : {
         '&:focus': {
