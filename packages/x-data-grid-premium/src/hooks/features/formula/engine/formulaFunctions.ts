@@ -266,10 +266,15 @@ const roundDefinition: FormulaFunctionDefinition = {
       }
       digits = Math.trunc(digitsValue);
     }
-    const factor = 10 ** digits;
+    // Scale by an exact power of ten: 10 ** -5 is not exact, so 37 / 10 ** -5 is 3699999.9999999995.
+    const factor = 10 ** Math.abs(digits);
+    const scaled = digits >= 0 ? Math.abs(value) * factor : Math.abs(value) / factor;
+    // Excel keeps 15 significant digits, so 1.005 * 100 (100.49999999999999 in binary) is read as
+    // the half it was typed as. Above 1e15 that would cut real digits, so the full value is kept.
     // Excel rounds halves away from zero: ROUND(-2.5, 0) is -3.
+    const rounded = Math.round(scaled < 1e15 ? Number(scaled.toPrecision(15)) : scaled);
     // Non-finite results are caught by the evaluator's result check.
-    return (Math.sign(value) * Math.round(Math.abs(value) * factor)) / factor;
+    return Math.sign(value) * (digits >= 0 ? rounded / factor : rounded * factor);
   },
 };
 
