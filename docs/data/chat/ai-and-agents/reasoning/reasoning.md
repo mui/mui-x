@@ -49,6 +49,31 @@ interface ChatReasoningMessagePart {
 The `state` field transitions from `'streaming'` while deltas are arriving to `'done'` once the reasoning section is complete.
 The [built-in renderer](#default-rendering) uses this to keep the disclosure expanded and show a live "Thinking…" label while deltas arrive — use `state` (or the `streaming` ownerState flag in slots) the same way in custom UIs.
 
+## Default expanded state
+
+By default, the reasoning disclosure is expanded while it streams and collapses once it's done.
+Use `partProps.reasoning.defaultExpanded` to change that—either a static `boolean`, or a resolver `(ownerState) => boolean | undefined`:
+
+```tsx
+<ChatBox
+  adapter={adapter}
+  slotProps={{
+    messageContent: {
+      partProps: {
+        // Keep reasoning collapsed, even while it streams.
+        reasoning: { defaultExpanded: false },
+      },
+    },
+  }}
+/>
+```
+
+The resolved value is applied whenever it changes—for example, when streaming ends—and a manual toggle is respected until then.
+Returning `undefined` from a resolver keeps the built-in behavior.
+When the disclosure collapses while it holds keyboard focus, focus moves to its summary.
+
+The tool card exposes the same option per tool name—see [Tool calling](/x/react-chat/ai-and-agents/tool-calling/#default-expanded-state).
+
 ## Customizing the reasoning slots
 
 The built-in renderer already displays reasoning in a collapsible section above the response text.

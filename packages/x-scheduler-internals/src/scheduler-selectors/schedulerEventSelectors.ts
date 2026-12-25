@@ -9,7 +9,9 @@ import type {
 import type { SchedulerState as State } from '../internals/utils/SchedulerStore/SchedulerStore.types';
 import { resolveResourceProperty } from './schedulerResourceSelectors';
 import { DEFAULT_EVENT_CREATION_CONFIG } from '../constants';
-import { getPrimaryResourceId } from '../internals/utils/event-utils';
+import { getPrimaryResourceId, isPropertyMissingSetter } from '../internals/utils/event-utils';
+import { resolveDuration } from '../internals/utils/duration-utils';
+import type { SchedulerDuration } from '../internals/utils/duration-utils';
 import { createEventRangeIndex } from '../internals/utils/event-range-index';
 
 /**
@@ -57,11 +59,6 @@ const isEventReadOnlySelector = (state: State, eventId: SchedulerEventId) => {
   });
 };
 
-const isPropertyMissingSetter = (
-  eventModelStructure: State['eventModelStructure'],
-  property: keyof SchedulerEvent,
-) => Boolean(eventModelStructure?.[property] && !eventModelStructure[property].setter);
-
 /**
  * Whether `eventModelStructure` can write both `start` and `end` back to the model. A date
  * declared with a getter but no setter is unrepresentable in the consumer's model — independent
@@ -103,29 +100,24 @@ export const schedulerEventSelectors = {
       if (creationConfig === true) {
         return DEFAULT_EVENT_CREATION_CONFIG;
       }
-      return {
-        ...DEFAULT_EVENT_CREATION_CONFIG,
-        ...creationConfig,
-      };
+      const { duration, durationUnit } = resolveDuration(
+        creationConfig,
+        DEFAULT_EVENT_CREATION_CONFIG,
+      );
+      return { ...DEFAULT_EVENT_CREATION_CONFIG, ...creationConfig, duration, durationUnit };
     },
   ),
   /**
-   * Gets the default duration (in minutes) for newly created events.
-   * This can be used when you need the value event on read-only calendar.
+   * Gets the default duration for newly created events.
+   * This can be used when you need the value even on a read-only calendar.
    */
-  defaultEventDuration: (state: State) => {
-    const eventCreation = state.eventCreation;
-    if (typeof eventCreation === 'boolean') {
-      return DEFAULT_EVENT_CREATION_CONFIG.duration;
-    }
-
-    return eventCreation?.duration ?? DEFAULT_EVENT_CREATION_CONFIG.duration;
+  defaultEventDuration: (state: State): SchedulerDuration => {
+    const { duration, durationUnit } = resolveDuration(
+      typeof state.eventCreation === 'boolean' ? undefined : state.eventCreation,
+      DEFAULT_EVENT_CREATION_CONFIG,
+    );
+    return { duration, durationUnit };
   },
-  /**
-   * The deletion config, or `false` when deleting from the UI is disabled (`eventDeletion={false}`
-   * or a read-only scheduler). Programmatic deletion through the store ignores it.
-   */
-  deletionConfig: (state: State) => (state.readOnly ? false : state.eventDeletion),
   /**
    * Whether an occurrence whose own `resource` carries no shape (`null`/`undefined`) should
    * be edited/created as multi-resource. Reads `eventCreation.canHaveMultipleResources`
@@ -152,7 +144,7 @@ export const schedulerEventSelectors = {
     const event = processedEventSelector(state, eventId);
     if (!event) {
       throw new Error(
-        `MUI X Scheduler: Event with id="${eventId}" was not found. ` +
+        `Scheduler: Event with id="${eventId}" was not found. ` +
           'The requested event does not exist in the scheduler state. ' +
           'Verify the event id is correct and the event has been added.',
       );
@@ -163,11 +155,24 @@ export const schedulerEventSelectors = {
   isReadOnly: isEventReadOnlySelector,
   /** Used by writers where no event exists yet (a creation), or that write the whole model into a new one (a copy). */
   canWriteEventDates: (state: State) => canWriteEventDatesSelector(state.eventModelStructure),
+  /** A creation must be able to store the all-day flag and row imposed by its target. */
+  creationConfigForTarget: (
+    state: State,
+    allDay: boolean,
+    resourceId: SchedulerResourceId | null,
+  ) => {
+    if (
+      (allDay && isPropertyMissingSetter(state.eventModelStructure, 'allDay')) ||
+      (resourceId != null && isPropertyMissingSetter(state.eventModelStructure, 'resource'))
+    ) {
+      return false;
+    }
+    return schedulerEventSelectors.creationConfig(state);
+  },
   /**
    * The dates `eventModelStructure` declares with a getter but no setter, so they can't be
-   * written back to the model. `removeUnwritableDates` drops them from a resize-style change,
-   * the scheduling plugin refuses a cascade carrying one, and every refusal names them in its
-   * dev warning (`datesNotWritableReason`).
+   * written back to the model. The scheduling plugin refuses a cascade carrying one, and every
+   * refusal names them in its dev warning (`datesNotWritableReason`).
    */
   unwritableDates: (state: State): SchedulerEventSide[] =>
     (['start', 'end'] as const).filter((property) =>
@@ -220,10 +225,16 @@ export const schedulerEventSelectors = {
   idList: (state: State) => state.eventIdList,
   modelList: (state: State) => state.eventModelList,
   modelLookup: (state: State) => state.eventModelLookup,
+  /**
+   * Returns the event as it was provided, or `null` if no event has this id.
+   */
+  model: (state: State, eventId: SchedulerEventId) => state.eventModelLookup.get(eventId) ?? null,
   processedEventLookup: (state: State) => state.processedEventLookup,
+  // Dragging in creates an event, so the scheduler's readOnly prop always applies.
+  // Dragging out moves an existing event whose own permissions were checked by isDraggable.
   canDragEventsFromTheOutside: (state: State) =>
     state.canDragEventsFromTheOutside && !state.readOnly,
-  canDropEventsToTheOutside: (state: State) => state.canDropEventsToTheOutside && !state.readOnly,
+  canDropEventsToTheOutside: (state: State) => state.canDropEventsToTheOutside,
   isDraggable: (state: State, eventId: SchedulerEventId) => {
     if (!canMoveDatesSelector(state, eventId)) {
       return false;
@@ -242,6 +253,13 @@ export const schedulerEventSelectors = {
       valueInState: state.areEventsDraggable,
     });
   },
+  /**
+   * Whether the UI can offer Delete for this event. Confirmation checks the event again.
+   */
+  isDeletable: (state: State, eventId: SchedulerEventId) =>
+    state.eventDeletion !== false &&
+    state.processedEventLookup.has(eventId) &&
+    !isEventReadOnlySelector(state, eventId),
   isResizable: (state: State, eventId: SchedulerEventId, side: SchedulerEventSide) => {
     if (isEventReadOnlySelector(state, eventId)) {
       return false;

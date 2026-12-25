@@ -20,7 +20,7 @@ export const serializeIdentifier = <
   const serializer = seriesConfig[identifier.type]?.identifierSerializer;
   if (!serializer) {
     throw new Error(
-      `MUI X Charts: No identifier serializer found for series type "${identifier.type}". ` +
+      `Charts: No identifier serializer found for series type "${identifier.type}". ` +
         'This internal error occurs when the series configuration is incomplete.',
     );
   }

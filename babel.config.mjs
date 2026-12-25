@@ -1,71 +1,33 @@
 import getBaseConfig from '@mui/internal-code-infra/babel-config';
-import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
 import generateReleaseInfo from './scripts/generateReleaseInfo.mjs';
-
-const filename = fileURLToPath(import.meta.url);
-const dirname = path.dirname(filename);
-
-const errorCodesPath = path.resolve(dirname, './docs/public/static/error-codes.json');
-
-/**
- * @typedef {import('@babel/core')} babel
- */
 
 /** @type {babel.ConfigFunction} */
 export default function getBabelConfig(api) {
   const baseConfig = getBaseConfig(api);
 
-  baseConfig.plugins.push([
-    '@mui/internal-babel-plugin-minify-errors',
-    {
-      detection: 'opt-out',
-      errorCodesPath,
-      outExtension: process.env.MUI_OUT_FILE_EXTENSION ?? undefined,
-    },
-  ]);
-
-  const displayNamePlugin = baseConfig.plugins.find(
-    (p) => p[2] === '@mui/internal-babel-plugin-display-name',
+  // Hoisting static JSX lets React skip re-rendering elements such as `<ChartsWatermark />`. Those
+  // components rely on that re-render to pick up refs attached after their first render.
+  baseConfig.plugins = baseConfig.plugins.filter(
+    (plugin) => plugin[2] !== '@babel/plugin-transform-react-constant-elements',
   );
 
-  if (displayNamePlugin) {
-    displayNamePlugin[1] ??= {};
-    displayNamePlugin[1].allowedCallees = {
-      ...displayNamePlugin[1].allowedCallees,
-      '@mui/x-internals/forwardRef': ['forwardRef'],
-    };
+  if (process.env.NODE_ENV === 'production' && !process.env.TEST_BUILD) {
+    baseConfig.plugins.push([
+      'babel-plugin-react-remove-properties',
+      { properties: ['data-testid'] },
+    ]);
   }
 
-  if (process.env.NODE_ENV === 'production') {
-    if (!process.env.TEST_BUILD) {
-      baseConfig.plugins.push([
-        'babel-plugin-react-remove-properties',
-        { properties: ['data-testid'] },
-      ]);
-    }
-
-    if (process.env.BABEL_ENV) {
-      baseConfig.plugins.push([
-        'babel-plugin-search-and-replace',
-        {
-          rules: [
-            {
-              search: '__RELEASE_INFO__',
-              replace: generateReleaseInfo(),
-            },
-          ],
-        },
-      ]);
-
-      baseConfig.plugins.push([
-        'babel-plugin-transform-replace-expressions',
-        {
-          replace: [['__ALLOW_TEST_LICENSES__', 'false']],
-        },
-      ]);
-    }
+  if (process.env.NODE_ENV === 'production' && process.env.BABEL_ENV) {
+    baseConfig.plugins.push([
+      'babel-plugin-transform-replace-expressions',
+      {
+        replace: [
+          ["'__RELEASE_INFO__'", JSON.stringify(generateReleaseInfo())],
+          ['__ALLOW_TEST_LICENSES__', 'false'],
+        ],
+      },
+    ]);
   }
 
   // Babel 8 deprecates the plugin's `loose` option in favour of the four assumptions it used to

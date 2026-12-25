@@ -116,6 +116,7 @@ const ptBRDialog: SchedulerDialogTranslations = {
   eventChangedWhileConfirmingError:
     'Este evento mudou enquanto a confirmação de exclusão estava aberta, então ele não foi excluído. Tente excluí-lo novamente.',
   datesNotWritableError: 'Esta data não pode ser alterada, então a alteração não foi aplicada.',
+  // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
   eventNotCreatableError:
     'Isto não pode ser salvo como um novo evento, então a alteração não foi aplicada.',
   readOnlyEventMovedError: (title) =>
@@ -140,7 +141,12 @@ const ptBREvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `De ${start} a ${end}`,
   eventAriaLabelAllDay: 'O dia todo',
   eventAriaLabelRecurring: 'Recorrente',
-  resourceAriaLabel: (resourceName) => `Recurso: ${resourceName}`,
+  resourceAriaLabel: (resourceName, position) => {
+    if (position === 'following') {
+      return resourceName;
+    }
+    return `${position === 'first' ? 'Recursos' : 'Recurso'}: ${resourceName}`;
+  },
   eventAriaLabel: ({ title, when, date, resource, recurring }) =>
     [title, when, date, resource, recurring].filter(Boolean).join(', '),
 };
