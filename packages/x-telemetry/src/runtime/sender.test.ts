@@ -42,6 +42,8 @@ describe.runIf(isJSDOM)('Telemetry: sendMuiXTelemetryEvent', () => {
     ({ muiXTelemetrySettings } = await import('@mui/x-telemetry'));
     ({ getTelemetryEnvConfig } = await import('./config'));
     vi.stubEnv('NODE_ENV', 'development');
+    // Our own CI sets it.
+    vi.stubEnv('CI', undefined);
     fetchSpy = vi.fn().mockResolvedValue(new Response('ok', { status: 200 }));
     vi.stubGlobal('fetch', fetchSpy);
     // The shared test setup disables telemetry.
@@ -90,6 +92,37 @@ describe.runIf(isJSDOM)('Telemetry: sendMuiXTelemetryEvent', () => {
     await sendMuiXTelemetryEvent(testEvent);
 
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('should not send telemetry in CI when the postinstall script did not run', async () => {
+    telemetryContext.traits.isCI = undefined;
+    vi.stubEnv('CI', 'true');
+
+    const { default: sendMuiXTelemetryEvent } = await import('./sender');
+    await sendMuiXTelemetryEvent(testEvent);
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('should report CI and automated browsers when explicitly enabled', async () => {
+    muiXTelemetrySettings.enableTelemetry();
+    vi.stubEnv('CI', 'true');
+    vi.stubGlobal('navigator', { webdriver: true });
+
+    const { default: sendMuiXTelemetryEvent } = await import('./sender');
+    await sendMuiXTelemetryEvent(testEvent);
+
+    const [{ context }] = JSON.parse(fetchSpy.mock.calls[0][1].body);
+    expect(context).toMatchObject({ isCI: true, isAutomated: true });
+  });
+
+  it('should send telemetry when CI is explicitly set to false', async () => {
+    vi.stubEnv('CI', 'false');
+
+    const { default: sendMuiXTelemetryEvent } = await import('./sender');
+    await sendMuiXTelemetryEvent(testEvent);
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
   it('should not send telemetry when opted out via env var', async () => {

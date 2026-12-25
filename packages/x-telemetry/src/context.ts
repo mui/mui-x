@@ -38,6 +38,8 @@ export interface TelemetryContextType {
     sessionId?: string | null;
     isDocker?: boolean;
     isCI?: boolean;
+    // Whether the browser is controlled by an automation tool (`navigator.webdriver`).
+    isAutomated?: boolean;
   };
 }
 
