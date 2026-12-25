@@ -72,8 +72,8 @@ export function useDependencySelectionInteraction(elementRef: React.RefObject<El
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      // Typing in the event dialog (or any editable) must not touch the arrows.
-      if (isGuardedKeyTarget(event)) {
+      // The focused event already used the key, or the user is typing in an editable.
+      if (event.defaultPrevented || isGuardedKeyTarget(event)) {
         return;
       }
       if (event.key === 'Delete' || event.key === 'Backspace') {
@@ -163,12 +163,11 @@ export function useDependencySelectionInteraction(elementRef: React.RefObject<El
       doc.addEventListener('keydown', disarm, { capture: true });
     };
 
-    // Capture: an arrow selected while an event keeps focus gets the key before the event.
-    doc.addEventListener('keydown', handleKeyDown, { capture: true });
+    doc.addEventListener('keydown', handleKeyDown);
     doc.addEventListener('focusin', handleFocusIn);
     doc.addEventListener('pointerdown', handlePointerDown);
     return () => {
-      doc.removeEventListener('keydown', handleKeyDown, { capture: true });
+      doc.removeEventListener('keydown', handleKeyDown);
       doc.removeEventListener('focusin', handleFocusIn);
       doc.removeEventListener('pointerdown', handlePointerDown);
     };

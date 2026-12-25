@@ -545,7 +545,7 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
   };
 
   const handleDelete = () => {
-    deleteOccurrenceAndRestoreFocus(store, occurrence, anchor, onClose);
+    deleteOccurrenceAndRestoreFocus(store, occurrence, anchor);
   };
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: string) => {

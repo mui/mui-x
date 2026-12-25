@@ -42,8 +42,8 @@ export const EventContextMenuContext = React.createContext<
 
 /**
  * Returns `undefined` outside a provider (unlike most context hooks in this package) so
- * `EventContextMenuTrigger` can be used anywhere `EventEditingTrigger` is, degrading gracefully
- * to edit-only behavior where no context menu surface is mounted.
+ * `EventContextMenuTrigger` can be used anywhere `EventEditingTrigger` is, without the menu where no
+ * context menu surface is mounted.
  */
 export function useEventContextMenuContext(): EventContextMenuContextValue | undefined {
   return React.useContext(EventContextMenuContext);
@@ -159,8 +159,8 @@ export function EventContextMenuProvider(props: EventContextMenuProviderProps) {
  * (or the next agenda event) when it was focused.
  *
  * On a coarse pointer, activation arms the toolbar instead of opening the dialog directly
- * (`editingModePolicy.ts`), and that toolbar already exposes Edit and Delete — so right-click and
- * the keyboard shortcuts fall through to their default behavior here instead of also opening a
+ * (`editingModePolicy.ts`), and that toolbar already exposes Edit and Delete — so right-click,
+ * Shift+F10 and the Menu key fall through to their default behavior here instead of also opening a
  * redundant menu whose own Edit item would otherwise just re-arm a no-op.
  *
  * A link event (a read-only event with an `href`) keeps the native link behavior: it only moves
@@ -268,20 +268,14 @@ function EventButtonTrigger(props: EventTriggerVariantProps) {
       if (event.defaultPrevented || event.baseUIHandlerPrevented) {
         return;
       }
-      if (isDeleteKey(event)) {
+      if (
+        isDeleteKey(event) &&
         // Not from an element inside the event, such as an input.
-        if (
-          event.target === event.currentTarget &&
-          schedulerEventSelectors.isDeletable(store.state, occurrence.id)
-        ) {
-          event.preventDefault();
-          deleteOccurrenceAndRestoreFocus(store, occurrence, event.currentTarget, () => {
-            // An armed event would stay armed once deleted.
-            if (schedulerOtherSelectors.isEditedOccurrence(store.state, occurrence.key)) {
-              store.stopEditing();
-            }
-          });
-        }
+        event.target === event.currentTarget &&
+        schedulerEventSelectors.isDeletable(store.state, occurrence.id)
+      ) {
+        event.preventDefault();
+        deleteOccurrenceAndRestoreFocus(store, occurrence, event.currentTarget);
         return;
       }
       if (!isContextMenuKey(event) || !menuContext || isCoarsePointer()) {

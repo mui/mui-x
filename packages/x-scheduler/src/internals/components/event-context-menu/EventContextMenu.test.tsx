@@ -1,15 +1,9 @@
 import * as React from 'react';
 import { act, screen, fireEvent, waitFor } from '@mui/internal-test-utils';
-import {
-  createMatchMedia,
-  createSchedulerRenderer,
-  EventBuilder,
-  StateWatcher,
-} from 'test/utils/scheduler';
+import { createMatchMedia, createSchedulerRenderer, EventBuilder } from 'test/utils/scheduler';
 import { StandaloneDayView } from '@mui/x-scheduler/day-view';
 import { StandaloneAgendaView } from '@mui/x-scheduler/agenda-view';
 import type { SchedulerEvent } from '@mui/x-scheduler/models';
-import { SchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mergeProps } from '@base-ui/react/merge-props';
 import type { WithBaseUIEvent } from '@base-ui/react/internals/types';
@@ -773,6 +767,16 @@ describe('EventContextMenu', () => {
       expect(screen.queryByRole('textbox', { name: /Event title/i })).to.equal(null);
     });
 
+    it('should not open the confirmation dialog on Delete', () => {
+      renderReadOnlyEvent();
+      const event = getEvent(/Read-only event/i);
+      act(() => event.focus());
+
+      fireEvent.keyDown(event, { key: 'Delete' });
+
+      expect(screen.queryByRole('dialog')).to.equal(null);
+    });
+
     it('should not offer Delete when opened with the keyboard either', () => {
       renderReadOnlyEvent();
       const event = getEvent(/Read-only event/i);
@@ -824,39 +828,45 @@ describe('EventContextMenu', () => {
       expect(screen.getByRole('button', { name: 'Edit event' })).not.to.equal(null);
     });
 
-    it('should disarm the event when it is deleted with the Delete key', () => {
-      const eventBuilder = EventBuilder.new()
-        .title('Morning Meeting')
-        .singleDay('2025-07-03T10:00:00Z', 60);
-      let editingOccurrence: object | null = null;
-      render(
-        <EventCalendarProvider
-          events={[eventBuilder.build()]}
-          resources={[]}
-          eventDeletion={{ confirmation: false }}
-          onEventsChange={() => {}}
-        >
-          <StateWatcher
-            Context={SchedulerStoreContext}
-            selector={(state) => state.editingOccurrence}
-            onValueChange={(value) => {
-              editingOccurrence = value;
-            }}
-          />
-          <EventDialogProvider>
-            <EventContextMenuTrigger occurrence={eventBuilder.toOccurrence()}>
-              <button type="button">Morning Meeting</button>
-            </EventContextMenuTrigger>
-          </EventDialogProvider>
-        </EventCalendarProvider>,
-      );
+    it('should close the toolbar when the armed event is deleted with the Delete key', () => {
+      // The event stays rendered, so only disarming it closes the toolbar.
+      renderEvent(vi.fn(), { eventDeletion: { confirmation: false } });
       fireEvent.click(getEvent());
-      expect(editingOccurrence).to.have.property('mode', 'armed');
+      expect(screen.getByRole('button', { name: 'Edit event' })).not.to.equal(null);
 
       act(() => getEvent().focus());
       fireEvent.keyDown(getEvent(), { key: 'Delete' });
 
-      expect(editingOccurrence).to.equal(null);
+      expect(screen.queryByRole('button', { name: 'Edit event' })).to.equal(null);
+    });
+
+    it('should keep the toolbar open when the deletion of the armed event is canceled', async () => {
+      renderEvent();
+      fireEvent.click(getEvent());
+
+      act(() => getEvent().focus());
+      fireEvent.keyDown(getEvent(), { key: 'Delete' });
+      fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+      expect(await screen.findByRole('button', { name: 'Edit event' })).not.to.equal(null);
+    });
+
+    it('should keep the toolbar open when another event is deleted with the Delete key', () => {
+      const otherEvent = EventBuilder.new()
+        .title('Lunch')
+        .singleDay('2025-07-03T13:00:00Z', 60)
+        .build();
+      const { event, setProps, onEventsChange } = renderEvent(vi.fn(), {
+        eventDeletion: { confirmation: false },
+      });
+      setProps({ events: [event, otherEvent] });
+      fireEvent.click(getEvent());
+
+      act(() => getEvent(/Lunch/).focus());
+      fireEvent.keyDown(getEvent(/Lunch/), { key: 'Delete' });
+
+      expect(onEventsChange.mock.calls[0][0]).to.deep.equal([event]);
+      expect(screen.getByRole('button', { name: 'Edit event' })).not.to.equal(null);
     });
   });
 });

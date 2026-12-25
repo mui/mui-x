@@ -10,6 +10,7 @@ import type {
 import { createStartOfPlainDate, isEventOccurrence } from '@mui/x-scheduler-internals/internals';
 import type { BaseTemporal } from '@mui/x-scheduler-internals/internals';
 import type { EventCalendarStore } from '@mui/x-scheduler-internals/use-event-calendar';
+import type { SchedulerStoreInContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
 import { schedulerOtherSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
 import { eventCalendarClasses } from '../../event-calendar/eventCalendarClasses';
 
@@ -160,20 +161,36 @@ export function resolveFocusFallback(
     return snapshot.owner;
   }
 
-  const isAlsoRemoved = (candidate: AgendaFallbackCandidate) => {
-    if (candidate.eventId !== snapshot.eventId) {
-      return false;
-    }
-    if (scope === 'only-this') {
-      return candidate.occurrenceTimestamp === snapshot.occurrenceTimestamp;
-    }
-    if (scope === 'this-and-following') {
-      return candidate.occurrenceTimestamp >= snapshot.occurrenceTimestamp;
-    }
-    return true;
-  };
+  return pickNearestCandidate(
+    snapshot.candidates.filter((candidate) => !isRemovedByDelete(candidate, snapshot, scope)),
+  );
+}
 
-  return pickNearestCandidate(snapshot.candidates.filter((candidate) => !isAlsoRemoved(candidate)));
+type OccurrenceIdentity = Pick<FocusFallbackSnapshot, 'eventId' | 'occurrenceTimestamp'>;
+
+function getOccurrenceIdentity(occurrence: SchedulerRenderableEventOccurrence): OccurrenceIdentity {
+  return {
+    eventId: String(occurrence.id),
+    occurrenceTimestamp: getOccurrenceTimestamp(occurrence),
+  };
+}
+
+/** Whether deleting `deleted` with `scope` also removes `occurrence`. */
+function isRemovedByDelete(
+  occurrence: OccurrenceIdentity,
+  deleted: OccurrenceIdentity,
+  scope: RecurringEventScope | null,
+): boolean {
+  if (occurrence.eventId !== deleted.eventId) {
+    return false;
+  }
+  if (scope === 'only-this') {
+    return occurrence.occurrenceTimestamp === deleted.occurrenceTimestamp;
+  }
+  if (scope === 'this-and-following') {
+    return occurrence.occurrenceTimestamp >= deleted.occurrenceTimestamp;
+  }
+  return true;
 }
 
 /** The next of `survivors` after the removed element, else the previous one. */
@@ -279,27 +296,28 @@ export function useKeepFocusOnReplacement(
 }
 
 /**
- * Deletes `occurrence`, then moves focus to the fallback of `anchor` (the element it was opened
- * from) once the delete's scope (if any) is known. `onDelete` runs once the delete applies.
+ * Deletes `occurrence`. Once the delete applies, stops editing if it removed the edited occurrence,
+ * and moves focus to the fallback of `anchor` (the element it was opened from).
  */
 export function deleteOccurrenceAndRestoreFocus(
-  store: {
-    deleteOccurrence: (
-      occurrence: SchedulerRenderableEventOccurrence,
-      onDelete?: (scope?: RecurringEventScope) => void,
-    ) => void;
-  },
+  store: SchedulerStoreInContext<any, any>,
   occurrence: SchedulerRenderableEventOccurrence,
   anchor: HTMLElement | null | undefined,
-  onDelete?: () => void,
 ) {
   const snapshot = anchor
     ? captureFocusFallback(anchor, occurrence.id, getOccurrenceTimestamp(occurrence))
     : null;
 
-  store.deleteOccurrence(occurrence, (scope) => {
-    onDelete?.();
-    const focusFallback = snapshot ? resolveFocusFallback(snapshot, scope ?? null) : null;
+  store.deleteOccurrence(occurrence, (pickedScope) => {
+    const scope = pickedScope ?? null;
+    const edited = schedulerOtherSelectors.editingOccurrence(store.state);
+    if (
+      edited !== null &&
+      isRemovedByDelete(getOccurrenceIdentity(edited), getOccurrenceIdentity(occurrence), scope)
+    ) {
+      store.stopEditing();
+    }
+    const focusFallback = snapshot ? resolveFocusFallback(snapshot, scope) : null;
     // Deferred: a dialog's focus trap pulls back any focus moved while it is still mounted.
     setTimeout(() => focusFallback?.focus());
   });

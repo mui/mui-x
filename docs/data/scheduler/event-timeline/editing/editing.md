@@ -52,7 +52,7 @@ Use the `eventDeletion` prop to customize or disable this behavior.
 
 ### Disable event deletion
 
-Pass `eventDeletion={false}` to remove every delete action from the UI: the Delete button of the event toolbar, the Delete event button of the editing form, and the Delete item of the event context menu.
+Pass `eventDeletion={false}` to remove every delete action from the UI: the Delete button of the event toolbar, the Delete event button of the editing form, the Delete item of the event context menu, and the <kbd class="key">Delete</kbd> and <kbd class="key">Backspace</kbd> keys.
 Users can still edit, drag, and resize events.
 
 ```tsx
