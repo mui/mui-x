@@ -154,6 +154,18 @@ When creating events from the UI, the entered date/time is interpreted in the cu
 
 The created event does not include an explicit `timezone` field.
 As a result, when the event is processed, its original timezone is treated as `"default"`.
+Its `start` and `end` are written as instant strings in UTC, like `"2024-01-10T13:00:00.000Z"`, or as `YYYY-MM-DD` dates for an all-day event.
+
+## Editing an event
+
+When an event is moved, resized, or edited from the UI, its new `start` and `end` are written in the format the event already uses:
+
+- an instant string as an instant in UTC, like `"2024-01-10T13:00:00.000Z"`, even when the original string has another offset;
+- a wall-time string as a wall time in the event's `timezone`, like `"2024-01-10T09:00:00"`;
+- the dates of an all-day event as `YYYY-MM-DD` dates.
+
+The `displayTimezone` prop doesn't change this format.
+The `start` and `end` setters of `eventModelStructure` receive these strings.
 
 ## Recurring events and timezones [<span class="plan-premium"></span>](/x/introduction/licensing/#premium-plan 'Premium plan')
 
