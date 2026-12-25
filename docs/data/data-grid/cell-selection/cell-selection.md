@@ -72,7 +72,17 @@ When multiple selected cells form a continuous range of any size, the following 
 When a single cell is selected, all classes above are applied to that element.
 :::
 
-You can use these classes to create CSS selectors targeting specific corners of each range—for example, the demo below adds a border around the outside of the range.
+You can use these classes to create CSS selectors targeting specific corners of each range.
+
+By default, the Data Grid draws a border around the outside of each range, except when printing.
+To turn it off, set the `--DataGrid-rangeTop`, `--DataGrid-rangeBottom`, `--DataGrid-rangeStart`, and `--DataGrid-rangeEnd` CSS variables to `0 0 0 0 transparent` on `.MuiDataGrid-root .MuiDataGrid-cell.Mui-selected`.
+The `.MuiDataGrid-root` part makes the rule more specific than the Data Grid's own range styles, so it applies wherever your stylesheet loads.
+
+`--DataGrid-rangeStart` draws the edge of the first column of the range and `--DataGrid-rangeEnd` the edge of the last column.
+These edges are mirrored in right-to-left layouts, so flip the horizontal offset if you set your own shadows.
+For example, use `inset -2px 0 0 0` instead of `inset 2px 0 0 0` for `--DataGrid-rangeStart`.
+
+The demo below replaces the default border with its own lighter one.
 
 {{"demo": "CellSelectionRangeStyling.js", "bg": "inline"}}
 

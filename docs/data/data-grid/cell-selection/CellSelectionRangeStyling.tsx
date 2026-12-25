@@ -20,6 +20,10 @@ const StyledDataGridPremium = styled(DataGridPremium)(({ theme }) => {
     },
     [`& .${gridClasses.cell}.Mui-selected`]: {
       borderColor: alpha(theme.palette.primary.main, 0.1),
+      '--DataGrid-rangeTop': '0 0 0 0 transparent',
+      '--DataGrid-rangeBottom': '0 0 0 0 transparent',
+      '--DataGrid-rangeStart': '0 0 0 0 transparent',
+      '--DataGrid-rangeEnd': '0 0 0 0 transparent',
     },
     [`& .${gridClasses.cell}.Mui-selected.${gridClasses['cell--rangeTop']}`]: {
       borderTopColor: selectedCellBorder,
@@ -28,10 +32,10 @@ const StyledDataGridPremium = styled(DataGridPremium)(({ theme }) => {
       borderBottomColor: selectedCellBorder,
     },
     [`& .${gridClasses.cell}.Mui-selected.${gridClasses['cell--rangeLeft']}`]: {
-      borderLeftColor: selectedCellBorder,
+      borderInlineStartColor: selectedCellBorder,
     },
     [`& .${gridClasses.cell}.Mui-selected.${gridClasses['cell--rangeRight']}`]: {
-      borderRightColor: selectedCellBorder,
+      borderInlineEndColor: selectedCellBorder,
     },
   };
 });
