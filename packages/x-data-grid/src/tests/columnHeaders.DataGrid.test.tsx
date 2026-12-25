@@ -330,6 +330,23 @@ describe('<DataGrid /> - Column headers', () => {
     expect(getColumnHeaderCell(1)).toHaveFocus();
   });
 
+  it('should not render the `field` attribute on the sort button', () => {
+    render(
+      <div style={{ width: 300, height: 300 }}>
+        <DataGrid
+          {...baselineProps}
+          columns={[{ field: 'brand' }]}
+          initialState={{ sorting: { sortModel: [{ field: 'brand', sort: 'asc' }] } }}
+        />
+      </div>,
+    );
+    const sortButton = within(getColumnHeaderCell(0)).getByRole('button', {
+      name: 'Sort brand in descending order',
+    });
+
+    expect(sortButton).not.to.have.attribute('field');
+  });
+
   it('should use baseTooltip slot for sort icon', () => {
     function CustomTooltip({ title, children, enterDelay, ...other }: any) {
       return (
