@@ -1,5 +1,4 @@
 import { DisposableStack, disposeSymbol } from '@mui/x-internals/disposable';
-import { generateId } from '@base-ui/utils/generateId';
 import { warnOnce } from '@mui/x-internals/warning';
 import type {
   SchedulerSchedulingPluginInterface,
@@ -8,7 +7,7 @@ import type {
   UpdateEventsParameters,
   SchedulerStore,
 } from '@mui/x-scheduler-internals/internals';
-import { datesNotWritableReason } from '@mui/x-scheduler-internals/internals';
+import { generateUniqueId, datesNotWritableReason } from '@mui/x-scheduler-internals/internals';
 import { createChangeEventDetails } from '@base-ui/react/internals/createBaseUIEventDetails';
 import type {
   SchedulerEventId,
@@ -41,6 +40,7 @@ import {
   isDependencyType,
 } from '../utils/dependency-utils';
 import type { SchedulerDependencyLagIssue } from '../utils/dependency-utils';
+import { areDependenciesFromSource } from '../data-source/areDependenciesFromSource';
 
 const DEPENDENCY_LAG_WARNINGS: Record<
   SchedulerDependencyLagIssue,
@@ -79,6 +79,14 @@ export class SchedulerSchedulingPlugin<
 
   protected readonly disposables = new DisposableStack();
 
+  /**
+   * Receives the changes instead of `onDependenciesChange` when the `dataSource` holds the
+   * dependencies.
+   */
+  public persistDependencies:
+    | ((current: readonly SchedulerDependency[], next: readonly SchedulerDependency[]) => void)
+    | null = null;
+
   declare private readonly applyCascade: (updated: SchedulerEventUpdatedProperties[]) => void;
 
   /**
@@ -114,6 +122,10 @@ export class SchedulerSchedulingPlugin<
   }
 
   private updateDependencies(newDependencies: SchedulerDependency[]) {
+    if (areDependenciesFromSource(this.store.parameters)) {
+      this.persistDependencies?.(this.store.state.dependencyModelList, newDependencies);
+      return;
+    }
     if (process.env.NODE_ENV !== 'production') {
       if (!this.store.parameters.onDependenciesChange) {
         warnOnce(
@@ -154,9 +166,9 @@ export class SchedulerSchedulingPlugin<
    * back), so the dependency cleanup is returned as `commit`, called only once the caller has
    * confirmed the batch goes ahead — a vetoed batch must not have emitted it.
    *
-   * With a `dataSource`, event deletions are persisted asynchronously after `commit` has already
-   * emitted `onDependenciesChange`. If that persistence fails, the event survives but its
-   * dependencies were already removed — a known v1 limitation, there is no rollback.
+   * With a `dataSource` and the `dependencies` prop, `commit` emits `onDependenciesChange` before
+   * the deletion is saved. If the save fails, the event comes back without its dependencies. When
+   * the `dataSource` holds the dependencies, both are saved and undone together.
    */
   public handleEventsUpdate = (parameters: UpdateEventsParameters) => {
     const { deleted, updated } = parameters;
@@ -238,8 +250,13 @@ export class SchedulerSchedulingPlugin<
    * Implementation of the store's `addDependency()` — call it through the store.
    */
   public addDependency = (
-    properties: SchedulerDependencyCreationProperties,
+    rawProperties: SchedulerDependencyCreationProperties,
   ): SchedulerAddDependencyResult => {
+    const properties = {
+      ...rawProperties,
+      source: schedulerEventSelectors.currentId(this.store.state, rawProperties.source),
+      target: schedulerEventSelectors.currentId(this.store.state, rawProperties.target),
+    };
     if (eventTimelinePremiumDependencySelectors.isReadOnly(this.store.state)) {
       return { status: 'rejected', reason: 'readOnly' };
     }
@@ -267,7 +284,7 @@ export class SchedulerSchedulingPlugin<
       return { status: 'rejected', reason: 'cyclicDependency' };
     }
 
-    const dependency: SchedulerDependency = { ...properties, id: generateId('dependency') };
+    const dependency: SchedulerDependency = { ...properties, id: generateUniqueId() };
     const rejection = this.commitDependencyChange(
       [...this.store.state.dependencyModelList, dependency],
       dependency,

@@ -213,5 +213,6 @@ export const schedulerResourceSelectors = {
    * yet, such as a paste target.
    */
   isResourceReadOnly: (state: State, resourceId: SchedulerResourceId | null | undefined) =>
+    state.isDataSourceReadOnly ||
     resolveResourceProperty(state, resourceId, (r) => r.areEventsReadOnly, state.readOnly ?? false),
 };

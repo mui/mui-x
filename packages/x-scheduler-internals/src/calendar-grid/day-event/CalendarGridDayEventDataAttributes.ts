@@ -16,6 +16,10 @@ export enum CalendarGridDayEventDataAttributes {
    */
   resizing = 'data-resizing',
   /**
+   * Present when the event has a change the data source did not confirm yet.
+   */
+  pending = 'data-pending',
+  /**
    * Present when the event starts before the visible row edge.
    */
   startingBeforeEdge = 'data-starting-before-edge',

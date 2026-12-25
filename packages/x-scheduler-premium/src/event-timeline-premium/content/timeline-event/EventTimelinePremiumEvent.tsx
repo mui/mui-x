@@ -19,6 +19,7 @@ import {
   getArrowFocusVisibleStyles,
   getPaletteVariants,
   useEventAccessibleName,
+  pendingEventStyles,
   useEventHref,
   useSchedulerSlots,
 } from '@mui/x-scheduler/internals';
@@ -101,6 +102,7 @@ const EventTimelinePremiumEventRoot = styled('div', {
     background: 'var(--event-surface-accent)',
     pointerEvents: 'none',
   },
+  ...pendingEventStyles,
   ...getArrowEdgeStyles(theme, 8),
   ...getArrowFocusVisibleStyles(theme.shape.borderRadius),
   // The event is flush with the edge of the visible range there, where a ring outside of it is hidden.

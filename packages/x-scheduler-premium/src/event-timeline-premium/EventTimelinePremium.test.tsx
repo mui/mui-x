@@ -32,6 +32,7 @@ import type {
   TimelineResourceTitlePropsOverrides,
 } from '@mui/x-scheduler-premium/models';
 import { vi, describe, it, expect } from 'vitest';
+import { dataSourceFeature } from '@mui/x-scheduler-premium/data-source';
 import { getEventRow, mockAllEventRowBounds } from './tests/dependencyTestUtils';
 
 const engineering = ResourceBuilder.new().build();
@@ -1157,13 +1158,18 @@ describe('<EventTimelinePremium />', () => {
   describe('lazy loading', () => {
     it('should call dataSource.getEvents when the timeline mounts', async () => {
       const dataSource = {
-        getEvents: vi.fn(async () => baseEvents),
-        persistEvents: async () => ({ success: true }),
+        getEvents: vi.fn(async () => ({ events: baseEvents })),
+        capabilities: {
+          editing: {
+            persist: async () => {},
+          },
+        },
       };
 
       await renderSettled(
         <EventTimelinePremium
           resources={baseResources}
+          features={{ dataSource: dataSourceFeature }}
           dataSource={dataSource}
           defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
           defaultPreset="dayAndMonth"
@@ -1175,8 +1181,12 @@ describe('<EventTimelinePremium />', () => {
 
     it('should call dataSource.getEvents again when navigating to a different range', async () => {
       const dataSource = {
-        getEvents: vi.fn(async () => baseEvents),
-        persistEvents: async () => ({ success: true }),
+        getEvents: vi.fn(async () => ({ events: baseEvents })),
+        capabilities: {
+          editing: {
+            persist: async () => {},
+          },
+        },
       };
 
       function Test() {
@@ -1185,6 +1195,7 @@ describe('<EventTimelinePremium />', () => {
           <React.Fragment>
             <EventTimelinePremium
               resources={baseResources}
+              features={{ dataSource: dataSourceFeature }}
               dataSource={dataSource}
               visibleDate={visibleDate}
               defaultPreset="dayAndMonth"
@@ -1213,18 +1224,23 @@ describe('<EventTimelinePremium />', () => {
     });
 
     it('should render the skeleton while events are loading and remove it once they resolve', async () => {
-      let resolveFetch: (value: SchedulerEvent[]) => void = () => {};
+      let resolveFetch: (value: { events: SchedulerEvent[] }) => void = () => {};
       const dataSource = {
         getEvents: () =>
-          new Promise<SchedulerEvent[]>((resolve) => {
+          new Promise<{ events: SchedulerEvent[] }>((resolve) => {
             resolveFetch = resolve;
           }),
-        persistEvents: async () => ({ success: true }),
+        capabilities: {
+          editing: {
+            persist: async () => {},
+          },
+        },
       };
 
       await renderSettled(
         <EventTimelinePremium
           resources={baseResources}
+          features={{ dataSource: dataSourceFeature }}
           dataSource={dataSource}
           defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
           defaultPreset="dayAndMonth"
@@ -1244,7 +1260,7 @@ describe('<EventTimelinePremium />', () => {
       ).to.be.greaterThan(0);
       expect(screen.queryByText(event1.title)).to.equal(null);
 
-      resolveFetch(baseEvents);
+      resolveFetch({ events: baseEvents });
 
       await waitFor(() => {
         expect(
@@ -1256,18 +1272,23 @@ describe('<EventTimelinePremium />', () => {
   });
 
   describe('error handling', () => {
-    const failure = EVENT_TIMELINE_DEFAULT_LOCALE_TEXT.somethingWentWrongError;
+    const failure = EVENT_TIMELINE_DEFAULT_LOCALE_TEXT.loadingError;
 
     it('should render the generic error and log the original one when dataSource.getEvents rejects', async () => {
       const dataSource = {
         getEvents: () => Promise.reject(new Error('Network error')),
-        persistEvents: async () => ({ success: true }),
+        capabilities: {
+          editing: {
+            persist: async () => {},
+          },
+        },
       };
 
       await expect(async () => {
         await renderSettled(
           <EventTimelinePremium
             resources={baseResources}
+            features={{ dataSource: dataSourceFeature }}
             dataSource={dataSource}
             defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
             defaultPreset="dayAndMonth"
@@ -1277,7 +1298,7 @@ describe('<EventTimelinePremium />', () => {
           expect(screen.getByText(failure)).not.to.equal(null);
         });
       }).toErrorDev([
-        'MUI X Scheduler: The user was shown the `somethingWentWrongError` error, caused by: Error: Network error',
+        'MUI X Scheduler: The user was shown the `loadingError` error, caused by: Error: Network error',
       ]);
       expect(screen.queryByText('Network error')).to.equal(null);
     });
@@ -1290,9 +1311,13 @@ describe('<EventTimelinePremium />', () => {
           if (callCount === 1) {
             return Promise.reject(new Error('Transient error'));
           }
-          return Promise.resolve(baseEvents);
+          return Promise.resolve({ events: baseEvents });
         },
-        persistEvents: async () => ({ success: true }),
+        capabilities: {
+          editing: {
+            persist: async () => {},
+          },
+        },
       };
 
       function Test() {
@@ -1301,6 +1326,7 @@ describe('<EventTimelinePremium />', () => {
           <React.Fragment>
             <EventTimelinePremium
               resources={baseResources}
+              features={{ dataSource: dataSourceFeature }}
               dataSource={dataSource}
               visibleDate={visibleDate}
               defaultPreset="dayAndMonth"
@@ -1322,7 +1348,7 @@ describe('<EventTimelinePremium />', () => {
           ).to.equal(0);
         });
       }).toErrorDev([
-        'MUI X Scheduler: The user was shown the `somethingWentWrongError` error, caused by: Error: Transient error',
+        'MUI X Scheduler: The user was shown the `loadingError` error, caused by: Error: Transient error',
       ]);
 
       await user.click(screen.getByRole('button', { name: 'Next' }));
@@ -1332,21 +1358,22 @@ describe('<EventTimelinePremium />', () => {
       });
     });
 
-    it('should clear the error alert when navigating back to a cached range', async () => {
+    it('should clear the error alert when navigating back to a range that loads', async () => {
       let callCount = 0;
       const dataSource = {
         getEvents: async () => {
           callCount += 1;
           // The second call (the navigation that follows the initial mount fetch) fails.
-          // The third call would normally re-fetch range A — but it's cached, so the
-          // plugin's cache-hit branch must clear `state.errors` without going to the
-          // network.
           if (callCount === 2) {
             throw new Error('Network failure');
           }
-          return baseEvents;
+          return { events: baseEvents };
         },
-        persistEvents: async () => ({ success: true }),
+        capabilities: {
+          editing: {
+            persist: async () => {},
+          },
+        },
       };
 
       function Test() {
@@ -1355,6 +1382,7 @@ describe('<EventTimelinePremium />', () => {
           <React.Fragment>
             <EventTimelinePremium
               resources={baseResources}
+              features={{ dataSource: dataSourceFeature }}
               dataSource={dataSource}
               visibleDate={visibleDate}
               defaultPreset="dayAndMonth"
@@ -1384,7 +1412,7 @@ describe('<EventTimelinePremium />', () => {
           expect(screen.getByText(failure)).not.to.equal(null);
         });
       }).toErrorDev([
-        'MUI X Scheduler: The user was shown the `somethingWentWrongError` error, caused by: Error: Network failure',
+        'MUI X Scheduler: The user was shown the `loadingError` error, caused by: Error: Network failure',
       ]);
 
       await user.click(screen.getByRole('button', { name: 'Prev' }));
@@ -1396,24 +1424,29 @@ describe('<EventTimelinePremium />', () => {
     it('should render the data source error from the localeText', async () => {
       const dataSource = {
         getEvents: () => Promise.reject(new Error('Network error')),
-        persistEvents: async () => ({ success: true }),
+        capabilities: {
+          editing: {
+            persist: async () => {},
+          },
+        },
       };
 
       await expect(async () => {
         await renderSettled(
           <EventTimelinePremium
             resources={baseResources}
+            features={{ dataSource: dataSourceFeature }}
             dataSource={dataSource}
             defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
             defaultPreset="dayAndMonth"
-            localeText={{ somethingWentWrongError: 'Algo salió mal.' }}
+            localeText={{ loadingError: 'Algo salió mal.' }}
           />,
         );
         await waitFor(() => {
           expect(screen.getByText('Algo salió mal.')).not.to.equal(null);
         });
       }).toErrorDev([
-        'MUI X Scheduler: The user was shown the `somethingWentWrongError` error, caused by: Error: Network error',
+        'MUI X Scheduler: The user was shown the `loadingError` error, caused by: Error: Network error',
       ]);
     });
   });

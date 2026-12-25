@@ -4,6 +4,7 @@ import { styled } from '@mui/material/styles';
 import { useStore } from '@base-ui/utils/store';
 import { useId } from '@base-ui/utils/useId';
 import {
+  getOccurrenceReactKey,
   getPlainDateTimelineAxis,
   isWeekendPlainDate,
   useCalendarGridTimeColumnContext,
@@ -14,6 +15,7 @@ import type { useEventOccurrencesWithDayGridPosition } from '@mui/x-scheduler-in
 import { useEventOccurrencesWithTimelinePosition } from '@mui/x-scheduler-internals/use-event-occurrences-with-timeline-position';
 import { eventCalendarOccurrencePlaceholderSelectors } from '@mui/x-scheduler-internals/event-calendar-selectors';
 import {
+  schedulerEventSelectors,
   schedulerOtherSelectors,
   schedulerPreferenceSelectors,
 } from '@mui/x-scheduler-internals/scheduler-selectors';
@@ -172,6 +174,7 @@ function ColumnInteractiveLayer({
   );
   const placeholder = CalendarGrid.usePlaceholderInRange({ start, end, occurrences, maxIndex });
   const isLoading = useStore(store, schedulerOtherSelectors.isLoading);
+  const creationIds = useStore(store, schedulerEventSelectors.creationIds);
 
   React.useEffect(() => {
     // `startEditing` is a no-op once the surface is open, so placeholder churn doesn't re-fire it.
@@ -189,7 +192,10 @@ function ColumnInteractiveLayer({
       {isLoading && <EventSkeleton data-variant="time-column" />}
       {!isLoading &&
         occurrences.map((occurrence) => (
-          <EventContextMenuTrigger key={occurrence.key} occurrence={occurrence}>
+          <EventContextMenuTrigger
+            key={getOccurrenceReactKey(occurrence, creationIds)}
+            occurrence={occurrence}
+          >
             <TimeGridEvent occurrence={occurrence} variant="regular" />
           </EventContextMenuTrigger>
         ))}

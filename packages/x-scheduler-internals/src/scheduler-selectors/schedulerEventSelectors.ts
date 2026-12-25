@@ -35,8 +35,24 @@ function inferCanHaveMultipleResourcesFromEvents(
   return undefined;
 }
 
+/**
+ * The id an event has now, for one that can be the temporary id it was created with. For example a
+ * drag can start before the data source replaces the id, and end after it.
+ */
+const currentIdSelector = (state: State, eventId: SchedulerEventId): SchedulerEventId => {
+  if (state.eventCreationIds.size === 0 || state.processedEventLookup.has(eventId)) {
+    return eventId;
+  }
+  for (const [currentId, creationId] of state.eventCreationIds) {
+    if (creationId === eventId) {
+      return currentId;
+    }
+  }
+  return eventId;
+};
+
 const processedEventSelector = (state: State, eventId: SchedulerEventId | null | undefined) =>
-  eventId == null ? null : state.processedEventLookup.get(eventId);
+  eventId == null ? null : state.processedEventLookup.get(currentIdSelector(state, eventId));
 
 const processedEventListSelector = createSelectorMemoized(
   (state: State) => state.eventIdList,
@@ -48,6 +64,9 @@ const isEventReadOnlySelector = (state: State, eventId: SchedulerEventId) => {
   const processedEvent = processedEventSelector(state, eventId);
   if (!processedEvent) {
     return false;
+  }
+  if (state.isDataSourceReadOnly) {
+    return true;
   }
 
   return resolveEventProperty({
@@ -156,6 +175,10 @@ export const schedulerEventSelectors = {
   canWriteEventProperty: (state: State, property: keyof SchedulerEvent) =>
     !isPropertyMissingSetter(state.eventModelStructure, property),
   isReadOnly: isEventReadOnlySelector,
+  currentId: currentIdSelector,
+  creationIds: (state: State) => state.eventCreationIds,
+  /** Whether the event has a change the data source did not confirm yet. */
+  isPending: (state: State, eventId: SchedulerEventId) => state.pendingEventIds.has(eventId),
   /** Used by writers where no event exists yet (a creation), or that write the whole model into a new one (a copy). */
   canWriteEventDates: (state: State) => canWriteEventDatesSelector(state.eventModelStructure),
   /** A creation must be able to store the all-day flag and row imposed by its target. */
@@ -261,7 +284,7 @@ export const schedulerEventSelectors = {
    */
   isDeletable: (state: State, eventId: SchedulerEventId) =>
     state.eventDeletion !== false &&
-    state.processedEventLookup.has(eventId) &&
+    processedEventSelector(state, eventId) != null &&
     !isEventReadOnlySelector(state, eventId),
   isResizable: (state: State, eventId: SchedulerEventId, side: SchedulerEventSide) => {
     if (isEventReadOnlySelector(state, eventId)) {

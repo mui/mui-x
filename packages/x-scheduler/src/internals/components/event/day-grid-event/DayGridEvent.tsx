@@ -18,6 +18,7 @@ import { isOccurrenceAllDayOrMultipleDay } from '../../../utils/event-utils';
 import { EventDragPreview } from '../../../components/event-drag-preview';
 import { useFormatTime } from '../../../hooks/useFormatTime';
 import { useEventAccessibleName } from '../../../hooks/useEventAccessibleName';
+import { pendingEventStyles } from '../pendingStyles';
 import { useEventHref } from '../../../hooks/useEventHref';
 import type { PaletteName } from '../../../utils/tokens';
 import { getPaletteVariants } from '../../../utils/tokens';
@@ -53,6 +54,7 @@ const DayGridEventRoot = styled(CalendarGrid.DayEvent, {
 })<{ 'data-variant'?: 'filled' | 'invisible' | 'compact' | 'placeholder'; palette?: PaletteName }>(
   ({ theme }) => ({
     ...(DayGridEventBaseStyles(theme) as any),
+    ...pendingEventStyles,
     color: 'inherit',
     textDecoration: 'none',
     '&:focus-visible': {

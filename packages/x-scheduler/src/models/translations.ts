@@ -26,11 +26,39 @@ export interface SchedulerMonthlyWeekNumberLabelParams extends SchedulerWeekdayL
  */
 export interface SchedulerErrorLocaleText {
   /**
-   * Shown when the `dataSource` fails to load or save events.
+   * Shown when the `dataSource` fails to save a change.
    */
   somethingWentWrongError: string;
+  /**
+   * Shown when the `dataSource` fails to load the events.
+   */
+  loadingError: string;
+  /**
+   * Shown when the `dataSource` fails to save a change that can be tried again.
+   */
+  savingError: string;
+  /**
+   * Announced to screen readers when the events take long to load.
+   */
+  loadingAnnouncement: string;
+  /**
+   * Announced to screen readers when a change that took long is saved.
+   */
+  savedAnnouncement: string;
+  /**
+   * Accessible name of the group with the errors.
+   */
+  errorContainerLabel: string;
+  /**
+   * Label of the button to load the events or save a change again.
+   */
+  retryButtonLabel: string;
   eventNotLoadedError: string;
   eventChangedWhileConfirmingError: string;
+  /**
+   * Shown when an event changes while it is dragged or resized.
+   */
+  eventChangedWhileDraggingError: string;
   datesNotWritableError: string;
   recurrenceNotWritableError: string;
   eventNotCreatableError: string;
@@ -152,6 +180,7 @@ export interface EventEditingLocaleText extends SchedulerErrorLocaleText {
   invalidTimeError: string;
   requiredResourceError: string;
   saveChanges: string;
+  savingChanges: string;
   startDateAfterEndDateError: string;
   startDateLabel: string;
   startTimeAfterEndTimeError: string;
@@ -219,6 +248,10 @@ export interface SchedulerEventLocaleText {
    * Appended to the name of a recurring event.
    */
   eventAriaLabelRecurring: string;
+  /**
+   * Appended to the name of an event that is saving, and announced when the save takes long.
+   */
+  eventAriaLabelSaving: string;
   /**
    * Formats one assigned resource title. For a list, the position lets the locale prefix only the first title.
    * @example "Resource: Sport"

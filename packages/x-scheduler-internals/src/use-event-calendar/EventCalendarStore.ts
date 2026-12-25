@@ -266,6 +266,11 @@ export class ExtendableEventCalendarStore<
   };
 
   /**
+   * Called while rendering a view, before it is registered with `setViewDefinition()`.
+   */
+  public prepareInitialView(_definition: EventCalendarViewDefinition) {}
+
+  /**
    * Sets the method used to determine the previous / next visible date.
    * Returns the cleanup function.
    */

@@ -1,13 +1,16 @@
-import { screen, waitFor, within } from '@mui/internal-test-utils';
+import { act, screen, waitFor, within } from '@mui/internal-test-utils';
 import {
   createSchedulerRenderer,
   DEFAULT_TESTING_VISIBLE_DATE,
+  DEFAULT_TESTING_VISIBLE_DATE_STR,
   EventBuilder,
 } from 'test/utils/scheduler';
 import { EventCalendarPremium } from '@mui/x-scheduler-premium/event-calendar-premium';
+import { recurringEventsFeature } from '@mui/x-scheduler-premium/recurring-events';
 import { eventCalendarClasses } from '@mui/x-scheduler/event-calendar';
 import type { SchedulerEvent } from '@mui/x-scheduler/models';
 import { vi, describe, it, expect } from 'vitest';
+import { dataSourceFeature } from '@mui/x-scheduler-premium/data-source';
 
 // Renders the component rather than constructing the store, to cover the
 // `useExtractEventCalendarPremiumParameters` wiring.
@@ -17,12 +20,17 @@ describe('<EventCalendarPremium /> - Data Source', () => {
   it('should fetch the events through the data source on mount', async () => {
     const event = EventBuilder.new().title('Fetched Event').build();
     const dataSource = {
-      getEvents: vi.fn(async () => [event]),
-      persistEvents: async () => ({ success: true }),
+      getEvents: vi.fn(async () => ({ events: [event] })),
+      capabilities: {
+        editing: {
+          persist: async () => {},
+        },
+      },
     };
 
     await renderSettled(
       <EventCalendarPremium
+        features={{ dataSource: dataSourceFeature }}
         dataSource={dataSource}
         defaultView="day"
         defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
@@ -37,17 +45,22 @@ describe('<EventCalendarPremium /> - Data Source', () => {
 
   it('should render the skeleton while events are loading and remove it once they resolve', async () => {
     const event = EventBuilder.new().title('Fetched Event').build();
-    let resolveFetch: (value: SchedulerEvent[]) => void = () => {};
+    let resolveFetch: (value: { events: SchedulerEvent[] }) => void = () => {};
     const dataSource = {
       getEvents: () =>
-        new Promise<SchedulerEvent[]>((resolve) => {
+        new Promise<{ events: SchedulerEvent[] }>((resolve) => {
           resolveFetch = resolve;
         }),
-      persistEvents: async () => ({ success: true }),
+      capabilities: {
+        editing: {
+          persist: async () => {},
+        },
+      },
     };
 
     await renderSettled(
       <EventCalendarPremium
+        features={{ dataSource: dataSourceFeature }}
         dataSource={dataSource}
         defaultView="day"
         defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
@@ -61,7 +74,7 @@ describe('<EventCalendarPremium /> - Data Source', () => {
     });
     expect(screen.queryByRole('button', { name: /Fetched Event/i })).to.equal(null);
 
-    resolveFetch([event]);
+    resolveFetch({ events: [event] });
 
     await waitFor(() => {
       expect(document.querySelectorAll(`.${eventCalendarClasses.eventSkeleton}`).length).to.equal(
@@ -76,12 +89,17 @@ describe('<EventCalendarPremium /> - Data Source', () => {
       getEvents: async () => {
         throw new Error('Network down');
       },
-      persistEvents: async () => ({ success: true }),
+      capabilities: {
+        editing: {
+          persist: async () => {},
+        },
+      },
     };
 
     await expect(async () => {
       await renderSettled(
         <EventCalendarPremium
+          features={{ dataSource: dataSourceFeature }}
           dataSource={dataSource}
           defaultView="agenda"
           defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
@@ -89,10 +107,10 @@ describe('<EventCalendarPremium /> - Data Source', () => {
         />,
       );
       await waitFor(() => {
-        expect(screen.getByText('Something went wrong. Try again.')).not.to.equal(null);
+        expect(screen.getByText('The events could not be loaded.')).not.to.equal(null);
       });
     }).toErrorDev([
-      'MUI X Scheduler: The user was shown the `somethingWentWrongError` error, caused by: Error: Network down',
+      'MUI X Scheduler: The user was shown the `loadingError` error, caused by: Error: Network down',
     ]);
     // The calendar has another status region, for its announcements.
     const content = within(screen.getByRole('region', { name: 'Calendar content' }));
@@ -104,34 +122,44 @@ describe('<EventCalendarPremium /> - Data Source', () => {
       getEvents: async () => {
         throw new Error('Network down');
       },
-      persistEvents: async () => ({ success: true }),
+      capabilities: {
+        editing: {
+          persist: async () => {},
+        },
+      },
     };
 
     await expect(async () => {
       await renderSettled(
         <EventCalendarPremium
+          features={{ dataSource: dataSourceFeature }}
           dataSource={dataSource}
           defaultView="day"
           defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
-          localeText={{ somethingWentWrongError: 'Algo salió mal.' }}
+          localeText={{ loadingError: 'Algo salió mal.' }}
         />,
       );
       await waitFor(() => {
         expect(screen.getByText('Algo salió mal.')).not.to.equal(null);
       });
     }).toErrorDev([
-      'MUI X Scheduler: The user was shown the `somethingWentWrongError` error, caused by: Error: Network down',
+      'MUI X Scheduler: The user was shown the `loadingError` error, caused by: Error: Network down',
     ]);
   });
 
   it('should not forward the dataSource prop to the root element', async () => {
     const dataSource = {
-      getEvents: async () => [],
-      persistEvents: async () => ({ success: true }),
+      getEvents: async () => ({ events: [] }),
+      capabilities: {
+        editing: {
+          persist: async () => {},
+        },
+      },
     };
 
     await renderSettled(
       <EventCalendarPremium
+        features={{ dataSource: dataSourceFeature }}
         dataSource={dataSource}
         defaultView="day"
         defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
@@ -140,5 +168,62 @@ describe('<EventCalendarPremium /> - Data Source', () => {
 
     // React lowercases unknown props it forwards to the DOM.
     expect(document.querySelectorAll('[datasource]').length).to.equal(0);
+  });
+
+  it('should keep what the user typed when the event of the open dialog gets its server id', async () => {
+    const series = EventBuilder.new()
+      .id('series')
+      .title('Standup')
+      .singleDay(DEFAULT_TESTING_VISIBLE_DATE_STR)
+      .recurrent('DAILY')
+      .build();
+    const saves: { changes: any; resolve: (result?: any) => void }[] = [];
+    const dataSource = {
+      getEvents: async () => ({ events: [series] }),
+      capabilities: {
+        editing: {
+          persist: ({ changes }: any) =>
+            new Promise<any>((resolve) => {
+              saves.push({ changes, resolve });
+            }),
+        },
+      },
+    };
+    const { user } = await renderSettled(
+      <EventCalendarPremium
+        features={{ dataSource: dataSourceFeature, recurringEvents: recurringEventsFeature }}
+        dataSource={dataSource}
+        defaultView="day"
+        defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+      />,
+    );
+
+    // Editing one occurrence creates an event, with a temporary id.
+    await user.click(await screen.findByRole('button', { name: /Standup/ }));
+    await user.type(await screen.findByLabelText(/event title/i), ' one');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+    await user.click(await screen.findByRole('radio', { name: /only this event/i }));
+    await user.click(screen.getByRole('button', { name: /confirm/i }));
+    await waitFor(() => expect(saves).to.have.length(1));
+    await screen.findByRole('button', { name: 'Saving' });
+    // Closed before the server answers, so the event is on screen with its temporary id.
+    await user.keyboard('{Escape}');
+
+    await user.click(await screen.findByRole('button', { name: /Standup one/ }));
+    await user.type(await screen.findByLabelText(/event title/i), ' two');
+    await act(async () => {
+      saves[0].resolve({
+        action: 'accept',
+        events: { created: [{ ...saves[0].changes.events.created[0], id: 'server-1' }] },
+      });
+    });
+    expect(screen.getByLabelText(/event title/i)).to.have.value('Standup one two');
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(saves).to.have.length(2));
+    expect(saves[1].changes.events.updated[0].model).to.include({
+      id: 'server-1',
+      title: 'Standup one two',
+    });
   });
 });

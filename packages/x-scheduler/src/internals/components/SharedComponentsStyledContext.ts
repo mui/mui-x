@@ -2,7 +2,7 @@
 import * as React from 'react';
 import type { ErrorContainerClasses } from './error-container/errorContainerClasses';
 import type { EventSkeletonClasses } from './event-skeleton/eventSkeletonClasses';
-import type { SchedulerErrorLocaleText } from '../../models/translations';
+import type { EventEditingLocaleText, SchedulerEventLocaleText } from '../../models/translations';
 
 /**
  * Styling and translations injected by the consuming product into the shared internal
@@ -11,7 +11,7 @@ import type { SchedulerErrorLocaleText } from '../../models/translations';
  */
 export interface SharedComponentsStyledContextValue {
   classes: ErrorContainerClasses & EventSkeletonClasses;
-  localeText: SchedulerErrorLocaleText;
+  localeText: EventEditingLocaleText & Pick<SchedulerEventLocaleText, 'eventAriaLabelSaving'>;
 }
 
 export const SharedComponentsStyledContext =

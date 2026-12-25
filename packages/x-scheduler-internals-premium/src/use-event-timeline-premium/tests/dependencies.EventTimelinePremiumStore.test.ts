@@ -5,10 +5,12 @@ import {
   ResourceBuilder,
 } from 'test/utils/scheduler';
 import type { SchedulerDependency } from '@mui/x-scheduler-internals-premium/models';
-import { DEBOUNCE_MS } from '../../internals/utils/queue';
+import { DEBOUNCE_MS } from '../../internals/data-source/createRangeCache';
 import { noopUIEvent } from '../../internals/tests/disposeTestHelpers';
 import { eventTimelinePremiumDependencySelectors } from '../../event-timeline-premium-selectors/eventTimelinePremiumDependencySelectors';
 import type { EventTimelinePremiumStore } from '../EventTimelinePremiumStore';
+import { dataSourceStoreFeature } from '../../internals/features/dataSourceStoreFeature';
+import { dependenciesStoreFeature } from '../../internals/features/dependenciesStoreFeature';
 
 const TEST_RESOURCES = [ResourceBuilder.new().id('r1').title('Resource 1').build()];
 // In chronological order (`event-e` first), so adding a forward FS dependency keeps the
@@ -29,14 +31,14 @@ const DEP_AB: SchedulerDependency = {
 
 const DEFAULT_PARAMS = { events: [eventA, eventB], resources: TEST_RESOURCES };
 
-const noopPersistEvents = async () => ({ success: true });
+const noopPersist = async () => {};
 
 const flushEffect = async () => {
   await Promise.resolve();
   await Promise.resolve();
 };
 
-const flushDebounce = () => vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+const flushFetch = () => vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
 
 describe('Dependencies - EventTimelinePremiumStore', () => {
   describe('prop: dependencies', () => {
@@ -190,13 +192,21 @@ describe('Dependencies - EventTimelinePremiumStore', () => {
 
     it('should reject a dependency referencing an event not yet loaded, even with a dataSource', () => {
       const dataSource = {
-        getEvents: vi.fn(async () => []),
-        persistEvents: noopPersistEvents,
+        getEvents: vi.fn(async () => ({ events: [] })),
+        capabilities: {
+          editing: {
+            persist: noopPersist,
+          },
+        },
       };
       const store = new EventTimelinePremiumStoreWithFeatures({
         events: [],
         resources: TEST_RESOURCES,
         dataSource,
+        storeFeatures: {
+          dataSource: dataSourceStoreFeature,
+          dependencies: dependenciesStoreFeature,
+        },
       });
 
       const result = store.addDependency({
@@ -490,13 +500,21 @@ describe('Dependencies - EventTimelinePremiumStore', () => {
       vi.useFakeTimers();
       try {
         const dataSource = {
-          getEvents: async () => [eventA, eventC],
-          persistEvents: noopPersistEvents,
+          getEvents: async () => ({ events: [eventA, eventC] }),
+          capabilities: {
+            editing: {
+              persist: noopPersist,
+            },
+          },
         };
         const params = {
           events: [],
           resources: TEST_RESOURCES,
           dataSource,
+          storeFeatures: {
+            dataSource: dataSourceStoreFeature,
+            dependencies: dependenciesStoreFeature,
+          },
           dependencies: [
             { id: 'dep-1', source: 'event-a', target: 'event-x', type: 'FinishToStart' },
             { id: 'dep-2', source: 'event-x', target: 'event-c', type: 'FinishToStart' },
@@ -507,7 +525,7 @@ describe('Dependencies - EventTimelinePremiumStore', () => {
         store.updateStateFromParameters(params);
 
         await flushEffect();
-        await flushDebounce();
+        await flushFetch();
 
         const result = store.addDependency({
           source: 'event-c',
@@ -1241,15 +1259,24 @@ describe('Dependencies - EventTimelinePremiumStore', () => {
 
     it('should not warn about unknown events when a dataSource is provided', () => {
       const dataSource = {
-        getEvents: vi.fn(async () => []),
-        persistEvents: noopPersistEvents,
+        getEvents: vi.fn(async () => ({ events: [] })),
+        capabilities: {
+          editing: {
+            persist: noopPersist,
+          },
+        },
       };
 
       expect(() => {
         // eslint-disable-next-line no-new
         new EventTimelinePremiumStoreWithFeatures({
           ...DEFAULT_PARAMS,
+          events: undefined,
           dataSource,
+          storeFeatures: {
+            dataSource: dataSourceStoreFeature,
+            dependencies: dependenciesStoreFeature,
+          },
           dependencies: [{ id: 'dep-x', source: 'event-a', target: 'nope', type: 'FinishToStart' }],
         });
       }).not.toWarnDev();
@@ -1263,15 +1290,19 @@ describe('Dependencies - EventTimelinePremiumStore', () => {
       vi.useFakeTimers();
       try {
         const dataSource = {
-          getEvents: vi.fn(async () => [eventA, recurringEvent]),
-          persistEvents: noopPersistEvents,
+          getEvents: vi.fn(async () => ({ events: [eventA, recurringEvent] })),
+          capabilities: {
+            editing: {
+              persist: noopPersist,
+            },
+          },
         };
         const params = { events: [], resources: TEST_RESOURCES, dataSource };
         const store = new EventTimelinePremiumStoreWithFeatures(params);
         store.updateStateFromParameters(params);
 
         await flushEffect();
-        await flushDebounce();
+        await flushFetch();
 
         expect(() => {
           store.updateStateFromParameters({

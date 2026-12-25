@@ -11,5 +11,8 @@ export function getUserFacingErrorMessage(
   if (error.code === 'readOnlyEventMovedError' || error.code === 'unwritableEventMovedError') {
     return localeText[error.code](error.params.title);
   }
+  if (error.code === 'changeRejectedError') {
+    return error.params.messages.join(' ');
+  }
   return localeText[error.code];
 }

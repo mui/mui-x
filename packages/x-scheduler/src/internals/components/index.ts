@@ -7,6 +7,8 @@ export * from './scheduler-form';
 export * from './error-container';
 export * from './event-skeleton';
 export * from './SharedComponentsStyledContext';
+export { DataSourceAnnouncer } from './DataSourceAnnouncer';
+export { pendingEventStyles } from './event/pendingStyles';
 export * from './SchedulerSlotsContext';
 export * from './SchedulerDirectionProvider';
 

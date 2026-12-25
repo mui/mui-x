@@ -2,9 +2,9 @@ import type * as React from 'react';
 import { vi } from 'vitest';
 import type { SchedulerEvent } from '@mui/x-scheduler-internals/models';
 import { DEFAULT_TESTING_VISIBLE_DATE, EventBuilder } from 'test/utils/scheduler';
-import { DEBOUNCE_MS } from '../utils/queue';
+import { DEBOUNCE_MS } from '../data-source/createRangeCache';
 
-export const noopPersistEvents = async () => ({ success: true });
+export const noopPersist = async () => {};
 
 export const noopUIEvent = {} as React.UIEvent;
 
@@ -21,7 +21,7 @@ export const flushEffect = async () => {
   await Promise.resolve();
 };
 
-export const flushDebounce = () => vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+export const flushFetch = () => vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
 
 export const DEFAULT_PARAMS = {
   events: [] as SchedulerEvent[],

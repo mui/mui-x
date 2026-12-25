@@ -11,23 +11,34 @@ import {
 } from 'test/utils/scheduler';
 import { StandaloneAgendaViewPremium } from '@mui/x-scheduler-premium/agenda-view-premium';
 import { recurringEventsFeature } from '@mui/x-scheduler-premium/recurring-events';
+import { createCachedDataSource, dataSourceFeature } from '@mui/x-scheduler-premium/data-source';
+import type { SchedulerDataSource } from '@mui/x-scheduler-premium/models';
 import { eventCalendarClasses } from '@mui/x-scheduler/event-calendar';
 import type { SchedulerEvent } from '@mui/x-scheduler/models';
 import { describe, it, expect, vi } from 'vitest';
 
+type GetEventsRequest = Parameters<SchedulerDataSource<SchedulerEvent>['getEvents']>[0];
+
 describe('<StandaloneAgendaViewPremium /> - Data Source', () => {
   const { render } = createSchedulerRenderer();
 
-  const pendingGetEvents = () => new Promise<SchedulerEvent[]>(() => {});
+  const pendingGetEvents = () => new Promise<{ events: SchedulerEvent[] }>(() => {});
 
   function renderWithDataSource(
-    getEvents: (start: Date, end: Date) => Promise<SchedulerEvent[]>,
+    getEvents: SchedulerDataSource<SchedulerEvent>['getEvents'],
     props: Partial<React.ComponentProps<typeof StandaloneAgendaViewPremium>> = {},
   ) {
     return render(
       <StandaloneAgendaViewPremium
-        features={{ recurringEvents: recurringEventsFeature }}
-        dataSource={{ getEvents, persistEvents: async () => ({ success: true }) }}
+        features={{ dataSource: dataSourceFeature, recurringEvents: recurringEventsFeature }}
+        dataSource={{
+          getEvents,
+          capabilities: {
+            editing: {
+              persist: async () => {},
+            },
+          },
+        }}
         defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
         {...props}
       />,
@@ -59,14 +70,14 @@ describe('<StandaloneAgendaViewPremium /> - Data Source', () => {
         expect(getSkeletons()).to.have.length(12);
       });
       expect(getRows()).to.have.length(12);
-      expect(screen.queryByRole('status')).to.equal(null);
+      expect(screen.queryByText('No upcoming events')).to.equal(null);
     });
 
     it('should replace the loading skeletons with the empty state once the data source resolves without events', async () => {
-      renderWithDataSource(async () => [], hideEmptyDays);
+      renderWithDataSource(async () => ({ events: [] }), hideEmptyDays);
 
       await waitFor(() => {
-        expect(screen.getByRole('status')).to.have.text('No upcoming events');
+        expect(screen.getByText('No upcoming events')).to.have.attribute('role', 'status');
       });
       expect(getSkeletons()).to.have.length(0);
     });
@@ -76,13 +87,13 @@ describe('<StandaloneAgendaViewPremium /> - Data Source', () => {
         .title('Kickoff')
         .singleDay(DEFAULT_TESTING_VISIBLE_DATE_STR)
         .build();
-      renderWithDataSource(async () => [event], hideEmptyDays);
+      renderWithDataSource(async () => ({ events: [event] }), hideEmptyDays);
 
       await waitFor(() => {
         expect(screen.getByRole('button', { name: /Kickoff/ })).not.to.equal(null);
       });
       expect(getRows()).to.have.length(1);
-      expect(screen.queryByRole('status')).to.equal(null);
+      expect(screen.queryByText('No upcoming events')).to.equal(null);
     });
 
     it('should render the empty state when the data source fails', async () => {
@@ -93,10 +104,10 @@ describe('<StandaloneAgendaViewPremium /> - Data Source', () => {
       await expect(async () => {
         renderWithDataSource(getEvents, hideEmptyDays);
         await waitFor(() => {
-          expect(screen.getByRole('status')).to.have.text('No upcoming events');
+          expect(screen.getByText('No upcoming events')).to.have.attribute('role', 'status');
         });
       }).toErrorDev([
-        'MUI X Scheduler: The user was shown the `somethingWentWrongError` error, caused by: Error: Network down',
+        'MUI X Scheduler: The user was shown the `loadingError` error, caused by: Error: Network down',
       ]);
       expect(getEvents.mock.calls).to.have.length(1);
       expect(getSkeletons()).to.have.length(0);
@@ -105,14 +116,14 @@ describe('<StandaloneAgendaViewPremium /> - Data Source', () => {
 
     it('should settle on the empty state when the default window ends on a weekend and weekends are hidden', async () => {
       // Tuesday: the 12-day window ends on a Saturday
-      const getEvents = vi.fn(async () => []);
+      const getEvents = vi.fn(async () => ({ events: [] }));
       renderWithDataSource(getEvents, {
         defaultVisibleDate: createDate('2025-07-01T00:00:00Z'),
         defaultPreferences: { showEmptyDaysInAgenda: false, showWeekends: false },
       });
 
       await waitFor(() => {
-        expect(screen.getByRole('status')).to.have.text('No upcoming events');
+        expect(screen.getByText('No upcoming events')).to.have.attribute('role', 'status');
       });
       expect(getEvents.mock.calls).to.have.length(1);
       expect(getSkeletons()).to.have.length(0);
@@ -124,7 +135,7 @@ describe('<StandaloneAgendaViewPremium /> - Data Source', () => {
         .singleDay(DEFAULT_TESTING_VISIBLE_DATE_STR)
         .recurrent('WEEKLY')
         .build();
-      const getEvents = vi.fn(async (_start: Date, _end: Date) => [weekly]);
+      const getEvents = vi.fn(async (_request: GetEventsRequest) => ({ events: [weekly] }));
 
       renderWithDataSource(getEvents, hideEmptyDays);
 
@@ -133,9 +144,9 @@ describe('<StandaloneAgendaViewPremium /> - Data Source', () => {
       });
       expect(getSkeletons()).to.have.length(0);
       expect(getEvents.mock.calls).to.have.length(1);
-      const [start, end] = getEvents.mock.calls[0];
+      const { start, end } = getEvents.mock.calls[0][0].query.range;
       expect(isSameDay(start, DEFAULT_TESTING_VISIBLE_DATE)).to.equal(true);
-      expect(isSameDay(end, addDays(DEFAULT_TESTING_VISIBLE_DATE, 179))).to.equal(true);
+      expect(isSameDay(end, addDays(DEFAULT_TESTING_VISIBLE_DATE, 180))).to.equal(true);
     });
 
     it('should render an event beyond the first window without navigating', async () => {
@@ -144,7 +155,7 @@ describe('<StandaloneAgendaViewPremium /> - Data Source', () => {
         .title('Far away')
         .singleDay('2025-07-23T10:00:00Z')
         .build();
-      const getEvents = vi.fn(async () => [farEvent]);
+      const getEvents = vi.fn(async () => ({ events: [farEvent] }));
 
       renderWithDataSource(getEvents, hideEmptyDays);
 
@@ -152,19 +163,28 @@ describe('<StandaloneAgendaViewPremium /> - Data Source', () => {
         expect(screen.getByRole('button', { name: /Far away/ })).not.to.equal(null);
       });
       expect(getEvents.mock.calls).to.have.length(1);
-      expect(screen.queryByRole('status')).to.equal(null);
+      expect(screen.queryByText('No upcoming events')).to.equal(null);
     });
 
     it('should only fetch the days past the cached horizon when navigating forward', async () => {
-      const getEvents = vi.fn(async (_start: Date, _end: Date) => []);
+      const getEvents = vi.fn(async (_request: GetEventsRequest) => ({ events: [] }));
+
+      const dataSource = createCachedDataSource({
+        getEvents,
+        capabilities: {
+          editing: {
+            persist: async () => {},
+          },
+        },
+      });
 
       function Test() {
         const [visibleDate, setVisibleDate] = React.useState(DEFAULT_TESTING_VISIBLE_DATE);
         return (
           <React.Fragment>
             <StandaloneAgendaViewPremium
-              features={{ recurringEvents: recurringEventsFeature }}
-              dataSource={{ getEvents, persistEvents: async () => ({ success: true }) }}
+              features={{ dataSource: dataSourceFeature, recurringEvents: recurringEventsFeature }}
+              dataSource={dataSource}
               visibleDate={visibleDate}
               onVisibleDateChange={setVisibleDate}
               defaultPreferences={{ showEmptyDaysInAgenda: false }}
@@ -179,7 +199,7 @@ describe('<StandaloneAgendaViewPremium /> - Data Source', () => {
       const { user } = render(<Test />);
 
       await waitFor(() => {
-        expect(screen.getByRole('status')).to.have.text('No upcoming events');
+        expect(screen.getByText('No upcoming events')).to.have.attribute('role', 'status');
       });
       expect(getEvents.mock.calls).to.have.length(1);
 
@@ -188,12 +208,12 @@ describe('<StandaloneAgendaViewPremium /> - Data Source', () => {
       await waitFor(() => {
         expect(getEvents.mock.calls).to.have.length(2);
       });
-      const [nextStart, nextEnd] = getEvents.mock.calls[1];
+      const { start: nextStart, end: nextEnd } = getEvents.mock.calls[1][0].query.range;
       expect(isSameDay(nextStart, addDays(DEFAULT_TESTING_VISIBLE_DATE, 180))).to.equal(true);
-      expect(isSameDay(nextEnd, addDays(DEFAULT_TESTING_VISIBLE_DATE, 191))).to.equal(true);
+      expect(isSameDay(nextEnd, addDays(DEFAULT_TESTING_VISIBLE_DATE, 192))).to.equal(true);
 
       await waitFor(() => {
-        expect(screen.getByRole('status')).to.have.text('No upcoming events');
+        expect(screen.getByText('No upcoming events')).to.have.attribute('role', 'status');
       });
       expect(getSkeletons()).to.have.length(0);
     });

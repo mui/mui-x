@@ -20,6 +20,7 @@ import {
   plainDateFromDayNumber,
 } from '@mui/x-scheduler-internals/internals';
 import { useEventAccessibleName } from '../../../hooks/useEventAccessibleName';
+import { pendingEventStyles } from '../pendingStyles';
 import { useEventHref } from '../../../hooks/useEventHref';
 import type { EventItemProps } from './EventItem.types';
 import { useFormatTime } from '../../../hooks/useFormatTime';
@@ -38,6 +39,7 @@ const EventItemCard = styled('div', {
   href?: string;
 }>(({ theme }) => ({
   display: 'block',
+  position: 'relative',
   padding: 0,
   borderRadius: theme.shape.borderRadius,
   cursor: 'pointer',
@@ -76,6 +78,7 @@ const EventItemCard = styled('div', {
       backgroundColor: 'var(--event-surface-selected-hover)',
     },
   },
+  ...pendingEventStyles,
   variants: getPaletteVariants(theme),
 }));
 
@@ -186,6 +189,7 @@ export const EventItem = React.forwardRef(function EventItem(
   const { classes, localeText } = useEventCalendarStyledContext();
   const store = useEventCalendarStoreContext();
   const isEditing = useStore(store, schedulerOtherSelectors.isEditedOccurrence, occurrence.key);
+  const isPending = useStore(store, schedulerEventSelectors.isPending, occurrence.id);
 
   // Selector hooks
   const color = useStore(store, schedulerEventSelectors.color, occurrence.id, undefined);
@@ -269,6 +273,7 @@ export const EventItem = React.forwardRef(function EventItem(
     'data-variant': variant,
     'data-palette': color,
     'data-editing': isEditing || undefined,
+    'data-pending': isPending || undefined,
     // Read by the agenda's delete-focus fallback (`captureFocusFallback`).
     'data-event-id': occurrence.id,
     // Read by the agenda's delete-focus fallback (`captureFocusFallback`).

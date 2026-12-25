@@ -100,6 +100,26 @@ export const BUILT_IN_FORM_KEYS: ReadonlySet<string> = new Set(
   Object.keys(FORM_KEY_TO_EVENT_PROPERTY),
 );
 
+/**
+ * The form key that shows the error of an event property, or `null` when no field shows it.
+ */
+export function getErrorFormKey(property: string, allDay: boolean): string | null {
+  switch (property) {
+    case 'start':
+      return allDay ? 'startDate' : 'startTime';
+    case 'end':
+      return allDay ? 'endDate' : 'endTime';
+    case 'resource':
+      return 'resourceIds';
+    case 'allDay':
+    case 'color':
+    case 'rrule':
+      return null;
+    default:
+      return property;
+  }
+}
+
 const WEEKDAYS: SchedulerWeekday[] = [
   'sunday',
   'monday',

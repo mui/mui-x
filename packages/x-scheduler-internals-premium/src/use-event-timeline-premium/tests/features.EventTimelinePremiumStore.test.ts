@@ -10,10 +10,10 @@ import {
   schedulerOccurrenceSelectors,
 } from '@mui/x-scheduler-internals/scheduler-selectors';
 import type { SchedulerDependency } from '@mui/x-scheduler-internals-premium/models';
-import { DEBOUNCE_MS } from '../../internals/utils/queue';
 import { schedulerRecurringEventsPlugin } from '../../internals/plugins/schedulerRecurringEventsPlugin';
 import { dependenciesStoreFeature } from '../../internals/features/dependenciesStoreFeature';
 import { EventTimelinePremiumStore } from '../EventTimelinePremiumStore';
+import { dataSourceStoreFeature } from '../../internals/features/dataSourceStoreFeature';
 
 const resource = ResourceBuilder.new().id('r1').build();
 const dailyEvent = EventBuilder.new()
@@ -192,13 +192,18 @@ describe('Features - EventTimelinePremiumStore', () => {
 
     it('should warn with the feature message for rrule events loaded through the dataSource', async () => {
       const dataSource = {
-        getEvents: vi.fn(async () => [dailyEvent]),
-        persistEvents: async () => ({ success: true }),
+        getEvents: vi.fn(async () => ({ events: [dailyEvent] })),
+        capabilities: {
+          editing: {
+            persist: async () => {},
+          },
+        },
       };
       const parameters = {
         events: [],
         resources: [resource],
         dataSource,
+        storeFeatures: { dataSource: dataSourceStoreFeature },
         defaultVisibleDate: DEFAULT_TESTING_VISIBLE_DATE,
       };
       const store = new EventTimelinePremiumStore(parameters);
@@ -207,7 +212,7 @@ describe('Features - EventTimelinePremiumStore', () => {
         store.updateStateFromParameters(parameters);
         await Promise.resolve();
         await Promise.resolve();
-        await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
+        await vi.advanceTimersByTimeAsync(0);
       }).toWarnDev(FEATURE_WARNING);
       expect(store.state.eventIdList).to.deep.equal(['daily']);
     });

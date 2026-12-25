@@ -4,11 +4,12 @@ import { styled } from '@mui/material/styles';
 import { useStore } from '@base-ui/utils/store';
 import { useId } from '@base-ui/utils/useId';
 import { CalendarGrid } from '@mui/x-scheduler-internals/calendar-grid';
-import { isWeekendPlainDate } from '@mui/x-scheduler-internals/internals';
+import { getOccurrenceReactKey, isWeekendPlainDate } from '@mui/x-scheduler-internals/internals';
 import type { useEventOccurrencesWithDayGridPosition } from '@mui/x-scheduler-internals/use-event-occurrences-with-day-grid-position';
 import { useEventCalendarStoreContext } from '@mui/x-scheduler-internals/use-event-calendar-store-context';
 import { eventCalendarOccurrencePlaceholderSelectors } from '@mui/x-scheduler-internals/event-calendar-selectors';
 import {
+  schedulerEventSelectors,
   schedulerOtherSelectors,
   schedulerPreferenceSelectors,
 } from '@mui/x-scheduler-internals/scheduler-selectors';
@@ -80,6 +81,7 @@ export function DayGridCell(props: DayGridCellProps) {
   );
   const placeholder = CalendarGrid.usePlaceholderInDay(day, row);
   const isLoading = useStore(store, schedulerOtherSelectors.isLoading);
+  const creationIds = useStore(store, schedulerEventSelectors.creationIds);
   const weekend = useStore(store, schedulerPreferenceSelectors.weekend);
 
   const rowCount = Math.max(row.maxIndex, placeholder?.position.index ?? 0);
@@ -115,12 +117,19 @@ export function DayGridCell(props: DayGridCellProps) {
         {day.withPosition.map((occurrence) => {
           if (occurrence.position.isInvisible) {
             return (
-              <DayGridEvent key={occurrence.key} occurrence={occurrence} variant="invisible" />
+              <DayGridEvent
+                key={getOccurrenceReactKey(occurrence, creationIds)}
+                occurrence={occurrence}
+                variant="invisible"
+              />
             );
           }
 
           return (
-            <EventContextMenuTrigger key={occurrence.key} occurrence={occurrence}>
+            <EventContextMenuTrigger
+              key={getOccurrenceReactKey(occurrence, creationIds)}
+              occurrence={occurrence}
+            >
               <DayGridEvent occurrence={occurrence} variant="filled" />
             </EventContextMenuTrigger>
           );

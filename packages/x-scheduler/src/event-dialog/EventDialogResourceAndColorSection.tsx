@@ -205,7 +205,7 @@ export function EventDialogResourceAndColorSection() {
   const colorReadOnly = colorField.readOnly;
   const { value: resourceIds } = resourceField;
   const { value: color } = colorField;
-  const error = shouldEventRequireResource ? resourceField.error : undefined;
+  const { error } = resourceField;
 
   const resourcesOptions = React.useMemo((): ResourceOptionType[] => {
     const hasNesting = resources.some(

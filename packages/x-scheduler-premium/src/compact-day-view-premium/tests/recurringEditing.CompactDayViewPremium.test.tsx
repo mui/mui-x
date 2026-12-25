@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { act, screen, waitFor, within } from '@mui/internal-test-utils';
+import { screen, waitFor, within } from '@mui/internal-test-utils';
 import type { SchedulerEvent } from '@mui/x-scheduler/models';
 import {
   createSchedulerRenderer,
@@ -8,8 +8,10 @@ import {
   EventBuilder,
 } from 'test/utils/scheduler';
 import { StandaloneCompactDayViewPremium } from '@mui/x-scheduler-premium/compact-day-view-premium';
+import type { SchedulerDataSource } from '@mui/x-scheduler-premium/models';
 import { recurringEventsFeature } from '@mui/x-scheduler-premium/recurring-events';
 import { describe, it, expect } from 'vitest';
+import { dataSourceFeature } from '@mui/x-scheduler-premium/data-source';
 
 describe('CompactDayViewPremium - recurring event editing', () => {
   const { render, renderSettled } = createSchedulerRenderer({
@@ -38,7 +40,7 @@ describe('CompactDayViewPremium - recurring event editing', () => {
     return render(<StatefulCompactDayView />);
   }
 
-  async function editTitle(
+  async function submitTitle(
     user: ReturnType<typeof renderStatefulEvent>['user'],
     event: HTMLElement,
     scope: string,
@@ -49,6 +51,10 @@ describe('CompactDayViewPremium - recurring event editing', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await user.click(screen.getByRole('radio', { name: scope }));
     await user.click(screen.getByRole('button', { name: 'Confirm' }));
+  }
+
+  async function editTitle(...parameters: Parameters<typeof submitTitle>) {
+    await submitTitle(...parameters);
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).to.equal(null);
     });
@@ -72,18 +78,32 @@ describe('CompactDayViewPremium - recurring event editing', () => {
     },
   );
 
-  it('should move focus to the column of the event when the edit is saved after the drawer closes', async () => {
-    let resolvePersist: (result: { success: boolean }) => void = () => {};
-    const dataSource = {
-      getEvents: async () => [initialEvent],
-      persistEvents: () =>
-        new Promise<{ success: boolean }>((resolve) => {
-          resolvePersist = resolve;
-        }),
+  it('should move focus to the event the server created once the edit is accepted', async () => {
+    let resolvePersist: () => void = () => {};
+    const dataSource: SchedulerDataSource<SchedulerEvent> = {
+      getEvents: async () => ({ events: [initialEvent] }),
+      capabilities: {
+        editing: {
+          persist: ({ changes: { events } }) =>
+            new Promise((resolve) => {
+              resolvePersist = () =>
+                resolve({
+                  action: 'accept',
+                  events: {
+                    created: events.created.map((created) => ({
+                      ...created,
+                      id: 'server-1',
+                      title: 'Saved by the server',
+                    })),
+                  },
+                });
+            }),
+        },
+      },
     };
     const { user } = await renderSettled(
       <StandaloneCompactDayViewPremium
-        features={{ recurringEvents: recurringEventsFeature }}
+        features={{ dataSource: dataSourceFeature, recurringEvents: recurringEventsFeature }}
         dataSource={dataSource}
         visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
       />,
@@ -91,18 +111,15 @@ describe('CompactDayViewPremium - recurring event editing', () => {
     const event = await screen.findByRole('button', { name: /Daily Standup/i });
     const column = event.closest<HTMLElement>('[role="gridcell"]')!;
 
-    await editTitle(user, event, 'Only this event');
+    await submitTitle(user, event, 'Only this event');
+    await screen.findByRole('button', { name: 'Saving' });
+    // Not in `act`, which delays the render of React 18 until after the dialog closes.
+    resolvePersist();
 
-    // Still rendered while the save is pending.
     await waitFor(() => {
-      expect(document.activeElement).to.equal(event);
-    });
-
-    await act(async () => {
-      resolvePersist({ success: true });
-    });
-    await waitFor(() => {
-      expect(document.activeElement).to.equal(column);
+      expect(document.activeElement).to.equal(
+        within(column).getByRole('button', { name: /Saved by the server/i }),
+      );
     });
   });
 });

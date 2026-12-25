@@ -1,12 +1,14 @@
 'use client';
 import * as React from 'react';
 import { dropTargetForElements } from '@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter';
+import { isDeepEqual } from '@mui/x-internals/isDeepEqual';
 import type {
   SchedulerEvent,
   SchedulerEventOccurrence,
   SchedulerOccurrencePlaceholder,
   SchedulerOccurrencePlaceholderExternalDrag,
   SchedulerOccurrencePlaceholderInternalDragOrResize,
+  SchedulerProcessedEvent,
   EventSurfaceType,
   SchedulerEventUpdatedProperties,
   SchedulerResourceId,
@@ -337,6 +339,47 @@ export namespace useDropTarget {
 }
 
 /**
+ * Whether the event changed since `occurrence`, the occurrence a drag or a resize started from,
+ * was read. The values are compared: loading the events again creates new objects.
+ */
+function hasOccurrenceChanged(
+  store: SchedulerStoreInContext<any, any>,
+  liveEvent: SchedulerProcessedEvent,
+  occurrence: SchedulerEventOccurrence,
+): boolean {
+  if (
+    (liveEvent.allDay ?? false) !== (occurrence.allDay ?? false) ||
+    !isDeepEqual(liveEvent.resource ?? null, occurrence.resource ?? null)
+  ) {
+    return true;
+  }
+
+  const start = occurrence.start.epochMilliseconds;
+  const end = occurrence.end.epochMilliseconds;
+  const { recurringEventsPlugin } = store.state;
+  if (!liveEvent.rrule || recurringEventsPlugin == null) {
+    return liveEvent.start.epochMilliseconds !== start || liveEvent.end.epochMilliseconds !== end;
+  }
+
+  // The rule, and the timezone it is read in.
+  if (
+    liveEvent.timezone !== occurrence.timezone ||
+    !recurringEventsPlugin.isSameRRule(liveEvent.rrule, occurrence.rrule)
+  ) {
+    return true;
+  }
+  // The dates of an occurrence are its own: the series must still have an occurrence with them.
+  return !recurringEventsPlugin
+    .getOccurrencesForVisibleDays(
+      liveEvent,
+      start,
+      start,
+      schedulerOtherSelectors.displayTimezone(store.state),
+    )
+    .some((item) => item.start.epochMilliseconds === start && item.end.epochMilliseconds === end);
+}
+
+/**
  * Applies the data from the placeholder occurrence to the event it represents.
  */
 export function applyInternalDragOrResizeOccurrencePlaceholder(
@@ -348,6 +391,21 @@ export function applyInternalDragOrResizeOccurrencePlaceholder(
   store.setOccurrencePlaceholder(null);
 
   const { eventId, originalOccurrence } = placeholder;
+
+  // The event can be deleted during the drag, for example by another user, or its recurrence rule
+  // added or removed: the dragged occurrence is not one of the event anymore.
+  const liveEvent = schedulerEventSelectors.processedEvent(store.state, eventId);
+  if (liveEvent == null || Boolean(liveEvent.rrule) !== Boolean(originalOccurrence.rrule)) {
+    store.pushUserFacingError({ code: 'eventNotLoadedError' }, { transient: true });
+    return;
+  }
+
+  // Or changed, for example when the data source rejects a pending change of the event: the drop
+  // was computed from dates and resources the event does not have anymore.
+  if (hasOccurrenceChanged(store, liveEvent, originalOccurrence)) {
+    store.pushUserFacingError({ code: 'eventChangedWhileDraggingError' }, { transient: true });
+    return;
+  }
 
   const additionalChanges = addPropertiesToDroppedEvent?.() ?? {};
   const allDay = additionalChanges.allDay ?? originalOccurrence.allDay ?? false;

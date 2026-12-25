@@ -21,7 +21,7 @@
       "description": "The collapsed resources. A resource is expanded unless included here with a <code>true</code> value."
     },
     "dataSource": {
-      "description": "Data source for fetching events asynchronously. When provided, events are fetched through the data source instead of the <code>events</code> prop."
+      "description": "Data source for fetching events asynchronously. When provided, events are fetched through the data source instead of the <code>events</code> prop, and the changes are saved with it instead of calling <code>onEventsChange</code>."
     },
     "dateLocale": {
       "description": "The locale of the dates, as a BCP 47 language tag such as <code>&quot;fr-FR&quot;</code>, like the locales of <code>Intl.DateTimeFormat</code>. This affects day names, month names, the first day of the week, the days of the weekend, week numbers, the 12-hour or 24-hour clock and the other locale-dependent formatting."
@@ -60,7 +60,7 @@
       "description": "The events currently available in the calendar.<br>Event models are compared by reference to avoid reprocessing unchanged events. Replace an event model with a new object when updating it instead of mutating it in place."
     },
     "features": {
-      "description": "The optional features of the Event Calendar: <code>recurringEvents</code> from <code>@mui/x-scheduler-premium/recurring-events</code>. They are read once when the component mounts, later changes are ignored."
+      "description": "The optional features of the Event Calendar: <code>recurringEvents</code> from <code>@mui/x-scheduler-premium/recurring-events</code> and <code>dataSource</code> from <code>@mui/x-scheduler-premium/data-source</code>. They are read once when the component mounts, later changes are ignored."
     },
     "localeText": {
       "description": "Set the locale text of the Event Calendar. You can find all the translation keys supported in <a href=\"https://github.com/mui/mui-x/blob/HEAD/packages/x-scheduler/src/models/translations.ts\">the source</a> in the GitHub repository."

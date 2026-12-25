@@ -38,7 +38,8 @@ export interface EventCalendarPremiumProps<TEvent extends object, TResource exte
    */
   actionsRef?: React.RefObject<EventCalendarPremiumActions | null>;
   /**
-   * The optional features of the Event Calendar: `recurringEvents` from `@mui/x-scheduler-premium/recurring-events`.
+   * The optional features of the Event Calendar: `recurringEvents` from `@mui/x-scheduler-premium/recurring-events`
+   * and `dataSource` from `@mui/x-scheduler-premium/data-source`.
    * They are read once when the component mounts, later changes are ignored.
    * @example { recurringEvents: recurringEventsFeature }
    */

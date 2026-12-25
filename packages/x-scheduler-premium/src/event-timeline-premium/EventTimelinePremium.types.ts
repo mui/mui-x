@@ -77,8 +77,8 @@ export interface EventTimelinePremiumProps<TEvent extends object, TResource exte
    */
   getEventAriaLabel?: (parameters: EventTimelineGetEventAriaLabelParameters<TEvent>) => string;
   /**
-   * The optional features of the Event Timeline: `recurringEvents` from `@mui/x-scheduler-premium/recurring-events`
-   * and `dependencies` from `@mui/x-scheduler-premium/dependencies`.
+   * The optional features of the Event Timeline: `recurringEvents` from `@mui/x-scheduler-premium/recurring-events`,
+   * `dependencies` from `@mui/x-scheduler-premium/dependencies` and `dataSource` from `@mui/x-scheduler-premium/data-source`.
    * They are read once when the component mounts, later changes are ignored.
    * @example { recurringEvents: recurringEventsFeature, dependencies: dependenciesFeature }
    */

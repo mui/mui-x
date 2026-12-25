@@ -1208,7 +1208,11 @@ describe('EventCalendar', () => {
     it('should keep rendering the events prop when a dataSource is passed through JavaScript', () => {
       const dataSource = {
         getEvents: () => new Promise<never[]>(() => {}),
-        persistEvents: async () => ({ success: true }),
+        capabilities: {
+          editing: {
+            persist: async () => {},
+          },
+        },
       };
 
       expect(() => {

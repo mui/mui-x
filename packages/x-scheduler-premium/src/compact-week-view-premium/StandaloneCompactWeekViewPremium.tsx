@@ -8,6 +8,7 @@ import {
 } from '@mui/x-scheduler-internals-premium/use-event-calendar-premium';
 import { CompactWeekView } from '@mui/x-scheduler/compact-week-view';
 import {
+  DataSourceAnnouncer,
   EventCalendarProvider,
   EventEditingOptionalRenderersContext,
   ResponsiveTypographyContainer,
@@ -62,6 +63,7 @@ const StandaloneCompactWeekViewPremium = React.forwardRef(function StandaloneCom
         >
           <CompactWeekView ref={forwardedRef} {...other} />
         </EventEditingOptionalRenderersContext.Provider>
+        <DataSourceAnnouncer />
         {watermark}
       </EventCalendarProvider>
     </ResponsiveTypographyContainer>

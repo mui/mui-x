@@ -8,7 +8,11 @@ import {
   useExtractEventCalendarPremiumParameters,
 } from '@mui/x-scheduler-internals-premium/use-event-calendar-premium';
 import { DayView } from '@mui/x-scheduler/day-view';
-import { EventCalendarProvider, EventDialogProvider } from '@mui/x-scheduler/internals';
+import {
+  DataSourceAnnouncer,
+  EventCalendarProvider,
+  EventDialogProvider,
+} from '@mui/x-scheduler/internals';
 import { useFrozenEventCalendarPremiumFeatures } from '../event-calendar-premium/features/useFrozenEventCalendarPremiumFeatures';
 import type { StandaloneDayViewPremiumProps } from './DayViewPremium.types';
 
@@ -57,6 +61,7 @@ const StandaloneDayViewPremium = React.forwardRef(function StandaloneDayViewPrem
     >
       <EventDialogProvider optionalRenderers={features.recurringEvents?.optionalRenderers}>
         <DayView ref={forwardedRef} {...other} />
+        <DataSourceAnnouncer />
         {watermark}
       </EventDialogProvider>
     </EventCalendarProvider>
@@ -96,11 +101,22 @@ StandaloneDayViewPremium.propTypes /* remove-proptypes */ = {
   canDropEventsToTheOutside: PropTypes.bool,
   /**
    * Data source for fetching events asynchronously.
-   * When provided, events are fetched through the data source instead of the `events` prop.
+   * When provided, events are fetched through the data source instead of the `events` prop,
+   * and the changes are saved with it instead of calling `onEventsChange`.
    */
   dataSource: PropTypes.shape({
+    capabilities: PropTypes.shape({
+      dependencies: PropTypes.shape({
+        getDependencies: PropTypes.func.isRequired,
+        getInitialDependencies: PropTypes.func,
+      }),
+      editing: PropTypes.shape({
+        persist: PropTypes.func.isRequired,
+      }),
+    }),
     getEvents: PropTypes.func.isRequired,
-    persistEvents: PropTypes.func.isRequired,
+    getInitialEvents: PropTypes.func,
+    subscribe: PropTypes.func,
   }),
   /**
    * The locale of the dates, as a BCP 47 language tag such as `"fr-FR"`, like the locales of
@@ -215,7 +231,8 @@ StandaloneDayViewPremium.propTypes /* remove-proptypes */ = {
    */
   events: PropTypes.arrayOf(PropTypes.object),
   /**
-   * The optional features of the view: `recurringEvents` from `@mui/x-scheduler-premium/recurring-events`.
+   * The optional features of the view: `recurringEvents` from `@mui/x-scheduler-premium/recurring-events`
+   * and `dataSource` from `@mui/x-scheduler-premium/data-source`.
    * They are read once when the component mounts, later changes are ignored.
    * @example { recurringEvents: recurringEventsFeature }
    */

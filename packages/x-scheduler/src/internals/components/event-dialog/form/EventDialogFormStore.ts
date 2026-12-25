@@ -2,6 +2,7 @@ import { createSelectorMemoized } from '@base-ui/utils/store';
 import type { SchedulerRenderableEventOccurrence } from '@mui/x-scheduler-internals/models';
 import type { ResourceSelectionMode } from '@mui/x-scheduler-internals/internals';
 import type { EventDialogFormValues } from '../utils';
+import { RANGE_FORM_KEYS } from '../utils';
 import {
   SchedulerFormStore,
   schedulerFormSelectors,
@@ -122,9 +123,30 @@ export class EventDialogFormStore<
   };
 
   /**
+   * Follows the changes of the event in the fields the user did not edit.
+   */
+  public refreshEventValues = (changes: Record<string, unknown>) => {
+    const dirtyValues = this.getDirtyValues();
+    const refreshed: Record<string, unknown> = { ...changes };
+    if (
+      'allDay' in dirtyValues ||
+      ('allDay' in changes && RANGE_FORM_KEYS.some((key) => key in dirtyValues))
+    ) {
+      // The dates the user edits are written in the format of their `allDay`.
+      RANGE_FORM_KEYS.forEach((key) => delete refreshed[key]);
+    } else if (changes.allDay === false) {
+      this.timedValues = true;
+    }
+    this.refreshValues(refreshed);
+  };
+
+  /**
    * Records that the time fields now hold times of the editing session.
    */
   public markTimedValues = () => {
-    this.timedValues = true;
+    // The values are locked while saving.
+    if (!this.state.isSaving) {
+      this.timedValues = true;
+    }
   };
 }

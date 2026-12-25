@@ -13,6 +13,7 @@ import { SchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-
 import { useId } from '@base-ui/utils/useId';
 import {
   ErrorContainer,
+  DataSourceAnnouncer,
   SharedComponentsStyledContext,
   SchedulerSlotsProvider,
   SchedulerDirectionProvider,
@@ -186,6 +187,7 @@ const EventTimelinePremium = React.forwardRef(function EventTimelinePremium<
                   >
                     <EventTimelinePremiumContent />
                     <ErrorContainer />
+                    <DataSourceAnnouncer />
                     {watermark}
                   </EventTimelinePremiumRoot>
                 </SchedulerDirectionProvider>
@@ -252,11 +254,22 @@ EventTimelinePremium.propTypes /* remove-proptypes */ = {
   collapsedResources: PropTypes.object,
   /**
    * Data source for fetching events asynchronously.
-   * When provided, events are fetched through the data source instead of the `events` prop.
+   * When provided, events are fetched through the data source instead of the `events` prop,
+   * and the changes are saved with it instead of calling `onEventsChange`.
    */
   dataSource: PropTypes.shape({
+    capabilities: PropTypes.shape({
+      dependencies: PropTypes.shape({
+        getDependencies: PropTypes.func.isRequired,
+        getInitialDependencies: PropTypes.func,
+      }),
+      editing: PropTypes.shape({
+        persist: PropTypes.func.isRequired,
+      }),
+    }),
     getEvents: PropTypes.func.isRequired,
-    persistEvents: PropTypes.func.isRequired,
+    getInitialEvents: PropTypes.func,
+    subscribe: PropTypes.func,
   }),
   /**
    * The locale of the dates, as a BCP 47 language tag such as `"fr-FR"`, like the locales of
@@ -396,8 +409,8 @@ EventTimelinePremium.propTypes /* remove-proptypes */ = {
    */
   events: PropTypes.arrayOf(PropTypes.object),
   /**
-   * The optional features of the Event Timeline: `recurringEvents` from `@mui/x-scheduler-premium/recurring-events`
-   * and `dependencies` from `@mui/x-scheduler-premium/dependencies`.
+   * The optional features of the Event Timeline: `recurringEvents` from `@mui/x-scheduler-premium/recurring-events`,
+   * `dependencies` from `@mui/x-scheduler-premium/dependencies` and `dataSource` from `@mui/x-scheduler-premium/data-source`.
    * They are read once when the component mounts, later changes are ignored.
    * @example { recurringEvents: recurringEventsFeature, dependencies: dependenciesFeature }
    */
@@ -421,6 +434,7 @@ EventTimelinePremium.propTypes /* remove-proptypes */ = {
   onCollapsedResourcesChange: PropTypes.func,
   /**
    * Event handler called when the dependencies change.
+   * Not called when the dependencies come from the `dataSource`, which saves the changes itself.
    */
   onDependenciesChange: PropTypes.func,
   /**

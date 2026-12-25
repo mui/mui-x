@@ -6,13 +6,10 @@ import {
   schedulerOccurrenceSelectors,
   schedulerOtherSelectors,
 } from '@mui/x-scheduler-internals/scheduler-selectors';
-import {
-  flushDebounce,
-  flushEffect,
-  noopPersistEvents,
-} from '../../internals/tests/disposeTestHelpers';
+import { flushFetch, flushEffect, noopPersist } from '../../internals/tests/disposeTestHelpers';
 import { schedulerRecurringEventsPlugin } from '../../internals/plugins/schedulerRecurringEventsPlugin';
 import { EventCalendarPremiumStore } from '../EventCalendarPremiumStore';
+import { dataSourceStoreFeature } from '../../internals/features/dataSourceStoreFeature';
 
 const resource = ResourceBuilder.new().id('r1').build();
 const dailyEvent = EventBuilder.new()
@@ -88,13 +85,18 @@ describe('Features - EventCalendarPremiumStore', () => {
 
     it('should warn and render once the rrule events loaded through the dataSource', async () => {
       const dataSource = {
-        getEvents: vi.fn(async () => [dailyEvent]),
-        persistEvents: noopPersistEvents,
+        getEvents: vi.fn(async () => ({ events: [dailyEvent] })),
+        capabilities: {
+          editing: {
+            persist: noopPersist,
+          },
+        },
       };
       const parameters = {
         events: [],
         resources: [resource],
         dataSource,
+        storeFeatures: { dataSource: dataSourceStoreFeature },
         defaultVisibleDate: DEFAULT_TESTING_VISIBLE_DATE,
       };
       const store = new EventCalendarPremiumStore(parameters);
@@ -103,7 +105,7 @@ describe('Features - EventCalendarPremiumStore', () => {
         // The first fetch fires when a view registers its definition.
         store.setViewDefinition(buildViewDefinition());
         await flushEffect();
-        await flushDebounce();
+        await flushFetch();
       }).toWarnDev(FEATURE_WARNING);
 
       expect(store.state.eventIdList).to.deep.equal(['daily']);

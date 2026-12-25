@@ -25,10 +25,14 @@ import { useStore } from '@base-ui/utils/store';
 import { SchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
 import { schedulerOtherSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
 import { ExtendableEventCalendarStore } from '@mui/x-scheduler-internals/use-event-calendar';
-import { schedulerRecurringEventsPlugin } from '@mui/x-scheduler-internals-premium/internals';
+import {
+  schedulerRecurringEventsPlugin,
+  dataSourceStoreFeature,
+} from '@mui/x-scheduler-internals-premium/internals';
 import { processEvent } from '@mui/x-scheduler-internals/process-event';
 import { EventCalendarPremiumStore } from '@mui/x-scheduler-internals-premium/use-event-calendar-premium';
 import type { SchedulerEvent } from '@mui/x-scheduler/models';
+import type { SchedulerDataSourceChanges } from '@mui/x-scheduler-premium/models';
 import { eventCalendarClasses } from '@mui/x-scheduler/event-calendar';
 import {
   EventCalendarProvider,
@@ -3030,19 +3034,25 @@ describe('<EventDialogContent open />', () => {
         expect(updated.rrule).to.equal('FREQ=WEEKLY;BYDAY=TH');
       });
 
-      it('should resend a bound the editing snapshot moved while its persist is still pending', async () => {
+      it('should keep the moved bound in the change saved after the pending one', async () => {
         const event = EventBuilder.new()
           .title('Running')
           .withDataTimezone('UTC')
           .span('2025-05-26T10:00:00', '2025-05-26T11:00:00')
           .build();
-        const persistCalls: { updated: SchedulerEvent[] }[] = [];
+        const persistCalls: SchedulerDataSourceChanges<SchedulerEvent>['events'][] = [];
+        let resolvePersist: () => void = () => {};
         const dataSource = {
-          getEvents: async () => [event],
-          persistEvents: (params: { updated: SchedulerEvent[] }) => {
-            persistCalls.push(params);
-            // The host never answers within the test: every write stays in flight.
-            return new Promise<{ success: boolean }>(() => {});
+          getEvents: async () => ({ events: [event] }),
+          capabilities: {
+            editing: {
+              persist: ({ changes }: { changes: SchedulerDataSourceChanges<SchedulerEvent> }) => {
+                persistCalls.push(changes.events);
+                return new Promise<void>((resolve) => {
+                  resolvePersist = resolve;
+                });
+              },
+            },
           },
         };
         let store: AnyEventCalendarStore;
@@ -3059,7 +3069,10 @@ describe('<EventDialogContent open />', () => {
           <EventCalendarProvider
             {...({
               dataSource,
-              storeFeatures: { recurringEvents: schedulerRecurringEventsPlugin },
+              storeFeatures: {
+                dataSource: dataSourceStoreFeature,
+                recurringEvents: schedulerRecurringEventsPlugin,
+              },
             } as {})}
             resources={resources}
             storeClass={EventCalendarPremiumStore}
@@ -3068,10 +3081,10 @@ describe('<EventDialogContent open />', () => {
               context={SchedulerStoreContext}
               onMount={(mountedStore) => {
                 store = mountedStore;
-                (mountedStore as any).lazyLoading.queueDataFetchForRange(
-                  { start: Date.UTC(2025, 4, 26), end: Date.UTC(2025, 4, 26) },
-                  true,
-                );
+                (mountedStore as any).lazyLoading.loadRange({
+                  start: Date.UTC(2025, 4, 26),
+                  end: Date.UTC(2025, 4, 26),
+                });
               }}
             />
             <TestEventDialogContent open {...defaultProps} occurrence={resizedOccurrence} />
@@ -3079,8 +3092,7 @@ describe('<EventDialogContent open />', () => {
         );
 
         await waitFor(() => expect(store.state.eventIdList).to.have.length(1));
-        // The resize, as the drop target commits it from the armed state: the write goes out,
-        // the stored model keeps 11:00 until the host answers.
+        // The resize, as the drop target commits it from the armed state.
         await act(async () => {
           store.startEditing(resizedOccurrence, 'edit');
           store.updateEvent({ id: event.id, end: resizedEnd });
@@ -3092,10 +3104,12 @@ describe('<EventDialogContent open />', () => {
         await user.type(screen.getByLabelText(/event title/i), 'Renamed');
         await user.click(screen.getByRole('button', { name: /save/i }));
 
+        // The second change of the event waits for the first one.
+        expect(persistCalls).to.have.length(1);
+        await act(async () => resolvePersist());
         await waitFor(() => expect(persistCalls).to.have.length(2));
-        const renamed = persistCalls[1].updated[0];
+        const renamed = persistCalls[1].updated[0].model;
         expect(renamed.title).to.equal('Renamed');
-        // Without the end, the write would carry the stale 11:00 and undo the resize.
         expect(createDate(renamed.end, 'UTC')).toEqualDateTime(resizedEnd);
       });
 
