@@ -131,6 +131,9 @@ async function getRuntimePackageHash(): Promise<string | null> {
   return null;
 }
 
+// Shared by concurrent events, so that none is sent before the package name is resolved.
+let runtimePackageHashPromise: Promise<string | null> | undefined;
+
 async function getTelemetryContext(): Promise<TelemetryContextType> {
   telemetryContext.traits.sessionId = getSessionId();
 
@@ -146,8 +149,10 @@ async function getTelemetryContext(): Promise<TelemetryContextType> {
     !telemetryContext.traits.runtimePackageNameHash &&
     !telemetryContext.config.runtimePackageNameHashResolved
   ) {
+    // Hashing rejects on insecure origins, where `crypto.subtle` is not available.
+    runtimePackageHashPromise ??= getRuntimePackageHash().catch(() => null);
+    const runtimePackageHash = await runtimePackageHashPromise;
     telemetryContext.config.runtimePackageNameHashResolved = true;
-    const runtimePackageHash = await getRuntimePackageHash();
     telemetryContext.traits.runtimePackageNameHash = runtimePackageHash;
     if (runtimePackageHash) {
       // Recompute projectId: repoHash || runtimePackageNameHash || postinstallPackageNameHash || rootPathHash

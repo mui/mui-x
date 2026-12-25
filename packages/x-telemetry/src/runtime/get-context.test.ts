@@ -139,6 +139,30 @@ describe.runIf(isJSDOM)('getTelemetryContext runtimePackageNameHash', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
+  it('should resolve runtimePackageNameHash for concurrent calls', async () => {
+    vi.stubEnv('npm_package_name', '');
+    fetchSpy.mockResolvedValue(new Response(JSON.stringify({ name: 'my-app' }), { status: 200 }));
+
+    const { default: getTelemetryContext } = await import('./get-context');
+    // Copy the traits like the sender does, because the context object is shared.
+    const hashes = await Promise.all(
+      [1, 2].map(async () => ({ ...(await getTelemetryContext()).traits }).runtimePackageNameHash),
+    );
+
+    expect(hashes).toEqual([nodeHash('my-app'), nodeHash('my-app')]);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('should still return the context when hashing is not available', async () => {
+    vi.stubEnv('npm_package_name', 'my-app');
+    vi.stubGlobal('crypto', {});
+
+    const { default: getTelemetryContext } = await import('./get-context');
+    const ctx = await getTelemetryContext();
+
+    expect(ctx.traits.runtimePackageNameHash).toBeNull();
+  });
+
   it('should always resolve runtimePackageNameHash even when projectId is set', async () => {
     telemetryContext.traits.projectId = 'existing-hash';
     telemetryContext.traits.repoHash = 'existing-hash';
