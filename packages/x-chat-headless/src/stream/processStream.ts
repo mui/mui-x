@@ -66,6 +66,8 @@ export interface ProcessStreamOptions {
   /**
    * Event ids already consumed before this stream attempt.
    * Used when reconnecting so replayed envelopes can be skipped.
+   * Pass the previous result's `nextSequence` as `reconnectFromSequence` with it:
+   * the ids alone don't tell which sequence the stream still waits for.
    */
   seenEventIds?: Iterable<string>;
 }
@@ -136,7 +138,10 @@ export async function processStream<Cursor = string>(
     options.reconnectFromSequence != null ? options.reconnectFromSequence : undefined;
 
   const seenEventIds = new Set<string>(options.seenEventIds);
-  const bufferedChunksBySequence = new Map<number, ChatMessageChunk>();
+  const bufferedEnvelopesBySequence = new Map<
+    number,
+    Pick<ChatStreamEnvelope, 'chunk' | 'eventId'>
+  >();
   const flushInterval = Math.max(0, options.flushInterval ?? DEFAULT_STREAM_FLUSH_INTERVAL);
 
   const reader = stream.getReader();
@@ -157,8 +162,13 @@ export async function processStream<Cursor = string>(
     if (expectedSequence != null) {
       resultWithProgress.nextSequence = expectedSequence;
     }
-    if (seenEventIds.size > 0) {
-      resultWithProgress.seenEventIds = Array.from(seenEventIds);
+    // An event still buffered was never applied, so a reconnect must be able to replay it.
+    const bufferedEventIds = new Set(
+      Array.from(bufferedEnvelopesBySequence.values(), (envelope) => envelope.eventId),
+    );
+    const appliedEventIds = Array.from(seenEventIds).filter((id) => !bufferedEventIds.has(id));
+    if (appliedEventIds.length > 0) {
+      resultWithProgress.seenEventIds = appliedEventIds;
     }
 
     if (options.onFinish) {
@@ -702,21 +712,25 @@ export async function processStream<Cursor = string>(
     }
 
     if (value.sequence > expectedSequence) {
-      bufferedChunksBySequence.set(value.sequence, value.chunk);
+      // A copy, because the stream's producer may reuse the envelope object.
+      bufferedEnvelopesBySequence.set(value.sequence, {
+        chunk: value.chunk,
+        eventId: value.eventId,
+      });
       return;
     }
 
     await processChunk(value.chunk);
     expectedSequence += 1;
 
-    while (bufferedChunksBySequence.has(expectedSequence)) {
+    while (bufferedEnvelopesBySequence.has(expectedSequence)) {
       if (aborted) {
         return;
       }
-      const nextChunk = bufferedChunksBySequence.get(expectedSequence)!;
-      bufferedChunksBySequence.delete(expectedSequence);
+      const nextEnvelope = bufferedEnvelopesBySequence.get(expectedSequence)!;
+      bufferedEnvelopesBySequence.delete(expectedSequence);
       // eslint-disable-next-line no-await-in-loop
-      await processChunk(nextChunk);
+      await processChunk(nextEnvelope.chunk);
       expectedSequence += 1;
     }
   };

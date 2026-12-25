@@ -583,6 +583,107 @@ describe('processStream', () => {
     ).toEqual(['data-1']);
   });
 
+  it('applies a replayed chunk that was only buffered before the disconnect', async () => {
+    const store = new ChatStore();
+
+    const firstResult = await processStream(
+      store,
+      createStream([
+        { sequence: 0, eventId: 'evt-0', chunk: { type: 'start', messageId: 'a1' } },
+        {
+          sequence: 2,
+          eventId: 'evt-2',
+          chunk: { type: 'text-delta', id: 'text-1', delta: 'b' },
+        },
+      ]),
+      { conversationId: 'c1' },
+    );
+
+    expect(firstResult).toMatchObject({
+      messageId: 'a1',
+      isDisconnect: true,
+      nextSequence: 1,
+      seenEventIds: ['evt-0'],
+    });
+
+    const result = await processStream(
+      store,
+      createStream([
+        {
+          sequence: 1,
+          eventId: 'evt-1',
+          chunk: { type: 'text-delta', id: 'text-1', delta: 'a' },
+        },
+        {
+          sequence: 2,
+          eventId: 'evt-2',
+          chunk: { type: 'text-delta', id: 'text-1', delta: 'b' },
+        },
+        { sequence: 3, eventId: 'evt-3', chunk: { type: 'finish', messageId: 'a1' } },
+      ]),
+      {
+        conversationId: 'c1',
+        messageId: firstResult.messageId,
+        reconnectFromSequence: firstResult.nextSequence,
+        seenEventIds: firstResult.seenEventIds,
+      },
+    );
+
+    expect(result.status).toBe('sent');
+    expect(store.state.messagesById.a1.status).toBe('sent');
+    expect(store.state.messagesById.a1.parts).toEqual([
+      { type: 'text', text: 'ab', state: 'done' },
+    ]);
+  });
+
+  it('delivers a replayed data chunk once when it was only buffered before the disconnect', async () => {
+    const store = new ChatStore();
+    const onData = vi.fn();
+    const weather = {
+      type: 'data-weather',
+      id: 'data-1',
+      data: { city: 'Prague', temperatureC: 12 },
+    } as const;
+
+    const firstResult = await processStream(
+      store,
+      createStream([
+        { sequence: 0, eventId: 'evt-0', chunk: { type: 'start', messageId: 'a1' } },
+        { sequence: 2, eventId: 'evt-2', chunk: weather },
+      ]),
+      { conversationId: 'c1', onData },
+    );
+
+    expect(firstResult.seenEventIds).toEqual(['evt-0']);
+    expect(onData).not.toHaveBeenCalled();
+
+    const result = await processStream(
+      store,
+      createStream([
+        {
+          sequence: 1,
+          eventId: 'evt-1',
+          chunk: { type: 'text-delta', id: 'text-1', delta: 'a' },
+        },
+        { sequence: 2, eventId: 'evt-2', chunk: weather },
+        { sequence: 3, eventId: 'evt-3', chunk: { type: 'finish', messageId: 'a1' } },
+      ]),
+      {
+        conversationId: 'c1',
+        messageId: firstResult.messageId,
+        reconnectFromSequence: firstResult.nextSequence,
+        seenEventIds: firstResult.seenEventIds,
+        onData,
+      },
+    );
+
+    expect(result.status).toBe('sent');
+    expect(onData).toHaveBeenCalledTimes(1);
+    expect(
+      store.state.messagesById.a1.parts.filter((part) => part.type === 'data-weather'),
+    ).toHaveLength(1);
+  });
+
   it('reports disconnects when the stream closes without a terminal chunk', async () => {
     const store = new ChatStore();
     const onFinish = vi.fn();
