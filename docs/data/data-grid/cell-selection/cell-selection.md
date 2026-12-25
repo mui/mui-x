@@ -28,6 +28,11 @@ To select a range of cells, users can:
 - Use the arrow keys to focus on a cell, then hold <kbd class="key">Shift</kbd> and navigate to another cell—if <kbd class="key">Shift</kbd> is released and pressed again then the selection will restart from the last focused cell.
 
 To select all cells, press <kbd><kbd class="key">Cmd</kbd>+<kbd class="key">A</kbd></kbd> (or <kbd><kbd class="key">Ctrl</kbd>+<kbd class="key">A</kbd></kbd> on Windows) while a cell is in focus.
+
+:::info
+When both `cellSelection` and `checkboxSelection` are applied, clicking on a cell doesn't select its row.
+Users can select rows with the checkboxes.
+:::
 The shortcut selects the cells of all rows on the current page.
 Utility columns, such as the checkbox selection column, are not included.
 When both cell selection and row selection are enabled, this shortcut selects cells instead of rows.
