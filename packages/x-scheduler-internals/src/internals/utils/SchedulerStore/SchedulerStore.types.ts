@@ -226,7 +226,12 @@ export interface SchedulerState<TEvent extends object = any> {
   /**
    * The event that has been copied or cut, if any.
    */
-  copiedEvent: { id: SchedulerEventId; action: 'cut' | 'copy' } | null;
+  copiedEvent: {
+    id: SchedulerEventId;
+    action: 'cut' | 'copy';
+    /** The row from which a multi-resource event was copied or cut in the Event Timeline. */
+    sourceResourceId?: SchedulerResourceId;
+  } | null;
   /**
    * The selected entity (a dependency arrow, later an event...), or `null`.
    * See `SchedulerSelectionTypeLookup` for how features register their type.

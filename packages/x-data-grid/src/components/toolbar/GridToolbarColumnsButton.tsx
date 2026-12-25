@@ -78,7 +78,7 @@ const GridToolbarColumnsButton = forwardRef<HTMLButtonElement, GridToolbarColumn
           aria-haspopup="dialog"
           aria-expanded={isOpen}
           aria-controls={isOpen ? columnPanelId : undefined}
-          startIcon={<rootProps.slots.columnSelectorIcon />}
+          startIcon={<rootProps.slots.columnSelectorIcon {...rootProps.slotProps?.baseIcon} />}
           {...rootProps.slotProps?.baseButton}
           {...buttonProps}
           onPointerUp={(event) => {

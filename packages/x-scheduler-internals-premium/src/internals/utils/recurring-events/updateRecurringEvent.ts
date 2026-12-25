@@ -431,7 +431,7 @@ function swapsWeekDay(rule: SchedulerProcessedEventRecurrenceRule): boolean {
 /**
  * Whether moving an occurrence moves the whole series: a daily rule with BYDAY and an interval.
  */
-function isDailyMovedAsAWhole(rule: SchedulerProcessedEventRecurrenceRule): boolean {
+export function isDailyMovedAsAWhole(rule: SchedulerProcessedEventRecurrenceRule): boolean {
   return rule.freq === 'DAILY' && !!rule.byDay?.length && (rule.interval ?? 1) !== 1;
 }
 
@@ -457,7 +457,7 @@ function getWholeSeriesDaysShift(
 /**
  * Moves the BYDAY of a daily rule by a number of days.
  */
-function shiftDailyByDay(
+export function shiftDailyByDay(
   rule: SchedulerProcessedEventRecurrenceRule,
   days: number,
 ): SchedulerProcessedEventRecurrenceRule {

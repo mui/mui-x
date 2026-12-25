@@ -99,7 +99,7 @@ function GridPivotPanelHeader(props: GridPivotPanelHeaderProps) {
           aria-label={apiRef.current.getLocaleText('pivotCloseButton')}
           {...rootProps.slotProps?.baseIconButton}
         >
-          <rootProps.slots.sidebarCloseIcon fontSize="small" />
+          <rootProps.slots.sidebarCloseIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
         </rootProps.slots.baseIconButton>
       </GridPivotPanelHeaderRoot>
       <GridPivotPanelSearch

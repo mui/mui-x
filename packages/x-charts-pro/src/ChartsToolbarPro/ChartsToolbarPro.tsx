@@ -3,6 +3,7 @@
 import * as React from 'react';
 import PropTypes from 'prop-types';
 import { styled } from '@mui/material/styles';
+import { mergeSlotProps } from '@mui/material/utils';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { Toolbar, ToolbarButton } from '@mui/x-charts/Toolbar';
 import type { ChartsToolbarProps } from '@mui/x-charts/Toolbar';
@@ -142,7 +143,12 @@ function ChartsToolbarPro({
       <Tooltip key="zoom-in" {...slotProps.baseTooltip} title={localeText.zoomIn}>
         <span>
           <ChartsToolbarZoomInTrigger render={<ToolbarButton size="small" />}>
-            <ZoomInIcon fontSize="small" {...slotProps.zoomInIcon} />
+            <ZoomInIcon
+              {...mergeSlotProps(
+                slotProps.zoomInIcon,
+                mergeSlotProps(slotProps.baseIcon, { fontSize: 'small' }),
+              )}
+            />
           </ChartsToolbarZoomInTrigger>
         </span>
       </Tooltip>,
@@ -151,7 +157,12 @@ function ChartsToolbarPro({
       <Tooltip key="zoom-out" {...slotProps.baseTooltip} title={localeText.zoomOut}>
         <span>
           <ChartsToolbarZoomOutTrigger render={<ToolbarButton size="small" />}>
-            <ZoomOutIcon fontSize="small" {...slotProps.zoomOutIcon} />
+            <ZoomOutIcon
+              {...mergeSlotProps(
+                slotProps.zoomOutIcon,
+                mergeSlotProps(slotProps.baseIcon, { fontSize: 'small' }),
+              )}
+            />
           </ChartsToolbarZoomOutTrigger>
         </span>
       </Tooltip>,
@@ -192,7 +203,12 @@ function ChartsToolbarPro({
             onClick={() => setExportMenuOpen(!exportMenuOpen)}
             size="small"
           >
-            <ExportIcon fontSize="small" />
+            <ExportIcon
+              {...mergeSlotProps(
+                slotProps.exportIcon,
+                mergeSlotProps(slotProps.baseIcon, { fontSize: 'small' }),
+              )}
+            />
           </ToolbarButton>
         </Tooltip>
 
@@ -203,11 +219,12 @@ function ChartsToolbarPro({
           position="bottom-end"
         >
           <MenuList
-            id={exportMenuId}
-            aria-labelledby={exportMenuTriggerId}
-            onKeyDown={handleListKeyDown}
-            autoFocusItem
-            {...slotProps?.baseMenuList}
+            {...mergeSlotProps(slotProps?.baseMenuList, {
+              id: exportMenuId,
+              'aria-labelledby': exportMenuTriggerId,
+              onKeyDown: handleListKeyDown,
+              autoFocusItem: true,
+            })}
           >
             {!printOptions?.disableToolbarButton && (
               <ChartsToolbarPrintExportTrigger

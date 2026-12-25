@@ -247,7 +247,10 @@ function GridLongTextCell<V extends React.ReactNode = string | null>(
         onClick={handleExpandClick}
         onKeyDown={handleExpandKeyDown}
       >
-        <rootProps.slots.longTextCellExpandIcon fontSize="inherit" />
+        <rootProps.slots.longTextCellExpandIcon
+          {...rootProps.slotProps?.baseIcon}
+          fontSize="inherit"
+        />
       </GridLongTextCellCornerButton>
       <GridLongTextCellPopper
         id={popupId}
@@ -301,7 +304,10 @@ function GridLongTextCell<V extends React.ReactNode = string | null>(
             className={clsx(classes.collapseButton, slotProps?.collapseButton?.className)}
             onClick={handleCollapseClick}
           >
-            <rootProps.slots.longTextCellCollapseIcon fontSize="inherit" />
+            <rootProps.slots.longTextCellCollapseIcon
+              {...rootProps.slotProps?.baseIcon}
+              fontSize="inherit"
+            />
           </GridLongTextCellCornerButton>
         </GridLongTextCellPopperContent>
       </GridLongTextCellPopper>

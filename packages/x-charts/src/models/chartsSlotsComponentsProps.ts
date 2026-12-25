@@ -1,5 +1,6 @@
 export interface BaseButtonPropsOverrides {}
 export interface BaseIconButtonPropsOverrides {}
+export interface BaseIconPropsOverrides {}
 export interface BaseToggleButtonPropsOverrides {}
 export interface BaseToggleButtonGroupPropsOverrides {}
 

@@ -287,7 +287,7 @@ If this is intentional, you can suppress this warning by passing the \`suppressC
           tabIndex={focusedButtonIndex === iconButtons.length ? tabIndex : -1}
           {...rootProps.slotProps?.baseIconButton}
         >
-          <rootProps.slots.moreActionsIcon fontSize="small" />
+          <rootProps.slots.moreActionsIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
         </rootProps.slots.baseIconButton>
       )}
 

@@ -71,26 +71,26 @@ function GridChartsPanelDataFieldMenu(props: GridChartsPanelDataFieldMenuProps) 
       {
         key: 'up',
         label: apiRef.current.getLocaleText('chartsMenuMoveUp'),
-        icon: <rootProps.slots.chartsMenuMoveUpIcon />,
+        icon: <rootProps.slots.chartsMenuMoveUpIcon {...rootProps.slotProps?.baseIcon} />,
         disabled: !canMoveUp,
       },
       {
         key: 'down',
         label: apiRef.current.getLocaleText('chartsMenuMoveDown'),
-        icon: <rootProps.slots.chartsMenuMoveDownIcon />,
+        icon: <rootProps.slots.chartsMenuMoveDownIcon {...rootProps.slotProps?.baseIcon} />,
         disabled: !canMoveDown,
       },
       { divider: true },
       {
         key: 'top',
         label: apiRef.current.getLocaleText('chartsMenuMoveToTop'),
-        icon: <rootProps.slots.chartsMenuMoveToTopIcon />,
+        icon: <rootProps.slots.chartsMenuMoveToTopIcon {...rootProps.slotProps?.baseIcon} />,
         disabled: !canMoveUp,
       },
       {
         key: 'bottom',
         label: apiRef.current.getLocaleText('chartsMenuMoveToBottom'),
-        icon: <rootProps.slots.chartsMenuMoveToBottomIcon />,
+        icon: <rootProps.slots.chartsMenuMoveToBottomIcon {...rootProps.slotProps?.baseIcon} />,
         disabled: !canMoveDown,
       },
       { divider: true },
@@ -100,7 +100,7 @@ function GridChartsPanelDataFieldMenu(props: GridChartsPanelDataFieldMenuProps) 
       {
         key: null,
         label: apiRef.current.getLocaleText('chartsMenuRemove'),
-        icon: <rootProps.slots.chartsMenuRemoveIcon />,
+        icon: <rootProps.slots.chartsMenuRemoveIcon {...rootProps.slotProps?.baseIcon} />,
       },
     ];
 
@@ -211,9 +211,9 @@ function GridChartsPanelDataFieldMenu(props: GridChartsPanelDataFieldMenuProps) 
         ref={triggerRef}
       >
         {isAvailableField ? (
-          <rootProps.slots.chartsMenuAddIcon fontSize="small" />
+          <rootProps.slots.chartsMenuAddIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
         ) : (
-          <rootProps.slots.columnMenuIcon fontSize="small" />
+          <rootProps.slots.columnMenuIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
         )}
       </rootProps.slots.baseIconButton>
 

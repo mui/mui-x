@@ -100,7 +100,10 @@ function GridChartsPanelChartSelector(props: {
         ref={triggerRef}
       >
         {activeChart?.[1]?.label}
-        <rootProps.slots.promptChangesToggleIcon fontSize="small" />
+        <rootProps.slots.promptChangesToggleIcon
+          fontSize="small"
+          {...rootProps.slotProps?.baseIcon}
+        />
       </GridChartsPanelChartSelection>
       <GridMenu
         open={open}
@@ -263,9 +266,15 @@ function GridChartsPanel(props: GridChartsPanelProps) {
               }}
             >
               {chartStateLookup[activeChartId]?.synced ? (
-                <rootProps.slots.chartsSyncIcon fontSize="small" />
+                <rootProps.slots.chartsSyncIcon
+                  fontSize="small"
+                  {...rootProps.slotProps?.baseIcon}
+                />
               ) : (
-                <rootProps.slots.chartsSyncDisabledIcon fontSize="small" />
+                <rootProps.slots.chartsSyncDisabledIcon
+                  fontSize="small"
+                  {...rootProps.slotProps?.baseIcon}
+                />
               )}
             </rootProps.slots.baseToggleButton>
           </rootProps.slots.baseTooltip>
@@ -277,7 +286,7 @@ function GridChartsPanel(props: GridChartsPanelProps) {
           aria-label={apiRef.current.getLocaleText('chartsCloseButton')}
           {...rootProps.slotProps?.baseIconButton}
         >
-          <rootProps.slots.sidebarCloseIcon fontSize="small" />
+          <rootProps.slots.sidebarCloseIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
         </rootProps.slots.baseIconButton>
       </GridChartsPanelHeader>
       {chartEntries.length > 0 ? (
