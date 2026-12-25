@@ -12,6 +12,8 @@ const DAY = 86_400_000;
 const FIRST_DAY = Date.UTC(2025, 6, 1);
 const RESOURCES = [ResourceBuilder.new().id('r1').build()];
 const RUNS = Number(process.env.RUNS ?? 40);
+// The runs take longer in a browser than the default timeout.
+const TIMEOUT = 60_000;
 
 // Deterministic, so a failing seed can be replayed.
 function createRandom(seed: number) {
@@ -330,7 +332,7 @@ function getVisible(items: Iterable<any>, range: { start: number; end: number })
     .sort(byId);
 }
 
-describe('Data source consistency', () => {
+describe('Data source consistency', { timeout: TIMEOUT }, () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: createDate('2025-07-01T00:00:00Z') });
     vi.spyOn(console, 'error').mockImplementation(() => {});
