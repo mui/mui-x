@@ -40,6 +40,8 @@ function GridFilterInputValue(props: GridTypeFilterInputValueProps) {
   const id = useId();
   const rootProps = useGridRootProps();
   const debounceMs = disableDebounce ? 0 : rootProps.filterDebounceMs;
+  // Values applied by this input whose `item` has not come back yet, oldest first
+  const pendingValuesRef = React.useRef<(string | undefined)[]>([]);
 
   const onFilterChange = React.useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -53,14 +55,19 @@ function GridFilterInputValue(props: GridTypeFilterInputValueProps) {
         fromInput: id!,
       };
 
-      if (debounceMs === 0) {
+      const applyNewItem = () => {
+        pendingValuesRef.current.push(sanitizeFilterItemValue(newItem.value));
         applyValue(newItem);
+      };
+
+      if (debounceMs === 0) {
+        applyNewItem();
         return;
       }
 
       setIsApplying(true);
       filterTimeout.start(debounceMs, () => {
-        applyValue(newItem);
+        applyNewItem();
         setIsApplying(false);
       });
     },
@@ -69,9 +76,22 @@ function GridFilterInputValue(props: GridTypeFilterInputValueProps) {
 
   React.useEffect(() => {
     const itemPlusTag = item as ItemPlusTag;
-    if (itemPlusTag.fromInput !== id || item.value == null) {
-      setFilterValueState(sanitizeFilterItemValue(item.value));
+    const itemValue = sanitizeFilterItemValue(item.value);
+    if (itemPlusTag.fromInput === id) {
+      // Items come back in the order they were applied, so the earlier pending values were
+      // skipped. The input's own value coming back must not erase what was typed after it.
+      const pendingIndex = pendingValuesRef.current.indexOf(itemValue);
+      if (pendingIndex !== -1) {
+        pendingValuesRef.current.splice(0, pendingIndex + 1);
+        return;
+      }
+      // An empty value tagged by this input still resets it, for example when the item is
+      // spread with `value: undefined`.
+      if (item.value != null) {
+        return;
+      }
     }
+    setFilterValueState(itemValue);
   }, [id, item]);
 
   return (
