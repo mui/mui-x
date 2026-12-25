@@ -244,6 +244,31 @@ describe.skipIf(isJSDOM)('Charts - theme.focusVisible', () => {
     expect(container.querySelector('[stroke="rgba(0, 0, 0, 0.87)"]')).not.to.equal(null);
   });
 
+  it('draws the line mark ring above marks larger than the default', async () => {
+    const { container, user } = renderWithTheme(
+      ringTheme,
+      <LineChart
+        {...size}
+        {...withoutOverlays}
+        series={[
+          { data: [2, 3, 7], showMark: true },
+          { data: [3, 4, 10], showMark: true },
+        ]}
+        xAxis={[{ data: [1, 2, 3] }]}
+        sx={{ [`& .${lineClasses.mark}`]: { r: 12 } }}
+      />,
+    );
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+    await user.keyboard('[ArrowRight]');
+
+    const ring = getRing(container)!;
+    const svg = ring.closest('svg')!;
+    const { y, rect } = centerOf(ring);
+    expect(await readPixel(svg, rect.right + 2.75, y)).to.equal(RING);
+  });
+
   it('keeps the ring outside a non-circle line mark', async () => {
     const { container, user } = renderWithTheme(
       wideRingTheme,
