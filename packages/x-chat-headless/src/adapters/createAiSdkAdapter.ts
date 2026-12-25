@@ -141,6 +141,49 @@ function parseStreamLine(rawLine: string): unknown | null {
   return JSON.parse(payload);
 }
 
+/**
+ * The AI SDK sends message metadata as `messageMetadata`, on `message-metadata`, `start` and
+ * `finish` chunks. `processStream` merges it from the `metadata` of `message-metadata` chunks.
+ */
+function getAiSdkMessageMetadata(chunk: AiSdkUIMessageChunk): ChatMessageChunk | null {
+  const { messageMetadata, metadata } = chunk as { messageMetadata?: unknown; metadata?: object };
+  if (
+    messageMetadata == null ||
+    typeof messageMetadata !== 'object' ||
+    Array.isArray(messageMetadata)
+  ) {
+    return null;
+  }
+  return {
+    type: 'message-metadata',
+    metadata: { ...metadata, ...messageMetadata },
+  } as ChatMessageChunk;
+}
+
+// Metadata goes after `start`, which creates the message, and before `finish`, which ends it.
+function enqueueWithMetadata(
+  chunk: AiSdkUIMessageChunk,
+  controller: ReadableStreamDefaultController<ChatMessageChunk>,
+) {
+  const metadataChunk = getAiSdkMessageMetadata(chunk);
+  if (metadataChunk == null) {
+    controller.enqueue(chunk as ChatMessageChunk);
+    return;
+  }
+  switch (chunk.type) {
+    case 'message-metadata':
+      controller.enqueue(metadataChunk);
+      return;
+    case 'start':
+      controller.enqueue(chunk as ChatMessageChunk);
+      controller.enqueue(metadataChunk);
+      return;
+    default:
+      controller.enqueue(metadataChunk);
+      controller.enqueue(chunk as ChatMessageChunk);
+  }
+}
+
 function convertToChatStream(
   upstream: ReadableStream<AiSdkUIMessageChunk | Uint8Array>,
   signal: AbortSignal,
@@ -201,15 +244,12 @@ function convertToChatStream(
         if (syntheticMessageId == null) {
           syntheticMessageId = nextSyntheticMessageId();
         }
-        controller.enqueue({
-          ...(chunk as Record<string, unknown>),
-          messageId: syntheticMessageId,
-        } as ChatMessageChunk);
+        enqueueWithMetadata({ ...chunk, messageId: syntheticMessageId }, controller);
         return;
       }
     }
 
-    controller.enqueue(chunk as ChatMessageChunk);
+    enqueueWithMetadata(chunk, controller);
   };
 
   return new ReadableStream<ChatMessageChunk>({
