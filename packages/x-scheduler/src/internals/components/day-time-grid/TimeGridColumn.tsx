@@ -141,6 +141,19 @@ export const TimeGridColumn = React.memo(function TimeGridColumn(props: TimeGrid
   );
 });
 
+// Memoized, so that a placeholder moving in the column doesn't re-render its events.
+const TimeGridColumnEvent = React.memo(function TimeGridColumnEvent({
+  occurrence,
+}: {
+  occurrence: useEventOccurrencesWithTimelinePosition.EventOccurrenceWithPosition;
+}) {
+  return (
+    <EventContextMenuTrigger occurrence={occurrence}>
+      <TimeGridEvent occurrence={occurrence} variant="regular" />
+    </EventContextMenuTrigger>
+  );
+});
+
 function ColumnInteractiveLayer({
   showCurrentTimeIndicator,
   index,
@@ -189,9 +202,7 @@ function ColumnInteractiveLayer({
       {isLoading && <EventSkeleton data-variant="time-column" />}
       {!isLoading &&
         occurrences.map((occurrence) => (
-          <EventContextMenuTrigger key={occurrence.key} occurrence={occurrence}>
-            <TimeGridEvent occurrence={occurrence} variant="regular" />
-          </EventContextMenuTrigger>
+          <TimeGridColumnEvent key={occurrence.key} occurrence={occurrence} />
         ))}
       {placeholder != null && <TimeGridEvent occurrence={placeholder} variant="placeholder" />}
       {showCurrentTimeIndicator ? (

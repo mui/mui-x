@@ -37,7 +37,7 @@ const packageInfo = {
 };
 const watermark = <Watermark packageInfo={packageInfo} />;
 
-const useUtilityClasses = (classes: Partial<EventTimelinePremiumClasses> | undefined) => {
+const composeUtilityClasses = (classes: Partial<EventTimelinePremiumClasses> | undefined) => {
   const slots = {
     root: ['root'],
     content: ['content'],
@@ -91,6 +91,10 @@ const useUtilityClasses = (classes: Partial<EventTimelinePremiumClasses> | undef
 
   return composeClasses(slots, getEventTimelinePremiumUtilityClass, classes);
 };
+
+// Every event reads the classes from a context, so a new object would re-render all of them.
+const useUtilityClasses = (classes: Partial<EventTimelinePremiumClasses> | undefined) =>
+  React.useMemo(() => composeUtilityClasses(classes), [classes]);
 
 const EventTimelinePremiumRoot = styled('div', {
   name: 'MuiEventTimeline',

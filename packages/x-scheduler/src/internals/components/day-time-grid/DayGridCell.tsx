@@ -60,6 +60,23 @@ const DayTimeGridAllDayEventContainer = styled('div', {
   display: 'contents',
 });
 
+// Memoized, so that a placeholder moving in the cell doesn't re-render its events.
+const DayGridCellEvent = React.memo(function DayGridCellEvent({
+  occurrence,
+}: {
+  occurrence: useEventOccurrencesWithDayGridPosition.EventOccurrenceWithPosition;
+}) {
+  if (occurrence.position.isInvisible) {
+    return <DayGridEvent occurrence={occurrence} variant="invisible" />;
+  }
+
+  return (
+    <EventContextMenuTrigger occurrence={occurrence}>
+      <DayGridEvent occurrence={occurrence} variant="filled" />
+    </EventContextMenuTrigger>
+  );
+});
+
 export function DayGridCell(props: DayGridCellProps) {
   const { day, row, colIndex } = props;
 
@@ -112,19 +129,9 @@ export function DayGridCell(props: DayGridCellProps) {
       <GridCellLabel id={labelId} day={day.plainDate} eventCount={day.withPosition.length} />
       <DayTimeGridAllDayEventsCellEvents className={classes.dayTimeGridAllDayEventsCellEvents}>
         {isLoading && <EventSkeleton data-variant="day-grid" />}
-        {day.withPosition.map((occurrence) => {
-          if (occurrence.position.isInvisible) {
-            return (
-              <DayGridEvent key={occurrence.key} occurrence={occurrence} variant="invisible" />
-            );
-          }
-
-          return (
-            <EventContextMenuTrigger key={occurrence.key} occurrence={occurrence}>
-              <DayGridEvent occurrence={occurrence} variant="filled" />
-            </EventContextMenuTrigger>
-          );
-        })}
+        {day.withPosition.map((occurrence) => (
+          <DayGridCellEvent key={occurrence.key} occurrence={occurrence} />
+        ))}
         {placeholder != null && (
           <DayTimeGridAllDayEventContainer className={classes.dayTimeGridAllDayEventContainer}>
             <DayGridEvent occurrence={placeholder} variant="placeholder" />

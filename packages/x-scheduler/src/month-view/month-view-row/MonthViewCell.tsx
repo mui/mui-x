@@ -173,6 +173,32 @@ const MonthViewPlaceholderEventContainer = styled('div', {
   gap: theme.spacing(0.5),
 }));
 
+// Memoized, so that a placeholder moving in the cell or a new `maxEvents` doesn't re-render its
+// events.
+const MonthViewCellEvent = React.memo(function MonthViewCellEvent({
+  occurrence,
+  dayNumber,
+}: {
+  occurrence: useEventOccurrencesWithDayGridPosition.EventOccurrenceWithPosition;
+  dayNumber: number;
+}) {
+  if (occurrence.position.isInvisible) {
+    return <DayGridEvent occurrence={occurrence} variant="invisible" />;
+  }
+
+  const startsBeforeThisDay = getOccurrenceFirstDayNumber(occurrence) < dayNumber;
+
+  return (
+    <EventContextMenuTrigger occurrence={occurrence}>
+      <DayGridEvent
+        occurrence={occurrence}
+        variant={isOccurrenceAllDayOrMultipleDay(occurrence) ? 'filled' : 'compact'}
+        {...(startsBeforeThisDay ? { 'data-starting-before-edge': '' } : {})}
+      />
+    </EventContextMenuTrigger>
+  );
+});
+
 export const MonthViewCell = React.forwardRef(function MonthViewCell(
   props: MonthViewCellProps,
   ref: React.ForwardedRef<HTMLDivElement>,
@@ -272,25 +298,13 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
       <MonthViewCellEvents className={classes.monthViewCellEvents}>
         {isLoading && <EventSkeleton data-variant="day-grid" />}
         {!isLoading &&
-          visibleOccurrences.map((occurrence) => {
-            if (occurrence.position.isInvisible) {
-              return (
-                <DayGridEvent key={occurrence.key} occurrence={occurrence} variant="invisible" />
-              );
-            }
-
-            const startsBeforeThisDay = getOccurrenceFirstDayNumber(occurrence) < dayNumber;
-
-            return (
-              <EventContextMenuTrigger key={occurrence.key} occurrence={occurrence}>
-                <DayGridEvent
-                  occurrence={occurrence}
-                  variant={isOccurrenceAllDayOrMultipleDay(occurrence) ? 'filled' : 'compact'}
-                  {...(startsBeforeThisDay ? { 'data-starting-before-edge': '' } : {})}
-                />
-              </EventContextMenuTrigger>
-            );
-          })}
+          visibleOccurrences.map((occurrence) => (
+            <MonthViewCellEvent
+              key={occurrence.key}
+              occurrence={occurrence}
+              dayNumber={dayNumber}
+            />
+          ))}
         {hiddenCount > 0 && (
           <MoreEventsPopoverTrigger occurrences={day.withPosition} day={day}>
             <MonthViewMoreEvents
