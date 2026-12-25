@@ -275,6 +275,72 @@ describe('<DesktopDatePicker />', () => {
       expect(onClose.mock.calls.length).to.equal(1);
     });
 
+    it('should accept clearing a date set by the parent', async () => {
+      const onAccept = vi.fn();
+      const { user, setProps } = render(
+        <DesktopDatePicker
+          value={null}
+          onAccept={onAccept}
+          slotProps={{ actionBar: { actions: ['clear'] } }}
+        />,
+      );
+
+      setProps({ value: adapterToUse.date('2018-01-02') });
+      await openPicker(user, { type: 'date' });
+      await user.click(screen.getByRole('button', { name: 'Clear' }));
+      expect(onAccept.mock.calls.length).to.equal(1);
+      expect(onAccept.mock.lastCall?.[0]).to.equal(null);
+    });
+
+    it('should restore the external date on Cancel even when the parent echoes a draft', async () => {
+      const onChange = vi.fn();
+      const onAccept = vi.fn();
+      const { user, setProps } = render(
+        <DesktopDatePicker
+          value={null}
+          onChange={onChange}
+          onAccept={onAccept}
+          closeOnSelect={false}
+          slotProps={{ actionBar: { actions: ['cancel'] } }}
+        />,
+      );
+
+      setProps({ value: adapterToUse.date('2018-01-02') });
+      await openPicker(user, { type: 'date' });
+      await user.click(screen.getByRole('gridcell', { name: '3' }));
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2018, 0, 3));
+      // The parent re-renders with an equivalent date before applying the draft.
+      setProps({ value: adapterToUse.date('2018-01-02') });
+      setProps({ value: adapterToUse.date('2018-01-03') });
+
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(onChange.mock.calls.length).to.equal(2);
+      expect(onChange.mock.lastCall?.[0]).not.to.equal(null);
+      expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2018, 0, 2));
+      expect(onAccept.mock.calls.length).to.equal(0);
+    });
+
+    it('should not treat a later external value as a cancelled draft', async () => {
+      const onAccept = vi.fn();
+      const { user, setProps } = render(
+        <DesktopDatePicker
+          value={adapterToUse.date('2018-01-01')}
+          closeOnSelect={false}
+          onAccept={onAccept}
+        />,
+      );
+
+      await openPicker(user, { type: 'date' });
+      await user.click(screen.getByRole('gridcell', { name: '2' }));
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+      setProps({ value: adapterToUse.date('2018-01-02'), closeOnSelect: true });
+      await openPicker(user, { type: 'date' });
+      await user.click(screen.getByRole('gridcell', { name: '1' }));
+      expect(onAccept.mock.calls.length).to.equal(1);
+      expect(onAccept.mock.lastCall?.[0]).toEqualDateTime(new Date(2018, 0, 1));
+    });
+
     // Ensures the case in https://github.com/mui/mui-x/issues/18491 works correctly
     it('should call allow re-selecting the previous date when value binding is done in "onAccept"', async () => {
       function TestCase(props: DesktopDatePickerProps) {
