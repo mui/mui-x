@@ -68,6 +68,30 @@ describe('createRealtimeActions', () => {
       expect(stopStreaming).toHaveBeenCalledTimes(1);
     });
 
+    it('conversation-removed: keeps the conversation opened while the stream is stopped', () => {
+      const store = new ChatStore({
+        initialConversations: [conversation1, conversation2],
+        initialActiveConversationId: 'c1',
+      });
+      store.setStreaming(true, 'c1');
+      const { handleRealtimeEvent } = createRealtimeActions({
+        store: asUnknown(store),
+        // An abort listener opens another conversation.
+        stopStreaming: () => {
+          store.setActiveConversation('c2');
+          store.addMessage({ ...baseMessage, conversationId: 'c2' });
+        },
+        inFlightRunRef: { current: null },
+        conversationNavigationRequestIdRef: { current: null },
+        realtimeMessageBuffer: createRealtimeMessageBuffer(),
+      });
+
+      handleRealtimeEvent({ type: 'conversation-removed', conversationId: 'c1' });
+
+      expect(store.state.activeConversationId).toBe('c2');
+      expect(store.state.messageIds).toEqual(['m1']);
+    });
+
     it('conversation-removed: does not stop streaming when the active conversation is removed while idle', () => {
       const store = new ChatStore({
         initialConversations: [conversation1],
