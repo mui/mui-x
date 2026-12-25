@@ -167,6 +167,13 @@ export function createConversationActions<Cursor = string>(params: {
       return;
     }
 
+    const cursor = store.state.historyCursor;
+    // Once the cursor moved (the first page was reloaded, or another older page was applied), this
+    // page no longer directly precedes the current messages. `Object.is` keeps a `NaN` cursor equal.
+    const isOutdated = () =>
+      store.state.activeConversationId !== conversationId ||
+      !Object.is(store.state.historyCursor, cursor);
+
     historyLoadRequestIdRef.current += 1;
     const historyRequestId = historyLoadRequestIdRef.current;
     store.setHistoryLoading(true);
@@ -177,29 +184,33 @@ export function createConversationActions<Cursor = string>(params: {
       if (runtimeRef.current.adapter.listMessages) {
         result = await runtimeRef.current.adapter.listMessages({
           conversationId,
-          cursor: store.state.historyCursor,
+          cursor,
           direction: 'backward',
         });
       } else if (runtimeRef.current.adapter.loadMore) {
-        result = await runtimeRef.current.adapter.loadMore(store.state.historyCursor);
+        result = await runtimeRef.current.adapter.loadMore(cursor);
       }
 
       if (!result) {
         return;
       }
 
-      if (store.state.activeConversationId !== conversationId) {
+      if (isOutdated()) {
         return;
       }
 
       store.prependMessages(result.messages);
+      // Prepending notifies subscribers; one of them may have left the conversation.
+      if (isOutdated()) {
+        return;
+      }
       store.setHistoryState({
         cursor: result.cursor,
         hasMore: result.hasMore ?? false,
       });
       store.setError(null);
     } catch (error) {
-      if (store.state.activeConversationId !== conversationId) {
+      if (isOutdated()) {
         return;
       }
 
@@ -212,7 +223,7 @@ export function createConversationActions<Cursor = string>(params: {
           true,
           {
             conversationId,
-            cursor: store.state.historyCursor as Cursor | undefined,
+            cursor,
           },
         ),
       );
