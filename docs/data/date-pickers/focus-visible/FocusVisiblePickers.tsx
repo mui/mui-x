@@ -76,7 +76,13 @@ export default function FocusVisiblePickers() {
             <TimeClock defaultValue={value} sx={{ m: 0 }} />
           </Box>
           <Divider sx={{ my: 2 }} />
-          <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'safe center',
+              overflowX: 'auto',
+            }}
+          >
             <DateRangeCalendar defaultValue={range} />
           </Box>
           <Divider sx={{ my: 2 }} />
