@@ -1,6 +1,6 @@
 import generateUtilityClass from '@mui/utils/generateUtilityClass';
 import generateUtilityClasses from '@mui/utils/generateUtilityClasses';
-import composeClasses from '@mui/utils/composeClasses';
+import { createUseUtilityClasses } from '../internals/createUseUtilityClasses';
 
 export interface ChatSuggestionsClasses {
   /** Styles applied to the root element. */
@@ -20,11 +20,5 @@ export const chatSuggestionsClasses: ChatSuggestionsClasses = generateUtilityCla
   ['root', 'item'],
 );
 
-const slots: Record<ChatSuggestionsClassKey, string[]> = {
-  root: ['root'],
-  item: ['item'],
-};
-
-export const useChatSuggestionsUtilityClasses = (
-  classes: Partial<ChatSuggestionsClasses> | undefined,
-): ChatSuggestionsClasses => composeClasses(slots, getChatSuggestionsUtilityClass, classes);
+export const useChatSuggestionsUtilityClasses =
+  /* #__PURE__ */ createUseUtilityClasses(chatSuggestionsClasses);

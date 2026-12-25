@@ -1,6 +1,6 @@
 import generateUtilityClass from '@mui/utils/generateUtilityClass';
 import generateUtilityClasses from '@mui/utils/generateUtilityClasses';
-import composeClasses from '@mui/utils/composeClasses';
+import { createUseUtilityClasses } from '../internals/createUseUtilityClasses';
 
 export interface ChatTypingIndicatorClasses {
   /** Styles applied to the root element. */
@@ -18,10 +18,6 @@ export const chatTypingIndicatorClasses: ChatTypingIndicatorClasses = generateUt
   ['root'],
 );
 
-const slots: Record<ChatTypingIndicatorClassKey, string[]> = {
-  root: ['root'],
-};
-
-export const useChatTypingIndicatorUtilityClasses = (
-  classes: Partial<ChatTypingIndicatorClasses> | undefined,
-): ChatTypingIndicatorClasses => composeClasses(slots, getChatTypingIndicatorUtilityClass, classes);
+export const useChatTypingIndicatorUtilityClasses = /* #__PURE__ */ createUseUtilityClasses(
+  chatTypingIndicatorClasses,
+);
