@@ -111,6 +111,10 @@ const [activeConversationId, setActiveConversationId] = React.useState('thread-a
 />;
 ```
 
+`onActiveConversationChange`, `adapter.stop()`, and abort listeners can open another conversation while a switch is in progress. With an uncontrolled active conversation, only the last conversation opened is loaded. `setActiveConversation()` and the realtime removal of the active conversation stop the response before they change the active conversation and call `onActiveConversationChange`; if `adapter.stop()` or an abort listener opens another conversation at that point, that one is opened instead. If the callback switches straight back, the thread stays as it was, but the response has been stopped. With the `activeConversationId` prop or `store.setActiveConversation()`, the callback runs first, and the response continues if the callback switches back through the store. With a controlled `activeConversationId`, if the switch left another conversation active, the prop's value is restored and its history is loaded the next time the provider renders. A response in flight is stopped at most once per switch. Redirects must be finite.
+
+Calls to `setActiveConversation()` for another conversation during a switch share the switch's promise, including any rejection. The promise resolves when the first history page has loaded or failed, or when a later switch replaces it. It rejects if your code throws during the switch.
+
 If you omit that feature flag, `ChatBox` renders the thread pane directly without a sidebar.
 
 :::info

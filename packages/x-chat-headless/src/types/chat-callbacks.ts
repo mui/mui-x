@@ -42,6 +42,7 @@ export interface ChatAddToolApproveResponseInput {
 
 export interface UseChatSendMessageInput {
   id?: string;
+  /** Must be the active conversation. Other ids are refused with a development warning. Defaults to the active conversation. */
   conversationId?: string;
   parts: ChatMessagePart[];
   metadata?: ChatMessageMetadata;

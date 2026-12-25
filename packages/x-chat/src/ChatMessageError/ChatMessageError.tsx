@@ -107,13 +107,14 @@ const ChatMessageErrorSlot = React.forwardRef<HTMLDivElement, any>(
       } & React.HTMLAttributes<HTMLDivElement>;
     const localeText = useChatLocaleText();
     const message = useMessage(ownerState.messageId);
-    const { isStreaming } = useChatStatus();
+    const { isStreaming, historyStatus } = useChatStatus();
 
-    // While any stream is in flight, or the message itself is busy, disable the
-    // retry button to prevent double submissions.
+    // While any stream is in flight, the history loads, or the message itself is busy,
+    // the runtime ignores retries, so disable the button.
     const disabled =
       !ownerState.retryable ||
       isStreaming ||
+      historyStatus === 'loading' ||
       message?.status === 'sending' ||
       message?.status === 'streaming';
 

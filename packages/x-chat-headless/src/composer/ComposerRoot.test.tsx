@@ -1,10 +1,12 @@
 import * as React from 'react';
 import { act, createRenderer, fireEvent, screen, waitFor } from '@mui/internal-test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import type { ChatAdapter } from '../adapters/chatAdapter';
+import type { ChatAdapter, ChatListMessagesResult } from '../adapters/chatAdapter';
 import { useChatComposer } from '../hooks/useChatComposer';
 import { useChatStore } from '../hooks/useChatStore';
 import { ChatRoot } from '../chat/ChatRoot';
+import { SuggestionsRoot } from '../suggestions/SuggestionsRoot';
+import { useComposerContext } from './internals/ComposerContext';
 import { ComposerAttachmentList } from './ComposerAttachmentList';
 import type { ComposerAttachButtonProps } from './ComposerAttachButton';
 import { ComposerAttachButton } from './ComposerAttachButton';
@@ -409,6 +411,61 @@ describe('ComposerRoot', () => {
     await waitFor(() => {
       expect(sendButton).to.have.property('disabled', true);
     });
+  });
+
+  it('keeps the draft and disables the send button while the first page of history loads', async () => {
+    let resolvePage!: (result: ChatListMessagesResult) => void;
+    const sendMessage = vi.fn<ChatAdapter['sendMessage']>(async () => createStream());
+    const onComposerValueChange = vi.fn();
+    function Readiness() {
+      return <div data-testid="ready">{String(useComposerContext().isHistoryReady)}</div>;
+    }
+    render(
+      <ChatRoot
+        adapter={createAdapter({
+          sendMessage,
+          listMessages: () =>
+            new Promise((resolve) => {
+              resolvePage = resolve;
+            }),
+        })}
+        initialActiveConversationId="c1"
+        onComposerValueChange={onComposerValueChange}
+      >
+        <SuggestionsRoot suggestions={['Suggested']} autoSubmit />
+        <ComposerRoot>
+          <Readiness />
+          <ComposerTextArea />
+          <ComposerSendButton />
+        </ComposerRoot>
+      </ChatRoot>,
+    );
+    const textArea = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Message' });
+    const sendButton = screen.getByRole<HTMLButtonElement>('button', { name: 'Send message' });
+
+    fireEvent.change(textArea, { target: { value: 'Draft' } });
+    expect(screen.getByTestId('ready').textContent).to.equal('false');
+    expect(sendButton.disabled).to.equal(true);
+    expect(textArea.disabled).to.equal(false);
+
+    act(() => textArea.focus());
+    fireEvent.keyDown(textArea, { key: 'Enter' });
+    fireEvent.submit(textArea.closest('form')!);
+    // Not even cleared and restored, which a controlled parent would see.
+    expect(onComposerValueChange.mock.calls).to.deep.equal([['Draft']]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Suggested' }));
+    // The suggestion submits in a microtask.
+    await act(async () => Promise.resolve());
+    expect(textArea.value).to.equal('Suggested');
+    expect(sendMessage).not.toHaveBeenCalled();
+
+    await act(async () => resolvePage({ messages: [] }));
+    expect(screen.getByTestId('ready').textContent).to.equal('true');
+    expect(sendButton.disabled).to.equal(false);
+    fireEvent.click(sendButton);
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(1));
+    expect(textArea.value).to.equal('');
   });
 
   it('renders helper text children before falling back to the chat error message', async () => {
