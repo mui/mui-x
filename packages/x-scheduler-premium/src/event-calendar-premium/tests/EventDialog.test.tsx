@@ -3634,6 +3634,57 @@ describe('<EventDialogContent open />', () => {
           expect(updated.rrule).to.equal('FREQ=WEEKLY;INTERVAL=2;COUNT=5');
         });
 
+        [
+          { field: 'interval', name: '0', keys: '0', value: '0' },
+          { field: 'interval', name: '1.5', keys: '1.5', value: '1.5' },
+          { field: 'interval', name: '-1', keys: '-1', value: '-1' },
+          { field: 'interval', name: 'empty', keys: '{Backspace}', value: '' },
+          { field: 'count', name: '0', keys: '0', value: '0' },
+          { field: 'count', name: '1.5', keys: '1.5', value: '1.5' },
+          { field: 'count', name: '-1', keys: '-1', value: '-1' },
+          { field: 'count', name: 'empty', keys: '{Backspace}', value: '' },
+        ].forEach(({ field, name, keys, value }) => {
+          it(`should not submit a custom recurrence with the ${field} ${name}`, async () => {
+            const onEventsChange = vi.fn();
+
+            const { user } = render(
+              <EventCalendarProvider
+                events={[DEFAULT_EVENT]}
+                resources={resources}
+                onEventsChange={onEventsChange}
+                storeClass={PremiumTestStore}
+              >
+                <TestEventDialogContent open {...defaultProps} />
+              </EventCalendarProvider>,
+            );
+
+            await user.click(screen.getByRole('tab', { name: /recurrence/i }));
+            await user.click(screen.getByRole('combobox', { name: /recurrence/i }));
+            await user.click(await screen.findByRole('option', { name: /custom/i }));
+            const endsFieldset = screen.getByRole('group', { name: /ends/i });
+            await user.click(within(endsFieldset).getByText('After'));
+
+            const group =
+              field === 'count' ? endsFieldset : screen.getByRole('group', { name: /repeat/i });
+            const input = within(group).getByRole('spinbutton') as HTMLInputElement;
+            await user.click(input);
+            await user.keyboard(`{Control>}a{/Control}${keys}`);
+            expect(input.value).to.equal(value);
+
+            await user.click(screen.getByRole('button', { name: /save/i }));
+            expect(onEventsChange.mock.calls.length).to.equal(0);
+            expect(input.validity.valid).to.equal(false);
+
+            await user.click(input);
+            await user.keyboard('{Control>}a{/Control}{Backspace}3');
+            await user.click(screen.getByRole('button', { name: /save/i }));
+            expect(onEventsChange.mock.calls.length).to.equal(1);
+            expect(onEventsChange.mock.calls[0][0][0].rrule).to.equal(
+              field === 'count' ? 'FREQ=WEEKLY;COUNT=3' : 'FREQ=WEEKLY;INTERVAL=3;COUNT=1',
+            );
+          });
+        });
+
         it('should submit custom recurrence with Ends: never', async () => {
           const onEventsChange = vi.fn();
 

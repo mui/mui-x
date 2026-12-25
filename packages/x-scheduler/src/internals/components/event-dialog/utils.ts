@@ -61,8 +61,11 @@ export interface EventDialogBuiltInFormValues {
   /**
    * Managed by the Recurrence tab; treat as read-only from custom sections.
    * Its `until` is `null` when the recurrence ends on a date, but the date field doesn't hold one.
+   * Its `interval` and `count` are `null` when their field is empty.
    */
-  rruleDraft: Omit<SchedulerProcessedEventRecurrenceRule, 'until'> & {
+  rruleDraft: Omit<SchedulerProcessedEventRecurrenceRule, 'interval' | 'count' | 'until'> & {
+    interval?: number | null;
+    count?: number | null;
     until?: BaseTemporal.PlainDate | BaseTemporal.PlainDateTime | null;
   };
 }
@@ -485,7 +488,9 @@ export function getEndsSelectionFromRRule(rrule?: {
   if (rrule.until !== undefined) {
     return 'until';
   }
-  if (rrule.count && rrule.count > 0) {
+  // An invalid count (0, or `null` for an empty field) keeps the field enabled, so its validation
+  // can block the submit.
+  if (rrule.count !== undefined) {
     return 'after';
   }
   return 'never';
