@@ -32,6 +32,7 @@ import { RadialBarPlot } from './RadialBarPlot';
 import { useRadialBarChartProps } from './useRadialBarChartProps';
 import { Unstable_ChartsRadialAxisHighlight as ChartsRadialAxisHighlight } from '../ChartsRadialAxisHighlight';
 import type { ChartsRadialAxisHighlightProps } from '../ChartsRadialAxisHighlight';
+import { FocusedRadialBar } from './FocusedRadialBar';
 
 export type RadialBarSeries = MakeOptional<RadialBarSeriesType, 'type'>;
 
@@ -154,6 +155,7 @@ const RadialBarChart = React.forwardRef(function RadialBarChart(
           </g>
           <ChartsRotationAxis />
           <ChartsRadiusAxis />
+          <FocusedRadialBar />
           <ChartsClipPath {...clipPathProps} />
           {children}
         </ChartsSurface>

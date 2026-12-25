@@ -8,6 +8,7 @@ import { useStore } from '../internals/store/useStore';
 import { ANIMATION_DURATION_MS, ANIMATION_TIMING_FUNCTION } from '../internals/animation/animation';
 import { lineClasses, useUtilityClasses as useLineUtilityClasses } from './lineClasses';
 import type { MarkElementOwnerState } from './MarkElement';
+import { MARK_RADIUS, MARK_STROKE_WIDTH } from './lineMark';
 
 type CircleMarkElementProps = Omit<MarkElementOwnerState, 'isFaded' | 'isHighlighted'> &
   Omit<React.SVGProps<SVGPathElement>, 'ref'> & {
@@ -94,10 +95,10 @@ function CircleMarkElement(props: CircleMarkElementProps) {
       {...(enablePositionBasedPointerInteraction ? {} : interactionProps)}
       cx={x}
       cy={y}
-      r={5}
+      r={MARK_RADIUS}
       fill={(theme.vars || theme).palette.background.paper}
       stroke={color}
-      strokeWidth={2}
+      strokeWidth={MARK_STROKE_WIDTH}
       className={classes.mark}
       onClick={onClick}
       cursor={onClick ? 'pointer' : 'unset'}

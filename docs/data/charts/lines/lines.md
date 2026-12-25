@@ -363,13 +363,13 @@ Here's how the line chart is composed:
         <ChartsOverlay />
         <ChartsAxisHighlight />
       </g>
-      <FocusedLineMark />
       <ChartsAxis />
       <g data-drawing-container>
         {/* Elements able to overflow the drawing area. */}
         <MarkPlot />
       </g>
       <LineHighlightPlot />
+      <FocusedLineMark />
       <ChartsClipPath id={clipPathId} />
     </ChartsSurface>
     <ChartsTooltip />
