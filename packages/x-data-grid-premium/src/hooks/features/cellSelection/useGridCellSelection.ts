@@ -1657,60 +1657,48 @@ export const useGridCellSelection = (
       const rowIndex = apiRef.current.getRowIndexRelativeToVisibleRows(id);
       const columnIndex = apiRef.current.getColumnIndex(field);
       const visibleColumns = apiRef.current.getVisibleColumns();
-      const { spannedCells, hiddenCellOriginMap } =
-        apiRef.current.virtualizer.store.state.rowSpanning.caches;
 
-      const isCoveredByThisCell = (index: number) => {
-        const info = apiRef.current.unstable_getCellColSpanInfo(id, index);
-        return !!info?.spannedByColSpan && info.leftVisibleCellIndex === columnIndex;
-      };
-      let nextColumnIndex = columnIndex + 1;
-      while (isCoveredByThisCell(nextColumnIndex)) {
-        nextColumnIndex += 1;
-      }
-      const rowSpan = spannedCells[id]?.[columnIndex] ?? 1;
+      let isBottom = false;
+      let isRight = false;
 
-      const isRangeEdge = (neighborRowIndex: number, neighborColumnIndex: number) => {
-        const originRowIndex =
-          hiddenCellOriginMap[neighborRowIndex]?.[neighborColumnIndex] ?? neighborRowIndex;
-        const neighborRowId =
-          originRowIndex === rowIndex ? id : visibleRows.rows[originRowIndex]?.id;
-        if (
-          neighborRowId === undefined ||
-          neighborColumnIndex < 0 ||
-          neighborColumnIndex >= visibleColumns.length
-        ) {
-          return true;
+      if (rowIndex > 0) {
+        const { id: previousRowId } = visibleRows.rows[rowIndex - 1];
+        if (!apiRef.current.isCellSelected(previousRowId, field)) {
+          newClasses.push(gridClasses['cell--rangeTop']);
         }
-        const neighborColSpanInfo = apiRef.current.unstable_getCellColSpanInfo(
-          neighborRowId,
-          neighborColumnIndex,
-        );
-        const originColumnIndex = neighborColSpanInfo?.spannedByColSpan
-          ? neighborColSpanInfo.leftVisibleCellIndex
-          : neighborColumnIndex;
-        return !apiRef.current.isCellSelected(
-          neighborRowId,
-          visibleColumns[originColumnIndex].field,
-        );
-      };
-
-      const isTop = isRangeEdge(rowIndex - 1, columnIndex);
-      const isBottom = isRangeEdge(rowIndex + rowSpan, columnIndex);
-      const isLeft = isRangeEdge(rowIndex, columnIndex - 1);
-      const isRight = isRangeEdge(rowIndex, nextColumnIndex);
-
-      if (isTop) {
+      } else {
         newClasses.push(gridClasses['cell--rangeTop']);
       }
-      if (isBottom) {
+
+      if (rowIndex + visibleRows.range.firstRowIndex < visibleRows.range.lastRowIndex) {
+        const { id: nextRowId } = visibleRows.rows[rowIndex + 1];
+        if (!apiRef.current.isCellSelected(nextRowId, field)) {
+          newClasses.push(gridClasses['cell--rangeBottom']);
+          isBottom = true;
+        }
+      } else {
         newClasses.push(gridClasses['cell--rangeBottom']);
+        isBottom = true;
       }
-      if (isLeft) {
+
+      if (columnIndex > 0) {
+        const { field: previousColumnField } = visibleColumns[columnIndex - 1];
+        if (!apiRef.current.isCellSelected(id, previousColumnField)) {
+          newClasses.push(gridClasses['cell--rangeLeft']);
+        }
+      } else {
         newClasses.push(gridClasses['cell--rangeLeft']);
       }
-      if (isRight) {
+
+      if (columnIndex < visibleColumns.length - 1) {
+        const { field: nextColumnField } = visibleColumns[columnIndex + 1];
+        if (!apiRef.current.isCellSelected(id, nextColumnField)) {
+          newClasses.push(gridClasses['cell--rangeRight']);
+          isRight = true;
+        }
+      } else {
         newClasses.push(gridClasses['cell--rangeRight']);
+        isRight = true;
       }
 
       // Add fill handle to the bottom-right cell of the selection
