@@ -144,7 +144,7 @@ export const schedulerEventSelectors = {
     const event = processedEventSelector(state, eventId);
     if (!event) {
       throw new Error(
-        `MUI X Scheduler: Event with id="${eventId}" was not found. ` +
+        `Scheduler: Event with id="${eventId}" was not found. ` +
           'The requested event does not exist in the scheduler state. ' +
           'Verify the event id is correct and the event has been added.',
       );
@@ -152,6 +152,9 @@ export const schedulerEventSelectors = {
 
     return event;
   },
+  canMoveDates: canMoveDatesSelector,
+  canWriteEventProperty: (state: State, property: keyof SchedulerEvent) =>
+    !isPropertyMissingSetter(state.eventModelStructure, property),
   isReadOnly: isEventReadOnlySelector,
   /** Used by writers where no event exists yet (a creation), or that write the whole model into a new one (a copy). */
   canWriteEventDates: (state: State) => canWriteEventDatesSelector(state.eventModelStructure),

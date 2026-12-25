@@ -35,14 +35,14 @@ export function GridPremiumToolbar(props: GridToolbarProps) {
           <rootProps.slots.baseTooltip title={apiRef.current.getLocaleText('toolbarUndo')}>
             <div>
               <ToolbarButton disabled={!canUndo} onClick={() => apiRef.current.history.undo()}>
-                <rootProps.slots.undoIcon fontSize="small" />
+                <rootProps.slots.undoIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
               </ToolbarButton>
             </div>
           </rootProps.slots.baseTooltip>
           <rootProps.slots.baseTooltip title={apiRef.current.getLocaleText('toolbarRedo')}>
             <div>
               <ToolbarButton disabled={!canRedo} onClick={() => apiRef.current.history.redo()}>
-                <rootProps.slots.redoIcon fontSize="small" />
+                <rootProps.slots.redoIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
               </ToolbarButton>
             </div>
           </rootProps.slots.baseTooltip>
@@ -52,7 +52,10 @@ export function GridPremiumToolbar(props: GridToolbarProps) {
       {!rootProps.disableColumnSelector && (
         <rootProps.slots.baseTooltip title={apiRef.current.getLocaleText('toolbarColumns')}>
           <ColumnsPanelTrigger render={<ToolbarButton />}>
-            <rootProps.slots.columnSelectorIcon fontSize="small" />
+            <rootProps.slots.columnSelectorIcon
+              fontSize="small"
+              {...rootProps.slotProps?.baseIcon}
+            />
           </ColumnsPanelTrigger>
         </rootProps.slots.baseTooltip>
       )}
@@ -69,7 +72,10 @@ export function GridPremiumToolbar(props: GridToolbarProps) {
                   color="primary"
                   variant="dot"
                 >
-                  <rootProps.slots.openFilterButtonIcon fontSize="small" />
+                  <rootProps.slots.openFilterButtonIcon
+                    fontSize="small"
+                    {...rootProps.slotProps?.baseIcon}
+                  />
                 </rootProps.slots.baseBadge>
               </ToolbarButton>
             )}
@@ -81,7 +87,7 @@ export function GridPremiumToolbar(props: GridToolbarProps) {
           render={(triggerProps, state) => (
             <rootProps.slots.baseTooltip title={apiRef.current.getLocaleText('toolbarPivot')}>
               <ToolbarButton {...triggerProps} color={state.active ? 'primary' : 'default'}>
-                <rootProps.slots.pivotIcon fontSize="small" />
+                <rootProps.slots.pivotIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
               </ToolbarButton>
             </rootProps.slots.baseTooltip>
           )}
@@ -95,7 +101,10 @@ export function GridPremiumToolbar(props: GridToolbarProps) {
               title={apiRef.current.getLocaleText('toolbarComputedColumns')}
             >
               <ToolbarButton {...triggerProps} color="default">
-                <rootProps.slots.computedColumnIcon fontSize="small" />
+                <rootProps.slots.computedColumnIcon
+                  fontSize="small"
+                  {...rootProps.slotProps?.baseIcon}
+                />
               </ToolbarButton>
             </rootProps.slots.baseTooltip>
           )}
@@ -106,7 +115,7 @@ export function GridPremiumToolbar(props: GridToolbarProps) {
           render={(triggerProps) => (
             <rootProps.slots.baseTooltip title={apiRef.current.getLocaleText('toolbarCharts')}>
               <ToolbarButton {...triggerProps} color="default">
-                <rootProps.slots.chartsIcon fontSize="small" />
+                <rootProps.slots.chartsIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
               </ToolbarButton>
             </rootProps.slots.baseTooltip>
           )}
@@ -117,7 +126,10 @@ export function GridPremiumToolbar(props: GridToolbarProps) {
           render={(triggerProps) => (
             <rootProps.slots.baseTooltip title={apiRef.current.getLocaleText('toolbarAssistant')}>
               <ToolbarButton {...triggerProps} color="default">
-                <rootProps.slots.aiAssistantIcon fontSize="small" />
+                <rootProps.slots.aiAssistantIcon
+                  fontSize="small"
+                  {...rootProps.slotProps?.baseIcon}
+                />
               </ToolbarButton>
             </rootProps.slots.baseTooltip>
           )}

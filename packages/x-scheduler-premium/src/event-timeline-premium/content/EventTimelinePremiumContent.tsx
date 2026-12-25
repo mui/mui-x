@@ -564,7 +564,11 @@ function EventList({
   return (
     <React.Fragment>
       {visibleOccurrences.map(({ occurrence }) => (
-        <EventContextMenuTrigger key={occurrence.key} occurrence={occurrence}>
+        <EventContextMenuTrigger
+          key={occurrence.key}
+          occurrence={occurrence}
+          sourceResourceId={resourceId}
+        >
           <EventTimelinePremiumEvent
             occurrence={occurrence}
             elementPosition={occurrence.timelinePosition}

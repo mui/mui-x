@@ -33,7 +33,7 @@ export function resolveEventTimestamp(
   if (Number.isNaN(epochMs)) {
     const eventRef = eventId === undefined ? '' : ` of event "${eventId}"`;
     throw new Error(
-      `MUI X Scheduler: The date "${value}"${eventRef} is not a valid date.\n` +
+      `Scheduler: The date "${value}"${eventRef} is not a valid date.\n` +
         `Invalid dates produce a NaN timestamp that silently breaks sorting, positioning, and overlap calculations.\n` +
         `Provide a valid ISO 8601 date string (for example "2025-01-01T09:00:00" or "2025-01-01T09:00:00Z").`,
     );

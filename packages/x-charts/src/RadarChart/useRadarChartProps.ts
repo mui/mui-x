@@ -67,6 +67,8 @@ export const useRadarChartProps = (props: RadarChartProps) => {
     focusItemOnClick,
     experimentalFeatures,
     plugins: RADAR_PLUGINS,
+    slots,
+    slotProps,
   };
 
   const overlayProps: ChartsOverlayProps = {

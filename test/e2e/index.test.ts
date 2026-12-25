@@ -1069,7 +1069,7 @@ async function initializeEnvironment(
         await page.getByRole('spinbutton', { name: 'Month' }).first().press('ArrowDown');
 
         expect(thrownErrors).not.to.contain(
-          'MUI X: The timezone of the start and the end date should be the same.',
+          'The timezone of the start and the end date should be the same.',
         );
       });
 

@@ -2160,6 +2160,7 @@
     "baseChip": "The custom Chip component used in the grid.",
     "baseCircularProgress": "The custom CircularProgress component used in the grid.",
     "baseDivider": "The custom Divider component used in the grid.",
+    "baseIcon": "The custom SvgIcon component used to render the default icons.",
     "baseIconButton": "The custom IconButton component used in the grid.",
     "baseInput": "The custom Input component used in the grid.",
     "baseLinearProgress": "The custom LinearProgress component used in the grid.",

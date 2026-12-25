@@ -57,16 +57,18 @@ function isIndexInvalid(
     return false;
   }
 
-  warnOnce(
-    [
-      `MUI X: The \`${indexName}\` value passed to \`scrollToIndexes\` is invalid.`,
-      `Use an integer between ${min} and ${max}${isPaginated ? ' for the current page' : ''}.`,
-      indexName === 'rowIndex'
-        ? '`rowIndex` is an index in the full filtered and sorted row list, not relative to the current page.'
-        : '`colIndex` is an index in the visible columns.',
-      'See https://mui.com/x/react-data-grid/scrolling/#scrolling-to-specific-cells.',
-    ].join('\n'),
-  );
+  if (process.env.NODE_ENV !== 'production') {
+    warnOnce(
+      [
+        `MUI X: The \`${indexName}\` value passed to \`scrollToIndexes\` is invalid.`,
+        `Use an integer between ${min} and ${max}${isPaginated ? ' for the current page' : ''}.`,
+        indexName === 'rowIndex'
+          ? '`rowIndex` is an index in the full filtered and sorted row list, not relative to the current page.'
+          : '`colIndex` is an index in the visible columns.',
+        'See https://mui.com/x/react-data-grid/scrolling/#scrolling-to-specific-cells.',
+      ].join('\n'),
+    );
+  }
 
   return true;
 }
