@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ChatStore } from '../store/ChatStore';
 import { processStream } from './processStream';
+import { ChatStreamError } from './ChatStreamError';
 import type { ChatMessageChunk, ChatStreamEnvelope } from '../types/chat-stream';
 import type {
   ChatDataMessagePart,
@@ -35,6 +36,23 @@ function createStream(
     start(controller) {
       values.forEach((value) => controller.enqueue(value));
       controller.close();
+    },
+  });
+}
+
+function createFailingStream(
+  values: ChatMessageChunk[],
+  error: Error,
+): ReadableStream<ChatMessageChunk> {
+  const queue = [...values];
+  return new ReadableStream({
+    pull(controller) {
+      const next = queue.shift();
+      if (next) {
+        controller.enqueue(next);
+      } else {
+        controller.error(error);
+      }
     },
   });
 }
@@ -636,6 +654,64 @@ describe('processStream', () => {
       isDisconnect: false,
       isError: true,
     });
+  });
+
+  it('finalizes the partial message when the stream errors with an adapter ChatStreamError', async () => {
+    const store = new ChatStore();
+    const onFinish = vi.fn();
+    const adapterError = new ChatStreamError({
+      code: 'STREAM_ERROR',
+      message: 'boom',
+      source: 'stream',
+      recoverable: true,
+    });
+    const stream = createFailingStream(
+      [
+        { type: 'start', messageId: 'a1' },
+        { type: 'text-delta', id: 'text-1', delta: 'partial' },
+      ],
+      adapterError,
+    );
+
+    await expect(processStream(store, stream, { onFinish })).rejects.toThrow('boom');
+
+    expect(store.state.messagesById.a1.status).toBe('error');
+    expect(store.state.messagesById.a1.parts).toEqual([
+      { type: 'text', text: 'partial', state: 'done' },
+    ]);
+    expect(store.state.error).toMatchObject({
+      code: 'STREAM_ERROR',
+      source: 'stream',
+      message: 'boom',
+    });
+    expect(store.state.isStreaming).toBe(false);
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    expect(onFinish.mock.calls[0][0]).toMatchObject({
+      isError: true,
+      message: { status: 'error' },
+    });
+  });
+
+  it('finalizes the partial message when the ChatStreamError was already handled by another stream', async () => {
+    const adapterError = await processStream(
+      new ChatStore(),
+      createStream([{ type: 'text-delta', id: 'text-1', delta: 'x' }]),
+    ).catch((error: unknown) => error);
+    expect(adapterError).toBeInstanceOf(ChatStreamError);
+
+    const store = new ChatStore();
+    const stream = createFailingStream(
+      [
+        { type: 'start', messageId: 'a1' },
+        { type: 'text-delta', id: 'text-1', delta: 'partial' },
+      ],
+      adapterError as ChatStreamError,
+    );
+
+    await expect(processStream(store, stream)).rejects.toBe(adapterError);
+
+    expect(store.state.messagesById.a1.status).toBe('error');
+    expect(store.state.error?.source).toBe('stream');
   });
 
   it('creates a tool part from a tool-approval-request chunk', async () => {
