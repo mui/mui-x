@@ -1512,6 +1512,8 @@ export class SchedulerStore<
           cleanChanges,
           original.modelInBuiltInFormat,
           this.getDisplayTimezoneParameter(),
+          undefined,
+          hasInvalidRRule(original, this.state.recurringEventsPlugin),
         )
       : {};
 

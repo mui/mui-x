@@ -3184,7 +3184,7 @@ premiumStoreClasses.forEach((storeClass) => {
         expect(moved.exDates).to.deep.equal(['2025-07-10']);
 
         const occurrences = schedulerRecurringEventsPlugin.getOccurrencesForVisibleDays(
-          processEvent(moved, 'UTC', schedulerRecurringEventsPlugin),
+          processEvent(moved, 'UTC', schedulerRecurringEventsPlugin)!,
           createDate('2025-07-01T00:00:00', 'UTC').getTime(),
           createDate('2025-08-01T00:00:00', 'UTC').getTime(),
           'UTC',
