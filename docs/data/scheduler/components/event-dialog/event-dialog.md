@@ -96,7 +96,7 @@ Return a **fragment** from the slot: the tab content is a flex column with a gap
 - `defaultValue` — seeds the field when the event does not have it yet. A new event is saved with it. When editing, an untouched default is not saved.
 - `validate` — runs on save. Return the error message(s), or `null` when the value is valid. Async validators are supported, and the verdict reflects the values and validation rules current when the validation settles, not the ones when Save was pressed. Several validators on the same key run in registration order, and the first failure wins — the later ones do not run.
 - `error` / `errors` — the current validation message(s) for the field.
-- `readOnly` — whether the event property backing a built-in key is read-only (a getter without a setter in `eventModelStructure`); always `false` for custom keys. Mirror it on your input.
+- `readOnly` — `true` while a data source saves the form, or when the event property backing a built-in key is read-only (a getter without a setter in `eventModelStructure`). Mirror it on your input.
 
 Keep **all draft state** in the form through this hook, never in component `useState`: the form store lives above the slot and survives a slot remount — component state does not.
 

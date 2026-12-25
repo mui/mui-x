@@ -95,6 +95,7 @@ When the events are already loaded, return `{ events }` directly instead of a pr
 ```
 
 The `previousModel` is the last version of the event that was loaded or saved.
+The `dependencies` are empty unless they come from the data source, see [Dependencies](#dependencies).
 Moving, resizing, or deleting an event shows at once, and a change made in the event dialog shows once it is accepted.
 The changes are saved one after the other, so make a request that takes too long fail, for example with `AbortSignal.timeout()`.
 
@@ -190,9 +191,12 @@ capabilities: {
 
 The events and their dependencies show together, once both are loaded.
 Return the dependencies with at least one of their events in the range.
+A dependency that the user adds, edits, or removes is in `changes.dependencies`, in the same three lists as the events.
+Save it in `persist()`, and return the created ones in `dependencies.created` if your server gives its own ids.
 The events moved by a dependency are saved in the same `persist()` call.
 Only the loaded events are moved: if a dependency can point to an event out of the range, move it on the server, and return it in the `updated` list.
 Check there too that a new dependency doesn't create a cycle through events that are not loaded.
+With the `dependencies` prop instead, the dependencies are not part of the saved change: deleting an event calls `onDependenciesChange` at once, even if `persist()` then rejects the deletion.
 Move an event of the demo to see the ones that depend on it saving together.
 
 {{"demo": "DataSourceDependencies.js", "bg": "inline", "defaultCodeOpen": false}}
@@ -263,7 +267,9 @@ function Schedule({ events, range, visibleDate }) {
 ```
 
 The `range` must cover the visible one, otherwise the Event Timeline loads its events as usual.
-It depends on the preset and the timezone, so load a wider one, for example one month on each side of the visible date.
+It depends on the preset and the timezone.
+It starts at the visible date, or at the start of its week, month, or year with the `dayAndWeek`, `monthAndYear`, and `year` presets, and lasts from 4 days with `dayAndHour` to 30 years with `year`.
+Load a slightly wider one.
 Add the `dependencies` too when the data source has `capabilities.dependencies`.
 The Event Timeline renders its events in the browser, once it knows its size.
 Then `getEvents()` is called after the first render to load them again.

@@ -241,7 +241,7 @@ function Schedule({ events, range, visibleDate }) {
 ```
 
 The `range` must cover the visible one, otherwise the Event Calendar loads its events as usual.
-It depends on the view and the timezone, so load a wider one, for example one month on each side of the visible date, or 180 days after it for an agenda view without its empty days.
+It depends on the view and the timezone, so load a wider one, for example the month of the visible date with the one before and the one after, or 180 days after the visible date for an agenda view without its empty days.
 Then `getEvents()` is called after the first render to load them again.
 Without `createCachedDataSource()`, return those events from `getInitialEvents()`.
 
