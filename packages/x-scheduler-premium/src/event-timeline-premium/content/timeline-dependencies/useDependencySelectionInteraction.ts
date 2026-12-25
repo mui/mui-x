@@ -51,7 +51,7 @@ function isGuardedKeyTarget(event: KeyboardEvent): boolean {
 
 /**
  * Keyboard and click-away interactions of the selected dependency: Delete/Backspace
- * deletes it, Escape deselects, clicking outside the arrow deselects.
+ * deletes it, Escape deselects, clicking outside the arrow or focusing an event deselects.
  * Document-level listeners because the SVG arrows are not focusable — the keyboard
  * accessibility story of dependencies is deliberately deferred, and so is arbitration
  * between several timelines on one page (each instance holding a selection reacts to
@@ -85,6 +85,14 @@ export function useDependencySelectionInteraction(elementRef: React.RefObject<El
         if (store.state.dependencyCreation === null) {
           store.setSelectedDependencyId(null);
         }
+      }
+    };
+
+    // Delete acts on the focused event, so the arrow can't stay selected.
+    const handleFocusIn = (event: FocusEvent) => {
+      const target = getTarget(event);
+      if (isElement(target) && target.closest('[data-occurrence-key]') !== null) {
+        store.setSelectedDependencyId(null);
       }
     };
 
@@ -155,10 +163,13 @@ export function useDependencySelectionInteraction(elementRef: React.RefObject<El
       doc.addEventListener('keydown', disarm, { capture: true });
     };
 
-    doc.addEventListener('keydown', handleKeyDown);
+    // Capture: an arrow selected while an event keeps focus gets the key before the event.
+    doc.addEventListener('keydown', handleKeyDown, { capture: true });
+    doc.addEventListener('focusin', handleFocusIn);
     doc.addEventListener('pointerdown', handlePointerDown);
     return () => {
-      doc.removeEventListener('keydown', handleKeyDown);
+      doc.removeEventListener('keydown', handleKeyDown, { capture: true });
+      doc.removeEventListener('focusin', handleFocusIn);
       doc.removeEventListener('pointerdown', handlePointerDown);
     };
   }, [store, selectedId, elementRef]);

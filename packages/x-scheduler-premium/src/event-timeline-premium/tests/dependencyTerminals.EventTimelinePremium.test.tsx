@@ -1257,6 +1257,43 @@ describe('<EventTimelinePremium /> dependency terminals', () => {
       expect(handleDependenciesChange.mock.calls.length).to.equal(1);
     });
 
+    it('should deselect the arrow when an event receives focus, and delete the event', async () => {
+      const handleDependenciesChange = vi.fn();
+      const { store } = await renderTimeline({
+        events: [eventA, eventB],
+        dependencies: [buildDependency('dep-1', 'event-a', 'event-b')],
+        onDependenciesChange: handleDependenciesChange,
+      });
+      const event = getEventElement('Event A');
+
+      fireEvent.click(document.querySelector('[data-dependency-hit="dep-1"]')!);
+      act(() => event.focus());
+      expect(store.state.selection).to.equal(null);
+
+      fireEvent.keyDown(event, { key: 'Delete' });
+      await screen.findByRole('dialog', { name: /delete this event/i });
+
+      expect(store.state.pendingDeleteConfirmation?.eventId).to.equal('event-a');
+      expect(handleDependenciesChange).not.toHaveBeenCalled();
+    });
+
+    it('should delete only the arrow when it is selected while an event keeps focus', async () => {
+      const handleDependenciesChange = vi.fn();
+      const { store } = await renderTimeline({
+        events: [eventA, eventB],
+        dependencies: [buildDependency('dep-1', 'event-a', 'event-b')],
+        onDependenciesChange: handleDependenciesChange,
+      });
+      const event = getEventElement('Event A');
+
+      act(() => event.focus());
+      fireEvent.click(document.querySelector('[data-dependency-hit="dep-1"]')!);
+      fireEvent.keyDown(event, { key: 'Delete' });
+
+      expect(handleDependenciesChange.mock.calls[0][0]).to.deep.equal([]);
+      expect(store.state.pendingDeleteConfirmation).to.equal(null);
+    });
+
     it('should deselect with the Escape key', async () => {
       const { store } = await renderTimeline({
         events: [eventA, eventB],

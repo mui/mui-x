@@ -6,6 +6,7 @@ import type { MaybeBaseUIEvent } from '@base-ui/react/internals/types';
 import {
   isContextMenuKey,
   isCoarsePointer,
+  isDeleteKey,
   isEventOccurrence,
 } from '@mui/x-scheduler-internals/internals';
 import type {
@@ -13,9 +14,13 @@ import type {
   SchedulerResourceId,
 } from '@mui/x-scheduler-internals/models';
 import { useSchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
-import { schedulerOtherSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
+import {
+  schedulerEventSelectors,
+  schedulerOtherSelectors,
+} from '@mui/x-scheduler-internals/scheduler-selectors';
 import {
   captureFocusFallback,
+  deleteOccurrenceAndRestoreFocus,
   resolveFocusFallback,
   useKeepFocusOnReplacement,
   useMoveFocusOutOnUnmount,
@@ -147,6 +152,7 @@ export function EventContextMenuProvider(props: EventContextMenuProviderProps) {
 /**
  * Wraps an element so it edits its occurrence on click (same as `EventEditingTrigger`) and opens
  * the event context menu on right-click, or on Shift+F10 or the Menu key while it is focused.
+ * Delete and Backspace delete the focused event, like the Delete item of the menu.
  * `onEditingCanceled` and `stableAnchor` behave exactly as they do on `EventEditingTrigger` —
  * forwarded to `startEditing` both for the direct click and for Edit chosen from the menu.
  * Unmounting closes the menu opened from it, and moves focus to the event's cell, column or row
@@ -206,6 +212,7 @@ function EventButtonTrigger(props: EventTriggerVariantProps) {
     wasFocusedRef,
     children,
   } = props;
+  const store = useSchedulerStoreContext();
   const editing = useEventEditingTriggerProps(occurrence, { onEditingCanceled, stableAnchor });
   const menuContext = useEventContextMenuContext();
 
@@ -258,8 +265,26 @@ function EventButtonTrigger(props: EventTriggerVariantProps) {
     },
     onKeyDown: (event: MaybeBaseUIEvent<React.KeyboardEvent<HTMLElement>>) => {
       childProps.onKeyDown?.(event);
-      const isCanceled = event.defaultPrevented || event.baseUIHandlerPrevented;
-      if (isCanceled || !isContextMenuKey(event) || !menuContext || isCoarsePointer()) {
+      if (event.defaultPrevented || event.baseUIHandlerPrevented) {
+        return;
+      }
+      if (isDeleteKey(event)) {
+        // Not from an element inside the event, such as an input.
+        if (
+          event.target === event.currentTarget &&
+          schedulerEventSelectors.isDeletable(store.state, occurrence.id)
+        ) {
+          event.preventDefault();
+          deleteOccurrenceAndRestoreFocus(store, occurrence, event.currentTarget, () => {
+            // An armed event would stay armed once deleted.
+            if (schedulerOtherSelectors.isEditedOccurrence(store.state, occurrence.key)) {
+              store.stopEditing();
+            }
+          });
+        }
+        return;
+      }
+      if (!isContextMenuKey(event) || !menuContext || isCoarsePointer()) {
         return;
       }
       event.preventDefault();

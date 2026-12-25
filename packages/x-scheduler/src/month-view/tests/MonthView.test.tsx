@@ -447,6 +447,20 @@ describe('<MonthView />', () => {
       });
     });
 
+    it('should focus the next event after deleting one with the Delete key', async () => {
+      const { user, popover } = await renderAndOpenStatefulPopover();
+
+      await act(async () => {
+        getPopoverEvent(popover, 'Event 2').focus();
+      });
+      await user.keyboard('{Delete}');
+      await user.click(await screen.findByRole('button', { name: 'Delete event' }));
+
+      await waitFor(() => {
+        expect(document.activeElement).to.equal(getPopoverEvent(popover, 'Event 3'));
+      });
+    });
+
     it('should name each event in the popover with its title, time range and date', async () => {
       const { popover } = await renderAndOpenPopover();
 

@@ -169,6 +169,7 @@ The Resources sidebar uses the [MUI X Rich Tree View](/x/react-tree-view/) inte
 | -------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 |                                                          <kbd class="key">Escape</kbd> | Closes the View Switcher menu, Preferences menu, More Events popover, event context menu, grid context menu, or delete confirmation dialog                                   |
 |                           <kbd class="key">Enter</kbd> or <kbd class="key">Space</kbd> | Activates (opens) a focused event                                                                                                                                            |
+|                      <kbd class="key">Delete</kbd> or <kbd class="key">Backspace</kbd> | Deletes a focused event, like **Delete** in the [event context menu](#event-context-menu)                                                                                    |
 | <kbd class="key">Shift</kbd>+<kbd class="key">F10</kbd> or <kbd class="key">Menu</kbd> | Opens the [event context menu](#event-context-menu) for a focused event, or the [grid context menu](#grid-context-menu) for a focused cell (mouse/trackpad only — see below) |
 
 ## Live region announcements
