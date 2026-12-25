@@ -17,8 +17,6 @@ export const errorContainerClassKeys: ErrorContainerClassKey[] = [
   'errorMessage',
 ];
 
-export const errorContainerSlots: Record<ErrorContainerClassKey, [ErrorContainerClassKey]> = {
-  errorContainer: ['errorContainer'],
-  errorAlert: ['errorAlert'],
-  errorMessage: ['errorMessage'],
-};
+export const errorContainerSlots = Object.fromEntries(
+  errorContainerClassKeys.map((key) => [key, [key]]),
+) as Record<ErrorContainerClassKey, [ErrorContainerClassKey]>;
