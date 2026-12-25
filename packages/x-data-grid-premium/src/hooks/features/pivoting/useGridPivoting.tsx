@@ -158,8 +158,9 @@ export const useGridPivoting = (
       // The computed columns model is not pivot state: it stays live while pivoting is
       // active (the columns are only injected again once it is deactivated), so a
       // definition added, edited or removed in the meantime is neither replayed away nor
-      // hidden from `exportState()`.
-      const { computedColumns, ...exportedState } = apiRef.current.exportState();
+      // hidden from `exportState()`. The conditional formatting rules stay live too.
+      const { computedColumns, conditionalFormatting, ...exportedState } =
+        apiRef.current.exportState();
       exportedStateRef.current = exportedState;
     }
 
