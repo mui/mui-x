@@ -28,7 +28,7 @@ const event = {
 
 Use the [`eventModelStructure`](#store-data-in-custom-properties) property to switch the resource between several fields:
 
-{{"demo": "DynamicResourceProperty.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"component": "file://./demos/dynamic-resource-property/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 ### All day
 
@@ -46,7 +46,7 @@ const event = {
 };
 ```
 
-{{"demo": "AllDay.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"component": "file://./demos/all-day/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 The occurrences the Scheduler provides end at the start of the day after the last day too: see [Reading occurrence dates](/x/react-scheduler/timezone/#reading-occurrence-dates).
 The `exDates` and the `until` of the rule of a recurring all-day event are dates as well.
@@ -86,7 +86,7 @@ const event = {
 
 The available color palettes are shown below:
 
-{{"demo": "ColorPalettes.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"component": "file://./demos/color-palettes/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 :::info
 Event colors can also be defined on the resources or at the component level.
@@ -127,7 +127,7 @@ const event = {
 };
 ```
 
-{{"demo": "ClassNameProperty.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"component": "file://./demos/class-name-property/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 When defined, it applies to the event root DOM element across all views.
 
@@ -238,7 +238,7 @@ function Timeline() {
 }
 ```
 
-{{"demo": "TitleProperty.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"component": "file://./demos/title-property/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 A property with a `getter` but no `setter` is read-only, even if the getter reads the built-in property.
 The Event Timeline assigns a generated `id` to new events. If you store the ID under another name, provide an `id` setter.
@@ -262,7 +262,7 @@ The slot receives the `occurrence`, the `resource` of the row it is rendered in 
 It also receives `eventModel`, the event as it was provided in the `events` prop or by the `dataSource`, to read the custom fields that the `occurrence` doesn't carry.
 It is placed inside the block, so the block keeps its geometry, its drag and resize handles, and its role: a button, or a link for a read-only event with an `href`.
 
-{{"demo": "EventContentSlot.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"component": "file://./demos/event-content-slot/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 The slot also renders in the placeholder that previews a drag, a resize or a creation, with `variant` set to `"placeholder"` and an `occurrence` carrying the pending dates.
 The placeholder of a creation or of a drag from the outside matches no event yet, so its `eventModel` is `null`.
