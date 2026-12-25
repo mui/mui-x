@@ -1,7 +1,7 @@
 import type { EventCalendarState } from '../use-event-calendar';
 import type { BaseTemporal } from '../internals/utils/base-temporal';
 
-export type CalendarView = 'day' | 'week' | 'month' | 'agenda';
+export type EventCalendarView = 'day' | 'week' | 'month' | 'agenda';
 
 /**
  * Which timed events are rendered in the time grid of the `day` and `week` views.
