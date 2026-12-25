@@ -23,7 +23,7 @@ import { DIGITAL_CLOCK_VIEW_HEIGHT } from '../internals/constants/dimensions';
 import { useControlledValue } from '../internals/hooks/useControlledValue';
 import { singleItemValueManager } from '../internals/utils/valueManagers';
 import { useClockReferenceDate } from '../internals/hooks/useClockReferenceDate';
-import { getFocusedListItemIndex } from '../internals/utils/utils';
+import { handleClockPageKeyDown } from '../internals/utils/utils';
 import { usePickerPrivateContext } from '../internals/hooks/usePickerPrivateContext';
 
 const useUtilityClasses = (classes: Partial<DigitalClockClasses> | undefined) => {
@@ -119,7 +119,6 @@ export const DigitalClock = React.forwardRef(function DigitalClock(
 
   const containerRef = React.useRef<HTMLDivElement>(null);
   const handleRef = useForkRef(ref, containerRef);
-  const listRef = React.useRef<HTMLUListElement>(null);
   const lastActiveRef = React.useRef<HTMLElement | null>(null);
   const lastScrollRef = React.useRef<{ item: HTMLElement; offsetTop: number } | null>(null);
 
@@ -318,36 +317,6 @@ export const DigitalClock = React.forwardRef(function DigitalClock(
     adapter.isEqual(option, valueOrReferenceDate),
   );
 
-  const handleKeyDown = (event: React.KeyboardEvent) => {
-    switch (event.key) {
-      case 'PageUp': {
-        const newIndex = getFocusedListItemIndex(listRef.current!) - 5;
-        const children = listRef.current!.children;
-        const newFocusedIndex = Math.max(0, newIndex);
-
-        const childToFocus = children[newFocusedIndex];
-        if (childToFocus) {
-          (childToFocus as HTMLElement).focus();
-        }
-        event.preventDefault();
-        break;
-      }
-      case 'PageDown': {
-        const newIndex = getFocusedListItemIndex(listRef.current!) + 5;
-        const children = listRef.current!.children;
-        const newFocusedIndex = Math.min(children.length - 1, newIndex);
-
-        const childToFocus = children[newFocusedIndex];
-        if (childToFocus) {
-          (childToFocus as HTMLElement).focus();
-        }
-        event.preventDefault();
-        break;
-      }
-      default:
-    }
-  };
-
   return (
     <DigitalClockRoot
       ref={handleRef}
@@ -356,11 +325,10 @@ export const DigitalClock = React.forwardRef(function DigitalClock(
       {...other}
     >
       <DigitalClockList
-        ref={listRef}
         role="listbox"
         aria-label={translations.timePickerToolbarTitle}
         className={classes.list}
-        onKeyDown={handleKeyDown}
+        onKeyDown={handleClockPageKeyDown}
       >
         {timeOptions.map((option, index) => {
           const optionDisabled = isTimeDisabled(option);
