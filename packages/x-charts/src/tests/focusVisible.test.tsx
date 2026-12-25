@@ -199,6 +199,51 @@ describe.skipIf(isJSDOM)('Charts - theme.focusVisible', () => {
     expect(await readPixel(svg, rect.right + 5, y)).to.equal(RING);
   });
 
+  it('paints every band layer of a two-layer ring with a transparent outline', async () => {
+    const OUTER = 'rgb(0, 0, 255)';
+    const { container, user } = renderWithTheme(
+      createTheme({
+        focusVisible: {
+          outlineColor: 'transparent',
+          boxShadow: `0 0 0 2px ${BAND}, 0 0 0 4px ${OUTER}`,
+        },
+      }),
+      <BarChart
+        {...size}
+        {...withoutOverlays}
+        series={[{ data: [4, 7, 3] }]}
+        xAxis={[{ data: ['A', 'B', 'C'] }]}
+      />,
+    );
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+
+    const bar = container.querySelector(`.${barClasses.element}`)!;
+    const svg = bar.closest('svg')!;
+    const { y, rect } = centerOf(bar);
+    expect(await readPixel(svg, rect.right + 1, y)).to.equal(BAND);
+    expect(await readPixel(svg, rect.right + 3, y)).to.equal(OUTER);
+  });
+
+  it('keeps the default indicator when the transparent ring has no band it can draw', async () => {
+    const { container, user } = renderWithTheme(
+      createTheme({ focusVisible: { outlineColor: 'transparent', boxShadow: `0 0 4px ${RING}` } }),
+      <BarChart
+        {...size}
+        {...withoutOverlays}
+        series={[{ data: [4, 7, 3] }]}
+        xAxis={[{ data: ['A', 'B', 'C'] }]}
+      />,
+    );
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+
+    expect(container.querySelector('[stroke="transparent"]')).to.equal(null);
+    expect(container.querySelector('[stroke="rgba(0, 0, 0, 0.87)"]')).not.to.equal(null);
+  });
+
   it('keeps the ring outside a non-circle line mark', async () => {
     const { container, user } = renderWithTheme(
       wideRingTheme,

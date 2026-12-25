@@ -6,6 +6,7 @@ import useId from '@mui/utils/useId';
 import type { ChartDrawingArea } from '../../hooks/useDrawingArea';
 
 const BAND_SHADOW = /^0(?:px)? 0(?:px)? 0(?:px)? (\d+(?:\.\d+)?)px (.+)$/;
+const SHADOW_LAYER_SEPARATOR = /,(?![^(]*\))/;
 const MASK_EXTENT = 100000;
 const GEOMETRY_KEYS = [
   'x',
@@ -26,7 +27,7 @@ export interface FocusRingStyle {
   color: string;
   width: number;
   offset: number;
-  band: { spread: number; color: string } | null;
+  bands: { spread: number; color: string }[];
 }
 
 const PX_LENGTH = /^(-?\d*\.?\d+)px$/;
@@ -51,12 +52,21 @@ export function getFocusRingStyle(theme: Theme): FocusRingStyle | null {
   if (!ring) {
     return null;
   }
-  const band = typeof ring.boxShadow === 'string' ? BAND_SHADOW.exec(ring.boxShadow.trim()) : null;
+  const layers =
+    typeof ring.boxShadow === 'string' ? ring.boxShadow.split(SHADOW_LAYER_SEPARATOR) : [];
+  const bands = layers.flatMap((layer) => {
+    const match = BAND_SHADOW.exec(layer.trim());
+    return match ? [{ spread: parseFloat(match[1]), color: match[2] }] : [];
+  });
+  const color = String(ring.outlineColor).trim();
+  if (color === 'transparent' && bands.length === 0) {
+    return null;
+  }
   return {
-    color: String(ring.outlineColor),
+    color,
     width: toPxLength(ring.outlineWidth, 2),
     offset: Math.max(0, toPxLength(ring.outlineOffset, 0)),
-    band: band ? { spread: parseFloat(band[1]), color: band[2] } : null,
+    bands,
   };
 }
 
@@ -97,7 +107,7 @@ export function FocusRing(props: FocusRingProps) {
             strokeLinejoin: 'miter',
           })}
         </mask>
-        {ring.band && (
+        {ring.bands.length > 0 && (
           <mask id={`${id}-item`} maskUnits="userSpaceOnUse" {...maskBox}>
             <rect {...maskBox} fill="white" />
             {React.cloneElement(shape, {
@@ -109,15 +119,17 @@ export function FocusRing(props: FocusRingProps) {
           </mask>
         )}
       </defs>
-      {ring.band &&
+      {ring.bands.toReversed().map((band, index) =>
         React.cloneElement(shape, {
+          key: index,
           ...geometry,
           fill: 'none',
-          stroke: ring.band.color,
-          strokeWidth: 2 * ring.band.spread + itemStrokeWidth,
+          stroke: band.color,
+          strokeWidth: 2 * band.spread + itemStrokeWidth,
           strokeLinejoin: 'miter',
           mask: `url(#${id}-item)`,
-        })}
+        }),
+      )}
       {React.cloneElement(shape, {
         ...ringProps,
         fill: 'none',
