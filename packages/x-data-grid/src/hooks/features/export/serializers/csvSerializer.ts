@@ -41,9 +41,7 @@ export const serializeCellValue = (
   let value: any;
   if (ignoreValueFormatter) {
     const columnType = cellParams.colDef.type;
-    if (columnType === 'number') {
-      value = String(cellParams.value);
-    } else if (columnType === 'date' || columnType === 'dateTime') {
+    if (columnType === 'date' || columnType === 'dateTime') {
       value = (cellParams.value as Date)?.toISOString();
     } else if (typeof cellParams.value?.toString === 'function') {
       value = cellParams.value.toString();
