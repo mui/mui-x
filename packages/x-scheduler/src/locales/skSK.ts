@@ -25,11 +25,18 @@ const skSKDialog: SchedulerDialogTranslations = {
   // cancel: 'Cancel',
   // editEvent: 'Edit event',
   // showEventDetails: 'Show details',
+  // duplicateEvent: 'Duplicate',
+  // copyEvent: 'Copy',
+  // cutEvent: 'Cut',
   // eventContextMenuAriaLabel: 'Event actions',
+  // gridContextMenuAriaLabel: 'Grid actions',
+  // newEvent: 'New event',
+  // pasteEvent: 'Paste',
   // descriptionLabel: 'Description',
   // endDateLabel: 'End date',
   // endTimeLabel: 'End time',
   // eventTitleAriaLabel: 'Event title',
+  // newEventDialogLabel: date => `New event, ${date}`,
   // generalTabLabel: 'General',
   // labelNoResource: 'No resource',
   // labelInvalidResource: 'Invalid resource',
@@ -98,6 +105,7 @@ const skSKDialog: SchedulerDialogTranslations = {
   // eventNotLoadedError: 'This event is still being saved, so the change was not applied. Try again once it is saved.',
   // eventChangedWhileConfirmingError: 'This event changed while the delete confirmation was open, so the deletion was not applied. Try deleting it again.',
   // datesNotWritableError: "This date can't be changed, so the change was not applied.",
+  // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
   // eventNotCreatableError: "This can't be saved as a new event, so the change was not applied.",
   // readOnlyEventMovedError: title => `This change would move the read-only event "${title}", so it was not applied.`,
   // unwritableEventMovedError: title => `This change would move the event "${title}", whose dates can't be changed, so it was not applied.`,
@@ -116,7 +124,12 @@ const skSKEvent: SchedulerEventTranslations = {
   // eventAriaLabelDateRange: (start, end) => `From ${start} to ${end}`,
   // eventAriaLabelAllDay: 'All day',
   // eventAriaLabelRecurring: 'Recurring',
-  // resourceAriaLabel: resourceName => `Resource: ${resourceName}`,
+  // resourceAriaLabel: (resourceName, position) => {
+  //   if (position === 'following') {
+  //     return resourceName;
+  //   }
+  //   return `${position === 'first' ? 'Resources' : 'Resource'}: ${resourceName}`;
+  // },
   // eventAriaLabel: ({
   //   title,
   //   when,
@@ -165,9 +178,23 @@ const skSKCalendar: SchedulerCalendarTranslations = {
   // weekdayMonday: 'Monday',
   // weekdaySaturday: 'Saturday',
 
+  // Grid cells
+  // calendarGridAriaLabel: range => `${range}, events calendar`,
+  // gridCellAriaLabel: (date, eventCount) => {
+  //   if (eventCount === 0) {
+  //     return `${date}, has no events`;
+  //   }
+  //   return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
+  // },
+
   // WeekView
   // allDay: 'All day',
   // dayGridLabel: 'All-day and multi-day events',
+  // timeGridLabel: 'Timed events',
+  // gridHeaderRowLabel: 'Days',
+
+  // MonthView
+  // goToDay: date => `Go to ${date}`,
   // hiddenEvents: hiddenEventsCount => `${hiddenEventsCount} more..`,
   // nextTimeSpan: timeSpan => `Next ${timeSpan}`,
   // previousTimeSpan: timeSpan => `Previous ${timeSpan}`,
@@ -179,6 +206,7 @@ const skSKCalendar: SchedulerCalendarTranslations = {
 
   // EventItem
   // eventItemMultiDayLabel: endDate => `Ends ${endDate}`,
+  // eventItemEndTimeLabel: endTime => `Until ${endTime}`,
 
   // MiniCalendar
   // miniCalendarLabel: 'Calendar',
@@ -187,6 +215,7 @@ const skSKCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   // calendarContentAriaLabel: 'Calendar content',
+  // visibleRangeAnnouncement: (view, range) => `${view} view, ${range}`,
 
   // Timeline title sub grid
   // timelineResourceTitleHeader: 'Resource title',

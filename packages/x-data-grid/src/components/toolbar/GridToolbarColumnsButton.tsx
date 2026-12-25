@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import PropTypes from 'prop-types';
 import useId from '@mui/utils/useId';
 import { forwardRef } from '@mui/x-internals/forwardRef';
@@ -78,7 +78,7 @@ const GridToolbarColumnsButton = forwardRef<HTMLButtonElement, GridToolbarColumn
           aria-haspopup="dialog"
           aria-expanded={isOpen}
           aria-controls={isOpen ? columnPanelId : undefined}
-          startIcon={<rootProps.slots.columnSelectorIcon />}
+          startIcon={<rootProps.slots.columnSelectorIcon {...rootProps.slotProps?.baseIcon} />}
           {...rootProps.slotProps?.baseButton}
           {...buttonProps}
           onPointerUp={(event) => {

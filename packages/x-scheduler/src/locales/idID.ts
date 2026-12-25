@@ -61,11 +61,18 @@ const idIDDialog: SchedulerDialogTranslations = {
   cancel: 'Batal',
   editEvent: 'Edit acara',
   showEventDetails: 'Tampilkan detail',
+  // duplicateEvent: 'Duplicate',
+  // copyEvent: 'Copy',
+  // cutEvent: 'Cut',
   eventContextMenuAriaLabel: 'Tindakan acara',
+  gridContextMenuAriaLabel: 'Tindakan kisi',
+  newEvent: 'Acara baru',
+  // pasteEvent: 'Paste',
   descriptionLabel: 'Deskripsi',
   endDateLabel: 'Tanggal selesai',
   endTimeLabel: 'Waktu selesai',
   eventTitleAriaLabel: 'Judul acara',
+  newEventDialogLabel: (date) => `Acara baru, ${date}`,
   generalTabLabel: 'Umum',
   labelNoResource: 'Tanpa sumber daya',
   labelInvalidResource: 'Sumber daya tidak valid',
@@ -127,6 +134,7 @@ const idIDDialog: SchedulerDialogTranslations = {
   eventChangedWhileConfirmingError:
     'Acara ini berubah saat konfirmasi penghapusan terbuka, sehingga penghapusan tidak diterapkan. Coba hapus lagi.',
   datesNotWritableError: 'Tanggal ini tidak dapat diubah, sehingga perubahan tidak diterapkan.',
+  // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
   eventNotCreatableError:
     'Ini tidak dapat disimpan sebagai acara baru, sehingga perubahan tidak diterapkan.',
   readOnlyEventMovedError: (title) =>
@@ -151,7 +159,8 @@ const idIDEvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `Dari ${start} sampai ${end}`,
   eventAriaLabelAllDay: 'Sepanjang hari',
   eventAriaLabelRecurring: 'Berulang',
-  resourceAriaLabel: (resourceName) => `Sumber daya: ${resourceName}`,
+  resourceAriaLabel: (resourceName, position) =>
+    position === 'following' ? resourceName : `Sumber daya: ${resourceName}`,
   eventAriaLabel: ({ title, when, date, resource, recurring }) =>
     [title, when, date, resource, recurring].filter(Boolean).join(', '),
 };
@@ -195,9 +204,23 @@ const idIDCalendar: SchedulerCalendarTranslations = {
   weekdayMonday: 'Senin',
   weekdaySaturday: 'Sabtu',
 
+  // Grid cells
+  calendarGridAriaLabel: (range) => `${range}, kalender acara`,
+  gridCellAriaLabel: (date, eventCount) => {
+    if (eventCount === 0) {
+      return `${date}, tidak ada acara`;
+    }
+    return `${date}, ada ${eventCount} acara`;
+  },
+
   // WeekView
   allDay: 'Sepanjang hari',
   dayGridLabel: 'Acara sepanjang hari dan beberapa hari',
+  timeGridLabel: 'Acara dengan waktu tertentu',
+  gridHeaderRowLabel: 'Hari',
+
+  // MonthView
+  goToDay: (date) => `Pergi ke ${date}`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount} lainnya..`,
   nextTimeSpan: (timeSpan) => `${timeSpanNames[timeSpan] ?? timeSpan} berikutnya`,
   previousTimeSpan: (timeSpan) => `${timeSpanNames[timeSpan] ?? timeSpan} sebelumnya`,
@@ -209,6 +232,7 @@ const idIDCalendar: SchedulerCalendarTranslations = {
 
   // EventItem
   eventItemMultiDayLabel: (endDate) => `Berakhir ${endDate}`,
+  // eventItemEndTimeLabel: endTime => `Until ${endTime}`,
 
   // MiniCalendar
   miniCalendarLabel: 'Kalender',
@@ -217,6 +241,7 @@ const idIDCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   calendarContentAriaLabel: 'Konten kalender',
+  visibleRangeAnnouncement: (view, range) => `Tampilan ${view}, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Nama sumber daya',
@@ -225,8 +250,8 @@ const idIDCalendar: SchedulerCalendarTranslations = {
 const idIDTimeline: SchedulerTimelineTranslations = {
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Nama sumber daya',
-  // timelineResourceExpand: 'Expand resource',
-  // timelineResourceCollapse: 'Collapse resource',
+  timelineResourceExpand: 'Perluas sumber daya',
+  timelineResourceCollapse: 'Ciutkan sumber daya',
 
   // Dependency dialog
   dependencyEditTitle: 'Edit dependensi',

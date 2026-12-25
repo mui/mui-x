@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearWarningsCache } from '@mui/x-internals/warning';
 import { ChatStore } from '../../store/ChatStore';
 import { createSendMessageActions } from './sendMessageActions';
+import { ChatStreamError } from '../../stream/ChatStreamError';
 import type { ChatAdapter } from '../../adapters';
 import type { ChatMessage } from '../../types/chat-entities';
 import type { ChatMessageChunk, ChatStreamEnvelope } from '../../types/chat-stream';
@@ -51,6 +52,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -73,6 +75,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage({
@@ -101,6 +104,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage({ parts: [{ type: 'text', text: 'Hi' }] });
@@ -138,6 +142,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage({ conversationId: 'c1', parts: [{ type: 'text', text: '1' }] });
@@ -168,6 +173,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -202,6 +208,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -221,6 +228,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -250,6 +258,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef,
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage({ id: 'user-msg-1', parts: [{ type: 'text', text: 'Hello' }] });
@@ -300,6 +309,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter, onFinish } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -342,6 +352,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter, onError } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -370,11 +381,221 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
 
       expect(reconnectToStream).not.toHaveBeenCalled();
+    });
+
+    it('calls onFinish once with isError when the first stream errors and reconnectToStream is set', async () => {
+      const store = new ChatStore();
+      store.setActiveConversation('c1');
+      const onFinish = vi.fn();
+      const onError = vi.fn();
+      const reconnectToStream = vi.fn();
+      const adapter = createAdapter({
+        sendMessage: vi.fn().mockResolvedValue(
+          new ReadableStream<ChatMessageChunk>({
+            start(controller) {
+              controller.enqueue({ type: 'start', messageId: 'a1' });
+            },
+            pull(controller) {
+              controller.error(new Error('Network failure'));
+            },
+          }),
+        ),
+        reconnectToStream,
+      });
+
+      const { sendMessage } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter, onFinish, onError } },
+        setRuntimeError: vi.fn(),
+        assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
+      });
+
+      await sendMessage(userMessageInput);
+
+      expect(reconnectToStream).not.toHaveBeenCalled();
+      expect(onError).toHaveBeenCalledTimes(1);
+      expect(onFinish).toHaveBeenCalledTimes(1);
+      expect(onFinish.mock.calls[0][0]).toMatchObject({
+        isAbort: false,
+        isDisconnect: false,
+        isError: true,
+        message: { id: 'a1', status: 'error' },
+      });
+    });
+
+    it('reports the stream error, not a throwing onFinish, when the first stream errors and reconnectToStream is set', async () => {
+      const store = new ChatStore();
+      store.setActiveConversation('c1');
+      const setRuntimeError = vi.fn();
+      const adapter = createAdapter({
+        sendMessage: vi.fn().mockResolvedValue(
+          new ReadableStream<ChatMessageChunk>({
+            start(controller) {
+              controller.enqueue({ type: 'start', messageId: 'a1' });
+            },
+            pull() {
+              throw new ChatStreamError({
+                code: 'STREAM_ERROR',
+                message: 'adapter failed',
+                source: 'stream',
+                recoverable: true,
+              });
+            },
+          }),
+        ),
+        reconnectToStream: vi.fn(),
+      });
+
+      const { sendMessage } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: {
+          current: { adapter, onFinish: vi.fn().mockRejectedValue(new Error('consumer failed')) },
+        },
+        setRuntimeError,
+        assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
+      });
+
+      await sendMessage(userMessageInput);
+
+      expect(setRuntimeError.mock.calls[0][0].message).toContain('adapter failed');
+    });
+
+    it('calls an onFinish attached mid-stream when the first stream errors and reconnectToStream is set', async () => {
+      const store = new ChatStore();
+      store.setActiveConversation('c1');
+      const onFinish = vi.fn();
+      const runtimeRef: { current: { adapter: ChatAdapter; onFinish?: typeof onFinish } } = {
+        current: {
+          adapter: createAdapter({
+            sendMessage: vi.fn().mockResolvedValue(
+              new ReadableStream<ChatMessageChunk>({
+                start(controller) {
+                  controller.enqueue({ type: 'start', messageId: 'a1' });
+                },
+                pull(controller) {
+                  runtimeRef.current.onFinish = onFinish;
+                  controller.error(new Error('Network failure'));
+                },
+              }),
+            ),
+            reconnectToStream: vi.fn(),
+          }),
+        },
+      };
+
+      const { sendMessage } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef,
+        setRuntimeError: vi.fn(),
+        assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
+      });
+
+      await sendMessage(userMessageInput);
+
+      expect(onFinish).toHaveBeenCalledTimes(1);
+      expect(onFinish.mock.calls[0][0]).toMatchObject({ isError: true });
+    });
+
+    it('calls onFinish once when the reconnected stream errors', async () => {
+      const store = new ChatStore();
+      store.setActiveConversation('c1');
+      const onFinish = vi.fn();
+      const onError = vi.fn();
+      const adapter = createAdapter({
+        sendMessage: vi.fn().mockResolvedValue(
+          createStream([
+            { sequence: 0, eventId: 'e0', chunk: { type: 'start', messageId: 'a1' } },
+            { sequence: 1, eventId: 'e1', chunk: { type: 'text-start', id: 'text-1' } },
+          ]),
+        ),
+        reconnectToStream: vi.fn().mockResolvedValue(
+          new ReadableStream<ChatStreamEnvelope>({
+            start(controller) {
+              controller.error(new Error('Network failure'));
+            },
+          }),
+        ),
+      });
+
+      const { sendMessage } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter, onFinish, onError } },
+        setRuntimeError: vi.fn(),
+        assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
+      });
+
+      await sendMessage(userMessageInput);
+
+      expect(onError).toHaveBeenCalledTimes(1);
+      expect(onFinish).toHaveBeenCalledTimes(1);
+      expect(onFinish.mock.calls[0][0]).toMatchObject({
+        isAbort: false,
+        isDisconnect: true,
+        isError: true,
+        message: { id: 'a1', status: 'error' },
+      });
+    });
+
+    it('does not treat a throwing onFinish as a reconnect failure', async () => {
+      const store = new ChatStore();
+      store.setActiveConversation('c1');
+      const onFinish = vi.fn().mockRejectedValue(new Error('boom'));
+      const adapter = createAdapter({
+        sendMessage: vi
+          .fn()
+          .mockResolvedValue(
+            createStream([
+              { sequence: 0, eventId: 'e0', chunk: { type: 'start', messageId: 'a1' } },
+            ]),
+          ),
+        reconnectToStream: vi.fn().mockResolvedValue(
+          createStream([
+            {
+              sequence: 1,
+              eventId: 'e1',
+              chunk: { type: 'finish', messageId: 'a1', finishReason: 'stop' },
+            },
+          ]),
+        ),
+      });
+
+      const onError = vi.fn();
+      const setRuntimeError = vi.fn();
+      const { sendMessage } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter, onFinish, onError } },
+        setRuntimeError,
+        assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
+      });
+
+      await sendMessage(userMessageInput);
+
+      expect(onFinish).toHaveBeenCalledTimes(1);
+      // No stream error is recorded or reported; the callback's throw surfaces only as SEND_ERROR.
+      expect(store.state.error).toBeNull();
+      expect(onError).not.toHaveBeenCalled();
+      expect(setRuntimeError).toHaveBeenCalledTimes(1);
+      expect(setRuntimeError.mock.calls[0][0]).toMatchObject({
+        code: 'SEND_ERROR',
+        source: 'send',
+      });
+      expect(store.state.isStreaming).toBe(false);
     });
 
     it('sets user message status to "error" when the adapter throws', async () => {
@@ -390,6 +611,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -413,6 +635,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError,
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -433,6 +656,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage(userMessageInput);
@@ -453,6 +677,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage({
@@ -483,6 +708,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await retry('nonexistent-id');
@@ -506,6 +732,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await retry('a1');
@@ -546,6 +773,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef,
+        inFlightRunRef: { current: null },
       });
 
       await retry('u1');
@@ -587,6 +815,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef,
+        inFlightRunRef: { current: null },
       });
 
       await retry('u1');
@@ -623,6 +852,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await sendMessage({
@@ -653,6 +883,14 @@ describe('createSendMessageActions', () => {
       ];
     }
 
+    function makeTwoTurnThread(): ChatMessage[] {
+      return [
+        ...makeThread(),
+        { id: 'u2', role: 'user', status: 'sent', parts: [{ type: 'text', text: 'Again' }] },
+        { id: 'a2', role: 'assistant', status: 'sent', parts: [{ type: 'text', text: 'Second' }] },
+      ];
+    }
+
     it('removes the old assistant run and streams a new reply via adapter.regenerate', async () => {
       const store = new ChatStore({ initialMessages: makeThread() });
       store.setActiveConversation('c1');
@@ -676,6 +914,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1']]) },
+        inFlightRunRef: { current: null },
       });
 
       await regenerate('a1');
@@ -727,6 +966,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       // Clicking the first assistant message of a multi-message run removes BOTH.
@@ -773,6 +1013,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a2']]) },
+        inFlightRunRef: { current: null },
       });
 
       await regenerate('a1');
@@ -799,6 +1040,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await regenerate('u1');
@@ -824,6 +1066,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1']]) },
+        inFlightRunRef: { current: null },
       });
 
       await regenerate('a1');
@@ -845,6 +1088,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await regenerate('a1');
@@ -871,6 +1115,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1']]) },
+        inFlightRunRef: { current: null },
       });
 
       // Fire twice without awaiting — the second must be a no-op because
@@ -900,6 +1145,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await expect(() => regenerate('nope')).toWarnDev([
@@ -928,6 +1174,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
       });
 
       await expect(() => regenerate('a1')).toWarnDev([
@@ -953,6 +1200,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter, onError } },
         setRuntimeError,
         assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1']]) },
+        inFlightRunRef: { current: null },
       });
 
       await regenerate('a1');
@@ -965,6 +1213,386 @@ describe('createSendMessageActions', () => {
       expect(setRuntimeError.mock.calls[0][0].details.messageId).toBe('a1');
       expect(store.state.isStreaming).toBe(false);
     });
+
+    it('restores the removed assistant run at its original position when regenerating a middle turn rejects', async () => {
+      const store = new ChatStore({
+        initialMessages: makeTwoTurnThread(),
+      });
+      const adapter = createAdapter({
+        regenerate: vi.fn().mockRejectedValue(new Error('Regen failed')),
+      });
+
+      const { regenerate } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter } },
+        setRuntimeError: vi.fn(),
+        assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
+      });
+
+      await regenerate('a1');
+
+      expect(store.state.messageIds).toEqual(['u1', 'a1', 'u2', 'a2']);
+    });
+
+    it('keeps messages prepended or appended while pending in place when regenerating rejects', async () => {
+      const store = new ChatStore({
+        initialMessages: makeTwoTurnThread(),
+      });
+      const adapter = createAdapter({
+        regenerate: vi.fn().mockImplementation(async () => {
+          store.prependMessages([
+            { id: 'u0', role: 'user', status: 'sent', parts: [{ type: 'text', text: 'Older' }] },
+          ]);
+          store.addMessage({
+            id: 'x',
+            role: 'user',
+            status: 'sent',
+            parts: [{ type: 'text', text: 'Newer' }],
+          });
+          throw new Error('Regen failed');
+        }),
+      });
+
+      const { regenerate } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter } },
+        setRuntimeError: vi.fn(),
+        assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
+      });
+
+      await regenerate('a1');
+
+      expect(store.state.messageIds).toEqual(['u0', 'u1', 'a1', 'u2', 'a2', 'x']);
+    });
+
+    it('keeps interleaved system messages in place when regenerating rejects', async () => {
+      const store = new ChatStore({
+        initialMessages: [
+          ...makeThread(),
+          { id: 's1', role: 'system', status: 'sent', parts: [{ type: 'text', text: 'Note' }] },
+          { id: 'a1b', role: 'assistant', status: 'sent', parts: [{ type: 'text', text: 'More' }] },
+          { id: 'u2', role: 'user', status: 'sent', parts: [{ type: 'text', text: 'Again' }] },
+          {
+            id: 'a2',
+            role: 'assistant',
+            status: 'sent',
+            parts: [{ type: 'text', text: 'Second' }],
+          },
+        ],
+      });
+      const adapter = createAdapter({
+        regenerate: vi.fn().mockRejectedValue(new Error('Regen failed')),
+      });
+
+      const { regenerate } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter } },
+        setRuntimeError: vi.fn(),
+        assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
+      });
+
+      await regenerate('a1');
+
+      expect(store.state.messageIds).toEqual(['u1', 'a1', 's1', 'a1b', 'u2', 'a2']);
+    });
+
+    it('restores a mapped assistant message that is not adjacent to its anchor in place', async () => {
+      const store = new ChatStore({
+        initialMessages: [
+          { id: 'u1', role: 'user', status: 'sent', parts: [{ type: 'text', text: 'Hello' }] },
+          { id: 'u2', role: 'user', status: 'sent', parts: [{ type: 'text', text: 'Again' }] },
+          {
+            id: 'a2',
+            role: 'assistant',
+            status: 'sent',
+            parts: [{ type: 'text', text: 'Second' }],
+          },
+          { id: 'a1x', role: 'assistant', status: 'sent', parts: [{ type: 'text', text: 'Late' }] },
+        ],
+      });
+      const adapter = createAdapter({
+        regenerate: vi.fn().mockRejectedValue(new Error('Regen failed')),
+      });
+
+      const { regenerate } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter } },
+        setRuntimeError: vi.fn(),
+        assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1x']]) },
+        inFlightRunRef: { current: null },
+      });
+
+      await regenerate('u1');
+
+      expect(store.state.messageIds).toEqual(['u1', 'u2', 'a2', 'a1x']);
+    });
+
+    it('does not restore the removed run when the thread was replaced while pending', async () => {
+      const store = new ChatStore({ initialMessages: makeThread() });
+      const setRuntimeError = vi.fn();
+      const adapter = createAdapter({
+        regenerate: vi.fn().mockImplementation(async () => {
+          store.setMessages([
+            { id: 'v1', role: 'user', status: 'sent', parts: [{ type: 'text', text: 'Other' }] },
+          ]);
+          throw new Error('Regen failed');
+        }),
+      });
+
+      const { regenerate } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter } },
+        setRuntimeError,
+        assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
+      });
+
+      await regenerate('a1');
+
+      expect(store.state.messageIds).toEqual(['v1']);
+      expect(store.state.isStreaming).toBe(false);
+      expect(setRuntimeError).toHaveBeenCalledWith(
+        expect.objectContaining({ code: 'REGENERATE_ERROR' }),
+      );
+    });
+
+    it('moves a reply re-added while pending back to its original position when regenerating rejects', async () => {
+      const store = new ChatStore({ initialMessages: makeTwoTurnThread() });
+      const adapter = createAdapter({
+        regenerate: vi.fn().mockImplementation(async () => {
+          store.addMessage({
+            id: 'a1',
+            role: 'assistant',
+            status: 'sent',
+            parts: [{ type: 'text', text: 'Edited' }],
+          });
+          throw new Error('Regen failed');
+        }),
+      });
+
+      const { regenerate } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter } },
+        setRuntimeError: vi.fn(),
+        assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
+      });
+
+      await regenerate('a1');
+
+      expect(store.state.messageIds).toEqual(['u1', 'a1', 'u2', 'a2']);
+      expect(store.state.messagesById.a1.parts).toEqual([{ type: 'text', text: 'Edited' }]);
+    });
+
+    it('restores a mapped reply that precedes its anchor when regenerating rejects', async () => {
+      const [u1, a1] = makeThread();
+      const store = new ChatStore({ initialMessages: [a1, u1] });
+      const adapter = createAdapter({
+        regenerate: vi.fn().mockRejectedValue(new Error('Regen failed')),
+      });
+
+      const { regenerate } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter } },
+        setRuntimeError: vi.fn(),
+        assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1']]) },
+        inFlightRunRef: { current: null },
+      });
+
+      await regenerate('u1');
+
+      expect(store.state.messageIds).toEqual(['a1', 'u1']);
+    });
+
+    it('restores a reply whose id matches an Object.prototype key when regenerating rejects', async () => {
+      const [u1, a1] = makeThread();
+      const reply = { ...a1, id: 'constructor' };
+      const store = new ChatStore({ initialMessages: [u1, reply] });
+      const adapter = createAdapter({
+        regenerate: vi.fn().mockRejectedValue(new Error('Regen failed')),
+      });
+
+      const { regenerate } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter } },
+        setRuntimeError: vi.fn(),
+        assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
+      });
+
+      await regenerate('constructor');
+
+      expect(store.state.messageIds).toEqual(['u1', 'constructor']);
+      expect(store.state.messagesById.constructor).toBe(reply);
+    });
+
+    it('restores a reply with no surviving predecessor before the first message in the live order when regenerating rejects', async () => {
+      const [u1, a1] = makeThread();
+      const u2: ChatMessage = { ...u1, id: 'u2' };
+      const u3: ChatMessage = { ...u1, id: 'u3' };
+      const store = new ChatStore({ initialMessages: [u1, a1, u2, u3] });
+      const adapter = createAdapter({
+        regenerate: vi.fn().mockImplementation(async () => {
+          store.setMessages([u3, u2]);
+          throw new Error('Regen failed');
+        }),
+      });
+
+      const { regenerate } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter } },
+        setRuntimeError: vi.fn(),
+        assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
+      });
+
+      await regenerate('a1');
+
+      expect(store.state.messageIds).toEqual(['a1', 'u3', 'u2']);
+    });
+
+    it('does not write messages when a rejected regenerate had nothing to restore', async () => {
+      const [u1] = makeThread();
+      const store = new ChatStore({ initialMessages: [u1] });
+      const setRuntimeError = vi.fn();
+      const adapter = createAdapter({
+        regenerate: vi.fn().mockRejectedValue(new Error('Regen failed')),
+      });
+      const messageIdsBefore = store.state.messageIds;
+
+      const { regenerate } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter } },
+        setRuntimeError,
+        assistantMessageIdByUserMessageIdRef: { current: new Map() },
+        inFlightRunRef: { current: null },
+      });
+
+      await regenerate('u1');
+
+      expect(store.state.messageIds).toBe(messageIdsBefore);
+      expect(setRuntimeError).toHaveBeenCalledWith(
+        expect.objectContaining({ code: 'REGENERATE_ERROR' }),
+      );
+    });
+
+    it('restores the removed assistant run when the returned stream cannot be read', async () => {
+      const store = new ChatStore({ initialMessages: makeThread() });
+      store.setActiveConversation('c1');
+      const setRuntimeError = vi.fn();
+      const lockedStream = createStream([{ type: 'start', messageId: 'a2' }]);
+      lockedStream.getReader();
+      const adapter = createAdapter({
+        regenerate: vi.fn().mockImplementation(async () => {
+          // Messages from elsewhere (e.g. realtime) are not the replacement reply.
+          store.addMessage({
+            id: 'u2',
+            role: 'user',
+            status: 'sent',
+            parts: [{ type: 'text', text: 'Realtime' }],
+          });
+          store.addMessage({
+            id: 'a3',
+            role: 'assistant',
+            status: 'sent',
+            parts: [{ type: 'text', text: 'Realtime reply' }],
+          });
+          return lockedStream;
+        }),
+        reconnectToStream: vi.fn(),
+      });
+
+      const { regenerate } = createSendMessageActions({
+        store,
+        storeUnknown: asUnknown(store),
+        runtimeRef: { current: { adapter } },
+        setRuntimeError,
+        assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1']]) },
+        inFlightRunRef: { current: null },
+      });
+
+      await regenerate('a1');
+
+      // a1 goes back to its original position, before the messages that arrived meanwhile.
+      expect(store.state.messageIds).toEqual(['u1', 'a1', 'u2', 'a3']);
+      expect(setRuntimeError).toHaveBeenCalledTimes(1);
+      expect(setRuntimeError.mock.calls[0][0].code).toBe('REGENERATE_ERROR');
+      expect(store.state.isStreaming).toBe(false);
+    });
+
+    it.each([
+      ['after a reconnect', true],
+      ['without reconnect support', false],
+    ])(
+      'keeps the completed reply when onFinish throws %s (no rollback)',
+      async (_label, withReconnect) => {
+        const store = new ChatStore({ initialMessages: makeThread() });
+        store.setActiveConversation('c1');
+        const onFinish = vi.fn().mockRejectedValue(new Error('boom'));
+        const setRuntimeError = vi.fn();
+        const adapter = withReconnect
+          ? createAdapter({
+              regenerate: vi
+                .fn()
+                .mockResolvedValue(
+                  createStream([
+                    { sequence: 0, eventId: 'e0', chunk: { type: 'start', messageId: 'a2' } },
+                  ]),
+                ),
+              reconnectToStream: vi.fn().mockResolvedValue(
+                createStream([
+                  {
+                    sequence: 1,
+                    eventId: 'e1',
+                    chunk: { type: 'finish', messageId: 'a2', finishReason: 'stop' },
+                  },
+                ]),
+              ),
+            })
+          : createAdapter({
+              regenerate: vi.fn().mockResolvedValue(
+                createStream([
+                  { type: 'start', messageId: 'a2' },
+                  { type: 'finish', messageId: 'a2', finishReason: 'stop' },
+                ]),
+              ),
+            });
+
+        const { regenerate } = createSendMessageActions({
+          store,
+          storeUnknown: asUnknown(store),
+          runtimeRef: { current: { adapter, onFinish } },
+          setRuntimeError,
+          assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1']]) },
+          inFlightRunRef: { current: null },
+        });
+
+        await regenerate('a1');
+
+        expect(onFinish).toHaveBeenCalledTimes(1);
+        expect(store.state.messagesById.a1).toBeUndefined();
+        expect(store.state.messagesById.a2.status).toBe('sent');
+        expect(setRuntimeError).toHaveBeenCalledTimes(1);
+        expect(setRuntimeError.mock.calls[0][0]).toMatchObject({
+          code: 'REGENERATE_ERROR',
+          message: 'boom',
+        });
+        expect(store.state.isStreaming).toBe(false);
+      },
+    );
 
     it('fires onError on a mid-stream error and keeps partial output (no rollback)', async () => {
       const store = new ChatStore({ initialMessages: makeThread() });
@@ -982,6 +1610,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter, onError } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1']]) },
+        inFlightRunRef: { current: null },
       });
 
       await regenerate('a1');
@@ -1015,6 +1644,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError,
         assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1']]) },
+        inFlightRunRef: { current: null },
       });
 
       const promise = regenerate('a1');
@@ -1047,6 +1677,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: ref,
+        inFlightRunRef: { current: null },
       });
 
       await regenerate('a1');
@@ -1072,6 +1703,7 @@ describe('createSendMessageActions', () => {
         runtimeRef: { current: { adapter } },
         setRuntimeError: vi.fn(),
         assistantMessageIdByUserMessageIdRef: { current: new Map([['u1', 'a1']]) },
+        inFlightRunRef: { current: null },
       });
 
       await regenerate('a1');
@@ -1125,6 +1757,7 @@ describe('createSendMessageActions', () => {
             ['u2', 'a2'],
           ]),
         },
+        inFlightRunRef: { current: null },
       });
 
       await regenerate('a1');

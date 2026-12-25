@@ -37,7 +37,7 @@ export const throwIfPageSizeExceedsTheLimit = (
 ) => {
   if (signatureProp === GridSignature.DataGrid && pageSize > MAX_PAGE_SIZE) {
     throw new Error(
-      `MUI X: \`pageSize\` cannot exceed 100 in the MIT version of the DataGrid.
+      `\`pageSize\` cannot exceed 100 in the MIT version of the DataGrid.
 You need to upgrade to DataGridPro or DataGridPremium component to unlock this feature.`,
     );
   }

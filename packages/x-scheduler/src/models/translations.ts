@@ -32,6 +32,7 @@ export interface SchedulerErrorLocaleText {
   eventNotLoadedError: string;
   eventChangedWhileConfirmingError: string;
   datesNotWritableError: string;
+  recurrenceNotWritableError: string;
   eventNotCreatableError: string;
   /**
    * Shown when a change would move a read-only event through its dependencies.
@@ -73,16 +74,24 @@ export interface EventEditingLocaleText extends SchedulerErrorLocaleText {
   deleteConfirmationMessage: string;
   // Also used by the RecurringScopeDialog's own Cancel action.
   cancel: string;
-  // EventContextMenu (shown on right-click of an event, or on Space while it is focused)
+  // EventContextMenu (shown on right-click of an event, or on Shift+F10 or the Menu key while it is focused)
   editEvent: string;
   // Replaces `editEvent` on a read-only event: opens the same non-editable view, so the label
   // says so instead of promising an edit that can't happen.
   showEventDetails: string;
+  duplicateEvent: string;
+  copyEvent: string;
+  cutEvent: string;
   eventContextMenuAriaLabel: string;
+  // GridContextMenu (shown on right-click of the grid outside any event, or on Shift+F10 or the Menu key while a cell is focused)
+  gridContextMenuAriaLabel: string;
+  newEvent: string;
+  pasteEvent: string;
   descriptionLabel: string;
   endDateLabel: string;
   endTimeLabel: string;
   eventTitleAriaLabel: string;
+  newEventDialogLabel: (date: string) => string;
   generalTabLabel: string;
   labelNoResource: string;
   labelInvalidResource: string;
@@ -177,7 +186,7 @@ export interface SchedulerEventAriaLabelParts {
    */
   date: string;
   /**
-   * The resource the event belongs to. Not set when it has none.
+   * The resources the event belongs to. Not set when it has none.
    */
   resource?: string;
   /**
@@ -211,10 +220,10 @@ export interface SchedulerEventLocaleText {
    */
   eventAriaLabelRecurring: string;
   /**
-   * Resource the event belongs to.
+   * Formats one assigned resource title. For a list, the position lets the locale prefix only the first title.
    * @example "Resource: Sport"
    */
-  resourceAriaLabel: (resourceName: string) => string;
+  resourceAriaLabel: (resourceName: string, position?: 'first' | 'following') => string;
   /**
    * Composes the parts into the event name. Locales can reorder them or change the separator.
    * @example "Running, 7:30 AM to 8:30 AM, Monday, May 26th, 2025, Resource: Sport, Recurring"
@@ -261,11 +270,18 @@ export interface EventCalendarLocaleText extends EventEditingLocaleText, Schedul
   weekdayMonday: string;
   weekdaySaturday: string;
 
+  // Grid cells
+  calendarGridAriaLabel: (range: string) => string;
+  gridCellAriaLabel: (date: string, eventCount: number) => string;
+
   // WeekView
   allDay: string;
   dayGridLabel: string;
+  timeGridLabel: string;
+  gridHeaderRowLabel: string;
 
   // MonthView
+  goToDay: (date: string) => string;
   hiddenEvents: (hiddenEventsCount: number) => string;
   nextTimeSpan: (view: CalendarView) => string;
   previousTimeSpan: (view: CalendarView) => string;
@@ -277,6 +293,7 @@ export interface EventCalendarLocaleText extends EventEditingLocaleText, Schedul
 
   // EventItem
   eventItemMultiDayLabel: (endDate: string) => string;
+  eventItemEndTimeLabel: (endTime: string) => string;
 
   // MiniCalendar
   miniCalendarLabel: string;
@@ -285,6 +302,7 @@ export interface EventCalendarLocaleText extends EventEditingLocaleText, Schedul
 
   // Main calendar region
   calendarContentAriaLabel: string;
+  visibleRangeAnnouncement: (view: string, range: string) => string;
 
   // Timeline title sub grid
   timelineResourceTitleHeader: string;

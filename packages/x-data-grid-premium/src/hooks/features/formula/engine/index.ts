@@ -143,7 +143,11 @@ export type {
   FormulaPickMode,
   FormulaPickSelection,
 } from './formulaPick';
-export { getFormulaPickAction, isFormulaPendingPickValid } from './formulaPick';
+export {
+  getFormulaPickAction,
+  isFormulaPendingPickValid,
+  isFormulaSingleCellPickAt,
+} from './formulaPick';
 
 export type { A1TransformContext, A1TransformResult, ToCanonicalOptions } from './formulaA1';
 export {

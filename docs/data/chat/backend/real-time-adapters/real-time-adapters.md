@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Real-time adapters
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 ---
@@ -128,7 +127,7 @@ async markRead({ conversationId, messageId }) {
 
 The demo below uses an in-memory adapter whose `subscribe()` hands `onEvent` to the buttons — click them to emit `typing`, `presence`, and `read` events and watch the hooks react.
 
-{{"demo": "../../core/examples/realtime/RealtimeHeadlessChat.js", "bg": "inline", "defaultCodeOpen": false, "hideToolbar": true}}
+{{"demo": "RealtimeHeadlessChat.js", "bg": "inline", "defaultCodeOpen": false}}
 
 ### Typing indicators
 
@@ -273,6 +272,15 @@ The runtime performs no reordering or de-duplication beyond this — if strict o
 | `message-added`   | `{ message }`                    | Adds the message to the store      |
 | `message-updated` | `{ message }`                    | Replaces the message record        |
 | `message-removed` | `{ messageId, conversationId? }` | Removes the message from the store |
+
+When a conversation is active, `message-added` and `message-updated` events whose `message.conversationId` names a different conversation are not added to the visible thread.
+The runtime holds up to 50 messages per conversation for up to 50 conversations per adapter.
+When the adapter exceeds its limit, the runtime discards the held messages for the conversation that received an add or update least recently.
+When the conversation opens, the runtime applies held messages after loading the `listMessages` result or before the current messages if it skips the load.
+See [Real-time sync](/x/react-chat/multi-conversation/real-time-sync/#event-delivery-guarantees) for how held messages are merged with a partial page.
+`message-removed` and `conversation-removed` events discard them.
+With controlled `messages`, the runtime ignores adds and updates for another conversation when the message is not in the store.
+Messages already in the store are updated whatever their conversation.
 
 ### Typing events
 

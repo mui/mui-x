@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import PropTypes from 'prop-types';
 import composeClasses from '@mui/utils/composeClasses';
 import {
@@ -75,7 +75,7 @@ function GridTreeDataGroupingCell(props: GridTreeDataGroupingCellProps) {
             }
             {...rootProps?.slotProps?.baseIconButton}
           >
-            <Icon fontSize="inherit" />
+            <Icon {...rootProps.slotProps?.baseIcon} fontSize="inherit" />
           </rootProps.slots.baseIconButton>
         )}
       </div>

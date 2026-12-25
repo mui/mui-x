@@ -27,7 +27,12 @@ function GridColumnMenuPinningItem(props: GridColumnMenuItemProps) {
   const pinToLeftMenuItem = (
     <rootProps.slots.baseMenuItem
       onClick={pinColumn(GridPinnedColumnPosition.LEFT)}
-      iconStart={<rootProps.slots.columnMenuPinLeftIcon fontSize="small" />}
+      iconStart={
+        <rootProps.slots.columnMenuPinLeftIcon
+          fontSize="small"
+          {...rootProps.slotProps?.baseIcon}
+        />
+      }
     >
       {apiRef.current.getLocaleText('pinToLeft')}
     </rootProps.slots.baseMenuItem>
@@ -36,7 +41,12 @@ function GridColumnMenuPinningItem(props: GridColumnMenuItemProps) {
   const pinToRightMenuItem = (
     <rootProps.slots.baseMenuItem
       onClick={pinColumn(GridPinnedColumnPosition.RIGHT)}
-      iconStart={<rootProps.slots.columnMenuPinRightIcon fontSize="small" />}
+      iconStart={
+        <rootProps.slots.columnMenuPinRightIcon
+          fontSize="small"
+          {...rootProps.slotProps?.baseIcon}
+        />
+      }
     >
       {apiRef.current.getLocaleText('pinToRight')}
     </rootProps.slots.baseMenuItem>
@@ -62,7 +72,7 @@ function GridColumnMenuPinningItem(props: GridColumnMenuItemProps) {
       <React.Fragment>
         <rootProps.slots.baseMenuItem
           onClick={pinColumn(otherSide)}
-          iconStart={<Icon fontSize="small" />}
+          iconStart={<Icon fontSize="small" {...rootProps.slotProps?.baseIcon} />}
         >
           {apiRef.current.getLocaleText(label)}
         </rootProps.slots.baseMenuItem>

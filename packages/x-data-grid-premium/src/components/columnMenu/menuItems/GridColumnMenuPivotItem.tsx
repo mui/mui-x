@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { useGridSelector } from '@mui/x-data-grid-pro';
 import type { GridColumnMenuItemProps } from '@mui/x-data-grid-pro';
 import { gridPivotPanelOpenSelector } from '../../../hooks/features/pivoting/gridPivotingSelectors';
@@ -24,7 +24,7 @@ export function GridColumnMenuPivotItem(props: GridColumnMenuItemProps) {
   return (
     <rootProps.slots.baseMenuItem
       onClick={openPivotSettings}
-      iconStart={<rootProps.slots.pivotIcon fontSize="small" />}
+      iconStart={<rootProps.slots.pivotIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />}
       disabled={isPivotPanelOpen}
     >
       {apiRef.current.getLocaleText('columnMenuManagePivot')}

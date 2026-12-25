@@ -2,13 +2,14 @@ import type * as React from 'react';
 import { warnOnce } from '@mui/x-internals/warning';
 import type { ChatAdapter } from '../../adapters';
 import { processStream } from '../../stream';
-import type { ProcessStreamResult } from '../../stream';
+import type { ProcessStreamResult, ProcessStreamRun } from '../../stream';
 import type { ChatStore } from '../../store';
 import type {
   ChatMessage,
   ChatOnData,
   ChatOnError,
   ChatOnFinish,
+  ChatOnFinishPayload,
   ChatOnToolCall,
 } from '../../types';
 import type { ChatDraftAttachment } from '../../types/chat-entities';
@@ -23,7 +24,7 @@ import {
   removeAssistantMessageIds,
   resolveRegenerateAnchor,
 } from './useChatControllerHelpers';
-import { getFinishMessage } from '../../stream/streamHelpers';
+import { getFinishMessage, hasConversationConflict } from '../../stream/streamHelpers';
 
 export interface SendMessageActionsRuntimeRef<Cursor = string> {
   adapter: ChatAdapter<Cursor>;
@@ -34,15 +35,40 @@ export interface SendMessageActionsRuntimeRef<Cursor = string> {
   onError?: ChatOnError;
 }
 
+/** The run being streamed; the controller decides whether a conversation switch keeps it. */
+export interface InFlightRun extends ProcessStreamRun {
+  /** Whether each conversation the run has seen appeared during the reply; the first sighting wins. */
+  isAddedById: Map<string, boolean>;
+}
+
+/** Records, for an unscoped run in flight, how it first saw each conversation. */
+export function markConversationsSeen(run: InFlightRun | null, ids: string[], isAdded: boolean) {
+  if (!run || run.conversationId != null) {
+    return;
+  }
+  ids.forEach((id) => {
+    if (!run.isAddedById.has(id)) {
+      run.isAddedById.set(id, isAdded);
+    }
+  });
+}
+
 export function createSendMessageActions<Cursor = string>(params: {
   store: ChatStore<Cursor>;
   storeUnknown: ChatStore<unknown>;
   runtimeRef: React.MutableRefObject<SendMessageActionsRuntimeRef<Cursor>>;
   setRuntimeError: (error: ChatError | null) => void;
   assistantMessageIdByUserMessageIdRef: React.MutableRefObject<Map<string, string>>;
+  inFlightRunRef: React.MutableRefObject<InFlightRun | null>;
 }) {
-  const { store, storeUnknown, runtimeRef, setRuntimeError, assistantMessageIdByUserMessageIdRef } =
-    params;
+  const {
+    store,
+    storeUnknown,
+    runtimeRef,
+    setRuntimeError,
+    assistantMessageIdByUserMessageIdRef,
+    inFlightRunRef,
+  } = params;
 
   // Synchronous flag to guard against double-invocation in React 18 Strict Mode.
   // `store.state.isStreaming` is updated synchronously, but React 18 may re-trigger
@@ -65,20 +91,64 @@ export function createSendMessageActions<Cursor = string>(params: {
     }
   }
 
+  function startRun(conversationId: string | undefined): InFlightRun {
+    // Only an unscoped run can be kept on a switch, so only it needs the snapshot.
+    const run: InFlightRun = {
+      conversationId,
+      isAddedById: new Map(
+        conversationId == null ? store.state.conversationIds.map((id) => [id, false]) : [],
+      ),
+    };
+    inFlightRunRef.current = run;
+    return run;
+  }
+
+  function endRun(run: InFlightRun) {
+    if (inFlightRunRef.current === run) {
+      inFlightRunRef.current = null;
+    }
+  }
+
   async function processStreamWithReconnect(
     stream: Awaited<ReturnType<ChatAdapter<Cursor>['sendMessage']>>,
-    conversationId: string | undefined,
+    run: InFlightRun,
     abortController: AbortController,
     fallbackMessageId: string,
+    onReplyMessageId?: (messageId: string) => void,
   ): Promise<ProcessStreamResult> {
     const adapter = runtimeRef.current.adapter;
     const shouldDeferFinish = Boolean(adapter.reconnectToStream);
+    const onFinishAtStart = runtimeRef.current.onFinish;
+    let capturedFinishPayload: ChatOnFinishPayload | undefined;
+    run.canReconnect = shouldDeferFinish;
+    // A conflicting `start` stops the reading; end the request as `stopStreaming` does, before `onFinish`.
+    const endConflictingRequest = () => {
+      if (hasConversationConflict(run) && !abortController.signal.aborted) {
+        abortController.abort();
+        adapter.stop?.();
+      }
+    };
+    const finishAtStart = async (payload: ChatOnFinishPayload) => {
+      endConflictingRequest();
+      await onFinishAtStart?.(payload);
+    };
     const processOptions = {
-      conversationId,
+      run,
       signal: abortController.signal,
       flushInterval: runtimeRef.current.streamFlushInterval,
       onToolCall: runtimeRef.current.onToolCall,
-      onFinish: shouldDeferFinish ? undefined : runtimeRef.current.onFinish,
+      // Without a listener or a wrapper to run, pass nothing so no unused payload is built.
+      onFinish:
+        shouldDeferFinish || onReplyMessageId
+          ? async (payload: ChatOnFinishPayload) => {
+              onReplyMessageId?.(payload.message.id);
+              if (shouldDeferFinish) {
+                capturedFinishPayload = payload;
+              } else {
+                await finishAtStart(payload);
+              }
+            }
+          : onFinishAtStart && finishAtStart,
       onData: runtimeRef.current.onData,
       // Unique-per-run fallback the stream binds to when the adapter omits a
       // `messageId` on `start`. A backend-supplied id still overrides it (see
@@ -88,12 +158,19 @@ export function createSendMessageActions<Cursor = string>(params: {
       messageId: fallbackMessageId,
     };
     const emitDeferredFinish = async (result: ProcessStreamResult) => {
+      endConflictingRequest();
+      run.isFinished = true;
       if (!shouldDeferFinish || !runtimeRef.current.onFinish) {
         return;
       }
 
       await runtimeRef.current.onFinish({
-        message: getFinishMessage(storeUnknown, result.messageId, conversationId, result.status),
+        message: getFinishMessage(
+          storeUnknown,
+          result.messageId,
+          run.conversationId,
+          result.status,
+        ),
         messages: getMessages(storeUnknown),
         isAbort: result.isAbort,
         isDisconnect: result.isDisconnect,
@@ -102,7 +179,19 @@ export function createSendMessageActions<Cursor = string>(params: {
       });
     };
 
-    const result = await processStream(store, stream, processOptions);
+    let result: ProcessStreamResult;
+    try {
+      result = await processStream(store, stream, processOptions);
+    } catch (error) {
+      try {
+        if (capturedFinishPayload) {
+          await runtimeRef.current.onFinish?.(capturedFinishPayload);
+        }
+      } catch {
+        // The stream's error explains the failed run; a throwing onFinish must not replace it.
+      }
+      throw error;
+    }
 
     if (
       !result.isDisconnect ||
@@ -114,66 +203,72 @@ export function createSendMessageActions<Cursor = string>(params: {
       return result;
     }
 
+    run.canReconnect = false;
+    // Only decides the final result; onFinish runs after so a throwing callback
+    // is not treated as a reconnect failure.
+    let finalResult: ProcessStreamResult;
     try {
-      store.setStreaming(true, conversationId);
+      // failStream cleared streamingConversationId; the run keeps a scope the controller assigned.
+      store.setStreaming(true, run.conversationId);
       const reconnectStream = await adapter.reconnectToStream({
-        conversationId,
+        conversationId: run.conversationId ?? run.reportedConversationId,
         messageId: result.messageId,
         signal: abortController.signal,
       });
 
       if (!reconnectStream || abortController.signal.aborted) {
+        // Before the store write: a subscriber that switches conversations must not keep this run.
+        run.isFinished = true;
         store.setStreaming(false);
-        await emitDeferredFinish(result);
-        return result;
+        finalResult = result;
+      } else {
+        finalResult = await processStream(store, reconnectStream, {
+          ...processOptions,
+          onFinish: undefined,
+          messageId: result.messageId,
+          reconnectFromSequence: result.nextSequence,
+          seenEventIds: result.seenEventIds,
+        });
       }
-
-      return await processStream(store, reconnectStream, {
-        ...processOptions,
-        onFinish: runtimeRef.current.onFinish,
-        messageId: result.messageId,
-        reconnectFromSequence: result.nextSequence,
-        seenEventIds: result.seenEventIds,
-      });
     } catch (error) {
+      run.isFinished = true;
       store.setStreaming(false);
 
       if (abortController.signal.aborted) {
-        const cancelledResult: ProcessStreamResult = {
+        finalResult = {
           messageId: result.messageId,
           status: 'cancelled',
           isAbort: true,
           isDisconnect: false,
           isError: false,
         };
-        await emitDeferredFinish(cancelledResult);
-        return cancelledResult;
+      } else {
+        store.setError(
+          createRuntimeError(
+            'STREAM_ERROR',
+            getErrorMessage('Unable to reconnect to the message stream.', error),
+            'stream',
+            true,
+            true,
+            {
+              messageId: result.messageId,
+              conversationId: run.conversationId,
+            },
+          ),
+        );
+
+        finalResult = {
+          messageId: result.messageId,
+          status: 'error',
+          isAbort: false,
+          isDisconnect: true,
+          isError: true,
+        };
       }
-
-      store.setError(
-        createRuntimeError(
-          'STREAM_ERROR',
-          getErrorMessage('Unable to reconnect to the message stream.', error),
-          'stream',
-          true,
-          true,
-          {
-            messageId: result.messageId,
-            conversationId,
-          },
-        ),
-      );
-
-      const errorResult: ProcessStreamResult = {
-        messageId: result.messageId,
-        status: 'error',
-        isAbort: false,
-        isDisconnect: true,
-        isError: true,
-      };
-      await emitDeferredFinish(errorResult);
-      return errorResult;
     }
+
+    await emitDeferredFinish(finalResult);
+    return finalResult;
   }
 
   async function sendExistingMessage(
@@ -206,6 +301,7 @@ export function createSendMessageActions<Cursor = string>(params: {
 
     const abortController = new AbortController();
     store.setActiveStreamAbortController(abortController);
+    const run = startRun(conversationId);
 
     // Unique fallback id for this run; used only when the adapter's `start`
     // chunk carries no `messageId` of its own.
@@ -222,7 +318,7 @@ export function createSendMessageActions<Cursor = string>(params: {
 
       const result = await processStreamWithReconnect(
         stream,
-        conversationId,
+        run,
         abortController,
         fallbackMessageId,
       );
@@ -250,6 +346,7 @@ export function createSendMessageActions<Cursor = string>(params: {
         runtimeRef.current.onError?.(store.state.error);
       }
     } catch (error) {
+      run.isFinished = true;
       store.updateMessage(nextMessage.id, {
         status: abortController.signal.aborted ? 'cancelled' : 'error',
       });
@@ -274,7 +371,7 @@ export function createSendMessageActions<Cursor = string>(params: {
             true,
             {
               messageId: nextMessage.id,
-              conversationId,
+              conversationId: run.conversationId,
             },
           );
 
@@ -288,6 +385,7 @@ export function createSendMessageActions<Cursor = string>(params: {
       if (store.state.activeStreamAbortController === abortController) {
         store.setActiveStreamAbortController(null);
       }
+      endRun(run);
     }
   }
 
@@ -408,6 +506,7 @@ export function createSendMessageActions<Cursor = string>(params: {
     const removedMessages = assistantMessageIds
       .map((id) => store.state.messagesById[id])
       .filter((message): message is ChatMessage => message != null);
+    const originalMessageIds = store.state.messageIds;
 
     removeAssistantMessageIds(
       storeUnknown,
@@ -421,10 +520,13 @@ export function createSendMessageActions<Cursor = string>(params: {
 
     const abortController = new AbortController();
     store.setActiveStreamAbortController(abortController);
+    const run = startRun(conversationId);
 
     // Fresh fallback id: the prior assistant run was just removed above, so a
     // regenerated reply with no adapter-supplied id targets a new message.
     const fallbackMessageId = createLocalId();
+    // Set once the stream binds this run's reply (fallback or backend id).
+    let replyMessageId: string | undefined;
 
     try {
       const stream = await adapter.regenerate({
@@ -437,9 +539,12 @@ export function createSendMessageActions<Cursor = string>(params: {
 
       const result = await processStreamWithReconnect(
         stream,
-        conversationId,
+        run,
         abortController,
         fallbackMessageId,
+        (id) => {
+          replyMessageId = id;
+        },
       );
 
       if (result.messageId) {
@@ -453,6 +558,7 @@ export function createSendMessageActions<Cursor = string>(params: {
         runtimeRef.current.onError?.(store.state.error);
       }
     } catch (error) {
+      run.isFinished = true;
       if (abortController.signal.aborted) {
         store.setStreaming(false);
         return;
@@ -463,10 +569,51 @@ export function createSendMessageActions<Cursor = string>(params: {
         return;
       }
 
-      // Pre-stream rejection: restore the snapshot assistant messages (D4) and
-      // surface a REGENERATE_ERROR.
-      for (const removedMessage of removedMessages) {
-        store.addMessage(removedMessage);
+      // Restore the removed messages (D4) unless this run already added its reply; a later
+      // failure (e.g. a throwing onFinish) must not overwrite it. Each goes back after its
+      // nearest surviving original predecessor (or before the first survivor).
+      const removedById = new Map(removedMessages.map((message) => [message.id, message]));
+      const currentMessages = getMessages(storeUnknown);
+      // A Map lookup avoids inherited keys (e.g. an id of "constructor") on `messagesById`.
+      const currentById = new Map(currentMessages.map((message) => [message.id, message]));
+      const hasReply = replyMessageId !== undefined && currentById.has(replyMessageId);
+      const liveMessages = currentMessages.filter((message) => !removedById.has(message.id));
+      const liveIds = new Set(liveMessages.map((message) => message.id));
+      const restoredAfter = new Map<string | undefined, ChatMessage[]>();
+      let previousLiveId: string | undefined;
+      for (const id of originalMessageIds) {
+        const removedMessage = removedById.get(id);
+        if (removedMessage) {
+          const group = restoredAfter.get(previousLiveId) ?? [];
+          const message = currentById.get(id) ?? removedMessage;
+          // A kept run moved the user message to its new conversation; keep the reply beside it.
+          group.push(
+            message.conversationId == null && run.conversationId !== conversationId
+              ? { ...message, conversationId: run.conversationId }
+              : message,
+          );
+          restoredAfter.set(previousLiveId, group);
+        } else if (liveIds.has(id)) {
+          previousLiveId = id;
+        }
+      }
+      // The first survivor in the live order, which may differ from the snapshot order.
+      const originalIds = new Set(originalMessageIds);
+      const firstSurvivorId = liveMessages.find((message) => originalIds.has(message.id))?.id;
+      // No original message survived (e.g. the thread was replaced): leave it untouched.
+      if (!hasReply && firstSurvivorId !== undefined) {
+        const nextMessages = liveMessages.flatMap((message) => [
+          ...(message.id === firstSurvivorId ? (restoredAfter.get(undefined) ?? []) : []),
+          message,
+          ...(restoredAfter.get(message.id) ?? []),
+        ]);
+        // By identity, so a restored reply that only changed its conversation is still written.
+        if (
+          nextMessages.length !== currentMessages.length ||
+          nextMessages.some((message, index) => message !== currentMessages[index])
+        ) {
+          store.setMessages(nextMessages);
+        }
       }
 
       store.setStreaming(false);
@@ -479,7 +626,7 @@ export function createSendMessageActions<Cursor = string>(params: {
           true,
           {
             messageId,
-            conversationId,
+            conversationId: run.conversationId,
           },
         ),
       );
@@ -488,6 +635,7 @@ export function createSendMessageActions<Cursor = string>(params: {
       if (store.state.activeStreamAbortController === abortController) {
         store.setActiveStreamAbortController(null);
       }
+      endRun(run);
     }
   }
 

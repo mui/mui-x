@@ -23,13 +23,13 @@
       "description": "Feature flags to enable or disable built-in ChatBox behaviours."
     },
     "getMessageAuthorAvatarUrl": {
-      "description": "Used to determine the avatar URL for a given message author. Falls back to <code>message.author?.avatarUrl</code>, then to the matched member&#39;s <code>avatarUrl</code>."
+      "description": "Used to determine the avatar URL for a given message author. Falls back to <code>message.author?.avatarUrl</code>, then to the matched member&#39;s <code>avatarUrl</code>. Keep the reference stable (module scope or <code>useCallback</code>), otherwise every message row recomputes its author on each parent render."
     },
     "getMessageAuthorDisplayName": {
-      "description": "Used to determine the display name for a given message author. Falls back to <code>message.author?.displayName</code>, then to the matched member&#39;s <code>displayName</code>."
+      "description": "Used to determine the display name for a given message author. Falls back to <code>message.author?.displayName</code>, then to the matched member&#39;s <code>displayName</code>. Keep the reference stable (module scope or <code>useCallback</code>), otherwise every message row recomputes its author on each parent render."
     },
     "getMessageAuthorId": {
-      "description": "Used to determine the author id for a given message. The resolved id is used to match message authors against <code>currentUser</code>, <code>members</code>, and active conversation participants."
+      "description": "Used to determine the author id for a given message. The resolved id is used to match message authors against <code>currentUser</code>, <code>members</code>, and active conversation participants. Keep the reference stable (module scope or <code>useCallback</code>), otherwise every message row recomputes its author on each parent render."
     },
     "initialActiveConversationId": {
       "description": "The initial active conversation ID when uncontrolled. Ignored after initialization and when <code>activeConversationId</code> is provided."
@@ -49,7 +49,9 @@
     "layoutModeBreakpoints": {
       "description": "Container-width breakpoints used when <code>layoutMode</code> is not provided."
     },
-    "localeText": { "description": "The props used for the locale text slot." },
+    "localeText": {
+      "description": "Overrides for the user-facing strings of every chat component rendered below the provider. Omitted keys fall back to the locale of the closest parent provider, then to the built-in English defaults."
+    },
     "members": {
       "description": "Known chat participants. Used to derive the local user / assistant user when explicit props are omitted, and to enrich message authors by resolved author id at render time."
     },
@@ -162,7 +164,7 @@
     "streamingIndicator": "The animated dots shown while an assistant response is in flight: as a trailing row while waiting for the response to start, then inside the assistant bubble while it streams. Controlled by <code>features.streamingIndicator</code> (<code>&#39;auto&#39;</code> by default). Pass <code>null</code> to hide it.",
     "suggestions": "The prompt-suggestion chips.",
     "threadPane": "Container for the active thread — the message list plus the composer.",
-    "typingIndicator": "The animated typing indicator shown while the assistant responds.",
+    "typingIndicator": "The typing indicator rendered between the message list and the composer. The default renders nothing while no one is typing in the active conversation. A custom component controls its own visibility: return <code>null</code> when <code>useChatStatus().typingUserIds</code> is empty to match the default. Pass <code>null</code> to hide it.",
     "unreadMarker": "The &quot;new messages&quot; marker. Only rendered when <code>features.unreadMarker</code> is enabled. Pass <code>null</code> to hide it."
   }
 }

@@ -65,8 +65,47 @@ createTheme({
     MuiFunnelSectionLabel: {
       defaultProps: {
         variant: 'outlined',
+        label: { x: 0, y: 0, value: 'label' },
         // @ts-expect-error invalid MuiFunnelSectionLabel prop
         someRandomProp: true,
+      },
+    },
+
+    MuiPieChartPro: {
+      defaultProps: {
+        hideLegend: true,
+        // @ts-expect-error invalid MuiPieChartPro prop
+        someRandomProp: true,
+      },
+    },
+
+    MuiRadarChartPro: {
+      defaultProps: {
+        hideLegend: true,
+        // @ts-expect-error invalid MuiRadarChartPro prop
+        someRandomProp: true,
+      },
+    },
+  },
+});
+
+createTheme({
+  components: {
+    MuiScatterChartPro: {
+      defaultProps: {
+        slotProps: {
+          baseIcon: { fontSize: 'medium' },
+        },
+      },
+    },
+    MuiBarChartPro: {
+      defaultProps: {
+        slotProps: {
+          baseIcon: {
+            // @ts-expect-error invalid baseIcon fontSize
+            fontSize: 'huge',
+          },
+        },
       },
     },
   },

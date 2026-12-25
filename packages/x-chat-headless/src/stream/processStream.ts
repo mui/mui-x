@@ -1,3 +1,4 @@
+import { warnOnce } from '@mui/x-internals/warning';
 import { asCursorAgnosticChatStore } from '../store/ChatStore';
 import type { ChatStore } from '../store/ChatStore';
 import type { ChatMessage } from '../types/chat-entities';
@@ -25,11 +26,27 @@ import {
   finalizeStreamingParts,
   updateMessageParts,
   updateMessage,
+  hasConversationConflict,
 } from './streamHelpers';
 import { createTextDeltaBuffer } from './streamTextDeltaBuffer';
 
+/** A streamed reply whose conversation the controller can assign while it streams. */
+export interface ProcessStreamRun {
+  conversationId: string | undefined;
+  /** The conversation the stream reported on its `start` chunk. */
+  reportedConversationId?: string;
+  /** Whether a disconnect is followed by a reconnect rather than ending the run. */
+  canReconnect?: boolean;
+  /** Set before the end of the reply is published, so a later switch does not keep the run. */
+  isFinished?: boolean;
+  /** Set when `conversationId` was assigned before the stream reported one; a `start` chunk reporting another conversation then cancels the reply. */
+  isConversationInferred?: boolean;
+}
+
 export interface ProcessStreamOptions {
   conversationId?: string;
+  /** Replaces `conversationId` with the run's current one. */
+  run?: ProcessStreamRun;
   messageId?: string;
   signal?: AbortSignal;
   flushInterval?: number;
@@ -101,6 +118,12 @@ export async function processStream<Cursor = string>(
   options: ProcessStreamOptions = {},
 ): Promise<ProcessStreamResult> {
   const storeUnknown = asCursorAgnosticChatStore(store);
+  const getConversationId = () => (options.run ?? options).conversationId;
+  const endRun = () => {
+    if (options.run) {
+      options.run.isFinished = true;
+    }
+  };
   let targetMessageId = options.messageId;
   let finishReason: string | undefined;
   let didReceiveTerminalChunk = false;
@@ -117,6 +140,12 @@ export async function processStream<Cursor = string>(
   const flushInterval = Math.max(0, options.flushInterval ?? DEFAULT_STREAM_FLUSH_INTERVAL);
 
   const reader = stream.getReader();
+  const stopReading = () => {
+    aborted = true;
+    void reader.cancel().catch((error) => {
+      abortCancelError = error;
+    });
+  };
 
   const finish = async (result: ProcessStreamResult) => {
     if (finishCalled) {
@@ -137,7 +166,7 @@ export async function processStream<Cursor = string>(
         message: getFinishMessage(
           storeUnknown,
           targetMessageId,
-          options.conversationId,
+          getConversationId(),
           resultWithProgress.status,
         ),
         messages: store.state.messageIds.map((id) => store.state.messagesById[id]).filter(Boolean),
@@ -195,13 +224,14 @@ export async function processStream<Cursor = string>(
     const message = getOrCreateMessage(
       storeUnknown,
       targetMessageId,
-      options.conversationId,
+      getConversationId(),
       startAuthor,
     );
 
     if (!didStartMessage) {
       didStartMessage = true;
-      store.setStreaming(true, options.conversationId);
+      // Read again: `onMessagesChange` may have switched to the run's new conversation.
+      store.setStreaming(true, getConversationId());
       store.setError(null);
 
       if (targetMessageId) {
@@ -295,6 +325,30 @@ export async function processStream<Cursor = string>(
 
     switch (chunk.type) {
       case 'start':
+        if (chunk.conversationId != null && options.run) {
+          options.run.reportedConversationId = chunk.conversationId;
+          if (hasConversationConflict(options.run)) {
+            if (process.env.NODE_ENV !== 'production') {
+              warnOnce(
+                `MUI X Chat: The stream reported conversation "${chunk.conversationId}" after the chat switched to the added conversation "${options.run.conversationId}".\n` +
+                  'The reply was cancelled to keep it out of the wrong conversation.\n' +
+                  'Make the `start` chunk report the conversation the app adds and opens, or open the conversation it reports. ' +
+                  'See https://mui.com/x/react-chat/behavior/streaming/#switching-conversations-while-a-reply-streams.',
+              );
+            }
+            // Stop before the reply is written; the caller then ends the request like a stop.
+            endRun();
+            stopReading();
+            // Like a first `start`, clear the error a disconnect left before this reconnect.
+            if (!didStartMessage) {
+              store.setError(null);
+              if (targetMessageId) {
+                store.clearMessageError(targetMessageId);
+              }
+            }
+            return;
+          }
+        }
         // A backend-supplied id wins; otherwise keep any pre-bound target
         // (the runtime mints a unique fallback id per run, and reconnect passes
         // the resumed message's id). Clobbering with an absent id here is what
@@ -305,6 +359,7 @@ export async function processStream<Cursor = string>(
         return;
 
       case 'finish':
+        endRun();
         targetMessageId ??= chunk.messageId;
         ensureAssistantMessage();
         finishReason = chunk.finishReason;
@@ -318,6 +373,7 @@ export async function processStream<Cursor = string>(
         return;
 
       case 'abort':
+        endRun();
         targetMessageId ??= chunk.messageId;
         ensureAssistantMessage();
         didReceiveTerminalChunk = true;
@@ -654,6 +710,9 @@ export async function processStream<Cursor = string>(
     expectedSequence += 1;
 
     while (bufferedChunksBySequence.has(expectedSequence)) {
+      if (aborted) {
+        return;
+      }
       const nextChunk = bufferedChunksBySequence.get(expectedSequence)!;
       bufferedChunksBySequence.delete(expectedSequence);
       // eslint-disable-next-line no-await-in-loop
@@ -663,10 +722,10 @@ export async function processStream<Cursor = string>(
   };
 
   const abortListener = () => {
-    aborted = true;
-    void reader.cancel().catch((error) => {
-      abortCancelError = error;
-    });
+    stopReading();
+    // Flush now so a later flush cannot re-add the message after a reset. With controlled messages
+    // already swapped out, the re-added message is dropped by the controlled-model resync.
+    flushPendingTextLikeDelta();
   };
 
   options.signal?.addEventListener('abort', abortListener, { once: true });
@@ -717,6 +776,9 @@ export async function processStream<Cursor = string>(
 
     if (didReceiveAnyChunk) {
       flushPendingTextLikeDelta();
+      if (!options.run?.canReconnect) {
+        endRun();
+      }
       failStream('Stream closed before a terminal chunk was received.');
 
       return finish({
@@ -728,6 +790,7 @@ export async function processStream<Cursor = string>(
       });
     }
 
+    endRun();
     store.setStreaming(false);
     return finish({
       messageId: targetMessageId,
@@ -748,6 +811,7 @@ export async function processStream<Cursor = string>(
     }
 
     flushPendingTextLikeDelta();
+    endRun();
 
     // ChatStreamError means failStream() already updated the store — avoid double-handling.
     if (!(error instanceof ChatStreamError)) {

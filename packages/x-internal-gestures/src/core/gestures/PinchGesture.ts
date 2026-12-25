@@ -160,7 +160,7 @@ export class PinchGesture<GestureName extends string> extends PointerGesture<Ges
     super.destroy();
   }
 
-  protected updateOptions(options: typeof this.mutableOptionsType): void {
+  protected updateOptions(options: this['mutableOptionsType']): void {
     super.updateOptions(options);
   }
 

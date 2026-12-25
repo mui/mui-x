@@ -219,14 +219,21 @@ export interface GridLocaleText {
   columnHeaderSortIconLabel: string;
   columnHeaderSortIconAriaLabel: (columnName: string, direction: GridSortDirection) => string;
 
+  // Number format of the footer and pagination texts
+  formatNumber: (value: number) => string;
+
   // Rows selected footer text
-  footerRowSelected: (count: number) => React.ReactNode;
+  footerRowSelected: (count: number, formatNumber?: (value: number) => string) => React.ReactNode;
 
   // Total rows footer text
   footerTotalRows: React.ReactNode;
 
   // Total visible rows footer text
-  footerTotalVisibleRows: (visibleCount: number, totalCount: number) => React.ReactNode;
+  footerTotalVisibleRows: (
+    visibleCount: number,
+    totalCount: number,
+    formatNumber?: (value: number) => string,
+  ) => React.ReactNode;
 
   // Checkbox selection text
   checkboxSelectionHeaderName: string;
@@ -280,6 +287,7 @@ export interface GridLocaleText {
   rowReorderingAnnouncementSorted: () => string;
   rowReorderingAnnouncementInvalid: () => string;
   rowReorderingAnnouncementDisabled: () => string;
+  rowReorderingKeyboardDescription: (params: { modifierKey: 'Alt' | 'Option' }) => string;
 
   // Column reordering text
   columnReorderingAnnouncementMoved: (params: {
@@ -292,6 +300,7 @@ export interface GridLocaleText {
     direction: 'left' | 'right';
   }) => string;
   columnReorderingAnnouncementDisabled: (params: { columnName: string }) => string;
+  columnReorderingKeyboardDescription: (params: { modifierKey: 'Alt' | 'Option' }) => string;
 
   // Aggregation
   aggregationMenuItemHeader: string;
@@ -309,6 +318,7 @@ export interface GridLocaleText {
     to: number;
     count: number;
     estimated: number | undefined;
+    formatNumber?: (value: number) => string;
   }) => string;
   paginationItemAriaLabel: (type: 'first' | 'last' | 'previous' | 'next') => string;
 

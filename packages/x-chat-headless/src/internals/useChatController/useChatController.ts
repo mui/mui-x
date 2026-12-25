@@ -22,7 +22,10 @@ import {
 } from './useChatControllerHelpers';
 import { createRealtimeActions } from './realtimeActions';
 import { createConversationActions } from './conversationActions';
-import { createSendMessageActions } from './sendMessageActions';
+import { createRealtimeMessageBuffer } from './realtimeMessageBuffer';
+import type { AdapterRealtimeMessageBuffer } from './realtimeMessageBuffer';
+import { createSendMessageActions, markConversationsSeen } from './sendMessageActions';
+import type { InFlightRun } from './sendMessageActions';
 import { createTypingActions } from './typingActions';
 import type { ChatFeatures } from '../../ChatProvider';
 
@@ -76,9 +79,12 @@ export function useChatController<Cursor = string>({
     features,
   });
   const assistantMessageIdByUserMessageIdRef = React.useRef(new Map<string, string>());
-  const conversationNavigationRequestIdRef = React.useRef(0);
+  const inFlightRunRef = React.useRef<InFlightRun | null>(null);
+  // Only skip the change the action handles itself. `undefined` is a destination, so null means idle.
+  const conversationNavigationRequestIdRef = React.useRef<string | undefined | null>(null);
   const conversationLoadRequestIdRef = React.useRef(0);
   const historyLoadRequestIdRef = React.useRef(0);
+  const realtimeMessageBufferRef = React.useRef<AdapterRealtimeMessageBuffer | null>(null);
   const storeUnknown = asCursorAgnosticChatStore(store);
 
   runtimeRef.current = {
@@ -113,20 +119,92 @@ export function useChatController<Cursor = string>({
     runtimeRef.current.adapter.stop?.();
   }, [store]);
 
-  const { loadConversationMessages, loadMoreHistory, setActiveConversation } = React.useMemo(
+  // Keeps an unscoped stream when the active conversation becomes the one it belongs to: the id its
+  // `start` chunk reported or, without one, a conversation added while it streams. Returns whether kept.
+  const keepStreamOnSwitch = React.useCallback(
+    (nextConversationId: string | undefined) => {
+      const run = inFlightRunRef.current;
+      const { activeStreamAbortController: controller, conversationIds } = store.state;
+      // A run that finished or was stopped is never kept; one waiting to reconnect still is.
+      if (
+        !run ||
+        run.isFinished ||
+        run.conversationId != null ||
+        !controller ||
+        controller.signal.aborted ||
+        nextConversationId == null
+      ) {
+        return false;
+      }
+
+      // `conversationIds` rather than `conversationsById`, so ids like `__proto__` are matched exactly.
+      const belongsToRun =
+        run.reportedConversationId != null
+          ? run.reportedConversationId === nextConversationId
+          : conversationIds.includes(nextConversationId) &&
+            run.isAddedById.get(nextConversationId) !== false;
+      if (!belongsToRun) {
+        return false;
+      }
+
+      run.conversationId = nextConversationId;
+      run.isConversationInferred = run.reportedConversationId == null;
+      // While reconnecting, the reconnect sets the streaming scope from the run.
+      if (store.state.isStreaming) {
+        store.setStreaming(true, nextConversationId);
+      }
+      // Deferred because controlled messages may be syncing from props now, which drops writes.
+      queueMicrotask(() => {
+        // Skip when the user has moved on, so another conversation's messages are not relabelled.
+        if (
+          inFlightRunRef.current !== run ||
+          store.state.activeConversationId !== nextConversationId
+        ) {
+          return;
+        }
+        const messages = getMessages(storeUnknown);
+        if (messages.some((message) => message.conversationId == null)) {
+          store.setMessages(
+            messages.map((message) =>
+              message.conversationId == null
+                ? { ...message, conversationId: nextConversationId }
+                : message,
+            ),
+          );
+        }
+      });
+      return true;
+    },
+    [store, storeUnknown],
+  );
+
+  // Conversations that appear while an unscoped run streams may be its new one.
+  useStoreEffect(
+    store,
+    (state) => state.conversationIds,
+    (_, conversationIds) => {
+      markConversationsSeen(inFlightRunRef.current, conversationIds, true);
+    },
+  );
+
+  const conversationActions = React.useMemo(
     () =>
       createConversationActions({
         store,
         runtimeRef,
         setRuntimeError,
         stopStreaming,
+        keepStreamOnSwitch,
         conversationNavigationRequestIdRef,
         conversationLoadRequestIdRef,
         historyLoadRequestIdRef,
+        realtimeMessageBufferRef,
       }),
 
-    [setRuntimeError, stopStreaming, store],
+    [setRuntimeError, stopStreaming, keepStreamOnSwitch, store],
   );
+  const { loadConversationMessages, loadMoreHistory, setActiveConversation, replayHeldMessages } =
+    conversationActions;
 
   const { sendMessage, sendMessageIfIdle, retry, regenerate, pruneAttachmentsByMessageIds } =
     React.useMemo(
@@ -137,6 +215,7 @@ export function useChatController<Cursor = string>({
           runtimeRef,
           setRuntimeError,
           assistantMessageIdByUserMessageIdRef,
+          inFlightRunRef,
         }),
 
       [setRuntimeError, store, storeUnknown],
@@ -226,15 +305,6 @@ export function useChatController<Cursor = string>({
     [setRuntimeError, store, storeUnknown],
   );
 
-  const { handleRealtimeEvent } = React.useMemo(
-    () =>
-      createRealtimeActions({
-        store: storeUnknown,
-        conversationNavigationRequestIdRef,
-      }),
-    [storeUnknown, conversationNavigationRequestIdRef],
-  );
-
   const {
     handleComposerValueChange,
     handleActiveConversationChange,
@@ -256,6 +326,12 @@ export function useChatController<Cursor = string>({
           return;
         }
 
+        // Loaded conversations already existed, so a stream in flight cannot belong to them.
+        markConversationsSeen(
+          inFlightRunRef.current,
+          result.conversations.map(({ id }) => id),
+          false,
+        );
         store.setConversations(result.conversations);
       })
       .catch((error) => {
@@ -283,11 +359,33 @@ export function useChatController<Cursor = string>({
     let isDisposed = false;
     let cleanup: (() => void) | undefined;
 
+    // Kept across reconnects to the same adapter (e.g. `<Activity>`), replaced when it changes.
+    if (realtimeMessageBufferRef.current?.adapter !== adapter) {
+      realtimeMessageBufferRef.current = { adapter, buffer: createRealtimeMessageBuffer() };
+    }
+    const realtimeMessageBuffer = realtimeMessageBufferRef.current.buffer;
+
     if (!adapter.subscribe) {
       return undefined;
     }
 
-    void Promise.resolve(adapter.subscribe({ onEvent: handleRealtimeEvent }))
+    const { handleRealtimeEvent } = createRealtimeActions({
+      store: storeUnknown,
+      stopStreaming,
+      inFlightRunRef,
+      conversationNavigationRequestIdRef,
+      realtimeMessageBuffer,
+    });
+
+    void Promise.resolve(
+      adapter.subscribe({
+        onEvent(event) {
+          if (!isDisposed) {
+            handleRealtimeEvent(event);
+          }
+        },
+      }),
+    )
       .then((resolvedCleanup) => {
         if (isDisposed) {
           resolvedCleanup?.();
@@ -316,7 +414,7 @@ export function useChatController<Cursor = string>({
       isDisposed = true;
       cleanup?.();
     };
-  }, [adapter, handleRealtimeEvent, setRuntimeError]);
+  }, [adapter, setRuntimeError, stopStreaming, storeUnknown]);
 
   useStoreEffect(
     store,
@@ -330,13 +428,28 @@ export function useChatController<Cursor = string>({
     store,
     (state) => state.activeConversationId,
     (_, nextActiveConversationId) => {
-      const navId = conversationNavigationRequestIdRef.current;
-
-      if (navId > 0) {
-        conversationNavigationRequestIdRef.current = 0;
+      const requestedId = conversationNavigationRequestIdRef.current;
+      conversationNavigationRequestIdRef.current = null;
+      if (requestedId === nextActiveConversationId) {
         return;
       }
 
+      const { isStreaming, streamingConversationId } = store.state;
+      if (isStreaming && streamingConversationId !== nextActiveConversationId) {
+        // A kept stream is the new conversation's reply, so its messages are not reloaded.
+        const loadId = conversationLoadRequestIdRef.current;
+        if (keepStreamOnSwitch(nextActiveConversationId)) {
+          // A listener notified while the stream was adopted may have opened another conversation.
+          if (
+            store.state.activeConversationId === nextActiveConversationId &&
+            conversationLoadRequestIdRef.current === loadId
+          ) {
+            replayHeldMessages(nextActiveConversationId);
+          }
+          return;
+        }
+        stopStreaming();
+      }
       void loadConversationMessages(nextActiveConversationId);
     },
   );

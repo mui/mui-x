@@ -1,7 +1,7 @@
 {
   "props": {
-    "apiRef": {
-      "type": { "name": "shape", "description": "{ current?: { setVisibleDate?: func } }" }
+    "actionsRef": {
+      "type": { "name": "shape", "description": "{ current?: { setVisibleDate: func } }" }
     },
     "areEventsDraggable": { "type": { "name": "bool" }, "default": "true" },
     "areEventsResizable": {
@@ -53,7 +53,7 @@
     "eventCreation": {
       "type": {
         "name": "union",
-        "description": "{ canHaveMultipleResources?: bool, duration?: number, interaction?: 'click'<br>&#124;&nbsp;'double-click' }<br>&#124;&nbsp;bool"
+        "description": "{ canHaveMultipleResources?: bool, duration?: number, durationUnit?: 'day'<br>&#124;&nbsp;'hour'<br>&#124;&nbsp;'minute'<br>&#124;&nbsp;'week', interaction?: 'click'<br>&#124;&nbsp;'double-click' }<br>&#124;&nbsp;bool"
       }
     },
     "eventDeletion": {
@@ -507,9 +507,27 @@
       "isGlobal": false
     },
     {
+      "key": "eventContextMenuCopyItem",
+      "className": "MuiEventCalendar-eventContextMenuCopyItem",
+      "description": "Styles applied to the event context menu copy item element.",
+      "isGlobal": false
+    },
+    {
+      "key": "eventContextMenuCutItem",
+      "className": "MuiEventCalendar-eventContextMenuCutItem",
+      "description": "Styles applied to the event context menu cut item element.",
+      "isGlobal": false
+    },
+    {
       "key": "eventContextMenuDeleteItem",
       "className": "MuiEventCalendar-eventContextMenuDeleteItem",
       "description": "Styles applied to the event context menu delete item element.",
+      "isGlobal": false
+    },
+    {
+      "key": "eventContextMenuDuplicateItem",
+      "className": "MuiEventCalendar-eventContextMenuDuplicateItem",
+      "description": "Styles applied to the event context menu duplicate item element.",
       "isGlobal": false
     },
     {
@@ -900,6 +918,24 @@
       "key": "eventToolbarEditButton",
       "className": "MuiEventCalendar-eventToolbarEditButton",
       "description": "Styles applied to the armed-event toolbar edit button element.",
+      "isGlobal": false
+    },
+    {
+      "key": "gridContextMenu",
+      "className": "MuiEventCalendar-gridContextMenu",
+      "description": "Styles applied to the grid context menu root element.",
+      "isGlobal": false
+    },
+    {
+      "key": "gridContextMenuNewEventItem",
+      "className": "MuiEventCalendar-gridContextMenuNewEventItem",
+      "description": "Styles applied to the grid context menu new event item element.",
+      "isGlobal": false
+    },
+    {
+      "key": "gridContextMenuPasteItem",
+      "className": "MuiEventCalendar-gridContextMenuPasteItem",
+      "description": "Styles applied to the grid context menu paste item element.",
       "isGlobal": false
     },
     {
@@ -1413,5 +1449,5 @@
   "forwardsRefTo": "HTMLDivElement",
   "filename": "/packages/x-scheduler/src/event-calendar/EventCalendar.tsx",
   "inheritance": null,
-  "demos": "<ul><li><a href=\"/x/react-scheduler/components/event-dialog/\">Scheduler - Event dialog</a></li>\n<li><a href=\"/x/react-scheduler/event-calendar/drag-interactions/\">Event Calendar - Drag Interactions</a></li>\n<li><a href=\"/x/react-scheduler/event-calendar/editing/\">Event Calendar - Editing</a></li>\n<li><a href=\"/x/react-scheduler/event-calendar/events/\">Event Calendar - Events</a></li>\n<li><a href=\"/x/react-scheduler/event-calendar/localization/\">Event Calendar - Localization</a></li>\n<li><a href=\"/x/react-scheduler/event-calendar/navigation/\">Event Calendar - Navigation</a></li>\n<li><a href=\"/x/react-scheduler/event-calendar/preferences/\">Event Calendar - Preferences</a></li>\n<li><a href=\"/x/react-scheduler/event-calendar/resources/\">Event Calendar - Resources</a></li>\n<li><a href=\"/x/react-scheduler/event-calendar/views/\">Event Calendar - Views</a></li></ul>"
+  "demos": "<ul><li><a href=\"/x/react-scheduler/components/event-dialog/\">Scheduler - Event dialog</a></li>\n<li><a href=\"/x/react-scheduler/event-calendar/drag-interactions/\">Event Calendar - Drag interactions</a></li>\n<li><a href=\"/x/react-scheduler/event-calendar/editing/\">Event Calendar - Editing</a></li>\n<li><a href=\"/x/react-scheduler/event-calendar/events/\">Event Calendar - Events</a></li>\n<li><a href=\"/x/react-scheduler/event-calendar/localization/\">Event Calendar - Localization</a></li>\n<li><a href=\"/x/react-scheduler/event-calendar/navigation/\">Event Calendar - Navigation</a></li>\n<li><a href=\"/x/react-scheduler/event-calendar/preferences/\">Event Calendar - Preferences</a></li>\n<li><a href=\"/x/react-scheduler/event-calendar/resources/\">Event Calendar - Resources</a></li>\n<li><a href=\"/x/react-scheduler/event-calendar/views/\">Event Calendar - Views</a></li></ul>"
 }

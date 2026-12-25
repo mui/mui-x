@@ -43,22 +43,22 @@ export const useGridRowsOverridableMethods = (
       const targetNode = gridRowNodeSelector(apiRef, targetRowId);
 
       if (!sourceNode) {
-        throw new Error(`MUI X: No row with id #${sourceRowId} found.`);
+        throw new Error(`No row with id #${sourceRowId} found.`);
       }
 
       if (!targetNode) {
-        throw new Error(`MUI X: No row with id #${targetRowId} found.`);
+        throw new Error(`No row with id #${targetRowId} found.`);
       }
 
       if (sourceNode.type === 'footer') {
-        throw new Error(`MUI X: The row reordering do not support reordering of footer rows.`);
+        throw new Error(`The row reordering do not support reordering of footer rows.`);
       }
 
       // Get the target index from the targetRowId using the lookup selector
       const targetIndexUnadjusted = sortedFilteredRowIndexLookup[targetRowId];
 
       if (targetIndexUnadjusted === undefined) {
-        throw new Error(`MUI X: Target row with id #${targetRowId} not found in current view.`);
+        throw new Error(`Target row with id #${targetRowId} not found in current view.`);
       }
 
       const targetIndex = position === 'below' ? targetIndexUnadjusted + 1 : targetIndexUnadjusted;
@@ -104,11 +104,11 @@ export const useGridRowsOverridableMethods = (
       const sourceNode = gridRowNodeSelector(apiRef, sourceRowId);
 
       if (!sourceNode) {
-        throw new Error(`MUI X: No row with id #${sourceRowId} found.`);
+        throw new Error(`No row with id #${sourceRowId} found.`);
       }
 
       if (sourceNode.type === 'footer') {
-        throw new Error(`MUI X: The row reordering do not support reordering of footer rows.`);
+        throw new Error(`The row reordering do not support reordering of footer rows.`);
       }
 
       const executionContext: ReorderExecutionContext = {

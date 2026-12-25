@@ -1,3 +1,4 @@
+export * from './ar';
 export * from './beBY';
 export * from './bgBG';
 export * from './bnBD';
@@ -36,6 +37,7 @@ export * from './trTR';
 export * from './thTH';
 export * from './ukUA';
 export * from './urPK';
+export * from './uzUZ';
 export * from './viVN';
 export * from './zhCN';
 export * from './zhHK';

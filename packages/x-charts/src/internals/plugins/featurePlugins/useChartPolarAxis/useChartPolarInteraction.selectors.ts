@@ -13,7 +13,15 @@ import type {
 import {
   selectorChartsInteractionPointerX,
   selectorChartsInteractionPointerY,
+  selectorChartsLastInteraction,
 } from '../useChartInteraction/useChartInteraction.selectors';
+import {
+  selectorChartsKeyboardRadiusAxisIndex,
+  selectorChartsKeyboardRotationAxisIndex,
+} from '../useChartKeyboardNavigation/useChartKeyboardNavigation.selectors';
+import { getKeyboardAxisTooltip } from '../shared/getKeyboardAxisTooltip';
+import type { InteractionUpdateSource } from '../useChartInteraction/useChartInteraction.types';
+import { isOrdinalScale } from '../../../scaleGuards';
 import type { ComputeResult } from './computeAxisValue';
 import { generateSvg2rotation } from './coordinateTransformation';
 import { getRotationAxisIndex, getRadiusAxisIndex } from './getAxisIndex';
@@ -24,7 +32,54 @@ import {
 } from './useChartPolarAxis.selectors';
 
 const optionalGetAxisId = (_: unknown, id?: AxisId) => id;
-const optionalGetAxisIds = (_: unknown, ids: AxisId[]) => ids;
+
+function getAxisHighlightItem(
+  pointerIndex: number | null,
+  keyboardItem: AxisItemIdentifier | undefined,
+  lastInteraction: InteractionUpdateSource | undefined,
+  axes: ComputeResult<ChartsRotationAxisProps> | ComputeResult<ChartsRadiusAxisProps>,
+): AxisItemIdentifier | null {
+  const pointerItem =
+    pointerIndex === null || pointerIndex === -1 || axes.axisIds.length === 0
+      ? null
+      : { axisId: axes.axisIds[0], dataIndex: pointerIndex };
+  const keyboardHighlight =
+    keyboardItem !== undefined &&
+    axes.axis[keyboardItem.axisId]?.data?.[keyboardItem.dataIndex] !== undefined
+      ? keyboardItem
+      : null;
+
+  if (lastInteraction === 'keyboard') {
+    return keyboardHighlight ?? pointerItem;
+  }
+  if (lastInteraction === 'pointer') {
+    return pointerItem ?? keyboardHighlight;
+  }
+  return null;
+}
+
+function getAxisHighlightValue(
+  axes: ComputeResult<ChartsRotationAxisProps> | ComputeResult<ChartsRadiusAxisProps>,
+  item: AxisItemIdentifier | null,
+) {
+  return item === null ? null : (axes.axis[item.axisId]?.data?.[item.dataIndex] ?? null);
+}
+
+function getKeyboardRadius(
+  keyboardItem: AxisItemIdentifier | undefined,
+  radiusAxis: ComputeResult<ChartsRadiusAxisProps>,
+): number | null {
+  if (keyboardItem === undefined) {
+    return null;
+  }
+  const axis = radiusAxis.axis[keyboardItem.axisId];
+  const value = axis?.data?.[keyboardItem.dataIndex];
+  const radius = value === undefined ? undefined : axis.scale(value);
+  if (radius === undefined) {
+    return null;
+  }
+  return isOrdinalScale(axis.scale) ? radius + axis.scale.bandwidth() / 2 : radius;
+}
 
 /**
  * Get interaction indexes
@@ -108,44 +163,6 @@ export const selectorChartsInteractionRotationAxisIndexes = createSelectorMemoiz
       : indexGetter(rotation, rotationAxis, ids ?? rotationAxis.axisIds, 'rotation'),
 );
 
-export const selectorChartsInteractionRotationAxisValue = createSelector(
-  selectorChartRotationAxis,
-  selectorChartsInteractionRotationAxisIndex,
-  optionalGetAxisId,
-  (rotationAxis, rotationIndex, id) => {
-    id = id ?? rotationAxis.axisIds[0];
-    if (rotationIndex === null || rotationIndex === -1 || rotationAxis.axisIds.length === 0) {
-      return null;
-    }
-
-    const data = rotationAxis.axis[id]?.data;
-    if (!data) {
-      return null;
-    }
-    return data[rotationIndex];
-  },
-);
-
-export const selectorChartsInteractionRotationAxisValues = createSelector(
-  selectorChartRotationAxis,
-  selectorChartsInteractionRotationAxisIndexes,
-  optionalGetAxisIds,
-  (rotationAxis, rotationIndexes, ids) => {
-    ids = ids ?? rotationAxis.axisIds;
-    if (rotationIndexes === null) {
-      return null;
-    }
-
-    return ids.map((id, axisIndex) => {
-      const rotationIndex = rotationIndexes[axisIndex];
-      if (rotationIndex === -1) {
-        return null;
-      }
-      return rotationAxis.axis[id].data?.[rotationIndex];
-    });
-  },
-);
-
 /**
  * Get rotation-axis ids and corresponding data index that should be display in the tooltip.
  */
@@ -156,18 +173,47 @@ export const selectorChartsInteractionTooltipRotationAxes = createSelectorMemoiz
     // uses string/number as arguments.
     resultEqualityCheck: isDeepEqual,
   },
-})(selectorChartsInteractionRotationAxisIndexes, selectorChartRotationAxis, (indexes, axes) => {
-  if (indexes === null) {
-    return [];
-  }
+})(
+  selectorChartsInteractionRotationAxisIndexes,
+  selectorChartRotationAxis,
+  selectorChartsLastInteraction,
+  selectorChartsKeyboardRotationAxisIndex,
+  (indexes, axes, lastInteraction, keyboardIndex) => {
+    if (lastInteraction === 'keyboard') {
+      return getKeyboardAxisTooltip(keyboardIndex, axes);
+    }
 
-  return axes.axisIds
-    .map((axisId, axisIndex): AxisItemIdentifier => ({
-      axisId,
-      dataIndex: indexes[axisIndex],
-    }))
-    .filter(({ axisId, dataIndex }) => axes.axis[axisId].triggerTooltip && dataIndex >= 0);
-});
+    if (indexes === null) {
+      return [];
+    }
+
+    return axes.axisIds
+      .map((axisId, axisIndex): AxisItemIdentifier => ({
+        axisId,
+        dataIndex: indexes[axisIndex],
+      }))
+      .filter(({ axisId, dataIndex }) => axes.axis[axisId].triggerTooltip && dataIndex >= 0);
+  },
+);
+
+export const selectorChartsHighlightRotationAxisItem = createSelectorMemoized(
+  selectorChartsInteractionRotationAxisIndex,
+  selectorChartsKeyboardRotationAxisIndex,
+  selectorChartsLastInteraction,
+  selectorChartRotationAxis,
+  getAxisHighlightItem,
+);
+
+export const selectorChartsHighlightRotationAxisIndex = createSelector(
+  selectorChartsHighlightRotationAxisItem,
+  (item) => item?.dataIndex ?? null,
+);
+
+export const selectorChartsHighlightRotationAxisValue = createSelector(
+  selectorChartRotationAxis,
+  selectorChartsHighlightRotationAxisItem,
+  getAxisHighlightValue,
+);
 
 // ============================= Radius axis =============================
 
@@ -200,44 +246,6 @@ export const selectorChartsInteractionRadiusAxisIndexes = createSelectorMemoized
     radius === null ? null : indexGetter(radius, radiusAxis, ids ?? radiusAxis.axisIds, 'radius'),
 );
 
-export const selectorChartsInteractionRadiusAxisValue = createSelector(
-  selectorChartRadiusAxis,
-  selectorChartsInteractionRadiusAxisIndex,
-  optionalGetAxisId,
-  (radiusAxis, radiusIndex, id) => {
-    id = id ?? radiusAxis.axisIds[0];
-    if (radiusIndex === null || radiusIndex === -1 || radiusAxis.axisIds.length === 0) {
-      return null;
-    }
-
-    const data = radiusAxis.axis[id]?.data;
-    if (!data) {
-      return null;
-    }
-    return data[radiusIndex];
-  },
-);
-
-export const selectorChartsInteractionRadiusAxisValues = createSelector(
-  selectorChartRadiusAxis,
-  selectorChartsInteractionRadiusAxisIndexes,
-  optionalGetAxisIds,
-  (radiusAxis, radiusIndexes, ids) => {
-    ids = ids ?? radiusAxis.axisIds;
-    if (radiusIndexes === null) {
-      return null;
-    }
-
-    return ids.map((id, axisIndex) => {
-      const radiusIndex = radiusIndexes[axisIndex];
-      if (radiusIndex === -1) {
-        return null;
-      }
-      return radiusAxis.axis[id].data?.[radiusIndex];
-    });
-  },
-);
-
 /**
  * Get radius-axis ids and corresponding data index that should be display in the tooltip.
  */
@@ -248,18 +256,60 @@ export const selectorChartsInteractionTooltipRadiusAxes = createSelectorMemoized
     // uses string/number as arguments.
     resultEqualityCheck: isDeepEqual,
   },
-})(selectorChartsInteractionRadiusAxisIndexes, selectorChartRadiusAxis, (indexes, axes) => {
-  if (indexes === null) {
-    return [];
-  }
+})(
+  selectorChartsInteractionRadiusAxisIndexes,
+  selectorChartRadiusAxis,
+  selectorChartsLastInteraction,
+  selectorChartsKeyboardRadiusAxisIndex,
+  (indexes, axes, lastInteraction, keyboardIndex) => {
+    if (lastInteraction === 'keyboard') {
+      return getKeyboardAxisTooltip(keyboardIndex, axes);
+    }
 
-  return axes.axisIds
-    .map((axisId, axisIndex): AxisItemIdentifier => ({
-      axisId,
-      dataIndex: indexes[axisIndex],
-    }))
-    .filter(({ axisId, dataIndex }) => axes.axis[axisId].triggerTooltip && dataIndex >= 0);
-});
+    if (indexes === null) {
+      return [];
+    }
+
+    return axes.axisIds
+      .map((axisId, axisIndex): AxisItemIdentifier => ({
+        axisId,
+        dataIndex: indexes[axisIndex],
+      }))
+      .filter(({ axisId, dataIndex }) => axes.axis[axisId].triggerTooltip && dataIndex >= 0);
+  },
+);
+
+export const selectorChartsHighlightRadiusAxisItem = createSelectorMemoized(
+  selectorChartsInteractionRadiusAxisIndex,
+  selectorChartsKeyboardRadiusAxisIndex,
+  selectorChartsLastInteraction,
+  selectorChartRadiusAxis,
+  getAxisHighlightItem,
+);
+
+export const selectorChartsHighlightRadiusAxisValue = createSelector(
+  selectorChartRadiusAxis,
+  selectorChartsHighlightRadiusAxisItem,
+  getAxisHighlightValue,
+);
+
+export const selectorChartsHighlightRadius = createSelector(
+  selectorChartsInteractionRadius,
+  selectorChartsKeyboardRadiusAxisIndex,
+  selectorChartsLastInteraction,
+  selectorChartRadiusAxis,
+  (pointerRadius, keyboardItem, lastInteraction, radiusAxis) => {
+    const keyboardRadius = getKeyboardRadius(keyboardItem, radiusAxis);
+
+    if (lastInteraction === 'keyboard') {
+      return keyboardRadius ?? pointerRadius;
+    }
+    if (lastInteraction === 'pointer') {
+      return pointerRadius ?? keyboardRadius;
+    }
+    return null;
+  },
+);
 
 // ============================= Cross axes selectors =============================
 

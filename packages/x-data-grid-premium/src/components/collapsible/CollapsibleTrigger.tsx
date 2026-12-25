@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { styled } from '@mui/material/styles';
 import { vars } from '@mui/x-data-grid-pro/internals';
 import composeClasses from '@mui/utils/composeClasses';
@@ -84,7 +84,7 @@ function CollapsibleTrigger(props: CollapsibleTriggerProps) {
     >
       {children}
       <CollapsibleIcon ownerState={ownerState} className={classes.icon}>
-        <rootProps.slots.collapsibleIcon />
+        <rootProps.slots.collapsibleIcon {...rootProps.slotProps?.baseIcon} />
       </CollapsibleIcon>
     </CollapsibleTriggerRoot>
   );

@@ -78,9 +78,7 @@ export const useGridStrategyProcessing = (apiRef: RefObject<GridPrivateApiCommon
   >(
     (strategyName, processorName, processor: GridStrategyProcessor<any>) => {
       const cleanup = () => {
-        const { [strategyName]: removedPreProcessor, ...otherProcessors } =
-          strategiesCache.current[processorName]!;
-        strategiesCache.current[processorName] = otherProcessors;
+        delete strategiesCache.current[processorName]![strategyName];
       };
 
       if (!strategiesCache.current[processorName]) {
@@ -116,15 +114,13 @@ export const useGridStrategyProcessing = (apiRef: RefObject<GridPrivateApiCommon
         GRID_STRATEGIES_PROCESSORS[processorName],
       );
       if (activeStrategy == null) {
-        throw new Error(
-          "MUI X: Can't apply a strategy processor before defining an active strategy",
-        );
+        throw new Error("Can't apply a strategy processor before defining an active strategy");
       }
 
       const groupCache = strategiesCache.current[processorName];
       if (!groupCache || !groupCache[activeStrategy]) {
         throw new Error(
-          `MUI X: No processor found for processor "${processorName}" on strategy "${activeStrategy}"`,
+          `No processor found for processor "${processorName}" on strategy "${activeStrategy}"`,
         );
       }
 

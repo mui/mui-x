@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import composeClasses from '@mui/utils/composeClasses';
 import { vars } from '@mui/x-data-grid/internals';
 import {
@@ -104,7 +104,7 @@ export function GridGroupingCriteriaCell(props: GridGroupingCriteriaCellProps) {
               }
               {...rootProps.slotProps?.baseIconButton}
             >
-              <Icon fontSize="inherit" />
+              <Icon {...rootProps.slotProps?.baseIcon} fontSize="inherit" />
             </rootProps.slots.baseIconButton>
           )}
         </div>

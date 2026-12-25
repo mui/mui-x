@@ -1,5 +1,5 @@
 'use client';
-import * as React from 'react';
+import type * as React from 'react';
 import { useStore } from '@base-ui/utils/store';
 import { useId } from '@base-ui/utils/useId';
 import { styled } from '@mui/material/styles';
@@ -11,6 +11,7 @@ import {
   schedulerEventSelectors,
   schedulerOtherSelectors,
 } from '@mui/x-scheduler-internals/scheduler-selectors';
+import { getDurationMinutes } from '@mui/x-scheduler-internals/internals';
 import { useEventEditingStyledContext } from '../internals/components/event-editing/EventEditingStyledContext';
 import type { EventDialogFormValues } from '../internals/components/event-dialog/utils';
 import {
@@ -115,11 +116,12 @@ export function EventDialogDateTimeSection() {
       allDay.setValue(event.target.checked);
       return;
     }
+    const { duration, durationUnit } = schedulerEventSelectors.defaultEventDuration(store.state);
     formStore.setValues({
       allDay: false,
       ...getDefaultTimedFields(
         Date.now(),
-        schedulerEventSelectors.defaultEventDuration(store.state),
+        getDurationMinutes(duration, durationUnit),
         displayTimezone,
       ),
     });

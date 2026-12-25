@@ -85,7 +85,12 @@ function GridColumnMenuAggregationItem(props: GridColumnMenuItemProps) {
   return (
     <rootProps.slots.baseMenuItem
       inert
-      iconStart={<rootProps.slots.columnMenuAggregationIcon fontSize="small" />}
+      iconStart={
+        <rootProps.slots.columnMenuAggregationIcon
+          fontSize="small"
+          {...rootProps.slotProps?.baseIcon}
+        />
+      }
       onKeyDown={handleMenuItemKeyDown}
     >
       <rootProps.slots.baseSelect

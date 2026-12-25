@@ -631,7 +631,7 @@ describe('TimelineGrid keyboard navigation', () => {
     it('should throw when a row is rendered outside <TimelineGrid.BodyRow />', () => {
       const errorRef = React.createRef<any>();
       const errorMessage =
-        'MUI X Scheduler: <TimelineGrid.TitleRow /> and <TimelineGrid.EventRow /> must be rendered inside a <TimelineGrid.BodyRow />.';
+        'Scheduler: <TimelineGrid.TitleRow /> and <TimelineGrid.EventRow /> must be rendered inside a <TimelineGrid.BodyRow />.';
       const expectedError = reactMajor < 19 ? ['The above error occurred in the'] : [errorMessage];
 
       expect(() =>
@@ -703,7 +703,7 @@ describe('TimelineGrid keyboard navigation', () => {
     it('should throw when a row is rendered outside <TimelineGrid.Root />', () => {
       const errorRef = React.createRef<any>();
       const errorMessage =
-        'MUI X Scheduler: TimelineGridRootContext is missing. ' +
+        'Scheduler: TimelineGridRootContext is missing. ' +
         'TimelineGrid parts must be placed within <TimelineGrid.Root />.';
       const expectedError = reactMajor < 19 ? ['The above error occurred in the'] : [errorMessage];
 

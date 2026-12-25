@@ -8,6 +8,7 @@ import MUIBadge from '@mui/material/Badge';
 import MUICheckbox from '@mui/material/Checkbox';
 import MUIChip from '@mui/material/Chip';
 import MUICircularProgress from '@mui/material/CircularProgress';
+import MUISvgIcon from '@mui/material/SvgIcon';
 import MUIDivider from '@mui/material/Divider';
 import MUIInputBase from '@mui/material/InputBase';
 import type { InputBaseProps as MUIInputBaseProps } from '@mui/material/InputBase';
@@ -221,7 +222,7 @@ const StyledPagination = styled(MUIPagination, {
 })) as typeof MUIPagination;
 
 const BasePagination = forwardRef<any, P['basePagination']>(function BasePagination(props, ref) {
-  const { onRowsPerPageChange, material, disabled, ...other } = props;
+  const { onRowsPerPageChange, material, disabled, rowsPerPageOptions, ...other } = props;
   const computedProps = React.useMemo(() => {
     if (!disabled) {
       return undefined;
@@ -239,6 +240,7 @@ const BasePagination = forwardRef<any, P['basePagination']>(function BasePaginat
   const apiRef = useGridApiContext();
   const rootProps = useGridRootProps();
   const { estimatedRowCount } = rootProps;
+  const formatNumber = apiRef.current.getLocaleText('formatNumber');
 
   return (
     <StyledPagination
@@ -253,8 +255,12 @@ const BasePagination = forwardRef<any, P['basePagination']>(function BasePaginat
         apiRef.current.getLocaleText('paginationDisplayedRows')({
           ...params,
           estimated: estimatedRowCount,
+          formatNumber,
         })
       }
+      rowsPerPageOptions={rowsPerPageOptions?.map((option) =>
+        typeof option === 'number' ? { value: option, label: formatNumber(option) } : option,
+      )}
       getItemAriaLabel={apiRef.current.getLocaleText('paginationItemAriaLabel')}
       {...computedProps}
       {...other}
@@ -854,6 +860,7 @@ const baseSlots: GridBaseSlots = {
   baseModal: BaseModal,
   baseTextField: BaseTextField,
   baseButton: BaseButton,
+  baseIcon: MUISvgIcon,
   baseIconButton: BaseIconButton,
   baseToggleButton: BaseToggleButton,
   baseTooltip: BaseTooltip,

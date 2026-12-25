@@ -1,12 +1,14 @@
 {
   "interfaceDescription": "",
   "propertiesDescriptions": {
-    "type": { "description": "" },
     "barLabel": {
       "description": "If provided, the function will be used to format the label of the bar.<br />It can be set to &#39;value&#39; to display the current value."
     },
     "barLabelPlacement": {
       "description": "The placement of the bar label. It accepts the following values:<br />- &#39;center&#39;: the label is centered on the bar<br />- &#39;outside&#39;: the label is placed after the end of the bar, from the point of the view of the origin. For a vertical positive bar, the label is above its top edge; for a horizontal negative bar, the label is placed to the left of its leftmost limit."
+    },
+    "baseline": {
+      "description": "<p>The value the bars start from.<br />In a stack, it is where the positive and negative parts meet: bars between 0 and the baseline are hidden, and the first bar on the other side extends to the baseline.<br /><code>&#39;min&#39;</code> only applies when the axis minimum is above 0, and <code>&#39;max&#39;</code> when the axis maximum is below 0.<br />Series of the same stack share one baseline. It is ignored unless the stack uses the <code>&#39;diverging&#39;</code> stack offset.<br /><br />- <code>&#39;min&#39;</code> bars start from the axis minimum. Useful with a log scale.<br />- <code>&#39;max&#39;</code> bars start from the axis maximum.<br />- <code>number</code> bars start from this value.</p>\n"
     },
     "color": {
       "description": "Color to use when displaying the series.<br />If <code>colorGetter</code> is provided, it will be used to get the color for each data point instead.<br />Otherwise, this color will be used for all data points in the series."
@@ -26,7 +28,7 @@
     },
     "layout": { "description": "Layout of the bars. All bar should have the same layout." },
     "minBarSize": {
-      "description": "If provided, the value will be used as the minimum size of the bar in pixels.<br />This is useful to avoid bars with a size of 0.<br /><br />The property is ignored if the series value is <code>null</code> or <code>0</code>.<br />It also doesn&#39;t work with stacked series."
+      "description": "If provided, the value will be used as the minimum size of the bar in pixels.<br />This is useful to avoid bars with a size of 0.<br /><br />The property is ignored if the series value is <code>null</code>, or if the bar has no length, for example a <code>0</code> value without <code>baseline</code>.<br />It also doesn&#39;t work with stacked series."
     },
     "stack": {
       "description": "The key that identifies the stacking group.<br />Series with the same <code>stack</code> property will be stacked together."
@@ -35,6 +37,7 @@
     "stackOrder": {
       "description": "The order in which series&#39; of the same group are stacked together."
     },
+    "type": { "description": "" },
     "valueFormatter": {
       "description": "Formatter used to render values in tooltip or other data display."
     },

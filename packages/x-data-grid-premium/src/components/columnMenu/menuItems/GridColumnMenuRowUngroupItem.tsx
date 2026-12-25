@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { gridColumnLookupSelector, useGridSelector } from '@mui/x-data-grid-pro';
 import type { GridColumnMenuItemProps } from '@mui/x-data-grid-pro';
 import { useGridApiContext } from '../../../hooks/utils/useGridApiContext';
@@ -32,7 +32,12 @@ export function GridColumnMenuRowUngroupItem(props: GridColumnMenuItemProps) {
     return (
       <rootProps.slots.baseMenuItem
         onClick={ungroupColumn}
-        iconStart={<rootProps.slots.columnMenuUngroupIcon fontSize="small" />}
+        iconStart={
+          <rootProps.slots.columnMenuUngroupIcon
+            fontSize="small"
+            {...rootProps.slotProps?.baseIcon}
+          />
+        }
       >
         {apiRef.current.getLocaleText('unGroupColumn')(name)}
       </rootProps.slots.baseMenuItem>
@@ -42,7 +47,9 @@ export function GridColumnMenuRowUngroupItem(props: GridColumnMenuItemProps) {
   return (
     <rootProps.slots.baseMenuItem
       onClick={groupColumn}
-      iconStart={<rootProps.slots.columnMenuGroupIcon fontSize="small" />}
+      iconStart={
+        <rootProps.slots.columnMenuGroupIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
+      }
     >
       {apiRef.current.getLocaleText('groupColumn')(name)}
     </rootProps.slots.baseMenuItem>

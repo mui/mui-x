@@ -25,11 +25,18 @@ const deDEDialog: SchedulerDialogTranslations = {
   cancel: 'Abbrechen',
   // editEvent: 'Edit event',
   // showEventDetails: 'Show details',
+  // duplicateEvent: 'Duplicate',
+  // copyEvent: 'Copy',
+  // cutEvent: 'Cut',
   // eventContextMenuAriaLabel: 'Event actions',
+  // gridContextMenuAriaLabel: 'Grid actions',
+  // newEvent: 'New event',
+  // pasteEvent: 'Paste',
   descriptionLabel: 'Beschreibung',
   endDateLabel: 'Enddatum',
   endTimeLabel: 'Endzeit',
   eventTitleAriaLabel: 'Ereignistitel',
+  // newEventDialogLabel: date => `New event, ${date}`,
   generalTabLabel: 'Allgemein',
   labelNoResource: 'Keine Ressource',
   labelInvalidResource: 'Ungültige Ressource',
@@ -88,6 +95,7 @@ const deDEDialog: SchedulerDialogTranslations = {
   // eventNotLoadedError: 'This event is still being saved, so the change was not applied. Try again once it is saved.',
   // eventChangedWhileConfirmingError: 'This event changed while the delete confirmation was open, so the deletion was not applied. Try deleting it again.',
   // datesNotWritableError: "This date can't be changed, so the change was not applied.",
+  // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
   // eventNotCreatableError: "This can't be saved as a new event, so the change was not applied.",
   // readOnlyEventMovedError: title => `This change would move the read-only event "${title}", so it was not applied.`,
   // unwritableEventMovedError: title => `This change would move the event "${title}", whose dates can't be changed, so it was not applied.`,
@@ -102,18 +110,18 @@ const deDEDialog: SchedulerDialogTranslations = {
 
 const deDEEvent: SchedulerEventTranslations = {
   // Event accessible name
-  // eventAriaLabelTimeRange: (start, end) => `${start} to ${end}`,
-  // eventAriaLabelDateRange: (start, end) => `From ${start} to ${end}`,
-  // eventAriaLabelAllDay: 'All day',
-  // eventAriaLabelRecurring: 'Recurring',
-  resourceAriaLabel: (resourceName) => `Ressource: ${resourceName}`,
-  // eventAriaLabel: ({
-  //   title,
-  //   when,
-  //   date,
-  //   resource,
-  //   recurring
-  // }) => [title, when, date, resource, recurring].filter(Boolean).join(', '),
+  eventAriaLabelTimeRange: (start, end) => `${start} bis ${end}`,
+  eventAriaLabelDateRange: (start, end) => `Vom ${start} bis zum ${end}`,
+  eventAriaLabelAllDay: 'Ganztägig',
+  eventAriaLabelRecurring: 'Wiederkehrend',
+  resourceAriaLabel: (resourceName, position) => {
+    if (position === 'following') {
+      return resourceName;
+    }
+    return `${position === 'first' ? 'Ressourcen' : 'Ressource'}: ${resourceName}`;
+  },
+  eventAriaLabel: ({ title, when, date, resource, recurring }) =>
+    [title, when, date, resource, recurring].filter(Boolean).join(', '),
 };
 
 const deDECalendar: SchedulerCalendarTranslations = {
@@ -132,14 +140,14 @@ const deDECalendar: SchedulerCalendarTranslations = {
   months: 'Monate',
   weeks: 'Wochen',
   years: 'Jahre',
-  // viewSwitcherAriaLabel: 'Views',
+  viewSwitcherAriaLabel: 'Ansichten',
 
   // DateNavigator
   closeSidePanel: 'Seitenpanel schließen',
   openSidePanel: 'Seitenpanel öffnen',
 
   // SidePanelDrawer (small screens)
-  // openMenu: 'Open menu',
+  openMenu: 'Menü öffnen',
 
   // Preferences menu
   amPm12h: '12-Stunden (1:00PM)',
@@ -150,14 +158,28 @@ const deDECalendar: SchedulerCalendarTranslations = {
   showWeekNumber: 'Kalenderwoche anzeigen',
   timeFormat: 'Zeitformat',
   viewSpecificOptions: (view) => `Optionen der ${view}-Ansicht`,
-  // startWeekOn: 'Start week on',
-  // weekdaySunday: 'Sunday',
-  // weekdayMonday: 'Monday',
-  // weekdaySaturday: 'Saturday',
+  startWeekOn: 'Wochenbeginn',
+  weekdaySunday: 'Sonntag',
+  weekdayMonday: 'Montag',
+  weekdaySaturday: 'Samstag',
+
+  // Grid cells
+  calendarGridAriaLabel: (range) => `${range}, Ereigniskalender`,
+  gridCellAriaLabel: (date, eventCount) => {
+    if (eventCount === 0) {
+      return `${date}, keine Ereignisse`;
+    }
+    return `${date}, ${eventCount === 1 ? '1 Ereignis' : `${eventCount} Ereignisse`}`;
+  },
 
   // WeekView
   allDay: 'Ganztägig',
-  // dayGridLabel: 'All-day and multi-day events',
+  dayGridLabel: 'Ganztägige und mehrtägige Ereignisse',
+  timeGridLabel: 'Ereignisse mit Uhrzeit',
+  gridHeaderRowLabel: 'Tage',
+
+  // MonthView
+  goToDay: (date) => `Zum ${date} wechseln`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount} weitere..`,
   nextTimeSpan: (timeSpan) => `Nächste(r) ${timeSpan}`,
   previousTimeSpan: (timeSpan) => `Vorherige(r) ${timeSpan}`,
@@ -165,10 +187,11 @@ const deDECalendar: SchedulerCalendarTranslations = {
   weekNumberAriaLabel: (weekNumber) => `Woche ${weekNumber}`,
 
   // AgendaView
-  // agendaViewEmptyStateLabel: 'No upcoming events',
+  agendaViewEmptyStateLabel: 'Keine bevorstehenden Ereignisse',
 
   // EventItem
   eventItemMultiDayLabel: (endDate) => `Endet am ${endDate}`,
+  eventItemEndTimeLabel: (endTime) => `Bis ${endTime}`,
 
   // MiniCalendar
   miniCalendarLabel: 'Kalender',
@@ -176,7 +199,8 @@ const deDECalendar: SchedulerCalendarTranslations = {
   miniCalendarGoToNextMonth: 'Nächsten Monat im Kalender anzeigen',
 
   // Main calendar region
-  // calendarContentAriaLabel: 'Calendar content',
+  calendarContentAriaLabel: 'Kalenderinhalt',
+  visibleRangeAnnouncement: (view, range) => `${view}-Ansicht, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Ressourcentitel',

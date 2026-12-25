@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { getDataGridUtilityClass } from '@mui/x-data-grid-pro';
 import type { GridSlotProps } from '@mui/x-data-grid-pro';
 import { styled } from '@mui/material/styles';
@@ -56,7 +56,12 @@ function GridChartsPanelDataSearch(props: GridChartsPanelDataSearchProps) {
         fullWidth
         slotProps={{
           input: {
-            startAdornment: <rootProps.slots.chartsSearchIcon fontSize="small" />,
+            startAdornment: (
+              <rootProps.slots.chartsSearchIcon
+                fontSize="small"
+                {...rootProps.slotProps?.baseIcon}
+              />
+            ),
             endAdornment: value ? (
               <rootProps.slots.baseIconButton
                 edge="end"
@@ -64,7 +69,10 @@ function GridChartsPanelDataSearch(props: GridChartsPanelDataSearchProps) {
                 onClick={onClear}
                 aria-label={apiRef.current.getLocaleText('chartsSearchClear')}
               >
-                <rootProps.slots.chartsSearchClearIcon fontSize="small" />
+                <rootProps.slots.chartsSearchClearIcon
+                  fontSize="small"
+                  {...rootProps.slotProps?.baseIcon}
+                />
               </rootProps.slots.baseIconButton>
             ) : null,
           },

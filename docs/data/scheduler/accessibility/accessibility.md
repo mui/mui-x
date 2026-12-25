@@ -1,12 +1,11 @@
 ---
 productId: x-scheduler
-title: Accessibility
 githubLabel: 'scope: scheduler'
 waiAria: https://www.w3.org/WAI/ARIA/apg/patterns/grid/
 packageName: '@mui/x-scheduler'
 ---
 
-# Accessibility
+# Scheduler - Accessibility
 
 <p class="description">Learn how the Scheduler implements accessibility features and guidelines, including ARIA semantics, keyboard navigation, and localization of accessible labels.</p>
 
@@ -31,13 +30,13 @@ The Scheduler uses WAI-ARIA grid and tree roles to expose its structure to assis
 
 ### Week and Day views
 
-The day-time grid is exposed as a `role="grid"` with three logical rows:
+The day-time grid is exposed as a `role="grid"` named after the days it displays (for example, "July 6 – 12, 2025, events calendar"), with three logical rows:
 
-|     Row | `aria-rowindex` | Content                                                                                                                                                                                                                                  |
-| ------: | :-------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-|  Header | `1`             | Day column headers — `role="columnheader"` with an `aria-label` containing the full weekday name and date (for example, `"Monday 26"`)                                                                                                   |
-| All-day | `2`             | All-day event cells — `role="gridcell"` with `aria-labelledby` pointing to the column header. The row label (the `dayGridLabel` locale text) is visually hidden, `aria-hidden="true"`, and referenced via `aria-labelledby` on each cell |
-|   Timed | `3`             | Per-column time cells                                                                                                                                                                                                                    |
+|     Row | `aria-rowindex` | Content                                                                                                                                                                                                                                              |
+| ------: | :-------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|  Header | `1`             | Day column headers — `role="columnheader"` with an `aria-label` containing the full weekday name and date (for example, `"Monday 26"`)                                                                                                               |
+| All-day | `2`             | All-day event cells — `role="gridcell"` named after the row label and the day, with its number of events. The row label (the `dayGridLabel` locale text) is visually hidden, `aria-hidden="true"`, and referenced via `aria-labelledby` on each cell |
+|   Timed | `3`             | Per-column time cells                                                                                                                                                                                                                                |
 
 The grid also exposes `aria-colcount` for the number of visible days and `aria-colindex` on every cell.
 Today's column header carries `aria-current="date"`.
@@ -47,7 +46,10 @@ The time axis (hour labels and grid lines) is `aria-hidden="true"` as it is deco
 ### Month view
 
 The month grid uses the same `role="grid"` pattern with `aria-rowcount`, `aria-colcount`, `aria-rowindex`, and `aria-colindex`.
+It is named after the visible month, for example "July 2025, events calendar".
 Each weekday header cell carries a `role="columnheader"`.
+Each date cell's accessible name includes its weekday, month, and day in the order used by the active locale, including dates outside the displayed month.
+When the Day view is available, the day number button is labeled with its action and date, for example "Go to July 2". To translate the action, set `localeText.goToDay`.
 Today's cell carries `aria-current="date"`.
 
 When `showWeekNumber` is enabled, the week-number labels are `aria-hidden="true"` but each day cell in that row references the week-number element via `aria-labelledby`, so screen readers can announce it.
@@ -69,8 +71,9 @@ Weekday column headers carry a `role="columnheader"` with an `aria-label` contai
 
 ### Events
 
-Each event element has `role="button"` and an `aria-label` that announces its title, when it happens, its day, its resource, and whether it recurs, for example `"Running, 7:30 AM to 8:30 AM, Monday, May 26, 2025, Resource: Sport, Recurring"`.
+Each event element has `role="button"` and an `aria-label` that announces its title, when it happens, its day, its assigned resources, and whether it recurs, for example `"Running, 7:30 AM to 8:30 AM, Monday, May 26, 2025, Resource: Sport, Recurring"`.
 The parts come from [locale text](#localization-of-aria-labels) keys, composed by `eventAriaLabel`.
+A read-only event with an `href` is a native link instead, with the same `aria-label` (see [Events—Link](/x/react-scheduler/event-calendar/events/#link)).
 On the Event Timeline, the announced resource is the one of the row the event is rendered in, and `getEventAriaLabel` can replace the name, for example to include details rendered through the `timelineEventContent` slot.
 
 The previews rendered while creating, dragging or resizing an event, and the placeholders of multi-day events, are hidden from assistive technologies.
@@ -111,7 +114,7 @@ Some devices may lack certain keys, requiring the use of key combinations. In th
 
 ### Calendar grid
 
-The Week, Day, and Month views implement a `role="grid"` with full arrow key navigation between cells.
+The Week, Day, and Month views implement the [grid pattern](https://www.w3.org/WAI/ARIA/apg/patterns/grid/): the grid is a single tab stop, and the arrow keys move between its cells.
 
 **Week and Day views** expose three logical rows: the header row (day names), the all-day row, and the timed-events row. Arrow keys move across all three rows.
 
@@ -119,17 +122,40 @@ The Week, Day, and Month views implement a `role="grid"` with full arrow key nav
 
 In right-to-left layouts, <kbd class="key">Arrow Left</kbd> and <kbd class="key">Arrow Right</kbd> are swapped, so the focus follows the visual direction.
 
-|                               Keys | Description                                                                                                                                                                                                                |
-| ---------------------------------: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-|  <kbd class="key">Arrow Left</kbd> | Moves focus to the previous column in the same row                                                                                                                                                                         |
-| <kbd class="key">Arrow Right</kbd> | Moves focus to the next column in the same row                                                                                                                                                                             |
-|    <kbd class="key">Arrow Up</kbd> | Moves focus to the same column in the row above. In Week/Day view: from all-day row to header, or from time-grid row to all-day. In Month view: from a week row to the one above, or from the first week row to the header |
-|  <kbd class="key">Arrow Down</kbd> | Moves focus to the same column in the row below                                                                                                                                                                            |
-|       <kbd class="key">Enter</kbd> | On a day-grid or time-grid cell: starts event creation for that date or time slot. On a header cell: activates the day button (navigates to that day's view)                                                               |
+|                                                               Keys | Description                                                                                                                                                                                                                |
+| -----------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                  <kbd class="key">Arrow Left</kbd> | Moves focus to the previous column in the same row                                                                                                                                                                         |
+|                                 <kbd class="key">Arrow Right</kbd> | Moves focus to the next column in the same row                                                                                                                                                                             |
+|                                    <kbd class="key">Arrow Up</kbd> | Moves focus to the same column in the row above. In Week/Day view: from all-day row to header, or from time-grid row to all-day. In Month view: from a week row to the one above, or from the first week row to the header |
+|                                  <kbd class="key">Arrow Down</kbd> | Moves focus to the same column in the row below                                                                                                                                                                            |
+|                                        <kbd class="key">Home</kbd> | Moves focus to the first cell of the row                                                                                                                                                                                   |
+|                                         <kbd class="key">End</kbd> | Moves focus to the last cell of the row                                                                                                                                                                                    |
+| <kbd><kbd class="key">Ctrl</kbd>+<kbd class="key">Home</kbd></kbd> | Moves focus to the first cell of the grid                                                                                                                                                                                  |
+|  <kbd><kbd class="key">Ctrl</kbd>+<kbd class="key">End</kbd></kbd> | Moves focus to the last cell of the grid                                                                                                                                                                                   |
+|                                   <kbd class="key">Page Down</kbd> | Moves to the next month, week, or day, depending on the view. Focus stays on the same day of the month in the Month view, and on the same cell in the Week and Day views                                                   |
+|                                     <kbd class="key">Page Up</kbd> | Moves to the previous month, week, or day, depending on the view                                                                                                                                                           |
+|          <kbd class="key">Enter</kbd> or <kbd class="key">F2</kbd> | On a day-grid or time-grid cell: moves focus to the first item of the cell. On a header cell, <kbd class="key">Enter</kbd> opens that day's view                                                                           |
+|                                           <kbd class="key">C</kbd> | Creates an event in the focused cell                                                                                                                                                                                       |
+
+Each day cell's accessible name includes its date and its number of events, for example "Wednesday, July 2, has 2 events".
 
 #### Tab sequence
 
-All grid cells have `tabIndex="0"`, so the <kbd class="key">Tab</kbd> key flows through the grid cell by cell in document order. When a focused cell contains events, <kbd class="key">Tab</kbd> enters the events inside it before moving to the next cell.
+<kbd class="key">Tab</kbd> moves into the grid, on the last focused cell or on the current day, and the next <kbd class="key">Tab</kbd> moves out of it.
+
+#### Inside a cell
+
+Once you move into a cell, focus goes through its items: the events, and in the Month view the day number button first and the "+N more" button last.
+
+|                                                                                 Keys | Description                                       |
+| -----------------------------------------------------------------------------------: | :------------------------------------------------ |
+|              <kbd class="key">Arrow Down</kbd> or <kbd class="key">Arrow Right</kbd> | Moves focus to the next item, wrapping around     |
+|                 <kbd class="key">Arrow Up</kbd> or <kbd class="key">Arrow Left</kbd> | Moves focus to the previous item, wrapping around |
+| <kbd class="key">Tab</kbd> / <kbd class="key">Shift</kbd>+<kbd class="key">Tab</kbd> | Same as the arrow keys                            |
+|                           <kbd class="key">Escape</kbd> or <kbd class="key">F2</kbd> | Moves focus back to the cell                      |
+
+On touch devices, activating an event shows a toolbar with its actions instead of opening it.
+<kbd class="key">Tab</kbd> then moves between the event and the toolbar, the arrow keys, <kbd class="key">Home</kbd> and <kbd class="key">End</kbd> move between its buttons, and <kbd class="key">Escape</kbd> closes it.
 
 ### Resources sidebar
 
@@ -139,16 +165,16 @@ The Resources sidebar uses the [MUI X Rich Tree View](/x/react-tree-view/) inte
 
 ### Menus and popovers
 
-|                          Keys | Description                                                                                                             |
-| ----------------------------: | :---------------------------------------------------------------------------------------------------------------------- |
-| <kbd class="key">Escape</kbd> | Closes the View Switcher menu, Preferences menu, More Events popover, event context menu, or delete confirmation dialog |
-|  <kbd class="key">Enter</kbd> | Activates (opens) a focused event                                                                                       |
-|  <kbd class="key">Space</kbd> | Opens the [event context menu](#event-context-menu) for a focused event (mouse/trackpad only — see below)               |
+|                                                                                   Keys | Description                                                                                                                                                                  |
+| -------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                          <kbd class="key">Escape</kbd> | Closes the View Switcher menu, Preferences menu, More Events popover, event context menu, grid context menu, or delete confirmation dialog                                   |
+|                           <kbd class="key">Enter</kbd> or <kbd class="key">Space</kbd> | Activates (opens) a focused event                                                                                                                                            |
+| <kbd class="key">Shift</kbd>+<kbd class="key">F10</kbd> or <kbd class="key">Menu</kbd> | Opens the [event context menu](#event-context-menu) for a focused event, or the [grid context menu](#grid-context-menu) for a focused cell (mouse/trackpad only — see below) |
 
 ## Live region announcements
 
-The current month and year label in the header toolbar is wrapped in an `aria-live="polite"` region.
-When a user navigates to the previous or next time span (for example, clicking **Previous week**), the updated toolbar label is automatically announced by screen readers without requiring focus to move.
+The Event Calendar has a visually hidden `role="status"` region.
+When the view or the visible dates change (for example, clicking **Next week** or opening a day from the Month view), screen readers announce the new view and dates, like "Day view, Monday, July 7, 2025", without requiring focus to move.
 
 ## Event dialog
 
@@ -174,7 +200,7 @@ When a month cell has more events than can be displayed, a **"X more"** button o
 
 - The popover header shows the formatted date (for example, `"Mon, May 26"`).
 - Each event inside the popover has the same `aria-label` as in the grid (see [Events](#events)).
-- Event items have `role="button"` with `tabIndex="0"`, and can be activated with <kbd class="key">Enter</kbd>. On a mouse/trackpad, <kbd class="key">Space</kbd> opens the [event context menu](#event-context-menu) instead of activating the event directly.
+- Opening the popover moves focus to its first event, and the arrow keys move between the events, wrapping around. Event items have `role="button"` with `tabIndex="0"`, and respond to the [same keys](#menus-and-popovers) as in the grid.
 - Editing an event from the popover closes the popover with it. When focus would otherwise be lost, it returns to the **"X more"** button that opened it, or to the day cell if editing left the day with too few events for that button to be displayed. Focus that already moved outside the popover is preserved.
 - The popover's list follows the day's events, and stays open while the day still has more events than the cell can display. When the focused event, or the one whose context menu is open, is removed (for example, deleted from that menu), focus moves to the next event in the list, or to the previous one if it was the last. Once every event fits in the cell, the **"X more"** button is no longer displayed, so the popover closes and focus moves to the day cell.
 
@@ -194,16 +220,32 @@ Inside the menu:
 
 ## Event context menu
 
-Right-clicking an event, or pressing <kbd class="key">Space</kbd> while it is focused, opens a context menu with **Edit** and **Delete** actions.
+Right-clicking an event, or pressing <kbd class="key">Shift</kbd>+<kbd class="key">F10</kbd> or the <kbd class="key">Menu</kbd> key while it is focused, opens the event context menu.
 
 - The menu exposes `role="menu"` (via MUI's `Menu`) with a localized `aria-label` (default: `"Event actions"`).
 - **Edit** opens the event dialog directly, the same as clicking the event on a mouse/trackpad.
+- **Duplicate** creates a separate event at the same time. For a recurring event, it duplicates only the occurrence you selected.
+- **Copy** lets you paste the event more than once. **Cut** moves the original event when you paste it. For a recurring event, both actions apply to the whole series.
 - **Delete** opens a confirmation dialog before removing the event, unless `eventDeletion={{ confirmation: false }}` is set. For a recurring event it opens the recurring scope confirmation dialog instead, the same as the Delete action in the event dialog and the armed-event toolbar.
 - After **Delete** removes the event, focus moves as described for the [delete confirmation dialog](#editable-dialog). In the More Events popover, it moves to the next event instead (see [More Events popover](#more-events-popover)).
 - If the event is removed while the menu is open, for example by an update of the `events` prop, the menu closes and focus moves the same way as after **Delete**.
-- For a read-only event, **Edit** is replaced by **Show details** — it opens the same read-only view a click would, and **Delete** is omitted, matching every other surface's mutation gate (the dialog swaps to its read-only content, and the armed toolbar never appears for one).
+- For a read-only event, **Show details** replaces **Edit**. You can still copy the event, but you can't cut or delete it.
+- Disabling event creation hides **Duplicate** and **Copy**. You can still cut an event if its dates are editable.
 
-The menu is suppressed on a coarse pointer (touch): activating an event there arms its toolbar instead of opening the dialog directly — which already exposes Edit and Delete — so right-click and <kbd class="key">Space</kbd> fall through to that same behavior rather than opening a redundant menu. This check is on pointer type alone; it doesn't depend on which view or layout is rendering the event.
+On a coarse pointer (touch), activating an event opens its toolbar instead of the context menu.
+
+## Grid context menu
+
+Right-clicking the grid outside any event, or pressing <kbd class="key">Shift</kbd>+<kbd class="key">F10</kbd> or the <kbd class="key">Menu</kbd> key on a focused cell (or a focused row of events in the Event Timeline), opens a context menu when at least one action is available.
+It's available in the day, week, and month views of the Event Calendar, and in the Event Timeline.
+
+- The menu exposes `role="menu"` (via MUI's `Menu`) with a localized `aria-label` (default: `"Grid actions"`).
+- **New event** starts the same creation flow as clicking (or double-clicking) the grid: the event starts at the right-clicked time in the day and week views, on the right-clicked day in the month view and the all-day row, and in the right-clicked resource row in the Event Timeline.
+- **Paste** appears after you copy or cut an event, if the destination allows the change. In the month view, a timed event keeps its time of day. In the Event Timeline, pasting a booking with several resources replaces only the row you copied or cut it from.
+- With `eventCreation={false}`, you can still paste a cut event because it moves the original. If no action is available, the browser opens its own context menu.
+- Right-clicking an event still opens the [event context menu](#event-context-menu).
+- Like the event context menu, the menu is suppressed on a coarse pointer (touch).
+- From the keyboard, **Paste** targets the same date and resource as **New event**. **New event** creates the same event as <kbd class="key">C</kbd> on the focused cell. In the Event Timeline, the event starts at the start of the visible range, in the focused row.
 
 ## Localization of ARIA labels
 
@@ -227,13 +269,27 @@ The following keys are specifically relevant to accessibility:
   // Event context menu
   eventContextMenuAriaLabel: 'Event actions',
   showEventDetails: 'Show details',
+  duplicateEvent: 'Duplicate',
+  copyEvent: 'Copy',
+  cutEvent: 'Cut',
+
+  // Grid context menu
+  gridContextMenuAriaLabel: 'Grid actions',
+  newEvent: 'New event',
+  pasteEvent: 'Paste',
 
   // Events
   eventAriaLabelTimeRange: (start, end) => `${start} to ${end}`,
   eventAriaLabelDateRange: (start, end) => `From ${start} to ${end}`,
   eventAriaLabelAllDay: 'All day',
   eventAriaLabelRecurring: 'Recurring',
-  resourceAriaLabel: (resourceName) => `Resource: ${resourceName}`,
+  resourceAriaLabel: (resourceName, position) => {
+    if (position === 'following') {
+      return resourceName;
+    }
+
+    return `${position === 'first' ? 'Resources' : 'Resource'}: ${resourceName}`;
+  },
   // Composes the name. `date` is always set; `when` is the time range or "All day", and is
   // left out for a timed event that spans several days, since `date` then carries the times.
   eventAriaLabel: ({ title, when, date, resource, recurring }) =>

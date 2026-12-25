@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import useSlotProps from '@mui/utils/useSlotProps';
 import PropTypes from 'prop-types';
 import type { SlotComponentPropsFromProps } from '@mui/x-internals/types';

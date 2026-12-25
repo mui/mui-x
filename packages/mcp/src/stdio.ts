@@ -35,13 +35,14 @@ const main = async () => {
 
   const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION });
 
-  // Codegen and fetchDocs need no catalog, so register both and connect right away.
+  // Register all tools before connecting, so the first tools/list is complete.
   registerCodegenTool(server, {
     tool: toolset.codegenTool,
     formatText: formatCodegenText,
     logger,
   });
   registerFetchDocsTool(server, toolset.fetchDocsTool, logger);
+  await registerUseMuiDocsTool(server, toolset, logger);
 
   const transport = new StdioServerTransport();
   await server.connect(transport);
@@ -54,10 +55,6 @@ const main = async () => {
     toolset.dispose();
     sdkOnClose?.();
   };
-
-  // useMuiDocs needs the catalog; register it when that settles (or log if unreachable), announced
-  // via tools/listChanged so a slow or hung backend never blocks startup, codegen, or fetchDocs.
-  registerUseMuiDocsTool(server, await toolset.useMuiDocsReady, logger);
 };
 
 main().catch((error: unknown) => {

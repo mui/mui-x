@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { useGridSelector } from '@mui/x-data-grid-pro';
 import type { GridColumnMenuItemProps } from '@mui/x-data-grid-pro';
 import { gridChartsPanelOpenSelector } from '../../../hooks/features/chartsIntegration/gridChartsIntegrationSelectors';
@@ -23,7 +23,7 @@ export function GridColumnMenuChartsItem(props: GridColumnMenuItemProps) {
   return (
     <rootProps.slots.baseMenuItem
       onClick={openChartsSettings}
-      iconStart={<rootProps.slots.chartsIcon fontSize="small" />}
+      iconStart={<rootProps.slots.chartsIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />}
       disabled={isChartsPanelOpen}
     >
       {apiRef.current.getLocaleText('columnMenuManageCharts')}

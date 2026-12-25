@@ -1,5 +1,8 @@
 import type * as React from 'react';
-import type { SchedulerRenderableEventOccurrence } from '@mui/x-scheduler-internals/models';
+import type {
+  SchedulerRenderableEventOccurrence,
+  SchedulerResourceId,
+} from '@mui/x-scheduler-internals/models';
 
 export interface EventContextMenuAnchorPosition {
   top: number;
@@ -13,6 +16,7 @@ export interface OpenEventContextMenuOptions {
   onEditingCanceled?: () => void;
   /** Forwarded to `startEditing` when Edit is chosen — see `EventEditingTriggerProps`. */
   stableAnchor?: HTMLElement | null;
+  sourceResourceId?: SchedulerResourceId;
   /** See `EventContextMenuTriggerProps`. */
   getFocusFallback?: () => HTMLElement | null;
 }
@@ -29,6 +33,8 @@ export interface EventContextMenuContextValue {
   ) => void;
   /** Closes the menu if it was opened from `anchorEl`, which is about to unmount. */
   closeMenuForAnchor: (anchorEl: HTMLElement) => void;
+  /** Whether the menu is open and was opened from `anchorEl`. */
+  isMenuOpenForAnchor: (anchorEl: HTMLElement) => boolean;
 }
 
 export interface EventContextMenuProviderProps {
@@ -51,6 +57,7 @@ export interface EventContextMenuTriggerProps {
    * it defaults to the trigger element itself. See `EventEditingTriggerProps`.
    */
   stableAnchor?: HTMLElement | null;
+  sourceResourceId?: SchedulerResourceId;
   /**
    * Element to focus if the menu closes after the trigger has unmounted. Defaults to the trigger's
    * nearest focusable ancestor.
@@ -65,6 +72,7 @@ export interface EventContextMenuProps {
   anchorPosition: EventContextMenuAnchorPosition | null;
   onEditingCanceled?: () => void;
   stableAnchor?: HTMLElement | null;
+  sourceResourceId?: SchedulerResourceId;
   getFocusFallback?: () => HTMLElement | null;
   onClose: () => void;
 }
