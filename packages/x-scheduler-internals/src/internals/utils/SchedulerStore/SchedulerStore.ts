@@ -1811,6 +1811,8 @@ export class SchedulerStore<
    */
   private occurrencePlaceholderEvent: Event | undefined;
 
+  private editingSessionCount = 0;
+
   /**
    * Runs `onEventEditingStart` right before the editing surface (dialog or drawer) opens. Arming
    * does not go through here — only the transitions that actually open the surface do.
@@ -1882,7 +1884,8 @@ export class SchedulerStore<
     if (mode === 'edit' && !this.requestEditingStart(occurrence, event, trigger, anchor)) {
       return false;
     }
-    this.set('editingOccurrence', { occurrence, mode });
+    this.editingSessionCount += 1;
+    this.set('editingOccurrence', { sessionId: this.editingSessionCount, occurrence, mode });
     return true;
   };
 

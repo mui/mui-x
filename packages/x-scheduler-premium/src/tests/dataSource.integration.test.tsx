@@ -463,6 +463,28 @@ describe('Data source integration', () => {
   });
 
   describe('saving from the event dialog', () => {
+    const createDeferred = () => {
+      let settle: (result?: any) => void = () => {};
+      let fail: (error: Error) => void = () => {};
+      const promise = new Promise<any>((resolve, reject) => {
+        settle = resolve;
+        fail = reject;
+      });
+      return { promise, settle, fail };
+    };
+    // Holds the answer to the creation of an event, which gives it the id of the server.
+    const holdCreation = (server: ReturnType<typeof createServer>) => {
+      const creation = createDeferred();
+      const { persist } = server.source.capabilities.editing;
+      persist.mockImplementationOnce(() => creation.promise);
+      return async () => {
+        const created = persist.mock.calls[0][0].changes.events.created.map(
+          (model: SchedulerEvent) => ({ ...model, id: 'server-1' }),
+        );
+        server.events = [...server.events, ...created];
+        await act(async () => creation.settle({ action: 'accept', events: { created } }));
+      };
+    };
     const openDialog = async (
       persist: (changes: any) => Promise<any>,
       {
@@ -477,31 +499,35 @@ describe('Data source integration', () => {
           />
         ),
         openEditor,
+        isCopy = false,
       }: {
         edited?: SchedulerEvent;
         renderComponent?: (dataSource: SchedulerDataSource<SchedulerEvent>) => React.ReactElement;
         openEditor?: (user: any) => Promise<void>;
+        /**
+         * Opens the dialog of a copy of the event, which then gets its id from the server.
+         */
+        isCopy?: boolean;
       } = {},
     ) => {
       const server = createServer([edited]);
       server.source.capabilities.editing.persist.mockImplementation(persist);
+      const answerCreation = isCopy ? holdCreation(server) : null;
       const { user } = await renderSettled(renderComponent(server.source));
-      await user.click((await screen.findAllByRole('button', { name: /^Meeting/ }))[0]);
+      if (isCopy) {
+        fireEvent.contextMenu((await screen.findAllByRole('button', { name: /^Meeting/ }))[0]);
+        await user.click(await screen.findByRole('menuitem', { name: 'Duplicate' }));
+      }
+      await user.click(
+        (await screen.findAllByRole('button', { name: isCopy ? /, Saving$/ : /^Meeting/ }))[0],
+      );
       await openEditor?.(user);
       const dialog = await screen.findByRole('dialog');
+      await answerCreation?.();
       const title = within(dialog).getByLabelText(/event title/i);
       await user.clear(title);
       await user.type(title, 'Review');
       return { user, dialog, title, server };
-    };
-    const createDeferred = () => {
-      let settle: (result?: any) => void = () => {};
-      let fail: (error: Error) => void = () => {};
-      const promise = new Promise<any>((resolve, reject) => {
-        settle = resolve;
-        fail = reject;
-      });
-      return { promise, settle, fail };
     };
 
     it('should close the dialog once the change is accepted', async () => {
@@ -518,6 +544,15 @@ describe('Data source integration', () => {
       await act(async () => save.settle());
       await waitFor(() => expect(screen.queryByRole('dialog')).to.equal(null));
       expect(screen.getByRole('button', { name: /^Review/ })).not.to.equal(null);
+    });
+
+    it('should close the dialog without saving when nothing changed', async () => {
+      const { user, dialog, title, server } = await openDialog(async () => {});
+      await user.clear(title);
+      await user.type(title, event.title);
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).to.equal(null));
+      expect(server.source.capabilities.editing.persist.mock.calls).to.have.length(0);
     });
 
     it('should keep the dialog open with the reason and the draft when the change is rejected', async () => {
@@ -647,14 +682,41 @@ describe('Data source integration', () => {
       );
     });
 
-    it('should show the reason outside of the dialog when its event is gone after a rejection', async () => {
-      const save = createDeferred();
-      const { user, dialog, server } = await openDialog(() => save.promise);
+    [
+      { name: 'its event', isCopy: false },
+      { name: 'its event, which got its id from the server,', isCopy: true },
+    ].forEach(({ name, isCopy }) => {
+      it(`should show the reason outside of the dialog when ${name} is gone after a rejection`, async () => {
+        const save = createDeferred();
+        const { user, dialog, server } = await openDialog(() => save.promise, { isCopy });
+        await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+        server.source.getEvents.mockImplementation(async () => ({ events: [] }));
+        save.settle({ action: 'reject', errors: { message: 'The event was deleted.' } });
+        await waitFor(() => expect(screen.queryByRole('dialog')).to.equal(null));
+        expect((await screen.findByRole('alert')).textContent).to.equal('The event was deleted.');
+      });
+    });
+
+    it('should not show the reason outside of the dialog when its recurring event is deleted after a rejection', async () => {
+      const { user, dialog, server } = await openDialog(
+        async () => ({ action: 'reject', errors: { message: 'The room is taken.' } }),
+        { edited: { ...event, rrule: 'FREQ=DAILY;COUNT=2' } },
+      );
+      const confirmAllEvents = async () => {
+        await user.click(await screen.findByText(/all events/i));
+        await user.click(screen.getByRole('button', { name: /confirm/i }));
+        await waitFor(() => expect(screen.queryByText(/all events/i)).to.equal(null));
+      };
       await user.click(within(dialog).getByRole('button', { name: 'Save' }));
-      server.source.getEvents.mockImplementation(async () => ({ events: [] }));
-      save.settle({ action: 'reject', errors: { message: 'The event was deleted.' } });
+      await confirmAllEvents();
+      await within(dialog).findByRole('alert');
+
+      server.source.capabilities.editing.persist.mockImplementation(async () => {});
+      await user.click(within(dialog).getByRole('button', { name: 'Delete event' }));
+      await confirmAllEvents();
       await waitFor(() => expect(screen.queryByRole('dialog')).to.equal(null));
-      expect((await screen.findByRole('alert')).textContent).to.equal('The event was deleted.');
+      expect(screen.queryByRole('button', { name: /^Meeting/ })).to.equal(null);
+      expect(screen.queryByRole('alert')).to.equal(null);
     });
 
     it('should go back to the General tab to show the error of a field', async () => {
@@ -827,6 +889,37 @@ describe('Data source integration', () => {
       expect(screen.queryByRole('dialog')).to.equal(null);
     });
 
+    it('should not open the dialog again when the saved event, which got its id from the server meanwhile, left the view and comes back', async () => {
+      const server = createServer([event]);
+      server.source.capabilities.editing.persist.mockImplementation((async ({
+        changes: { events },
+      }: any) => {
+        const updated = events.updated.map(({ model }: any) => ({
+          ...model,
+          start: '2025-07-20T09:00:00Z',
+          end: '2025-07-20T10:00:00Z',
+        }));
+        return { action: 'accept', events: { updated } };
+      }) as any);
+      const answerCreation = holdCreation(server);
+      const { user } = await renderSettled(
+        <EventCalendarPremium {...props} dataSource={server.source} defaultView="week" />,
+      );
+      fireEvent.contextMenu((await screen.findAllByRole('button', { name: /^Meeting/ }))[0]);
+      await user.click(await screen.findByRole('menuitem', { name: 'Duplicate' }));
+      await user.click((await screen.findAllByRole('button', { name: /, Saving$/ }))[0]);
+      const dialog = await screen.findByRole('dialog');
+      await user.type(within(dialog).getByLabelText(/event title/i), ' copy');
+      // The change waits for the creation, which gives the event its id.
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      await answerCreation();
+      await waitFor(() => expect(screen.queryByRole('dialog')).to.equal(null));
+
+      await act(async () => server.change([{ ...event, id: 'server-1', title: 'Meeting copy' }]));
+      await screen.findByRole('button', { name: /^Meeting copy/, hidden: true });
+      expect(screen.queryByRole('dialog')).to.equal(null);
+    });
+
     it('should show in the message the errors of the fields that are not in the dialog', async () => {
       const { user, dialog } = await openDialog(async () => ({
         action: 'reject',
@@ -894,7 +987,8 @@ describe('Data source integration', () => {
     [
       { name: 'recognizes the event by its temporary id', keepsId: false },
       { name: 'saves the event with its temporary id', keepsId: true },
-    ].forEach(({ name, keepsId }) => {
+      { name: 'saves a recurring event with its temporary id', keepsId: true, isRecurring: true },
+    ].forEach(({ name, keepsId, isRecurring }) => {
       it(`should not create an event twice when the response is lost and the server ${name}`, async () => {
         const server = createServer([]);
         const saved = new Map<string, SchedulerEvent>();
@@ -923,6 +1017,10 @@ describe('Data source integration', () => {
         const { user } = await renderSettled(
           <EventCalendarPremium
             {...props}
+            features={{
+              dataSource: dataSourceFeature,
+              ...(isRecurring && { recurringEvents: recurringEventsFeature }),
+            }}
             dataSource={server.source}
             defaultView="month"
             defaultPreferences={{ isSidePanelOpen: false }}
@@ -933,6 +1031,12 @@ describe('Data source integration', () => {
         const dialog = await screen.findByRole('dialog');
         const title = within(dialog).getByLabelText(/event title/i);
         await user.type(title, 'Workshop');
+        if (isRecurring) {
+          await user.click(within(dialog).getByRole('tab', { name: /recurrence/i }));
+          await user.click(within(dialog).getByRole('combobox', { name: /recurrence/i }));
+          await user.click(await screen.findByRole('option', { name: /repeats annually/i }));
+          await user.click(within(dialog).getByRole('tab', { name: /general/i }));
+        }
         await expect(async () => {
           await user.click(within(dialog).getByRole('button', { name: 'Save' }));
           await within(dialog).findByRole('alert');
@@ -943,8 +1047,58 @@ describe('Data source integration', () => {
         await user.click(within(dialog).getByRole('button', { name: 'Save' }));
         await waitFor(() => expect(screen.queryByRole('dialog')).to.equal(null));
         expect([...saved.values()].map((entry) => entry.title)).to.deep.equal(['Workshop 2']);
+        expect([...saved.values()].map((entry) => entry.rrule)).to.deep.equal([
+          isRecurring ? 'FREQ=YEARLY' : undefined,
+        ]);
         expect(screen.getAllByRole('button', { name: /^Workshop/ })).to.have.length(1);
       });
+    });
+
+    it('should keep the custom fields of the dialog when the server replaces the id of its event', async () => {
+      function GeneralTab() {
+        const { value } = useEventDialogFormField('category');
+        return <span>{String(value)}</span>;
+      }
+      const { dialog } = await openDialog(async () => {}, {
+        edited: { ...event, category: 'Sales' } as SchedulerEvent,
+        isCopy: true,
+        renderComponent: (dataSource) => (
+          <EventCalendarPremium
+            {...props}
+            dataSource={dataSource}
+            defaultView="week"
+            slots={{ eventDialogGeneralTab: GeneralTab }}
+          />
+        ),
+      });
+      expect(screen.queryByRole('button', { name: /, Saving$/ })).to.equal(null);
+      expect(within(dialog).getByText('Sales')).not.to.equal(null);
+    });
+
+    it('should close the dialog of a deleted event when it was opened from a context menu shown before the server replaced the id', async () => {
+      const server = createServer([]);
+      const answerCreation = holdCreation(server);
+      const { user } = await renderSettled(
+        <EventCalendarPremium
+          {...props}
+          dataSource={server.source}
+          defaultView="month"
+          defaultPreferences={{ isSidePanelOpen: false }}
+        />,
+      );
+      await waitFor(() => expect(getSkeletons()).to.have.length(0));
+      await user.click(screen.getAllByRole('gridcell')[10]);
+      await user.type(await screen.findByLabelText(/event title/i), 'Workshop');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      await user.keyboard('{Escape}');
+      fireEvent.contextMenu(await screen.findByRole('button', { name: /^Workshop.*, Saving$/ }));
+      const edit = await screen.findByRole('menuitem', { name: 'Edit event' });
+      await answerCreation();
+      await user.click(edit);
+      await screen.findByRole('dialog');
+
+      await act(async () => server.change([]));
+      await waitFor(() => expect(screen.queryByRole('dialog')).to.equal(null));
     });
 
     describe('a change of another user while the dialog is open', () => {
@@ -1016,6 +1170,22 @@ describe('Data source integration', () => {
         );
         expect(within(dialog).getByRole('alert').textContent).to.equal('Someone else changed it.');
         expect(title).to.have.value('Review');
+      });
+
+      it('should hide the reason of a rejected change once a field changes, when the event is loaded again at another time', async () => {
+        const { user, dialog, title, server } = await openDialog(async () => {
+          server.events = [
+            { ...event, start: '2025-07-03T09:30:00Z', end: '2025-07-03T10:30:00Z' },
+          ];
+          return { action: 'reject', errors: { message: 'Someone else changed it.' } };
+        });
+        await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+        await waitFor(() =>
+          expect(within(dialog).getByLabelText(/start time/i)).to.have.value('09:30'),
+        );
+        expect(within(dialog).getByRole('alert').textContent).to.equal('Someone else changed it.');
+        await user.type(title, ' 2');
+        expect(within(dialog).queryByRole('alert')).to.equal(null);
       });
     });
 
@@ -1175,6 +1345,53 @@ describe('Data source integration', () => {
       expect((await screen.findByRole('alert')).textContent).to.include('The room is taken.');
       rerender(getCalendar(true));
       await screen.findAllByRole('button', { name: /^Meeting/ });
+      expect(screen.queryByLabelText(/event title/i)).to.equal(null);
+    });
+
+    it('should not open the dialog again when the scope is picked after the form is closed, for an event that got its id from the server', async () => {
+      const server = createServer([]);
+      server.source.capabilities.editing.persist.mockImplementation((async () => ({
+        action: 'reject',
+        errors: { message: 'The room is taken.' },
+      })) as any);
+      const answerCreation = holdCreation(server);
+      const getCalendar = (isVisible: boolean) => (
+        <EventCalendarPremium
+          {...props}
+          visibleResources={{ [resource.id]: isVisible }}
+          features={{ dataSource: dataSourceFeature, recurringEvents: recurringEventsFeature }}
+          dataSource={server.source}
+          defaultView="month"
+          defaultPreferences={{ isSidePanelOpen: false }}
+        />
+      );
+      const { user, rerender } = await renderSettled(getCalendar(true));
+      await waitFor(() => expect(getSkeletons()).to.have.length(0));
+      await user.click(screen.getAllByRole('gridcell')[10]);
+      const creationDialog = await screen.findByRole('dialog');
+      await user.type(within(creationDialog).getByLabelText(/event title/i), 'Workshop');
+      await user.click(within(creationDialog).getByRole('combobox', { name: /resource/i }));
+      await user.click(await screen.findByRole('option', { name: 'Room' }));
+      await user.keyboard('{Escape}');
+      await user.click(await within(creationDialog).findByRole('tab', { name: /recurrence/i }));
+      await user.click(within(creationDialog).getByRole('combobox', { name: /recurrence/i }));
+      await user.click(await screen.findByRole('option', { name: /repeats daily/i }));
+      await user.click(within(creationDialog).getByRole('button', { name: 'Save' }));
+      await user.keyboard('{Escape}');
+      // The form of the event opens before the server answers its creation.
+      await user.click((await screen.findAllByRole('button', { name: /^Workshop.*, Saving$/ }))[0]);
+      const title = await screen.findByLabelText(/event title/i);
+      await answerCreation();
+
+      await user.type(title, ' edited');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      await user.click(await screen.findByText(/all events/i));
+      rerender(getCalendar(false));
+      await waitFor(() => expect(screen.queryByLabelText(/event title/i)).to.equal(null));
+      await user.click(screen.getByRole('button', { name: /confirm/i }));
+      expect((await screen.findByRole('alert')).textContent).to.include('The room is taken.');
+      rerender(getCalendar(true));
+      await screen.findAllByRole('button', { name: /^Workshop/ });
       expect(screen.queryByLabelText(/event title/i)).to.equal(null);
     });
 

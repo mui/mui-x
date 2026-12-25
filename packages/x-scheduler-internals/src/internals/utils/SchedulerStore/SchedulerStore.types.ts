@@ -114,6 +114,10 @@ export type UserFacingError = SchedulerUserFacingErrorDescriptor & {
 export type SchedulerEditingMode = 'armed' | 'edit';
 
 export interface SchedulerEditingState {
+  /**
+   * Identifies the editing session: its occurrence can be replaced while it is open.
+   */
+  sessionId: number;
   /** The occurrence being edited — existing or a creation draft. */
   occurrence: SchedulerRenderableEventOccurrence;
   /**

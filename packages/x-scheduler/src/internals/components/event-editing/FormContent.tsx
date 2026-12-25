@@ -33,7 +33,9 @@ import {
   generateUniqueId,
   getCustomEventProperties,
   getEventResourceIds,
+  getOccurrenceKey,
   getOccurrenceLastDayNumber,
+  getOccurrenceReactKey,
   getResourceSelectionMode,
   isBuiltInEventProperty,
   isEventOccurrence,
@@ -166,13 +168,33 @@ function getCustomFormValues(
   store: ReturnType<typeof useSchedulerStoreContext>,
   eventId: SchedulerEventId,
 ): Record<string, unknown> {
-  const model = schedulerEventSelectors.modelLookup(store.state).get(eventId);
+  // The form keeps the id it was opened with, which the data source can replace.
+  const model = schedulerEventSelectors
+    .modelLookup(store.state)
+    .get(schedulerEventSelectors.currentId(store.state, eventId));
   // Keys holding an explicit `undefined` (e.g. from a spread) would otherwise
   // count as seeded and shadow the field's `defaultValue`.
   return Object.fromEntries(
     Object.entries(model ? getCustomEventProperties(model) : {}).filter(
       ([, value]) => value !== undefined,
     ),
+  );
+}
+
+/**
+ * Whether the occurrence of the form is still the edited one. The form keeps the id it was opened
+ * with, which the data source can replace.
+ */
+function isStillEdited(
+  store: ReturnType<typeof useSchedulerStoreContext>,
+  occurrence: SchedulerRenderableEventOccurrence,
+) {
+  const { editingOccurrence } = store.state;
+  const creationIds = schedulerEventSelectors.creationIds(store.state);
+  return (
+    editingOccurrence !== null &&
+    getOccurrenceReactKey(editingOccurrence.occurrence, creationIds) ===
+      getOccurrenceReactKey(occurrence, creationIds)
   );
 }
 
@@ -304,7 +326,6 @@ export function FormContent(props: FormContentProps) {
 const SCHEDULE_KEYS = ['startDate', 'startTime', 'endDate', 'endTime', 'allDay', 'resourceIds'];
 
 interface RejectedSchedule {
-  editsRevision: number;
   values: Record<string, unknown>;
   errorKeys: string[];
 }
@@ -351,15 +372,21 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [rejectedSchedule, setRejectedSchedule] = React.useState<RejectedSchedule | null>(null);
   React.useEffect(() => {
-    if (rejectedSchedule === null) {
-      return undefined;
-    }
-    return formStore.subscribe(({ values }) => {
-      if (formStore.editsRevision !== rejectedSchedule.editsRevision) {
+    let { editsRevision } = formStore;
+    return formStore.subscribe(() => {
+      if (formStore.editsRevision !== editsRevision) {
+        editsRevision = formStore.editsRevision;
         // Any edit can fix the reason of the message.
         setSubmitError(null);
         refusalRef.current = null;
       }
+    });
+  }, [formStore]);
+  React.useEffect(() => {
+    if (rejectedSchedule === null) {
+      return undefined;
+    }
+    return formStore.subscribe(({ values }) => {
       if (SCHEDULE_KEYS.some((key) => values[key] !== rejectedSchedule.values[key])) {
         formStore.clearErrors(rejectedSchedule.errorKeys);
         setRejectedSchedule(null);
@@ -368,12 +395,7 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
   }, [formStore, rejectedSchedule]);
   React.useEffect(
     () => () => {
-      const { editingOccurrence } = store.state;
-      if (
-        refusalRef.current !== null &&
-        editingOccurrence !== null &&
-        editingOccurrence.occurrence.key === occurrence.key
-      ) {
+      if (refusalRef.current !== null && isStillEdited(store, occurrence)) {
         // The user did not close the surface: its event left the view, for example because it was
         // loaded again.
         store.stopEditing();
@@ -383,7 +405,7 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
         });
       }
     },
-    [store, occurrence.key],
+    [store, occurrence],
   );
   const formRef = React.useRef<HTMLFormElement>(null);
   const heldSaveRef = React.useRef<SchedulerHeldSave | null>(null);
@@ -400,7 +422,7 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
     if (!isSessionAliveRef.current) {
       // The scope of a recurring event can be picked after the form is closed.
       save.release();
-      if (store.state.editingOccurrence?.occurrence.key === occurrence.key) {
+      if (isStillEdited(store, occurrence)) {
         // Not to open the dialog again when the event comes back on screen.
         store.stopEditing();
       }
@@ -409,11 +431,11 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
     heldSaveRef.current = save;
     formStore.setSubmitting(true);
     formStore.setSaving(true);
-    const { editingOccurrence } = store.state;
+    const sessionId = store.state.editingOccurrence?.sessionId;
     const outcome = await save.settled;
     if (heldSaveRef.current !== save) {
       // The saved event left the view with its surface, which must not open again with it.
-      if (editingOccurrence !== null && store.state.editingOccurrence === editingOccurrence) {
+      if (sessionId !== undefined && store.state.editingOccurrence?.sessionId === sessionId) {
         store.stopEditing();
       }
       return;
@@ -463,7 +485,6 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
       }
       setSubmitError(messages.length > 0 ? messages.join(' ') : null);
       setRejectedSchedule({
-        editsRevision: formStore.editsRevision,
         values: formStore.state.values,
         errorKeys: errorKeys.filter((key) => SCHEDULE_KEYS.includes(key)),
       });
@@ -730,13 +751,19 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
       if (isCreation) {
         const newEvent = { ...metaChanges, start, end, rrule: rruleToSubmit };
         // A save whose response was lost can already have created the event.
-        const isAlreadyCreated =
-          schedulerEventSelectors.processedEvent(store.state, creationId) != null;
+        const createdEvent = schedulerEventSelectors.processedEvent(store.state, creationId);
         ({ save } = store.saveFromSurface(() => {
-          if (isAlreadyCreated) {
-            store.updateEvent({ ...newEvent, id: creationId });
-          } else {
+          if (createdEvent == null) {
             store.createEvent(newEvent, creationId);
+          } else if (current.showRecurrence && createdEvent.rrule) {
+            // The form holds the whole series, so there is no scope to ask for.
+            store.updateRecurringEvent({
+              occurrence: { ...createdEvent, key: getOccurrenceKey(createdEvent.id) },
+              changes: { ...newEvent, id: creationId },
+            });
+            store.selectRecurringEventScope('all');
+          } else {
+            store.updateEvent({ ...newEvent, id: creationId });
           }
         }));
       } else if (current.showRecurrence && isEventOccurrence(occurrence) && occurrence.rrule) {
@@ -811,6 +838,8 @@ function FormContentInner(props: Omit<FormContentProps, 'occurrence'>) {
   };
 
   const handleDelete = () => {
+    // The user gives up on the refused save: its reasons must not show once the event is deleted.
+    refusalRef.current = null;
     deleteOccurrenceAndRestoreFocus(store, occurrence, anchor, onClose);
   };
 
