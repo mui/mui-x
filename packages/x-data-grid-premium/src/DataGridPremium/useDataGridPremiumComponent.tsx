@@ -119,7 +119,7 @@ import { useGridClipboardImport } from '../hooks/features/clipboard/useGridClipb
 import {
   pivotingStateInitializer,
   useGridPivoting,
-  useGridPivotingExportState,
+  useGridPivotingStatePersistence,
 } from '../hooks/features/pivoting/useGridPivoting';
 import { gridPivotPropsOverridesSelector } from '../hooks/features/pivoting/gridPivotingSelectors';
 import {
@@ -328,7 +328,7 @@ export const useDataGridPremiumComponent = (
   useGridAiAssistant(apiRef, props);
   useGridChartsIntegration(apiRef, props);
   useGridHistory(apiRef, props);
-  useGridPivotingExportState(apiRef);
+  useGridPivotingStatePersistence(apiRef, props);
 
   // Should be the last thing to run, because all pre-processors should have been registered by now.
   useOnFirstRender(() => {
