@@ -14,3 +14,4 @@ export * from './TreeItemLoader';
 export * from './models';
 export * from './icons';
 export * from './hooks';
+export { unstable_enhanceDensity } from './density';

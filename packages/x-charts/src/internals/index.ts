@@ -134,3 +134,5 @@ export * from './identifierCleaner';
 
 export { evaluateCurveAtAngle } from '../LineChart/seriesConfig/curveEvaluation';
 export { default as getLineItemAtPosition } from '../LineChart/seriesConfig/getItemAtPosition';
+
+export type { ChartsDensityComponents } from '../density/types';
