@@ -32,6 +32,7 @@ export type SchedulerUserFacingErrorCode =
   | 'savingError'
   | 'eventNotLoadedError'
   | 'eventChangedWhileConfirmingError'
+  | 'eventChangedWhileDraggingError'
   | 'datesNotWritableError'
   | 'recurrenceNotWritableError'
   | 'eventNotCreatableError'

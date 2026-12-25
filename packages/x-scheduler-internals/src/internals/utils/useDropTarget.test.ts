@@ -2,6 +2,7 @@ import {
   addDays,
   addHours,
   createDate,
+  createStoreOccurrence,
   EventBuilder,
   EventTimelinePremiumStoreWithFeatures,
   premiumStoreClasses,
@@ -103,6 +104,203 @@ premiumStoreClasses.forEach((storeClass) => {
         expect(store.state.pendingRecurringEventOperation).to.equal(null);
         expect(store.state.errors.map(({ code }) => code)).to.deep.equal(['eventNotLoadedError']);
       });
+    });
+
+    [
+      { name: 'resize', type: 'internal-resize' as const, startOffset: 0 },
+      { name: 'drag', type: 'internal-drag' as const, startOffset: 3_600_000 },
+    ].forEach(({ name, type, startOffset }) => {
+      it(`should cancel a ${name} and show an error when the event was moved during the gesture`, () => {
+        // The gesture starts on July 4th, then another user moves the event to July 6th.
+        const dragged = EventBuilder.new()
+          .id('meeting')
+          .span('2025-07-04T09:00:00Z', '2025-07-04T10:00:00Z');
+        const live = EventBuilder.new()
+          .id('meeting')
+          .span('2025-07-06T09:00:00Z', '2025-07-06T10:00:00Z');
+        const occurrence = dragged.toOccurrence();
+        const onEventsChange = vi.fn();
+        const store = new storeClass.Value({
+          resources: [ResourceBuilder.new().id('r1').title('Resource 1').build()],
+          events: [live.build()],
+          onEventsChange,
+        });
+
+        applyInternalDragOrResizeOccurrencePlaceholder(
+          store as unknown as SchedulerStoreInContext<any, any>,
+          {
+            type,
+            surfaceType: 'time-grid',
+            eventId: 'meeting',
+            occurrenceKey: occurrence.key,
+            originalOccurrence: occurrence,
+            allDay: false,
+            sourceResourceId: null,
+            resourceId: null,
+            start: occurrence.start.epochMilliseconds + startOffset,
+            end: occurrence.end.epochMilliseconds + 3_600_000,
+          },
+        );
+
+        expect(onEventsChange.mock.calls.length).to.equal(0);
+        expect(store.state.errors.map(({ code }) => code)).to.deep.equal([
+          'eventChangedWhileDraggingError',
+        ]);
+      });
+    });
+
+    it('should cancel a drag to another resource when the resources of the event changed during the gesture', () => {
+      const resources = ['r1', 'r2', 'r3', 'r4'].map((id) => ResourceBuilder.new().id(id).build());
+      // The gesture starts on the row of `r1`, then another user replaces `r2` with `r3`.
+      const dragged = EventBuilder.new().id('meeting').resources([resources[0], resources[1]]);
+      const live = EventBuilder.new().id('meeting').resources([resources[0], resources[2]]);
+      const occurrence = dragged.toOccurrence();
+      const onEventsChange = vi.fn();
+      const store = new storeClass.Value({ resources, events: [live.build()], onEventsChange });
+
+      applyInternalDragOrResizeOccurrencePlaceholder(
+        store as unknown as SchedulerStoreInContext<any, any>,
+        {
+          type: 'internal-drag',
+          surfaceType: 'timeline',
+          eventId: 'meeting',
+          occurrenceKey: occurrence.key,
+          originalOccurrence: occurrence,
+          allDay: false,
+          sourceResourceId: 'r1',
+          resourceId: 'r4',
+          start: occurrence.start.epochMilliseconds,
+          end: occurrence.end.epochMilliseconds,
+        },
+      );
+
+      expect(onEventsChange.mock.calls.length).to.equal(0);
+      expect(store.state.errors.map(({ code }) => code)).to.deep.equal([
+        'eventChangedWhileDraggingError',
+      ]);
+    });
+
+    it('should apply the drop when the event was loaded again with the same values during the gesture', () => {
+      const builder = EventBuilder.new()
+        .id('meeting')
+        .span('2025-07-04T09:00:00Z', '2025-07-04T10:00:00Z');
+      const occurrence = builder.toOccurrence();
+      const onEventsChange = vi.fn();
+      const parameters = {
+        resources: [ResourceBuilder.new().id('r1').title('Resource 1').build()],
+        events: [builder.build()],
+        onEventsChange,
+      };
+      const store = new storeClass.Value(parameters);
+      store.updateStateFromParameters({
+        ...parameters,
+        events: [structuredClone(builder.build())],
+      });
+
+      applyInternalDragOrResizeOccurrencePlaceholder(
+        store as unknown as SchedulerStoreInContext<any, any>,
+        {
+          type: 'internal-resize',
+          surfaceType: 'time-grid',
+          eventId: 'meeting',
+          occurrenceKey: occurrence.key,
+          originalOccurrence: occurrence,
+          allDay: false,
+          sourceResourceId: null,
+          resourceId: null,
+          start: occurrence.start.epochMilliseconds,
+          end: occurrence.end.epochMilliseconds + 3_600_000,
+        },
+      );
+
+      const updated = onEventsChange.mock.lastCall![0].find(
+        (item: SchedulerEvent) => item.id === 'meeting',
+      );
+      expect(new Date(updated.start).toISOString()).to.equal('2025-07-04T09:00:00.000Z');
+      expect(new Date(updated.end).toISOString()).to.equal('2025-07-04T11:00:00.000Z');
+      expect(store.state.errors).to.deep.equal([]);
+    });
+
+    it('should cancel the drop of an occurrence and show an error when its series was moved during the gesture', () => {
+      // The gesture starts on the occurrence of July 11th at 09:00, then another user moves the
+      // series to 14:00.
+      const dragged = EventBuilder.new()
+        .id('standup')
+        .span('2025-07-04T09:00:00Z', '2025-07-04T10:00:00Z')
+        .recurrent('WEEKLY');
+      const live = EventBuilder.new()
+        .id('standup')
+        .span('2025-07-04T14:00:00Z', '2025-07-04T15:00:00Z')
+        .recurrent('WEEKLY');
+      const occurrence = dragged.toOccurrence('2025-07-11T09:00:00Z');
+      const onEventsChange = vi.fn();
+      const store = new storeClass.Value({
+        resources: [ResourceBuilder.new().id('r1').title('Resource 1').build()],
+        events: [live.build()],
+        onEventsChange,
+      });
+
+      applyInternalDragOrResizeOccurrencePlaceholder(
+        store as unknown as SchedulerStoreInContext<any, any>,
+        {
+          type: 'internal-resize',
+          surfaceType: 'time-grid',
+          eventId: 'standup',
+          occurrenceKey: occurrence.key,
+          originalOccurrence: occurrence,
+          allDay: false,
+          sourceResourceId: null,
+          resourceId: null,
+          start: occurrence.start.epochMilliseconds,
+          end: occurrence.end.epochMilliseconds + 3_600_000,
+        },
+      );
+
+      expect(onEventsChange.mock.calls.length).to.equal(0);
+      expect(store.state.pendingRecurringEventOperation).to.equal(null);
+      expect(store.state.errors.map(({ code }) => code)).to.deep.equal([
+        'eventChangedWhileDraggingError',
+      ]);
+    });
+
+    it('should apply the drop of an occurrence when its series was loaded again with the same values during the gesture', () => {
+      const event = EventBuilder.new()
+        .id('standup')
+        .span('2025-07-04T09:00:00Z', '2025-07-04T10:00:00Z')
+        .recurrent('WEEKLY')
+        .build();
+      const parameters = {
+        resources: [ResourceBuilder.new().id('r1').title('Resource 1').build()],
+        events: [event],
+        onEventsChange: vi.fn(),
+      };
+      const store = new storeClass.Value(parameters);
+      const occurrence = createStoreOccurrence(
+        store,
+        'standup',
+        createDate('2025-07-11T09:00:00Z'),
+      );
+      store.updateStateFromParameters({ ...parameters, events: [structuredClone(event)] });
+
+      applyInternalDragOrResizeOccurrencePlaceholder(
+        store as unknown as SchedulerStoreInContext<any, any>,
+        {
+          type: 'internal-resize',
+          surfaceType: 'time-grid',
+          eventId: 'standup',
+          occurrenceKey: occurrence.key,
+          originalOccurrence: occurrence,
+          allDay: false,
+          sourceResourceId: null,
+          resourceId: null,
+          start: occurrence.start.epochMilliseconds,
+          end: occurrence.end.epochMilliseconds + 3_600_000,
+        },
+      );
+
+      // The scope dialog opens for the resized occurrence.
+      expect(store.state.pendingRecurringEventOperation?.occurrence).to.equal(occurrence);
+      expect(store.state.errors).to.deep.equal([]);
     });
 
     it('should snap a timeline drop of an all-day occurrence to whole days', () => {

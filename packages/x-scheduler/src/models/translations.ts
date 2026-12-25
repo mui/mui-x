@@ -55,6 +55,10 @@ export interface SchedulerErrorLocaleText {
   retryButtonLabel: string;
   eventNotLoadedError: string;
   eventChangedWhileConfirmingError: string;
+  /**
+   * Shown when an event changes while it is dragged or resized.
+   */
+  eventChangedWhileDraggingError: string;
   datesNotWritableError: string;
   recurrenceNotWritableError: string;
   eventNotCreatableError: string;

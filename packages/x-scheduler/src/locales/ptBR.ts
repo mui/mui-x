@@ -125,6 +125,7 @@ const ptBRDialog: SchedulerDialogTranslations = {
   // eventNotLoadedError: 'This event is no longer available, so the change was not applied.',
   eventChangedWhileConfirmingError:
     'Este evento mudou enquanto a confirmação de exclusão estava aberta, então ele não foi excluído. Tente excluí-lo novamente.',
+  // eventChangedWhileDraggingError: 'This event changed while it was being moved, so the change was not applied. Try again.',
   datesNotWritableError: 'Esta data não pode ser alterada, então a alteração não foi aplicada.',
   // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
   eventNotCreatableError:

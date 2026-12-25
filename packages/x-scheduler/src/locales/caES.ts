@@ -111,6 +111,7 @@ const caESDialog: SchedulerDialogTranslations = {
   // retryButtonLabel: 'Try again',
   // eventNotLoadedError: 'This event is no longer available, so the change was not applied.',
   // eventChangedWhileConfirmingError: 'This event changed while the delete confirmation was open, so the deletion was not applied. Try deleting it again.',
+  // eventChangedWhileDraggingError: 'This event changed while it was being moved, so the change was not applied. Try again.',
   // datesNotWritableError: "This date can't be changed, so the change was not applied.",
   // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
   // eventNotCreatableError: "This can't be saved as a new event, so the change was not applied.",
