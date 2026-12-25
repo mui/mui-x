@@ -96,7 +96,7 @@ function GridGroupingCriteriaCellIcon(props: GridGroupingCriteriaCellIconProps) 
     >
       <rootProps.slots.baseTooltip title={error?.message ?? null}>
         <rootProps.slots.baseBadge variant="dot" color="error" invisible={!error}>
-          <Icon fontSize="inherit" />
+          <Icon {...rootProps.slotProps?.baseIcon} fontSize="inherit" />
         </rootProps.slots.baseBadge>
       </rootProps.slots.baseTooltip>
     </rootProps.slots.baseIconButton>

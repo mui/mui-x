@@ -64,7 +64,12 @@ function GridColumnMenuComputedColumnItem(props: GridColumnMenuItemProps) {
         <React.Fragment>
           <rootProps.slots.baseMenuItem
             onClick={editComputedColumn}
-            iconStart={<rootProps.slots.computedColumnIcon fontSize="small" />}
+            iconStart={
+              <rootProps.slots.computedColumnIcon
+                fontSize="small"
+                {...rootProps.slotProps?.baseIcon}
+              />
+            }
           >
             {apiRef.current.getLocaleText(
               editable ? 'columnMenuEditComputedColumn' : 'columnMenuViewComputedColumn',
@@ -73,7 +78,12 @@ function GridColumnMenuComputedColumnItem(props: GridColumnMenuItemProps) {
           {editable && (
             <rootProps.slots.baseMenuItem
               onClick={removeComputedColumn}
-              iconStart={<rootProps.slots.columnMenuClearIcon fontSize="small" />}
+              iconStart={
+                <rootProps.slots.columnMenuClearIcon
+                  fontSize="small"
+                  {...rootProps.slotProps?.baseIcon}
+                />
+              }
             >
               {apiRef.current.getLocaleText('columnMenuRemoveComputedColumn')}
             </rootProps.slots.baseMenuItem>
@@ -82,7 +92,9 @@ function GridColumnMenuComputedColumnItem(props: GridColumnMenuItemProps) {
       )}
       <rootProps.slots.baseMenuItem
         onClick={addComputedColumn}
-        iconStart={<rootProps.slots.computedColumnIcon fontSize="small" />}
+        iconStart={
+          <rootProps.slots.computedColumnIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
+        }
       >
         {apiRef.current.getLocaleText('columnMenuAddComputedColumn')}
       </rootProps.slots.baseMenuItem>

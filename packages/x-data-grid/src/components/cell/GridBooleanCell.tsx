@@ -1,4 +1,5 @@
 import * as React from 'react';
+import clsx from 'clsx';
 import PropTypes from 'prop-types';
 import composeClasses from '@mui/utils/composeClasses';
 import { useGridSelector } from '../../hooks/utils/useGridSelector';
@@ -70,7 +71,8 @@ function GridBooleanCellRaw(props: GridBooleanCellProps) {
   return (
     <Icon
       fontSize="small"
-      className={classes.root}
+      {...rootProps.slotProps?.baseIcon}
+      className={clsx(classes.root, rootProps.slotProps?.baseIcon?.className)}
       titleAccess={apiRef.current.getLocaleText(
         value ? 'booleanCellTrueLabel' : 'booleanCellFalseLabel',
       )}

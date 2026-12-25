@@ -25,7 +25,12 @@ function GridColumnMenuManageItem(props: GridColumnMenuItemProps) {
   return (
     <rootProps.slots.baseMenuItem
       onClick={showColumns}
-      iconStart={<rootProps.slots.columnMenuManageColumnsIcon fontSize="small" />}
+      iconStart={
+        <rootProps.slots.columnMenuManageColumnsIcon
+          fontSize="small"
+          {...rootProps.slotProps?.baseIcon}
+        />
+      }
     >
       {apiRef.current.getLocaleText('columnMenuManageColumns')}
     </rootProps.slots.baseMenuItem>

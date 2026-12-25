@@ -383,7 +383,7 @@ function GridChartsPanelDataField(props: GridChartsPanelDataFieldProps) {
         data-field={field}
       >
         <GridChartsPanelDataFieldDragIcon ownerState={ownerState} className={classes.dragIcon}>
-          <rootProps.slots.columnReorderIcon fontSize="small" />
+          <rootProps.slots.columnReorderIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
         </GridChartsPanelDataFieldDragIcon>
 
         {hideable ? (
