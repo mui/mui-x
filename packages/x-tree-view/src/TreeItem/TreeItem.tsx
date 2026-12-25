@@ -6,10 +6,9 @@ import CircularProgress from '@mui/material/CircularProgress';
 import unsupportedProp from '@mui/utils/unsupportedProp';
 import Collapse from '@mui/material/Collapse';
 import type { CheckboxProps } from '@mui/material/Checkbox';
-import MuiCheckbox from '@mui/material/Checkbox';
+import MuiCheckbox, { checkboxClasses } from '@mui/material/Checkbox';
 import useSlotProps from '@mui/utils/useSlotProps';
 import { shouldForwardProp } from '@mui/system/createStyled';
-import { getFocusVisibleReach } from '@mui/x-internals/focusVisible';
 import composeClasses from '@mui/utils/composeClasses';
 import { styled, createUseThemeProps } from '../internals/zero-styled';
 import type { TreeItemProps } from './TreeItem.types';
@@ -69,7 +68,7 @@ export const TreeItemContent = styled('div', {
     ? {
         '[role="treeitem"]:focus-visible > &':
           theme.applyFocusVisible?.('inset') ?? theme.focusVisible,
-        [`&:has(.${treeItemClasses.checkbox} input:focus-visible)`]:
+        [`&:has(> :is(.${treeItemClasses.checkbox}, .${checkboxClasses.root}) input:focus-visible)`]:
           theme.applyFocusVisible?.('inset') ?? theme.focusVisible,
         '[role="treeitem"]:focus-visible > &[data-disabled]': {
           opacity: 1,
@@ -135,17 +134,14 @@ export const TreeItemLabel = styled('div', {
   position: 'relative',
   overflow: 'hidden',
   ...(theme.focusVisible && {
-    padding: getFocusVisibleReach(theme.focusVisible),
-    margin: `calc(-1 * ${getFocusVisibleReach(theme.focusVisible)})`,
+    '&& .Mui-focusVisible': theme.applyFocusVisible?.('inset'),
   }),
   ...theme.typography.body1,
   variants: [
     {
       props: ({ editable }: UseTreeItemLabelSlotOwnProps) => editable,
       style: {
-        paddingLeft: theme.focusVisible
-          ? `calc(${getFocusVisibleReach(theme.focusVisible)} + 4px)`
-          : '2px',
+        paddingLeft: theme.focusVisible ? '4px' : '2px',
       },
     },
   ],

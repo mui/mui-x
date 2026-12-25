@@ -1,10 +1,12 @@
 import * as React from 'react';
 import { act, createRenderer, screen } from '@mui/internal-test-utils';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
+import IconButton from '@mui/material/IconButton';
 import { SimpleTreeView } from '@mui/x-tree-view/SimpleTreeView';
 import { RichTreeView } from '@mui/x-tree-view/RichTreeView';
 import {
   TreeItem,
+  TreeItemCheckbox,
   TreeItemContent,
   TreeItemLabel,
   TreeItemRoot,
@@ -60,14 +62,19 @@ describe('<TreeItem />', () => {
       props: Omit<UseTreeItemParameters, 'rootRef'>,
       ref: React.Ref<HTMLLIElement>,
     ) {
-      const { getContextProviderProps, getRootProps, getContentProps, getLabelProps } = useTreeItem(
-        { ...props, rootRef: ref },
-      );
+      const {
+        getContextProviderProps,
+        getRootProps,
+        getContentProps,
+        getCheckboxProps,
+        getLabelProps,
+      } = useTreeItem({ ...props, rootRef: ref });
 
       return (
         <TreeItemProvider {...getContextProviderProps()}>
           <TreeItemRoot {...getRootProps()}>
             <TreeItemContent {...getContentProps()}>
+              <TreeItemCheckbox {...getCheckboxProps()} />
               <TreeItemLabel {...getLabelProps()} />
             </TreeItemContent>
           </TreeItemRoot>
@@ -116,7 +123,7 @@ describe('<TreeItem />', () => {
     );
 
     it.skipIf(isJSDOM)(
-      'scrolls a focused control of a long label into view with room for its ring',
+      'scrolls a focused control of a long label into view and draws its ring inside',
       async () => {
         const { user } = render(
           <ThemeProvider theme={theme}>
@@ -127,7 +134,9 @@ describe('<TreeItem />', () => {
                   label={
                     <React.Fragment>
                       JanuaryQuarterlyReportFinal.pdf
-                      <button type="button">Edit</button>
+                      <IconButton aria-label="Edit" size="small">
+                        E
+                      </IconButton>
                     </React.Fragment>
                   }
                   slotProps={{ label: { style: { display: 'flex', gap: 8 } } }}
@@ -143,12 +152,30 @@ describe('<TreeItem />', () => {
         const label = document.querySelector(`.${classes.label}`)!;
         const button = screen.getByRole('button', { name: 'Edit' });
         expect(button).toHaveFocus();
+        expect(button).to.have.style('outline-style', 'solid');
+        expect(button).to.have.style('outline-offset', '-2px');
         expect(label.scrollLeft).to.be.greaterThan(0);
-        expect(
-          label.getBoundingClientRect().right - button.getBoundingClientRect().right,
-        ).to.be.at.least(4);
+        expect(button.getBoundingClientRect().right).to.be.at.most(
+          label.getBoundingClientRect().right,
+        );
       },
     );
+
+    it.skipIf(isJSDOM)('keeps a click near the bottom of an item on that item', () => {
+      render(
+        <ThemeProvider theme={createTheme({ focusVisible: { outlineWidth: 6, outlineOffset: 2 } })}>
+          <SimpleTreeView>
+            <TreeItem itemId="one" label="one" />
+            <TreeItem itemId="two" label="two" />
+          </SimpleTreeView>
+        </ThemeProvider>,
+      );
+
+      const [first] = screen.getAllByRole('treeitem');
+      const content = first.firstElementChild!.getBoundingClientRect();
+      const target = document.elementFromPoint(content.left + 40, content.bottom - 2);
+      expect(first.firstElementChild!.contains(target)).to.equal(true);
+    });
 
     it.skipIf(isJSDOM)('keeps the label clipping at its edge without the option', () => {
       render(
@@ -243,6 +270,23 @@ describe('<TreeItem />', () => {
           <ThemeProvider theme={theme}>
             <SimpleTreeView checkboxSelection>
               <TreeItem itemId="one" label="one" />
+            </SimpleTreeView>
+          </ThemeProvider>,
+        );
+
+        const content = screen.getByRole('treeitem').firstElementChild!;
+        await sendRealInput((input) => input.click(content.querySelector('input')!));
+        expect(content).to.have.style('outline-style', 'none');
+
+        await sendRealInput((input) => input.keyboard(' '));
+        expect(content).to.have.style('outline-style', 'solid');
+      });
+
+      it('draws the ring on the row of an item built with useTreeItem once its clicked checkbox is used with the keyboard', async () => {
+        render(
+          <ThemeProvider theme={theme}>
+            <SimpleTreeView checkboxSelection>
+              <CustomTreeItem itemId="one" label="one" />
             </SimpleTreeView>
           </ThemeProvider>,
         );
