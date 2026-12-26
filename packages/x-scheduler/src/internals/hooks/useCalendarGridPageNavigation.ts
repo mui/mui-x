@@ -42,25 +42,6 @@ function getCellOfDayOfMonth(
 }
 
 /**
- * The same cell, or the last one of the grid when the new dates have fewer days, as an agenda that
- * hides its days without events can.
- */
-function getClampedCell(
-  rows: BaseTemporal.PlainDate[][],
-  coordinates: GridCellCoordinates,
-): GridCellCoordinates | null {
-  if (coordinates.rowType !== 'day-grid') {
-    return coordinates;
-  }
-  const rowIndex = Math.min(coordinates.rowIndex, rows.length - 1);
-  const columnIndex = Math.min(coordinates.columnIndex, (rows[rowIndex]?.length ?? 0) - 1);
-  if (rowIndex < 0 || columnIndex < 0) {
-    return null;
-  }
-  return { ...coordinates, rowIndex, columnIndex };
-}
-
-/**
  * Page Up and Page Down on a cell of the calendar grid: moves to the previous or the next visible
  * dates and keeps the focus on the same cell, or on the same day of the month in a grid of weeks.
  * @param rows The days of each row of the grid.
@@ -118,10 +99,14 @@ export function useCalendarGridPageNavigation(
     }
     const { target } = pendingFocus;
     if ('coordinates' in target) {
-      const cell = getClampedCell(rows, target.coordinates);
-      if (cell != null) {
-        actionsRef.current?.focusCell(cell);
-      }
+      const { coordinates } = target;
+      // The same cell, or the last row when the new dates have fewer, as an agenda that hides its
+      // days without events can.
+      actionsRef.current?.focusCell(
+        coordinates.rowType === 'day-grid'
+          ? { ...coordinates, rowIndex: Math.min(coordinates.rowIndex, rows.length - 1) }
+          : coordinates,
+      );
       return;
     }
 

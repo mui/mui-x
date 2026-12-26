@@ -7,6 +7,7 @@ import { SchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-
 import { AgendaView, StandaloneAgendaView } from '@mui/x-scheduler/agenda-view';
 import { EventCalendar, eventCalendarClasses } from '@mui/x-scheduler/event-calendar';
 import { describe, it, expect } from 'vitest';
+import { isJSDOM } from 'test/utils/skipIf';
 import { EventCalendarProvider } from '../../internals/components/EventCalendarProvider';
 import { EventDialogProvider } from '../../internals/components/event-dialog';
 
@@ -185,6 +186,49 @@ describe('AgendaView - keyboard navigation', () => {
       await user.keyboard('{ArrowDown}');
       expect(getDay('Tuesday, July 8')).toHaveFocus();
     });
+
+    it('should move focus to the next day when the focused day loses its last event', async () => {
+      const { setProps } = renderAgenda(hideEmptyDays);
+
+      focusDay('Saturday, July 5');
+      setProps({ events: events.filter((event) => event.id !== 'c') });
+
+      await waitFor(() => {
+        expect(getDay('Tuesday, July 8')).toHaveFocus();
+      });
+    });
+
+    it('should move focus to the previous day when the focused last day loses its last event', async () => {
+      // July 8 is the last day with events.
+      const withoutJuly16 = events.filter((event) => event.id !== 'f');
+      const { setProps } = renderAgenda({ ...hideEmptyDays, events: withoutJuly16 });
+
+      focusDay('Tuesday, July 8');
+      setProps({ events: withoutJuly16.filter((event) => event.id !== 'd' && event.id !== 'e') });
+
+      await waitFor(() => {
+        expect(getDay('Saturday, July 5')).toHaveFocus();
+      });
+    });
+
+    it('should keep a cell to focus with Page Down when the next days have no events, and come back with Page Up', async () => {
+      // No event after July 5.
+      const { user } = renderAgenda({
+        ...hideEmptyDays,
+        events: events.filter((event) => ['a', 'b', 'c'].includes(event.id as string)),
+      });
+
+      focusDay('Thursday, July 3');
+      await user.keyboard('{PageDown}');
+      const emptyCell = await screen.findByRole('gridcell', { name: 'No upcoming events' });
+      expect(emptyCell).toHaveFocus();
+      expect(emptyCell).to.have.attribute('tabindex', '0');
+
+      await user.keyboard('{PageUp}');
+      await waitFor(() => {
+        expect(getDay('Thursday, July 3')).toHaveFocus();
+      });
+    });
   });
 
   describe('Page Up and Page Down', () => {
@@ -287,6 +331,29 @@ describe('AgendaView - keyboard navigation', () => {
     });
   });
 
+  // The browser lays out and scrolls the agenda.
+  describe.skipIf(isJSDOM)('scrolling', () => {
+    it('should scroll the focused day into view', async () => {
+      const { user } = render(
+        <div style={{ height: 300 }}>
+          <StandaloneAgendaView events={events} resources={[]} defaultVisibleDate={VISIBLE_DATE} />
+        </div>,
+      );
+      const grid = screen.getByRole('grid');
+      expect(grid.scrollHeight).to.be.greaterThan(grid.clientHeight);
+
+      focusDay('Thursday, July 3');
+      await user.keyboard('{Control>}{End}{/Control}');
+
+      const lastDay = getDay('Monday, July 14');
+      expect(lastDay).toHaveFocus();
+      const gridRect = grid.getBoundingClientRect();
+      const dayRect = lastDay.getBoundingClientRect();
+      expect(dayRect.top).to.be.at.least(gridRect.top);
+      expect(dayRect.bottom).to.be.at.most(gridRect.bottom + 1);
+    });
+  });
+
   describe('right-to-left', () => {
     function renderRtlAgenda() {
       return render(
@@ -360,18 +427,29 @@ describe('AgendaView - keyboard navigation', () => {
       ).not.to.equal(null);
     });
 
-    it('should move between the days and stay on the cell on Enter', async () => {
+    it('should move between the days and stay on the cell on Enter, as its events are not rendered', async () => {
       const { user } = renderLoadingAgenda();
 
       act(() => getLoadingDay('Thursday, July 3').focus());
       await user.keyboard('{ArrowDown}');
       expect(getLoadingDay('Friday, July 4')).toHaveFocus();
+      await user.keyboard('{ArrowUp}');
+      expect(getLoadingDay('Thursday, July 3')).toHaveFocus();
+
+      // Thursday 3 has two events once loaded.
       await user.keyboard('{Enter}');
-      expect(getLoadingDay('Friday, July 4')).toHaveFocus();
+      expect(getLoadingDay('Thursday, July 3')).toHaveFocus();
+      expect(screen.queryByRole('button', { name: /^Alpha/ })).to.equal(null);
     });
   });
 
   describe('ARIA', () => {
+    it('should keep a custom name', () => {
+      renderAgenda({ 'aria-label': 'Conference schedule' } as AgendaProps);
+
+      expect(screen.getByRole('grid')).to.have.attribute('aria-label', 'Conference schedule');
+    });
+
     it('should name the grid after the days it displays', () => {
       renderAgenda();
 

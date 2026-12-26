@@ -8,7 +8,10 @@ import { describe, it, expect } from 'vitest';
 describe('AgendaView - event deletion', () => {
   const { render } = createSchedulerRenderer({ clockConfig: new Date('2025-07-03Z') });
 
-  function renderEvents(titles: string[]) {
+  function renderEvents(
+    titles: string[],
+    props: { defaultPreferences?: { showEmptyDaysInAgenda?: boolean } } = {},
+  ) {
     const initialEvents = titles.map((title, index) =>
       EventBuilder.new()
         .id(`event-${index}`)
@@ -25,6 +28,7 @@ describe('AgendaView - event deletion', () => {
           resources={[]}
           onEventsChange={setEvents}
           visibleDate={new Date('2025-07-03T00:00:00Z')}
+          {...props}
         />
       );
     }
@@ -130,6 +134,30 @@ describe('AgendaView - event deletion', () => {
 
     await waitFor(() => {
       expect(document.activeElement).to.equal(screen.getByRole('button', { name: /Second/ }));
+    });
+  });
+
+  it('should move focus to the day cell after deleting the only event of the agenda', async () => {
+    renderEvents(['Only']);
+
+    await deleteThroughContextMenu(/Only/);
+
+    await waitFor(() => {
+      expect(document.activeElement).to.equal(
+        screen.getByRole('gridcell', { name: 'Thursday, July 3, has no events' }),
+      );
+    });
+  });
+
+  it('should move focus to the agenda after deleting its only event when the days without events are hidden', async () => {
+    renderEvents(['Only'], { defaultPreferences: { showEmptyDaysInAgenda: false } });
+
+    await deleteThroughContextMenu(/Only/);
+
+    await waitFor(() => {
+      expect(document.activeElement).to.equal(
+        screen.getByRole('gridcell', { name: 'No upcoming events' }),
+      );
     });
   });
 });

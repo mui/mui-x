@@ -93,6 +93,60 @@ export interface FocusFallbackSnapshot {
   eventId: string;
   occurrenceTimestamp: number;
   candidates: AgendaFallbackCandidate[];
+  /**
+   * In the agenda, where to go when no event is left: see `getAgendaDayFallbacks`.
+   */
+  dayFallbacks: AgendaDayFallbacks | null;
+}
+
+/**
+ * The day cells of the agenda to fall back to once no event is left to focus: the cell the
+ * removed element was in, then the following cells, then the preceding ones, nearest first, and
+ * last the tab stop of the agenda. Picked once the removal has landed, as a day goes away with its
+ * last event when the days without events are hidden (`showEmptyDaysInAgenda: false`).
+ */
+interface AgendaDayFallbacks {
+  cells: HTMLElement[];
+  view: HTMLElement;
+}
+
+const AGENDA_DAY_CELL_SELECTOR = `.${eventCalendarClasses.agendaViewEventsList}[role="gridcell"]`;
+
+/**
+ * Captures the day cells to fall back to when `element` (a day cell of the agenda, or an element
+ * inside one) goes away, while it is still in place.
+ */
+export function getAgendaDayFallbacks(element: HTMLElement): AgendaDayFallbacks | null {
+  const view = element.closest<HTMLElement>(`.${eventCalendarClasses.agendaView}`);
+  if (view == null) {
+    return null;
+  }
+  const ownCell = element.closest<HTMLElement>(AGENDA_DAY_CELL_SELECTOR);
+  const others = Array.from(view.querySelectorAll<HTMLElement>(AGENDA_DAY_CELL_SELECTOR)).filter(
+    (cell) => cell !== ownCell,
+  );
+  const following = others.filter(
+    (cell) => element.compareDocumentPosition(cell) === Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+  const preceding = others
+    .filter((cell) => element.compareDocumentPosition(cell) === Node.DOCUMENT_POSITION_PRECEDING)
+    .reverse();
+  return { cells: [...(ownCell ? [ownCell] : []), ...following, ...preceding], view };
+}
+
+/**
+ * The first of `fallbacks` still in the document, else the tab stop of the agenda.
+ */
+export function resolveAgendaDayFallback(fallbacks: AgendaDayFallbacks | null): HTMLElement | null {
+  if (fallbacks == null) {
+    return null;
+  }
+  return (
+    fallbacks.cells.find((cell) => cell.isConnected) ??
+    (fallbacks.view.isConnected
+      ? fallbacks.view.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')
+      : null)
+  );
 }
 
 /**
@@ -135,6 +189,7 @@ export function captureFocusFallback(
     eventId: String(eventId),
     occurrenceTimestamp,
     candidates,
+    dayFallbacks: isAgenda ? getAgendaDayFallbacks(element) : null,
   };
 }
 
@@ -169,7 +224,10 @@ export function resolveFocusFallback(
     return true;
   };
 
-  return pickNearestCandidate(snapshot.candidates.filter((candidate) => !isAlsoRemoved(candidate)));
+  return (
+    pickNearestCandidate(snapshot.candidates.filter((candidate) => !isAlsoRemoved(candidate))) ??
+    resolveAgendaDayFallback(snapshot.dayFallbacks)
+  );
 }
 
 /** The next of `survivors` after the removed element, else the previous one. */
@@ -190,8 +248,10 @@ export function resolveConnectedFocusFallback(snapshot: FocusFallbackSnapshot): 
   if (snapshot.owner != null) {
     return snapshot.owner;
   }
-  return pickNearestCandidate(
-    snapshot.candidates.filter((candidate) => candidate.element.isConnected),
+  return (
+    pickNearestCandidate(
+      snapshot.candidates.filter((candidate) => candidate.element.isConnected),
+    ) ?? resolveAgendaDayFallback(snapshot.dayFallbacks)
   );
 }
 
@@ -295,8 +355,11 @@ export function deleteOccurrenceAndRestoreFocus(
 
   store.deleteOccurrence(occurrence, (scope) => {
     onDelete?.();
-    const focusFallback = snapshot ? resolveFocusFallback(snapshot, scope ?? null) : null;
     // Deferred: a dialog's focus trap pulls back any focus moved while it is still mounted.
-    setTimeout(() => focusFallback?.focus());
+    // Resolved then too, once the removal has landed: a day of the agenda can go away with it.
+    setTimeout(() => {
+      const focusFallback = snapshot ? resolveFocusFallback(snapshot, scope ?? null) : null;
+      focusFallback?.focus();
+    });
   });
 }

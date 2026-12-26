@@ -1,21 +1,18 @@
 'use client';
 import * as React from 'react';
 import { useId } from '@base-ui/utils/useId';
-import { useStore } from '@base-ui/utils/store';
+import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect';
+import { activeElement, contains } from '@base-ui/utils/shadowDom';
 import { styled } from '@mui/material/styles';
-import type { SchedulerEventOccurrence } from '@mui/x-scheduler-internals/models';
-import {
-  getCalendarGridItemProps,
-  useCalendarGridCellKeyboard,
-} from '@mui/x-scheduler-internals/internals';
+import { useCalendarGridCellKeyboard } from '@mui/x-scheduler-internals/internals';
 import type { BaseTemporal } from '@mui/x-scheduler-internals/internals';
-import { schedulerOtherSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
-import { useEventCalendarStoreContext } from '@mui/x-scheduler-internals/use-event-calendar-store-context';
 import { useEventCalendarStyledContext } from '../../event-calendar/EventCalendarStyledContext';
 import { getCellFocusBackground } from '../utils/tokens';
-import { EventItem } from './event/event-item/EventItem';
-import { EventSkeleton } from './event-skeleton';
-import { EventContextMenuTrigger } from './event-context-menu';
+import {
+  getAgendaDayFallbacks,
+  isFocusOnDocument,
+  resolveAgendaDayFallback,
+} from '../utils/focus-utils';
 import { GridCellLabel } from './GridCellLabel';
 
 const EventsList = styled('div', {
@@ -34,18 +31,12 @@ const EventsList = styled('div', {
 }));
 
 /**
- * The cell of a day of the agenda, the one the keyboard moves to: like a cell of the month view,
- * Enter or F2 moves into its events.
+ * The keyboard behavior of a cell of the agenda, the only cell of its row: see
+ * `useCalendarGridCellKeyboard`. When the cell unmounts while focused (its day goes away with its
+ * last event, or the days without events stop being shown), focus moves to the nearest day.
  */
-export function AgendaDayCell(props: AgendaDayCellProps) {
-  const { date, occurrences, rowIndex } = props;
-
-  const store = useEventCalendarStoreContext();
-  const { classes } = useEventCalendarStyledContext();
-  const isLoading = useStore(store, schedulerOtherSelectors.isLoading);
-
+function useAgendaCellKeyboard(rowIndex: number) {
   const cellRef = React.useRef<HTMLDivElement>(null);
-  const labelId = useId();
 
   const keyboardProps = useCalendarGridCellKeyboard({
     rowType: 'day-grid',
@@ -55,6 +46,43 @@ export function AgendaDayCell(props: AgendaDayCellProps) {
     columnCount: 1,
     cellRef,
   });
+
+  // A layout cleanup runs before React detaches the cell, so the other days are still in place.
+  useIsoLayoutEffect(() => {
+    const cell = cellRef.current;
+    if (cell == null) {
+      return undefined;
+    }
+    return () => {
+      const ownerDocument = cell.ownerDocument;
+      if (!contains(cell, activeElement(ownerDocument))) {
+        return;
+      }
+      const fallbacks = getAgendaDayFallbacks(cell);
+      queueMicrotask(() => {
+        // Focus moved somewhere else in the meantime, for example to the days of another page.
+        if (isFocusOnDocument(ownerDocument)) {
+          resolveAgendaDayFallback(fallbacks)?.focus({ preventScroll: true });
+        }
+      });
+    };
+  }, []);
+
+  return { cellRef, keyboardProps };
+}
+
+/**
+ * The cell of a day of the agenda, the one the keyboard moves to: like a cell of the month view,
+ * Enter or F2 moves into its events.
+ * The events are rendered by the parent, which does not read the grid, so moving between the days
+ * does not render them again.
+ */
+export function AgendaDayCell(props: AgendaDayCellProps) {
+  const { date, eventCount, rowIndex, children } = props;
+
+  const { classes } = useEventCalendarStyledContext();
+  const labelId = useId();
+  const { cellRef, keyboardProps } = useAgendaCellKeyboard(rowIndex);
 
   return (
     <EventsList
@@ -66,25 +94,8 @@ export function AgendaDayCell(props: AgendaDayCellProps) {
       onFocus={scrollIntoViewOnFocus}
       {...keyboardProps}
     >
-      <GridCellLabel id={labelId} day={date} eventCount={occurrences.length} />
-      {isLoading && (
-        <div className={classes.agendaViewEventListItem}>
-          <EventSkeleton data-variant="agenda" />
-        </div>
-      )}
-      {!isLoading &&
-        occurrences.map((occurrence) => (
-          <div key={occurrence.key} className={classes.agendaViewEventListItem}>
-            <EventContextMenuTrigger occurrence={occurrence}>
-              <EventItem
-                {...getCalendarGridItemProps(occurrence.key)}
-                occurrence={occurrence}
-                date={date}
-                variant="regular"
-              />
-            </EventContextMenuTrigger>
-          </div>
-        ))}
+      <GridCellLabel id={labelId} day={date} eventCount={eventCount} />
+      {children}
     </EventsList>
   );
 }
@@ -95,13 +106,31 @@ interface AgendaDayCellProps {
    */
   date: BaseTemporal.PlainDate;
   /**
-   * The events of the day, sorted.
+   * The number of events of the day, for the name of the cell.
    */
-  occurrences: SchedulerEventOccurrence[];
+  eventCount: number;
   /**
    * The index of the day among the days of the agenda.
    */
   rowIndex: number;
+  /**
+   * The events of the day.
+   */
+  children: React.ReactNode;
+}
+
+/**
+ * The only cell of the agenda when it has no day to display, so the agenda keeps a tab stop, and
+ * Page Up and Page Down keep moving to the other days.
+ */
+export function AgendaEmptyCell(props: { children?: React.ReactNode }) {
+  const { cellRef, keyboardProps } = useAgendaCellKeyboard(0);
+
+  return (
+    <div ref={cellRef} role="gridcell" aria-colindex={1} aria-colspan={2} {...keyboardProps}>
+      {props.children}
+    </div>
+  );
 }
 
 // The grid moves focus between its cells without scrolling, so the agenda brings the cell into view.

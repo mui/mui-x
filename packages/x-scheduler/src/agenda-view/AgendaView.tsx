@@ -29,6 +29,7 @@ import {
   getPlainDateKey,
   getStartOfWeekDayNumber,
   getWeekNumber,
+  getCalendarGridItemProps,
 } from '@mui/x-scheduler-internals/internals';
 import type { BaseTemporal } from '@mui/x-scheduler-internals/internals';
 import {
@@ -37,7 +38,10 @@ import {
 } from '@mui/x-scheduler-internals/scheduler-selectors';
 import clsx from 'clsx';
 import type { AgendaViewProps } from './AgendaView.types';
-import { AgendaDayCell } from '../internals/components/AgendaDayCell';
+import { AgendaDayCell, AgendaEmptyCell } from '../internals/components/AgendaDayCell';
+import { EventItem } from '../internals/components/event/event-item/EventItem';
+import { EventSkeleton } from '../internals/components/event-skeleton';
+import { EventContextMenuTrigger } from '../internals/components/event-context-menu';
 import { useEventCalendarStyledContext } from '../event-calendar/EventCalendarStyledContext';
 import {
   formatVisibleDays,
@@ -55,12 +59,6 @@ const getAgendaViewRootStyles = ({ theme }: { theme: Theme }) => ({
   overflowY: 'auto' as const,
   position: 'relative' as const,
 });
-
-// Rendered instead of the grid when there is no day to display, so its status is not in a grid.
-const AgendaViewRoot = styled('div', {
-  name: 'MuiEventCalendar',
-  slot: 'AgendaView',
-})(getAgendaViewRootStyles);
 
 const AgendaViewGrid = styled(CalendarGrid.Root, {
   name: 'MuiEventCalendar',
@@ -214,7 +212,7 @@ export const AgendaView = React.memo(
     forwardedRef: React.ForwardedRef<HTMLDivElement>,
   ) {
     // Context hooks
-    const { schedulerId, classes, localeText } = useEventCalendarStyledContext();
+    const { classes, localeText } = useEventCalendarStyledContext();
     const store = useEventCalendarStoreContext();
 
     // Selector hooks
@@ -255,9 +253,16 @@ export const AgendaView = React.memo(
       return result;
     }, [days, occurrencesMap, showWeekNumber, weekInfo]);
 
-    // One row per day, each with a single cell the keyboard moves to.
-    const rows = React.useMemo(() => days.map((day) => [day]), [days]);
-    const rowsPerType = React.useMemo(() => ({ 'day-grid': days.length }), [days.length]);
+    const visiblePlainDate = useStore(store, schedulerOtherSelectors.visiblePlainDate);
+    const hasDays = days.length > 0;
+
+    // One row per day, each with a single cell the keyboard moves to. Without days, a single row
+    // keeps a cell to focus, so Page Up and Page Down still move to the other days.
+    const rows = React.useMemo(
+      () => (hasDays ? days.map((day) => [day]) : [[visiblePlainDate]]),
+      [hasDays, days, visiblePlainDate],
+    );
+    const rowsPerType = React.useMemo(() => ({ 'day-grid': rows.length }), [rows.length]);
     // Today, else the first day.
     const defaultFocusedCell = React.useMemo(
       () => getDefaultFocusedCell(rows, 'day-grid', [nowDayNumber]),
@@ -265,42 +270,45 @@ export const AgendaView = React.memo(
     );
     const pageNavigation = useCalendarGridPageNavigation(rows);
 
-    // While loading, the days can be empty too (hidden weekends): nothing to show yet.
-    if (days.length === 0) {
-      return (
-        <AgendaViewRoot
-          {...props}
-          ref={forwardedRef}
-          className={clsx(props.className, classes.agendaView)}
-        >
-          {!isLoading && (
-            <AgendaViewEmptyState className={classes.agendaViewEmptyState} role="status">
-              {localeText.agendaViewEmptyStateLabel}
-            </AgendaViewEmptyState>
-          )}
-        </AgendaViewRoot>
-      );
-    }
-
     let ariaRowIndex = 0;
+    // Without days, the grid is still named after the dates it would display.
+    let labelDays = days;
+    if (!hasDays) {
+      labelDays = baseVisibleDays.length > 0 ? baseVisibleDays : [visiblePlainDate];
+    }
 
     return (
       <AgendaViewGrid
+        // Before the props, so a custom name replaces it.
+        aria-label={localeText.calendarGridAriaLabel(formatVisibleDays(locale, labelDays))}
         {...props}
         ref={forwardedRef}
         className={clsx(props.className, classes.agendaView)}
-        aria-label={localeText.calendarGridAriaLabel(formatVisibleDays(locale, days))}
         rowTypes={AGENDA_ROW_TYPES}
         rowsPerType={rowsPerType}
         defaultFocusedCell={defaultFocusedCell}
-        tabStopResetKey={`${getDayNumber(days[0])}-${getDayNumber(days[days.length - 1])}`}
+        tabStopResetKey={
+          hasDays ? `${getDayNumber(days[0])}-${getDayNumber(days[days.length - 1])}` : 'empty'
+        }
         actionsRef={pageNavigation.actionsRef}
         onPageNavigation={pageNavigation.onPageNavigation}
         aria-rowcount={
-          days.length + daysWithOccurrences.filter((day) => day.isFirstDayOfWeek).length
+          rows.length + daysWithOccurrences.filter((day) => day.isFirstDayOfWeek).length
         }
         aria-colcount={2}
       >
+        {!hasDays && (
+          <div role="row" aria-rowindex={1}>
+            <AgendaEmptyCell>
+              {/* While loading, the days can be empty too (hidden weekends): nothing to say yet. */}
+              {!isLoading && (
+                <AgendaViewEmptyState className={classes.agendaViewEmptyState} role="status">
+                  {localeText.agendaViewEmptyStateLabel}
+                </AgendaViewEmptyState>
+              )}
+            </AgendaEmptyCell>
+          </div>
+        )}
         {daysWithOccurrences.map(
           ({ date, occurrences, isFirstDayOfWeek, weekNumber }, dayIndex) => {
             const dateKey = getPlainDateKey(date);
@@ -330,13 +338,11 @@ export const AgendaView = React.memo(
                 )}
                 <AgendaViewRow
                   className={classes.agendaViewRow}
-                  id={`${schedulerId}-AgendaViewRow-${dateKey}`}
                   role="row"
                   aria-rowindex={ariaRowIndex}
                 >
                   <DayHeaderCell
                     className={classes.agendaViewDayHeaderCell}
-                    id={`${schedulerId}-DayHeaderCell-${dateKey}`}
                     role="rowheader"
                     aria-colindex={1}
                     aria-label={formatWeekdayMonthAndDayOfMonth(locale, date)}
@@ -364,7 +370,26 @@ export const AgendaView = React.memo(
                       </AgendaYearAndMonthLabel>
                     </WeekDayCell>
                   </DayHeaderCell>
-                  <AgendaDayCell date={date} occurrences={occurrences} rowIndex={dayIndex} />
+                  <AgendaDayCell date={date} eventCount={occurrences.length} rowIndex={dayIndex}>
+                    {isLoading && (
+                      <div className={classes.agendaViewEventListItem}>
+                        <EventSkeleton data-variant="agenda" />
+                      </div>
+                    )}
+                    {!isLoading &&
+                      occurrences.map((occurrence) => (
+                        <div key={occurrence.key} className={classes.agendaViewEventListItem}>
+                          <EventContextMenuTrigger occurrence={occurrence}>
+                            <EventItem
+                              {...getCalendarGridItemProps(occurrence.key)}
+                              occurrence={occurrence}
+                              date={date}
+                              variant="regular"
+                            />
+                          </EventContextMenuTrigger>
+                        </div>
+                      ))}
+                  </AgendaDayCell>
                 </AgendaViewRow>
               </React.Fragment>
             );

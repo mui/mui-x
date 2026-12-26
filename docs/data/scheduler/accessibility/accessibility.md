@@ -86,7 +86,7 @@ Instead, each successor describes the dependencies it waits on, for example "Can
 
 ### Agenda view
 
-The agenda uses the same grid as the [Month view](#month-view), with one row per day: the day header is its row header, and its cell holds the day's events.
+The agenda is a [calendar grid](#calendar-grid) with one row per day: the day header is its row header, and its cell holds the day's events.
 Today's day header carries `aria-current="date"`.
 
 ### Main calendar region
@@ -120,7 +120,7 @@ The Week, Day, Month, and Agenda views implement the [grid pattern](https://www.
 
 **Month view** exposes the header row and one day-grid row per week. Arrow keys move between the header and each week row, and between individual weeks.
 
-**Agenda view** exposes one row per day. Arrow keys move between the days, and <kbd class="key">C</kbd> does nothing, as the agenda doesn't create events.
+**Agenda view** exposes one row per day. <kbd class="key">Arrow Up</kbd> and <kbd class="key">Arrow Down</kbd> move between the days, <kbd class="key">Arrow Left</kbd> and <kbd class="key">Arrow Right</kbd> do nothing, and <kbd class="key">C</kbd> does nothing either, as the agenda doesn't create events.
 
 In right-to-left layouts, <kbd class="key">Arrow Left</kbd> and <kbd class="key">Arrow Right</kbd> are swapped, so the focus follows the visual direction.
 
@@ -194,7 +194,7 @@ The dialog is labeled by its event title via `aria-labelledby`.
 - When the dialog shows the General and Recurrence tabs, the General tab panel uses `role="tabpanel"` with `aria-labelledby` pointing to its tab; without tabs the panel claims no tab semantics. The panel and its attributes stay owned by the dialog when the tab content is replaced through the [`eventDialogGeneralTab` slot](/x/react-scheduler/components/event-dialog/).
 - The Recurrence tab panel uses `role="tabpanel"` with `aria-labelledby` pointing to its tab.
 - The recurring scope confirmation dialog radio group has an `aria-label` (default: `"Editing recurring events scope"`).
-- The delete confirmation dialog, unlike the Event Dialog itself, is modal. It is labeled by its title via `aria-labelledby` and described by its message via `aria-describedby`. On Cancel, Escape, or a backdrop click, nothing is deleted and focus returns to the control that opened it (the toolbar's Delete button, the dialog's own Delete event button, or the event itself from the context menu). Once a deletion is confirmed, focus moves to the grid cell that owned the event, or in the agenda view to the next event, or the previous one if none follows.
+- The delete confirmation dialog, unlike the Event Dialog itself, is modal. It is labeled by its title via `aria-labelledby` and described by its message via `aria-describedby`. On Cancel, Escape, or a backdrop click, nothing is deleted and focus returns to the control that opened it (the toolbar's Delete button, the dialog's own Delete event button, or the event itself from the context menu). Once a deletion is confirmed, focus moves to the grid cell that owned the event, or in the agenda view to the next event, to the previous one if none follows, and to the nearest day when no event is left.
 
 ## More Events popover
 
