@@ -2294,11 +2294,13 @@ describe('useChat', () => {
         activeConversationId: 'c-new',
         conversations: [{ id: 'c-new' }],
       });
+      let stopCallsAfterStop = 0;
       const unsubscribe = store.registerStoreEffect(
         (state) => state.isStreaming,
         (_, isStreaming) => {
           if (!isStreaming) {
             view.result.current.chat.stopStreaming();
+            stopCallsAfterStop = vi.mocked(view.adapter.stop!).mock.calls.length;
           }
         },
       );
@@ -2317,6 +2319,8 @@ describe('useChat', () => {
 
       expect(view.signals[0].aborted).toBe(true);
       expect(view.adapter.stop).toHaveBeenCalledTimes(1);
+      // Not later: a shared adapter may already serve another request by then.
+      expect(stopCallsAfterStop).toBe(1);
       unsubscribe();
     });
 

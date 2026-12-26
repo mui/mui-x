@@ -20,6 +20,7 @@ import {
   getErrorMessage,
   getMessageIdFromError,
 } from './useChatControllerHelpers';
+import { hasConversationConflict } from '../../stream/streamHelpers';
 import { createRealtimeActions } from './realtimeActions';
 import { createConversationActions } from './conversationActions';
 import { createRealtimeMessageBuffer } from './realtimeMessageBuffer';
@@ -116,7 +117,9 @@ export function useChatController<Cursor = string>({
   const stopStreaming = React.useCallback(() => {
     const run = inFlightRunRef.current;
     // A reply that already ended, or was stopped before, has nothing left to cancel on the server.
-    const isCancelling = run != null && !run.isFinished && !run.isStopRequested;
+    // One that ended on a conflicting `start` still has: its request is cancelled right after.
+    const isCancelling =
+      run != null && !run.isStopRequested && (!run.isFinished || hasConversationConflict(run));
     if (isCancelling) {
       // The run stays in the slot until the adapter settles; a later stop or unmount must skip it.
       run.isStopRequested = true;
