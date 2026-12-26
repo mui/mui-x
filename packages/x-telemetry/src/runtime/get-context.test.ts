@@ -63,7 +63,7 @@ describe.runIf(isJSDOM)('getRuntimePackageHash', () => {
     const result = await getRuntimePackageHash();
 
     expect(result).toBe(nodeHash('fetched-app'));
-    expect(fetchSpy).toHaveBeenCalledWith('/package.json');
+    expect(fetchSpy).toHaveBeenCalledWith('/package.json', expect.anything());
   });
 
   it('should return null when fetch fails', async () => {
@@ -75,6 +75,26 @@ describe.runIf(isJSDOM)('getRuntimePackageHash', () => {
     const result = await getRuntimePackageHash();
 
     expect(result).toBeNull();
+  });
+
+  it('should return null when the server never answers', async () => {
+    vi.useFakeTimers();
+    try {
+      fetchSpy.mockImplementation(
+        (_url: string, { signal }: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            signal!.addEventListener('abort', () => reject(new Error('aborted')));
+          }),
+      );
+
+      const { getRuntimePackageHash } = await import('./get-context');
+      const result = getRuntimePackageHash();
+      await vi.advanceTimersByTimeAsync(3000);
+
+      expect(await result).toBe(null);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('should return null when fetch returns 404', async () => {

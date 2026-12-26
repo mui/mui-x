@@ -115,8 +115,11 @@ async function getRuntimePackageHash(): Promise<string | null> {
   // Dev servers often serve package.json from project root
   // (works with Vite, webpack-dev-server, and most static dev setups)
   if (typeof window !== 'undefined') {
+    // Every event waits for this lookup, so a server that never answers must not block them.
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3000);
     try {
-      const res = await fetch('/package.json');
+      const res = await fetch('/package.json', { signal: controller.signal });
       if (res.ok) {
         const pkg = await res.json();
         if (pkg.name && typeof pkg.name === 'string') {
@@ -125,6 +128,8 @@ async function getRuntimePackageHash(): Promise<string | null> {
       }
     } catch {
       // Not served by this dev server, skip
+    } finally {
+      clearTimeout(timeout);
     }
   }
 
