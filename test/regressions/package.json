@@ -37,7 +37,7 @@
     "@types/react": "catalog:",
     "@types/semver": "catalog:",
     "@vitejs/plugin-react": "catalog:",
-    "minimatch": "11.0.12",
+    "minimatch": "11.0.22",
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-router": "catalog:",
