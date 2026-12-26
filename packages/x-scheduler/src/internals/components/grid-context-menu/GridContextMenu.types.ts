@@ -13,5 +13,9 @@ export interface GridContextMenuProps {
    * The "New event" item is not rendered when it is not provided.
    */
   createEvent?: (event?: Event) => void;
+  /**
+   * Pastes the copied or cut event at the right-clicked date and resource, when allowed.
+   */
+  pasteEvent?: () => void;
   onClose: () => void;
 }

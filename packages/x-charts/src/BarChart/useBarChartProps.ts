@@ -151,6 +151,8 @@ export const useBarChartProps = (props: UseBarChartProps) => {
     skipAnimation,
     brushConfig,
     plugins: BAR_CHART_PLUGINS,
+    slots,
+    slotProps,
   };
 
   const barPlotProps: BarPlotProps = {

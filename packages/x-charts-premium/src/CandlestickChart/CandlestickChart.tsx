@@ -16,12 +16,12 @@ import type {
 } from '@mui/x-charts/ChartsOverlay';
 import type { MakeOptional } from '@mui/x-internals/types';
 import { useThemeProps } from '@mui/material/styles';
-import type { ChartsSlotProps, ChartsSlots } from '@mui/x-charts/internals';
 import { ChartsAxisHighlight } from '@mui/x-charts/ChartsAxisHighlight';
 import type { ChartsAxisHighlightProps } from '@mui/x-charts/ChartsAxisHighlight';
 import { ChartsLayerContainer } from '@mui/x-charts/ChartsLayerContainer';
 import { ChartsSvgLayer } from '@mui/x-charts/ChartsSvgLayer';
 import { ChartsToolbarPro } from '@mui/x-charts-pro/ChartsToolbarPro';
+import type { ChartsSlotPropsPro, ChartsSlotsPro } from '@mui/x-charts-pro/internals';
 import type {
   ChartsToolbarProSlotProps,
   ChartsToolbarProSlots,
@@ -46,7 +46,7 @@ export interface CandlestickChartSlots
     ChartsOverlaySlots,
     ChartsTooltipSlots,
     ChartsToolbarProSlots,
-    Partial<ChartsSlots> {}
+    Partial<ChartsSlotsPro> {}
 export interface CandlestickChartSlotProps
   extends
     ChartsAxisSlotProps,
@@ -54,7 +54,7 @@ export interface CandlestickChartSlotProps
     ChartsOverlaySlotProps,
     ChartsTooltipSlotProps,
     ChartsToolbarProSlotProps,
-    Partial<ChartsSlotProps> {}
+    Partial<ChartsSlotPropsPro> {}
 
 export type OHLCSeries = MakeOptional<OHLCSeriesType, 'type'>;
 

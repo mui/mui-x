@@ -1,5 +1,10 @@
 import { createRenderer, screen, act } from '@mui/internal-test-utils';
+import type * as React from 'react';
+import { BarChart } from '@mui/x-charts/BarChart';
 import { LineChart } from '@mui/x-charts/LineChart';
+import { PieChart } from '@mui/x-charts/PieChart';
+import { RadarChart } from '@mui/x-charts/RadarChart';
+import { ScatterChart } from '@mui/x-charts/ScatterChart';
 import { Toolbar, ToolbarButton } from '@mui/x-charts/Toolbar';
 import { describe, it, expect } from 'vitest';
 
@@ -271,6 +276,56 @@ describe('Charts Toolbar', () => {
 
       expect(document.body).toHaveFocus();
       expect(screen.getByRole('button', { name: 'Item 3' })).to.have.attribute('tabindex', '0');
+    });
+  });
+});
+
+describe('Charts Toolbar - slotProps from the chart', () => {
+  const { render } = createRenderer();
+
+  function CustomToolbar() {
+    return (
+      <Toolbar>
+        <ToolbarButton>A</ToolbarButton>
+      </Toolbar>
+    );
+  }
+
+  const toolbarProps = {
+    width: 300,
+    height: 200,
+    showToolbar: true,
+    slots: { toolbar: CustomToolbar },
+    slotProps: { baseIconButton: { 'data-from-chart': '' } },
+  } as const;
+
+  const charts: Record<string, React.JSX.Element> = {
+    BarChart: (
+      <BarChart
+        {...toolbarProps}
+        series={[{ data: [1, 2] }]}
+        xAxis={[{ scaleType: 'band', data: ['A', 'B'] }]}
+      />
+    ),
+    LineChart: (
+      <LineChart {...toolbarProps} series={[{ data: [1, 2] }]} xAxis={[{ data: [1, 2] }]} />
+    ),
+    ScatterChart: <ScatterChart {...toolbarProps} series={[{ data: [{ x: 1, y: 1 }] }]} />,
+    PieChart: <PieChart {...toolbarProps} series={[{ data: [{ id: 0, value: 1 }] }]} />,
+    RadarChart: (
+      <RadarChart
+        {...toolbarProps}
+        radar={{ max: 4, metrics: ['a', 'b', 'c'] }}
+        series={[{ data: [1, 3, 2] }]}
+      />
+    ),
+  };
+
+  Object.entries(charts).forEach(([name, chart]) => {
+    it(`should pass slotProps from ${name} to a custom toolbar`, () => {
+      render(chart);
+
+      expect(screen.getByRole('button', { name: 'A' })).to.have.attribute('data-from-chart');
     });
   });
 });

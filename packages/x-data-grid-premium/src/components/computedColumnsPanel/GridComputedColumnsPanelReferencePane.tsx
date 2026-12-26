@@ -287,7 +287,12 @@ function GridComputedColumnsPanelReferencePane(props: GridComputedColumnsPanelRe
             fullWidth
             slotProps={{
               input: {
-                startAdornment: <rootProps.slots.pivotSearchIcon fontSize="small" />,
+                startAdornment: (
+                  <rootProps.slots.pivotSearchIcon
+                    fontSize="small"
+                    {...rootProps.slotProps?.baseIcon}
+                  />
+                ),
                 endAdornment: query ? (
                   <rootProps.slots.baseIconButton
                     edge="end"
@@ -295,7 +300,10 @@ function GridComputedColumnsPanelReferencePane(props: GridComputedColumnsPanelRe
                     onClick={() => setQuery('')}
                     aria-label={getLocaleText('pivotSearchControlClear')}
                   >
-                    <rootProps.slots.pivotSearchClearIcon fontSize="small" />
+                    <rootProps.slots.pivotSearchClearIcon
+                      fontSize="small"
+                      {...rootProps.slotProps?.baseIcon}
+                    />
                   </rootProps.slots.baseIconButton>
                 ) : null,
               },

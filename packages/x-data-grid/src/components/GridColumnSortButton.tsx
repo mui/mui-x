@@ -50,6 +50,7 @@ const GridColumnSortButtonRoot = styled(NotRendered<GridSlotProps['baseIconButto
 
 function getIcon(
   icons: GridSlotsComponent,
+  baseIconProps: GridSlotProps['baseIcon'] | undefined,
   direction: GridSortDirection,
   className: string,
   sortingOrder: readonly GridSortDirection[],
@@ -65,7 +66,14 @@ function getIcon(
     Icon = icons.columnUnsortedIcon;
     iconProps.sortingOrder = sortingOrder;
   }
-  return Icon ? <Icon fontSize="small" className={className} {...iconProps} /> : null;
+  return Icon ? (
+    <Icon
+      fontSize="small"
+      {...baseIconProps}
+      className={clsx(className, baseIconProps?.className)}
+      {...iconProps}
+    />
+  ) : null;
 }
 
 function GridColumnSortButton(props: GridColumnSortButtonProps) {
@@ -75,7 +83,13 @@ function GridColumnSortButton(props: GridColumnSortButtonProps) {
   const ownerState = { ...props, classes: rootProps.classes };
   const classes = useUtilityClasses(ownerState);
 
-  const iconElement = getIcon(rootProps.slots, direction, classes.icon, sortingOrder);
+  const iconElement = getIcon(
+    rootProps.slots,
+    rootProps.slotProps?.baseIcon,
+    direction,
+    classes.icon,
+    sortingOrder,
+  );
 
   if (!iconElement) {
     return null;

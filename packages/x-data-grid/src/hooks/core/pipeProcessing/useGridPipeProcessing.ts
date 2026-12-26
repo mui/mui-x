@@ -115,8 +115,7 @@ export const useGridPipeProcessing = (apiRef: RefObject<GridPrivateApiCommon>) =
     cache.current[group]!.appliers[id] = applier;
 
     return () => {
-      const { [id]: removedGroupApplier, ...otherAppliers } = cache.current[group]!.appliers;
-      cache.current[group]!.appliers = otherAppliers;
+      delete cache.current[group]!.appliers[id];
     };
   }, []);
 

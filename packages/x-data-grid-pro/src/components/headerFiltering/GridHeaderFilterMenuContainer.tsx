@@ -72,7 +72,10 @@ function GridHeaderFilterMenuContainer(props: {
           variant="dot"
           badgeContent={showClearItem ? 1 : 0}
         >
-          <rootProps.slots.openFilterButtonIcon fontSize="inherit" />
+          <rootProps.slots.openFilterButtonIcon
+            {...rootProps.slotProps?.baseIcon}
+            fontSize="inherit"
+          />
         </rootProps.slots.baseBadge>
       </rootProps.slots.baseIconButton>
       <rootProps.slots.headerFilterMenu

@@ -47,7 +47,12 @@ function GridHeaderFilterMenu({
         {showClearItem && [
           <rootProps.slots.baseMenuItem
             key="filter-menu-clear-filter"
-            iconStart={<rootProps.slots.columnMenuClearIcon fontSize="small" />}
+            iconStart={
+              <rootProps.slots.columnMenuClearIcon
+                fontSize="small"
+                {...rootProps.slotProps?.baseIcon}
+              />
+            }
             onClick={() => {
               clearFilterItem?.();
               hideMenu();
@@ -69,7 +74,14 @@ function GridHeaderFilterMenu({
             <rootProps.slots.baseMenuItem
               key={`${field}-${op.value}`}
               iconStart={
-                selected ? <rootProps.slots.menuItemCheckIcon fontSize="small" /> : <span />
+                selected ? (
+                  <rootProps.slots.menuItemCheckIcon
+                    fontSize="small"
+                    {...rootProps.slotProps?.baseIcon}
+                  />
+                ) : (
+                  <span />
+                )
               }
               onClick={() => {
                 applyFilterChanges({ ...item, operator: op.value });

@@ -32,7 +32,12 @@ export function GridColumnMenuRowUngroupItem(props: GridColumnMenuItemProps) {
     return (
       <rootProps.slots.baseMenuItem
         onClick={ungroupColumn}
-        iconStart={<rootProps.slots.columnMenuUngroupIcon fontSize="small" />}
+        iconStart={
+          <rootProps.slots.columnMenuUngroupIcon
+            fontSize="small"
+            {...rootProps.slotProps?.baseIcon}
+          />
+        }
       >
         {apiRef.current.getLocaleText('unGroupColumn')(name)}
       </rootProps.slots.baseMenuItem>
@@ -42,7 +47,9 @@ export function GridColumnMenuRowUngroupItem(props: GridColumnMenuItemProps) {
   return (
     <rootProps.slots.baseMenuItem
       onClick={groupColumn}
-      iconStart={<rootProps.slots.columnMenuGroupIcon fontSize="small" />}
+      iconStart={
+        <rootProps.slots.columnMenuGroupIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
+      }
     >
       {apiRef.current.getLocaleText('groupColumn')(name)}
     </rootProps.slots.baseMenuItem>
