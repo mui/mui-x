@@ -1,9 +1,14 @@
 import type * as React from 'react';
 import { describe, it, expect } from 'vitest';
-import { computeFlexColumnsWidth, createColumnsState } from './gridColumnsUtils';
+import {
+  computeFlexColumnsWidth,
+  createColumnsState,
+  hydrateColumnsWidth,
+} from './gridColumnsUtils';
 import type { GridColDef } from '../../../models/colDef/gridColDef';
 import type { GridApiCommunity } from '../../../models/api/gridApiCommunity';
-import type { GridColumnsState } from './gridColumnsInterfaces';
+import type { GridColumnsRawState, GridColumnsState } from './gridColumnsInterfaces';
+import type { GridDimensions } from '../dimensions';
 
 describe('gridColumnsUtils', () => {
   describe('createColumnsState', () => {
@@ -72,6 +77,58 @@ describe('gridColumnsUtils', () => {
       expect(stateWithRenderHeader.lookup.default.renderCell).toBeUndefined();
       expect(stateWithRenderHeader.lookup.number.renderCell).toBeUndefined();
       expect(stateWithRenderHeader.lookup.string.renderCell).toBeUndefined();
+    });
+  });
+
+  describe('hydrateColumnsWidth', () => {
+    const hydrateColumns = (columns: GridColDef[], dimensions?: GridDimensions) => {
+      const rawState: GridColumnsRawState = {
+        orderedFields: columns.map((column) => column.field),
+        lookup: Object.fromEntries(columns.map((column) => [column.field, column])),
+        columnVisibilityModel: {},
+        initialColumnVisibilityModel: {},
+      };
+      return hydrateColumnsWidth(rawState, dimensions).lookup;
+    };
+
+    const getComputedWidth = (column: Omit<GridColDef, 'field'>) =>
+      hydrateColumns([{ field: 'column', ...column }]).column.computedWidth;
+
+    it('should respect a `minWidth` of 0', () => {
+      expect(getComputedWidth({ width: 30, minWidth: 0 })).to.equal(30);
+    });
+
+    it('should respect a `width` of 0', () => {
+      expect(getComputedWidth({ width: 0, minWidth: 0 })).to.equal(0);
+    });
+
+    it('should respect a `maxWidth` of 0', () => {
+      expect(getComputedWidth({ width: 30, minWidth: 0, maxWidth: 0 })).to.equal(0);
+    });
+
+    it('should use the default dimensions when the values are missing or NaN', () => {
+      expect(getComputedWidth({})).to.equal(100);
+      expect(getComputedWidth({ width: 30 })).to.equal(50);
+      expect(getComputedWidth({ width: Number.NaN })).to.equal(100);
+      expect(getComputedWidth({ width: 30, minWidth: Number.NaN })).to.equal(50);
+      expect(getComputedWidth({ width: 200, maxWidth: Number.NaN })).to.equal(200);
+    });
+
+    it('should respect a `minWidth` of 0 for flex columns', () => {
+      const lookup = hydrateColumns(
+        [
+          { field: 'id', flex: 1, minWidth: 0 },
+          { field: 'name', flex: 2, minWidth: 0 },
+        ],
+        {
+          viewportOuterSize: { width: 120 },
+          hasScrollY: false,
+          scrollbarSize: 0,
+        } as GridDimensions,
+      );
+
+      expect(lookup.id.computedWidth).to.equal(40);
+      expect(lookup.name.computedWidth).to.equal(80);
     });
   });
 
