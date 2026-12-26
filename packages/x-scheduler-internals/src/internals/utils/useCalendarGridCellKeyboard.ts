@@ -17,7 +17,15 @@ import { useCalendarGridCellsRefsContext } from './CalendarGridCellsRefsContext'
 export function useCalendarGridCellKeyboard(
   parameters: useCalendarGridCellKeyboard.Parameters,
 ): useCalendarGridCellKeyboard.ReturnValue {
-  const { rowType, rowIndex, columnIndex, cellRef, createEvent, onEnter } = parameters;
+  const {
+    rowType,
+    rowIndex,
+    columnIndex,
+    columnCount: columnCountParam,
+    cellRef,
+    createEvent,
+    onEnter,
+  } = parameters;
 
   const { focusCell, isTabStop, enterCell, registerCell, navigatePage, rowTypes, rowsPerType } =
     useCalendarGridRootContext();
@@ -50,7 +58,7 @@ export function useCalendarGridCellKeyboard(
     }
 
     const target = getNavigationTarget(event.key, rowType, rowIndex, columnIndex, {
-      columnCount: cellsRefs.current.length,
+      columnCount: columnCountParam ?? cellsRefs.current.length,
       rowTypes,
       rowsPerType,
       isRtl,
@@ -90,6 +98,11 @@ export namespace useCalendarGridCellKeyboard {
     rowType: GridRowType;
     rowIndex: number;
     columnIndex: number;
+    /**
+     * The number of columns of the row, for a cell rendered outside of a `CompositeList`.
+     * Defaults to the number of cells registered in the row's `CalendarGridCellsRefsContext`.
+     */
+    columnCount?: number;
     cellRef: React.RefObject<HTMLDivElement | null>;
     /**
      * Creates an event in the cell when C is pressed, `undefined` when the cell can't create one.
