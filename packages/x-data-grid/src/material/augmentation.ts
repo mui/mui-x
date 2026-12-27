@@ -98,4 +98,7 @@ declare module '@mui/x-data-grid' {
   interface BaseChipPropsOverrides {
     material?: Partial<ChipProps>;
   }
+  interface FilterInputPropsOverrides {
+    material?: Pick<TextFieldProps, 'variant'>;
+  }
 }

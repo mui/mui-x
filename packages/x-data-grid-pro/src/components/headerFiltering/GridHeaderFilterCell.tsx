@@ -427,16 +427,18 @@ const GridHeaderFilterCell = forwardRef<HTMLDivElement, GridHeaderFilterCellProp
               clearButton={clearButton}
               disabled={isFilterReadOnly || isNoInputOperator}
               tabIndex={-1}
+              {...(isNoInputOperator ? { value: '' } : {})}
+              {...currentOperator?.InputComponentProps}
+              {...InputComponentProps}
               slotProps={{
                 root: {
                   size: 'small',
                   label: capitalize(label),
                   placeholder: '',
+                  ...currentOperator?.InputComponentProps?.slotProps?.root,
+                  ...InputComponentProps?.slotProps?.root,
                 } as any,
               }}
-              {...(isNoInputOperator ? { value: '' } : {})}
-              {...currentOperator?.InputComponentProps}
-              {...InputComponentProps}
             />
           ) : null}
         </React.Fragment>

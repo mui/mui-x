@@ -1,4 +1,5 @@
 import type * as React from 'react';
+import { inputBaseClasses } from '@mui/material/InputBase';
 import { inputClasses } from '@mui/material/Input';
 import { inputLabelClasses } from '@mui/material/InputLabel';
 import {
@@ -590,7 +591,9 @@ describe('<DataGrid /> - Filter panel', () => {
             filterPanel: {
               filterFormProps: {
                 valueInputProps: {
-                  InputComponentProps: { slotProps: { root: { variant: 'standard' } } },
+                  InputComponentProps: {
+                    slotProps: { root: { material: { variant: 'standard' } } },
+                  },
                 },
               },
             },
@@ -600,6 +603,7 @@ describe('<DataGrid /> - Filter panel', () => {
       const valueInput = document.querySelector(`.${gridClasses.filterFormValueInput}`)!;
       expect(valueInput.querySelector(`.${inputClasses.root}`)).not.to.equal(null);
       expect(valueInput.querySelector('label')).to.have.class(inputLabelClasses.standard);
+      expect(valueInput.querySelector(`.${inputBaseClasses.sizeSmall}`)).not.to.equal(null);
     });
   });
 

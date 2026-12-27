@@ -164,7 +164,7 @@ const BaseSelect = forwardRef<any, P['baseSelect']>(function BaseSelect(props, r
   const theme = useTheme();
   const textFieldDefaults = (theme.components?.MuiTextField?.defaultProps ?? {}) as any;
   const computedSize = (size ?? textFieldDefaults.size) as 'small' | 'medium' | undefined;
-  const computedVariant = ((other as any).variant ?? textFieldDefaults.variant ?? 'outlined') as
+  const computedVariant = (material?.variant ?? textFieldDefaults.variant ?? 'outlined') as
     'standard' | 'filled' | 'outlined';
   const menuProps = {
     slotProps: { paper: { onKeyDown } },
@@ -471,9 +471,11 @@ function BaseAutocomplete(props: P['baseAutocomplete']) {
     placeholder,
     slotProps,
     material,
-    variant,
     ...other
-  } = props as P['baseAutocomplete'] & { variant?: 'standard' | 'filled' | 'outlined' };
+  } = props;
+  const { variant, ...autocompleteMaterial } = (material ?? {}) as {
+    variant?: 'standard' | 'filled' | 'outlined';
+  };
 
   return (
     <MUIAutocomplete<string, true, false, true>
@@ -537,7 +539,7 @@ function BaseAutocomplete(props: P['baseAutocomplete']) {
         );
       }}
       {...other}
-      {...material}
+      {...autocompleteMaterial}
     />
   );
 }

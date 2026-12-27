@@ -1,6 +1,9 @@
 import * as React from 'react';
 import { createRenderer, fireEvent, screen, act, within, waitFor } from '@mui/internal-test-utils';
 import type { RefObject } from '@mui/x-internals/types';
+import { inputBaseClasses } from '@mui/material/InputBase';
+import { inputClasses } from '@mui/material/Input';
+import { inputLabelClasses } from '@mui/material/InputLabel';
 import {
   getDefaultGridFilterModel,
   GridLogicOperator,
@@ -1386,6 +1389,26 @@ describe('<DataGridPro /> - Filter', () => {
       await user.click(headerCell);
       await user.keyboard('{ArrowDown}');
       expect(filterCell).toHaveFocus();
+    });
+
+    // See https://github.com/mui/mui-x/issues/17708
+    it('should apply the variant and keep the default label and size with a custom `slotProps.root`', () => {
+      render(
+        <TestCase
+          headerFilters
+          slotProps={{
+            headerFilterCell: {
+              InputComponentProps: { slotProps: { root: { material: { variant: 'standard' } } } },
+            },
+          }}
+        />,
+      );
+      const filterCell = getColumnHeaderCell(0, 1);
+      const label = filterCell.querySelector('label')!;
+      expect(label).to.have.text('Contains');
+      expect(label).to.have.class(inputLabelClasses.standard);
+      const inputRoot = filterCell.querySelector(`.${inputClasses.root}`)!;
+      expect(inputRoot).to.have.class(inputBaseClasses.sizeSmall);
     });
   });
 

@@ -3,12 +3,12 @@ import type { RefObject } from '@mui/x-internals/types';
 import type { GridFilterItem } from './gridFilterItem';
 import type { GridApiCommon } from './api/gridApiCommon';
 import type { GridApiCommunity } from './api/gridApiCommunity';
+import type { FilterInputPropsOverrides } from './gridSlotsComponentsProps';
 
 export type GridFilterInputSlotProps = {
   size?: 'small' | 'medium';
   label?: React.ReactNode;
   placeholder?: string;
-  variant?: 'standard' | 'outlined' | 'filled';
 };
 
 export type GridFilterInputValueProps<
@@ -45,6 +45,6 @@ export type GridFilterInputValueProps<
   disableDebounce?: boolean;
 
   slotProps?: {
-    root: T;
+    root: T & Pick<FilterInputPropsOverrides, keyof FilterInputPropsOverrides>;
   };
 };

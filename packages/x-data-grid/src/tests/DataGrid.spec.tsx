@@ -298,8 +298,16 @@ function ApiRefProMethods() {
 }
 
 function FilterInputVariant() {
-  const slotProps: GridFilterInputValueProps['slotProps'] = { root: { variant: 'standard' } };
-  return slotProps;
+  const slotProps: GridFilterInputValueProps['slotProps'] = {
+    root: { material: { variant: 'standard' } },
+  };
+  const customProps: GridFilterInputValueProps<{ label?: string; variant?: 'soft' | 'plain' }> = {
+    item: { field: 'brand', operator: 'contains' },
+    applyValue: () => {},
+    apiRef: {} as any,
+    slotProps: { root: { label: 'Label', variant: 'soft' } },
+  };
+  return [slotProps, customProps];
 }
 
 function ImmutableProps() {
