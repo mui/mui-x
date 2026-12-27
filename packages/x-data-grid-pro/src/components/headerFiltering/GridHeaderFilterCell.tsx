@@ -431,6 +431,8 @@ const GridHeaderFilterCell = forwardRef<HTMLDivElement, GridHeaderFilterCellProp
               {...currentOperator?.InputComponentProps}
               {...InputComponentProps}
               slotProps={{
+                ...currentOperator?.InputComponentProps?.slotProps,
+                ...InputComponentProps?.slotProps,
                 root: {
                   size: 'small',
                   label: capitalize(label),

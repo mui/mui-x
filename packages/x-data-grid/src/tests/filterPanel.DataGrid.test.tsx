@@ -607,6 +607,39 @@ describe('<DataGrid /> - Filter panel', () => {
     });
   });
 
+  it('should pass the other `slotProps` of `InputComponentProps` to a custom input', () => {
+    function SlotsInput(props: GridFilterInputValueProps) {
+      return (
+        <input
+          data-testid="slots"
+          value={Object.keys(props.slotProps ?? {})
+            .sort()
+            .join()}
+          readOnly
+        />
+      );
+    }
+    render(
+      <TestCase
+        columns={[
+          {
+            field: 'brand',
+            filterOperators: getGridStringOperators().map((operator) => ({
+              ...operator,
+              InputComponent: SlotsInput,
+              InputComponentProps: { slotProps: { root: { label: 'Brand' }, extra: {} } as any },
+            })),
+          },
+        ]}
+        initialState={{
+          filter: { filterModel: { items: [{ field: 'brand', operator: 'contains' }] } },
+          preferencePanel: { open: true, openedPanelValue: GridPreferencePanelsValue.filters },
+        }}
+      />,
+    );
+    expect(screen.getByTestId('slots')).to.have.value('extra,root');
+  });
+
   // See https://github.com/mui/mui-x/issues/7901#issuecomment-1427058922
   it('should remove `isAnyOf` filter from the model when filter panel is opened through column menu', () => {
     render(

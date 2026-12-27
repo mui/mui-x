@@ -598,6 +598,8 @@ const GridFilterFormBase = forwardRef<HTMLDivElement, GridFilterFormBaseProps>(
               {...currentOperator.InputComponentProps}
               {...InputComponentProps}
               slotProps={{
+                ...currentOperator.InputComponentProps?.slotProps,
+                ...InputComponentProps?.slotProps,
                 root: {
                   size: 'small',
                   ...currentOperator.InputComponentProps?.slotProps?.root,
