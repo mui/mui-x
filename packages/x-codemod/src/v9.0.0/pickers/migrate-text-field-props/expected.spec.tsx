@@ -40,6 +40,60 @@ function App() {
             name: 'pickers-text-field',
           },
         }} />
+      {/* prettier-ignore */}
+      <DatePicker
+        {...props}
+        slotProps={{
+          textField: {
+            slotProps: {
+              input: { name: 'spread' },
+            },
+          },
+        }} />
+      {/* prettier-ignore */}
+      <DatePicker
+        slotProps={{
+          ...slotProps,
+
+          textField: {
+            ...slotProps?.textField,
+
+            slotProps: {
+              ...slotProps?.textField?.slotProps,
+              input: { name: 'date' },
+            },
+          },
+        }} />
+      {/* prettier-ignore */}
+      <DatePicker
+        slotProps={{
+          ...slotProps,
+
+          textField: {
+            ...textFieldProps,
+
+            slotProps: {
+              ...textFieldProps?.slotProps,
+              input: { name: 'date' },
+            },
+          },
+        }} />
+      {/* prettier-ignore */}
+      <PickersTextField
+        slotProps={{
+          input: {
+            ...inputProps,
+            name: 'date',
+          },
+        }} />
+      {/* prettier-ignore */}
+      <PickersTextField
+        slotProps={{
+          input: {
+            startAdornment: null,
+            ...inputProps,
+          },
+        }} />
     </div>
   );
 }

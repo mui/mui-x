@@ -1,4 +1,22 @@
 /**
+ * Properties of an object literal. Any other expression (e.g. `slotProps={slotProps}`) is spread to keep it.
+ */
+const getObjectProperties = (object, j) =>
+  object.type === 'ObjectExpression' ? object.properties : [j.spreadElement(object)];
+
+/**
+ * Value of a key which can only be in a spread variable: `slotProps?.textField` for `{ ...slotProps }`.
+ */
+const getSpreadValue = (object, key, j) => {
+  const spread = getObjectProperties(object, j).findLast((property) => !property.key)?.argument;
+  return ['Identifier', 'MemberExpression', 'OptionalMemberExpression'].includes(spread?.type)
+    ? j.optionalMemberExpression(spread, j.identifier(key))
+    : null;
+};
+
+const isLiteral = (node) => /Literal$/.test(node.type);
+
+/**
  * Recursive function that:
  * Return a jscodeshift object with `value` associated to path.
  * The path can be such as 'tabs.hidden' which will return `{ tabs: { hidden: value } }`.
@@ -14,31 +32,33 @@ export const addItemToObject = (path, value, object, j) => {
       return j.objectExpression([propertyToAdd]);
     }
 
-    // When both the existing and new values are ObjectExpressions, merge their properties
+    // When the existing or the new value is an ObjectExpression, merge their properties
     // (new properties win on key conflicts) instead of replacing the entire object.
-    const existingProperty = (object.properties ?? []).find(
+    const existingProperty = getObjectProperties(object, j).find(
       (property) => property.key?.name === path || property.key?.value === path,
     );
     if (
       existingProperty &&
-      existingProperty.value.type === 'ObjectExpression' &&
-      value.type === 'ObjectExpression'
+      !isLiteral(existingProperty.value) &&
+      !isLiteral(value) &&
+      (existingProperty.value.type === 'ObjectExpression' || value.type === 'ObjectExpression')
     ) {
+      const newProperties = getObjectProperties(value, j);
       // Spread elements (e.g. `{ ...rest }`) have no `key`, so guard against `undefined`
       // sneaking into the dedup set — otherwise existing spreads would be filtered out.
       const newKeys = new Set(
-        value.properties.map((p) => p.key?.name ?? p.key?.value).filter((key) => key !== undefined),
+        newProperties.map((p) => p.key?.name ?? p.key?.value).filter((key) => key !== undefined),
       );
       const mergedValue = j.objectExpression([
-        ...existingProperty.value.properties.filter((p) => {
+        ...getObjectProperties(existingProperty.value, j).filter((p) => {
           const key = p.key?.name ?? p.key?.value;
           return key === undefined || !newKeys.has(key);
         }),
-        ...value.properties,
+        ...newProperties,
       ]);
       const mergedProperty = j.objectProperty(j.identifier(path), mergedValue);
       return j.objectExpression([
-        ...(object.properties ?? []).filter(
+        ...getObjectProperties(object, j).filter(
           (property) => (property.key?.name ?? property.key?.value) !== path,
         ),
         mergedProperty,
@@ -47,7 +67,7 @@ export const addItemToObject = (path, value, object, j) => {
 
     const propertyToAdd = j.objectProperty(j.identifier(path), value);
     return j.objectExpression([
-      ...(object.properties ?? []).filter(
+      ...getObjectProperties(object, j).filter(
         (property) => (property.key?.name ?? property.key?.value) !== path,
       ),
       propertyToAdd,
@@ -68,18 +88,23 @@ export const addItemToObject = (path, value, object, j) => {
 
   // Look if the object we got already contains the property we have to use.
   // `property.key` is missing on spread / rest elements, so guard the access.
-  const correspondingObject = (object.properties ?? []).find(
+  const correspondingObject = getObjectProperties(object, j).find(
     (property) => (property.key?.name ?? property.key?.value) === targetKey,
   );
 
   const propertyToAdd = j.objectProperty(
     j.identifier(targetKey),
     // Here we use recursion to mix the new value with the current one
-    addItemToObject(remainingPath, value, correspondingObject?.value ?? null, j),
+    addItemToObject(
+      remainingPath,
+      value,
+      correspondingObject?.value ?? getSpreadValue(object, targetKey, j),
+      j,
+    ),
   );
 
   return j.objectExpression([
-    ...(object.properties ?? []).filter(
+    ...getObjectProperties(object, j).filter(
       (property) => (property.key?.name ?? property.key?.value) !== targetKey,
     ),
     propertyToAdd,
@@ -96,7 +121,7 @@ export const addItemToObject = (path, value, object, j) => {
  */
 export const transformNestedProp = (elementPath, propName, nestedPath, value, j) => {
   const initialAttribute = elementPath.value.openingElement.attributes?.find(
-    (attribute) => attribute.name.name === propName,
+    (attribute) => attribute.name?.name === propName,
   );
   // the object in JSX element
   const initialValue = initialAttribute?.value.expression;
@@ -108,7 +133,7 @@ export const transformNestedProp = (elementPath, propName, nestedPath, value, j)
   const newComponent = j.jsxElement(
     j.jsxOpeningElement(elementPath.node.openingElement.name, [
       ...(elementPath.node.openingElement.attributes ?? []).filter(
-        (attribute) => attribute.name.name !== propName,
+        (attribute) => attribute.name?.name !== propName,
       ),
       // build and insert our new prop
       j.jsxAttribute(j.jsxIdentifier(propName), j.jsxExpressionContainer(withNewValues)),
