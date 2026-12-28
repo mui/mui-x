@@ -75,6 +75,10 @@ const defaultFormats: AdapterFormats = {
   keyboardDateTime24h: 'jYYYY/jMM/jDD HH:mm',
 };
 
+// moment-jalaali parses its `j*` tokens with `\d`, so it only reads Latin digits.
+const toLatinDigits = (value: string) =>
+  value.replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0));
+
 declare module '@mui/x-date-pickers/models' {
   interface PickerValidDateLookup {
     'moment-jalaali': Moment;
@@ -145,7 +149,24 @@ export class AdapterMomentJalaali extends AdapterMoment implements MuiPickersAda
       return null;
     }
 
-    return this.moment(value, format, true).locale('fa');
+    try {
+      const latinValue = toLatinDigits(value);
+      // The adapter formats with `fa`, so parse with `fa` and not with the global locale.
+      const isLatinDigitLocale = this.moment.localeData('fa').postformat('0') === '0';
+      if (latinValue === value && isLatinDigitLocale) {
+        return this.moment(value, format, 'fa', true);
+      }
+
+      // The strict mode compares the input with `format()`, which can give Persian digits.
+      // Parse without it, and compare with Latin digits on both sides.
+      const date = this.moment(latinValue, format, 'fa');
+      const isSameValue = date.isValid() && toLatinDigits(date.format(format)) === latinValue;
+
+      return (isSameValue ? date : this.getInvalidDate()).locale('fa');
+    } catch {
+      // moment-jalaali throws in the leap-year check of Esfand when the year is out of its range.
+      return this.getInvalidDate().locale('fa');
+    }
   };
 
   // `fa` uses a 24-hour clock. `loadPersian` of moment-jalaali does not set `LTS`, and in some

@@ -2,10 +2,20 @@ import * as React from 'react';
 import useEventCallback from '@mui/utils/useEventCallback';
 import type { UseFieldStateReturnValue } from './useFieldState';
 import type { FieldSection, MuiPickersAdapter } from '../../../models';
-import type { UseFieldDOMGetters, UseFieldInternalProps } from './useField.types';
+import type {
+  FieldSectionValueBoundaries,
+  UseFieldDOMGetters,
+  UseFieldInternalProps,
+} from './useField.types';
 import { usePickerAdapter, usePickerTranslations } from '../../../hooks';
 import { syncSelectionToDOM } from './syncSelectionToDOM';
-import { removeLocalizedDigits } from './useField.utils';
+import {
+  applyLocalizedDigits,
+  getComparableLetterValue,
+  getLetterEditingOptions,
+  isStringNumber,
+  removeLocalizedDigits,
+} from './useField.utils';
 import type { UseFieldCharacterEditingReturnValue } from './useFieldCharacterEditing';
 import type { FieldRangeSection, PickerAnyManager } from '../../models';
 import type { PickersSectionElement } from '../../../PickersSectionList';
@@ -34,6 +44,7 @@ export function useFieldSectionContentProps(
       state,
       value,
       localizedDigits,
+      timezone,
 
       // Methods to update the states
       clearActiveSection,
@@ -120,10 +131,19 @@ export function useFieldSectionContentProps(
     const activeSection = state.sections[parsedSelectedSections];
     const pastedValue = event.clipboardData.getData('text');
     const lettersOnly = /^[a-zA-Z]+$/.test(pastedValue);
-    const digitsOnly = /^[0-9]+$/.test(pastedValue);
+    const digitsOnly = isStringNumber(pastedValue, localizedDigits);
     const digitsAndLetterOnly = /^(([a-zA-Z]+)|)([0-9]+)(([a-zA-Z]+)|)$/.test(pastedValue);
+    const localizedPastedValue = applyLocalizedDigits(pastedValue, localizedDigits);
+    // An option can have letters of any script, spaces, dots and digits, for example `ربيع ٢`.
+    const letterOption =
+      activeSection.contentType === 'letter'
+        ? getLetterEditingOptions(adapter, timezone, activeSection.type, activeSection.format).find(
+            (option) =>
+              getComparableLetterValue(option) === getComparableLetterValue(localizedPastedValue),
+          )
+        : undefined;
     const isValidPastedValue =
-      (activeSection.contentType === 'letter' && lettersOnly) ||
+      (activeSection.contentType === 'letter' && (lettersOnly || letterOption !== undefined)) ||
       (activeSection.contentType === 'digit' && digitsOnly) ||
       (activeSection.contentType === 'digit-with-letter' && digitsAndLetterOnly);
 
@@ -131,7 +151,8 @@ export function useFieldSectionContentProps(
       setCharacterQuery(null);
       updateSectionValue({
         section: activeSection,
-        newSectionValue: pastedValue,
+        // The pasted value can have another case or Latin digits. Store it as the field formats it.
+        newSectionValue: letterOption ?? localizedPastedValue,
         shouldGoToNextSection: true,
       });
     }
@@ -179,7 +200,7 @@ export function useFieldSectionContentProps(
         'aria-valuemin': sectionBoundaries.minimum,
         'aria-valuemax': sectionBoundaries.maximum,
         'aria-valuetext': section.value
-          ? getSectionValueText(section, adapter, localizedDigits)
+          ? getSectionValueText(section, adapter, localizedDigits, sectionBoundaries)
           : translations.empty,
         'aria-label': translations[section.type],
         'aria-disabled': disabled,
@@ -236,6 +257,7 @@ function getSectionValueText(
   section: FieldSection,
   adapter: MuiPickersAdapter,
   localizedDigits: string[],
+  sectionBoundaries: FieldSectionValueBoundaries<any>,
 ): string | undefined {
   if (!section.value) {
     return undefined;
@@ -250,14 +272,16 @@ function getSectionValueText(
         return adapter.isValid(dateWithMonth) ? adapter.format(dateWithMonth, 'month') : '';
       }
       const parsedDate = adapter.parse(section.value, section.format);
+      // The adapter cannot parse the month names of each calendar.
       return parsedDate && adapter.isValid(parsedDate)
         ? adapter.format(parsedDate, 'month')
-        : undefined;
+        : section.value;
     }
     case 'day':
       if (section.contentType === 'digit') {
         const dateWithDay = adapter.setDate(
-          adapter.startOfYear(adapter.date()),
+          // The first month of a Hijri year can have only 29 days.
+          (sectionBoundaries as FieldSectionValueBoundaries<'day'>).longestMonth,
           Number(removeLocalizedDigits(section.value, localizedDigits)),
         );
         // Announce a cardinal day (e.g. "2"), not a locale ordinal (e.g. French "2ème").
@@ -309,7 +333,9 @@ function getSectionValueNow(
         return Number(nonLocalizedValue);
       }
       const parsedDate = adapter.parse(section.value, section.format);
-      return parsedDate ? adapter.getMonth(parsedDate) + 1 : undefined;
+      return parsedDate && adapter.isValid(parsedDate)
+        ? adapter.getMonth(parsedDate) + 1
+        : undefined;
     }
     default:
       return section.contentType !== 'letter' ? Number(nonLocalizedValue) : undefined;

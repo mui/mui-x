@@ -207,4 +207,19 @@ describe('<DateTimeField /> - Editing', () => {
     });
     expectFieldValue(view.getSectionsContainer(), '05/03/2012, 02:30 PM');
   });
+
+  // In RTL, the field shows the space-separated groups of the format in reverse order.
+  it('should publish a pasted copy of the displayed value in RTL', async () => {
+    const onChange = vi.fn();
+    const view = renderWithProps(
+      { defaultValue: adapterToUse.date('2022-02-01T10:20:00'), onChange },
+      { direction: 'rtl' },
+    );
+
+    await view.selectSection('day');
+    await view.user.keyboard('{Control>}a{/Control}');
+    await view.user.paste(view.getSectionsContainer().textContent!);
+
+    expect(onChange.mock.lastCall?.[0]).toEqualDateTime('2022-02-01T10:20:00');
+  });
 });

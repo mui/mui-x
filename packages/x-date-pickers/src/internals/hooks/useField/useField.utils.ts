@@ -140,17 +140,33 @@ export const applyLocalizedDigits = (valueStr: string, localizedDigits: string[]
     return valueStr;
   }
 
+  // `Number(' ')` returns `0`, so change only the Latin digits.
   return valueStr
     .split('')
-    .map((char) => localizedDigits[Number(char)])
+    .map((char) => (NON_LOCALIZED_DIGITS.includes(char) ? localizedDigits[Number(char)] : char))
     .join('');
 };
 
-export const isStringNumber = (valueStr: string, localizedDigits: string[]) => {
-  const nonLocalizedValueStr = removeLocalizedDigits(valueStr, localizedDigits);
-  // `Number(' ')` returns `0` even if ' ' is not a valid number.
-  return nonLocalizedValueStr !== ' ' && !Number.isNaN(Number(nonLocalizedValueStr));
-};
+/**
+ * Returns the form of a letter option or of a typed value that the letter editing compares.
+ * It ignores the case, the type of space and the digit system, so `ربيع 2` matches `ربيع ٢`.
+ */
+export const getComparableLetterValue = (value: string) =>
+  value
+    .toLowerCase()
+    // Chromium types a space as U+00A0 in an editable section.
+    .replace(/\s/g, ' ')
+    // The short Hijri month names end with an Arabic-Indic digit, even when the numbers use Latin digits.
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660));
+
+/**
+ * Returns `true` when each character is a Latin digit or a localized digit.
+ */
+export const isStringNumber = (valueStr: string, localizedDigits: string[]) =>
+  valueStr !== '' &&
+  Array.from(valueStr).every(
+    (char) => NON_LOCALIZED_DIGITS.includes(char) || localizedDigits.includes(char),
+  );
 
 /**
  * Make sure the value of a digit section have the right amount of leading zeros.
@@ -218,8 +234,10 @@ export const getSectionVisibleValue = (
   const hasLeadingZeros =
     target === 'non-input' ? section.hasLeadingZerosInFormat : section.hasLeadingZerosInInput;
 
+  // A placeholder has no digits, and `Number('')` returns `0`, which can be a valid value.
   if (
     target === 'non-input' &&
+    section.value !== '' &&
     section.hasLeadingZerosInInput &&
     !section.hasLeadingZerosInFormat
   ) {
@@ -248,23 +266,6 @@ export const getSectionVisibleValue = (
   return value;
 };
 
-export const changeSectionValueFormat = (
-  adapter: MuiPickersAdapter,
-  valueStr: string,
-  currentFormat: string,
-  newFormat: string,
-) => {
-  if (process.env.NODE_ENV !== 'production') {
-    if (getDateSectionConfigFromFormatToken(adapter, currentFormat).type === 'weekDay') {
-      // TODO: fix mui/no-guarded-throw
-      // eslint-disable-next-line mui/no-guarded-throw
-      throw new Error("changeSectionValueFormat doesn't support week day formats");
-    }
-  }
-
-  return adapter.formatByString(adapter.parse(valueStr, currentFormat)!, newFormat);
-};
-
 const isFourDigitYearFormat = (adapter: MuiPickersAdapter, format: string) =>
   adapter.formatByString(adapter.date(undefined, 'system'), format).length === 4;
 
@@ -273,6 +274,7 @@ export const doesSectionFormatHaveLeadingZeros = (
   contentType: FieldSectionContentType,
   sectionType: FieldSectionType,
   format: string,
+  localizedDigits: string[],
 ) => {
   if (contentType !== 'digit') {
     return false;
@@ -281,13 +283,12 @@ export const doesSectionFormatHaveLeadingZeros = (
   const now = adapter.date(undefined, 'default');
 
   switch (sectionType) {
-    // We can't use `changeSectionValueFormat`, because  `adapter.parse('1', 'YYYY')` returns `1971` instead of `1`.
     case 'year': {
       // Remove once https://github.com/iamkun/dayjs/pull/2847 is merged and bump dayjs version
       if (adapter.lib === 'dayjs' && format === 'YY') {
         return true;
       }
-      return adapter.formatByString(adapter.setYear(now, 1), format).startsWith('0');
+      return adapter.formatByString(adapter.setYear(now, 1), format).startsWith(localizedDigits[0]);
     }
 
     case 'month': {
@@ -608,7 +609,14 @@ export const mergeDateIntoReferenceDate = (
       (a, b) => reliableSectionModificationOrder[a.type] - reliableSectionModificationOrder[b.type],
     )
     .reduce((mergedDate, section) => {
-      if (!shouldLimitToEditedSections || section.modified) {
+      // The year is applied first, in the original month, so it can change an unedited day.
+      // For example, February 29 does not exist in 2025.
+      const shouldRestoreDay =
+        section.type === 'day' &&
+        sections.some((s) => s.type === 'year' && s.modified) &&
+        sections.some((s) => s.type === 'month' && s.modified);
+
+      if (!shouldLimitToEditedSections || section.modified || shouldRestoreDay) {
         return transferDateSectionValue(
           adapter,
           section,

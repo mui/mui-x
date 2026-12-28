@@ -24,7 +24,11 @@ import {
   getLocalizedDigits,
   getSectionOrder,
 } from './useField.utils';
-import { buildSectionsFromFormat, getSectionPlaceholder } from './buildSectionsFromFormat';
+import {
+  buildSectionsFromFormat,
+  getSectionPlaceholder,
+  restoreFormatOrderOfRtlDateStr,
+} from './buildSectionsFromFormat';
 import type {
   FieldSelectedSections,
   PickersTimezone,
@@ -293,7 +297,7 @@ export const useFieldState = <
 
   const updateValueFromValueStr = (valueStr: string) => {
     const parseDateStr = (dateStr: string, referenceDate: PickerValidDate) => {
-      const date = adapter.parse(dateStr, format);
+      const date = adapter.parse(restoreFormatOrderOfRtlDateStr(dateStr), format);
       if (!adapter.isValid(date)) {
         return null;
       }
