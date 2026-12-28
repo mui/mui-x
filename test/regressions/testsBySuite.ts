@@ -23,50 +23,50 @@ const docsImports = import.meta.glob<React.ComponentType>(
     '!docs/data/data-grid/list-view/components/*.js',
     // Excludes demos that we don't want
     '!docs/data/**/*NoSnap.*',
-    '!docs/data/data-grid/filtering/RemoveBuiltInOperators', // Needs interaction
-    '!docs/data/data-grid/filtering/CustomRatingOperator', // Needs interaction
-    '!docs/data/data-grid/filtering/CustomInputComponent', // Needs interaction
-    '!docs/data/data-grid/server-side-data/ServerSideLazyLoadingRevalidation', // Flashes cause flaky argos screenshots
-    '!docs/data/data-grid/server-side-data/ServerSideLazyLoadingTreeDataRevalidation', // Flashes cause flaky argos screenshots
-    '!docs/data/data-grid/server-side-data/ServerSideLazyLoadingGroupingRevalidation', // Flashes cause flaky argos screenshots
-    '!docs/data/data-grid/server-side-data/ServerSideLazyLoadingRevalidationTabs', // Flashes cause flaky argos screenshots
-    '!docs/data/data-grid/server-side-data/ServerSideLazyLoadingFullyReplaced', // Flashes cause flaky argos screenshots
-    '!docs/data/data-grid/server-side-data/ServerSideDataGridRevalidation', // Flashes cause flaky argos screenshots
-    '!docs/data/data-grid/server-side-data/ServerSideTreeDataRevalidation', // Flashes cause flaky argos screenshots
-    '!docs/data/date-pickers/date-calendar/DateCalendarServerRequest', // Has random behavior (TODO: Use seeded random)
+    '!docs/data/data-grid/filtering/RemoveBuiltInOperators.js', // Needs interaction
+    '!docs/data/data-grid/filtering/CustomRatingOperator.js', // Needs interaction
+    '!docs/data/data-grid/filtering/CustomInputComponent.js', // Needs interaction
+    '!docs/data/data-grid/server-side-data/ServerSideLazyLoadingRevalidation.js', // Flashes cause flaky argos screenshots
+    '!docs/data/data-grid/server-side-data/ServerSideLazyLoadingTreeDataRevalidation.js', // Flashes cause flaky argos screenshots
+    '!docs/data/data-grid/server-side-data/ServerSideLazyLoadingGroupingRevalidation.js', // Flashes cause flaky argos screenshots
+    '!docs/data/data-grid/server-side-data/ServerSideLazyLoadingRevalidationTabs.js', // Flashes cause flaky argos screenshots
+    '!docs/data/data-grid/server-side-data/ServerSideLazyLoadingFullyReplaced.js', // Flashes cause flaky argos screenshots
+    '!docs/data/data-grid/server-side-data/ServerSideDataGridRevalidation.js', // Flashes cause flaky argos screenshots
+    '!docs/data/data-grid/server-side-data/ServerSideTreeDataRevalidation.js', // Flashes cause flaky argos screenshots
+    '!docs/data/date-pickers/date-calendar/DateCalendarServerRequest.js', // Has random behavior (TODO: Use seeded random)
     '!docs/data/charts/tooltip/Custom*', // Composition example
     '!docs/data/charts/tooltip/Item*', // Composition example
-    '!docs/data/charts/tooltip/AxisFormatter',
-    '!docs/data/charts/tooltip/Formatting',
-    '!docs/data/charts/tooltip/SeriesFormatter',
-    '!docs/data/charts/tooltip/TooltipStyle',
+    '!docs/data/charts/tooltip/AxisFormatter.js',
+    '!docs/data/charts/tooltip/Formatting.js',
+    '!docs/data/charts/tooltip/SeriesFormatter.js',
+    '!docs/data/charts/tooltip/TooltipStyle.js',
     '!docs/data/charts/brush/*',
-    '!docs/data/data-grid/server-side-data/useNestedPagination',
-    '!docs/data/data-grid/server-side-data/NestedPaginationGroupingCell',
-    '!docs/data/data-grid/tree-data/utils/TreeDataSyncRowDataGroupingCell',
-    '!docs/data/data-grid/tree-data/utils/DataStore',
-    '!docs/data/data-grid/context-menu/GridContextMenu', // sub-component for demo purpose
-    '!docs/data/data-grid/context-menu/useGridContextMenu', // hook for demo purpose
-    '!docs/data/data-grid/find/GridFindBar', // sub-component for demo purpose
-    '!docs/data/data-grid/find/useGridFind', // hook for demo purpose
-    '!docs/data/charts/export/ExportOptionSelector', // sub-component for demo purpose
-    '!docs/data/charts/axis-ticks/SelectTimeFrequency', // sub-component for demo purpose
-    '!docs/data/charts/sankey/CustomNodeLabelPlot', // sub-component for demo purpose
-    '!docs/data/charts/references/ReferenceArea', // sub-component for demo purpose
-    '!docs/data/charts/references/ReferencePoint', // sub-component for demo purpose
-    '!docs/data/charts/scatter/ScatterWebGLRenderer', // Timeout due to the large number of points.
-    '!docs/data/charts/scatter/ScatterAsyncRenderer', // Progressive renderer paints over several animation frames, screenshots are unstable.
-    '!docs/data/charts/range-bar/WebGLRangeBars', // Timeout due to the large number of bars.
+    '!docs/data/data-grid/server-side-data/useNestedPagination.js',
+    '!docs/data/data-grid/server-side-data/NestedPaginationGroupingCell.js',
+    '!docs/data/data-grid/tree-data/utils/TreeDataSyncRowDataGroupingCell.js',
+    '!docs/data/data-grid/tree-data/utils/DataStore.js',
+    '!docs/data/data-grid/context-menu/GridContextMenu.js', // sub-component for demo purpose
+    '!docs/data/data-grid/context-menu/useGridContextMenu.js', // hook for demo purpose
+    '!docs/data/data-grid/find/GridFindBar.js', // sub-component for demo purpose
+    '!docs/data/data-grid/find/useGridFind.js', // hook for demo purpose
+    '!docs/data/charts/export/ExportOptionSelector.js', // sub-component for demo purpose
+    '!docs/data/charts/axis-ticks/SelectTimeFrequency.js', // sub-component for demo purpose
+    '!docs/data/charts/sankey/CustomNodeLabelPlot.js', // sub-component for demo purpose
+    '!docs/data/charts/references/ReferenceArea.js', // sub-component for demo purpose
+    '!docs/data/charts/references/ReferencePoint.js', // sub-component for demo purpose
+    '!docs/data/charts/scatter/ScatterWebGLRenderer.js', // Timeout due to the large number of points.
+    '!docs/data/charts/scatter/ScatterAsyncRenderer.js', // Progressive renderer paints over several animation frames, screenshots are unstable.
+    '!docs/data/charts/range-bar/WebGLRangeBars.js', // Timeout due to the large number of bars.
 
     // Exclude shared utility files that don't have a default export
     '!docs/data/**/shared/*',
 
     // Streaming demos conflict with the fake timers (cancelAnimationFrame on native timer)
-    '!docs/data/chat/core/state/ControlledStateHeadlessChat',
+    '!docs/data/chat/core/state/ControlledStateHeadlessChat.js',
 
     // Exclude codesandbox embedded demos since they're not using packages built from the branch anyway.
-    '!docs/data/migration/migration-pickers-v5/MobileKeyboardView',
-    '!docs/data/migration/migration-data-grid-v4/CoreV5WithCoreV4',
+    '!docs/data/migration/migration-pickers-v5/MobileKeyboardView.js',
+    '!docs/data/migration/migration-data-grid-v4/CoreV5WithCoreV4.js',
     //
   ],
   { eager: true, import: 'default' },
