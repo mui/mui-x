@@ -22,8 +22,9 @@ function seriesProcessor(
   const { seriesOrder, series } = params;
   const stackingGroups = getStackingGroups(params);
 
-  // Create a data set with format adapted to d3
-  const d3Dataset: DatasetType<number | null> = (dataset as DatasetType<number | null>) ?? [];
+  // Create a data set with format adapted to d3: one entry per series id.
+  // The rows are new objects, because the `dataset` belongs to the user.
+  const d3Dataset: DatasetType<number | null> = dataset?.map(() => ({})) ?? [];
   seriesOrder.forEach((id) => {
     const data = series[id].data;
     if (data !== undefined) {
@@ -34,17 +35,14 @@ function seriesProcessor(
           d3Dataset[dataIndex][id] = value;
         }
       });
-    } else if (series[id].valueGetter && dataset) {
-      // When valueGetter is used without dataKey, populate d3Dataset with the series id as key
+    } else if (dataset) {
+      const { dataKey, valueGetter } = series[id];
       dataset.forEach((entry, dataIndex) => {
-        const value = series[id].valueGetter!(entry);
-        if (d3Dataset.length <= dataIndex) {
-          d3Dataset.push({ [id]: value });
-        } else {
-          d3Dataset[dataIndex][id] = value;
-        }
+        d3Dataset[dataIndex][id] = valueGetter
+          ? valueGetter(entry)
+          : (entry[dataKey!] as number | null);
       });
-    } else if (dataset === undefined && process.env.NODE_ENV !== 'production') {
+    } else if (process.env.NODE_ENV !== 'production') {
       // TODO: fix mui/no-guarded-throw
       // eslint-disable-next-line mui/no-guarded-throw
       throw new Error(
@@ -92,14 +90,9 @@ Radial bar plots only support numeric and null values.`,
 
   stackingGroups.forEach((stackingGroup) => {
     const { ids, stackingOffset, stackingOrder } = stackingGroup;
-    const keys = ids.map((id) => {
-      // Use dataKey if needed and available
-      const dataKey = series[id].dataKey;
-      return series[id].data === undefined && dataKey !== undefined ? dataKey : id;
-    });
 
     const stackedData = d3Stack<any, DatasetElementType<number | null>, SeriesId>()
-      .keys(keys)
+      .keys(ids)
       .value((d, key) => d[key] ?? 0) // defaultize null value to 0
       .order(stackingOrder)
       .offset(stackingOffset)(d3Dataset);
@@ -109,12 +102,9 @@ Radial bar plots only support numeric and null values.`,
 
     // Compute visible stacked data
     const visibleStackedData = d3Stack<any, DatasetElementType<number | null>, SeriesId>()
-      .keys(keys)
+      .keys(ids)
       .value((d, key) => {
-        const keyIndex = keys.indexOf(key);
-        const seriesId = ids[keyIndex];
-
-        if (!isItemVisible?.({ type: 'radialBar', seriesId })) {
+        if (!isItemVisible?.({ type: 'radialBar', seriesId: key })) {
           // For hidden series, return 0 so they don't contribute to the stack
           return 0;
         }
