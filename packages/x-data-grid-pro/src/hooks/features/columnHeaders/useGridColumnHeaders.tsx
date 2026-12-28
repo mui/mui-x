@@ -192,8 +192,9 @@ export const useGridColumnHeadersPro = (props: UseGridColumnHeadersProps) => {
       <GridColumnHeaderRow
         ref={headerFiltersRef}
         className={classes.headerFilterRow}
-        role="row"
-        aria-rowindex={headerGroupingMaxDepth + 2}
+        // A row without cells is invalid
+        role={visibleColumns.length > 0 ? 'row' : undefined}
+        aria-rowindex={visibleColumns.length > 0 ? headerGroupingMaxDepth + 2 : undefined}
         ownerState={rootProps}
       >
         {leftRenderContext &&
