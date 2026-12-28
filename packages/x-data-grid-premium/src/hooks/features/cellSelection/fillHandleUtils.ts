@@ -511,12 +511,12 @@ export function applyFill(
   const currentModel = apiRef.current.getCellSelectionModel();
   const newModel = { ...currentModel };
   targetRowIds.forEach((rowId) => {
-    if (!newModel[rowId]) {
-      newModel[rowId] = {};
-    }
+    // A copy: the row can come from the `cellSelectionModel` prop
+    const rowModel = { ...newModel[rowId] };
     targetFields.forEach((field) => {
-      newModel[rowId][field] = true;
+      rowModel[field] = true;
     });
+    newModel[rowId] = rowModel;
   });
   apiRef.current.setCellSelectionModel(newModel);
 }

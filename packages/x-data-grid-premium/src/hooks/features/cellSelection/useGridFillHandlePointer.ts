@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
 import type { RefObject } from '@mui/x-internals/types';
+import ownerWindow from '@mui/utils/ownerWindow';
 import { gridClasses, gridDimensionsSelector } from '@mui/x-data-grid-pro';
 import type { GridCellCoordinates } from '@mui/x-data-grid-pro';
 import {
@@ -8,6 +9,7 @@ import {
   clamp,
   getElementAtPoint,
   getGridScrollableCellsBounds,
+  getVisibleViewportBounds,
   hasReachedAutoScrollDistance,
   isElementInGrid,
   isPointerDownOnHandleControl,
@@ -32,15 +34,13 @@ import type { FillProps, FillSourceState, FillTargets } from './fillHandleUtils'
 // Centered on the handle corner. WCAG 2.5.8 asks for 24px at least.
 const FILL_HANDLE_TOUCH_HIT_AREA = 32;
 
-// A cell scrolled out of view keeps its position: its hidden handle must not be grabbed
-function isFillHandleVisible(root: HTMLElement, cell: HTMLElement, isRtl: boolean) {
-  const rect = cell.getBoundingClientRect();
-  const elementAtCorner = getElementAtPoint(
-    root,
-    isRtl ? rect.left + 1 : rect.right - 1,
-    rect.bottom - 1,
-  );
-  return !!elementAtCorner && cell.contains(elementAtCorner);
+// The scrollbars and their corner. They are at least 14px wide, so they cover cells when the real ones are thinner.
+const SCROLLBARS_SELECTOR = `.${gridClasses.virtualScroller} ~ *`;
+
+// The drag handle of another feature, like the row reorder cell
+function isPointerDownOnDraggable(event: PointerEvent, cell: Element) {
+  const draggable = (event.target as Element | null)?.closest?.('[draggable="true"]');
+  return !!draggable && cell.contains(draggable);
 }
 
 interface FillHandlePress {
@@ -91,17 +91,64 @@ export const useGridFillHandlePointer = (
     apiRef.current.store.notifyAll();
   };
 
+  // A handle under an overlay scrollbar can be grabbed. A classic scrollbar keeps its own long press.
+  const getPressedElement = (root: HTMLElement, clientX: number, clientY: number) => {
+    const hasOverlayScrollbars = gridDimensionsSelector(apiRef).scrollbarSize === 0;
+    return getElementAtPoint(
+      root,
+      clientX,
+      clientY,
+      hasOverlayScrollbars ? SCROLLBARS_SELECTOR : undefined,
+    );
+  };
+
+  // A cell scrolled out of view keeps its position: its hidden handle must not be grabbed
+  const isFillHandleVisible = (root: HTMLElement, cell: HTMLElement, isRtl: boolean) => {
+    const rect = cell.getBoundingClientRect();
+    const elementAtCorner = getPressedElement(
+      root,
+      isRtl ? rect.left + 1 : rect.right - 1,
+      rect.bottom - 1,
+    );
+    return !!elementAtCorner && cell.contains(elementAtCorner);
+  };
+
+  // The empty space after the scrollable columns is a cell with no field, before the right pinned ones.
+  // The fill follows its row, with the column on the side of the source.
+  const getCellNextToFiller = (session: FillDragSession, filler: Element): Element | null => {
+    const nextField = filler.nextElementSibling?.getAttribute('data-field');
+    if (
+      nextField &&
+      apiRef.current.getColumnIndex(nextField) <= session.source.columnIndexRange.start
+    ) {
+      return filler.nextElementSibling;
+    }
+    let cell = filler.previousElementSibling;
+    while (cell && !cell.hasAttribute('data-field')) {
+      cell = cell.previousElementSibling;
+    }
+    return cell;
+  };
+
   const getTargetCellAtPoint = (
     session: FillDragSession,
     root: HTMLElement,
     clientX: number,
     clientY: number,
   ): GridCellCoordinates | null => {
-    const cell = getElementAtPoint(root, clientX, clientY)?.closest(`.${gridClasses.cell}`);
+    const cell = getElementAtPoint(root, clientX, clientY, SCROLLBARS_SELECTOR)?.closest(
+      `.${gridClasses.cell}`,
+    );
     if (!cell || !isElementInGrid(root, cell)) {
       return null;
     }
-    return getFillTargetCell([cell], session.source.rowIdMap);
+    const targetCell = cell.classList.contains(gridClasses.cellEmpty)
+      ? getCellNextToFiller(session, cell)
+      : cell;
+    if (!targetCell) {
+      return null;
+    }
+    return getFillTargetCell([targetCell], session.source.rowIdMap);
   };
 
   const updateTargets = (session: FillDragSession, clientX: number, clientY: number) => {
@@ -131,15 +178,19 @@ export const useGridFillHandlePointer = (
       const { hasScrollY, scrollbarSize } = gridDimensionsSelector(apiRef);
       const scrollbarWidth = hasScrollY ? scrollbarSize : 0;
       const isRtl = apiRef.current.state.isRtl;
+      const left = scrollerRect.left + (isRtl ? scrollbarWidth : 0);
+      const right = scrollerRect.right - (isRtl ? 0 : scrollbarWidth);
+      // Nothing can be hit-tested off-screen, where the edge of a tall grid can be
+      const viewport = getVisibleViewportBounds(ownerWindow(root));
       targetCell = getTargetCellAtPoint(
         session,
         root,
+        clamp(x, Math.max(left, viewport.left) + 1, Math.min(right, viewport.right) - 1),
         clamp(
-          x,
-          scrollerRect.left + (isRtl ? scrollbarWidth : 0) + 1,
-          scrollerRect.right - (isRtl ? 0 : scrollbarWidth) - 1,
+          y,
+          Math.max(bounds.top, viewport.top) + 1,
+          Math.min(bounds.bottom, viewport.bottom) - 1,
         ),
-        clamp(y, bounds.top + 1, bounds.bottom - 1),
       );
     }
     // With no cell there either, the fill keeps its last target
@@ -274,12 +325,15 @@ export const useGridFillHandlePointer = (
     isRtl: boolean,
   ) => {
     // The hit area only covers cells, and their controls keep their long press
-    const pressedCell = (event.target as Element | null)?.closest?.(`.${gridClasses.cell}`);
+    const pressedCell = getPressedElement(root, event.clientX, event.clientY)?.closest(
+      `.${gridClasses.cell}`,
+    );
     if (
       !pressedCell ||
       !isElementInGrid(root, pressedCell) ||
       pressedCell.classList.contains(gridClasses['cell--editing']) ||
-      isPointerDownOnHandleControl(event, pressedCell)
+      isPointerDownOnHandleControl(event, pressedCell) ||
+      isPointerDownOnDraggable(event, pressedCell)
     ) {
       return false;
     }
@@ -299,7 +353,7 @@ export const useGridFillHandlePointer = (
     const cell = getFillHandleCells(root).find((handleCell) =>
       event.pointerType === 'touch'
         ? isTouchPressOnHandle(event, root, handleCell, isRtl)
-        : handleCell.contains(event.target as Node) &&
+        : handleCell.contains(getPressedElement(root, event.clientX, event.clientY)) &&
           isPointerOnFillHandle(handleCell, event, isRtl),
     );
     if (cell) {

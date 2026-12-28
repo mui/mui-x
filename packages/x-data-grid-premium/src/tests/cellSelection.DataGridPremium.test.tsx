@@ -1559,6 +1559,33 @@ describe('<DataGridPremium /> - Cell selection', () => {
           });
         });
 
+        it('should not mutate a controlled selection model', async () => {
+          const cellSelectionModel = Object.freeze({ 0: Object.freeze({ value: true }) });
+          const onCellSelectionModelChange = vi.fn();
+          render(
+            <TestDataGridSelection
+              columns={fillColumns}
+              rows={fillRows}
+              cellSelectionFillHandle
+              cellSelectionModel={cellSelectionModel}
+              onCellSelectionModelChange={onCellSelectionModelChange}
+            />,
+          );
+          const handleCell = document.querySelector(
+            `.${gridClasses['cell--withFillHandle']}`,
+          )! as HTMLElement;
+
+          await simulateFillDrag(handleCell, getCell(0, 3));
+
+          await waitFor(() => {
+            expect(getCell(0, 3).textContent).to.equal('10');
+          });
+          expect(onCellSelectionModelChange.mock.lastCall![0]).to.deep.equal({
+            0: { value: true, category: true },
+          });
+          expect(cellSelectionModel).to.deep.equal({ 0: { value: true } });
+        });
+
         it('should only fill selected rows when horizontal filling with gaps', async () => {
           const processRowUpdateSpy = vi.fn((newRow) => newRow);
           const { user } = render(

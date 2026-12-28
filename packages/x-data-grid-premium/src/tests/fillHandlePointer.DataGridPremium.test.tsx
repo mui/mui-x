@@ -3,7 +3,12 @@ import { createTheme, ThemeProvider } from '@mui/material/styles';
 import type { RefObject } from '@mui/x-internals/types';
 import { act, createRenderer, fireEvent, waitFor } from '@mui/internal-test-utils';
 import { getCell, sleep } from 'test/utils/helperFn';
-import { DataGridPremium, gridClasses, useGridApiRef } from '@mui/x-data-grid-premium';
+import {
+  DataGridPremium,
+  GRID_REORDER_COL_DEF,
+  gridClasses,
+  useGridApiRef,
+} from '@mui/x-data-grid-premium';
 import { formulaFeature } from '@mui/x-data-grid-premium/formula';
 import type {
   DataGridPremiumProps,
@@ -424,6 +429,49 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
       release(target, point);
     });
 
+    it('should keep filling down when the finger drifts past the last column', async () => {
+      render(<Test columns={columns.slice(0, 2)} />);
+      await selectCells({ 0: { city: true } });
+
+      const corner = getCorner(getHandleCell()!);
+      const target = await startTouchFill(corner);
+      const point = await moveTo(target, { x: corner.x + 40, y: getCenter(getCell(3, 1)).y });
+      expect(
+        document.elementFromPoint(point.x, point.y)!.classList.contains(gridClasses.cellEmpty),
+      ).to.equal(true);
+      expect(getPreviewRows()).to.deep.equal([1, 2, 3]);
+      release(target, point);
+
+      await waitFor(() => {
+        expect(getValue(3, 'city')).to.equal('Paris');
+      });
+    });
+
+    it('should not fill the scrollable columns from a right pinned one until the finger is over them', async () => {
+      render(
+        <Test columns={columns.slice(0, 3)} width={600} pinnedColumns={{ right: ['category'] }} />,
+      );
+      await selectCells({ 0: { category: true } });
+
+      const corner = getCorner(getHandleCell()!);
+      const cityRight = getCell(0, 1).getBoundingClientRect().right;
+      const target = await startTouchFill(corner);
+      const overFiller = await moveTo(target, { x: cityRight + 100, y: corner.y - 10 });
+      expect(
+        document
+          .elementFromPoint(overFiller.x, overFiller.y)!
+          .classList.contains(gridClasses.cellEmpty),
+      ).to.equal(true);
+      expect(hasPreview()).to.equal(false);
+
+      const point = await moveTo(target, { x: cityRight - 20, y: corner.y - 10 });
+      expect(getPreviewFields()).to.deep.equal(['city']);
+      release(target, point);
+      await waitFor(() => {
+        expect(getValue(0, 'city')).to.equal('A');
+      });
+    });
+
     it('should fill nothing when the finger comes back to the source', async () => {
       const processRowUpdate = vi.fn((newRow) => newRow);
       render(<Test processRowUpdate={processRowUpdate} />);
@@ -721,6 +769,40 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
       expect(processRowUpdate).toHaveBeenCalledTimes(0);
     });
 
+    it('should only reorder the row from a long press on a reorder cell next to the handle', async () => {
+      render(
+        <Test columns={[columns[0], { ...GRID_REORDER_COL_DEF }, columns[1]]} rowReordering />,
+      );
+      await selectCells({ 1: { name: true } });
+
+      const { x, y } = getCorner(getHandleCell()!);
+      const target = await startTouchFill({ x: x + 11, y: y - 5 });
+      expect(target.closest('[draggable="true"]')).not.to.equal(null);
+      const point = await moveTo(target, getCenter(getCell(4, 1)));
+      expect(hasPreview()).to.equal(false);
+      release(target, point);
+
+      await waitFor(() => {
+        expect(apiRef.current!.getRowIndexRelativeToVisibleRows(1)).to.equal(4);
+      });
+      expect(getValue(2, 'name')).to.equal('Charlie');
+    });
+
+    it('should start a fill when the grid is inside of a draggable element', async () => {
+      render(
+        <div draggable="true">
+          <Test />
+        </div>,
+      );
+      await selectCells({ 0: { name: true } });
+
+      await touchFill(getCell(2, 0));
+
+      await waitFor(() => {
+        expect(getValue(2, 'name')).to.equal('Alice');
+      });
+    });
+
     it('should not start a fill from a long press on a neighbor cell in edit mode', async () => {
       const processRowUpdate = vi.fn((newRow) => newRow);
       render(
@@ -933,6 +1015,8 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
           columns={manyColumns}
           width={300}
           height={300}
+          // Not measured: it is 0 on macOS and 15 on the CI
+          scrollbarSize={15}
           disableVirtualization={false}
           {...props}
         />
@@ -1034,6 +1118,191 @@ describe.skipIf(isJSDOM)('<DataGridPremium /> - Fill handle with pointer events'
       });
       expect(getValue(lastPreviewRow, 'c1')).to.equal(`${lastPreviewRow}-c1`);
       expect(getValue(lastPreviewRow + 2, 'c0')).to.equal(`${lastPreviewRow + 2}-c0`);
+    });
+
+    it('should follow the scroll when the edge of the grid is off-screen', async () => {
+      render(
+        <div style={{ position: 'fixed', top: -150, left: 0 }}>
+          <TestManyCells />
+        </div>,
+      );
+      act(() => {
+        apiRef.current!.scroll({ top: 10 * 52 });
+      });
+      await waitFor(() => {
+        expect(document.querySelector('[data-id="13"]')).not.to.equal(null);
+      });
+      await selectCells({ 13: { c0: true } });
+
+      const corner = getCorner(getHandleCell()!);
+      const target = await startTouchFill(corner);
+      const point = await moveTo(target, { x: corner.x, y: 5 });
+      await waitFor(() => {
+        expect(Math.min(...getPreviewRows())).to.be.lessThan(8);
+      });
+      release(target, point);
+      await waitForFrames();
+    });
+
+    it('should scroll the page and fill when the grid is taller than the screen', async () => {
+      render(<TestManyCells autoHeight />);
+      await selectCells({ 0: { c0: true } });
+
+      const corner = getCorner(getHandleCell()!);
+      const target = await startTouchFill(corner);
+      const point = await moveTo(target, { x: corner.x, y: window.innerHeight + 30 });
+      const previewRowAtStart = Math.max(...getPreviewRows());
+      expect(previewRowAtStart).to.be.greaterThan(1);
+      await waitFor(() => {
+        expect(window.scrollY).to.be.greaterThan(150);
+        expect(Math.max(...getPreviewRows())).to.be.greaterThan(previewRowAtStart + 1);
+      });
+      release(target, point);
+      await waitForFrames();
+      window.scrollTo(0, 0);
+    });
+
+    describe('overlay scrollbars', () => {
+      // The grid renders 14px wide scrollbar elements over the cells, except on iOS
+      const isOnScrollbar = ({ x, y }: Point) =>
+        document.elementFromPoint(x, y)!.closest(`.${gridClasses.scrollbar}`) !== null;
+
+      it('should follow the scroll down when the finger is past the bottom edge', async () => {
+        render(<TestManyCells scrollbarSize={0} />);
+        await selectCells({ 0: { c0: true } });
+
+        const corner = getCorner(getHandleCell()!);
+        const target = await startTouchFill(corner);
+        const point = await moveTo(target, {
+          x: corner.x,
+          y: getRoot().getBoundingClientRect().bottom + 30,
+        });
+        await waitFor(() => {
+          expect(Math.max(...getPreviewRows())).to.be.greaterThan(10);
+        });
+        release(target, point);
+        await waitForFrames();
+      });
+
+      it('should follow the scroll right when the finger is past the right edge', async () => {
+        render(<TestManyCells scrollbarSize={0} />);
+        await selectCells({ 0: { c0: true } });
+
+        const corner = getCorner(getHandleCell()!);
+        const target = await startTouchFill(corner);
+        const point = await moveTo(target, {
+          x: getRoot().getBoundingClientRect().right + 30,
+          y: corner.y,
+        });
+        await waitFor(() => {
+          expect(getPreviewFields()).to.include('c7');
+        });
+        release(target, point);
+        await waitForFrames();
+      });
+
+      it.each([0, 8])(
+        'should follow the scroll when the finger is past the corner of the grid with %ipx scrollbars',
+        async (scrollbarSize) => {
+          render(<TestManyCells scrollbarSize={scrollbarSize} />);
+          await selectCells({ 0: { c0: true } });
+
+          const target = await startTouchFill();
+          const rootRect = getRoot().getBoundingClientRect();
+          const point = await moveTo(target, { x: rootRect.right + 30, y: rootRect.bottom + 30 });
+          await waitFor(() => {
+            expect(Math.max(...getPreviewRows())).to.be.greaterThan(10);
+          });
+          release(target, point);
+          await waitForFrames();
+        },
+      );
+
+      it('should start a fill from the last cell of the grid, under the scrollbar corner', async () => {
+        render(<TestManyCells scrollbarSize={0} />);
+        act(() => {
+          apiRef.current!.scroll({ top: 5000, left: 5000 });
+        });
+        await waitFor(() => {
+          expect(document.querySelector('[data-id="29"] [data-field="c7"]')).not.to.equal(null);
+        });
+        await selectCells({ 29: { c7: true } });
+        const corner = getCorner(getHandleCell()!);
+        expect(getHandleCell()!.contains(document.elementFromPoint(corner.x, corner.y))).to.equal(
+          false,
+        );
+
+        const target = await startTouchFill(corner);
+        const point = await moveTo(target, { x: corner.x, y: corner.y - 104 });
+        release(target, point);
+
+        await waitFor(() => {
+          expect(getValue(27, 'c7')).to.equal('29-c7');
+        });
+      });
+
+      it('should start a fill with a pen from the last column, under the vertical scrollbar', async () => {
+        render(<TestManyCells scrollbarSize={0} />);
+        act(() => {
+          apiRef.current!.scroll({ left: 5000 });
+        });
+        await waitFor(() => {
+          expect(document.querySelector('[data-id="0"] [data-field="c7"]')).not.to.equal(null);
+        });
+        await selectCells({ 0: { c7: true } });
+        const corner = getCorner(getHandleCell()!);
+        expect(isOnScrollbar(corner)).to.equal(true);
+
+        const target = pressAt('pen', corner);
+        const point = await moveTo(target, { x: corner.x, y: corner.y + 90 }, 'pen');
+        release(target, point, 'pen');
+
+        await waitFor(() => {
+          expect(getValue(2, 'c7')).to.equal('0-c7');
+        });
+      });
+
+      it('should start a fill from the last column, under the vertical scrollbar', async () => {
+        render(<TestManyCells scrollbarSize={0} />);
+        act(() => {
+          apiRef.current!.scroll({ left: 5000 });
+        });
+        await waitFor(() => {
+          expect(document.querySelector('[data-id="0"] [data-field="c7"]')).not.to.equal(null);
+        });
+        await selectCells({ 0: { c7: true } });
+        const corner = getCorner(getHandleCell()!);
+        expect(isOnScrollbar(corner)).to.equal(true);
+
+        const target = await startTouchFill(corner);
+        const point = await moveTo(target, { x: corner.x, y: corner.y + 104 });
+        release(target, point);
+
+        await waitFor(() => {
+          expect(getValue(2, 'c7')).to.equal('0-c7');
+        });
+      });
+
+      it('should start a fill from the last row, under the horizontal scrollbar', async () => {
+        render(<TestManyCells scrollbarSize={0} />);
+        act(() => {
+          apiRef.current!.scroll({ top: 5000 });
+        });
+        await waitFor(() => {
+          expect(document.querySelector('[data-id="29"]')).not.to.equal(null);
+        });
+        await selectCells({ 29: { c0: true } });
+        const corner = getCorner(getHandleCell()!);
+        expect(isOnScrollbar(corner)).to.equal(true);
+
+        const target = await startTouchFill(corner);
+        const point = await moveTo(target, { x: corner.x, y: corner.y - 104 });
+        release(target, point);
+
+        await waitFor(() => {
+          expect(getValue(27, 'c0')).to.equal('29-c0');
+        });
+      });
     });
 
     it('should not scroll down during a fill along a row at the bottom edge', async () => {
