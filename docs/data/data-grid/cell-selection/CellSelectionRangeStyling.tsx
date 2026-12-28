@@ -25,6 +25,9 @@ const StyledDataGridPremium = styled(DataGridPremium)(({ theme }) => {
       '--DataGrid-rangeStart': '0 0 0 0 transparent',
       '--DataGrid-rangeEnd': '0 0 0 0 transparent',
     },
+    [`& .${gridClasses.cell}.Mui-selected:focus-within`]: {
+      outlineOffset: '-1px',
+    },
     [`& .${gridClasses.cell}.Mui-selected.${gridClasses['cell--rangeTop']}`]: {
       borderTopColor: selectedCellBorder,
     },

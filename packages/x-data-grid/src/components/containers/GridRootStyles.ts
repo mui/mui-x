@@ -633,7 +633,7 @@ export const GridRootStyles = styled('div', {
         boxShadow: 'none',
       },
     },
-    [`& .${c.cell}.Mui-selected:is(:focus, :focus-within)`]: {
+    [`& .${c.cell}:where(.Mui-selected):focus-within`]: {
       outlineOffset: -(selectedCellFocusInset + focusOutlineWidth),
     },
     [`& .${c['cell--rangeTop']}`]: {

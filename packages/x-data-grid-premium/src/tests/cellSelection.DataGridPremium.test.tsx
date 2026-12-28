@@ -416,7 +416,7 @@ describe('<DataGridPremium /> - Cell selection', () => {
 
       async function selectRange(user: ReturnType<typeof render>['user']) {
         const cell = getCell(0, 0);
-        cell.focus();
+        act(() => cell.focus());
         await user.click(cell);
         await user.keyboard('{Shift>}');
         await user.click(getCell(1, 1));
@@ -493,6 +493,19 @@ describe('<DataGridPremium /> - Cell selection', () => {
         const outlineDistanceFromEdge = -parseFloat(outlineOffset) - parseFloat(outlineWidth);
         const rangeBorderWidth = 2;
         expect(outlineDistanceFromEdge).to.be.greaterThan(rangeBorderWidth);
+      });
+
+      it('should apply a custom focus outline offset to selected cells', async () => {
+        const { user } = render(
+          <TestDataGridSelection
+            sx={{ [`& .${gridClasses.cell}:focus-within`]: { outlineOffset: '-2px' } }}
+          />,
+        );
+        await user.click(getCell(1, 1));
+
+        expect(getCell(1, 1)).toHaveFocus();
+        expect(getCell(1, 1)).to.have.class('Mui-selected');
+        expect(getComputedStyle(getCell(1, 1)).outlineOffset).to.equal('-2px');
       });
     });
 

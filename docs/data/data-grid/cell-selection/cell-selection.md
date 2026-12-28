@@ -78,6 +78,9 @@ By default, the Data Grid draws a border around the outside of each range, excep
 To turn it off, set the `--DataGrid-rangeTop`, `--DataGrid-rangeBottom`, `--DataGrid-rangeStart`, and `--DataGrid-rangeEnd` CSS variables to `0 0 0 0 transparent` on `.MuiDataGrid-root .MuiDataGrid-cell.Mui-selected`.
 The `.MuiDataGrid-root` part makes the rule more specific than the Data Grid's own range styles, so it applies wherever your stylesheet loads.
 
+The focus outline of a selected cell is drawn inside this border.
+To move it back to the edge of the cell, set `outline-offset: -1px` on `.MuiDataGrid-root .MuiDataGrid-cell.Mui-selected:focus-within`.
+
 `--DataGrid-rangeStart` draws the edge of the first column of the range and `--DataGrid-rangeEnd` the edge of the last column.
 These edges are mirrored in right-to-left layouts, so flip the horizontal offset if you set your own shadows.
 For example, use `inset -2px 0 0 0` instead of `inset 2px 0 0 0` for `--DataGrid-rangeStart`.
