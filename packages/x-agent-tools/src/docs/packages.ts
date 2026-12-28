@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { PackageData } from '../types';
 import { combineAbortSignals } from '../utils/abort-signal';
+import { trimTrailingSlashes } from '../utils/url';
 
 export const PACKAGES_LIST_PATH = '/v1/public/packages/list';
 
@@ -25,7 +26,7 @@ export async function fetchRemotePackages(
   signal?: AbortSignal,
 ): Promise<PackageData[]> {
   // Concatenate like the JWT/codegen clients so a base path prefix (`https://host/api`) survives.
-  const packagesListUrl = `${docsBaseUrl.replace(/\/+$/, '')}${PACKAGES_LIST_PATH}`;
+  const packagesListUrl = `${trimTrailingSlashes(docsBaseUrl)}${PACKAGES_LIST_PATH}`;
   // Abort on either the per-attempt timeout or the host's cancellation, whichever fires first.
   const fetchSignal = combineAbortSignals(
     timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined,

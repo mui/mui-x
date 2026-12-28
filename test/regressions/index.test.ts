@@ -3,6 +3,7 @@ import * as childProcess from 'child_process';
 import { chromium } from '@playwright/test';
 import type { Browser, ConsoleMessage, Page } from '@playwright/test';
 import fs from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it, test as base, afterAll, beforeEach, afterEach } from 'vitest';
 import { minimatch } from 'minimatch';
 
@@ -380,6 +381,26 @@ async function main() {
       expect(scrollState.hasScrollX).to.equal('0');
 
       await testcase.screenshot({ path: screenshotPath, type: 'png' });
+    });
+
+    test('should show clipboard actions in Scheduler context menus', async ({ pooled }) => {
+      const { page } = pooled;
+      const route = '/docs-scheduler-event-calendar-views/BasicMonthView';
+      const eventMenuPath = path.resolve(screenshotDir, `.${route}EventContextMenu.png`);
+      const gridMenuPath = path.resolve(screenshotDir, `.${route}GridContextMenu.png`);
+
+      const testcase = await navigateToTest(page, route);
+
+      await page.getByRole('button', { name: /Haircut/ }).click({ button: 'right' });
+      const copy = page.getByRole('menuitem', { name: 'Copy' });
+      await copy.waitFor();
+      await testcase.screenshot({ path: eventMenuPath, type: 'png' });
+
+      await copy.click();
+      await page.getByRole('gridcell', { name: /July 13,/ }).click({ button: 'right' });
+      await page.getByRole('menuitem', { name: 'Paste' }).waitFor();
+      await testcase.screenshot({ path: gridMenuPath, type: 'png' });
+      await page.keyboard.press('Escape');
     });
 
     test('should position charts axis tooltip 8px away from the pointer', async ({ pooled }) => {
@@ -832,6 +853,13 @@ async function newTestPage(browser: Browser, newPageOptions: NewPageOptions = {}
       !allowedImages.some((allowed) => request.url().includes(allowed))
     ) {
       route.abort();
+    } else if (request.url() === 'https://unpkg.com/@tailwindcss/browser@4') {
+      // TailwindDemoContainer keeps the screenshot pending until the script loads.
+      // Serve the browser build locally so the demos don't depend on the CDN.
+      await route.fulfill({
+        path: fileURLToPath(import.meta.resolve('@tailwindcss/browser')),
+        contentType: 'text/javascript',
+      });
     } else {
       route.continue();
     }

@@ -198,4 +198,31 @@ describe('<AdapterMoment />', () => {
     adapter.date()!;
     expect(spiedInstance.mock.calls.length).to.equal(1);
   });
+
+  describe('custom instance locale', () => {
+    // Mimics a second moment copy (e.g. moment-jalaali in a Vite build) with its own locales.
+    const instance = Object.assign(vi.fn(moment), {
+      locale: () => 'ru',
+      localeData: () => moment.localeData('ru'),
+    }) as unknown as typeof moment;
+
+    it('getCurrentLocaleCode: should read the global locale from the instance', () => {
+      const adapter = new AdapterMoment({ instance });
+      expect(adapter.getCurrentLocaleCode()).to.equal('ru');
+    });
+
+    it('is12HourCycleInCurrentLocale and expandFormat: should read the locale data from the instance', () => {
+      const adapter = new AdapterMoment({ locale: 'en', instance });
+      expect(adapter.is12HourCycleInCurrentLocale()).to.equal(false);
+      expect(adapter.expandFormat('LT')).to.equal('H:mm');
+    });
+
+    it('should read the locale from the moment import when the instance has no locale methods', () => {
+      // The v6 docs passed `moment.utc` as the instance to use UTC dates.
+      const adapter = new AdapterMoment({ instance: moment.utc as unknown as typeof moment });
+      expect(adapter.getCurrentLocaleCode()).to.equal(moment.locale());
+      expect(adapter.expandFormat('LT')).to.equal(moment.localeData().longDateFormat('LT'));
+      expect(adapter.formatNumber('12')).to.equal(moment.localeData().postformat('12'));
+    });
+  });
 });

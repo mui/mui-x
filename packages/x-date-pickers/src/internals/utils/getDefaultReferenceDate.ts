@@ -19,6 +19,7 @@ export const SECTION_TYPE_GRANULARITY = {
   year: 1,
   month: 2,
   day: 3,
+  weekDay: 3,
   hours: 4,
   minutes: 5,
   seconds: 6,

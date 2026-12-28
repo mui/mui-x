@@ -122,6 +122,8 @@ The demo below shows a context menu when a row is right-clicked.
 
 {{"demo": "RowContextMenu.js", "bg": "inline"}}
 
+For a complete menu with keyboard support, submenus, and actions that follow the selection, see the [context menu recipe](/x/react-data-grid/context-menu/), which is written for the Data Grid Premium.
+
 ### Cell
 
 The following demo uses the `slotProps.cell` prop to listen for specific events emitted by the cells.
@@ -131,13 +133,36 @@ Try it by hovering a cell with the mouse and it should display the number of cha
 
 ### Icons
 
-As any component slot, every icon can be customized. However, it is not yet possible to use the `slotProps` with icons.
+As any component slot, every icon can be customized.
 
 {{"demo": "CustomSortIcons.js", "bg": "inline"}}
 
 :::warning
 Material UI icons need to be passed like `Icon as any` due to typing issues that might be resolved in a later version.
 :::
+
+#### Base icon
+
+The default icons of the Data Grid icon slots rely on the `baseIcon` slot.
+Props in `slotProps.baseIcon` go to all of them, so a theme can set the icon size once:
+
+```tsx
+const theme = createTheme({
+  components: {
+    MuiDataGrid: {
+      defaultProps: {
+        slotProps: { baseIcon: { fontSize: 'medium' } },
+      },
+    },
+  },
+});
+```
+
+`slotProps.baseIcon` replaces the default `fontSize="small"`.
+Some icons inherit their size and stay the same, for example the column menu icon and the sort and filter icons in the column headers.
+The checkbox, select, and pagination icons come from the base components, so `baseIcon` doesn't change them.
+
+To render the default icons with your own component, pass it to `slots.baseIcon`.
 
 ### Overlays
 

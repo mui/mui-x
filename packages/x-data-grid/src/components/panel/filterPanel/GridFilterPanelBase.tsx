@@ -335,7 +335,9 @@ const GridFilterPanelBase = forwardRef<HTMLDivElement, GridFilterPanelBaseProps>
             {!disableAddFilterButton ? (
               <rootProps.slots.baseButton
                 onClick={addNewFilter}
-                startIcon={<rootProps.slots.filterPanelAddIcon />}
+                startIcon={
+                  <rootProps.slots.filterPanelAddIcon {...rootProps.slotProps?.baseIcon} />
+                }
                 {...rootProps.slotProps?.baseButton}
               >
                 {apiRef.current.getLocaleText('filterPanelAddFilter')}
@@ -347,7 +349,9 @@ const GridFilterPanelBase = forwardRef<HTMLDivElement, GridFilterPanelBaseProps>
             {!disableRemoveAllButton && validFilters.length > 0 ? (
               <rootProps.slots.baseButton
                 onClick={handleRemoveAll}
-                startIcon={<rootProps.slots.filterPanelRemoveAllIcon />}
+                startIcon={
+                  <rootProps.slots.filterPanelRemoveAllIcon {...rootProps.slotProps?.baseIcon} />
+                }
                 {...rootProps.slotProps?.baseButton}
               >
                 {apiRef.current.getLocaleText('filterPanelRemoveAll')}

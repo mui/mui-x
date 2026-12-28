@@ -1,5 +1,5 @@
 import type { GridApiCommunity } from './models/api/gridApiCommunity';
-import type { GridInitialStateCommunity, GridStateCommunity } from './models/gridStateCommunity';
+import type { GridInitialStateCommunity } from './models/gridStateCommunity';
 import './material';
 
 export { useGridApiContext } from './hooks/utils/useGridApiContext';
@@ -50,7 +50,7 @@ export type GridApi = GridApiCommunity;
 /**
  * The state of Data Grid.
  */
-export type GridState = GridStateCommunity;
+export type { GridStateCommunity as GridState } from './models/gridStateCommunity';
 
 /**
  * The initial state of Data Grid.

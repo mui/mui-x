@@ -19,7 +19,7 @@ export function localStorageAvailable() {
     window.localStorage.setItem(key, key);
     window.localStorage.removeItem(key);
     return true;
-  } catch (err) {
+  } catch {
     return false;
   }
 }

@@ -550,6 +550,27 @@ describe('<DataGridPro /> - Columns reorder', () => {
     expect(handleDragEnd.mock.calls.length).to.equal(0);
   });
 
+  it('should not prevent dragenter propagation when no column is dragged', () => {
+    const handleDragEnter = vi.fn();
+    function Test() {
+      const data = useBasicDemoData(3, 3);
+
+      return (
+        <div onDragEnter={handleDragEnter} style={{ width: 300, height: 300 }}>
+          <DataGridPro {...data} />
+        </div>
+      );
+    }
+
+    render(<Test />);
+
+    fireEvent.dragEnter(getCell(1, 2)!);
+    expect(handleDragEnter.mock.calls.length).to.equal(1);
+
+    fireEvent.dragEnter(getColumnHeaderCell(1).firstChild!);
+    expect(handleDragEnter.mock.calls.length).to.equal(2);
+  });
+
   describe('reorder with column grouping', () => {
     it('should not allow to drag column outside of its group', () => {
       const rows = [{ id: 0 }];

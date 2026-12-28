@@ -1,6 +1,7 @@
 import type {
   RecurringEventByDayValue,
   RecurringEventFrequency,
+  SchedulerEvent,
   SchedulerProcessedEventRecurrenceRule,
   SchedulerEventRecurrenceRule,
 } from '@mui/x-scheduler-internals/models';
@@ -12,6 +13,7 @@ import {
   toEpochMs,
   toPlainDate,
   toPlainDateTime,
+  untilToEventString,
 } from '@mui/x-scheduler-internals/internals';
 import { resolveEventTimestamp } from '@mui/x-scheduler-internals/process-event';
 import {
@@ -107,14 +109,14 @@ const SUPPORTED_FREQUENCIES: Record<RecurringEventFrequency, true> = {
 function validateFreq(freq: string): RecurringEventFrequency {
   if (!freq) {
     throw new Error(
-      'MUI X Scheduler: The recurrence rule must include a FREQ value. ' +
+      'Scheduler: The recurrence rule must include a FREQ value. ' +
         'The frequency (DAILY, WEEKLY, MONTHLY, or YEARLY) is required for recurrence rules. ' +
         'Provide a freq value.',
     );
   }
   if (!Object.prototype.hasOwnProperty.call(SUPPORTED_FREQUENCIES, freq)) {
     throw new Error(
-      `MUI X Scheduler: Invalid FREQ value "${freq}". ` +
+      `Scheduler: Invalid FREQ value "${freq}". ` +
         'The frequency must be one of DAILY, WEEKLY, MONTHLY, or YEARLY. ' +
         'Provide a supported frequency value.',
     );
@@ -124,7 +126,7 @@ function validateFreq(freq: string): RecurringEventFrequency {
 
 function throwInvalidInterval(value: string | number): never {
   throw new Error(
-    `MUI X Scheduler: Invalid INTERVAL value "${value}". ` +
+    `Scheduler: Invalid INTERVAL value "${value}". ` +
       'INTERVAL must be a positive integer (1 or greater). ' +
       'Provide a valid interval value.',
   );
@@ -132,7 +134,7 @@ function throwInvalidInterval(value: string | number): never {
 
 function throwInvalidByMonthDay(value: string): never {
   throw new Error(
-    `MUI X Scheduler: Invalid BYMONTHDAY values "${value}". ` +
+    `Scheduler: Invalid BYMONTHDAY values "${value}". ` +
       'BYMONTHDAY values must be integers between 1 and 31. ' +
       'Provide valid day of month values.',
   );
@@ -149,7 +151,7 @@ function validateRule(rule: SchedulerProcessedEventRecurrenceRule): void {
   const hasCount = typeof rule.count === 'number' && rule.count > 0;
   if (hasCount && rule.until) {
     throw new Error(
-      'MUI X Scheduler: The recurring rule cannot have both count and until properties. ' +
+      'Scheduler: The recurring rule cannot have both count and until properties. ' +
         'A recurrence rule should specify either a count (number of occurrences) or an until date, but not both. ' +
         'Remove one of these properties from the recurrence rule.',
     );
@@ -163,7 +165,7 @@ function validateRule(rule: SchedulerProcessedEventRecurrenceRule): void {
     case 'MONTHLY': {
       if (rule.byDay?.length && rule.byMonthDay?.length) {
         throw new Error(
-          'MUI X Scheduler: Monthly recurrences cannot have both byDay and byMonthDay properties. ' +
+          'Scheduler: Monthly recurrences cannot have both byDay and byMonthDay properties. ' +
             'Specify either specific weekdays (byDay) or specific dates (byMonthDay), but not both. ' +
             'Remove one of these properties from the recurrence rule.',
         );
@@ -174,7 +176,7 @@ function validateRule(rule: SchedulerProcessedEventRecurrenceRule): void {
       // Without COUNT, only the first value is used.
       if (hasCount && (rule.byMonthDay?.length ?? 0) > 1) {
         throw new Error(
-          'MUI X Scheduler: Monthly recurrences only support a single byMonthDay value. ' +
+          'Scheduler: Monthly recurrences only support a single byMonthDay value. ' +
             'Multiple byMonthDay values are not supported. ' +
             'Provide only one day of the month value.',
         );
@@ -185,7 +187,7 @@ function validateRule(rule: SchedulerProcessedEventRecurrenceRule): void {
       // Only exact "same month + same day" recurrence is supported.
       if (rule.byMonth?.length || rule.byMonthDay?.length || rule.byDay?.length) {
         throw new Error(
-          'MUI X Scheduler: Yearly recurrences only support exact same date recurrence. ' +
+          'Scheduler: Yearly recurrences only support exact same date recurrence. ' +
             'The yearly frequency repeats on the same month and day as DTSTART. ' +
             'Remove byMonth, byMonthDay, and byDay properties for yearly recurrence.',
         );
@@ -241,6 +243,33 @@ function readRuleObject(
 }
 
 /**
+ * Drops the BYDAY of a daily rule that has an ordinal, with a warning.
+ */
+function ignoreUnsupportedDailyByDay(
+  rule: SchedulerProcessedEventRecurrenceRule,
+): SchedulerProcessedEventRecurrenceRule {
+  if (rule.freq !== 'DAILY' || !rule.byDay?.length) {
+    return rule;
+  }
+  // Every value is read, so an invalid one throws even after an ordinal.
+  const tokens = rule.byDay.map((value) => tokenizeByDay(value));
+  if (tokens.every((token) => token.ord === null)) {
+    return rule;
+  }
+  if (process.env.NODE_ENV !== 'production') {
+    warnOnce(
+      [
+        `MUI X Scheduler: The byDay "${rule.byDay.join(',')}" of a daily recurrence rule only supports plain weekday codes (MO..SU).`,
+        'RFC 5545 only allows ordinals like "1MO" or "-1FR" with a monthly or yearly frequency, so the byDay is ignored and the event repeats every day.',
+        'Remove the ordinal prefixes from the byDay values, or use a monthly frequency.',
+      ].join('\n'),
+    );
+  }
+  const { byDay, ...ruleWithoutByDay } = rule;
+  return ruleWithoutByDay;
+}
+
+/**
  * Reads and validates a recurrence rule, from an RRULE string or a rule object.
  * The occurrences of the rules it returns can be computed. The `until` has the type of the start
  * of the series: a date on an all-day series, a date-time on a timed one. The other type is read
@@ -251,10 +280,11 @@ export function parseRRule(
   timezone: string,
   allDay: boolean = false,
 ): SchedulerProcessedEventRecurrenceRule {
-  const rule =
+  const rule = ignoreUnsupportedDailyByDay(
     typeof input === 'object'
       ? readRuleObject(input, timezone, allDay)
-      : readRuleString(input, timezone, allDay);
+      : readRuleString(input, timezone, allDay),
+  );
   validateRule(rule);
   return rule;
 }
@@ -277,7 +307,7 @@ function readRuleString(
 
     if (!key || !value) {
       throw new Error(
-        `MUI X Scheduler: Invalid RRULE part "${part}". ` +
+        `Scheduler: Invalid RRULE part "${part}". ` +
           'Each RRULE part must be in the format "KEY=VALUE". ' +
           'Check the recurrence rule string format.',
       );
@@ -289,7 +319,7 @@ function readRuleString(
 
     if (!SUPPORTED_RRULE_KEYS.has(key)) {
       throw new Error(
-        `MUI X Scheduler: Unsupported RRULE property "${key}". ` +
+        `Scheduler: Unsupported RRULE property "${key}". ` +
           `Supported properties are: ${Array.from(SUPPORTED_RRULE_KEYS).join(', ')}. ` +
           'Remove or replace the unsupported property.',
       );
@@ -300,7 +330,7 @@ function readRuleString(
 
   if (!rruleObject.FREQ) {
     throw new Error(
-      'MUI X Scheduler: RRULE must include a FREQ property. ' +
+      'Scheduler: RRULE must include a FREQ property. ' +
         'The frequency (DAILY, WEEKLY, MONTHLY, or YEARLY) is required for recurrence rules. ' +
         'Add a FREQ property to the RRULE string.',
     );
@@ -335,7 +365,7 @@ function readRuleString(
     const months = rruleObject.BYMONTH.split(',').map((m) => Number(m.trim()));
     if (months.some((m) => Number.isNaN(m) || m < 1 || m > 12)) {
       throw new Error(
-        `MUI X Scheduler: Invalid BYMONTH values "${rruleObject.BYMONTH}". ` +
+        `Scheduler: Invalid BYMONTH values "${rruleObject.BYMONTH}". ` +
           'BYMONTH values must be integers between 1 and 12. ' +
           'Provide valid month values.',
       );
@@ -347,7 +377,7 @@ function readRuleString(
     const count = Number(rruleObject.COUNT);
     if (Number.isNaN(count) || count < 1) {
       throw new Error(
-        `MUI X Scheduler: Invalid COUNT value "${rruleObject.COUNT}". ` +
+        `Scheduler: Invalid COUNT value "${rruleObject.COUNT}". ` +
           'COUNT must be a positive integer (1 or greater). ' +
           'Provide a valid count value.',
       );
@@ -360,7 +390,7 @@ function readRuleString(
 
     if (until === null) {
       throw new Error(
-        `MUI X Scheduler: Invalid UNTIL date "${rruleObject.UNTIL}". ` +
+        `Scheduler: Invalid UNTIL date "${rruleObject.UNTIL}". ` +
           'The recurrence rule cannot tell when the series ends. ' +
           'Use a date like 20250315 or a UTC date-time like 20250315T093000Z.',
       );
@@ -406,13 +436,50 @@ export function serializeRRule(
   }
 
   if (rule.until instanceof BaseTemporal.PlainDateTime) {
-    const isoString = new Date(toEpochMs(rule.until, timezone)).toISOString();
+    // A rule runs on the wall clock: a time that a DST transition repeats covers both instants.
+    const isoString = new Date(toEpochMs(rule.until, timezone, 'later')).toISOString();
     parts.push(`UNTIL=${isoString.slice(0, 19).replace(/[-:]/g, '')}Z`);
   } else if (rule.until) {
     parts.push(`UNTIL=${rule.until.toString().replace(/-/g, '')}`);
   }
 
   return parts.join(';');
+}
+
+/**
+ * Writes a rule in the shape of the model: an object when the event it comes from had an object
+ * (`asObject`), an RRULE string otherwise.
+ */
+export function getRRuleInModelShape(
+  rrule: SchedulerEventRecurrenceRule | SchedulerProcessedEventRecurrenceRule | string,
+  parameters: { asObject: boolean; untilReference: string; timezone: string; allDay: boolean },
+): NonNullable<SchedulerEvent['rrule']> {
+  const { asObject, untilReference, timezone, allDay } = parameters;
+
+  let rule = rrule;
+  if (typeof rule === 'string') {
+    if (!asObject) {
+      return rule;
+    }
+    rule = parseRRule(rule, timezone, allDay);
+  }
+
+  let until = rule.until;
+  if (typeof until === 'string' && isDateOnlyString(until) !== allDay) {
+    // A string of the other type than the start of the event: read it to write it with that type.
+    until = isDateOnlyString(until)
+      ? BaseTemporal.PlainDate.from(until)
+      : toPlainDateTime(resolveEventTimestamp(until, timezone), timezone);
+  }
+  const ruleObject: SchedulerEventRecurrenceRule =
+    until != null && typeof until !== 'string'
+      ? { ...rule, until: untilToEventString(until, untilReference, timezone, allDay) }
+      : (rule as SchedulerEventRecurrenceRule);
+  if (asObject) {
+    return ruleObject;
+  }
+  // `serializeRRule()` takes a processed rule.
+  return serializeRRule(parseRRule(ruleObject, timezone, allDay), timezone);
 }
 
 export function isSameRRule(

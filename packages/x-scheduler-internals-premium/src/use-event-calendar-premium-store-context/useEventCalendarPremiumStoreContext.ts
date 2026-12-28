@@ -10,7 +10,7 @@ export function useEventCalendarPremiumStoreContext<
 
   if (context.instanceName !== 'EventCalendarPremiumStore') {
     throw new Error(
-      'MUI X Scheduler: useEventCalendarPremiumStoreContext must be used within an <EventCalendarPremium /> component',
+      'Scheduler: useEventCalendarPremiumStoreContext must be used within an <EventCalendarPremium /> component',
     );
   }
 

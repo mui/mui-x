@@ -1,6 +1,7 @@
 import path from 'path';
 import type { CreateTypeScriptProjectOptions, TypeScriptProject } from '@mui/internal-docs-utils';
 import { createTypeScriptProject } from '@mui/internal-docs-utils';
+import { withDocsTypeScriptConfig } from '../../scripts/buildApiDocs/withDocsTypeScriptConfig';
 import { getComponentFilesInFolder } from './utils';
 
 const workspaceRoot = path.resolve(__dirname, '../../');
@@ -52,7 +53,8 @@ interface CreateXTypeScriptProjectOptions
     > {}
 
 const createXTypeScriptProject = (options: CreateXTypeScriptProjectOptions): XTypeScriptProject => {
-  const { name, rootPath, tsConfigPath, entryPointPath, files, ...other } = options;
+  const { name, rootPath, tsConfigPath, entryPointPath, files, ...other } =
+    withDocsTypeScriptConfig(options);
 
   const baseProject = createTypeScriptProject({
     name,

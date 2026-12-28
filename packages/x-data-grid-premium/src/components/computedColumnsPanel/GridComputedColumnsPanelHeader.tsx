@@ -74,7 +74,10 @@ function GridComputedColumnsPanelHeader(props: GridComputedColumnsPanelHeaderPro
             edge="start"
             {...rootProps.slotProps?.baseIconButton}
           >
-            <rootProps.slots.computedColumnsPanelBackIcon fontSize="small" />
+            <rootProps.slots.computedColumnsPanelBackIcon
+              fontSize="small"
+              {...rootProps.slotProps?.baseIcon}
+            />
           </rootProps.slots.baseIconButton>
         )}
         <GridComputedColumnsPanelTitle ownerState={rootProps} id={titleId}>
@@ -85,7 +88,7 @@ function GridComputedColumnsPanelHeader(props: GridComputedColumnsPanelHeaderPro
           aria-label={apiRef.current.getLocaleText('computedColumnsPanelCloseButton')}
           {...rootProps.slotProps?.baseIconButton}
         >
-          <rootProps.slots.sidebarCloseIcon fontSize="small" />
+          <rootProps.slots.sidebarCloseIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
         </rootProps.slots.baseIconButton>
       </GridComputedColumnsPanelHeaderRoot>
     </SidebarHeader>

@@ -1,5 +1,6 @@
 'use client';
 import * as React from 'react';
+import clsx from 'clsx';
 import PropTypes from 'prop-types';
 import { styled } from '@mui/material/styles';
 import composeClasses from '@mui/utils/composeClasses';
@@ -157,10 +158,11 @@ function GridRowReorderCell(params: GridRenderCellParams) {
   return (
     <div ref={cellRef} className={classes.root} draggable={isDraggable} {...draggableEventHandlers}>
       <RowReorderIcon
+        fontSize="small"
+        {...rootProps.slotProps?.baseIcon}
         as={rootProps.slots.rowReorderIcon}
         ownerState={ownerState}
-        className={classes.icon}
-        fontSize="small"
+        className={clsx(classes.icon, rootProps.slotProps?.baseIcon?.className)}
       />
       <div className={classes.placeholder}>{cellValue}</div>
     </div>

@@ -93,6 +93,16 @@ describe('getPlaceholderOccurrence', () => {
       ]);
     });
 
+    it('should render a creation as all-day whatever its all-day flag', () => {
+      const occurrence = getPlaceholderOccurrence(
+        { ...createCreation('day-grid'), allDay: false },
+        null,
+        TIMEZONE,
+      );
+
+      expect(occurrence.allDay).to.equal(true);
+    });
+
     it.each([false, true])(
       'should use the destination all-day flag %s and the dragged title',
       (allDay) => {
@@ -154,6 +164,20 @@ describe('getPlaceholderOccurrence', () => {
   });
 
   describe('timeline', () => {
+    it('should render a creation with the all-day flag as all-day', () => {
+      const occurrence = getPlaceholderOccurrence(
+        { ...createCreation('timeline'), start: DAY_START, end: DAY_END, allDay: true },
+        null,
+        TIMEZONE,
+      );
+
+      expect(occurrence.allDay).to.equal(true);
+      expect(boundsOf(occurrence)).to.deep.equal([
+        '2025-07-03T04:00:00.000Z',
+        '2025-07-04T04:00:00.000Z',
+      ]);
+    });
+
     it('should not render a creation as all-day', () => {
       const occurrence = getPlaceholderOccurrence(createCreation('timeline'), null, TIMEZONE);
 

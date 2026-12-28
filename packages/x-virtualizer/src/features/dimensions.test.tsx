@@ -1,6 +1,6 @@
 import * as React from 'react';
 import useLazyRef from '@mui/utils/useLazyRef';
-import { createRenderer } from '@mui/internal-test-utils';
+import { act, createRenderer, screen } from '@mui/internal-test-utils';
 import { useVirtualizer, LayoutList } from '@mui/x-virtualizer';
 import type { Virtualizer } from '@mui/x-virtualizer';
 import { describe, it, expect } from 'vitest';
@@ -8,8 +8,14 @@ import { describe, it, expect } from 'vitest';
 const ROW_HEIGHT = 40;
 
 const rows = Array.from({ length: 100 }, (_, index) => ({ id: index, model: {} }));
+const nextPage = rows.map(({ id, model }) => ({ id: id + rows.length, model }));
 
-function List(props: { apiRef: React.RefObject<Virtualizer | null>; getRowHeight?: () => number }) {
+function List(props: {
+  apiRef: React.RefObject<Virtualizer | null>;
+  rows?: typeof rows;
+  getRowHeight?: () => number | 'auto';
+}) {
+  const listRows = props.rows ?? rows;
   const refs = {
     container: React.useRef<HTMLDivElement>(null),
     scroller: React.useRef<HTMLDivElement>(null),
@@ -22,12 +28,16 @@ function List(props: { apiRef: React.RefObject<Virtualizer | null>; getRowHeight
     },
     virtualization: {},
 
-    rows,
-    range: { firstRowIndex: 0, lastRowIndex: rows.length },
-    rowCount: rows.length,
+    rows: listRows,
+    range: { firstRowIndex: 0, lastRowIndex: listRows.length },
+    rowCount: listRows.length,
     getRowHeight: props.getRowHeight,
 
-    renderRow: (params) => <div key={params.id} style={{ height: ROW_HEIGHT }} />,
+    renderRow: ({ id, baseRowHeight }) => (
+      <div key={id} style={{ height: baseRowHeight }}>
+        Row {id}
+      </div>
+    ),
   });
 
   React.useEffect(() => {
@@ -59,6 +69,43 @@ describe('rowsMeta', () => {
     expect(state.rowsMeta.currentPageTotalHeight).to.equal(rows.length * ROW_HEIGHT);
     // The rows all have the base height, so none of them needs a height entry.
     expect(state.rowHeights.size).to.equal(0);
+  });
+
+  it('renders new rows with auto height when the page changes', () => {
+    const apiRef = React.createRef<Virtualizer | null>();
+    const { setProps } = render(<List apiRef={apiRef} getRowHeight={() => 'auto'} />);
+    expect(screen.getByText('Row 0').style.height).to.equal('auto');
+
+    setProps({ rows: nextPage });
+
+    expect(screen.getByText('Row 100').style.height).to.equal('auto');
+  });
+
+  it('ignores cached auto heights when returning to a page without getRowHeight', () => {
+    const apiRef = React.createRef<Virtualizer | null>();
+    const { setProps } = render(<List apiRef={apiRef} getRowHeight={() => 'auto'} />);
+    setProps({ rows: nextPage, getRowHeight: () => ROW_HEIGHT });
+    expect(screen.getByText('Row 100').style.height).to.equal(`${ROW_HEIGHT}px`);
+
+    setProps({ rows, getRowHeight: undefined });
+
+    expect(screen.getByText('Row 0').style.height).to.equal(`${ROW_HEIGHT}px`);
+  });
+
+  it('updates the rendered height when resetRowHeights switches the height mode', () => {
+    const apiRef = React.createRef<Virtualizer | null>();
+    let height: number | 'auto' = ROW_HEIGHT;
+    render(<List apiRef={apiRef} getRowHeight={() => height} />);
+    const row = screen.getByText('Row 0');
+    expect(row.style.height).to.equal(`${ROW_HEIGHT}px`);
+
+    height = 'auto';
+    act(() => apiRef.current!.api.rowsMeta.resetRowHeights());
+    expect(row.style.height).to.equal('auto');
+
+    height = ROW_HEIGHT;
+    act(() => apiRef.current!.api.rowsMeta.resetRowHeights());
+    expect(row.style.height).to.equal(`${ROW_HEIGHT}px`);
   });
 
   it('gives every row the base height once the per-row heights are gone', () => {

@@ -6,7 +6,6 @@ import MenuItem from '@mui/material/MenuItem';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
-import { useEventTimelinePremiumApiRef } from '@mui/x-scheduler-premium/use-event-timeline-premium-api-ref';
 import {
   resources as allResources,
   defaultVisibleDate,
@@ -26,7 +25,7 @@ const presets = presetOptions.map((option) => option.value);
 export default function BasicDataSource() {
   const [preset, setPreset] = React.useState('dayAndMonth');
   const [visibleDate, setVisibleDate] = React.useState(defaultVisibleDate);
-  const apiRef = useEventTimelinePremiumApiRef();
+  const actionsRef = React.useRef(null);
 
   const handlePresetChange = (event) => {
     setPreset(event.target.value);
@@ -35,12 +34,10 @@ export default function BasicDataSource() {
   return (
     <Stack spacing={2} sx={{ width: '100%' }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <IconButton
-          onClick={(event) => apiRef.current?.goToPreviousVisibleDate(event)}
-        >
+        <IconButton onClick={() => actionsRef.current?.goToPreviousVisibleDate()}>
           <ChevronLeftIcon />
         </IconButton>
-        <IconButton onClick={(event) => apiRef.current?.goToNextVisibleDate(event)}>
+        <IconButton onClick={() => actionsRef.current?.goToNextVisibleDate()}>
           <ChevronRightIcon />
         </IconButton>
         <Select value={preset} onChange={handlePresetChange} size="small">
@@ -53,7 +50,7 @@ export default function BasicDataSource() {
       </Stack>
       <div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
         <EventTimelinePremium
-          apiRef={apiRef}
+          actionsRef={actionsRef}
           dataSource={{ getEvents, persistEvents }}
           resources={resources}
           resourceColumnLabel="Theater"

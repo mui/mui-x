@@ -5,7 +5,6 @@ import type { SelectChangeEvent } from '@mui/material/Select';
 import Select from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
 import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-premium';
-import { useEventTimelinePremiumApiRef } from '@mui/x-scheduler-premium/use-event-timeline-premium-api-ref';
 import type { EventTimelinePremiumPreset } from '@mui/x-scheduler-internals-premium/models';
 import type { SchedulerEvent } from '@mui/x-scheduler/models';
 import { timelineEvents, timelineResources, timelineDefaultVisibleDate } from './data';
@@ -25,7 +24,6 @@ export default function TimelineDemo() {
   const [events, setEvents] = React.useState<SchedulerEvent[]>(timelineEvents);
   const [preset, setPreset] = React.useState<EventTimelinePremiumPreset>('monthAndYear');
   const [selectedTheme, setSelectedTheme] = React.useState<CustomThemeName>('default');
-  const apiRef = useEventTimelinePremiumApiRef();
 
   const handlePresetChange = (event: SelectChangeEvent) => {
     setPreset(event.target.value as EventTimelinePremiumPreset);
@@ -67,7 +65,6 @@ export default function TimelineDemo() {
 
           <Box sx={{ minHeight: 0, flexGrow: 1 }}>
             <EventTimelinePremium
-              apiRef={apiRef}
               events={events}
               onEventsChange={setEvents}
               resources={timelineResources}

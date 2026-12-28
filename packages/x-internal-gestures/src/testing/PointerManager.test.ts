@@ -65,7 +65,7 @@ describe('PointerManager', () => {
     it('should throw an error when used with touch mode', () => {
       expect(() => {
         touchPointerManager.parseMousePointer(undefined, target);
-      }).toThrow('MUI X: Mouse pointer can only be used in mouse mode');
+      }).toThrow('Mouse pointer can only be used in mouse mode');
     });
   });
 
@@ -122,7 +122,7 @@ describe('PointerManager', () => {
             distance: 50,
           },
         );
-      }).toThrow('MUI X: Mouse mode only supports one pointer');
+      }).toThrow('Mouse mode only supports one pointer');
     });
 
     it('should handle custom pointer ids when provided', () => {

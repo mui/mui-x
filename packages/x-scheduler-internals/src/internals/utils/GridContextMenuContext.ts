@@ -16,6 +16,12 @@ export interface OpenGridContextMenuParameters {
    * Not provided when event creation is disabled.
    */
   createEvent?: (event?: Event) => void;
+  /**
+   * Pastes the copied or cut event at the right-clicked date and resource, when allowed.
+   */
+  pasteEvent?: () => void;
+  /** Whether the actions still apply after a controlled update. */
+  isValid: () => boolean;
 }
 
 export interface GridContextMenuContextValue {

@@ -54,14 +54,20 @@ function GridPromptField(props: PromptFieldProps) {
                       edge="start"
                       color={state.recording ? 'primary' : 'default'}
                     >
-                      <rootProps.slots.promptSpeechRecognitionIcon fontSize="small" />
+                      <rootProps.slots.promptSpeechRecognitionIcon
+                        fontSize="small"
+                        {...rootProps.slotProps?.baseIcon}
+                      />
                     </PromptFieldRecord>
                   </rootProps.slots.baseTooltip>
                 ) : (
                   <rootProps.slots.baseTooltip
                     title={apiRef.current.getLocaleText('promptFieldSpeechRecognitionNotSupported')}
                   >
-                    <rootProps.slots.promptSpeechRecognitionOffIcon fontSize="small" />
+                    <rootProps.slots.promptSpeechRecognitionOffIcon
+                      fontSize="small"
+                      {...rootProps.slotProps?.baseIcon}
+                    />
                   </rootProps.slots.baseTooltip>
                 ),
                 endAdornment: (
@@ -70,7 +76,10 @@ function GridPromptField(props: PromptFieldProps) {
                   >
                     <span>
                       <PromptFieldSend size="small" edge="end" color="primary">
-                        <rootProps.slots.promptSendIcon fontSize="small" />
+                        <rootProps.slots.promptSendIcon
+                          fontSize="small"
+                          {...rootProps.slotProps?.baseIcon}
+                        />
                       </PromptFieldSend>
                     </span>
                   </rootProps.slots.baseTooltip>

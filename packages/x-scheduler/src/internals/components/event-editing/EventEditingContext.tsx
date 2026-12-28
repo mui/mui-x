@@ -35,7 +35,7 @@ export function useEventEditingContext(): EventEditingContextValue {
   const context = React.useContext(EventEditingContext);
   if (!context) {
     throw new Error(
-      'MUI X Scheduler: `EventEditingContext` is missing. Hook must be placed within its Provider.',
+      'Scheduler: `EventEditingContext` is missing. Hook must be placed within its Provider.',
     );
   }
   return context;

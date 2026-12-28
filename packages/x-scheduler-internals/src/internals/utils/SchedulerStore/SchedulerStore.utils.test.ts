@@ -56,6 +56,7 @@ describe('getUpdatedEventModelFromChanges', () => {
       undefined,
       oldModel as SchedulerEvent,
       'default',
+      null,
     );
     expect(Object.getOwnPropertyDescriptor(updated, '__proto__')?.value).to.deep.equal({
       marker: true,
@@ -78,6 +79,7 @@ describe('getUpdatedEventModelFromChanges', () => {
       undefined,
       oldModel as SchedulerEvent,
       'default',
+      null,
     );
     expect(updated.start).to.equal('2025-10-26T01:45:00.000Z');
   });
@@ -97,6 +99,7 @@ describe('getUpdatedEventModelFromChanges', () => {
       undefined,
       oldModel as SchedulerEvent,
       'Asia/Tokyo',
+      null,
     );
     expect(updated.allDay).to.equal(true);
     expect(updated.start).to.equal('2025-07-04');
@@ -124,6 +127,7 @@ describe('getUpdatedEventModelFromChanges', () => {
       undefined,
       oldModel as SchedulerEvent,
       'Asia/Tokyo',
+      null,
     );
     // The wall times are written in the display timezone and read in the given one.
     expect(updated.timezone).to.equal('Europe/Paris');
@@ -159,6 +163,7 @@ describe('getUpdatedEventModelFromChanges', () => {
         undefined,
         oldModel,
         'Asia/Tokyo',
+        null,
       );
       expect(updated.rrule).to.deep.equal(expected);
     },
@@ -181,6 +186,7 @@ describe('getUpdatedEventModelFromChanges', () => {
       undefined,
       oldModel,
       'America/New_York',
+      null,
     );
     expect(updated.rrule).to.deep.equal({ freq: 'DAILY', until: '2025-03-08' });
   });
@@ -219,6 +225,7 @@ describe('getUpdatedEventModelFromChanges', () => {
         undefined,
         model,
         'Asia/Tokyo',
+        null,
       );
       expect(updated.exDates).to.deep.equal([exDate]);
     },
@@ -248,11 +255,12 @@ describe('getUpdatedEventModelFromChanges', () => {
         undefined,
         oldModel,
         'Asia/Tokyo',
+        null,
       );
       expect(updated.rrule).to.deep.equal(expected);
-      expect(() =>
-        processEvent(updated, 'Asia/Tokyo', schedulerRecurringEventsPlugin),
-      ).not.to.throw();
+      expect(processEvent(updated, 'Asia/Tokyo', schedulerRecurringEventsPlugin)).not.to.equal(
+        null,
+      );
     },
   );
 
@@ -271,6 +279,7 @@ describe('getUpdatedEventModelFromChanges', () => {
       undefined,
       oldModel,
       'Asia/Tokyo',
+      null,
     );
     // 23:59:59 in Paris is 21:59:59 UTC.
     expect(updated.rrule).to.equal('FREQ=DAILY;UNTIL=20250708T215959Z');
@@ -291,6 +300,7 @@ describe('getUpdatedEventModelFromChanges', () => {
       undefined,
       oldModel as SchedulerEvent,
       'Asia/Tokyo',
+      null,
     );
     expect(updated.start).to.equal('2025-07-05');
     expect(updated.end).to.equal('2025-07-06');
@@ -312,6 +322,7 @@ describe('getUpdatedEventModelFromChanges', () => {
       undefined,
       oldModel as SchedulerEvent,
       'Asia/Tokyo',
+      null,
     );
     // The excluded July 6th at 23:00 in New York (July 7th in Tokyo) stays July 6th.
     expect(updated.exDates).to.deep.equal(['2025-07-06']);

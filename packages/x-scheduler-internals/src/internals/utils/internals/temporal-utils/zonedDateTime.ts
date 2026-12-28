@@ -24,7 +24,7 @@ const timeZoneFormats = new Map<
 
 export function fail(reason: string): never {
   throw new Error(
-    'MUI X Scheduler: The zoned date-time could not be created or changed. ' +
+    'Scheduler: The zoned date-time could not be created or changed. ' +
       `Its date, clock time, offset or timezone could not be resolved: ${reason}. ` +
       'Pass a valid ISO date-time and timezone, and choose a disambiguation policy for skipped or repeated clock times.',
   );
@@ -215,7 +215,7 @@ export function resolve(
 ): number {
   if (offset !== undefined && typeof offset !== 'string') {
     throw new TypeError(
-      `MUI X Scheduler: The \`offset\` field of the zoned date-time is ${String(offset)}, which isn't a string. ` +
+      `Scheduler: The \`offset\` field of the zoned date-time is ${String(offset)}, which isn't a string. ` +
         'The offset cannot be compared with the offsets of the timezone. ' +
         "Pass an offset such as `'+02:00'`, or leave the field out.",
     );

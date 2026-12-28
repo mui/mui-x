@@ -26,10 +26,4 @@ export class EventCalendarPremiumStore<
       new EventCalendarPremiumLazyLoadingPlugin<TEvent>(this),
     );
   }
-
-  public buildPublicAPI() {
-    return {
-      ...super.buildPublicAPI(),
-    };
-  }
 }

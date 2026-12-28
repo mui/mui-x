@@ -10,7 +10,6 @@ import {
   useEventTimelinePremium,
 } from '@mui/x-scheduler-internals-premium/use-event-timeline-premium';
 import { SchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
-import { useInitializeApiRef } from '@mui/x-scheduler-internals/internals';
 import { useId } from '@base-ui/utils/useId';
 import {
   ErrorContainer,
@@ -133,9 +132,16 @@ const EventTimelinePremium = React.forwardRef(function EventTimelinePremium<
   const store = useEventTimelinePremium(storeParameters);
   const classes = useUtilityClasses(classesProp);
 
-  const { localeText, resourceColumnLabel, getEventAriaLabel, apiRef, slots, slotProps, ...other } =
-    forwardedProps;
-  useInitializeApiRef(store, apiRef);
+  const {
+    localeText,
+    resourceColumnLabel,
+    getEventAriaLabel,
+    actionsRef,
+    slots,
+    slotProps,
+    ...other
+  } = forwardedProps;
+  React.useImperativeHandle(actionsRef, () => store.buildActions(), [store]);
 
   const schedulerId = useId();
 
@@ -198,14 +204,16 @@ EventTimelinePremium.propTypes /* remove-proptypes */ = {
   // | To update them edit the TypeScript types and run "pnpm proptypes"  |
   // ----------------------------------------------------------------------
   /**
-   * The ref object that allows Event Timeline manipulation.
-   * Can be instantiated with `useEventTimelinePremiumApiRef()`.
+   * A ref to imperative actions.
+   * - `setVisibleDate`: Sets the visible date.
+   * - `goToNextVisibleDate`: Goes to the next visible date span based on the current preset.
+   * - `goToPreviousVisibleDate`: Goes to the previous visible date span based on the current preset.
    */
-  apiRef: PropTypes.shape({
+  actionsRef: PropTypes.shape({
     current: PropTypes.shape({
-      goToNextVisibleDate: PropTypes.func,
-      goToPreviousVisibleDate: PropTypes.func,
-      setVisibleDate: PropTypes.func,
+      goToNextVisibleDate: PropTypes.func.isRequired,
+      goToPreviousVisibleDate: PropTypes.func.isRequired,
+      setVisibleDate: PropTypes.func.isRequired,
     }),
   }),
   /**
@@ -355,6 +363,7 @@ EventTimelinePremium.propTypes /* remove-proptypes */ = {
     PropTypes.shape({
       canHaveMultipleResources: PropTypes.bool,
       duration: PropTypes.number,
+      durationUnit: PropTypes.oneOf(['day', 'hour', 'minute', 'week']),
       interaction: PropTypes.oneOf(['click', 'double-click']),
     }),
     PropTypes.bool,
@@ -396,7 +405,7 @@ EventTimelinePremium.propTypes /* remove-proptypes */ = {
   /**
    * Returns the accessible name of an event block.
    * Use it to announce details rendered through the `timelineEventContent` slot.
-   * @param {EventTimelineGetEventAriaLabelParameters} parameters The occurrence, its row resource and the default name.
+   * @param {EventTimelineGetEventAriaLabelParameters<TEvent>} parameters The occurrence, its event, its row resource and the default name.
    * @returns {string} The accessible name of the event block.
    */
   getEventAriaLabel: PropTypes.func,

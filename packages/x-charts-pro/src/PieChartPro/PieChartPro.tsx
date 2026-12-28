@@ -88,6 +88,8 @@ const PieChartPro = React.forwardRef<HTMLDivElement, PieChartProProps>(
       className,
       skipAnimation,
       plugins: PIE_CHART_PRO_PLUGINS,
+      slots,
+      slotProps,
     });
 
     const Tooltip = slots?.tooltip ?? ChartsTooltip;

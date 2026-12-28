@@ -20,7 +20,7 @@ const createFilterModelStore = () => {
     getSnapshot: () => {
       try {
         return localStorage.getItem(lsKey) || emptyModel;
-      } catch (error) {
+      } catch {
         return emptyModel;
       }
     },
@@ -48,7 +48,7 @@ const usePersistedFilterModel = () => {
   const filterModel = React.useMemo(() => {
     try {
       return (JSON.parse(filterModelString) as GridFilterModel) || undefined;
-    } catch (error) {
+    } catch {
       return undefined;
     }
   }, [filterModelString]);

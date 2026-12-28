@@ -102,7 +102,7 @@ module.exports = function babelPluginJsxPreview() {
       if (!hasPreview) {
         try {
           fs.unlinkSync(outputFilename);
-        } catch (error) {
+        } catch {
           // Would throw if the file doesn't exist.
           // But we do want to ensure that the file doesn't exist so the error is fine.
         }

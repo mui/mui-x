@@ -23,7 +23,7 @@ async function runTransform(
   try {
     await fs.stat(transformerSrcPath);
     transformerPath = transformerSrcPath;
-  } catch (srcPathError) {
+  } catch {
     try {
       await fs.stat(transformerBuildPath);
       transformerPath = transformerBuildPath;

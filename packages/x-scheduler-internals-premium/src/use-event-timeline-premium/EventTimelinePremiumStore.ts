@@ -2,7 +2,10 @@ import type * as React from 'react';
 import { warnOnce } from '@mui/x-internals/warning';
 import { isDeepEqual } from '@mui/x-internals/isDeepEqual';
 import { EMPTY_ARRAY, EMPTY_OBJECT } from '@base-ui/utils/empty';
-import type { SchedulerParametersToStateMapper } from '@mui/x-scheduler-internals/internals';
+import type {
+  SchedulerParametersToStateMapper,
+  SchedulerVisibleDateChangeEventDetails,
+} from '@mui/x-scheduler-internals/internals';
 import {
   getDisplayedHourRange,
   getShouldEventRequireResource,
@@ -27,6 +30,7 @@ import type {
   EventTimelinePremiumState,
   EventTimelinePremiumParameters,
   EventTimelinePremiumStoreParameters,
+  EventTimelinePremiumActions,
 } from './EventTimelinePremiumStore.types';
 import { EventTimelinePremiumLazyLoadingPlugin } from './plugins/EventTimelinePremiumLazyLoadingPlugin';
 import type { SchedulerSchedulingPlugin } from '../internals/plugins/SchedulerSchedulingPlugin';
@@ -332,7 +336,7 @@ export class EventTimelinePremiumStore<
     const presets = this.state.presets;
     if (!presets.includes(preset)) {
       throw new Error(
-        `MUI X Scheduler: EventTimelinePremium received the preset "${preset}", which is not part of the \`presets\` prop (received: ${presets.join(', ')}). ` +
+        `Scheduler: EventTimelinePremium received the preset "${preset}", which is not part of the \`presets\` prop (received: ${presets.join(', ')}). ` +
           `This leaves the timeline in an inconsistent state where the current preset is not one of the allowed options. ` +
           `Add "${preset}" to the \`presets\` prop, or pass a preset that is already included. ` +
           `See https://mui.com/x/react-scheduler/event-timeline/presets/ for more details.`,
@@ -340,34 +344,42 @@ export class EventTimelinePremiumStore<
     }
   }
 
-  public buildPublicAPI() {
+  public buildActions(): EventTimelinePremiumActions {
     return {
-      ...super.buildPublicAPI(),
-      goToNextVisibleDate: this.goToNextVisibleDate,
-      goToPreviousVisibleDate: this.goToPreviousVisibleDate,
+      ...super.buildActions(),
+      goToNextVisibleDate: () => this.setSiblingVisibleDate(1, { reason: 'imperative-action' }),
+      goToPreviousVisibleDate: () =>
+        this.setSiblingVisibleDate(-1, { reason: 'imperative-action' }),
     };
   }
 
-  private setSiblingVisibleDate = (delta: 1 | -1, event: React.UIEvent) => {
+  private setSiblingVisibleDate = (
+    delta: 1 | -1,
+    parameters: {
+      event?: React.UIEvent;
+      reason?: SchedulerVisibleDateChangeEventDetails['reason'];
+    },
+  ) => {
     const { preset, displayTimezone, visibleDate } = this.state;
     const { unitCount, navigate } = EVENT_TIMELINE_PREMIUM_PRESET_DEFINITIONS[preset];
     // Moves the days of the display timezone, the ones the preset config reads. Days added in
     // another timezone can skip a day of the display timezone across a DST transition.
     this.setVisibleDate({
       visibleDate: navigate(visibleDate, delta * unitCount, displayTimezone),
-      event,
+      ...parameters,
     });
   };
 
   /**
    * Goes to the next visible date span based on the current preset.
    */
-  public goToNextVisibleDate = (event: React.UIEvent) => this.setSiblingVisibleDate(1, event);
+  public goToNextVisibleDate = (event: React.UIEvent) => this.setSiblingVisibleDate(1, { event });
 
   /**
    * Goes to the previous visible date span based on the current preset.
    */
-  public goToPreviousVisibleDate = (event: React.UIEvent) => this.setSiblingVisibleDate(-1, event);
+  public goToPreviousVisibleDate = (event: React.UIEvent) =>
+    this.setSiblingVisibleDate(-1, { event });
 
   /**
    * Sets the preset of the timeline.

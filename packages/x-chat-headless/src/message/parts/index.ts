@@ -12,6 +12,7 @@ export type {
   FilePartSlots,
 } from './FilePart';
 export type {
+  ChatReasoningExpand,
   ReasoningPartExternalProps,
   ReasoningPartOwnerState,
   ReasoningPartProps,

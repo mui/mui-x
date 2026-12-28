@@ -1,3 +1,4 @@
+import { imageMimeTypes } from './utils/imageMimeTypes';
 import type { ChartsLocaleText } from './utils/chartsLocaleTextApi';
 import { getChartsLocalization } from './utils/getChartsLocalization';
 
@@ -7,14 +8,14 @@ export const frFRLocalText: Partial<ChartsLocaleText> = {
   noData: 'Pas de données',
 
   // Toolbar
-  // zoomIn: 'Zoom in',
-  // zoomOut: 'Zoom out',
-  // toolbarExport: 'Export',
+  zoomIn: 'Zoom avant',
+  zoomOut: 'Zoom arrière',
+  toolbarExport: 'Exporter',
 
   // Toolbar Export Menu
-  // toolbarExportPrint: 'Print',
-  // toolbarExportImage: mimeType => `Export as ${imageMimeTypes[mimeType] ?? mimeType}`,
-  // toolbarExportExcel: 'Export as Excel',
+  toolbarExportPrint: 'Imprimer',
+  toolbarExportImage: (mimeType) => `Exporter en ${imageMimeTypes[mimeType] ?? mimeType}`,
+  toolbarExportExcel: 'Exporter en Excel',
 
   // Charts renderer configuration
   chartTypeBar: 'Barre',
@@ -117,125 +118,128 @@ export const frFRLocalText: Partial<ChartsLocaleText> = {
   chartConfigurationOptionBumpY: 'Bosse Y',
 
   // OHLC/Candlestick
-  open: 'Ouvertue',
+  open: 'Ouverture',
   high: 'Haut',
   low: 'Bas',
-  close: 'Cloture',
+  close: 'Clôture',
 
   // Accessibility descriptions
-  // a11yNoValue: 'no value',
-  // a11yConnector: '; ',
-  // zoomRangeDescription: function zoomRangeDescription({
-  //   axisDirection,
-  //   start,
-  //   end
-  // }) {
-  //   const axisName = axisDirection === 'x' ? 'horizontal axis' : 'vertical axis';
-  //   return `Showing ${Math.round(start)}% to ${Math.round(end)}% of the ${axisName}`;
-  // },
-  // zoomSliderStartLabel: function zoomSliderStartLabel({
-  //   axisDirection,
-  //   axisLabel
-  // }) {
-  //   const axisName = axisLabel ?? (axisDirection === 'x' ? 'Horizontal axis' : 'Vertical axis');
-  //   return `${axisName} zoom start`;
-  // },
-  // zoomSliderEndLabel: function zoomSliderEndLabel({
-  //   axisDirection,
-  //   axisLabel
-  // }) {
-  //   const axisName = axisLabel ?? (axisDirection === 'x' ? 'Horizontal axis' : 'Vertical axis');
-  //   return `${axisName} zoom end`;
-  // },
-  // barDescription: function barDescription({
-  //   value,
-  //   formattedValue,
-  //   formattedCategoryValue,
-  //   seriesLabel
-  // }) {
-  //   return [formattedCategoryValue, seriesLabel, value === null ? this.a11yNoValue : formattedValue].filter(Boolean).join(this.a11yConnector);
-  // },
-  // lineDescription: function lineDescription({
-  //   y,
-  //   formattedXValue,
-  //   formattedYValue,
-  //   seriesLabel
-  // }) {
-  //   return [formattedXValue, seriesLabel, y === null ? this.a11yNoValue : formattedYValue].filter(Boolean).join(this.a11yConnector);
-  // },
-  // scatterDescription: function scatterDescription({
-  //   formattedXValue,
-  //   formattedYValue,
-  //   seriesLabel
-  // }) {
-  //   return [seriesLabel, formattedXValue, formattedYValue].filter(Boolean).join(this.a11yConnector);
-  // },
-  // pieDescription: function pieDescription({
-  //   value,
-  //   formattedValue,
-  //   seriesLabel
-  // }) {
-  //   return [seriesLabel, value === null ? this.a11yNoValue : formattedValue].filter(Boolean).join(this.a11yConnector);
-  // },
-  // radarDescription: function radarDescription({
-  //   value,
-  //   formattedValue,
-  //   formattedCategoryValue,
-  //   seriesLabel
-  // }) {
-  //   return [formattedCategoryValue, seriesLabel, value === null ? this.a11yNoValue : formattedValue].filter(Boolean).join(this.a11yConnector);
-  // },
-  // funnelDescription: function funnelDescription({
-  //   value,
-  //   formattedValue,
-  //   seriesLabel
-  // }) {
-  //   return [seriesLabel, value === null ? this.a11yNoValue : formattedValue].filter(Boolean).join(this.a11yConnector);
-  // },
-  // heatmapDescription: function heatmapDescription({
-  //   value,
-  //   formattedValue,
-  //   formattedXValue,
-  //   formattedYValue
-  // }) {
-  //   return [formattedXValue, formattedYValue, value === null ? this.a11yNoValue : formattedValue].filter(Boolean).join(this.a11yConnector);
-  // },
-  // sankeyNodeDescription: function sankeyNodeDescription({
-  //   formattedValue,
-  //   nodeLabel
-  // }) {
-  //   return [nodeLabel, formattedValue].filter(Boolean).join(this.a11yConnector);
-  // },
-  // sankeyLinkDescription: function sankeyLinkDescription({
-  //   formattedValue,
-  //   sourceLabel,
-  //   targetLabel
-  // }) {
-  //   return [sourceLabel && targetLabel ? `${sourceLabel} to ${targetLabel}` : sourceLabel ?? targetLabel, formattedValue].filter(Boolean).join(this.a11yConnector);
-  // },
-  // rangeBarDescription: function rangeBarDescription({
-  //   value,
-  //   formattedValue,
-  //   formattedCategoryValue,
-  //   seriesLabel
-  // }) {
-  //   return [formattedCategoryValue, seriesLabel, value === null ? this.a11yNoValue : formattedValue].filter(Boolean).join(this.a11yConnector);
-  // },
-  // ohlcDescription: function ohlcDescription({
-  //   open,
-  //   high,
-  //   low,
-  //   close,
-  //   formattedOpen,
-  //   formattedHigh,
-  //   formattedLow,
-  //   formattedClose,
-  //   formattedDate,
-  //   seriesLabel
-  // }) {
-  //   const hasValues = open !== null && high !== null && low !== null && close !== null;
-  //   return [formattedDate, seriesLabel, hasValues ? `Open: ${formattedOpen ?? open}, High: ${formattedHigh ?? high}, Low: ${formattedLow ?? low}, Close: ${formattedClose ?? close}` : this.a11yNoValue].filter(Boolean).join(this.a11yConnector);
-  // },
+  a11yNoValue: 'aucune valeur',
+  a11yConnector: ' ; ',
+  zoomRangeDescription: function zoomRangeDescription({ axisDirection, start, end }) {
+    const axisName = axisDirection === 'x' ? 'axe horizontal' : 'axe vertical';
+    return `Affichage de ${Math.round(start)} % à ${Math.round(end)} % de l'${axisName}`;
+  },
+  zoomSliderStartLabel: function zoomSliderStartLabel({ axisDirection, axisLabel }) {
+    const axisName = axisLabel ?? (axisDirection === 'x' ? 'Axe horizontal' : 'Axe vertical');
+    return `${axisName} : début du zoom`;
+  },
+  zoomSliderEndLabel: function zoomSliderEndLabel({ axisDirection, axisLabel }) {
+    const axisName = axisLabel ?? (axisDirection === 'x' ? 'Axe horizontal' : 'Axe vertical');
+    return `${axisName} : fin du zoom`;
+  },
+  barDescription: function barDescription({
+    value,
+    formattedValue,
+    formattedCategoryValue,
+    seriesLabel,
+  }) {
+    return [formattedCategoryValue, seriesLabel, value === null ? this.a11yNoValue : formattedValue]
+      .filter(Boolean)
+      .join(this.a11yConnector);
+  },
+  lineDescription: function lineDescription({ y, formattedXValue, formattedYValue, seriesLabel }) {
+    return [formattedXValue, seriesLabel, y === null ? this.a11yNoValue : formattedYValue]
+      .filter(Boolean)
+      .join(this.a11yConnector);
+  },
+  scatterDescription: function scatterDescription({
+    formattedXValue,
+    formattedYValue,
+    seriesLabel,
+  }) {
+    return [seriesLabel, formattedXValue, formattedYValue].filter(Boolean).join(this.a11yConnector);
+  },
+  pieDescription: function pieDescription({ value, formattedValue, seriesLabel }) {
+    return [seriesLabel, value === null ? this.a11yNoValue : formattedValue]
+      .filter(Boolean)
+      .join(this.a11yConnector);
+  },
+  radarDescription: function radarDescription({
+    value,
+    formattedValue,
+    formattedCategoryValue,
+    seriesLabel,
+  }) {
+    return [formattedCategoryValue, seriesLabel, value === null ? this.a11yNoValue : formattedValue]
+      .filter(Boolean)
+      .join(this.a11yConnector);
+  },
+  funnelDescription: function funnelDescription({ value, formattedValue, seriesLabel }) {
+    return [seriesLabel, value === null ? this.a11yNoValue : formattedValue]
+      .filter(Boolean)
+      .join(this.a11yConnector);
+  },
+  heatmapDescription: function heatmapDescription({
+    value,
+    formattedValue,
+    formattedXValue,
+    formattedYValue,
+  }) {
+    return [formattedXValue, formattedYValue, value === null ? this.a11yNoValue : formattedValue]
+      .filter(Boolean)
+      .join(this.a11yConnector);
+  },
+  sankeyNodeDescription: function sankeyNodeDescription({ formattedValue, nodeLabel }) {
+    return [nodeLabel, formattedValue].filter(Boolean).join(this.a11yConnector);
+  },
+  sankeyLinkDescription: function sankeyLinkDescription({
+    formattedValue,
+    sourceLabel,
+    targetLabel,
+  }) {
+    return [
+      sourceLabel && targetLabel
+        ? `${sourceLabel} vers ${targetLabel}`
+        : (sourceLabel ?? targetLabel),
+      formattedValue,
+    ]
+      .filter(Boolean)
+      .join(this.a11yConnector);
+  },
+  rangeBarDescription: function rangeBarDescription({
+    value,
+    formattedValue,
+    formattedCategoryValue,
+    seriesLabel,
+  }) {
+    return [formattedCategoryValue, seriesLabel, value === null ? this.a11yNoValue : formattedValue]
+      .filter(Boolean)
+      .join(this.a11yConnector);
+  },
+  ohlcDescription: function ohlcDescription({
+    open,
+    high,
+    low,
+    close,
+    formattedOpen,
+    formattedHigh,
+    formattedLow,
+    formattedClose,
+    formattedDate,
+    seriesLabel,
+  }) {
+    const hasValues = open !== null && high !== null && low !== null && close !== null;
+    return [
+      formattedDate,
+      seriesLabel,
+      hasValues
+        ? `Ouverture : ${formattedOpen ?? open}, Haut : ${formattedHigh ?? high}, Bas : ${formattedLow ?? low}, Clôture : ${formattedClose ?? close}`
+        : this.a11yNoValue,
+    ]
+      .filter(Boolean)
+      .join(this.a11yConnector);
+  },
 };
 
 export const frFR = getChartsLocalization(frFRLocalText);

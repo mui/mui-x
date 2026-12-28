@@ -7,7 +7,7 @@ function utf8Encode(str: string) {
 
     if (c >= 128) {
       throw new Error(
-        'MUI X: Only ASCII characters are supported in license encoding. ' +
+        'Only ASCII characters are supported in license encoding. ' +
           'Non-ASCII characters cannot be encoded. ' +
           'Ensure the input contains only ASCII characters.',
       );

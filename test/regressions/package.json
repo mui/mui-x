@@ -32,6 +32,7 @@
     "@mui/x-scheduler-premium": "workspace:^",
     "@mui/x-tree-view": "workspace:^",
     "@mui/x-tree-view-pro": "workspace:^",
+    "@tailwindcss/browser": "4.3.5",
     "@types/moment-jalaali": "catalog:",
     "@types/react": "catalog:",
     "@types/semver": "catalog:",

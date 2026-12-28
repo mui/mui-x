@@ -2,6 +2,7 @@
 import type { z } from 'zod';
 import type { Logger, ToolOverrides } from '../types';
 import { createAuthedFetch } from '../auth/authed-fetch';
+import { trimTrailingSlashes } from '../utils/url';
 import { wrapTool } from '../utils/wrap-tool';
 import { generateResponseSchema, inputSchema, outputSchema } from './schemas';
 import type { MuiPairing } from './schemas';
@@ -63,7 +64,7 @@ export function formatCodegenText(result: {
 }
 
 export function createGenerateReactCodeTool(options: CreateGenerateReactCodeToolOptions) {
-  const recipesBackendBaseUrl = options.recipesBackendBaseUrl.replace(/\/+$/, '');
+  const recipesBackendBaseUrl = trimTrailingSlashes(options.recipesBackendBaseUrl);
   const fetcher = options.fetcher ?? globalThis.fetch;
 
   return wrapTool<typeof inputSchema, typeof outputSchema, CodegenProgressEvent>({

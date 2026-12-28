@@ -1,9 +1,12 @@
 import type {
   EventCalendarState,
   EventCalendarParameters,
+  EventCalendarActions,
 } from '@mui/x-scheduler-internals/use-event-calendar';
 import type { SchedulerLazyLoadingParameters } from '../models';
 import type { EventCalendarPremiumStoreFeatures } from '../internals/features/eventCalendarPremiumStoreFeatures';
+
+export interface EventCalendarPremiumActions extends EventCalendarActions {}
 
 /**
  * State for the EventCalendarPremium component.

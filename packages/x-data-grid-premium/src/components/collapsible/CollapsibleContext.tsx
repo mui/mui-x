@@ -16,7 +16,7 @@ export function useCollapsibleContext() {
 
   if (context === undefined) {
     throw new Error(
-      'MUI X: Missing context. Collapsible subcomponents must be placed within a <Collapsible /> component.',
+      'Missing context. Collapsible subcomponents must be placed within a <Collapsible /> component.',
     );
   }
 

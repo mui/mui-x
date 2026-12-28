@@ -149,16 +149,26 @@ describe('plain-date-utils/date', () => {
       '2025-01-01T09:00:00+0200',
       '2025-01-01T09:00:00.000+01:00',
       '2025-01-01t09:00:00z',
+      '2025-01-01T09:00T10:00+02:00',
     ])('should read %s as an instant', (value) => {
       expect(isInstantString(value)).to.equal(true);
     });
 
-    it.each(['2025-01-01T09:00:00', '2025-01-01', '2025/01/01', '+02'])(
+    it.each(['2025-01-01T09:00:00', '2025-01-01', '2025/01/01', '+02', '2025-01-01+02:00'])(
       'should read %s as a wall-clock time',
       (value) => {
         expect(isInstantString(value)).to.equal(false);
       },
     );
+
+    it('should not read an offset after a line break as an instant', () => {
+      expect(isInstantString('2025-01-01T09:00\n+02:00')).to.equal(false);
+    });
+
+    // The previous polynomial regex needed minutes for this input and hit the test timeout.
+    it('should handle long inputs in linear time', () => {
+      expect(isInstantString('t'.repeat(1_000_000))).to.equal(false);
+    });
   });
 
   describe('parseWallTimeString', () => {

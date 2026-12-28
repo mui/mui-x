@@ -334,6 +334,18 @@ export class SchedulerFormStore<
   };
 
   /**
+   * Returns the current values of the keys seeded from a `defaultValue`.
+   */
+  public getDefaultSeededValues = (): Record<string, unknown> => {
+    const { values } = this.state;
+    const seeded: Record<string, unknown> = {};
+    for (const key of this.defaultSeededKeys) {
+      setOwn(seeded, key, getOwn(values, key));
+    }
+    return seeded;
+  };
+
+  /**
    * Returns the values written or changed since seeding.
    */
   public getDirtyValues = (): Record<string, unknown> => {

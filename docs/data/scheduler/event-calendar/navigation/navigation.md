@@ -7,7 +7,7 @@ components: EventCalendar, EventCalendarPremium
 
 # Event Calendar - Navigation
 
-<p class="description">Control the visible date and navigate programmatically with the imperative API.</p>
+<p class="description">Control the visible date and navigate programmatically with imperative actions.</p>
 
 {{"component": "@mui/internal-core-docs/ComponentLinkHeader", "design": false}}
 
@@ -36,36 +36,34 @@ return (
 
 :::
 
-## Imperative API
+## Imperative actions
 
-To use the `apiRef` object, initialize it with the `useEventCalendarApiRef()` or `useEventCalendarPremiumApiRef()` hook:
+Pass a ref to the `actionsRef` prop to call the actions of the Event Calendar:
 
 ```tsx
 // Community package
-const apiRef = useEventCalendarApiRef();
+import type { EventCalendarActions } from '@mui/x-scheduler/event-calendar';
 
-return <EventCalendar apiRef={apiRef} events={EVENTS} />;
+const actionsRef = React.useRef<EventCalendarActions>(null);
+
+return <EventCalendar actionsRef={actionsRef} events={EVENTS} />;
 
 // Premium package
-const apiRef = useEventCalendarPremiumApiRef();
+import type { EventCalendarPremiumActions } from '@mui/x-scheduler-premium/event-calendar-premium';
 
-return <EventCalendarPremium apiRef={apiRef} events={EVENTS} />;
+const actionsRef = React.useRef<EventCalendarPremiumActions>(null);
+
+return <EventCalendarPremium actionsRef={actionsRef} events={EVENTS} />;
 ```
 
-When your component first renders, `apiRef.current` is `undefined`.
-After the initial render, `apiRef` holds methods to interact imperatively with the Event Calendar.
+`actionsRef.current` is `null` until the component mounts.
 
 ### Set the visible date
 
-Use the `setVisibleDate()` API method to navigate to a given date:
+Use the `setVisibleDate()` action to navigate to a given date:
 
 ```ts
-apiRef.current.setVisibleDate({
-  // The DOM event that triggered the change (will be passed to onVisibleDateChange if provided).
-  event,
-  // The date to navigate to.
-  visibleDate,
-});
+actionsRef.current?.setVisibleDate(visibleDate);
 ```
 
-{{"demo": "ApiMethodSetVisibleDate.js", "defaultCodeOpen": false}}
+{{"demo": "ActionSetVisibleDate.js", "defaultCodeOpen": false}}

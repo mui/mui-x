@@ -46,7 +46,7 @@ const deriveStateFromParameters = <TEvent extends object, TResource extends obje
     // TODO: fix mui/no-guarded-throw
     // eslint-disable-next-line mui/no-guarded-throw
     throw new Error(
-      `MUI X Scheduler: EventCalendar received an empty \`views\` prop. ` +
+      `Scheduler: EventCalendar received an empty \`views\` prop. ` +
         `This leaves the calendar without any view to render. ` +
         `Pass at least one view, or omit the prop to use the default set. ` +
         `See https://mui.com/x/react-scheduler/event-calendar/views/ for more details.`,
@@ -136,7 +136,7 @@ export class ExtendableEventCalendarStore<
     const views = this.state.views;
     if (!views.includes(view)) {
       throw new Error(
-        `MUI X Scheduler: EventCalendar received the view "${view}", which is not part of the \`views\` prop (received: ${views.join(', ')}). ` +
+        `Scheduler: EventCalendar received the view "${view}", which is not part of the \`views\` prop (received: ${views.join(', ')}). ` +
           `This leaves the calendar in an inconsistent state where the current view is not one of the allowed options. ` +
           `Add "${view}" to the \`views\` prop, or pass a view that is already included. ` +
           `See https://mui.com/x/react-scheduler/event-calendar/views/ for more details.`,
@@ -273,12 +273,6 @@ export class ExtendableEventCalendarStore<
     this.set('viewDefinition', definition);
     return () => this.set('viewDefinition', null);
   };
-
-  public buildPublicAPI() {
-    return {
-      ...super.buildPublicAPI(),
-    };
-  }
 }
 
 /**
