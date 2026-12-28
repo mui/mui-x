@@ -159,8 +159,8 @@ describe('<DateField /> - Editing', () => {
       await view.user.keyboard('0');
       expect(getCleanedSelectedContent()).to.equal('MMMM');
 
-      await view.user.keyboard('2');
-      expectFieldValue(view.getSectionsContainer(), 'February DD');
+      await view.user.keyboard('1');
+      expectFieldValue(view.getSectionsContainer(), 'January DD');
       expect(getCleanedSelectedContent()).to.equal('DD');
     });
 
