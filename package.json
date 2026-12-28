@@ -75,7 +75,7 @@
     "@base-ui/utils": "catalog:",
     "@emotion/cache": "catalog:",
     "@eslint/compat": "2.1.1",
-    "@inquirer/prompts": "8.8.2",
+    "@inquirer/prompts": "10.0.2",
     "@mui/internal-api-docs-builder": "2.0.1-canary.6",
     "@mui/internal-bundle-size-checker": "1.1.1-canary.13",
     "@mui/internal-code-infra": "0.1.1-canary.59",
