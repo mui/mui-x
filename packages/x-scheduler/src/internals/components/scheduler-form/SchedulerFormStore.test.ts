@@ -30,6 +30,32 @@ describe('SchedulerFormStore', () => {
     });
   });
 
+  describe('registerField', () => {
+    it('should know a field until its last instance unmounts', () => {
+      const store = createFormStore({ title: 'Meeting' });
+      expect(store.hasField('title')).to.equal(false);
+      const unregisterFirst = store.registerField('title');
+      const unregisterSecond = store.registerField('title');
+      unregisterFirst();
+      expect(store.hasField('title')).to.equal(true);
+      unregisterSecond();
+      expect(store.hasField('title')).to.equal(false);
+    });
+  });
+
+  describe('setSaving', () => {
+    it('should lock the values while they are being saved', () => {
+      const store = createFormStore({ title: 'Meeting' });
+      store.setSaving(true);
+      store.setValue('title', 'Updated');
+      store.setValues({ title: 'Updated' });
+      expect(store.state.values).to.deep.equal({ title: 'Meeting' });
+      store.setSaving(false);
+      store.setValue('title', 'Updated');
+      expect(store.state.values).to.deep.equal({ title: 'Updated' });
+    });
+  });
+
   describe('setValue', () => {
     it('should update the value and keep the other keys', () => {
       const store = createFormStore({ title: 'Meeting', priority: 'high' });

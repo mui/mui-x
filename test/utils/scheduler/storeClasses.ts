@@ -4,24 +4,31 @@ import type { EventCalendarPremiumStoreParameters } from '@mui/x-scheduler-inter
 import { EventTimelinePremiumStore } from '@mui/x-scheduler-internals-premium/use-event-timeline-premium';
 import type { EventTimelinePremiumStoreParameters } from '@mui/x-scheduler-internals-premium/use-event-timeline-premium';
 import {
+  dataSourceStoreFeature,
   dependenciesStoreFeature,
   schedulerRecurringEventsPlugin,
 } from '@mui/x-scheduler-internals-premium/internals';
 
 /**
- * Calendar store that receives the recurring events feature.
+ * Calendar store that receives all the features.
  */
 export class EventCalendarPremiumStoreWithFeatures<
   TEvent extends object,
   TResource extends object,
 > extends EventCalendarPremiumStore<TEvent, TResource> {
   public constructor(parameters: EventCalendarPremiumStoreParameters<TEvent, TResource>) {
-    super({ storeFeatures: { recurringEvents: schedulerRecurringEventsPlugin }, ...parameters });
+    super({
+      storeFeatures: {
+        recurringEvents: schedulerRecurringEventsPlugin,
+        dataSource: dataSourceStoreFeature,
+      },
+      ...parameters,
+    });
   }
 }
 
 /**
- * Timeline store that receives the recurring events and dependencies features.
+ * Timeline store that receives all the features.
  */
 export class EventTimelinePremiumStoreWithFeatures<
   TEvent extends object,
@@ -32,6 +39,7 @@ export class EventTimelinePremiumStoreWithFeatures<
       storeFeatures: {
         recurringEvents: schedulerRecurringEventsPlugin,
         dependencies: dependenciesStoreFeature,
+        dataSource: dataSourceStoreFeature,
       },
       ...parameters,
     });

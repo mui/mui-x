@@ -12,6 +12,7 @@ import {
   generateOccurrenceFromEvent,
   getDayTimezone,
   getOccurrencePlainDate,
+  getOccurrenceReactKey,
   getDaysTheOccurrenceIsVisibleOn,
   getEventResourceIds,
   getOccurrenceLastDayNumber,
@@ -462,6 +463,21 @@ describe('event-utils', () => {
         key: 'trip::2011-12-30',
       };
       expect(getOccurrencePlainDate(occurrence)).toEqualPlainDate('2011-12-30');
+    });
+  });
+
+  describe('getOccurrenceReactKey', () => {
+    it('should keep a different key for each occurrence of a series whose id is replaced', () => {
+      const creationIds = new Map([['server-1', 'temporary']]);
+      const getKey = (timestamp: number) =>
+        getOccurrenceReactKey(
+          { id: 'server-1', key: getRecurringOccurrenceKey('server-1', timestamp, 'UTC') },
+          creationIds,
+        );
+      expect(getKey(0)).to.equal(getRecurringOccurrenceKey('temporary', 0, 'UTC'));
+      expect(getKey(86_400_000)).to.equal(
+        getRecurringOccurrenceKey('temporary', 86_400_000, 'UTC'),
+      );
     });
   });
 });

@@ -11,7 +11,10 @@
     "canDragEventsFromTheOutside": { "type": { "name": "bool" }, "default": "false" },
     "canDropEventsToTheOutside": { "type": { "name": "bool" }, "default": "false" },
     "dataSource": {
-      "type": { "name": "shape", "description": "{ getEvents: func, persistEvents: func }" }
+      "type": {
+        "name": "shape",
+        "description": "{ capabilities?: { dependencies?: { getDependencies: func, getInitialDependencies?: func }, editing?: { persist: func } }, getEvents: func, getInitialEvents?: func, subscribe?: func }"
+      }
     },
     "dateLocale": { "type": { "name": "string" }, "default": "\"en-US\"" },
     "defaultPreferences": {

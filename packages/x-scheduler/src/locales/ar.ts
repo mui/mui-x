@@ -98,6 +98,7 @@ const arDialog: SchedulerDialogTranslations = {
   invalidTimeError: 'أدخل وقتًا صالحًا.',
   requiredResourceError: 'المورد مطلوب.',
   saveChanges: 'حفظ',
+  // savingChanges: 'Saving',
   startDateAfterEndDateError: 'لا يمكن أن يكون تاريخ الانتهاء قبل تاريخ البدء.',
   startDateLabel: 'تاريخ البدء',
   startTimeAfterEndTimeError: 'يجب أن يكون وقت الانتهاء بعد وقت البدء.',
@@ -113,8 +114,15 @@ const arDialog: SchedulerDialogTranslations = {
 
   // Errors
   // somethingWentWrongError: 'Something went wrong. Try again.',
-  // eventNotLoadedError: 'This event is still being saved, so the change was not applied. Try again once it is saved.',
+  // loadingError: 'The events could not be loaded.',
+  // savingError: 'The change could not be saved.',
+  // loadingAnnouncement: 'Loading events',
+  // savedAnnouncement: 'Saved',
+  // errorContainerLabel: 'Errors',
+  // retryButtonLabel: 'Try again',
+  // eventNotLoadedError: 'This event is no longer available, so the change was not applied.',
   // eventChangedWhileConfirmingError: 'This event changed while the delete confirmation was open, so the deletion was not applied. Try deleting it again.',
+  // eventChangedWhileDraggingError: 'This event changed while it was being moved, so the change was not applied. Try again.',
   // datesNotWritableError: "This date can't be changed, so the change was not applied.",
   // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
   // eventNotCreatableError: "This can't be saved as a new event, so the change was not applied.",
@@ -135,6 +143,7 @@ const arEvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `من ${start} إلى ${end}`,
   eventAriaLabelAllDay: 'طوال اليوم',
   eventAriaLabelRecurring: 'متكرر',
+  // eventAriaLabelSaving: 'Saving',
   resourceAriaLabel: (resourceName, position) => {
     if (position === 'following') {
       return resourceName;

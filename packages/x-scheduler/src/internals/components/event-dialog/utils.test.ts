@@ -6,6 +6,7 @@ import {
   computeRange,
   findInvalidRangeField,
   getDefaultTimedFields,
+  getErrorFormKey,
   getRulePlainDate,
   getRecurrenceLabel,
   getRecurrenceRuleBound,
@@ -14,6 +15,24 @@ import {
   getWeekdayToken,
   validateRange,
 } from './utils';
+
+describe('getErrorFormKey', () => {
+  it('should return the field that shows the error of each event property', () => {
+    expect(getErrorFormKey('start', false)).to.equal('startTime');
+    expect(getErrorFormKey('start', true)).to.equal('startDate');
+    expect(getErrorFormKey('end', false)).to.equal('endTime');
+    expect(getErrorFormKey('end', true)).to.equal('endDate');
+    expect(getErrorFormKey('resource', false)).to.equal('resourceIds');
+    expect(getErrorFormKey('title', false)).to.equal('title');
+    expect(getErrorFormKey('projector', false)).to.equal('projector');
+  });
+
+  it('should return null for the properties whose field does not show errors', () => {
+    ['allDay', 'color', 'rrule'].forEach((property) => {
+      expect(getErrorFormKey(property, false)).to.equal(null);
+    });
+  });
+});
 
 describe('getDefaultTimedFields', () => {
   it('should start at the current time of the display timezone rounded up to the hour', () => {

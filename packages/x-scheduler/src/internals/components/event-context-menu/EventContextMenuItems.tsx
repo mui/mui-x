@@ -14,7 +14,7 @@ import type {
   SchedulerRenderableEventOccurrence,
   SchedulerResourceId,
 } from '@mui/x-scheduler-internals/models';
-import { getPrimaryResourceId } from '@mui/x-scheduler-internals/internals';
+import { getPrimaryResourceId, replaceOccurrenceKeyId } from '@mui/x-scheduler-internals/internals';
 import {
   schedulerEventSelectors,
   schedulerResourceSelectors,
@@ -65,9 +65,11 @@ export function useEventContextMenuItems(
 
   const handleEdit = (event: React.MouseEvent) => {
     onRequestClose();
+    // The data source can have replaced the id of the event since the menu opened.
+    const id = schedulerEventSelectors.currentId(store.state, occurrence.id);
     const started = startEditing(
       { current: anchorEl },
-      occurrence,
+      { ...occurrence, id, key: replaceOccurrenceKeyId(occurrence, id) },
       event.nativeEvent,
       stableAnchor,
     );

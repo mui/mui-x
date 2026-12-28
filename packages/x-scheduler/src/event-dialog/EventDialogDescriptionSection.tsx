@@ -17,6 +17,8 @@ export function EventDialogDescriptionSection() {
       multiline
       rows={5}
       fullWidth
+      error={!!description.error}
+      helperText={description.error}
       slotProps={{
         input: { readOnly: description.readOnly },
       }}

@@ -6,7 +6,10 @@ import type { EventCalendarPremiumFeatures } from './EventCalendarPremiumFeature
 function deriveStoreFeatures(
   features: EventCalendarPremiumFeatures,
 ): EventCalendarPremiumStoreFeatures {
-  return { recurringEvents: features.recurringEvents?.store };
+  return {
+    recurringEvents: features.recurringEvents?.store,
+    dataSource: features.dataSource?.store,
+  };
 }
 
 /**

@@ -3,8 +3,12 @@ import { EventCalendar } from '@mui/x-scheduler/event-calendar';
 import { StandaloneAgendaView } from '@mui/x-scheduler/agenda-view';
 
 const dataSource = {
-  getEvents: async () => [],
-  persistEvents: async () => ({ success: true }),
+  getEvents: async () => ({ events: [] }),
+  capabilities: {
+    editing: {
+      persist: async () => {},
+    },
+  },
 };
 
 export function CommunityCalendarRejectsDataSource() {

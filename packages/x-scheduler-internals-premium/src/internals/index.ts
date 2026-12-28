@@ -2,6 +2,8 @@ export type {
   EventTimelinePremiumDependenciesStoreFeature,
   EventTimelinePremiumStoreFeatures,
 } from './features/eventTimelinePremiumStoreFeatures';
+export { dataSourceStoreFeature } from './features/dataSourceStoreFeature';
+export type { SchedulerDataSourceStoreFeature } from './features/dataSourceStoreFeature';
 export { dependenciesStoreFeature } from './features/dependenciesStoreFeature';
 export type { EventCalendarPremiumStoreFeatures } from './features/eventCalendarPremiumStoreFeatures';
 export * from './plugins';
@@ -14,3 +16,4 @@ export {
   getDependencyType,
   getEffectiveDependencyLag,
 } from './utils/dependency-utils';
+export * from './data-source';

@@ -9,6 +9,7 @@ import {
   schedulerEventSelectors,
   schedulerOtherSelectors,
 } from '@mui/x-scheduler-internals/scheduler-selectors';
+import { getOccurrenceReactKey } from '@mui/x-scheduler-internals/internals';
 import { useEventCalendarStoreContext } from '@mui/x-scheduler-internals/use-event-calendar-store-context';
 import { eventCalendarClasses } from '../../../event-calendar/eventCalendarClasses';
 import {
@@ -74,6 +75,7 @@ export function CompactEventDrawer(props: CompactEventDrawerProps) {
   const editingMode = useStore(store, schedulerOtherSelectors.editingMode);
   // When closed there's no occurrence; the empty id resolves to `false`.
   const isReadOnly = useStore(store, schedulerEventSelectors.isReadOnly, occurrence?.id ?? '');
+  const creationIds = useStore(store, schedulerEventSelectors.creationIds);
 
   // The scope confirmation reads its own open state and renders its own centered-dialog shell.
   const { recurringScopeDialog: RecurringScopeDialogRenderer } = useEventEditingOptionalRenderers();
@@ -125,7 +127,7 @@ export function CompactEventDrawer(props: CompactEventDrawerProps) {
               <CompactReadonlyContent occurrence={occurrence} onClose={stopEditing} />
             ) : (
               <FormContent
-                key={occurrence.key}
+                key={getOccurrenceReactKey(occurrence, creationIds)}
                 occurrence={occurrence}
                 onClose={stopEditing}
                 dragHandlerRef={dragHandlerRef}

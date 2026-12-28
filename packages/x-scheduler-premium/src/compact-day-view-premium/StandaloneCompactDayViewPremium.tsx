@@ -8,6 +8,7 @@ import {
 } from '@mui/x-scheduler-internals-premium/use-event-calendar-premium';
 import { CompactDayView } from '@mui/x-scheduler/compact-day-view';
 import {
+  DataSourceAnnouncer,
   EventCalendarProvider,
   EventEditingOptionalRenderersContext,
   ResponsiveTypographyContainer,
@@ -62,6 +63,7 @@ const StandaloneCompactDayViewPremium = React.forwardRef(function StandaloneComp
         >
           <CompactDayView ref={forwardedRef} {...other} />
         </EventEditingOptionalRenderersContext.Provider>
+        <DataSourceAnnouncer />
         {watermark}
       </EventCalendarProvider>
     </ResponsiveTypographyContainer>

@@ -51,6 +51,7 @@ import {
   getRecurrenceTimezoneName,
   readDateField,
   eventDialogFormSelectors,
+  useIsFormPropertyReadOnly,
 } from '@mui/x-scheduler/internals';
 import {
   EventDialogSectionHeaderTitle,
@@ -217,7 +218,8 @@ export function RecurrenceTab(props: RecurrenceTabProps) {
   });
 
   // Selector hooks
-  const inputsDisabled = recurrenceSelection === null || rruleReadOnly;
+  const isRruleReadOnly = useIsFormPropertyReadOnly('rrule');
+  const inputsDisabled = recurrenceSelection === null || isRruleReadOnly;
   const visiblePlainDate = useStore(store, schedulerOtherSelectors.visiblePlainDate);
   const displayTimezone = useStore(store, schedulerOtherSelectors.displayTimezone);
   const weekStartsOn = useStore(store, schedulerPreferenceSelectors.weekStartsOn);

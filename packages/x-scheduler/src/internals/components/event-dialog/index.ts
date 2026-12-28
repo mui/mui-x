@@ -14,4 +14,5 @@ export {
 } from './utils';
 export { EventDialogTabPanel, EventDialogTabContent } from './EventDialogTabPanel';
 export { useEventDialogFormContext } from './form/EventDialogFormContext';
+export { useIsFormPropertyReadOnly } from './form/useIsFormPropertyReadOnly';
 export { eventDialogFormSelectors } from './form/EventDialogFormStore';

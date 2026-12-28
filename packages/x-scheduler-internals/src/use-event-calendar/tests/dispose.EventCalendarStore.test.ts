@@ -37,7 +37,7 @@ describe('Dispose - EventCalendarStore', () => {
       deleted: [],
       updated: [],
       created: [],
-      newEvents: [],
+      updatedFrom: [],
     });
 
     expect(handler.mock.calls.length).to.equal(0);

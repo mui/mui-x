@@ -135,6 +135,28 @@ export function getOccurrenceKey(eventId: SchedulerEventId): string {
 }
 
 /**
+ * The React key of an occurrence. It keeps the id the event was created with, so the element
+ * survives when the data source replaces that id with the one of the server.
+ */
+export function getOccurrenceReactKey(
+  occurrence: Pick<SchedulerEventOccurrence, 'id' | 'key'>,
+  creationIds: ReadonlyMap<SchedulerEventId, SchedulerEventId>,
+): string {
+  const creationId = creationIds.get(occurrence.id);
+  return creationId === undefined ? occurrence.key : replaceOccurrenceKeyId(occurrence, creationId);
+}
+
+/**
+ * The key of an occurrence once the id of its event is replaced. Both keys start with the id.
+ */
+export function replaceOccurrenceKeyId(
+  { id, key }: Pick<SchedulerEventOccurrence, 'id' | 'key'>,
+  newId: SchedulerEventId,
+): string {
+  return `${newId}${key.slice(String(id).length)}`;
+}
+
+/**
  * The render key of a recurring occurrence: the event id plus the occurrence's day key. Shared so the
  * occurrence expansion and any code re-deriving the key (e.g. re-pointing the edited occurrence after a
  * recurring scope change) stay in lockstep.

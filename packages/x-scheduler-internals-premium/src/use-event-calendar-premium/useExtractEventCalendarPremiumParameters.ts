@@ -1,4 +1,3 @@
-/* eslint-disable react-compiler/react-compiler -- intentional `react-hooks/exhaustive-deps` disable below */
 import * as React from 'react';
 import { useExtractEventCalendarParameters } from '@mui/x-scheduler-internals/use-event-calendar';
 import type { EventCalendarPremiumParameters } from './EventCalendarPremiumStore.types';
@@ -22,12 +21,7 @@ export function useExtractEventCalendarPremiumParameters<
 
   const parameters: EventCalendarPremiumParameters<TEvent, TResource> = React.useMemo(
     () => ({ ...baseParameters, dataSource }),
-    // `dataSource` is intentionally excluded. It's re-read on every fetch, but the
-    // cache + dataManager are pinned to the original instance, so runtime swaps are
-    // only partially reactive — consumers should remount to swap. Including it in
-    // deps would invalidate the memo every render for inline `{ getEvents, persistEvents }`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [baseParameters],
+    [baseParameters, dataSource],
   );
 
   return {

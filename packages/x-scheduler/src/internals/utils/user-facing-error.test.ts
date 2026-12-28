@@ -24,6 +24,15 @@ describe('getUserFacingErrorMessage', () => {
     );
   });
 
+  it('should join the reasons of a rejected change', () => {
+    expect(
+      getUserFacingErrorMessage(localeText, {
+        code: 'changeRejectedError',
+        params: { messages: ['The room is taken.', 'Pick another time.'] },
+      }),
+    ).to.equal('The room is taken. Pick another time.');
+  });
+
   it('should return the message of a code without params as is', () => {
     expect(getUserFacingErrorMessage(localeText, { code: 'datesNotWritableError' })).to.equal(
       "This date can't be changed, so the change was not applied.",

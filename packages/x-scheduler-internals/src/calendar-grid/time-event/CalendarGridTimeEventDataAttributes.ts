@@ -16,6 +16,10 @@ export enum CalendarGridTimeEventDataAttributes {
    */
   resizing = 'data-resizing',
   /**
+   * Present when the event has a change the data source did not confirm yet.
+   */
+  pending = 'data-pending',
+  /**
    * Present when the event renders as a link.
    */
   link = 'data-link',

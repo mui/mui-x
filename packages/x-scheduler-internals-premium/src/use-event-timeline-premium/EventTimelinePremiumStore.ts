@@ -24,6 +24,7 @@ import type {
   SchedulerDependencyEditor,
   SchedulerDependencyId,
   SchedulerDependencyUpdatedProperties,
+  SchedulerLazyLoadingParameters,
   SchedulerUpdateDependencyResult,
 } from '../models';
 import type {
@@ -32,13 +33,15 @@ import type {
   EventTimelinePremiumStoreParameters,
   EventTimelinePremiumActions,
 } from './EventTimelinePremiumStore.types';
-import { EventTimelinePremiumLazyLoadingPlugin } from './plugins/EventTimelinePremiumLazyLoadingPlugin';
+import type { EventTimelinePremiumLazyLoadingPlugin } from './plugins/EventTimelinePremiumLazyLoadingPlugin';
 import type { SchedulerSchedulingPlugin } from '../internals/plugins/SchedulerSchedulingPlugin';
 import {
   EVENT_TIMELINE_PREMIUM_PRESET_DEFINITIONS,
   getPresetPxPerDay,
 } from '../internals/utils/preset-utils';
 import type { EventTimelinePremiumDependenciesStoreFeature } from '../internals/features/eventTimelinePremiumStoreFeatures';
+import { warnMissingDataSourceFeature } from '../internals/data-source/warnMissingDataSourceFeature';
+import { areDependenciesFromSource } from '../internals/data-source/areDependenciesFromSource';
 
 const EMPTY_DEPENDENCIES_STATE: SchedulerDependenciesState = {
   dependencyModelList: EMPTY_ARRAY,
@@ -135,20 +138,31 @@ const deriveStateFromParameters = <TEvent extends object, TResource extends obje
 // the one `updateDependencies` emits for a value without a handler.
 const deriveAreDependenciesEnabled = (
   dependenciesFeature: EventTimelinePremiumDependenciesStoreFeature | null,
-  parameters: SchedulerDependenciesParameters,
+  parameters: SchedulerDependenciesParameters &
+    SchedulerLazyLoadingParameters<any> & { storeFeatures?: { dataSource?: object } },
 ) => {
   if (process.env.NODE_ENV !== 'production') {
-    if (dependenciesFeature === null && parameters.dependencies !== undefined) {
+    const hasSourceDependencies = areDependenciesFromSource(parameters);
+    if (
+      dependenciesFeature === null &&
+      (parameters.dependencies !== undefined || hasSourceDependencies)
+    ) {
       warnOnce(
         [
-          'MUI X Scheduler: A `dependencies` value was provided, but the dependencies feature is missing.',
+          parameters.dependencies !== undefined
+            ? 'MUI X Scheduler: A `dependencies` value was provided, but the dependencies feature is missing.'
+            : 'MUI X Scheduler: The `dataSource` has `capabilities.dependencies`, but the dependencies feature is missing.',
           'Without it, the dependencies are ignored: no arrows render and events do not move with their predecessors.',
           'Pass `dependenciesFeature` from `@mui/x-scheduler-premium/dependencies` to the `features` prop.',
         ].join('\n'),
       );
     }
   }
-  if (parameters.dependencies === undefined && parameters.onDependenciesChange !== undefined) {
+  if (
+    parameters.dependencies === undefined &&
+    parameters.onDependenciesChange !== undefined &&
+    !areDependenciesFromSource(parameters)
+  ) {
     warnOnce(
       [
         'MUI X Scheduler: An `onDependenciesChange` handler was provided without a `dependencies` value.',
@@ -157,7 +171,10 @@ const deriveAreDependenciesEnabled = (
       ].join('\n'),
     );
   }
-  return dependenciesFeature !== null && parameters.dependencies !== undefined;
+  return (
+    dependenciesFeature !== null &&
+    (parameters.dependencies !== undefined || areDependenciesFromSource(parameters))
+  );
 };
 
 const buildDependenciesState = (
@@ -200,7 +217,10 @@ const mapper: SchedulerParametersToStateMapper<
     const newState: Partial<EventTimelinePremiumState> = {
       ...newSchedulerState,
       ...deriveStateFromParameters(parameters),
-      ...buildDependenciesState(dependenciesFeature, parameters),
+      // The dependencies of the data source stay in the state.
+      ...(areDependenciesFromSource(parameters)
+        ? null
+        : buildDependenciesState(dependenciesFeature, parameters)),
       areDependenciesEnabled,
       // Disabling the feature discards its in-flight gesture and dialog: kept in the raw
       // state they would come back on screen if the feature is re-enabled. The selection
@@ -226,7 +246,7 @@ export class EventTimelinePremiumStore<
   EventTimelinePremiumState,
   EventTimelinePremiumStoreParameters<TEvent, TResource>
 > {
-  declare public lazyLoading: EventTimelinePremiumLazyLoadingPlugin<TEvent>;
+  declare public lazyLoading: EventTimelinePremiumLazyLoadingPlugin<TEvent> | null;
 
   declare public scheduling: SchedulerSchedulingPlugin<
     TEvent,
@@ -263,7 +283,17 @@ export class EventTimelinePremiumStore<
             }),
           );
     this.schedulingPlugin = this.scheduling;
-    this.lazyLoading = this.disposables.use(new EventTimelinePremiumLazyLoadingPlugin(this));
+    const dataSourceFeature = parameters.storeFeatures?.dataSource;
+    if (dataSourceFeature) {
+      this.lazyLoading = this.disposables.use(dataSourceFeature.createTimelinePlugin(this));
+      this.holdSave = this.lazyLoading.holdSave;
+      if (this.scheduling) {
+        this.scheduling.persistDependencies = this.lazyLoading.handleDependenciesUpdated;
+      }
+    } else {
+      this.lazyLoading = null;
+      warnMissingDataSourceFeature(parameters.dataSource);
+    }
 
     // The feature is frozen at construction: without it, no dependency is ever selected or edited.
     if (dependenciesFeature === null) {
@@ -330,6 +360,14 @@ export class EventTimelinePremiumStore<
         },
       ),
     );
+  }
+
+  protected onParametersUpdated() {
+    if (this.lazyLoading) {
+      this.lazyLoading.handleParametersUpdated();
+    } else {
+      warnMissingDataSourceFeature(this.parameters.dataSource);
+    }
   }
 
   private assertPresetValidity(preset: EventTimelinePremiumPreset) {

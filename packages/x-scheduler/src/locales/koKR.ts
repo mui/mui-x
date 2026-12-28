@@ -143,6 +143,7 @@ const koKRDialog: SchedulerDialogTranslations = {
   invalidTimeError: '올바른 시간을 입력하세요.',
   requiredResourceError: '리소스를 선택해야 합니다.',
   saveChanges: '저장',
+  // savingChanges: 'Saving',
   startDateAfterEndDateError: '종료 날짜는 시작 날짜보다 앞설 수 없습니다.',
   startDateLabel: '시작 날짜',
   startTimeAfterEndTimeError: '종료 시간은 시작 시간보다 뒤여야 합니다.',
@@ -158,10 +159,16 @@ const koKRDialog: SchedulerDialogTranslations = {
 
   // Errors
   somethingWentWrongError: '문제가 발생했습니다. 다시 시도하세요.',
-  eventNotLoadedError:
-    '이 일정은 아직 저장 중이라 변경 사항이 적용되지 않았습니다. 저장이 끝난 뒤 다시 시도하세요.',
+  // loadingError: 'The events could not be loaded.',
+  // savingError: 'The change could not be saved.',
+  // loadingAnnouncement: 'Loading events',
+  // savedAnnouncement: 'Saved',
+  // errorContainerLabel: 'Errors',
+  // retryButtonLabel: 'Try again',
+  // eventNotLoadedError: 'This event is no longer available, so the change was not applied.',
   eventChangedWhileConfirmingError:
     '삭제 확인 창이 열려 있는 동안 이 일정이 바뀌어 삭제되지 않았습니다. 다시 삭제해 보세요.',
+  // eventChangedWhileDraggingError: 'This event changed while it was being moved, so the change was not applied. Try again.',
   datesNotWritableError: '이 날짜는 바꿀 수 없어 변경 사항이 적용되지 않았습니다.',
   // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
   eventNotCreatableError: '새 일정으로 저장할 수 없어 변경 사항이 적용되지 않았습니다.',
@@ -185,6 +192,7 @@ const koKREvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `${start}부터 ${end}까지`,
   eventAriaLabelAllDay: '종일',
   eventAriaLabelRecurring: '반복',
+  // eventAriaLabelSaving: 'Saving',
   resourceAriaLabel: (resourceName, position) =>
     position === 'following' ? resourceName : `리소스: ${resourceName}`,
   eventAriaLabel: ({ title, when, date, resource, recurring }) =>

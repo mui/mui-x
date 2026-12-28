@@ -10,6 +10,7 @@ import { SchedulerDirectionProvider } from './SchedulerDirectionProvider';
 import { eventCalendarClasses } from '../../event-calendar/eventCalendarClasses';
 import { EventCalendarStyledContext } from '../../event-calendar/EventCalendarStyledContext';
 import { EventEditingStyledContext } from './event-editing/EventEditingStyledContext';
+import { ErrorContainer } from './error-container';
 import { SharedComponentsStyledContext } from './SharedComponentsStyledContext';
 import { EVENT_CALENDAR_DEFAULT_LOCALE_TEXT } from '../constants/defaultLocaleText';
 import { responsiveTypographyContainerQueries } from '../constants/responsiveTypography';
@@ -32,6 +33,9 @@ const StandaloneViewRoot = styled('div', {
   fontFamily: theme.typography.fontFamily,
   ...responsiveTypographyContainerQueries,
 }));
+
+// The standalone views have no positioned root shared by all of them.
+const StandaloneViewErrorContainer = styled(ErrorContainer)({ position: 'fixed' });
 
 export interface EventCalendarProviderProps<TEvent extends object, TResource extends object>
   extends UnstyledEventCalendarProvider.Props<TEvent, TResource>, SchedulerSlotsAndSlotProps {
@@ -82,7 +86,10 @@ export function EventCalendarProvider<TEvent extends object, TResource extends o
           <SharedComponentsStyledContext.Provider value={sharedComponentsStyledValue}>
             <SchedulerSlotsProvider slots={slots} slotProps={slotProps}>
               <SchedulerDirectionProvider>
-                <StandaloneViewRoot>{children}</StandaloneViewRoot>
+                <StandaloneViewRoot>
+                  {children}
+                  <StandaloneViewErrorContainer />
+                </StandaloneViewRoot>
               </SchedulerDirectionProvider>
             </SchedulerSlotsProvider>
           </SharedComponentsStyledContext.Provider>

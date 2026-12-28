@@ -38,6 +38,7 @@ export function useDraggableEvent(
     occurrenceKey,
   );
   const event = useStore(store, schedulerEventSelectors.processedEvent, eventId)!;
+  const pending = useStore(store, schedulerEventSelectors.isPending, eventId);
 
   // Feature hooks
   const { state: eventState } = useEvent({ start, end, occurrenceKey });
@@ -51,6 +52,7 @@ export function useDraggableEvent(
 
   const state = {
     ...eventState,
+    pending,
     dragging: placeholderAction === 'internal-drag',
     resizing: placeholderAction === 'internal-resize',
   };
@@ -99,6 +101,10 @@ export function useDraggableEvent(
 
 export namespace useDraggableEvent {
   export interface State {
+    /**
+     * Whether the event has a change the data source did not confirm yet.
+     */
+    pending: boolean;
     /**
      * Whether the event is being dragged.
      */

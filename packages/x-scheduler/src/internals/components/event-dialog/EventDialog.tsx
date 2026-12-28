@@ -11,6 +11,7 @@ import {
   schedulerEventSelectors,
   schedulerOtherSelectors,
 } from '@mui/x-scheduler-internals/scheduler-selectors';
+import { getOccurrenceReactKey } from '@mui/x-scheduler-internals/internals';
 import { useSchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
 import type { EventDialogProps, EventDialogProviderProps } from './EventDialog.types';
 import type { EventEditingOptionalRenderers } from '../event-editing';
@@ -73,6 +74,7 @@ export const EventDialogContent = React.forwardRef(function EventDialogContent(
 
   // Selector hooks
   const isEventReadOnly = useStore(store, schedulerEventSelectors.isReadOnly, occurrence.id);
+  const creationIds = useStore(store, schedulerEventSelectors.creationIds);
 
   // Ref hooks
   const dragHandlerRef = React.useRef<HTMLElement>(null);
@@ -85,7 +87,7 @@ export const EventDialogContent = React.forwardRef(function EventDialogContent(
     <FormContent
       // Remount on a retarget so the form re-seeds instead of keeping the old draft.
       // Keyed by `key`, not `id`: occurrences of one recurring event share the id.
-      key={occurrence.key}
+      key={getOccurrenceReactKey(occurrence, creationIds)}
       occurrence={occurrence}
       onClose={onClose}
       dragHandlerRef={dragHandlerRef}

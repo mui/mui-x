@@ -16,6 +16,7 @@ import {
 import { useEventOccurrencesGroupedByDay } from '@mui/x-scheduler-internals/use-event-occurrences-grouped-by-day';
 import { useEventCalendarStoreContext } from '@mui/x-scheduler-internals/use-event-calendar-store-context';
 import {
+  getOccurrenceReactKey,
   addToDate,
   formatDayOfMonth,
   formatMonthAndYear,
@@ -29,6 +30,7 @@ import {
 } from '@mui/x-scheduler-internals/internals';
 import type { BaseTemporal } from '@mui/x-scheduler-internals/internals';
 import {
+  schedulerEventSelectors,
   schedulerNowSelectors,
   schedulerOtherSelectors,
 } from '@mui/x-scheduler-internals/scheduler-selectors';
@@ -224,6 +226,7 @@ export const AgendaView = React.memo(
 
     // Selector hooks
     const isLoading = useStore(store, schedulerOtherSelectors.isLoading);
+    const creationIds = useStore(store, schedulerEventSelectors.creationIds);
     const baseVisibleDays = useStore(store, eventCalendarAgendaSelectors.baseVisibleDays);
 
     // While loading with no day to show, render the base days so the skeletons have rows.
@@ -318,7 +321,10 @@ export const AgendaView = React.memo(
                   )}
                   {!isLoading &&
                     occurrences.map((occurrence) => (
-                      <li key={occurrence.key} className={classes.agendaViewEventListItem}>
+                      <li
+                        key={getOccurrenceReactKey(occurrence, creationIds)}
+                        className={classes.agendaViewEventListItem}
+                      >
                         <EventContextMenuTrigger occurrence={occurrence}>
                           <EventItem occurrence={occurrence} date={date} variant="regular" />
                         </EventContextMenuTrigger>

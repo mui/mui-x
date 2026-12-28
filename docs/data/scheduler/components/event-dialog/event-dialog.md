@@ -96,7 +96,7 @@ Return a **fragment** from the slot: the tab content is a flex column with a gap
 - `defaultValue` — seeds the field when the event does not have it yet. A new event is saved with it. When editing, an untouched default is not saved.
 - `validate` — runs on save. Return the error message(s), or `null` when the value is valid. Async validators are supported, and the verdict reflects the values and validation rules current when the validation settles, not the ones when Save was pressed. Several validators on the same key run in registration order, and the first failure wins — the later ones do not run.
 - `error` / `errors` — the current validation message(s) for the field.
-- `readOnly` — whether the event property backing a built-in key is read-only (a getter without a setter in `eventModelStructure`); always `false` for custom keys. Mirror it on your input.
+- `readOnly` — `true` while a data source saves the form, or when the event property backing a built-in key is read-only (a getter without a setter in `eventModelStructure`). Mirror it on your input.
 
 Keep **all draft state** in the form through this hook, never in component `useState`: the form store lives above the slot and survives a slot remount — component state does not.
 
@@ -105,7 +105,7 @@ There is no way to remove a key from the draft: writing `undefined` into a field
 
 When binding a built-in key, match its value shape (`EventDialogBuiltInFormValues`): the dates are `yyyy-MM-dd` strings, the times `HH:mm` strings, `resourceIds` is always an array, and `color: null` inherits from the resource or the calendar's default event color.
 When editing an event, the range is preserved per bound: a start or end whose fields (`startDate`/`startTime`, `endDate`/`endTime`; the times only count while the event is not all-day) you leave untouched is not resubmitted on save, so it keeps its stored value.
-A bound you did not touch is still resubmitted when `allDay` changes (both bounds), when the display timezone changed while the dialog was open and you edited the other bound, or when a resize made on the calendar is still being persisted by a `dataSource`.
+A bound you did not touch is still resubmitted when `allDay` changes (both bounds), when the display timezone changed while the dialog was open and you edited the other bound, or when the `events` prop does not have a resize made on the calendar yet.
 
 Two groups of names are **reserved** and cannot back custom model data:
 

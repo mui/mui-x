@@ -1,0 +1,7 @@
+<EventTimelinePremium
+  dataSource={dataSource}
+  resources={resources}
+  features={features}
+  defaultVisibleDate={new Date('2025-07-01T00:00:00')}
+  defaultPreset="dayAndMonth"
+/>

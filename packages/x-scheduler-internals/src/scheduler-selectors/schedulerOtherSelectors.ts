@@ -103,5 +103,6 @@ export const schedulerOtherSelectors = {
   recurringEventsPlugin: (state: State) => state.recurringEventsPlugin,
   areRecurringEventsAvailable: (state: State) => state.recurringEventsPlugin != null,
   isLoading: (state: State) => state.isLoading,
+  isSaving: (state: State) => state.isSaving,
   errors: (state: State) => state.errors,
 };

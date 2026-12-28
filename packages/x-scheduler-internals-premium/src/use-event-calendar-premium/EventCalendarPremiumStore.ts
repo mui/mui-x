@@ -1,5 +1,7 @@
 import { ExtendableEventCalendarStore } from '@mui/x-scheduler-internals/use-event-calendar';
-import { EventCalendarPremiumLazyLoadingPlugin } from './plugins/EventCalendarPremiumLazyLoadingPlugin';
+import type { EventCalendarViewDefinition } from '@mui/x-scheduler-internals/models';
+import { warnMissingDataSourceFeature } from '../internals/data-source/warnMissingDataSourceFeature';
+import type { EventCalendarPremiumLazyLoadingPlugin } from './plugins/EventCalendarPremiumLazyLoadingPlugin';
 import type { EventCalendarPremiumStoreParameters } from './EventCalendarPremiumStore.types';
 
 /**
@@ -13,7 +15,7 @@ export class EventCalendarPremiumStore<
   TResource,
   EventCalendarPremiumStoreParameters<TEvent, TResource>
 > {
-  declare public lazyLoading: EventCalendarPremiumLazyLoadingPlugin<TEvent>;
+  declare public lazyLoading: EventCalendarPremiumLazyLoadingPlugin<TEvent> | null;
 
   public constructor(parameters: EventCalendarPremiumStoreParameters<TEvent, TResource>) {
     super(
@@ -22,8 +24,25 @@ export class EventCalendarPremiumStore<
       parameters.storeFeatures?.recurringEvents ?? null,
     );
 
-    this.lazyLoading = this.disposables.use(
-      new EventCalendarPremiumLazyLoadingPlugin<TEvent>(this),
-    );
+    const feature = parameters.storeFeatures?.dataSource;
+    if (!feature) {
+      this.lazyLoading = null;
+      warnMissingDataSourceFeature(parameters.dataSource);
+      return;
+    }
+    this.lazyLoading = this.disposables.use(feature.createCalendarPlugin(this));
+    this.holdSave = this.lazyLoading.holdSave;
+  }
+
+  protected onParametersUpdated() {
+    if (this.lazyLoading) {
+      this.lazyLoading.handleParametersUpdated();
+    } else {
+      warnMissingDataSourceFeature(this.parameters.dataSource);
+    }
+  }
+
+  public prepareInitialView(definition: EventCalendarViewDefinition) {
+    this.lazyLoading?.prepareInitialView(definition);
   }
 }

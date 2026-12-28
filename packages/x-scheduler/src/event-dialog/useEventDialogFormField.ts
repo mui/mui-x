@@ -17,6 +17,7 @@ import type {
   EventDialogFormErrorMessage,
   EventDialogFormValidatorResult,
 } from '../internals/components/event-dialog/form/EventDialogFormStore';
+import { eventDialogFormSelectors } from '../internals/components/event-dialog/form/EventDialogFormStore';
 import { useEventDialogFormContext } from '../internals/components/event-dialog/form/EventDialogFormContext';
 import { useSchedulerFormField } from '../internals/components/scheduler-form/useSchedulerFormField';
 
@@ -67,8 +68,8 @@ export interface UseEventDialogFormFieldReturnValue<T> {
   errors: EventDialogFormErrorMessage[];
   /**
    * Whether the event property backing the key is read-only
-   * (a getter without a setter in `eventModelStructure`).
-   * Always `false` for custom keys.
+   * (a getter without a setter in `eventModelStructure`), or the form is being saved.
+   * For custom keys, only while the form is being saved.
    */
   readOnly: boolean;
 }
@@ -137,9 +138,11 @@ export function useEventDialogFormField(
     schedulerEventSelectors.isPropertyReadOnly,
     store.occurrence.id,
   );
-  const readOnly = BUILT_IN_FORM_KEYS.has(key)
-    ? isPropertyReadOnly(FORM_KEY_TO_EVENT_PROPERTY[key as keyof EventDialogBuiltInFormValues])
-    : false;
+  const isSaving = useStore(store, eventDialogFormSelectors.isSaving);
+  const readOnly =
+    isSaving ||
+    (BUILT_IN_FORM_KEYS.has(key) &&
+      isPropertyReadOnly(FORM_KEY_TO_EVENT_PROPERTY[key as keyof EventDialogBuiltInFormValues]));
 
   return { ...field, readOnly };
 }

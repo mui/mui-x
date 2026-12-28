@@ -105,6 +105,10 @@ describe('Core - EventCalendarStore', () => {
         editingOccurrence: null,
         nowTimestamp: Date.now(),
         occurrencePlaceholder: null,
+        pendingEventIds: new Set(),
+        isSaving: false,
+        isDataSourceReadOnly: false,
+        eventCreationIds: new Map(),
         pendingDeleteConfirmation: null,
         pendingRecurringEventOperation: null,
         preferences: EMPTY_OBJECT,
@@ -172,7 +176,11 @@ describe('Core - EventCalendarStore', () => {
 
         store.startEditing(edited);
 
-        expect(store.state.editingOccurrence).to.deep.equal({ occurrence: edited, mode: 'edit' });
+        expect(store.state.editingOccurrence).to.deep.equal({
+          sessionId: 1,
+          occurrence: edited,
+          mode: 'edit',
+        });
       });
 
       it('should honor an explicit mode', () => {
@@ -194,7 +202,11 @@ describe('Core - EventCalendarStore', () => {
         expect(onEventEditingStart.mock.lastCall?.[0]).to.equal(edited);
         expect(onEventEditingStart.mock.lastCall?.[1].reason).to.equal('edit');
         expect(onEventEditingStart.mock.lastCall?.[1].occurrence).to.equal(edited);
-        expect(store.state.editingOccurrence).to.deep.equal({ occurrence: edited, mode: 'edit' });
+        expect(store.state.editingOccurrence).to.deep.equal({
+          sessionId: 1,
+          occurrence: edited,
+          mode: 'edit',
+        });
       });
 
       it('should disarm when `onEventEditingStart` cancels the armed → edit transition', () => {
@@ -266,7 +278,11 @@ describe('Core - EventCalendarStore', () => {
 
         store.setEditingMode('edit');
 
-        expect(store.state.editingOccurrence).to.deep.equal({ occurrence: edited, mode: 'edit' });
+        expect(store.state.editingOccurrence).to.deep.equal({
+          sessionId: 1,
+          occurrence: edited,
+          mode: 'edit',
+        });
       });
 
       it('should be a no-op when nothing is being edited', () => {

@@ -8,6 +8,7 @@ import {
 } from '@mui/x-scheduler-internals-premium/use-event-calendar-premium';
 import { CompactThreeDayView } from '@mui/x-scheduler/compact-three-day-view';
 import {
+  DataSourceAnnouncer,
   EventCalendarProvider,
   EventEditingOptionalRenderersContext,
   ResponsiveTypographyContainer,
@@ -60,6 +61,7 @@ const StandaloneCompactThreeDayViewPremium = React.forwardRef(
           >
             <CompactThreeDayView ref={forwardedRef} {...other} />
           </EventEditingOptionalRenderersContext.Provider>
+          <DataSourceAnnouncer />
           {watermark}
         </EventCalendarProvider>
       </ResponsiveTypographyContainer>

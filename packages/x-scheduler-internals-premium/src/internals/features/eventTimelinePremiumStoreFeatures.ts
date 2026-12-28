@@ -9,6 +9,7 @@ import type {
   EventTimelinePremiumState,
   EventTimelinePremiumStoreParameters,
 } from '../../use-event-timeline-premium/EventTimelinePremiumStore.types';
+import type { SchedulerDataSourceStoreFeature } from './dataSourceStoreFeature';
 
 /**
  * The dependencies engine of the timeline store, and the hooks of its UI.
@@ -48,6 +49,11 @@ export interface EventTimelinePremiumStoreFeatures {
    * Without it, the events render once.
    */
   recurringEvents?: SchedulerRecurringEventsPluginInterface;
+  /**
+   * Loads the events from the `dataSource`, and saves the changes in it.
+   * Without it, the `dataSource` parameter is ignored.
+   */
+  dataSource?: SchedulerDataSourceStoreFeature;
   /**
    * Enables the dependencies between events.
    * Without it, the `dependencies` parameter is ignored.

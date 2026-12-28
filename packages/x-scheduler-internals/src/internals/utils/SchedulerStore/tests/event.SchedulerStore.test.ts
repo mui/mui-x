@@ -1629,6 +1629,42 @@ storeClasses.forEach((storeClass) => {
         },
       );
 
+      (
+        [
+          ['update', 'eventNotLoadedError'],
+          ['delete', 'eventChangedWhileConfirmingError'],
+        ] as const
+      ).forEach(([kind, code]) => {
+        it.skipIf(storeClass.name === 'EventCalendarStore')(
+          `should push a transient error when the event lost its recurrence rule before the scope of its ${kind} is picked`,
+          () => {
+            const onEventsChange = vi.fn();
+            const builder = EventBuilder.new().id('meeting').recurrent('DAILY');
+            const event = EventBuilder.new().id('meeting').build();
+            const store = new storeClass.Value({
+              resources: TEST_RESOURCES,
+              events: [builder.build()],
+              onEventsChange,
+            });
+            const occurrence = builder.toOccurrence();
+            if (kind === 'update') {
+              store.updateRecurringEvent({ occurrence, changes: { id: 'meeting', title: 'new' } });
+            } else {
+              store.deleteRecurringEvent({ occurrence });
+            }
+            store.updateStateFromParameters({
+              resources: TEST_RESOURCES,
+              events: [event],
+              onEventsChange,
+            });
+            store.selectRecurringEventScope('all');
+
+            expect(onEventsChange.mock.calls.length).to.equal(0);
+            expect(store.state.errors.map((entry) => entry.code)).to.deep.equal([code]);
+          },
+        );
+      });
+
       it('should keep the event and not call onSubmit when the deletion is canceled', () => {
         const onEventsChange = vi.fn();
         const onSubmit = vi.fn();
@@ -4278,8 +4314,12 @@ premiumStoreClasses.forEach((storeClass) => {
       it('should not warn about a missing onEventsChange when a dataSource is provided', () => {
         const event = EventBuilder.new().build();
         const dataSource = {
-          getEvents: async () => [event],
-          persistEvents: async () => ({ success: true }),
+          getEvents: async () => ({ events: [event] }),
+          capabilities: {
+            editing: {
+              persist: async () => {},
+            },
+          },
         };
         const store = new storeClass.Value({ resources: TEST_RESOURCES, events: [], dataSource });
 

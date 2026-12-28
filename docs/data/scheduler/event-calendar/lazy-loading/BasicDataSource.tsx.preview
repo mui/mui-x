@@ -1,6 +1,6 @@
 <EventCalendarPremium
   features={features}
-  dataSource={{ getEvents, persistEvents }}
+  dataSource={dataSource}
   resources={resources}
   defaultVisibleDate={defaultVisibleDate}
   defaultPreferences={{ isSidePanelOpen: false }}

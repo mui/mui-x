@@ -19,6 +19,10 @@ export interface SchedulerFormState<
    * churn their inline validator identities mid-validation.
    */
   isSubmitting: boolean;
+  /**
+   * Whether the submitted values are being saved. They cannot be edited meanwhile.
+   */
+  isSaving: boolean;
 }
 
 /**
@@ -100,6 +104,7 @@ export const schedulerFormSelectors = {
   hasValue: (state: SchedulerFormState, key: string) => hasOwn(state.values, key),
   error: (state: SchedulerFormState, key: string) => getOwn(state.errors, key),
   isSubmitting: (state: SchedulerFormState) => state.isSubmitting,
+  isSaving: (state: SchedulerFormState) => state.isSaving,
 };
 
 /**
@@ -115,13 +120,20 @@ export class SchedulerFormStore<
 > extends Store<SchedulerFormState<TValues>> {
   private validators = new Map<string, Set<SchedulerFormValidator<TValues>>>();
 
+  private fieldCounts = new Map<string, number>();
+
   /**
-   * Keys seeded from a `defaultValue` and written afterwards: an explicit pick of
-   * the default must submit, unlike a model value reverted to its seed.
+   * Keys that stay dirty whatever their value: seeded from a `defaultValue` and written
+   * afterwards, or edited before their model value changed.
    */
-  private writtenDefaultKeys = new Set<string>();
+  private writtenKeys = new Set<string>();
 
   private defaultSeededKeys = new Set<string>();
+
+  /**
+   * Bumped each time the user changes a value.
+   */
+  public editsRevision = 0;
 
   /**
    * Bumped on every registration change so a pending `validateAll` can detect it.
@@ -136,7 +148,7 @@ export class SchedulerFormStore<
   declare private readonly initialValues: TValues;
 
   constructor(initialValues: TValues, parameters: SchedulerFormParameters<TValues> = {}) {
-    super({ values: { ...initialValues }, errors: {}, isSubmitting: false });
+    super({ values: { ...initialValues }, errors: {}, isSubmitting: false, isSaving: false });
     this.initialValues = { ...initialValues };
     this.formParameters = parameters;
   }
@@ -153,6 +165,9 @@ export class SchedulerFormStore<
    * Accepts a functional updater to compute the changes from the current values.
    */
   public setValues = (changes: Partial<TValues> | ((prev: TValues) => Partial<TValues>)) => {
+    if (this.state.isSaving) {
+      return;
+    }
     const resolvedChanges = typeof changes === 'function' ? changes(this.state.values) : changes;
     const changedKeys = Object.keys(resolvedChanges);
     if (changedKeys.length === 0) {
@@ -185,8 +200,11 @@ export class SchedulerFormStore<
 
     for (const key of changedKeys) {
       if (this.defaultSeededKeys.has(key)) {
-        this.writtenDefaultKeys.add(key);
+        this.writtenKeys.add(key);
       }
+    }
+    if (hasValueChange) {
+      this.editsRevision += 1;
     }
     this.update({ values, errors });
     this.formParameters.onValuesChange?.(values, changedKeys);
@@ -261,6 +279,28 @@ export class SchedulerFormStore<
   };
 
   /**
+   * Tracks the mounted fields, to know which errors have a place to show. Returns the cleanup.
+   */
+  public registerField = (key: string) => {
+    this.fieldCounts.set(key, (this.fieldCounts.get(key) ?? 0) + 1);
+    return () => {
+      this.fieldCounts.set(key, this.fieldCounts.get(key)! - 1);
+    };
+  };
+
+  /**
+   * Whether at least one mounted field is bound to `key`.
+   */
+  public hasField = (key: string): boolean => (this.fieldCounts.get(key) ?? 0) > 0;
+
+  /**
+   * Locks the values while they are being saved.
+   */
+  public setSaving = (value: boolean) => {
+    this.set('isSaving', value);
+  };
+
+  /**
    * Marks a submission as pending or settled, for the action buttons.
    */
   public setSubmitting = (value: boolean) => {
@@ -278,6 +318,30 @@ export class SchedulerFormStore<
     this.defaultSeededKeys.add(key);
     setOwn(this.initialValues as Record<string, unknown>, key, value);
     this.set('values', { ...this.state.values, [key]: value });
+  };
+
+  /**
+   * Follows the changes of the model in the fields the user did not edit, without marking them
+   * dirty.
+   */
+  public refreshValues = (changes: Record<string, unknown>) => {
+    const dirtyValues = this.getDirtyValues();
+    const values = { ...this.state.values };
+    const refreshedKeys: string[] = [];
+    for (const [key, value] of Object.entries(changes)) {
+      if (hasOwn(dirtyValues, key)) {
+        this.writtenKeys.add(key);
+      } else {
+        this.defaultSeededKeys.delete(key);
+        setOwn(this.initialValues as Record<string, unknown>, key, value);
+        setOwn(values as Record<string, unknown>, key, value);
+        refreshedKeys.push(key);
+      }
+    }
+    if (refreshedKeys.length > 0) {
+      this.clearErrors(refreshedKeys);
+      this.set('values', values);
+    }
   };
 
   /**
@@ -353,8 +417,7 @@ export class SchedulerFormStore<
     const dirty: Record<string, unknown> = {};
     for (const key of Object.keys(values)) {
       const isDirty =
-        this.writtenDefaultKeys.has(key) ||
-        !Object.is(values[key], getOwn(this.initialValues, key));
+        this.writtenKeys.has(key) || !Object.is(values[key], getOwn(this.initialValues, key));
       if (isDirty) {
         setOwn(dirty, key, values[key]);
       }

@@ -22,6 +22,10 @@ export enum TimelineGridEventDataAttributes {
    */
   resizing = 'data-resizing',
   /**
+   * Present when the event has a change the data source did not confirm yet.
+   */
+  pending = 'data-pending',
+  /**
    * Present when the event is hovered as a valid target of the pending
    * create-dependency gesture.
    */

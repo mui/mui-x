@@ -81,6 +81,8 @@ export function useSchedulerFormField<TValues extends Record<string, unknown>, T
     }
   }, [store, key, defaultValue]);
 
+  React.useEffect(() => store.registerField(key), [store, key]);
+
   React.useEffect(() => {
     if (!hasValidator) {
       return undefined;

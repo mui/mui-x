@@ -6,6 +6,7 @@ import Button from '@mui/material/Button';
 import { useMergedRefs } from '@base-ui/utils/useMergedRefs';
 import { useId } from '@base-ui/utils/useId';
 import {
+  getOccurrenceReactKey,
   CALENDAR_GRID_ITEM_PROPS,
   formatDayOfMonth,
   formatMonthAndDayOfMonth,
@@ -21,6 +22,7 @@ import {
   eventCalendarViewSelectors,
 } from '@mui/x-scheduler-internals/event-calendar-selectors';
 import {
+  schedulerEventSelectors,
   schedulerNowSelectors,
   schedulerOtherSelectors,
   schedulerPreferenceSelectors,
@@ -196,6 +198,7 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
   );
   const nowDayNumber = useStore(store, schedulerNowSelectors.nowDayNumber);
   const isLoading = useStore(store, schedulerOtherSelectors.isLoading);
+  const creationIds = useStore(store, schedulerEventSelectors.creationIds);
   const placeholder = CalendarGrid.usePlaceholderInDay(day, row, maxEvents);
 
   // Ref hooks
@@ -275,14 +278,21 @@ export const MonthViewCell = React.forwardRef(function MonthViewCell(
           visibleOccurrences.map((occurrence) => {
             if (occurrence.position.isInvisible) {
               return (
-                <DayGridEvent key={occurrence.key} occurrence={occurrence} variant="invisible" />
+                <DayGridEvent
+                  key={getOccurrenceReactKey(occurrence, creationIds)}
+                  occurrence={occurrence}
+                  variant="invisible"
+                />
               );
             }
 
             const startsBeforeThisDay = getOccurrenceFirstDayNumber(occurrence) < dayNumber;
 
             return (
-              <EventContextMenuTrigger key={occurrence.key} occurrence={occurrence}>
+              <EventContextMenuTrigger
+                key={getOccurrenceReactKey(occurrence, creationIds)}
+                occurrence={occurrence}
+              >
                 <DayGridEvent
                   occurrence={occurrence}
                   variant={isOccurrenceAllDayOrMultipleDay(occurrence) ? 'filled' : 'compact'}

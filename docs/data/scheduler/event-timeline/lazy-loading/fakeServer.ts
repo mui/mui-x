@@ -1,9 +1,10 @@
-import type { SchedulerEvent, SchedulerEventId } from '@mui/x-scheduler-internals/models';
+import { createCachedDataSource } from '@mui/x-scheduler-premium/data-source';
+import type { SchedulerDataSource, SchedulerEvent } from '@mui/x-scheduler-premium/models';
 import { initialEvents, resources, defaultVisibleDate } from '../../datasets/broadway';
 
 export { resources, defaultVisibleDate };
 
-const ALL_EVENTS: SchedulerEvent[] = [...initialEvents];
+let ALL_EVENTS: SchedulerEvent[] = [...initialEvents];
 
 /** Parses an event date as local time, including the date-only strings of all-day events. */
 const toDate = (value: string): Date => new Date(value.length === 10 ? `${value}T00:00:00` : value);
@@ -16,41 +17,55 @@ function getEventsInRange(rangeStart: Date, rangeEnd: Date): SchedulerEvent[] {
   });
 }
 
-export async function getEvents(start: Date, end: Date): Promise<SchedulerEvent[]> {
-  const events = getEventsInRange(start, end);
-  return new Promise((resolve) => {
-    setTimeout(() => resolve(events), 500);
+const wait = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 500);
   });
-}
 
-export async function persistEvents(params: {
-  deleted: SchedulerEventId[];
-  updated: SchedulerEvent[];
-  created: SchedulerEvent[];
-}): Promise<{ success: boolean }> {
-  const { deleted, updated, created } = params;
+let nextId = 1;
 
-  for (const id of deleted) {
-    const index = ALL_EVENTS.findIndex((event) => event.id === id);
-    if (index === -1) {
-      console.warn(`fakeServer: cannot delete event "${id}" — not found.`);
-      return { success: false };
-    }
-    ALL_EVENTS.splice(index, 1);
-  }
+const server: SchedulerDataSource<SchedulerEvent> = {
+  getEvents: async ({ query, signal }) => {
+    await wait();
+    signal.throwIfAborted();
+    return { events: getEventsInRange(query.range.start, query.range.end) };
+  },
+  capabilities: {
+    editing: {
+      persist: async ({
+        changes: {
+          events: { created, updated, deleted },
+        },
+      }) => {
+        await wait();
+        ALL_EVENTS = ALL_EVENTS.filter((event) => !deleted.some(({ id }) => id === event.id)).map(
+          (event) => updated.find(({ model }) => model.id === event.id)?.model ?? event,
+        );
+        const saved = created.map((event) => {
+          const id = `server-${nextId}`;
+          nextId += 1;
+          return { ...event, id };
+        });
+        ALL_EVENTS.push(...saved);
+        return { action: 'accept', events: { created: saved } };
+      },
+    },
+  },
+};
 
-  for (const event of updated) {
-    const index = ALL_EVENTS.findIndex((existing) => existing.id === event.id);
-    if (index === -1) {
-      console.warn(`fakeServer: cannot update event "${event.id}" — not found.`);
-      return { success: false };
-    }
-    ALL_EVENTS[index] = event;
-  }
+export const dataSource = createCachedDataSource(server);
 
-  for (const event of created) {
-    ALL_EVENTS.push(event);
-  }
-
-  return { success: true };
-}
+export const failingDataSource: SchedulerDataSource<SchedulerEvent> = {
+  getEvents: async () => {
+    await wait();
+    throw new Error('Error fetching data');
+  },
+  capabilities: {
+    editing: {
+      persist: async () => {
+        await wait();
+        throw new Error('Error saving data');
+      },
+    },
+  },
+};

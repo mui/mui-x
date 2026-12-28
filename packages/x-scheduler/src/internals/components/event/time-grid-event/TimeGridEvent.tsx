@@ -13,6 +13,7 @@ import {
 } from '@mui/x-scheduler-internals/scheduler-selectors';
 import { useEventCalendarStoreContext } from '@mui/x-scheduler-internals/use-event-calendar-store-context';
 import { useEventAccessibleName } from '../../../hooks/useEventAccessibleName';
+import { pendingEventStyles } from '../pendingStyles';
 import { useEventHref } from '../../../hooks/useEventHref';
 import type { TimeGridEventProps } from './TimeGridEvent.types';
 import { EventDragPreview } from '../../../components/event-drag-preview';
@@ -190,6 +191,7 @@ const TimeGridEventRoot = styled(CalendarGrid.TimeEvent, {
   '&[role="button"], &[data-link]': {
     cursor: 'pointer',
   },
+  ...pendingEventStyles,
   // Accent bar on the leading edge.
   '&::before': {
     content: '""',

@@ -9,6 +9,7 @@ function deriveStoreFeatures(
   return {
     recurringEvents: features.recurringEvents?.store,
     dependencies: features.dependencies?.store,
+    dataSource: features.dataSource?.store,
   };
 }
 
