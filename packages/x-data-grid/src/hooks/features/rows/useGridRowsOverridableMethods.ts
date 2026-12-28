@@ -14,22 +14,22 @@ export const useGridRowsOverridableMethods = (apiRef: RefObject<GridPrivateApiCo
       const targetNode = gridRowNodeSelector(apiRef, targetRowId);
 
       if (!sourceNode) {
-        throw new Error(`MUI X: No row with id #${sourceRowId} found.`);
+        throw new Error(`No row with id #${sourceRowId} found.`);
       }
 
       if (!targetNode) {
-        throw new Error(`MUI X: No row with id #${targetRowId} found.`);
+        throw new Error(`No row with id #${targetRowId} found.`);
       }
 
       if (sourceNode.type !== 'leaf') {
         throw new Error(
-          `MUI X: The row reordering does not support reordering of footer or grouping rows.`,
+          `The row reordering does not support reordering of footer or grouping rows.`,
         );
       }
 
       if (position === 'inside') {
         throw new Error(
-          `MUI X: The 'inside' position is only supported for tree data. Use 'above' or 'below' for flat data.`,
+          `The 'inside' position is only supported for tree data. Use 'above' or 'below' for flat data.`,
         );
       }
 
@@ -39,10 +39,10 @@ export const useGridRowsOverridableMethods = (apiRef: RefObject<GridPrivateApiCo
       const sourceFilteredIndex = sortedFilteredRowIndexLookup[sourceRowId];
 
       if (targetFilteredIndex === undefined) {
-        throw new Error(`MUI X: Target row with id #${targetRowId} not found in current view.`);
+        throw new Error(`Target row with id #${targetRowId} not found in current view.`);
       }
       if (sourceFilteredIndex === undefined) {
-        throw new Error(`MUI X: Source row with id #${sourceRowId} not found in current view.`);
+        throw new Error(`Source row with id #${sourceRowId} not found in current view.`);
       }
 
       // No-op when the requested drop would not change the visible order.
@@ -114,7 +114,7 @@ export const useGridRowsOverridableMethods = (apiRef: RefObject<GridPrivateApiCo
 
       if (!node) {
         throw new Error(
-          `MUI X Data Grid: No row with id "${rowId}" found. ` +
+          `Data Grid: No row with id "${rowId}" found. ` +
             'The row to reorder does not exist in the grid. ' +
             'Verify the row id is correct and the row exists.',
         );
@@ -122,7 +122,7 @@ export const useGridRowsOverridableMethods = (apiRef: RefObject<GridPrivateApiCo
 
       if (node.type !== 'leaf') {
         throw new Error(
-          'MUI X Data Grid: Row reordering does not support reordering of footer or grouping rows. ' +
+          'Data Grid: Row reordering does not support reordering of footer or grouping rows. ' +
             'Only leaf (data) rows can be reordered. ' +
             'Ensure you are only reordering data rows.',
         );

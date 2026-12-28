@@ -19,7 +19,7 @@ describeTreeView<TreeViewAnyStore>(
         ).toErrorDev([
           'Encountered two children with the same key, `1`',
           reactMajor >= 19 &&
-            `MUI X: The Tree View component requires all items to have a unique \`id\` property.
+            `The Tree View component requires all items to have a unique \`id\` property.
 Alternatively, you can use the \`getItemId\` prop to specify a custom id for each item.
 Two items were provided with the same id in the \`items\` prop: "1"`,
           reactMajor >= 19 &&
@@ -35,7 +35,7 @@ Two items were provided with the same id in the \`items\` prop: "1"`,
           render({ items: [{ id: '1' }, { id: '1' }], withErrorBoundary: true }),
         ).toErrorDev([
           reactMajor >= 19 &&
-            `MUI X Tree View: All items must have a unique \`id\` property. The id "1" is used by multiple items. Use the \`getItemId\` prop to specify a custom id for each item if needed.`,
+            `Tree View: All items must have a unique \`id\` property. The id "1" is used by multiple items. Use the \`getItemId\` prop to specify a custom id for each item if needed.`,
           // `ForwardRef(${treeViewComponentName})` on newer `@vitejs/plugin-react`, `ForwardRef(${treeViewComponentName}2)` on older ones.
           reactMajor < 19 && `The above error occurred in the <ForwardRef(${treeViewComponentName}`,
         ]);

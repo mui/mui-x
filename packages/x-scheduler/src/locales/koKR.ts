@@ -88,9 +88,13 @@ const koKRDialog: SchedulerDialogTranslations = {
   cancel: '취소',
   editEvent: '일정 편집',
   showEventDetails: '세부 정보 보기',
+  // duplicateEvent: 'Duplicate',
+  // copyEvent: 'Copy',
+  // cutEvent: 'Cut',
   eventContextMenuAriaLabel: '일정 작업',
   gridContextMenuAriaLabel: '일정표 작업',
   newEvent: '새 일정',
+  // pasteEvent: 'Paste',
   descriptionLabel: '설명',
   endDateLabel: '종료 날짜',
   endTimeLabel: '종료 시간',
@@ -159,6 +163,7 @@ const koKRDialog: SchedulerDialogTranslations = {
   eventChangedWhileConfirmingError:
     '삭제 확인 창이 열려 있는 동안 이 일정이 바뀌어 삭제되지 않았습니다. 다시 삭제해 보세요.',
   datesNotWritableError: '이 날짜는 바꿀 수 없어 변경 사항이 적용되지 않았습니다.',
+  // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
   eventNotCreatableError: '새 일정으로 저장할 수 없어 변경 사항이 적용되지 않았습니다.',
   readOnlyEventMovedError: (title) =>
     `이 변경은 읽기 전용 일정 "${title}"까지 옮기게 되어 적용되지 않았습니다.`,

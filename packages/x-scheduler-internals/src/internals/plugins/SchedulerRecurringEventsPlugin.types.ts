@@ -21,6 +21,7 @@ export interface SchedulerRecurringEventsPluginInterface {
    * timed one (`allDay` false, the default) a date-time, its exact cutoff. The other type is read
    * leniently, with a warning: a date-time on an all-day series counts by its date in `timezone`,
    * and a date on a timed series covers its whole day.
+   * Throws when the rule is not valid.
    */
   parseRRule(
     input: string | SchedulerEventRecurrenceRule,
@@ -63,6 +64,17 @@ export interface SchedulerRecurringEventsPluginInterface {
     scope: RecurringEventScope,
     displayTimezone: string,
   ): UpdateEventsParameters;
+
+  /**
+   * Moves the whole series to a paste destination. Returns null when the rule or its
+   * exceptions can't be preserved there.
+   */
+  getPastedRecurrence(
+    originalEvent: SchedulerProcessedEvent,
+    start: number,
+    allDay: boolean,
+    displayTimezone: string,
+  ): Pick<SchedulerEventUpdatedProperties, 'rrule' | 'exDates'> | null;
 
   /**
    * Generates the update payload to apply when deleting a recurring event, scoped to

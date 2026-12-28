@@ -369,6 +369,7 @@ export type {
   MessageRootProps,
   MessageRootSlotProps,
   MessageRootSlots,
+  ChatReasoningExpand,
   ReasoningPartExternalProps,
   ReasoningPartOwnerState,
   ReasoningPartProps,

@@ -216,7 +216,7 @@ const useSessionStorageData = () => {
           return parsedData;
         }
       }
-    } catch (error) {
+    } catch {
       // session storage is not available
     }
     return initialRows;

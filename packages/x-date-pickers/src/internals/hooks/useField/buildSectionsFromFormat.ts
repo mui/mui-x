@@ -32,7 +32,7 @@ const expandFormat = ({ adapter, format }: BuildSectionsFromFormatParameters) =>
     formatExpansionOverflow -= 1;
     if (formatExpansionOverflow < 0) {
       throw new Error(
-        'MUI X: The format expansion seems to be in an infinite loop. Please open an issue with the format passed to the component.',
+        'The format expansion seems to be in an infinite loop. Please open an issue with the format passed to the component.',
       );
     }
   }
@@ -127,7 +127,7 @@ const createSection = ({
   startSeparator: string;
 }): FieldSection => {
   if (token === '') {
-    throw new Error('MUI X: Should not call `commitToken` with an empty token');
+    throw new Error('Should not call `commitToken` with an empty token');
   }
 
   const sectionConfig = getDateSectionConfigFromFormatToken(adapter, token);
@@ -153,9 +153,7 @@ const createSection = ({
         sectionValue === '' ? adapter.formatByString(now, token).length : sectionValue.length;
     } else {
       if (sectionConfig.maxLength == null) {
-        throw new Error(
-          `MUI X: The token ${token} should have a 'maxLength' property on it's adapter`,
-        );
+        throw new Error(`The token ${token} should have a 'maxLength' property on it's adapter`);
       }
 
       maxLength = sectionConfig.maxLength;

@@ -1,6 +1,6 @@
 import { EMPTY_ARRAY } from '@base-ui/utils/empty';
 import { generateId } from '@base-ui/utils/generateId';
-import { warnOnce } from '@mui/x-internals/warning';
+import { errorOnce, warnOnce } from '@mui/x-internals/warning';
 import type {
   SchedulerProcessedEvent,
   SchedulerEventId,
@@ -16,6 +16,7 @@ import { processEvent } from '../../../process-event';
 import type { SchedulerParameters, SchedulerState } from './SchedulerStore.types';
 import type { SchedulerRecurringEventsPluginInterface } from '../../plugins/SchedulerRecurringEventsPlugin.types';
 import { allDayBoundToEventString, getUntilReferenceString } from '../date-utils';
+import { getEventPropertyStructure } from '../event-utils';
 import { stringifyEventDateChanges } from '../event-date-changes';
 import { schedulerEventSelectors } from '../../../scheduler-selectors/schedulerEventSelectors';
 
@@ -127,13 +128,14 @@ const RESOURCE_PROPERTIES = Object.keys(RESOURCE_PROPERTIES_LOOKUP) as (keyof Sc
 
 /**
  * Converts an event model to a processed event using the provided model structure.
+ * Returns `null` when the event cannot be processed.
  */
 export function getProcessedEventFromModel<TEvent extends object>(
   model: TEvent,
   eventModelStructure: SchedulerEventModelStructure<TEvent> | undefined,
   displayTimezone: string,
   recurringEventsPlugin: SchedulerRecurringEventsPluginInterface | null = null,
-): SchedulerProcessedEvent {
+): SchedulerProcessedEvent | null {
   // 1. Convert the model to a default event model
   const modelInDefaultFormat = {} as SchedulerEvent;
 
@@ -144,14 +146,30 @@ export function getProcessedEventFromModel<TEvent extends object>(
     modelInDefaultFormat[key] = getter ? getter(model) : model[key];
   }
 
+  if (!checkSchedulerEventIdIsValid(modelInDefaultFormat.id, model)) {
+    return null;
+  }
+
   // 2. Convert the default event model to a processed event
   return processEvent(modelInDefaultFormat, displayTimezone, recurringEventsPlugin);
+}
+
+/**
+ * Whether the recurrence rule of the event is not valid: its model has one that could not be read.
+ * Such a rule is written back as it is.
+ */
+export function hasInvalidRRule(
+  event: SchedulerProcessedEvent,
+  recurringEventsPlugin: SchedulerRecurringEventsPluginInterface | null,
+): boolean {
+  return recurringEventsPlugin != null && !!event.modelInBuiltInFormat.rrule && event.rrule == null;
 }
 
 /**
  * Updates an event model based on the provided changes and model structure.
  * Converts the `Date` objects to strings before applying them to the user's model, because
  * `SchedulerEvent` date fields are strings, with `stringifyEventDateChanges()`.
+ * With `keepsRRule`, the rule of the event is not rewritten.
  */
 export function getUpdatedEventModelFromChanges<TEvent extends object>(
   oldModel: TEvent,
@@ -160,10 +178,17 @@ export function getUpdatedEventModelFromChanges<TEvent extends object>(
   originalBuiltInModel: SchedulerEvent,
   displayTimezone: string,
   recurringEventsPlugin: SchedulerRecurringEventsPluginInterface | null,
+  keepsRRule: boolean = false,
 ): TEvent {
   const stringified: Record<string, any> = {
     ...changes,
-    ...stringifyEventDateChanges(changes, originalBuiltInModel, displayTimezone),
+    ...stringifyEventDateChanges(
+      changes,
+      originalBuiltInModel,
+      displayTimezone,
+      undefined,
+      keepsRRule,
+    ),
   };
   if (stringified.rrule && recurringEventsPlugin != null) {
     stringified.rrule = recurringEventsPlugin.getRRuleInModelShape(stringified.rrule, {
@@ -189,14 +214,16 @@ function isRuleObject(rrule: SchedulerEvent['rrule'] | null): boolean {
  * Creates an event model from the creation properties using the provided model structure.
  * The dates of an all-day event are the days of its instants in the display timezone.
  * `sourceBuiltInModel` is the event the new one is extracted from, if any: the rule of the new
- * event is written like its rule.
+ * event is written like its rule, or as it is with `keepsRRule`.
  */
 export function createEventModel<TEvent extends object>(
   event: SchedulerEventCreationProperties,
+  sourceModel: TEvent | undefined,
   eventModelStructure: SchedulerEventModelStructure<TEvent> | undefined,
   displayTimezone: string,
   recurringEventsPlugin: SchedulerRecurringEventsPluginInterface | null,
   sourceBuiltInModel?: SchedulerEvent,
+  keepsRRule: boolean = false,
 ) {
   const id = generateId('event');
 
@@ -211,7 +238,7 @@ export function createEventModel<TEvent extends object>(
   const start = formatNewDate(event.start);
 
   const rrule =
-    !event.rrule || recurringEventsPlugin == null
+    !event.rrule || recurringEventsPlugin == null || keepsRRule
       ? (event.rrule as SchedulerEvent['rrule'])
       : recurringEventsPlugin.getRRuleInModelShape(event.rrule, {
           asObject: isRuleObject(sourceBuiltInModel?.rrule),
@@ -222,6 +249,7 @@ export function createEventModel<TEvent extends object>(
         });
 
   const builtInEvent: SchedulerEvent = {
+    ...(sourceModel && getCustomEventProperties(sourceModel)),
     ...event,
     id,
     start,
@@ -234,6 +262,7 @@ export function createEventModel<TEvent extends object>(
     null,
     builtInEvent,
     eventModelStructure,
+    sourceModel,
   );
 
   return { id, model };
@@ -246,16 +275,31 @@ function createOrUpdateEventModelFromBuiltInEventModel<
   oldModel: TIsCreating extends true ? null : TEvent,
   changes: TIsCreating extends true ? SchedulerEvent : SchedulerEventUpdatedProperties,
   eventModelStructure: SchedulerEventModelStructure<any> | undefined,
+  sourceModel?: TEvent,
 ) {
   let eventModel = oldModel == null ? {} : { ...oldModel };
   const propertiesWithSetter: [AnyEventSetter<TEvent>, any][] = [];
 
   for (const key in changes) {
     if (Object.prototype.hasOwnProperty.call(changes, key)) {
-      const typedKey = key as keyof SchedulerEvent;
-      const setter = eventModelStructure?.[typedKey]?.setter;
-      if (setter) {
-        propertiesWithSetter.push([setter, changes[key]]);
+      const propertyStructure = getEventPropertyStructure(
+        eventModelStructure,
+        key as keyof SchedulerEvent,
+      );
+      if (propertyStructure?.setter) {
+        propertiesWithSetter.push([propertyStructure.setter, changes[key]]);
+      } else if (oldModel == null && key === 'id') {
+        // A new event needs its generated id even when a getter normalizes it.
+        setOwnProperty(eventModel, key, changes[key]);
+      } else if (propertyStructure) {
+        // A copy inherits the raw value behind a getter, never its computed result.
+        if (
+          sourceModel &&
+          changes[key] !== undefined &&
+          Object.prototype.hasOwnProperty.call(sourceModel, key)
+        ) {
+          setOwnProperty(eventModel, key, sourceModel[key as keyof TEvent]);
+        }
       } else if (changes[key] === undefined) {
         // @ts-expect-error Custom event models do not declare an index signature for property names.
         delete eventModel[key];
@@ -315,24 +359,29 @@ type AnyEventSetter<TEvent extends object> = (
 ) => TEvent;
 
 /**
- * Throws if the resolved event id is missing.
+ * Whether the resolved event id is present, with an error in the console when it is missing.
  */
-export function checkSchedulerEventIdIsValid(id: SchedulerEventId, event: object) {
-  if (id == null) {
-    throw new Error(
-      `MUI X Scheduler: All events must have a unique \`id\`.
-Without an \`id\`, an event cannot be tracked and silently overwrites another event in the calendar state.
-Add an \`id\` to every event, or set \`eventModelStructure.id.getter\` to derive one from your event model.
-An event was provided without an \`id\`:
-${JSON.stringify(event)}`,
+export function checkSchedulerEventIdIsValid(id: SchedulerEventId, event: object): boolean {
+  if (id != null) {
+    return true;
+  }
+  if (process.env.NODE_ENV !== 'production') {
+    errorOnce(
+      [
+        'MUI X Scheduler: All events must have a unique `id`.',
+        'Without an `id`, an event cannot be tracked, so it is not rendered.',
+        'Add an `id` to every event, or set `eventModelStructure.id.getter` to derive one from your event model.',
+        `An event was provided without an \`id\`: ${JSON.stringify(event)}`,
+      ].join('\n'),
     );
   }
+  return false;
 }
 
 type ProcessedEventLookupContext = [
   displayTimezone: string,
   eventModelStructure: SchedulerEventModelStructure<any> | undefined,
-  processedEventByModel: WeakMap<object, SchedulerProcessedEvent>,
+  processedEventByModel: WeakMap<object, SchedulerProcessedEvent | null>,
   recurringEventsPlugin: SchedulerRecurringEventsPluginInterface | null,
 ];
 
@@ -359,6 +408,17 @@ type BuildEventsStateParameters<TEvent extends object, TResource extends object>
         >;
       }
   );
+
+/**
+ * The processed event of a model of the events `processedEventLookup` was built from.
+ * `null` when the model cannot be processed, so it has no entry in the lookup.
+ */
+export function getProcessedEventOfModel(
+  processedEventLookup: Map<SchedulerEventId, SchedulerProcessedEvent>,
+  model: object,
+): SchedulerProcessedEvent | null | undefined {
+  return processedEventLookupContext.get(processedEventLookup)?.[2].get(model);
+}
 
 export function buildEventsState<TEvent extends object, TResource extends object>(
   options: BuildEventsStateParameters<TEvent, TResource>,
@@ -388,23 +448,26 @@ export function buildEventsState<TEvent extends object, TResource extends object
     previousContext[1] === eventModelStructure &&
     previousContext[3] === recurringEventsPlugin;
   const previousProcessedEventByModel = canReusePrevious ? previousContext[2] : null;
-  const processedEventByModel = new WeakMap<object, SchedulerProcessedEvent>();
+  const processedEventByModel = new WeakMap<object, SchedulerProcessedEvent | null>();
   let hasSameEventIds = canReusePrevious;
   let eventModelMismatchCount = 0;
   let processedEventMismatchCount = 0;
 
   for (const event of events) {
-    const processedEvent =
-      previousProcessedEventByModel?.get(event) ??
-      getProcessedEventFromModel(
+    let processedEvent = previousProcessedEventByModel?.get(event);
+    if (processedEvent === undefined) {
+      processedEvent = getProcessedEventFromModel(
         event,
         eventModelStructure,
         displayTimezone,
         recurringEventsPlugin,
       );
+    }
     processedEventByModel.set(event, processedEvent);
+    if (processedEvent === null) {
+      continue;
+    }
     const { id } = processedEvent;
-    checkSchedulerEventIdIsValid(id, event);
 
     const alreadySeen = eventModelLookup.has(id);
     if (canReusePrevious) {

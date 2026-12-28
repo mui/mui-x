@@ -264,7 +264,12 @@ function GridColumnsManagement(props: GridColumnsManagementProps) {
           type="search"
           slotProps={{
             input: {
-              startAdornment: <rootProps.slots.quickFilterIcon fontSize="small" />,
+              startAdornment: (
+                <rootProps.slots.quickFilterIcon
+                  fontSize="small"
+                  {...rootProps.slotProps?.baseIcon}
+                />
+              ),
               endAdornment: (
                 <rootProps.slots.baseIconButton
                   size="small"
@@ -283,7 +288,10 @@ function GridColumnsManagement(props: GridColumnsManagementProps) {
                   edge="end"
                   {...rootProps.slotProps?.baseIconButton}
                 >
-                  <rootProps.slots.quickFilterClearIcon fontSize="small" />
+                  <rootProps.slots.quickFilterClearIcon
+                    fontSize="small"
+                    {...rootProps.slotProps?.baseIcon}
+                  />
                 </rootProps.slots.baseIconButton>
               ),
             },

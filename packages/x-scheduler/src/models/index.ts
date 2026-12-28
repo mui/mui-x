@@ -8,6 +8,7 @@ export type {
   EventCalendarAgendaViewConfig,
   EventCalendarTimeGridEvents,
   SchedulerEvent,
+  SchedulerDurationUnit,
   SchedulerResource,
   SchedulerEventColor,
   SchedulerEventModelStructure,

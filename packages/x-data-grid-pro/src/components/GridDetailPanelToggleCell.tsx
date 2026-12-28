@@ -63,7 +63,7 @@ function GridDetailPanelToggleCell(props: GridRenderCellParams) {
       }
       {...rootProps.slotProps?.baseIconButton}
     >
-      <Icon fontSize="inherit" />
+      <Icon {...rootProps.slotProps?.baseIcon} fontSize="inherit" />
     </rootProps.slots.baseIconButton>
   );
 }

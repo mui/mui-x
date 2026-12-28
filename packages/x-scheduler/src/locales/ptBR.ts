@@ -50,9 +50,13 @@ const ptBRDialog: SchedulerDialogTranslations = {
   cancel: 'Cancelar',
   editEvent: 'Editar evento',
   showEventDetails: 'Mostrar detalhes',
+  // duplicateEvent: 'Duplicate',
+  // copyEvent: 'Copy',
+  // cutEvent: 'Cut',
   eventContextMenuAriaLabel: 'Ações do evento',
   gridContextMenuAriaLabel: 'Ações da grade',
   newEvent: 'Novo evento',
+  // pasteEvent: 'Paste',
   descriptionLabel: 'Descrição',
   endDateLabel: 'Data de término',
   endTimeLabel: 'Hora de término',
@@ -116,6 +120,7 @@ const ptBRDialog: SchedulerDialogTranslations = {
   eventChangedWhileConfirmingError:
     'Este evento mudou enquanto a confirmação de exclusão estava aberta, então ele não foi excluído. Tente excluí-lo novamente.',
   datesNotWritableError: 'Esta data não pode ser alterada, então a alteração não foi aplicada.',
+  // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
   eventNotCreatableError:
     'Isto não pode ser salvo como um novo evento, então a alteração não foi aplicada.',
   readOnlyEventMovedError: (title) =>

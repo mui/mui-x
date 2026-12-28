@@ -34,12 +34,12 @@ export const useGridDataSourceRowGroupingPreProcessors = (
     (params) => {
       const getGroupKey = props.dataSource?.getGroupKey;
       if (!getGroupKey) {
-        throw new Error('MUI X: No `getGroupKey` method provided with the dataSource.');
+        throw new Error('No `getGroupKey` method provided with the dataSource.');
       }
 
       const getChildrenCount = props.dataSource?.getChildrenCount;
       if (!getChildrenCount) {
-        throw new Error('MUI X: No `getChildrenCount` method provided with the dataSource.');
+        throw new Error('No `getChildrenCount` method provided with the dataSource.');
       }
 
       const pivotingActive = gridPivotActiveSelector(apiRef);

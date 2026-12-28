@@ -142,7 +142,7 @@ export function showExpiredAnnualLicenseKeyError({
   expiryTimestamp: number;
 }) {
   throw new Error(
-    `MUI X: Expired license key.
+    `Expired license key.
 
 Your annual license key to use MUI X ${plan} in non-production environments has expired. If you are seeing this development console message, you might be close to breach the license terms by making direct or indirect changes to the frontend of an app that render a MUI X ${plan} component (more details in https://mui.com/r/x-license-annual).
 

@@ -358,7 +358,7 @@ export const TimeClock = React.forwardRef(function TimeClock(
       }
 
       default:
-        throw new Error('MUI X: You must provide the type for ClockView');
+        throw new Error('You must provide the type for ClockView');
     }
   }, [
     view,

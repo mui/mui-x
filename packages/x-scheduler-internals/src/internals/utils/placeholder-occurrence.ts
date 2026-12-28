@@ -41,6 +41,8 @@ export function getPlaceholderOccurrence(
   let allDay = originalEvent?.allDay;
   if (isDayGridCreation) {
     allDay = true;
+  } else if (placeholder.type === 'creation') {
+    allDay = placeholder.allDay;
   } else if (isExternalDrag) {
     allDay = placeholder.eventData.allDay;
   } else if (

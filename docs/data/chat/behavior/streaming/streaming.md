@@ -256,6 +256,7 @@ It recognizes it in either of these ways:
 
 Without either signal, switching to the new conversation stops the stream, and the reply is lost.
 When both apply, the `start` chunk wins.
+If the chat already switched to an added conversation and a later `start` chunk reports a different id, the runtime stops the stream as if the user had stopped it, and warns in development.
 Conversations first seen through a realtime `conversation-updated` event count as existing ones.
 
 With controlled `messages`, keep passing the chat's current messages (the latest array from `onMessagesChange`) when you switch to the new conversation.
@@ -287,9 +288,9 @@ If the stream closes without a terminal chunk (`finish` or `abort`), the runtime
 
 1. Records a recoverable stream error.
 2. Sets the message status to `'error'`.
-3. Calls `onFinish` with `isDisconnect: true`.
-4. If `reconnectToStream()` is implemented, makes one attempt to resume.
-5. Calls `onError` only when the disconnect remains unrecovered.
+3. If `reconnectToStream()` is implemented, makes one attempt to resume, then calls `onFinish` once with the final outcome. `isDisconnect` is `true` only when the disconnect remains unrecovered.
+4. If `reconnectToStream()` is not implemented, calls `onFinish` with `isDisconnect: true` right away.
+5. In both cases, reports the disconnect through `onError` only when it remains unrecovered.
 
 If the adapter's `sendMessage()` throws, the runtime records a send error and surfaces it through the error model.
 See [Error handling](/x/react-chat/behavior/error-handling/) for more details.

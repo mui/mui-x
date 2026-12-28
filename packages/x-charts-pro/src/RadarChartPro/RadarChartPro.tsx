@@ -17,7 +17,7 @@ import type {
   RadarChartSlots,
 } from '@mui/x-charts/RadarChart';
 import { useThemeProps } from '@mui/material/styles';
-import { useRadarChartProps } from '@mui/x-charts/internals';
+import { ChartsSlotsProvider, useChartsSlots, useRadarChartProps } from '@mui/x-charts/internals';
 import { ChartsLegend } from '@mui/x-charts/ChartsLegend';
 import { ChartsSurface } from '@mui/x-charts/ChartsSurface';
 import { ChartsOverlay } from '@mui/x-charts/ChartsOverlay';
@@ -30,7 +30,25 @@ import type {
   ChartsToolbarProSlotProps,
   ChartsToolbarProSlots,
 } from '../ChartsToolbarPro/Toolbar.types';
+import { defaultSlotsMaterial } from '../internals/material';
 import type { ChartsSlotPropsPro, ChartsSlotsPro } from '../internals/material';
+
+function ChartsProDefaultSlots({ children }: { children: React.ReactNode }) {
+  const { slots, slotProps } = useChartsSlots();
+  return (
+    <ChartsSlotsProvider slots={slots} slotProps={slotProps} defaultSlots={defaultSlotsMaterial}>
+      {children}
+    </ChartsSlotsProvider>
+  );
+}
+
+ChartsProDefaultSlots.propTypes /* remove-proptypes */ = {
+  // ----------------------------- Warning --------------------------------
+  // | These PropTypes are generated from the TypeScript type definitions |
+  // | To update them edit the TypeScript types and run "pnpm proptypes"  |
+  // ----------------------------------------------------------------------
+  children: PropTypes.node,
+} as any;
 
 export interface RadarChartProSlots
   extends Omit<RadarChartSlots, 'toolbar'>, ChartsToolbarProSlots, Partial<ChartsSlotsPro> {}
@@ -93,21 +111,23 @@ const RadarChartPro = React.forwardRef(function RadarChartPro(
 
   return (
     <RadarDataProvider<RadarChartProPluginSignatures> {...radarDataProviderProProps}>
-      <ChartsWrapper {...chartsWrapperProps} ref={ref}>
-        {props.showToolbar ? <Toolbar {...props.slotProps?.toolbar} /> : null}
-        {!props.hideLegend && <ChartsLegend {...legendProps} />}
-        <ChartsSurface {...chartsSurfaceProps}>
-          <RadarGrid {...radarGrid} />
-          <RadarMetricLabels />
-          <RadarSeriesArea />
-          {highlight === 'axis' && <RadarAxisHighlight />}
-          <RadarSeriesMarks />
-          <FocusedRadarMark />
-          <ChartsOverlay {...overlayProps} />
-          {children}
-        </ChartsSurface>
-        {!props.loading && <Tooltip {...props.slotProps?.tooltip} />}
-      </ChartsWrapper>
+      <ChartsProDefaultSlots>
+        <ChartsWrapper {...chartsWrapperProps} ref={ref}>
+          {props.showToolbar ? <Toolbar {...props.slotProps?.toolbar} /> : null}
+          {!props.hideLegend && <ChartsLegend {...legendProps} />}
+          <ChartsSurface {...chartsSurfaceProps}>
+            <RadarGrid {...radarGrid} />
+            <RadarMetricLabels />
+            <RadarSeriesArea />
+            {highlight === 'axis' && <RadarAxisHighlight />}
+            <RadarSeriesMarks />
+            <FocusedRadarMark />
+            <ChartsOverlay {...overlayProps} />
+            {children}
+          </ChartsSurface>
+          {!props.loading && <Tooltip {...props.slotProps?.tooltip} />}
+        </ChartsWrapper>
+      </ChartsProDefaultSlots>
     </RadarDataProvider>
   );
 });

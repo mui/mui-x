@@ -108,7 +108,7 @@ export function getUntilReferenceString(event: SchedulerEvent): string {
 export function allDayBoundToEventString(epochMs: number, timezone: string): string {
   if (epochMs !== getStartOfDayMs(epochMs, timezone)) {
     throw new Error(
-      `MUI X Scheduler: The date ${new Date(epochMs).toISOString()} of the all-day event is not the first instant of a day in the display timezone "${timezone}". ` +
+      `Scheduler: The date ${new Date(epochMs).toISOString()} of the all-day event is not the first instant of a day in the display timezone "${timezone}". ` +
         'The dates of an all-day event are whole days, so an instant inside a day cannot be written as one of them. ' +
         'Pass a "YYYY-MM-DD" string, or the Date of 00:00 of the day in the display timezone (of the day after the last day for the end). ' +
         'See https://mui.com/x/react-scheduler/event-calendar/events/#all-day.',
@@ -158,7 +158,7 @@ function checkWeekStartsOn(weekStartsOn: WeekStartsOn) {
     ) {
       // eslint-disable-next-line mui/no-guarded-throw
       throw new Error(
-        `MUI X Scheduler: weekStartsOn must be an integer between 1 (Monday) and 7 (Sunday),` +
+        `Scheduler: weekStartsOn must be an integer between 1 (Monday) and 7 (Sunday),` +
           ` but received ${weekStartsOn}.`,
       );
     }

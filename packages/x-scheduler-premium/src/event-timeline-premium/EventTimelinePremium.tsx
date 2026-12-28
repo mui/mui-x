@@ -363,6 +363,7 @@ EventTimelinePremium.propTypes /* remove-proptypes */ = {
     PropTypes.shape({
       canHaveMultipleResources: PropTypes.bool,
       duration: PropTypes.number,
+      durationUnit: PropTypes.oneOf(['day', 'hour', 'minute', 'week']),
       interaction: PropTypes.oneOf(['click', 'double-click']),
     }),
     PropTypes.bool,
@@ -404,7 +405,7 @@ EventTimelinePremium.propTypes /* remove-proptypes */ = {
   /**
    * Returns the accessible name of an event block.
    * Use it to announce details rendered through the `timelineEventContent` slot.
-   * @param {EventTimelineGetEventAriaLabelParameters} parameters The occurrence, its row resource and the default name.
+   * @param {EventTimelineGetEventAriaLabelParameters<TEvent>} parameters The occurrence, its event, its row resource and the default name.
    * @returns {string} The accessible name of the event block.
    */
   getEventAriaLabel: PropTypes.func,

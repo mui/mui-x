@@ -23,9 +23,7 @@ function GridFilterInputBoolean(props: GridFilterInputBooleanProps) {
     disableDebounce,
     ...other
   } = props;
-  const [filterValueState, setFilterValueState] = React.useState<boolean | undefined>(
-    sanitizeFilterItemValue(item.value),
-  );
+  const filterValue = sanitizeFilterItemValue(item.value);
   const rootProps = useGridRootProps();
 
   const labelId = useId();
@@ -38,17 +36,10 @@ function GridFilterInputBoolean(props: GridFilterInputBooleanProps) {
 
   const onFilterChange = React.useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
-      const value = sanitizeFilterItemValue(event.target.value);
-      setFilterValueState(value);
-
-      applyValue({ ...item, value });
+      applyValue({ ...item, value: sanitizeFilterItemValue(event.target.value) });
     },
     [applyValue, item],
   );
-
-  React.useEffect(() => {
-    setFilterValueState(sanitizeFilterItemValue(item.value));
-  }, [item.value]);
 
   const label = slotProps?.root.label ?? apiRef.current.getLocaleText('filterPanelInputLabel');
   const rootSlotProps = slotProps?.root.slotProps;
@@ -60,7 +51,7 @@ function GridFilterInputBoolean(props: GridFilterInputBooleanProps) {
         labelId={labelId}
         id={selectId}
         label={label}
-        value={filterValueState === undefined ? '' : String(filterValueState)}
+        value={filterValue === undefined ? '' : String(filterValue)}
         onChange={onFilterChange}
         native={isSelectNative}
         slotProps={{

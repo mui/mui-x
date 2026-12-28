@@ -23,7 +23,7 @@ export function GridColumnMenuChartsItem(props: GridColumnMenuItemProps) {
   return (
     <rootProps.slots.baseMenuItem
       onClick={openChartsSettings}
-      iconStart={<rootProps.slots.chartsIcon fontSize="small" />}
+      iconStart={<rootProps.slots.chartsIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />}
       disabled={isChartsPanelOpen}
     >
       {apiRef.current.getLocaleText('columnMenuManageCharts')}

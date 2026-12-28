@@ -222,7 +222,7 @@ function GridComputedColumnsPanelListItemMenu(props: GridComputedColumnsPanelLis
         onClick={() => setOpen(!open)}
         ref={triggerRef}
       >
-        <rootProps.slots.columnMenuIcon fontSize="small" />
+        <rootProps.slots.columnMenuIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
       </rootProps.slots.baseIconButton>
       <GridMenu target={triggerRef.current} open={open} onClose={handleClose} position="bottom-end">
         <rootProps.slots.baseMenuList
@@ -383,7 +383,10 @@ function GridComputedColumnsPanelList(props: GridComputedColumnsPanelListProps) 
                     role="img"
                     aria-label={getLocaleText('computedColumnsPanelItemReadOnlyLabel')}
                   >
-                    <rootProps.slots.computedColumnReadOnlyIcon fontSize="small" />
+                    <rootProps.slots.computedColumnReadOnlyIcon
+                      fontSize="small"
+                      {...rootProps.slotProps?.baseIcon}
+                    />
                   </GridComputedColumnsPanelListItemReadOnly>
                 )}
               </GridComputedColumnsPanelListItemButton>
@@ -402,7 +405,12 @@ function GridComputedColumnsPanelList(props: GridComputedColumnsPanelListProps) 
         <rootProps.slots.baseButton
           ref={addButtonRef}
           size="small"
-          startIcon={<rootProps.slots.computedColumnIcon fontSize="small" />}
+          startIcon={
+            <rootProps.slots.computedColumnIcon
+              fontSize="small"
+              {...rootProps.slotProps?.baseIcon}
+            />
+          }
           onClick={onAdd}
           {...rootProps.slotProps?.baseButton}
         >

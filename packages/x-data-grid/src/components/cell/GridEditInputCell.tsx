@@ -143,7 +143,13 @@ const GridEditInputCell = forwardRef<HTMLInputElement, GridEditInputCellProps>((
       value={valueState ?? ''}
       onChange={handleChange}
       endAdornment={
-        isProcessingProps ? <rootProps.slots.loadIcon fontSize="small" color="action" /> : undefined
+        isProcessingProps ? (
+          <rootProps.slots.loadIcon
+            fontSize="small"
+            {...rootProps.slotProps?.baseIcon}
+            color="action"
+          />
+        ) : undefined
       }
       {...other}
       {...slotProps?.root}

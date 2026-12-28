@@ -61,9 +61,13 @@ const idIDDialog: SchedulerDialogTranslations = {
   cancel: 'Batal',
   editEvent: 'Edit acara',
   showEventDetails: 'Tampilkan detail',
+  // duplicateEvent: 'Duplicate',
+  // copyEvent: 'Copy',
+  // cutEvent: 'Cut',
   eventContextMenuAriaLabel: 'Tindakan acara',
   gridContextMenuAriaLabel: 'Tindakan kisi',
   newEvent: 'Acara baru',
+  // pasteEvent: 'Paste',
   descriptionLabel: 'Deskripsi',
   endDateLabel: 'Tanggal selesai',
   endTimeLabel: 'Waktu selesai',
@@ -130,6 +134,7 @@ const idIDDialog: SchedulerDialogTranslations = {
   eventChangedWhileConfirmingError:
     'Acara ini berubah saat konfirmasi penghapusan terbuka, sehingga penghapusan tidak diterapkan. Coba hapus lagi.',
   datesNotWritableError: 'Tanggal ini tidak dapat diubah, sehingga perubahan tidak diterapkan.',
+  // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
   eventNotCreatableError:
     'Ini tidak dapat disimpan sebagai acara baru, sehingga perubahan tidak diterapkan.',
   readOnlyEventMovedError: (title) =>

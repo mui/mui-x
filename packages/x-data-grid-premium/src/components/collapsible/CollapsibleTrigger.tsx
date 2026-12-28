@@ -84,7 +84,7 @@ function CollapsibleTrigger(props: CollapsibleTriggerProps) {
     >
       {children}
       <CollapsibleIcon ownerState={ownerState} className={classes.icon}>
-        <rootProps.slots.collapsibleIcon />
+        <rootProps.slots.collapsibleIcon {...rootProps.slotProps?.baseIcon} />
       </CollapsibleIcon>
     </CollapsibleTriggerRoot>
   );

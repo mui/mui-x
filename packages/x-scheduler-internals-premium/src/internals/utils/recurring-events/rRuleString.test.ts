@@ -46,6 +46,55 @@ describe('recurring-events/rRuleString', () => {
       });
     });
 
+    it('should keep the plain BYDAY of a daily rule', () => {
+      expect(parseRRule('FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR;COUNT=4', 'default')).to.deep.equal({
+        freq: 'DAILY',
+        byDay: ['MO', 'TU', 'WE', 'TH', 'FR'],
+        count: 4,
+      });
+    });
+
+    it.each<[string, string | SchedulerEventRecurrenceRule]>([
+      ['an RRULE string', 'FREQ=DAILY;BYDAY=1MO,TU'],
+      ['a rule object', { freq: 'DAILY', byDay: ['1MO', 'TU'] }],
+    ])('should ignore the BYDAY of a daily rule with an ordinal, from %s', (_name, input) => {
+      clearWarningsCache();
+      let result: ReturnType<typeof parseRRule> | undefined;
+      expect(() => {
+        result = parseRRule(input, 'default');
+      }).toWarnDev('only supports plain weekday codes');
+      expect(result).to.deep.equal({ freq: 'DAILY' });
+    });
+
+    it.each<[string, SchedulerEventRecurrenceRule]>([
+      ['after an ordinal', { freq: 'DAILY', byDay: ['1MO', 'XX' as RecurringEventByDayValue] }],
+      ['before an ordinal', { freq: 'DAILY', byDay: ['XX' as RecurringEventByDayValue, '1MO'] }],
+    ])('should throw on an invalid BYDAY value of a daily rule object, %s', (_name, input) => {
+      expect(() => parseRRule(input, 'default')).to.throw();
+    });
+
+    it('should keep the other parts of a daily rule whose BYDAY is ignored', () => {
+      clearWarningsCache();
+      let result: ReturnType<typeof parseRRule> | undefined;
+      expect(() => {
+        result = parseRRule('FREQ=DAILY;INTERVAL=2;COUNT=5;BYDAY=2TU', 'default');
+      }).toWarnDev('only supports plain weekday codes');
+      expect(result).to.deep.equal({ freq: 'DAILY', interval: 2, count: 5 });
+    });
+
+    it('should throw for a daily rule object with an invalid BYDAY value', () => {
+      expect(() => parseRRule({ freq: 'DAILY', byDay: ['XX' as any] }, 'default')).to.throw(
+        'byDay',
+      );
+    });
+
+    it('should not mutate a daily rule object whose BYDAY is ignored', () => {
+      clearWarningsCache();
+      const input: SchedulerEventRecurrenceRule = { freq: 'DAILY', byDay: ['-1FR'] };
+      expect(() => parseRRule(input, 'default')).toWarnDev('only supports plain weekday codes');
+      expect(input).to.deep.equal({ freq: 'DAILY', byDay: ['-1FR'] });
+    });
+
     it('should parse BYMONTHDAY correctly', () => {
       const result = parseRRule('FREQ=WEEKLY;BYMONTHDAY=15, 28', 'default');
       expect(result).to.deep.equal({
@@ -196,22 +245,22 @@ describe('recurring-events/rRuleString', () => {
 
     it('should throw when the input is empty', () => {
       expect(() => parseRRule('', 'default')).to.throw(
-        'MUI X Scheduler: RRULE must include a FREQ property. The frequency (DAILY, WEEKLY, MONTHLY, or YEARLY) is required for recurrence rules. Add a FREQ property to the RRULE string.',
+        'Scheduler: RRULE must include a FREQ property. The frequency (DAILY, WEEKLY, MONTHLY, or YEARLY) is required for recurrence rules. Add a FREQ property to the RRULE string.',
       );
     });
 
     it('should throw when the key or the value are empty', () => {
       expect(() => parseRRule('FREQ=DAILY;=2', 'default')).to.throw(
-        'MUI X Scheduler: Invalid RRULE part "=2". Each RRULE part must be in the format "KEY=VALUE". Check the recurrence rule string format.',
+        'Scheduler: Invalid RRULE part "=2". Each RRULE part must be in the format "KEY=VALUE". Check the recurrence rule string format.',
       );
       expect(() => parseRRule('FREQ=DAILY;INTERVAL=', 'default')).to.throw(
-        'MUI X Scheduler: Invalid RRULE part "INTERVAL=". Each RRULE part must be in the format "KEY=VALUE". Check the recurrence rule string format.',
+        'Scheduler: Invalid RRULE part "INTERVAL=". Each RRULE part must be in the format "KEY=VALUE". Check the recurrence rule string format.',
       );
     });
 
     it('should throw when UNTIL is invalid', () => {
       expect(() => parseRRule('FREQ=DAILY;UNTIL=not-a-date', 'default')).to.throw(
-        'MUI X Scheduler: Invalid UNTIL date "NOT-A-DATE". The recurrence rule cannot tell when the series ends. Use a date like 20250315 or a UTC date-time like 20250315T093000Z.',
+        'Scheduler: Invalid UNTIL date "NOT-A-DATE". The recurrence rule cannot tell when the series ends. Use a date like 20250315 or a UTC date-time like 20250315T093000Z.',
       );
     });
 
@@ -232,20 +281,20 @@ describe('recurring-events/rRuleString', () => {
         '2025031',
       ]) {
         expect(() => parseRRule(`FREQ=DAILY;UNTIL=${until}`, 'default')).to.throw(
-          `MUI X Scheduler: Invalid UNTIL date "${until}".`,
+          `Scheduler: Invalid UNTIL date "${until}".`,
         );
       }
     });
 
     it('should throw when FREQ is missing', () => {
       expect(() => parseRRule('INTERVAL=2', 'default')).to.throw(
-        'MUI X Scheduler: RRULE must include a FREQ property. The frequency (DAILY, WEEKLY, MONTHLY, or YEARLY) is required for recurrence rules. Add a FREQ property to the RRULE string.',
+        'Scheduler: RRULE must include a FREQ property. The frequency (DAILY, WEEKLY, MONTHLY, or YEARLY) is required for recurrence rules. Add a FREQ property to the RRULE string.',
       );
     });
 
     it('should throw when FREQ has an unsupported value', () => {
       expect(() => parseRRule('FREQ=HOURLY', 'default')).to.throw(
-        'MUI X Scheduler: Invalid FREQ value "HOURLY". The frequency must be one of DAILY, WEEKLY, MONTHLY, or YEARLY. Provide a supported frequency value.',
+        'Scheduler: Invalid FREQ value "HOURLY". The frequency must be one of DAILY, WEEKLY, MONTHLY, or YEARLY. Provide a supported frequency value.',
       );
     });
 
@@ -253,7 +302,7 @@ describe('recurring-events/rRuleString', () => {
       expect(() =>
         parseRRule({ freq: 'HOURLY' as SchedulerEventRecurrenceRule['freq'] }, 'default'),
       ).to.throw(
-        'MUI X Scheduler: Invalid FREQ value "HOURLY". The frequency must be one of DAILY, WEEKLY, MONTHLY, or YEARLY. Provide a supported frequency value.',
+        'Scheduler: Invalid FREQ value "HOURLY". The frequency must be one of DAILY, WEEKLY, MONTHLY, or YEARLY. Provide a supported frequency value.',
       );
     });
 
@@ -261,13 +310,13 @@ describe('recurring-events/rRuleString', () => {
       expect(() =>
         parseRRule({ freq: 'daily' as SchedulerEventRecurrenceRule['freq'] }, 'default'),
       ).to.throw(
-        'MUI X Scheduler: Invalid FREQ value "daily". The frequency must be one of DAILY, WEEKLY, MONTHLY, or YEARLY. Provide a supported frequency value.',
+        'Scheduler: Invalid FREQ value "daily". The frequency must be one of DAILY, WEEKLY, MONTHLY, or YEARLY. Provide a supported frequency value.',
       );
     });
 
     it('should throw a dedicated message when the object input has no freq value', () => {
       expect(() => parseRRule({} as SchedulerEventRecurrenceRule, 'default')).to.throw(
-        'MUI X Scheduler: The recurrence rule must include a FREQ value. The frequency (DAILY, WEEKLY, MONTHLY, or YEARLY) is required for recurrence rules. Provide a freq value.',
+        'Scheduler: The recurrence rule must include a FREQ value. The frequency (DAILY, WEEKLY, MONTHLY, or YEARLY) is required for recurrence rules. Provide a freq value.',
       );
     });
 
@@ -275,13 +324,13 @@ describe('recurring-events/rRuleString', () => {
       expect(() =>
         parseRRule({ freq: 'toString' as SchedulerEventRecurrenceRule['freq'] }, 'default'),
       ).to.throw(
-        'MUI X Scheduler: Invalid FREQ value "toString". The frequency must be one of DAILY, WEEKLY, MONTHLY, or YEARLY. Provide a supported frequency value.',
+        'Scheduler: Invalid FREQ value "toString". The frequency must be one of DAILY, WEEKLY, MONTHLY, or YEARLY. Provide a supported frequency value.',
       );
     });
 
     it('should throw when the RRULE contains unsupported properties', () => {
       expect(() => parseRRule('FREQ=DAILY;FOO=bar', 'default')).to.throw(
-        'MUI X Scheduler: Unsupported RRULE property "FOO". Supported properties are: FREQ, INTERVAL, BYDAY, BYMONTHDAY, BYMONTH, UNTIL, COUNT. Remove or replace the unsupported property.',
+        'Scheduler: Unsupported RRULE property "FOO". Supported properties are: FREQ, INTERVAL, BYDAY, BYMONTHDAY, BYMONTH, UNTIL, COUNT. Remove or replace the unsupported property.',
       );
     });
 
@@ -299,45 +348,45 @@ describe('recurring-events/rRuleString', () => {
 
     it('should throw for invalid INTERVAL value', () => {
       expect(() => parseRRule('FREQ=DAILY;INTERVAL=zero', 'default')).to.throw(
-        'MUI X Scheduler: Invalid INTERVAL value "ZERO". INTERVAL must be a positive integer (1 or greater). Provide a valid interval value.',
+        'Scheduler: Invalid INTERVAL value "ZERO". INTERVAL must be a positive integer (1 or greater). Provide a valid interval value.',
       );
     });
 
     it('should throw for INTERVAL values that are not finite integers', () => {
       expect(() => parseRRule('FREQ=DAILY;INTERVAL=1.5', 'default')).to.throw(
-        'MUI X Scheduler: Invalid INTERVAL value "1.5".',
+        'Scheduler: Invalid INTERVAL value "1.5".',
       );
       expect(() => parseRRule('FREQ=DAILY;INTERVAL=1e999', 'default')).to.throw(
-        'MUI X Scheduler: Invalid INTERVAL value "1E999".',
+        'Scheduler: Invalid INTERVAL value "1E999".',
       );
     });
 
     it('should throw for invalid BYMONTHDAY values', () => {
       expect(() => parseRRule('FREQ=MONTHLY;BYMONTHDAY=0,50', 'default')).to.throw(
-        'MUI X Scheduler: Invalid BYMONTHDAY values "0,50". BYMONTHDAY values must be integers between 1 and 31. Provide valid day of month values.',
+        'Scheduler: Invalid BYMONTHDAY values "0,50". BYMONTHDAY values must be integers between 1 and 31. Provide valid day of month values.',
       );
       expect(() => parseRRule('FREQ=MONTHLY;BYMONTHDAY=1.5', 'default')).to.throw(
-        'MUI X Scheduler: Invalid BYMONTHDAY values "1.5".',
+        'Scheduler: Invalid BYMONTHDAY values "1.5".',
       );
     });
 
     it('should throw for byMonthDay values of a rule object that are not integers between 1 and 31', () => {
       for (const byMonthDay of [[-1], [0], [1.5], [32], [1, NaN]]) {
         expect(() => parseRRule({ freq: 'MONTHLY', byMonthDay }, 'default')).to.throw(
-          `MUI X Scheduler: Invalid BYMONTHDAY values "${byMonthDay.join(',')}". BYMONTHDAY values must be integers between 1 and 31.`,
+          `Scheduler: Invalid BYMONTHDAY values "${byMonthDay.join(',')}". BYMONTHDAY values must be integers between 1 and 31.`,
         );
       }
     });
 
     it('should throw for invalid BYMONTH values', () => {
       expect(() => parseRRule('FREQ=YEARLY;BYMONTH=0,13', 'default')).to.throw(
-        'MUI X Scheduler: Invalid BYMONTH values "0,13". BYMONTH values must be integers between 1 and 12. Provide valid month values.',
+        'Scheduler: Invalid BYMONTH values "0,13". BYMONTH values must be integers between 1 and 12. Provide valid month values.',
       );
     });
 
     it('should throw for invalid COUNT value', () => {
       expect(() => parseRRule('FREQ=DAILY;COUNT=-2', 'default')).to.throw(
-        'MUI X Scheduler: Invalid COUNT value "-2". COUNT must be a positive integer (1 or greater). Provide a valid count value.',
+        'Scheduler: Invalid COUNT value "-2". COUNT must be a positive integer (1 or greater). Provide a valid count value.',
       );
     });
 
@@ -397,7 +446,7 @@ describe('recurring-events/rRuleString', () => {
 
     it('should throw for an object INTERVAL that is not finite', () => {
       expect(() => parseRRule({ freq: 'DAILY', interval: Infinity }, 'default')).to.throw(
-        'MUI X Scheduler: Invalid INTERVAL value "Infinity".',
+        'Scheduler: Invalid INTERVAL value "Infinity".',
       );
     });
 

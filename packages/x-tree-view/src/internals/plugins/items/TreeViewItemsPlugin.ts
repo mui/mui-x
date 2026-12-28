@@ -153,7 +153,7 @@ export class TreeViewItemsPlugin<R extends TreeViewValidItem<R>> {
 
     if (parentId != null && itemsSelectors.itemMeta(this.store.state, parentId) == null) {
       throw new Error(
-        `MUI X Tree View: Unable to add items to the parent with id "${parentId}" because it is not present in the tree. ` +
+        `Tree View: Unable to add items to the parent with id "${parentId}" because it is not present in the tree. ` +
           'Pass the id of an existing item, or `null` to add the items at the root level.',
       );
     }
@@ -192,7 +192,7 @@ export class TreeViewItemsPlugin<R extends TreeViewValidItem<R>> {
     for (const id of Object.keys(metaLookup)) {
       if (this.store.state.itemMetaLookup[id] != null) {
         throw new Error(
-          `MUI X Tree View: All items must have a unique \`id\` property. ` +
+          `Tree View: All items must have a unique \`id\` property. ` +
             `The id "${id}" is used by multiple items. ` +
             'Use the `getItemId` prop to specify a custom id for each item if needed.',
         );
@@ -204,7 +204,7 @@ export class TreeViewItemsPlugin<R extends TreeViewValidItem<R>> {
     const insertionIndex = index ?? existingChildrenIds.length;
     if (insertionIndex < 0 || insertionIndex > existingChildrenIds.length) {
       throw new Error(
-        `MUI X Tree View: Unable to add items at index "${insertionIndex}" because it is out of range. ` +
+        `Tree View: Unable to add items at index "${insertionIndex}" because it is out of range. ` +
           `The index must be between 0 and the amount of children of the parent item (${existingChildrenIds.length}).`,
       );
     }

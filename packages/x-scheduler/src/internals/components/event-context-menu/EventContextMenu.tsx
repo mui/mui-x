@@ -1,8 +1,9 @@
 'use client';
 import * as React from 'react';
+import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect';
 import Menu from '@mui/material/Menu';
 import { useEventEditingStyledContext } from '../event-editing';
-import { isFocusLostWith } from '../../utils/focus-utils';
+import { closingMenuHandlers, isFocusLostWith } from '../../utils/focus-utils';
 import { useEventContextMenuItems } from './EventContextMenuItems';
 import type { EventContextMenuProps } from './EventContextMenu.types';
 
@@ -27,9 +28,21 @@ export function EventContextMenu(props: EventContextMenuProps) {
     occurrence,
     anchorEl,
     onRequestClose: onClose,
+    sourceResourceId: props.sourceResourceId,
     onEditingCanceled,
     stableAnchor,
   });
+
+  // If a permission change removes the focused action, return focus to the event.
+  // Otherwise focus falls back to the menu paper, where arrow keys no longer work.
+  const focusedItemRef = React.useRef<HTMLElement | null>(null);
+  useIsoLayoutEffect(() => {
+    if (!open) {
+      focusedItemRef.current = null;
+    } else if (focusedItemRef.current?.isConnected === false) {
+      onClose();
+    }
+  }, [open, items, onClose]);
 
   // The menu restores focus to the element focused when it opened, which fails once the event has
   // unmounted.
@@ -52,7 +65,13 @@ export function EventContextMenu(props: EventContextMenuProps) {
       // The Menu key can fire `contextmenu` once focus is already in the menu (on key up on Windows).
       onContextMenu={(event) => event.preventDefault()}
       slotProps={{
-        list: { 'aria-label': localeText.eventContextMenuAriaLabel },
+        list: {
+          'aria-label': localeText.eventContextMenuAriaLabel,
+          ...(!open && closingMenuHandlers),
+          onFocus: (event: React.FocusEvent<HTMLElement>) => {
+            focusedItemRef.current = event.target;
+          },
+        },
         transition: { onExited: handleExited },
       }}
     >

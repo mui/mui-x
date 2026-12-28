@@ -1,8 +1,10 @@
 import { createRenderer, waitFor } from '@mui/internal-test-utils/createRenderer';
+import { screen } from '@mui/internal-test-utils';
 import { isJSDOM } from 'test/utils/skipIf';
 import { getCenter } from 'test/utils/charts/getCenter';
 import { chartsTooltipClasses } from '@mui/x-charts/ChartsTooltip';
 import { chartsRadialAxisHighlightClasses } from '@mui/x-charts/ChartsRadialAxisHighlight';
+import { useRadiusScale } from '@mui/x-charts/hooks';
 import { RadialLineChart } from '@mui/x-charts-premium/RadialLineChart';
 import { describe, it, expect } from 'vitest';
 import { radialLineClasses } from './radialLineClasses';
@@ -157,5 +159,43 @@ describe('<RadialLineChart /> - focus indicator', () => {
       Number(mark.getAttribute('cy')),
       0.01,
     );
+  });
+});
+
+describe('<RadialLineChart /> - series of different lengths', () => {
+  const { render } = createRenderer();
+
+  function RadiusDomain() {
+    return <text data-testid="radius-domain">{JSON.stringify(useRadiusScale()!.domain())}</text>;
+  }
+
+  const differentLengthConfig = {
+    width: 400,
+    height: 400,
+    skipAnimation: true,
+    rotationAxis: [{ scaleType: 'point' as const, data: ['A', 'B', 'C', 'D'] }],
+    series: [{ data: [1000, 1010, 1020, 1030] }, { data: [1005, 1015] }],
+  };
+
+  it('should not add 0 to the radius axis domain', () => {
+    render(
+      <RadialLineChart {...differentLengthConfig} radiusAxis={[{ domainLimit: 'strict' }]}>
+        <RadiusDomain />
+      </RadialLineChart>,
+    );
+
+    expect(screen.getByTestId('radius-domain').textContent).to.equal('[1000,1030]');
+  });
+
+  it('should draw the lines on a log scale', () => {
+    render(<RadialLineChart {...differentLengthConfig} radiusAxis={[{ scaleType: 'log' }]} />);
+
+    const lines = Array.from(document.querySelectorAll(`.${radialLineClasses.line}`));
+
+    expect(lines).to.have.length(2);
+    lines.forEach((line) => {
+      expect(line.getAttribute('d')).to.match(/^M/);
+      expect(line.getAttribute('d')).not.to.contain('NaN');
+    });
   });
 });

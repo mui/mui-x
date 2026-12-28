@@ -25,7 +25,7 @@ export function useQuickFilterContext() {
 
   if (context === undefined) {
     throw new Error(
-      'MUI X: Missing context. Quick Filter subcomponents must be placed within a <QuickFilter /> component.',
+      'Missing context. Quick Filter subcomponents must be placed within a <QuickFilter /> component.',
     );
   }
 

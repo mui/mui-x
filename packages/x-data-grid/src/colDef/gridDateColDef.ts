@@ -19,7 +19,7 @@ function throwIfNotDateObject({
 }) {
   if (!(value instanceof Date)) {
     throw new Error(
-      `MUI X Data Grid: The "${columnType}" column type only accepts Date objects as values. ` +
+      `Data Grid: The "${columnType}" column type only accepts Date objects as values. ` +
         `Received value of type "${typeof value}" for row ID "${rowId}", field "${field}". ` +
         'Use valueGetter to transform the value into a Date object.',
     );

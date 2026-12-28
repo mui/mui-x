@@ -131,7 +131,7 @@ const DesktopDateTimePicker = React.forwardRef(function DesktopDateTimePicker(
   const ampmInClock = defaultizedProps.ampmInClock ?? true;
   // Need to avoid adding the `meridiem` view when unexpected renderer is specified
   const shouldHoursRendererContainMeridiemView =
-    viewRenderers.hours?.name === renderMultiSectionDigitalClockTimeView.name;
+    viewRenderers.hours === renderMultiSectionDigitalClockTimeView;
   const views = !shouldHoursRendererContainMeridiemView
     ? defaultizedProps.views.filter((view) => view !== 'meridiem')
     : defaultizedProps.views;

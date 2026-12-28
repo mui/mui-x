@@ -644,9 +644,12 @@ function useVirtualization(store: Store<BaseState>, params: ParamsWithDefaults, 
         }
       }
 
-      const baseRowHeight = !api.rowsMeta.rowHasAutoHeight(id)
-        ? api.rowsMeta.getRowHeight(id)
-        : 'auto';
+      // Keep an entry for rendered rows so hydration can detect a switch to 'auto'.
+      const heightEntry =
+        params.getRowHeight || params.applyRowHeight
+          ? api.rowsMeta.getRowHeightEntry(id)
+          : undefined;
+      const baseRowHeight = heightEntry?.autoHeight ? 'auto' : (heightEntry?.content ?? rowHeight);
 
       let isFirstVisible = false;
       if (rowParams.position === undefined) {
@@ -1569,15 +1572,15 @@ function getFirstNonSpannedColumnToRender({
 /** Placeholder API functions for colspan & rowspan to re-implement */
 function createSpanningAPI(): AbstractAPI {
   const getCellColSpanInfo: AbstractAPI['getCellColSpanInfo'] = () => {
-    throw new Error('MUI X: Unimplemented: colspan feature is required');
+    throw new Error('Unimplemented: colspan feature is required');
   };
 
   const calculateColSpan: AbstractAPI['calculateColSpan'] = () => {
-    throw new Error('MUI X: Unimplemented: colspan feature is required');
+    throw new Error('Unimplemented: colspan feature is required');
   };
 
   const getHiddenCellsOrigin: AbstractAPI['getHiddenCellsOrigin'] = () => {
-    throw new Error('MUI X: Unimplemented: rowspan feature is required');
+    throw new Error('Unimplemented: rowspan feature is required');
   };
 
   return { getCellColSpanInfo, calculateColSpan, getHiddenCellsOrigin };

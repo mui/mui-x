@@ -145,7 +145,7 @@ export default function BulkEditing() {
         unsavedRows: {},
         rowsBeforeChange: {},
       };
-    } catch (error) {
+    } catch {
       setIsSaving(false);
     }
   }, [apiRef]);

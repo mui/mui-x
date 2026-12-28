@@ -1,4 +1,4 @@
-import { screen, act } from '@mui/internal-test-utils';
+import { screen, act, fireEvent } from '@mui/internal-test-utils';
 import {
   createSchedulerRenderer,
   EventBuilder,
@@ -9,11 +9,73 @@ import {
   setSystemTimezone,
 } from 'test/utils/scheduler';
 import { isJSDOM } from 'test/utils/skipIf';
+import { StandaloneEvent } from '@mui/x-scheduler/standalone-event';
 import { StandaloneMonthView } from '@mui/x-scheduler/month-view';
 import { vi, describe, it, expect } from 'vitest';
 
 describe('MonthView - Drag and Drop', () => {
   const { render } = createSchedulerRenderer({ clockConfig: new Date('2025-07-03Z') });
+
+  it('should allow a timed move but no new all-day event when allDay is read-only', async () => {
+    const onEventsChange = vi.fn();
+    const onEventEditingStart = vi.fn();
+    const event = EventBuilder.new()
+      .title('Standup')
+      .singleDay('2025-07-03T10:00:00Z', 60)
+      .draggable(true)
+      .build();
+    render(
+      <StandaloneMonthView
+        events={[event]}
+        resources={[]}
+        eventModelStructure={{ allDay: { getter: () => false } }}
+        onEventEditingStart={onEventEditingStart}
+        onEventsChange={onEventsChange}
+      />,
+    );
+
+    const target = getMonthViewCell(5);
+    fireEvent.click(target);
+    expect(onEventEditingStart).not.toHaveBeenCalled();
+
+    const source = screen.getByRole('button', { name: /Standup/i });
+    mockElementBounds(source, { left: 0, width: 100 });
+    await act(async () => {
+      simulateDragAndDrop({ source, target, sourceClientX: 50 });
+    });
+    expect(onEventsChange.mock.calls[0][0][0].start).to.equal('2025-07-05T10:00:00.000Z');
+  });
+
+  it('should accept a timed external drop when allDay is read-only', async () => {
+    const onEventsChange = vi.fn();
+    render(
+      <div>
+        <StandaloneEvent data={{ id: 'external', title: 'External job', duration: 60 }}>
+          External job
+        </StandaloneEvent>
+        <StandaloneMonthView
+          events={[]}
+          resources={[]}
+          displayTimezone="UTC"
+          eventModelStructure={{ allDay: { getter: () => false } }}
+          canDragEventsFromTheOutside
+          onEventsChange={onEventsChange}
+        />
+      </div>,
+    );
+
+    await act(async () => {
+      simulateDragAndDrop({
+        source: screen.getByText('External job'),
+        target: getMonthViewCell(5),
+      });
+    });
+
+    const [created] = onEventsChange.mock.calls[0][0];
+    expect(created.start).to.equal('2025-07-05T00:00:00.000Z');
+    expect(created.end).to.equal('2025-07-05T01:00:00.000Z');
+    expect(created).not.to.have.property('allDay');
+  });
 
   it('should move an all-day event to a different day', async () => {
     const handleEventsChange = vi.fn();

@@ -375,7 +375,7 @@ function GridPivotPanelField(props: GridPivotPanelFieldProps) {
       data-field={field}
     >
       <GridPivotPanelFieldDragIcon ownerState={ownerState} className={classes.dragIcon}>
-        <rootProps.slots.columnReorderIcon fontSize="small" />
+        <rootProps.slots.columnReorderIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
       </GridPivotPanelFieldDragIcon>
 
       {hideable ? (

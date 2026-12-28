@@ -146,7 +146,7 @@ function StockDashboard() {
           apiRef.current?.updateRows(response.rows as StockData[]);
           setLoading(false);
         }
-      } catch (err) {
+      } catch {
         setError('Failed to update stock data');
       }
     }, 1000);

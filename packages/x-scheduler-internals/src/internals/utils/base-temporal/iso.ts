@@ -175,7 +175,7 @@ export function toInteger(value: unknown, field: string): number {
   const number = +(value as number);
   if (!Number.isFinite(number)) {
     throw new Error(
-      `MUI X Scheduler: A temporal value received ${String(value)} as the ${field}, which isn't a finite number. ` +
+      `Scheduler: A temporal value received ${String(value)} as the ${field}, which isn't a finite number. ` +
         'A temporal value cannot represent a non-finite field. ' +
         'Pass finite numbers for its date and time fields.',
     );
@@ -196,7 +196,7 @@ export function readOverflow(
   }
   if (typeof options !== 'object' || options === null) {
     throw new TypeError(
-      `MUI X Scheduler: The options of \`BaseTemporal.${apiName}\` are ${String(options)}, which isn't an object. ` +
+      `Scheduler: The options of \`BaseTemporal.${apiName}\` are ${String(options)}, which isn't an object. ` +
         "The method can't read the `overflow` option from them. " +
         "Pass an object such as `{ overflow: 'reject' }`, or no options.",
     );
@@ -204,7 +204,7 @@ export function readOverflow(
   const overflow = options.overflow ?? 'constrain';
   if (overflow !== 'constrain' && overflow !== 'reject') {
     throw new Error(
-      `MUI X Scheduler: The \`overflow\` option of \`BaseTemporal.${apiName}\` is ${String(overflow)}, which isn't supported. ` +
+      `Scheduler: The \`overflow\` option of \`BaseTemporal.${apiName}\` is ${String(overflow)}, which isn't supported. ` +
         "The method can't tell whether to adjust or reject a field above its range. " +
         "Pass `'constrain'` or `'reject'`.",
     );
@@ -232,7 +232,7 @@ export function readWithFields<T extends object>(
     )
   ) {
     throw new TypeError(
-      `MUI X Scheduler: \`BaseTemporal.${apiName}\` received ${String(fields)}, which isn't an object of fields. ` +
+      `Scheduler: \`BaseTemporal.${apiName}\` received ${String(fields)}, which isn't an object of fields. ` +
         '`with()` replaces the fields of an object, and keeps the calendar of the value, so it rejects temporal values and objects with a calendar or a timezone. ' +
         'Pass only the fields to replace, such as `{ day: 1 }` for a date or `{ hour: 9 }` for a time.',
     );
@@ -246,7 +246,7 @@ export function readWithFields<T extends object>(
   }
   if (Object.keys(read).length === 0) {
     throw new TypeError(
-      `MUI X Scheduler: \`BaseTemporal.${apiName}\` received no field the value reads. ` +
+      `Scheduler: \`BaseTemporal.${apiName}\` received no field the value reads. ` +
         "`with()` can't tell which fields to replace. " +
         'Pass at least one field of the value, such as `{ day: 1 }` for a date or `{ hour: 9 }` for a time. Only calendars with eras, unlike the ISO calendar, read `era` and `eraYear`.',
     );
@@ -263,7 +263,7 @@ export function compareOrder(a: number | bigint, b: number | bigint): -1 | 0 | 1
 
 export function throwOnPrimitiveConversion(name: string): never {
   throw new TypeError(
-    `MUI X Scheduler: A \`${name}\` was converted to a primitive value, for example by \`<\`, \`>\` or \`+\`. ` +
+    `Scheduler: A \`${name}\` was converted to a primitive value, for example by \`<\`, \`>\` or \`+\`. ` +
       "Comparing or adding temporal values this way gives meaningless results, so it isn't allowed. " +
       'Use the static `compare()` method or `equals()` to compare them, and `toString()` to get them as a string.',
   );

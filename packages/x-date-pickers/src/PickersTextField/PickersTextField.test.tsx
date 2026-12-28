@@ -1,11 +1,13 @@
 import * as React from 'react';
 import { screen } from '@mui/internal-test-utils';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
 import {
   PickersTextField,
   pickersInputBaseClasses,
   pickersTextFieldClasses,
 } from '@mui/x-date-pickers/PickersTextField';
 import { createPickerRenderer, PICKERS_TEXT_FIELD_STUB_PROPS } from 'test/utils/pickers';
+import { isJSDOM } from 'test/utils/skipIf';
 import { describe, it, expect } from 'vitest';
 
 describe('<PickersTextField /> - slot forwarding', () => {
@@ -235,5 +237,37 @@ describe('<PickersTextField /> - format placeholder opacity', () => {
 
     const [opacity] = getSectionsOpacity(container);
     expect(opacity).to.equal('0');
+  });
+});
+
+describe('<PickersTextField /> - typography', () => {
+  const { render } = createPickerRenderer();
+
+  const getRootLetterSpacing = () =>
+    window.getComputedStyle(document.querySelector(`.${pickersInputBaseClasses.root}`)!)
+      .letterSpacing;
+
+  it.skipIf(isJSDOM)('should not set a letter spacing with a custom font family', () => {
+    const theme = createTheme({ typography: { fontFamily: 'Arial, sans-serif' } });
+
+    render(
+      <ThemeProvider theme={theme}>
+        <PickersTextField {...PICKERS_TEXT_FIELD_STUB_PROPS} />
+      </ThemeProvider>,
+    );
+
+    expect(getRootLetterSpacing()).to.equal('normal');
+  });
+
+  it.skipIf(isJSDOM)('should use the letter spacing of `theme.typography.body1`', () => {
+    const theme = createTheme({ typography: { body1: { letterSpacing: '2px' } } });
+
+    render(
+      <ThemeProvider theme={theme}>
+        <PickersTextField {...PICKERS_TEXT_FIELD_STUB_PROPS} />
+      </ThemeProvider>,
+    );
+
+    expect(getRootLetterSpacing()).to.equal('2px');
   });
 });
