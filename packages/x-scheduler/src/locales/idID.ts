@@ -159,10 +159,11 @@ const idIDEvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `Dari ${start} sampai ${end}`,
   eventAriaLabelAllDay: 'Sepanjang hari',
   eventAriaLabelRecurring: 'Berulang',
+  // eventAriaLabelReadOnly: 'Read-only',
   resourceAriaLabel: (resourceName, position) =>
     position === 'following' ? resourceName : `Sumber daya: ${resourceName}`,
-  eventAriaLabel: ({ title, when, date, resource, recurring }) =>
-    [title, when, date, resource, recurring].filter(Boolean).join(', '),
+  eventAriaLabel: ({ title, when, date, resource, recurring, readOnly }) =>
+    [title, when, date, resource, recurring, readOnly].filter(Boolean).join(', '),
 };
 
 const idIDCalendar: SchedulerCalendarTranslations = {
@@ -252,6 +253,9 @@ const idIDTimeline: SchedulerTimelineTranslations = {
   timelineResourceTitleHeader: 'Nama sumber daya',
   timelineResourceExpand: 'Perluas sumber daya',
   timelineResourceCollapse: 'Ciutkan sumber daya',
+
+  // Timeline grid
+  // timelineGridAriaLabel: range => `${range}, events timeline`,
 
   // Dependency dialog
   dependencyEditTitle: 'Edit dependensi',

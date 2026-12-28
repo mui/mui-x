@@ -67,6 +67,14 @@ describe('EventTimelinePremium - Event links', () => {
     return screen.getByRole('link', { name: getEventNamePattern('Order 1042') });
   }
 
+  it('should not announce a link as read-only', async () => {
+    await renderTimeline();
+
+    const link = getLink();
+    expect(link).to.have.attribute('data-readonly');
+    expect(link.getAttribute('aria-label')).not.to.contain('Read-only');
+  });
+
   it('should render a read-only event with an href as a link', async () => {
     await renderTimeline();
 

@@ -38,6 +38,7 @@ export function useDraggableEvent(
     occurrenceKey,
   );
   const event = useStore(store, schedulerEventSelectors.processedEvent, eventId)!;
+  const isReadOnly = useStore(store, schedulerEventSelectors.isReadOnly, eventId);
 
   // Feature hooks
   const { state: eventState } = useEvent({ start, end, occurrenceKey });
@@ -53,6 +54,7 @@ export function useDraggableEvent(
     ...eventState,
     dragging: placeholderAction === 'internal-drag',
     resizing: placeholderAction === 'internal-resize',
+    readOnly: isReadOnly,
   };
 
   React.useEffect(() => {
@@ -107,6 +109,10 @@ export namespace useDraggableEvent {
      * Whether the event is being resized.
      */
     resizing: boolean;
+    /**
+     * Whether the event is read-only.
+     */
+    readOnly: boolean;
   }
 
   export interface PublicParameters

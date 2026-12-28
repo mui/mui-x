@@ -1,6 +1,8 @@
 import { screen } from '@mui/internal-test-utils';
 import { CalendarGrid } from '@mui/x-scheduler-internals/calendar-grid';
-import { createSchedulerRenderer, describeConformance } from 'test/utils/scheduler';
+import * as React from 'react';
+import { createSchedulerRenderer, describeConformance, EventBuilder } from 'test/utils/scheduler';
+import type { SchedulerEvent } from '@mui/x-scheduler-internals/models';
 import { EventCalendarProvider } from '@mui/x-scheduler-internals/event-calendar-provider';
 import { toZonedDateTime } from '@mui/x-scheduler-internals/internals';
 import { describe, it, expect } from 'vitest';
@@ -12,9 +14,9 @@ describe('<CalendarGrid.TimeEvent />', () => {
   const eventEnd = toZonedDateTime(eventStart.epochMilliseconds + 3_600_000, 'default');
 
   // Mounts the event in the column context it needs.
-  function renderEvent(node: React.ReactElement) {
+  function renderEvent(node: React.ReactElement, events: SchedulerEvent[] = []) {
     return render(
-      <EventCalendarProvider events={[]}>
+      <EventCalendarProvider events={events}>
         <CalendarGrid.Root>
           <CalendarGrid.TimeColumn value={eventStart.toPlainDate()}>{node}</CalendarGrid.TimeColumn>
         </CalendarGrid.Root>
@@ -81,6 +83,36 @@ describe('<CalendarGrid.TimeEvent />', () => {
     const event = screen.getByTestId('event');
     expect(event).not.to.have.attribute('aria-label');
     expect(event).not.to.have.attribute('aria-labelledby');
+  });
+
+  it('should set data-readonly when the event is read-only', () => {
+    const readOnlyEvent = EventBuilder.new().id('read-only').readOnly().build();
+    const editableEvent = EventBuilder.new().id('editable').build();
+
+    renderEvent(
+      <React.Fragment>
+        <CalendarGrid.TimeEvent
+          eventId="read-only"
+          occurrenceKey="read-only-key"
+          start={eventStart}
+          end={eventEnd}
+          renderDragPreview={() => null}
+          data-testid="read-only"
+        />
+        <CalendarGrid.TimeEvent
+          eventId="editable"
+          occurrenceKey="editable-key"
+          start={eventStart}
+          end={eventEnd}
+          renderDragPreview={() => null}
+          data-testid="editable"
+        />
+      </React.Fragment>,
+      [readOnlyEvent, editableEvent],
+    );
+
+    expect(screen.getByTestId('read-only')).to.have.attribute('data-readonly');
+    expect(screen.getByTestId('editable')).not.to.have.attribute('data-readonly');
   });
 
   it('should render a link instead of a button when an href is provided', () => {

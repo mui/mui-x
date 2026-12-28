@@ -16,6 +16,10 @@ export enum CalendarGridDayEventDataAttributes {
    */
   resizing = 'data-resizing',
   /**
+   * Present when the event is read-only.
+   */
+  readOnly = 'data-readonly',
+  /**
    * Present when the event starts before the visible row edge.
    */
   startingBeforeEdge = 'data-starting-before-edge',

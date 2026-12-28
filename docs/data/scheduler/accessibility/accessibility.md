@@ -71,7 +71,7 @@ Weekday column headers carry a `role="columnheader"` with an `aria-label` contai
 
 ### Events
 
-Each event element has `role="button"` and an `aria-label` that announces its title, when it happens, its day, its assigned resources, and whether it recurs, for example `"Running, 7:30 AM to 8:30 AM, Monday, May 26, 2025, Resource: Sport, Recurring"`.
+Each event element has `role="button"` and an `aria-label` that announces its title, when it happens, its day, its assigned resources, whether it recurs, and whether it is read-only, for example `"Running, 7:30 AM to 8:30 AM, Monday, May 26, 2025, Resource: Sport, Recurring, Read-only"`.
 The parts come from [locale text](#localization-of-aria-labels) keys, composed by `eventAriaLabel`.
 A read-only event with an `href` is a native link instead, with the same `aria-label` (see [Events—Link](/x/react-scheduler/event-calendar/events/#link)).
 On the Event Timeline, the announced resource is the one of the row the event is rendered in, and `getEventAriaLabel` can replace the name, for example to include details rendered through the `timelineEventContent` slot.
@@ -88,6 +88,10 @@ Instead, each successor describes the dependencies it waits on, for example "Can
 
 Each day group in the agenda carries `aria-labelledby` pointing to its day header cell. The day header cell itself has an `aria-label` composed of the weekday name and day-of-month (for example, `"Monday 26"`).
 Today's day header cell carries `aria-current="date"`.
+
+### Event Timeline
+
+The timeline is exposed as a `role="grid"` (a `role="treegrid"` when the resources are nested) named after the range of dates it displays, for example "July 1 – 4, 2025, events timeline".
 
 ### Main calendar region
 
@@ -283,6 +287,7 @@ The following keys are specifically relevant to accessibility:
   eventAriaLabelDateRange: (start, end) => `From ${start} to ${end}`,
   eventAriaLabelAllDay: 'All day',
   eventAriaLabelRecurring: 'Recurring',
+  eventAriaLabelReadOnly: 'Read-only',
   resourceAriaLabel: (resourceName, position) => {
     if (position === 'following') {
       return resourceName;
@@ -292,8 +297,8 @@ The following keys are specifically relevant to accessibility:
   },
   // Composes the name. `date` is always set; `when` is the time range or "All day", and is
   // left out for a timed event that spans several days, since `date` then carries the times.
-  eventAriaLabel: ({ title, when, date, resource, recurring }) =>
-    [title, when, date, resource, recurring].filter(Boolean).join(', '),
+  eventAriaLabel: ({ title, when, date, resource, recurring, readOnly }) =>
+    [title, when, date, resource, recurring, readOnly].filter(Boolean).join(', '),
 
   // Month view
   hiddenEvents: (count) => `${count} more..`,

@@ -19,6 +19,7 @@ export interface GetEventAccessibleNameParameters {
   ampm: boolean;
   localeText: SchedulerEventLocaleText;
   isRecurring: boolean;
+  isReadOnly: boolean;
   /**
    * Names of the resources to announce, in assignment order.
    */
@@ -26,12 +27,13 @@ export interface GetEventAccessibleNameParameters {
 }
 
 /**
- * Builds the accessible name of an event from its title, when it happens, its resources, and
- * whether it recurs.
- * @example "Running, 7:30 AM to 8:30 AM, Monday, May 26, 2025, Resource: Sport, Recurring"
+ * Builds the accessible name of an event from its title, when it happens, its resources,
+ * whether it recurs, and whether it is read-only.
+ * @example "Running, 7:30 AM to 8:30 AM, Monday, May 26, 2025, Resource: Sport, Recurring, Read-only"
  */
 export function getEventAccessibleName(parameters: GetEventAccessibleNameParameters): string {
-  const { occurrence, locale, ampm, localeText, isRecurring, resourceNames } = parameters;
+  const { occurrence, locale, ampm, localeText, isRecurring, isReadOnly, resourceNames } =
+    parameters;
   const { start, end } = occurrence;
   const isMultiDay = isOccurrenceMultiDay(occurrence);
 
@@ -83,5 +85,6 @@ export function getEventAccessibleName(parameters: GetEventAccessibleNameParamet
     date,
     resource,
     recurring: isRecurring ? localeText.eventAriaLabelRecurring : undefined,
+    readOnly: isReadOnly ? localeText.eventAriaLabelReadOnly : undefined,
   });
 }

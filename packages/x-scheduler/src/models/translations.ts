@@ -193,6 +193,10 @@ export interface SchedulerEventAriaLabelParts {
    * Set when the event is a recurring one.
    */
   recurring?: string;
+  /**
+   * Set when the event is read-only.
+   */
+  readOnly?: string;
 }
 
 /**
@@ -220,13 +224,17 @@ export interface SchedulerEventLocaleText {
    */
   eventAriaLabelRecurring: string;
   /**
+   * Appended to the name of a read-only event.
+   */
+  eventAriaLabelReadOnly: string;
+  /**
    * Formats one assigned resource title. For a list, the position lets the locale prefix only the first title.
    * @example "Resource: Sport"
    */
   resourceAriaLabel: (resourceName: string, position?: 'first' | 'following') => string;
   /**
    * Composes the parts into the event name. Locales can reorder them or change the separator.
-   * @example "Running, 7:30 AM to 8:30 AM, Monday, May 26th, 2025, Resource: Sport, Recurring"
+   * @example "Running, 7:30 AM to 8:30 AM, Monday, May 26th, 2025, Resource: Sport, Recurring, Read-only"
    */
   eventAriaLabel: (parts: SchedulerEventAriaLabelParts) => string;
 }
@@ -324,6 +332,14 @@ export interface EventTimelineLocaleText extends EventEditingLocaleText, Schedul
   timelineResourceTitleHeader: string;
   timelineResourceExpand: string;
   timelineResourceCollapse: string;
+
+  // Timeline grid
+  /**
+   * Accessible name of the timeline grid.
+   * @param {string} range The visible range of dates.
+   * @example "July 1 – 4, 2025, events timeline"
+   */
+  timelineGridAriaLabel: (range: string) => string;
 
   // Dependency dialog
   dependencyEditTitle: string;
