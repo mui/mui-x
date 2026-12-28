@@ -185,7 +185,7 @@ export function processBarDataForPlot(
 
         const lastNegative = lastNegativePerIndex.get(dataIndex);
         const lastPositive = lastPositivePerIndex.get(dataIndex);
-        const [start, end] = getExtent(dataIndex) ?? [0, 0];
+        const [start, end] = getExtent(result.dataIndex) ?? [0, 0];
         const direction = Math.sign(end - start || (result.value ?? 0));
         const sign = (reverse ? -1 : 1) * direction;
 
@@ -253,6 +253,7 @@ export function processBarDataForPlot(
       const makeResult = (
         dataIndex: number,
         barDimensions: { x: number; y: number; width: number; height: number },
+        maskIndex = dataIndex,
       ): ProcessedBarData => ({
         seriesId,
         dataIndex,
@@ -260,7 +261,7 @@ export function processBarDataForPlot(
         ...barDimensions,
         color: colorGetter(dataIndex),
         value: series[seriesId].data[dataIndex],
-        maskId: cleanId(`${chartId}_${stackId || seriesId}_${groupIndex}_${dataIndex}`),
+        maskId: cleanId(`${chartId}_${stackId || seriesId}_${groupIndex}_${maskIndex}`),
         xOrigin,
         yOrigin,
       });
@@ -289,6 +290,8 @@ export function processBarDataForPlot(
         for (const { startIndex, endIndex, indices } of sampledBuckets) {
           let low = Infinity;
           let high = -Infinity;
+          let representativeIndex = startIndex;
+          let largestSpan = -1;
           for (let k = 0; k < indices.length; k += 1) {
             const extent = getExtent(indices[k]);
             if (
@@ -299,6 +302,13 @@ export function processBarDataForPlot(
               continue;
             }
             const [start, end] = extent;
+            // Use the longest contributing bar for the value, color and direction. Keep the
+            // first on ties since the sampler returns indices in ascending order.
+            const span = Math.abs(end - start);
+            if (span > largestSpan) {
+              largestSpan = span;
+              representativeIndex = indices[k];
+            }
             // Both coords, so diverging/negative bars (`[0, -5]`, base > top) keep their full extent.
             low = Math.min(low, start, end);
             high = Math.max(high, start, end);
@@ -307,7 +317,8 @@ export function processBarDataForPlot(
             continue;
           }
           const dimensions = getBucketBarDimensions(startIndex, endIndex, low, high, groupIndex);
-          registerResult(makeResult(startIndex, dimensions), startIndex);
+          // Stack members can have different representatives but must share the bucket's mask.
+          registerResult(makeResult(representativeIndex, dimensions, startIndex), startIndex);
         }
       } else {
         const getBarDimensions = createGetBarDimensions({
