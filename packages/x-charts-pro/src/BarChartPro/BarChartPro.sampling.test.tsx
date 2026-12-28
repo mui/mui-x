@@ -191,6 +191,72 @@ describe('<BarChartPro /> - Sampling', () => {
     },
   );
 
+  it.each([
+    { first: null, second: 8, expectedColor: 'blue' },
+    { first: 0, second: -8, expectedColor: 'red' },
+    { first: 2, second: -8, expectedColor: 'red' },
+  ])(
+    'uses the larger bar for labels and colors when merging $first and $second',
+    ({ first, second, expectedColor }) => {
+      const { container } = render(
+        <BarChartPro
+          series={[{ data: range(256).map((i) => (i % 2 ? second : first)), barLabel: 'value' }]}
+          xAxis={[{ data: range(256).map(String), position: 'none' }]}
+          yAxis={[
+            {
+              position: 'none',
+              colorMap: { type: 'piecewise', thresholds: [-1, 1], colors: ['red', 'gray', 'blue'] },
+            },
+          ]}
+          width={200}
+          height={200}
+          margin={0}
+          sampling="minmax"
+          skipAnimation
+        />,
+      );
+
+      const bars = container.querySelectorAll(`.${barClasses.element}`);
+      expect(bars.length).to.be.greaterThan(0);
+      expect(bars.length).to.be.lessThan(128);
+      bars.forEach((bar) => expect(bar.getAttribute('fill')).to.equal(expectedColor));
+      const labels = container.querySelectorAll(`.${barClasses.label}`);
+      expect(labels.length).to.equal(bars.length);
+      labels.forEach((label) => expect(label.textContent).to.equal(String(second)));
+    },
+  );
+
+  it('shares a clip path when stacked series pick different points in the same bucket', () => {
+    const { container } = render(
+      <BarChartPro
+        series={[
+          { data: range(256).map((i) => (i % 2 ? 1 : 8)), stack: 'a' },
+          { data: range(256).map((i) => (i % 2 ? 10 : 1)), stack: 'a' },
+        ]}
+        xAxis={[{ data: range(256).map(String), position: 'none' }]}
+        yAxis={[{ position: 'none' }]}
+        width={200}
+        height={200}
+        margin={0}
+        borderRadius={2}
+        sampling="minmax"
+        skipAnimation
+      />,
+    );
+
+    const series = container.querySelectorAll(`.${barClasses.series}`);
+    const clips = (group: Element) =>
+      Array.from(group.querySelectorAll(`.${barClasses.element}`), (bar) =>
+        bar.parentElement?.getAttribute('clip-path'),
+      );
+
+    const first = clips(series[0]);
+    expect(first.length).to.be.greaterThan(0);
+    expect(first.length).to.be.lessThan(128);
+    expect(first[0]).to.be.a('string');
+    expect(clips(series[1])).to.deep.equal(first);
+  });
+
   it('renders every bar when sampling is disabled (default)', () => {
     const dataLength = 256;
     const { container } = render(
