@@ -58,7 +58,7 @@ catalog:
   es-toolkit: ^1.54.0
   execa: 10.2.1
   jscodeshift: 17.4.1
-  jsdom: 31.3.0
+  jsdom: 31.2.0
   luxon: ^3.7.2
   moment: ^2.31.0
   moment-hijri: ^3.0.0
