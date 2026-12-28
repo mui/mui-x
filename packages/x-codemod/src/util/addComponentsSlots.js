@@ -37,11 +37,12 @@ export const addItemToObject = (path, value, object, j) => {
     const existingProperty = getObjectProperties(object, j).find(
       (property) => property.key?.name === path || property.key?.value === path,
     );
+    const existingValue = existingProperty?.value ?? getSpreadValue(object, path, j);
     if (
-      existingProperty &&
-      !isLiteral(existingProperty.value) &&
+      existingValue &&
+      !isLiteral(existingValue) &&
       !isLiteral(value) &&
-      (existingProperty.value.type === 'ObjectExpression' || value.type === 'ObjectExpression')
+      (existingValue.type === 'ObjectExpression' || value.type === 'ObjectExpression')
     ) {
       const newProperties = getObjectProperties(value, j);
       // Spread elements (e.g. `{ ...rest }`) have no `key`, so guard against `undefined`
@@ -50,7 +51,7 @@ export const addItemToObject = (path, value, object, j) => {
         newProperties.map((p) => p.key?.name ?? p.key?.value).filter((key) => key !== undefined),
       );
       const mergedValue = j.objectExpression([
-        ...getObjectProperties(existingProperty.value, j).filter((p) => {
+        ...getObjectProperties(existingValue, j).filter((p) => {
           const key = p.key?.name ?? p.key?.value;
           return key === undefined || !newKeys.has(key);
         }),

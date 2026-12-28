@@ -43,3 +43,23 @@
   localeText={{
     toolbarTitle: "Title",
   }} />;
+
+<DatePicker
+  componentsProps={{
+    ...componentsProps,
+
+    toolbar: {
+      ...componentsProps?.toolbar,
+      hidden: false,
+    },
+  }} />;
+
+<DatePicker
+  componentsProps={{
+    ...componentsProps,
+
+    toolbar: {
+      ...toolbarProps,
+      hidden: false,
+    },
+  }} />;

@@ -51,34 +51,6 @@ function App() {
           },
         }} />
       {/* prettier-ignore */}
-      <DatePicker
-        slotProps={{
-          ...slotProps,
-
-          textField: {
-            ...slotProps?.textField,
-
-            slotProps: {
-              ...slotProps?.textField?.slotProps,
-              input: { name: 'date' },
-            },
-          },
-        }} />
-      {/* prettier-ignore */}
-      <DatePicker
-        slotProps={{
-          ...slotProps,
-
-          textField: {
-            ...textFieldProps,
-
-            slotProps: {
-              ...textFieldProps?.slotProps,
-              input: { name: 'date' },
-            },
-          },
-        }} />
-      {/* prettier-ignore */}
       <PickersTextField
         slotProps={{
           input: {

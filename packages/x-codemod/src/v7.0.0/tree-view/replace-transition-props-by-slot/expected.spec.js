@@ -14,3 +14,13 @@
   slotProps={{
     groupTransition: { timeout: 600 },
   }} />;
+
+<TreeItem
+  slotProps={{
+    ...slotProps,
+
+    groupTransition: {
+      ...slotProps?.groupTransition,
+      timeout: 600,
+    },
+  }} />;
