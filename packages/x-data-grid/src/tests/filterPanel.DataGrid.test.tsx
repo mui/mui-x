@@ -202,6 +202,24 @@ describe('<DataGrid /> - Filter panel', () => {
     expect(screen.queryByText('99')).to.equal(null);
   });
 
+  it('should treat a non-array isAnyOf value as an empty selection', async () => {
+    const onFilterModelChange = vi.fn();
+    const { user } = render(
+      <TestCase
+        initialState={{
+          preferencePanel: { open: true, openedPanelValue: GridPreferencePanelsValue.filters },
+        }}
+        filterModel={{ items: [{ field: 'brand', operator: 'isAnyOf', value: 'abc' }] }}
+        onFilterModelChange={onFilterModelChange}
+      />,
+    );
+
+    await user.click(screen.getByRole('combobox', { name: 'Value' }));
+    await user.keyboard('Nike{Enter}');
+
+    expect(onFilterModelChange.mock.lastCall?.[0].items[0].value).to.deep.equal(['Nike']);
+  });
+
   it('should keep filter operator and value if available', () => {
     render(
       <TestCase
