@@ -2,7 +2,7 @@ import { imageMimeTypes } from './utils/imageMimeTypes';
 import type { ChartsLocaleText } from './utils/chartsLocaleTextApi';
 import { getChartsLocalization } from './utils/getChartsLocalization';
 
-export const frFRLocalText: Partial<ChartsLocaleText> = {
+export const frFRLocaleText: Partial<ChartsLocaleText> = {
   // Overlay
   loading: 'Chargement…',
   noData: 'Pas de données',
@@ -242,4 +242,9 @@ export const frFRLocalText: Partial<ChartsLocaleText> = {
   },
 };
 
-export const frFR = getChartsLocalization(frFRLocalText);
+/**
+ * @deprecated Use `frFRLocaleText` instead.
+ */
+export const frFRLocalText = frFRLocaleText;
+
+export const frFR = getChartsLocalization(frFRLocaleText);
