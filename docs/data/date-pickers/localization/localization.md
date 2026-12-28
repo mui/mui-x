@@ -51,7 +51,7 @@ If you are already using the [translations of the core components](/material-ui/
 
 ```jsx
 import { createTheme, ThemeProvider } from '@mui/material/styles';
-import { deDE as dataGridDeDE } from '@mui/x-data-grid';
+import { deDE as dataGridDeDE } from '@mui/x-data-grid/locales';
 import { deDE as coreDeDE } from '@mui/material/locale';
 import { deDE } from '@mui/x-date-pickers/locales';
 
