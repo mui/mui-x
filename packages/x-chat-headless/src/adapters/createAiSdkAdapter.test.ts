@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createAiSdkAdapter } from './createAiSdkAdapter';
-import type { AiSdkUIMessageChunk } from './createAiSdkAdapter';
+import type { AiSdkChatInstance, AiSdkUIMessageChunk } from './createAiSdkAdapter';
 import { ChatStreamError } from '../stream/ChatStreamError';
 import type { ChatMessage } from '../types/chat-entities';
 import type { ChatMessageChunk, ChatStreamEnvelope } from '../types/chat-stream';
@@ -575,6 +575,82 @@ describe('createAiSdkAdapter — { chat } branch', () => {
     abortController.abort();
     await regenPromise;
     expect(abortChat.stop).toHaveBeenCalledTimes(1);
+  });
+
+  describe('with a `useChat()` return value, whose `messages` is a render snapshot', () => {
+    type Message = AiSdkChatInstance['messages'][number];
+
+    const makeMessage = (id: string, role: string, text: string): Message => ({
+      id,
+      role,
+      parts: [{ type: 'text', text }],
+    });
+
+    // Like `useChat()`: updates replace the live array, `messages` keeps the rendered one.
+    function makeUseChat(initial: Message[], regenerated: Message[] = []) {
+      let live = initial;
+      return {
+        messages: initial,
+        setMessages: (updater: (messages: Message[]) => Message[]) => {
+          live = [...updater(live)];
+        },
+        stop: vi.fn(),
+        sendMessage: vi.fn(async (message: { text?: string }) => {
+          live = [
+            ...live,
+            makeMessage('user-2', 'user', message.text ?? ''),
+            makeMessage('assistant-2', 'assistant', 'new reply'),
+          ];
+        }),
+        regenerate: vi.fn(async () => {
+          live = [...live.slice(0, -1), ...regenerated];
+        }),
+      };
+    }
+
+    const history = [
+      makeMessage('user-1', 'user', 'hi'),
+      makeMessage('assistant-1', 'assistant', 'old reply'),
+    ];
+
+    it('emits the new reply after sendMessage', async () => {
+      const adapter = createAiSdkAdapter({ chat: makeUseChat(history) });
+      const chunks = await readAll(
+        await adapter.sendMessage({
+          message: makeUserMessage('again'),
+          messages: [],
+          signal: new AbortController().signal,
+        }),
+      );
+      expect(chunks[0]).toMatchObject({ type: 'start', messageId: 'assistant-2' });
+      expect(chunks[2]).toMatchObject({ type: 'text-delta', delta: 'new reply' });
+    });
+
+    it('emits the regenerated reply', async () => {
+      const chat = makeUseChat(history, [makeMessage('assistant-2', 'assistant', 'fresh reply')]);
+      const chunks = await readAll(
+        await createAiSdkAdapter({ chat }).regenerate!({
+          messageId: 'assistant-1',
+          message: makeUserMessage('hi'),
+          messages: [],
+          signal: new AbortController().signal,
+        }),
+      );
+      expect(chunks[0]).toMatchObject({ type: 'start', messageId: 'assistant-2' });
+      expect(chunks[2]).toMatchObject({ type: 'text-delta', delta: 'fresh reply' });
+    });
+
+    it('does not emit the user message as the reply when regenerate fails', async () => {
+      const chunks = await readAll(
+        await createAiSdkAdapter({ chat: makeUseChat(history) }).regenerate!({
+          messageId: 'assistant-1',
+          message: makeUserMessage('hi'),
+          messages: [],
+          signal: new AbortController().signal,
+        }),
+      );
+      expect(chunks[2]).toMatchObject({ type: 'text-delta', delta: '' });
+    });
   });
 
   it('omits regenerate when chat.regenerate is not implemented (runtime fallback engages)', async () => {
