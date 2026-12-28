@@ -28,6 +28,16 @@ const viewNames: Record<string, string> = {
   agenda: 'جدول الأعمال',
 };
 
+// Singular, dual, plural (3-10), and singular accusative (11+) forms for each lag unit.
+const lagUnitNames: Record<string, [string, string, string, string]> = {
+  minute: ['دقيقة', 'دقيقتان', 'دقائق', 'دقيقة'],
+  hour: ['ساعة', 'ساعتان', 'ساعات', 'ساعة'],
+  day: ['يوم', 'يومان', 'أيام', 'يومًا'],
+  week: ['أسبوع', 'أسبوعان', 'أسابيع', 'أسبوعًا'],
+};
+
+const afterLag = (lag: string | null) => (lag === null ? '' : `بمقدار ${lag} `);
+
 const arDialog: SchedulerDialogTranslations = {
   // EventDialog
   colorPickerLabel: 'لون الحدث',
@@ -46,18 +56,18 @@ const arDialog: SchedulerDialogTranslations = {
   cancel: 'إلغاء',
   editEvent: 'تعديل الحدث',
   showEventDetails: 'إظهار التفاصيل',
-  // duplicateEvent: 'Duplicate',
-  // copyEvent: 'Copy',
-  // cutEvent: 'Cut',
+  duplicateEvent: 'تكرار',
+  copyEvent: 'نسخ',
+  cutEvent: 'قص',
   eventContextMenuAriaLabel: 'إجراءات الحدث',
-  // gridContextMenuAriaLabel: 'Grid actions',
-  // newEvent: 'New event',
-  // pasteEvent: 'Paste',
+  gridContextMenuAriaLabel: 'إجراءات الشبكة',
+  newEvent: 'حدث جديد',
+  pasteEvent: 'لصق',
   descriptionLabel: 'الوصف',
   endDateLabel: 'تاريخ الانتهاء',
   endTimeLabel: 'وقت الانتهاء',
   eventTitleAriaLabel: 'عنوان الحدث',
-  // newEventDialogLabel: date => `New event, ${date}`,
+  newEventDialogLabel: (date) => `حدث جديد، ${date}`,
   generalTabLabel: 'عام',
   labelNoResource: 'بدون مورد',
   labelInvalidResource: 'مورد غير صالح',
@@ -112,21 +122,27 @@ const arDialog: SchedulerDialogTranslations = {
   title: 'تطبيق هذا التغيير على:',
 
   // Errors
-  // somethingWentWrongError: 'Something went wrong. Try again.',
-  // eventNotLoadedError: 'This event is still being saved, so the change was not applied. Try again once it is saved.',
-  // eventChangedWhileConfirmingError: 'This event changed while the delete confirmation was open, so the deletion was not applied. Try deleting it again.',
-  // datesNotWritableError: "This date can't be changed, so the change was not applied.",
-  // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
-  // eventNotCreatableError: "This can't be saved as a new event, so the change was not applied.",
-  // readOnlyEventMovedError: title => `This change would move the read-only event "${title}", so it was not applied.`,
-  // unwritableEventMovedError: title => `This change would move the event "${title}", whose dates can't be changed, so it was not applied.`,
-  // dependencyCascadeBlockedError: 'This dependency would move a read-only event, so it was not created.',
-  // dependencyDatesNotWritableError: "This dependency would move an event whose dates can't be changed, so it was not created.",
-  // dependencyCycleError: 'This dependency would create a cycle between events.',
-  // dependencyDuplicateError: 'A dependency of this type already exists between these two events.',
-  // dependencyRecurringEventError: 'Dependencies cannot involve recurring events.',
-  // dependencyReadOnlyError: 'Dependencies cannot be changed while the scheduler is read-only.',
-  // dependencyUnknownEventError: 'This dependency cannot be created because one of its events no longer exists.',
+  somethingWentWrongError: 'حدث خطأ ما. حاول مرة أخرى.',
+  eventNotLoadedError:
+    'لا يزال هذا الحدث قيد الحفظ، لذا لم يُطبّق التغيير. حاول مرة أخرى بعد اكتمال الحفظ.',
+  eventChangedWhileConfirmingError:
+    'تغيّر هذا الحدث أثناء فتح نافذة تأكيد الحذف، لذا لم يُطبّق الحذف. حاول حذفه مرة أخرى.',
+  datesNotWritableError: 'لا يمكن تغيير هذا التاريخ، لذا لم يُطبّق التغيير.',
+  recurrenceNotWritableError: 'يتطلب هذا التغيير تعديل إعدادات التكرار المخصصة للقراءة فقط.',
+  eventNotCreatableError: 'لا يمكن حفظ هذا كحدث جديد، لذا لم يُطبّق التغيير.',
+  readOnlyEventMovedError: (title) =>
+    `سيؤدي هذا التغيير إلى نقل الحدث المخصص للقراءة فقط "${title}"، لذا لم يُطبّق.`,
+  unwritableEventMovedError: (title) =>
+    `سيؤدي هذا التغيير إلى نقل الحدث "${title}" الذي لا يمكن تغيير تواريخه، لذا لم يُطبّق.`,
+  dependencyCascadeBlockedError:
+    'ستؤدي هذه التبعية إلى نقل حدث مخصص للقراءة فقط، لذا لم تُنشأ.',
+  dependencyDatesNotWritableError:
+    'ستؤدي هذه التبعية إلى نقل حدث لا يمكن تغيير تواريخه، لذا لم تُنشأ.',
+  dependencyCycleError: 'ستؤدي هذه التبعية إلى إنشاء حلقة دائرية بين الأحداث.',
+  dependencyDuplicateError: 'توجد تبعية من هذا النوع بالفعل بين هذين الحدثين.',
+  dependencyRecurringEventError: 'لا يمكن أن تشمل التبعيات أحداثًا متكررة.',
+  dependencyReadOnlyError: 'لا يمكن تغيير التبعيات عندما يكون الجدول الزمني للقراءة فقط.',
+  dependencyUnknownEventError: 'لا يمكن إنشاء هذه التبعية لأن أحد أحداثها لم يعد موجودًا.',
 };
 
 const arEvent: SchedulerEventTranslations = {
@@ -161,7 +177,7 @@ const arCalendar: SchedulerCalendarTranslations = {
   months: 'أشهر',
   weeks: 'أسابيع',
   years: 'سنوات',
-  // viewSwitcherAriaLabel: 'Views',
+  viewSwitcherAriaLabel: 'طرق العرض',
 
   // DateNavigator
   closeSidePanel: 'إغلاق اللوحة الجانبية',
@@ -185,22 +201,31 @@ const arCalendar: SchedulerCalendarTranslations = {
   weekdaySaturday: 'السبت',
 
   // Grid cells
-  // calendarGridAriaLabel: range => `${range}, events calendar`,
-  // gridCellAriaLabel: (date, eventCount) => {
-  //   if (eventCount === 0) {
-  //     return `${date}, has no events`;
-  //   }
-  //   return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
-  // },
+  calendarGridAriaLabel: (range) => `${range}، تقويم الأحداث`,
+  gridCellAriaLabel: (date, eventCount) => {
+    if (eventCount === 0) {
+      return `${date}، لا توجد أحداث`;
+    }
+    if (eventCount === 1) {
+      return `${date}، يحتوي على حدث واحد`;
+    }
+    if (eventCount === 2) {
+      return `${date}، يحتوي على حدثين`;
+    }
+    if (eventCount <= 10) {
+      return `${date}، يحتوي على ${eventCount} أحداث`;
+    }
+    return `${date}، يحتوي على ${eventCount} حدثًا`;
+  },
 
   // WeekView
   allDay: 'طوال اليوم',
   dayGridLabel: 'الأحداث التي تستمر طوال اليوم والأحداث الممتدة على عدة أيام',
-  // timeGridLabel: 'Timed events',
-  // gridHeaderRowLabel: 'Days',
+  timeGridLabel: 'الأحداث المحددة بوقت',
+  gridHeaderRowLabel: 'الأيام',
 
   // MonthView
-  // goToDay: date => `Go to ${date}`,
+  goToDay: (date) => `الانتقال إلى ${date}`,
   hiddenEvents: (hiddenEventsCount) => {
     if (hiddenEventsCount === 1) {
       return 'حدث آخر..';
@@ -235,7 +260,7 @@ const arCalendar: SchedulerCalendarTranslations = {
 
   // EventItem
   eventItemMultiDayLabel: (endDate) => `ينتهي في ${endDate}`,
-  // eventItemEndTimeLabel: endTime => `Until ${endTime}`,
+  eventItemEndTimeLabel: (endTime) => `حتى ${endTime}`,
 
   // MiniCalendar
   miniCalendarLabel: 'التقويم',
@@ -244,7 +269,7 @@ const arCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   calendarContentAriaLabel: 'محتوى التقويم',
-  // visibleRangeAnnouncement: (view, range) => `${view} view, ${range}`,
+  visibleRangeAnnouncement: (view, range) => `عرض ${viewNames[view] ?? view}، ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'عنوان المورد',
@@ -253,57 +278,68 @@ const arCalendar: SchedulerCalendarTranslations = {
 const arTimeline: SchedulerTimelineTranslations = {
   // Timeline title sub grid
   timelineResourceTitleHeader: 'عنوان المورد',
-  // timelineResourceExpand: 'Expand resource',
-  // timelineResourceCollapse: 'Collapse resource',
+  timelineResourceExpand: 'توسيع المورد',
+  timelineResourceCollapse: 'طي المورد',
 
   // Dependency dialog
-  // dependencyEditTitle: 'Edit dependency',
-  // dependencyDetailsTitle: 'Dependency details',
-  // dependencySourceLabel: 'From',
-  // dependencyTargetLabel: 'To',
-  // dependencyTypeLabel: 'Type',
-  // dependencyLagLabel: 'Lag',
-  // dependencyLagUnitAriaLabel: 'Lag unit',
-  // dependencyNoLag: 'None',
-  // dependencyInvalidLagError: 'Enter a whole number, 0 or more.',
-  // dependencyAllDayLagIgnored: 'An all-day event can only wait whole days, so this lag adds no wait.',
-  // dependencyAllDayLagRounded: lag => `An all-day event can only wait whole days: ${lag}.`,
-  // dependencyUpdateCascadeBlockedError: 'This change would move a read-only event, so it was not applied.',
-  // dependencyUpdateDatesNotWritableError: "This change would move an event whose dates can't be changed, so it was not applied.",
-  // dependencyUpdateNotFoundError: 'This dependency no longer exists.',
-  // dependencyTypeFinishToStart: 'Finish to start',
-  // dependencyTypeStartToStart: 'Start to start',
-  // dependencyTypeFinishToFinish: 'Finish to finish',
-  // dependencyTypeStartToFinish: 'Start to finish',
-  // dependencyLagUnitMinutes: 'minutes',
-  // dependencyLagUnitHours: 'hours',
-  // dependencyLagUnitDays: 'days',
-  // dependencyLagUnitWeeks: 'weeks',
-  // dependencyLag: (amount, unit) => `${amount} ${unit}${amount === 1 ? '' : 's'}`,
+  dependencyEditTitle: 'تعديل التبعية',
+  dependencyDetailsTitle: 'تفاصيل التبعية',
+  dependencySourceLabel: 'من',
+  dependencyTargetLabel: 'إلى',
+  dependencyTypeLabel: 'النوع',
+  dependencyLagLabel: 'المهلة',
+  dependencyLagUnitAriaLabel: 'وحدة المهلة',
+  dependencyNoLag: 'بدون',
+  dependencyInvalidLagError: 'أدخل عددًا صحيحًا يساوي 0 أو أكثر.',
+  dependencyAllDayLagIgnored:
+    'لا يمكن للحدث الذي يستمر طوال اليوم الانتظار إلا لأيام كاملة، لذا لا تضيف هذه المهلة أي انتظار.',
+  dependencyAllDayLagRounded: (lag) =>
+    `لا يمكن للحدث الذي يستمر طوال اليوم الانتظار إلا لأيام كاملة: ${lag}.`,
+  dependencyUpdateCascadeBlockedError:
+    'سيؤدي هذا التغيير إلى نقل حدث مخصص للقراءة فقط، لذا لم يُطبّق.',
+  dependencyUpdateDatesNotWritableError:
+    'سيؤدي هذا التغيير إلى نقل حدث لا يمكن تغيير تواريخه، لذا لم يُطبّق.',
+  dependencyUpdateNotFoundError: 'لم تعد هذه التبعية موجودة.',
+  dependencyTypeFinishToStart: 'من النهاية إلى البداية',
+  dependencyTypeStartToStart: 'من البداية إلى البداية',
+  dependencyTypeFinishToFinish: 'من النهاية إلى النهاية',
+  dependencyTypeStartToFinish: 'من البداية إلى النهاية',
+  dependencyLagUnitMinutes: 'دقائق',
+  dependencyLagUnitHours: 'ساعات',
+  dependencyLagUnitDays: 'أيام',
+  dependencyLagUnitWeeks: 'أسابيع',
+  dependencyLag: (amount, unit) => {
+    const names = lagUnitNames[unit];
+    if (!names) {
+      return `${amount} ${unit}`;
+    }
+    if (amount === 1) {
+      return `${amount} ${names[0]}`;
+    }
+    if (amount === 2) {
+      return names[1];
+    }
+    if (amount >= 3 && amount <= 10) {
+      return `${amount} ${names[2]}`;
+    }
+    return `${amount} ${names[3]}`;
+  },
 
   // Dependency context menu and dialog actions
-  // dependencyActionsAriaLabel: 'Dependency actions',
-  // editDependency: 'Edit dependency',
-  // showDependencyDetails: 'Show details',
-  // deleteDependency: 'Delete',
+  dependencyActionsAriaLabel: 'إجراءات التبعية',
+  editDependency: 'تعديل التبعية',
+  showDependencyDetails: 'إظهار التفاصيل',
+  deleteDependency: 'حذف',
 
   // Accessible description of an event that waits on dependencies
-  // dependencyFinishToStartDescription: ({
-  //   title,
-  //   lag
-  // }) => `Cannot start until ${lag === null ? '' : `${lag} after `}${title} finishes.`,
-  // dependencyStartToStartDescription: ({
-  //   title,
-  //   lag
-  // }) => `Cannot start until ${lag === null ? '' : `${lag} after `}${title} starts.`,
-  // dependencyFinishToFinishDescription: ({
-  //   title,
-  //   lag
-  // }) => `Cannot finish until ${lag === null ? '' : `${lag} after `}${title} finishes.`,
-  // dependencyStartToFinishDescription: ({
-  //   title,
-  //   lag
-  // }) => `Cannot finish until ${lag === null ? '' : `${lag} after `}${title} starts.`,
+  dependencyFinishToStartDescription: ({ title, lag }) =>
+    `لا يمكن أن يبدأ إلا بعد انتهاء ${title} ${afterLag(lag).trimEnd()}`.trimEnd() + '.',
+  dependencyStartToStartDescription: ({ title, lag }) =>
+    `لا يمكن أن يبدأ إلا بعد بدء ${title} ${afterLag(lag).trimEnd()}`.trimEnd() + '.',
+  dependencyFinishToFinishDescription: ({ title, lag }) =>
+    `لا يمكن أن ينتهي إلا بعد انتهاء ${title} ${afterLag(lag).trimEnd()}`.trimEnd() + '.',
+  dependencyStartToFinishDescription: ({ title, lag }) =>
+    `لا يمكن أن ينتهي إلا بعد بدء ${title} ${afterLag(lag).trimEnd()}`.trimEnd() + '.',
 };
 
 export const ar: SchedulerLocalization = getSchedulerLocalization({
