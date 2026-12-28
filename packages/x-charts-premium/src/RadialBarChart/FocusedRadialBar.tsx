@@ -1,6 +1,5 @@
 'use client';
 import type * as React from 'react';
-import { arc as d3Arc } from '@mui/x-charts-vendor/d3-shape';
 import { path as d3Path } from '@mui/x-charts-vendor/d3-path';
 import { useTheme } from '@mui/material/styles';
 import { useFocusedItem } from '@mui/x-charts/hooks';
@@ -26,28 +25,39 @@ function getFocusPath({ startAngle, endAngle, innerRadius, outerRadius }: ArcGeo
   const r1 = Math.max(outerRadius + PADDING, MIN_OUTER_RADIUS);
   const r0 = innerRadius - PADDING;
   const outerPadding = Math.asin(PADDING / r1);
-  const innerPadding = r0 > PADDING ? Math.asin(PADDING / r0) : Math.PI / 2;
-  const angle = endAngle - startAngle;
-
-  // No room for a cap at the center, or for the inner padding between the two ends.
-  if (angle >= Math.PI && (r0 <= PADDING || angle + 2 * innerPadding >= 2 * Math.PI)) {
-    return d3Arc()({
-      startAngle: startAngle - outerPadding,
-      endAngle: endAngle + outerPadding,
-      innerRadius: Math.max(0, r0),
-      outerRadius: r1,
-    });
-  }
-
   // d3-path angles start at 3 o'clock, d3-shape angles at 12 o'clock.
   const a0 = startAngle - Math.PI / 2;
   const a1 = endAngle - Math.PI / 2;
+  const halfOpening = Math.max(0, Math.PI - (endAngle - startAngle) / 2);
   const path = d3Path();
+
+  if (halfOpening <= Math.PI / 2) {
+    // Distance from the center at which the two parallel edges meet.
+    const tip = PADDING / Math.sin(halfOpening);
+
+    if (tip >= r0) {
+      if (tip < r1) {
+        path.arc(0, 0, r1, a0 - outerPadding, a1 + outerPadding);
+        path.lineTo(tip * Math.cos(a1 + halfOpening), tip * Math.sin(a1 + halfOpening));
+      } else {
+        path.arc(0, 0, r1, 0, 2 * Math.PI);
+      }
+      path.closePath();
+      if (r0 > 0) {
+        path.moveTo(r0, 0);
+        path.arc(0, 0, r0, 0, 2 * Math.PI);
+        path.closePath();
+      }
+      return path.toString();
+    }
+  }
+
   path.arc(0, 0, r1, a0 - outerPadding, a1 + outerPadding);
   if (r0 > PADDING) {
+    const innerPadding = Math.asin(PADDING / r0);
     path.arc(0, 0, r0, a1 + innerPadding, a0 - innerPadding, true);
   } else {
-    path.arc(0, 0, PADDING, a1 + innerPadding, a0 - innerPadding);
+    path.arc(0, 0, PADDING, a1 + Math.PI / 2, a0 - Math.PI / 2);
   }
   path.closePath();
   return path.toString();

@@ -245,9 +245,17 @@ describe('<RadialBarChart /> - focus indicator', () => {
     expect(indicator.height).to.be.within(4, 20);
   });
 
-  [49, 51, 75].forEach((value) => {
+  [
+    { value: 49, minRadius: 10 },
+    { value: 51, minRadius: 10 },
+    { value: 75, minRadius: 10 },
+    // The gap between the two ends is too narrow to fit the inner edge of the outline.
+    { value: 75, minRadius: 0 },
+    { value: 95, minRadius: 10 },
+    { value: 100, minRadius: 10 },
+  ].forEach(({ value, minRadius }) => {
     it.skipIf(isJSDOM)(
-      `keeps an even gap around a bar covering ${value}% of the circle`,
+      `keeps an even gap around a bar covering ${value}% of the circle with a min radius of ${minRadius}px`,
       async () => {
         const { container, user } = render(
           <RadialBarChart
@@ -255,7 +263,7 @@ describe('<RadialBarChart /> - focus indicator', () => {
             width={300}
             skipAnimation
             series={[{ data: [value, 90], layout: 'horizontal' }]}
-            radiusAxis={[{ scaleType: 'band', data: ['A', 'B'], minRadius: 10 }]}
+            radiusAxis={[{ scaleType: 'band', data: ['A', 'B'], minRadius }]}
             rotationAxis={[{ scaleType: 'linear', min: 0, max: 100 }]}
           />,
         );
