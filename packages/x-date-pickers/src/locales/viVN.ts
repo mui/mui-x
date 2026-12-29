@@ -15,8 +15,8 @@ const viVNPickers: Partial<PickersLocaleText> = {
   nextMonth: 'Tháng sau',
 
   // View navigation
-  openPreviousView: 'Mở xem trước',
-  openNextView: 'Mở xem sau',
+  openPreviousView: 'Mở chế độ xem trước đó',
+  openNextView: 'Mở chế độ xem tiếp theo',
   calendarViewSwitchingButtonAriaLabel: (view) =>
     view === 'year'
       ? 'đang mở xem năm, chuyển sang xem lịch'
@@ -42,7 +42,7 @@ const viVNPickers: Partial<PickersLocaleText> = {
   dateTimePickerToolbarTitle: 'Chọn ngày và giờ',
   timePickerToolbarTitle: 'Chọn giờ',
   dateRangePickerToolbarTitle: 'Chọn khoảng ngày',
-  // timeRangePickerToolbarTitle: 'Select time range',
+  timeRangePickerToolbarTitle: 'Chọn khoảng giờ',
 
   // Clock labels
   clockLabelText: (view, formattedTime) =>
@@ -65,7 +65,8 @@ const viVNPickers: Partial<PickersLocaleText> = {
     formattedDate ? `Chọn ngày, ngày đã chọn là ${formattedDate}` : 'Chọn ngày',
   openTimePickerDialogue: (formattedTime) =>
     formattedTime ? `Chọn giờ, giờ đã chọn là ${formattedTime}` : 'Chọn giờ',
-  // openRangePickerDialogue: formattedRange => formattedRange ? `Choose range, selected range is ${formattedRange}` : 'Choose range',
+  openRangePickerDialogue: (formattedRange) =>
+    formattedRange ? `Chọn khoảng, khoảng đã chọn là ${formattedRange}` : 'Chọn khoảng',
   fieldClearLabel: 'Xóa giá trị',
 
   // Table labels

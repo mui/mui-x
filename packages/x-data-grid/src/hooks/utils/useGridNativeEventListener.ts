@@ -4,7 +4,6 @@ import useEventCallback from '@mui/utils/useEventCallback';
 import type { RefObject } from '@mui/x-internals/types';
 import { useGridLogger } from './useGridLogger';
 import type { GridPrivateApiCommon } from '../../models/api/gridApiCommon';
-import { useGridEventPriority } from './useGridEvent';
 
 /**
  * Binds `handler` to the element returned by `ref`, and removes it when the hook unmounts.
@@ -25,7 +24,6 @@ export const useGridNativeEventListener = <
   const logger = useGridLogger(apiRef, 'useNativeEventListener');
   const listener = useEventCallback(handler);
   const boundRef = React.useRef<{ target: HTMLElement; unbind: () => void } | null>(null);
-  const isMountedRef = React.useRef(false);
 
   const bind = useEventCallback(() => {
     const targetElement = ref();
@@ -47,21 +45,15 @@ export const useGridNativeEventListener = <
     };
   });
 
-  // The `rootMount` subscription is made during render, so a render that is thrown away, by React 18 StrictMode for example, keeps it until it is garbage collected. Only a mounted hook binds from it, or the listener would be bound twice.
-  useGridEventPriority(apiRef, 'rootMount', () => {
-    if (isMountedRef.current) {
-      bind();
-    }
-  });
-
   React.useEffect(() => {
-    isMountedRef.current = true;
     bind();
+    // Subscribed here, not with `useGridEvent`: a render that React discards would keep its subscription
+    const unsubscribe = apiRef.current.subscribeEvent('rootMount', bind, { isFirst: true });
 
     return () => {
-      isMountedRef.current = false;
+      unsubscribe();
       boundRef.current?.unbind();
       boundRef.current = null;
     };
-  }, [bind]);
+  }, [apiRef, bind]);
 };
