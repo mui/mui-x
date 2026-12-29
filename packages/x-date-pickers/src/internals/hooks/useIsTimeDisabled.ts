@@ -75,7 +75,8 @@ export function useIsTimeDisabled(
         (disableFuture && isAfter(start, now)) ||
         (disablePast &&
           isAfter(now, view === 'minutes' && !views.includes('seconds') ? start : end)) ||
-        (view === 'minutes' && rawValue % minutesStep !== 0) ||
+        // Also rejects `NaN` from an invalid date.
+        rawValue % (view === 'minutes' ? minutesStep : 1) !== 0 ||
         shouldDisableTime?.(date, view),
       );
     },

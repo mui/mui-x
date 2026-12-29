@@ -803,6 +803,29 @@ describe('<TimeClock />', () => {
     });
   });
 
+  describe('invalid value', () => {
+    // Day.js formats an invalid date instead of throwing, so the clock can render it.
+    const { render: renderWithDayjs, adapter } = createPickerRenderer({ adapterName: 'dayjs' });
+
+    it('should not select a second on Enter press', async () => {
+      const handleChange = vi.fn();
+      const { user } = renderWithDayjs(
+        <TimeClock
+          autoFocus
+          value={adapter.date('invalid')}
+          view="seconds"
+          views={['hours', 'minutes', 'seconds']}
+          onChange={handleChange}
+        />,
+      );
+
+      await user.keyboard('{Enter}');
+
+      expect(handleChange.mock.calls.length).to.equal(0);
+      expect(document.querySelector('.MuiClockPointer-root')).to.equal(null);
+    });
+  });
+
   describe('disablePast on the minutes view', () => {
     const { render: renderWithClock } = createPickerRenderer({
       clockConfig: new Date(2018, 0, 1, 10, 20, 30),
