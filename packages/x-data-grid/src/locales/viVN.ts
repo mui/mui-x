@@ -8,14 +8,14 @@ const viVNGrid: Partial<GridLocaleText> = {
   // Root
   noRowsLabel: 'Không có dữ liệu',
   noResultsOverlayLabel: 'Không tìm thấy kết quả.',
-  // noColumnsOverlayLabel: 'No columns',
-  // noColumnsOverlayManageColumns: 'Manage columns',
-  // emptyPivotOverlayLabel: 'Add fields to rows, columns, and values to create a pivot table',
+  noColumnsOverlayLabel: 'Không có cột',
+  noColumnsOverlayManageColumns: 'Quản lý cột',
+  emptyPivotOverlayLabel: 'Thêm trường vào hàng, cột và giá trị để tạo bảng pivot',
 
   // Density selector toolbar button text
   toolbarDensity: 'Độ giãn',
   toolbarDensityLabel: 'Độ giãn',
-  toolbarDensityCompact: 'Trung bình',
+  toolbarDensityCompact: 'Gọn',
   toolbarDensityStandard: 'Tiêu chuẩn',
   toolbarDensityComfortable: 'Rộng',
 
@@ -48,92 +48,95 @@ const viVNGrid: Partial<GridLocaleText> = {
   toolbarExportExcel: 'Xuất Excel',
 
   // Toolbar pivot button
-  // toolbarPivot: 'Pivot',
+  toolbarPivot: 'Pivot',
 
   // Toolbar charts button
-  // toolbarCharts: 'Charts',
+  toolbarCharts: 'Biểu đồ',
 
   // Toolbar AI Assistant button
-  // toolbarAssistant: 'AI Assistant',
+  toolbarAssistant: 'Trợ lý AI',
 
   // Formula bar (Premium formulas)
-  // formulaBarLabel: 'Formula bar',
-  // formulaBarInputLabel: 'Formula',
-  // formulaBarAddressLabel: 'Active cell',
+  formulaBarLabel: 'Thanh công thức',
+  formulaBarInputLabel: 'Công thức',
+  formulaBarAddressLabel: 'Ô hiện hoạt',
 
   // Computed columns (Premium)
-  // columnMenuAddComputedColumn: 'Add computed column',
-  // columnMenuEditComputedColumn: 'Edit computed column',
-  // columnMenuViewComputedColumn: 'View computed column',
-  // columnMenuRemoveComputedColumn: 'Remove computed column',
-  // toolbarComputedColumns: 'Computed columns',
-  // computedColumnsPanelTitle: 'Computed columns',
-  // computedColumnsPanelCloseButton: 'Close computed columns panel',
-  // computedColumnsPanelBackButton: 'Back to the list',
-  // computedColumnsPanelEmpty: 'No computed columns yet',
-  // computedColumnsPanelAddButton: 'Add computed column',
-  // computedColumnsPanelItemMenuLabel: 'Computed column actions',
-  // computedColumnsPanelItemReadOnlyLabel: 'Read-only',
-  // computedColumnEditorNewTitle: 'New computed column',
-  // computedColumnEditorEditTitle: 'Edit computed column',
-  // computedColumnEditorViewTitle: 'View computed column',
-  // computedColumnReadOnlyHint: 'This computed column cannot be edited.',
-  // computedColumnNameLabel: 'Name',
-  // computedColumnFieldLabel: 'Field',
-  // computedColumnFormulaLabel: 'Formula',
-  // computedColumnTypeLabel: 'Result type',
-  // computedColumnTypeNumber: 'Number',
-  // computedColumnTypeString: 'Text',
-  // computedColumnTypeBoolean: 'Boolean',
-  // computedColumnTypeDate: 'Date',
-  // computedColumnTypeDateTime: 'Date and time',
-  // computedColumnFormatLabel: 'Format',
-  // computedColumnFormatStyleDecimal: 'Number',
-  // computedColumnFormatStylePercent: 'Percent',
-  // computedColumnFormatStyleCurrency: 'Currency',
-  // computedColumnFormatCurrencyLabel: 'Currency code',
-  // computedColumnFormatDecimalsLabel: 'Decimals',
-  // computedColumnFormatGroupingLabel: 'Thousands separator',
-  // computedColumnPreviewLabel: 'Preview',
-  // computedColumnPreviewRow: rowIndex => `Row ${rowIndex}`,
-  // computedColumnPreviewNoRows: 'No rows to preview',
-  // computedColumnReferenceTitle: 'Insert',
-  // computedColumnReferenceColumns: 'Columns',
-  // computedColumnReferenceFunctions: 'Functions',
-  // computedColumnReferenceSearchPlaceholder: 'Search',
-  // computedColumnReferenceNoResults: 'No matches',
-  // computedColumnApplyButton: 'Apply',
-  // computedColumnAddButton: 'Add column',
-  // computedColumnCancelButton: 'Cancel',
-  // computedColumnCloseButton: 'Close',
-  // computedColumnDeleteButton: 'Delete column',
-  // computedColumnHeaderLabel: 'Computed column',
-  // computedColumnHeaderInvalidLabel: 'Computed column with an invalid formula',
-  // computedColumnErrorNameRequired: 'Enter a name.',
-  // computedColumnErrorFieldRequired: 'Enter a field name.',
-  // computedColumnErrorFieldInvalid: 'Use letters, digits and underscores, starting with a letter or an underscore.',
-  // computedColumnErrorFieldExists: field => `A column with the field "${field}" already exists.`,
-  // computedColumnErrorFieldA1Like: 'This field name reads as a cell address. Choose a longer name.',
-  // computedColumnErrorFormulaRequired: 'Enter a formula.',
-  // computedColumnErrorParse: message => `Formula error: ${message}`,
-  // computedColumnErrorUnknownFunction: name => `Unknown function ${name}.`,
-  // computedColumnErrorUnsupportedReference: 'Computed columns can only reference columns of the same row. Use bare field names.',
-  // computedColumnErrorUnknownField: field => `Column "${field}" does not exist.`,
-  // computedColumnErrorSelfReference: 'A computed column cannot reference itself.',
-  // computedColumnErrorCycle: path => `Circular reference: ${path}.`,
-  // computedCellErrorDivByZero: 'Division by zero in this row. Wrap the division in IFERROR(…, 0) to provide a fallback.',
-  // computedCellErrorValue: 'A value in this row has the wrong type for this operation.',
-  // computedCellErrorRef: 'A referenced column does not exist.',
-  // computedCellErrorName: 'The formula uses an unknown function.',
-  // computedCellErrorCycle: 'The formula depends on itself.',
-  // computedCellErrorGeneric: 'The formula could not be evaluated for this row.',
+  columnMenuAddComputedColumn: 'Thêm cột tính toán',
+  columnMenuEditComputedColumn: 'Chỉnh sửa cột tính toán',
+  columnMenuViewComputedColumn: 'Xem cột tính toán',
+  columnMenuRemoveComputedColumn: 'Xóa cột tính toán',
+  toolbarComputedColumns: 'Cột tính toán',
+  computedColumnsPanelTitle: 'Cột tính toán',
+  computedColumnsPanelCloseButton: 'Đóng bảng cột tính toán',
+  computedColumnsPanelBackButton: 'Quay lại danh sách',
+  computedColumnsPanelEmpty: 'Chưa có cột tính toán nào',
+  computedColumnsPanelAddButton: 'Thêm cột tính toán',
+  computedColumnsPanelItemMenuLabel: 'Thao tác với cột tính toán',
+  computedColumnsPanelItemReadOnlyLabel: 'Chỉ đọc',
+  computedColumnEditorNewTitle: 'Cột tính toán mới',
+  computedColumnEditorEditTitle: 'Chỉnh sửa cột tính toán',
+  computedColumnEditorViewTitle: 'Xem cột tính toán',
+  computedColumnReadOnlyHint: 'Không thể chỉnh sửa cột tính toán này.',
+  computedColumnNameLabel: 'Tên',
+  computedColumnFieldLabel: 'Trường',
+  computedColumnFormulaLabel: 'Công thức',
+  computedColumnTypeLabel: 'Kiểu kết quả',
+  computedColumnTypeNumber: 'Số',
+  computedColumnTypeString: 'Văn bản',
+  computedColumnTypeBoolean: 'Đúng/Sai',
+  computedColumnTypeDate: 'Ngày',
+  computedColumnTypeDateTime: 'Ngày và giờ',
+  computedColumnFormatLabel: 'Định dạng',
+  computedColumnFormatStyleDecimal: 'Số',
+  computedColumnFormatStylePercent: 'Phần trăm',
+  computedColumnFormatStyleCurrency: 'Tiền tệ',
+  computedColumnFormatCurrencyLabel: 'Mã tiền tệ',
+  computedColumnFormatDecimalsLabel: 'Số chữ số thập phân',
+  computedColumnFormatGroupingLabel: 'Dấu phân cách hàng nghìn',
+  computedColumnPreviewLabel: 'Xem trước',
+  computedColumnPreviewRow: (rowIndex) => `Hàng ${rowIndex}`,
+  computedColumnPreviewNoRows: 'Không có hàng nào để xem trước',
+  computedColumnReferenceTitle: 'Chèn',
+  computedColumnReferenceColumns: 'Cột',
+  computedColumnReferenceFunctions: 'Hàm',
+  computedColumnReferenceSearchPlaceholder: 'Tìm kiếm',
+  computedColumnReferenceNoResults: 'Không có kết quả phù hợp',
+  computedColumnApplyButton: 'Áp dụng',
+  computedColumnAddButton: 'Thêm cột',
+  computedColumnCancelButton: 'Hủy',
+  computedColumnCloseButton: 'Đóng',
+  computedColumnDeleteButton: 'Xóa cột',
+  computedColumnHeaderLabel: 'Cột tính toán',
+  computedColumnHeaderInvalidLabel: 'Cột tính toán có công thức không hợp lệ',
+  computedColumnErrorNameRequired: 'Hãy nhập tên.',
+  computedColumnErrorFieldRequired: 'Hãy nhập tên trường.',
+  computedColumnErrorFieldInvalid:
+    'Chỉ dùng chữ cái, chữ số và dấu gạch dưới, bắt đầu bằng chữ cái hoặc dấu gạch dưới.',
+  computedColumnErrorFieldExists: (field) => `Đã có cột với trường "${field}".`,
+  computedColumnErrorFieldA1Like: 'Tên trường này trùng với dạng địa chỉ ô. Hãy chọn tên dài hơn.',
+  computedColumnErrorFormulaRequired: 'Hãy nhập công thức.',
+  computedColumnErrorParse: (message) => `Lỗi công thức: ${message}`,
+  computedColumnErrorUnknownFunction: (name) => `Không có hàm ${name}.`,
+  computedColumnErrorUnsupportedReference:
+    'Cột tính toán chỉ có thể tham chiếu đến các cột trong cùng một hàng. Hãy chỉ dùng tên trường.',
+  computedColumnErrorUnknownField: (field) => `Cột "${field}" không tồn tại.`,
+  computedColumnErrorSelfReference: 'Cột tính toán không thể tham chiếu đến chính nó.',
+  computedColumnErrorCycle: (path) => `Tham chiếu vòng: ${path}.`,
+  computedCellErrorDivByZero:
+    'Có phép chia cho 0 trong hàng này. Hãy đặt phép chia trong IFERROR(…, 0) để có giá trị thay thế.',
+  computedCellErrorValue: 'Có giá trị trong hàng này không đúng kiểu cho phép tính.',
+  computedCellErrorRef: 'Cột được tham chiếu không tồn tại.',
+  computedCellErrorName: 'Công thức dùng một hàm không tồn tại.',
+  computedCellErrorCycle: 'Công thức phụ thuộc vào chính nó.',
+  computedCellErrorGeneric: 'Không thể tính công thức cho hàng này.',
 
   // Columns management text
   columnsManagementSearchTitle: 'Tìm kiếm',
   columnsManagementNoColumns: 'Không có cột',
   columnsManagementShowHideAllText: 'Hiện/Ẩn Tất cả',
   columnsManagementReset: 'Đặt lại',
-  // columnsManagementDeleteIconLabel: 'Clear',
+  columnsManagementDeleteIconLabel: 'Xóa',
 
   // Filter panel text
   filterPanelAddFilter: 'Thêm bộ lọc',
@@ -192,7 +195,7 @@ const viVNGrid: Partial<GridLocaleText> = {
   'headerFilterOperator>=': 'Lớn hơn hoặc bằng',
   'headerFilterOperator<': 'Nhỏ hơn',
   'headerFilterOperator<=': 'Nhỏ hơn hoặc bằng',
-  // headerFilterClear: 'Clear filter',
+  headerFilterClear: 'Xóa bộ lọc',
 
   // Filter values text
   filterValueAny: 'bất kỳ giá trị nào',
@@ -200,32 +203,32 @@ const viVNGrid: Partial<GridLocaleText> = {
   filterValueFalse: 'Không',
 
   // Column menu text
-  columnMenuLabel: 'Danh mục',
-  // columnMenuAriaLabel: (columnName: string) => `${columnName} column menu`,
-  columnMenuShowColumns: 'Danh sách cột',
+  columnMenuLabel: 'Menu',
+  columnMenuAriaLabel: (columnName: string) => `Menu của cột ${columnName}`,
+  columnMenuShowColumns: 'Hiện cột',
   columnMenuManageColumns: 'Quản lý cột',
   columnMenuFilter: 'Bộ lọc',
   columnMenuHideColumn: 'Ẩn cột',
   columnMenuUnsort: 'Bỏ sắp xếp',
   columnMenuSortAsc: 'Sắp xếp tăng dần',
   columnMenuSortDesc: 'Sắp xếp giảm dần',
-  // columnMenuManagePivot: 'Manage pivot',
-  // columnMenuManageCharts: 'Manage charts',
+  columnMenuManagePivot: 'Quản lý pivot',
+  columnMenuManageCharts: 'Quản lý biểu đồ',
 
   // Column header text
   columnHeaderFiltersTooltipActive: (count) =>
     count > 1 ? `${count} bộ lọc hoạt động` : `${count} bộ lọc hoạt động`,
   columnHeaderFiltersLabel: 'Bộ lọc',
   columnHeaderSortIconLabel: 'Sắp xếp',
-  // columnHeaderSortIconAriaLabel: (columnName, direction) => {
-  //   if (direction === 'asc') {
-  //     return `Sort ${columnName} in ascending order`;
-  //   }
-  //   if (direction === 'desc') {
-  //     return `Sort ${columnName} in descending order`;
-  //   }
-  //   return `Remove sorting from ${columnName}`;
-  // },
+  columnHeaderSortIconAriaLabel: (columnName, direction) => {
+    if (direction === 'asc') {
+      return `Sắp xếp ${columnName} tăng dần`;
+    }
+    if (direction === 'desc') {
+      return `Sắp xếp ${columnName} giảm dần`;
+    }
+    return `Bỏ sắp xếp ${columnName}`;
+  },
 
   // Number format of the footer and pagination texts
   formatNumber: localeFormatNumber,
@@ -242,7 +245,7 @@ const viVNGrid: Partial<GridLocaleText> = {
     `${formatNumber(visibleCount)} / ${formatNumber(totalCount)}`,
 
   // Checkbox selection text
-  checkboxSelectionHeaderName: 'Tích vào ô trống',
+  checkboxSelectionHeaderName: 'Chọn bằng hộp kiểm',
   checkboxSelectionSelectAllRows: 'Chọn tất cả hàng',
   checkboxSelectionUnselectAllRows: 'Bỏ chọn tất cả hàng',
   checkboxSelectionSelectRow: 'Chọn hàng',
@@ -253,14 +256,14 @@ const viVNGrid: Partial<GridLocaleText> = {
   booleanCellFalseLabel: 'Không',
 
   // Cell editor text
-  // emptyCellLabel: 'Empty',
+  emptyCellLabel: 'Trống',
 
   // Long text cell
   longTextCellExpandLabel: 'Mở rộng',
   longTextCellCollapseLabel: 'Thu nhỏ',
 
   // Actions cell more text
-  actionsCellMore: 'Thêm',
+  actionsCellMore: 'Xem thêm',
 
   // Column pinning text
   pinToLeft: 'Ghim cột bên trái',
@@ -284,20 +287,15 @@ const viVNGrid: Partial<GridLocaleText> = {
 
   // Pagination
   paginationRowsPerPage: 'Số hàng mỗi trang:',
-  // paginationDisplayedRows: ({
-  //   from,
-  //   to,
-  //   count,
-  //   estimated,
-  //   formatNumber = localeFormatNumber
-  // }) => {
-  //   const unknownRowCount = count == null || count === -1;
-  //   if (!estimated) {
-  //     return `${formatNumber(from)}–${formatNumber(to)} of ${!unknownRowCount ? formatNumber(count) : `more than ${formatNumber(to)}`}`;
-  //   }
-  //   const estimatedLabel = estimated && estimated > to ? `around ${formatNumber(estimated)}` : `more than ${formatNumber(to)}`;
-  //   return `${formatNumber(from)}–${formatNumber(to)} of ${!unknownRowCount ? formatNumber(count) : estimatedLabel}`;
-  // },
+  paginationDisplayedRows: ({ from, to, count, estimated, formatNumber = localeFormatNumber }) => {
+    const unknownRowCount = count == null || count === -1;
+    if (!estimated) {
+      return `${formatNumber(from)}–${formatNumber(to)} trong số ${!unknownRowCount ? formatNumber(count) : `hơn ${formatNumber(to)}`}`;
+    }
+    const estimatedLabel =
+      estimated && estimated > to ? `khoảng ${formatNumber(estimated)}` : `hơn ${formatNumber(to)}`;
+    return `${formatNumber(from)}–${formatNumber(to)} trong số ${!unknownRowCount ? formatNumber(count) : estimatedLabel}`;
+  },
   paginationItemAriaLabel: (type) => {
     if (type === 'first') {
       return 'Tới trang đầu tiên';
@@ -314,149 +312,155 @@ const viVNGrid: Partial<GridLocaleText> = {
 
   // Row reordering text
   rowReorderingHeaderName: 'Sắp xếp hàng',
-  // rowReorderingAnnouncementMoved: ({
-  //   position,
-  //   total
-  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
-  // rowReorderingAnnouncementEdge: ({
-  //   direction
-  // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
-  // rowReorderingAnnouncementSorted: () => "Rows can't be reordered while the grid is sorted.",
-  // rowReorderingAnnouncementInvalid: () => "The row can't be moved there.",
-  // rowReorderingAnnouncementDisabled: () => "This row can't be reordered.",
-  // rowReorderingKeyboardDescription: ({
-  //   modifierKey
-  // }) => `Press ${modifierKey}+Up Arrow or ${modifierKey}+Down Arrow to move the row.`,
+  rowReorderingAnnouncementMoved: ({ position, total }) =>
+    `Đã chuyển hàng đến vị trí ${localeFormatNumber(position)} trên ${localeFormatNumber(total)}.`,
+  rowReorderingAnnouncementEdge: ({ direction }) =>
+    `Không thể chuyển hàng ${direction === 'up' ? 'lên trên' : 'xuống dưới'} nữa.`,
+  rowReorderingAnnouncementSorted: () => 'Không thể đổi thứ tự hàng khi bảng đang được sắp xếp.',
+  rowReorderingAnnouncementInvalid: () => 'Không thể chuyển hàng đến vị trí đó.',
+  rowReorderingAnnouncementDisabled: () => 'Không thể đổi thứ tự hàng này.',
+  rowReorderingKeyboardDescription: ({ modifierKey }) =>
+    `Nhấn ${modifierKey}+Mũi tên lên hoặc ${modifierKey}+Mũi tên xuống để di chuyển hàng.`,
 
   // Column reordering text
-  // columnReorderingAnnouncementMoved: ({
-  //   columnName,
-  //   position,
-  //   total
-  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
-  // columnReorderingAnnouncementEdge: ({
-  //   columnName,
-  //   direction
-  // }) => `Can't move column ${columnName} further ${direction === 'left' ? 'left' : 'right'}.`,
-  // columnReorderingAnnouncementDisabled: ({
-  //   columnName
-  // }) => `Column ${columnName} can't be reordered.`,
-  // columnReorderingKeyboardDescription: ({
-  //   modifierKey
-  // }) => `Press ${modifierKey}+Left Arrow or ${modifierKey}+Right Arrow to move the column.`,
+  columnReorderingAnnouncementMoved: ({ columnName, position, total }) =>
+    `Đã chuyển cột ${columnName} đến vị trí ${localeFormatNumber(position)} trên ${localeFormatNumber(total)}.`,
+  columnReorderingAnnouncementEdge: ({ columnName, direction }) =>
+    `Không thể chuyển cột ${columnName} sang ${direction === 'left' ? 'trái' : 'phải'} nữa.`,
+  columnReorderingAnnouncementDisabled: ({ columnName }) =>
+    `Không thể đổi thứ tự cột ${columnName}.`,
+  columnReorderingKeyboardDescription: ({ modifierKey }) =>
+    `Nhấn ${modifierKey}+Mũi tên trái hoặc ${modifierKey}+Mũi tên phải để di chuyển cột.`,
 
   // Aggregation
   aggregationMenuItemHeader: 'Tổng hợp',
-  // aggregationFunctionLabelNone: 'none',
+  aggregationFunctionLabelNone: 'không có',
   aggregationFunctionLabelSum: 'Tổng',
   aggregationFunctionLabelAvg: 'Trung bình',
   aggregationFunctionLabelMin: 'Tối thiểu',
   aggregationFunctionLabelMax: 'Tối đa',
-  aggregationFunctionLabelSize: 'Kích cỡ',
+  aggregationFunctionLabelSize: 'Số lượng',
 
   // Pivot panel
-  // pivotToggleLabel: 'Pivot',
-  // pivotRows: 'Rows',
-  // pivotColumns: 'Columns',
-  // pivotValues: 'Values',
-  // pivotCloseButton: 'Close pivot settings',
-  // pivotSearchButton: 'Search fields',
-  // pivotSearchControlPlaceholder: 'Search fields',
-  // pivotSearchControlLabel: 'Search fields',
-  // pivotSearchControlClear: 'Clear search',
-  // pivotNoFields: 'No fields',
-  // pivotMenuMoveUp: 'Move up',
-  // pivotMenuMoveDown: 'Move down',
-  // pivotMenuMoveToTop: 'Move to top',
-  // pivotMenuMoveToBottom: 'Move to bottom',
-  // pivotMenuRows: 'Rows',
-  // pivotMenuColumns: 'Columns',
-  // pivotMenuValues: 'Values',
-  // pivotMenuOptions: 'Field options',
-  // pivotMenuAddToRows: 'Add to Rows',
-  // pivotMenuAddToColumns: 'Add to Columns',
-  // pivotMenuAddToValues: 'Add to Values',
-  // pivotMenuRemove: 'Remove',
-  // pivotDragToRows: 'Drag here to create rows',
-  // pivotDragToColumns: 'Drag here to create columns',
-  // pivotDragToValues: 'Drag here to create values',
-  // pivotYearColumnHeaderName: '(Year)',
-  // pivotQuarterColumnHeaderName: '(Quarter)',
+  pivotToggleLabel: 'Pivot',
+  pivotRows: 'Hàng',
+  pivotColumns: 'Cột',
+  pivotValues: 'Giá trị',
+  pivotCloseButton: 'Đóng cài đặt pivot',
+  pivotSearchButton: 'Tìm trường',
+  pivotSearchControlPlaceholder: 'Tìm trường',
+  pivotSearchControlLabel: 'Tìm trường',
+  pivotSearchControlClear: 'Xóa tìm kiếm',
+  pivotNoFields: 'Không có trường',
+  pivotMenuMoveUp: 'Di chuyển lên',
+  pivotMenuMoveDown: 'Di chuyển xuống',
+  pivotMenuMoveToTop: 'Di chuyển lên đầu',
+  pivotMenuMoveToBottom: 'Di chuyển xuống cuối',
+  pivotMenuRows: 'Hàng',
+  pivotMenuColumns: 'Cột',
+  pivotMenuValues: 'Giá trị',
+  pivotMenuOptions: 'Tùy chọn trường',
+  pivotMenuAddToRows: 'Thêm vào Hàng',
+  pivotMenuAddToColumns: 'Thêm vào Cột',
+  pivotMenuAddToValues: 'Thêm vào Giá trị',
+  pivotMenuRemove: 'Xóa',
+  pivotDragToRows: 'Kéo vào đây để tạo hàng',
+  pivotDragToColumns: 'Kéo vào đây để tạo cột',
+  pivotDragToValues: 'Kéo vào đây để tạo giá trị',
+  pivotYearColumnHeaderName: '(Năm)',
+  pivotQuarterColumnHeaderName: '(Quý)',
 
   // Charts configuration panel
-  // chartsNoCharts: 'There are no charts available',
-  // chartsChartNotSelected: 'Select a chart type to configure its options',
-  // chartsTabChart: 'Chart',
-  // chartsTabFields: 'Fields',
-  // chartsTabCustomize: 'Customize',
-  // chartsCloseButton: 'Close charts configuration',
-  // chartsSyncButtonLabel: 'Sync chart',
-  // chartsSearchPlaceholder: 'Search fields',
-  // chartsSearchLabel: 'Search fields',
-  // chartsSearchClear: 'Clear search',
-  // chartsNoFields: 'No fields',
-  // chartsFieldBlocked: 'This field cannot be added to any section',
-  // chartsCategories: 'Categories',
-  // chartsSeries: 'Series',
-  // chartsMenuAddToDimensions: (dimensionLabel: string) => `Add to ${dimensionLabel}`,
-  // chartsMenuAddToValues: (valuesLabel: string) => `Add to ${valuesLabel}`,
-  // chartsMenuMoveUp: 'Move up',
-  // chartsMenuMoveDown: 'Move down',
-  // chartsMenuMoveToTop: 'Move to top',
-  // chartsMenuMoveToBottom: 'Move to bottom',
-  // chartsMenuOptions: 'Field options',
-  // chartsMenuRemove: 'Remove',
-  // chartsDragToDimensions: (dimensionLabel: string) => `Drag here to use column as ${dimensionLabel}`,
-  // chartsDragToValues: (valuesLabel: string) => `Drag here to use column as ${valuesLabel}`,
+  chartsNoCharts: 'Không có biểu đồ nào',
+  chartsChartNotSelected: 'Chọn một loại biểu đồ để thiết lập các tùy chọn',
+  chartsTabChart: 'Biểu đồ',
+  chartsTabFields: 'Trường',
+  chartsTabCustomize: 'Tùy chỉnh',
+  chartsCloseButton: 'Đóng cài đặt biểu đồ',
+  chartsSyncButtonLabel: 'Đồng bộ biểu đồ',
+  chartsSearchPlaceholder: 'Tìm trường',
+  chartsSearchLabel: 'Tìm trường',
+  chartsSearchClear: 'Xóa tìm kiếm',
+  chartsNoFields: 'Không có trường',
+  chartsFieldBlocked: 'Không thể thêm trường này vào bất kỳ mục nào',
+  chartsCategories: 'Danh mục',
+  chartsSeries: 'Chuỗi',
+  chartsMenuAddToDimensions: (dimensionLabel: string) => `Thêm vào ${dimensionLabel}`,
+  chartsMenuAddToValues: (valuesLabel: string) => `Thêm vào ${valuesLabel}`,
+  chartsMenuMoveUp: 'Di chuyển lên',
+  chartsMenuMoveDown: 'Di chuyển xuống',
+  chartsMenuMoveToTop: 'Di chuyển lên đầu',
+  chartsMenuMoveToBottom: 'Di chuyển xuống cuối',
+  chartsMenuOptions: 'Tùy chọn trường',
+  chartsMenuRemove: 'Xóa',
+  chartsDragToDimensions: (dimensionLabel: string) =>
+    `Kéo vào đây để dùng cột làm ${dimensionLabel}`,
+  chartsDragToValues: (valuesLabel: string) => `Kéo vào đây để dùng cột làm ${valuesLabel}`,
 
   // AI Assistant panel
-  // aiAssistantPanelTitle: 'AI Assistant',
-  // aiAssistantPanelClose: 'Close AI Assistant',
-  // aiAssistantPanelNewConversation: 'New conversation',
-  // aiAssistantPanelConversationHistory: 'Conversation history',
-  // aiAssistantPanelEmptyConversation: 'No prompt history',
-  // aiAssistantSuggestions: 'Suggestions',
+  aiAssistantPanelTitle: 'Trợ lý AI',
+  aiAssistantPanelClose: 'Đóng Trợ lý AI',
+  aiAssistantPanelNewConversation: 'Cuộc trò chuyện mới',
+  aiAssistantPanelConversationHistory: 'Lịch sử trò chuyện',
+  aiAssistantPanelEmptyConversation: 'Chưa có câu lệnh nào',
+  aiAssistantSuggestions: 'Gợi ý',
 
   // Prompt field
-  // promptFieldLabel: 'Prompt',
-  // promptFieldPlaceholder: 'Type a prompt…',
-  // promptFieldPlaceholderWithRecording: 'Type or record a prompt…',
-  // promptFieldPlaceholderListening: 'Listening for prompt…',
-  // promptFieldSpeechRecognitionNotSupported: 'Speech recognition is not supported in this browser',
-  // promptFieldSend: 'Send',
-  // promptFieldRecord: 'Record',
-  // promptFieldStopRecording: 'Stop recording',
+  promptFieldLabel: 'Câu lệnh',
+  promptFieldPlaceholder: 'Nhập câu lệnh…',
+  promptFieldPlaceholderWithRecording: 'Nhập hoặc ghi âm câu lệnh…',
+  promptFieldPlaceholderListening: 'Đang nghe câu lệnh…',
+  promptFieldSpeechRecognitionNotSupported: 'Trình duyệt này không hỗ trợ nhận dạng giọng nói',
+  promptFieldSend: 'Gửi',
+  promptFieldRecord: 'Ghi âm',
+  promptFieldStopRecording: 'Dừng ghi âm',
 
   // Prompt
-  // promptRerun: 'Run again',
-  // promptProcessing: 'Processing…',
-  // promptAppliedChanges: 'Applied changes',
+  promptRerun: 'Chạy lại',
+  promptProcessing: 'Đang xử lý…',
+  promptAppliedChanges: 'Các thay đổi đã áp dụng',
 
   // Prompt changes
-  // promptChangeGroupDescription: (column: string) => `Group by ${column}`,
-  // promptChangeAggregationLabel: (column: string, aggregation: string) => `${column} (${aggregation})`,
-  // promptChangeAggregationDescription: (column: string, aggregation: string) => `Aggregate ${column} (${aggregation})`,
-  // promptChangeFilterLabel: (column: string, operator: string, value: string, operatorValue?: string) => {
-  //   if (operatorValue === 'isAnyOf') {
-  //     return `${column} ${operator}: ${value}`;
-  //   }
-  //   return `${column} ${operator} ${value}`;
-  // },
-  // promptChangeFilterDescription: (column: string, operator: string, value: string, operatorValue?: string) => {
-  //   if (operatorValue === 'isAnyOf') {
-  //     return `Filter where ${column} ${operator}: ${value}`;
-  //   }
-  //   return `Filter where ${column} ${operator} ${value}`;
-  // },
-  // promptChangeSortDescription: (column: string, direction: string) => `Sort by ${column} (${direction})`,
-  // promptChangePivotEnableLabel: 'Pivot',
-  // promptChangePivotEnableDescription: 'Enable pivot',
-  // promptChangePivotColumnsLabel: (count: number) => `Columns (${count})`,
-  // promptChangePivotColumnsDescription: (column: string, direction: string) => `${column}${direction ? ` (${direction})` : ''}`,
-  // promptChangePivotRowsLabel: (count: number) => `Rows (${count})`,
-  // promptChangePivotValuesLabel: (count: number) => `Values (${count})`,
-  // promptChangePivotValuesDescription: (column: string, aggregation: string) => `${column} (${aggregation})`,
-  // promptChangeChartsLabel: (dimensionsCount: number, valuesCount: number) => `Dimensions (${dimensionsCount}), Values (${valuesCount})`,
+  promptChangeGroupDescription: (column: string) => `Nhóm theo ${column}`,
+  promptChangeAggregationLabel: (column: string, aggregation: string) =>
+    `${column} (${aggregation})`,
+  promptChangeAggregationDescription: (column: string, aggregation: string) =>
+    `Tổng hợp ${column} (${aggregation})`,
+  promptChangeFilterLabel: (
+    column: string,
+    operator: string,
+    value: string,
+    operatorValue?: string,
+  ) => {
+    if (operatorValue === 'isAnyOf') {
+      return `${column} ${operator}: ${value}`;
+    }
+    return `${column} ${operator} ${value}`;
+  },
+  promptChangeFilterDescription: (
+    column: string,
+    operator: string,
+    value: string,
+    operatorValue?: string,
+  ) => {
+    if (operatorValue === 'isAnyOf') {
+      return `Lọc các hàng có ${column} ${operator}: ${value}`;
+    }
+    return `Lọc các hàng có ${column} ${operator} ${value}`;
+  },
+  promptChangeSortDescription: (column: string, direction: string) =>
+    `Sắp xếp theo ${column} (${direction})`,
+  promptChangePivotEnableLabel: 'Pivot',
+  promptChangePivotEnableDescription: 'Bật pivot',
+  promptChangePivotColumnsLabel: (count: number) => `Cột (${count})`,
+  promptChangePivotColumnsDescription: (column: string, direction: string) =>
+    `${column}${direction ? ` (${direction})` : ''}`,
+  promptChangePivotRowsLabel: (count: number) => `Hàng (${count})`,
+  promptChangePivotValuesLabel: (count: number) => `Giá trị (${count})`,
+  promptChangePivotValuesDescription: (column: string, aggregation: string) =>
+    `${column} (${aggregation})`,
+  promptChangeChartsLabel: (dimensionsCount: number, valuesCount: number) =>
+    `Chiều (${dimensionsCount}), Giá trị (${valuesCount})`,
 };
 
 export const viVN: Localization = getGridLocalization(viVNGrid);

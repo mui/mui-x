@@ -16,7 +16,7 @@ function getSeriesExtremums(
 ): [number, number] {
   return stackedData.reduce<[number, number]>(
     (seriesAcc, stackedValue, index) => {
-      if (data[index] === null) {
+      if (data[index] == null) {
         return seriesAcc;
       }
       const [base, value] = getValues(stackedValue);

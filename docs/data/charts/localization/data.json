@@ -8,6 +8,14 @@
     "githubLink": "https://github.com/mui/mui-x/blob/master/packages/x-charts/src/locales/ar.ts"
   },
   {
+    "languageTag": "nl-NL",
+    "importName": "nlNL",
+    "localeName": "Dutch",
+    "missingKeysCount": 0,
+    "totalKeysCount": 124,
+    "githubLink": "https://github.com/mui/mui-x/blob/master/packages/x-charts/src/locales/nlNL.ts"
+  },
+  {
     "languageTag": "fr-FR",
     "importName": "frFR",
     "localeName": "French",
