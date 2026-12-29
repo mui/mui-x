@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Custom parts
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatMessageContent

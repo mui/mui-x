@@ -1,4 +1,5 @@
 import * as React from 'react';
+import clsx from 'clsx';
 import PropTypes from 'prop-types';
 import composeClasses from '@mui/utils/composeClasses';
 import capitalize from '@mui/utils/capitalize';
@@ -49,6 +50,7 @@ function GridColumnHeaderSeparatorRaw(props: GridColumnHeaderSeparatorProps) {
   const rootProps = useGridRootProps();
   const ownerState = { ...props, side, classes: rootProps.classes };
   const classes = useUtilityClasses(ownerState);
+  const { fontSize, ...baseIconProps } = rootProps.slotProps?.baseIcon ?? {};
 
   const stopClick = React.useCallback((event: React.MouseEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -58,7 +60,10 @@ function GridColumnHeaderSeparatorRaw(props: GridColumnHeaderSeparatorProps) {
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events,jsx-a11y/no-static-element-interactions
     <div className={classes.root} style={{ minHeight: height }} {...other} onClick={stopClick}>
-      <rootProps.slots.columnResizeIcon className={classes.icon} />
+      <rootProps.slots.columnResizeIcon
+        {...baseIconProps}
+        className={clsx(classes.icon, baseIconProps.className)}
+      />
     </div>
   );
 }

@@ -113,6 +113,9 @@ describe('<DataGridPro /> - Data source', () => {
       });
 
       await upsertFilterItem({ id: 1, field: 'id', operator: 'contains', value: '1' });
+      await waitFor(() => {
+        expect(fetchRowsSpy.mock.calls.length).to.equal(2);
+      });
       await upsertFilterItem({ id: 2, field: 'id', operator: 'contains', value: '2' });
       await waitFor(() => {
         expect(fetchRowsSpy.mock.calls.length).to.equal(3);

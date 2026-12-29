@@ -20,18 +20,18 @@ export interface GetEventAccessibleNameParameters {
   localeText: SchedulerEventLocaleText;
   isRecurring: boolean;
   /**
-   * Name of the resource to announce, or `null` to announce none.
+   * Names of the resources to announce, in assignment order.
    */
-  resourceName: string | null;
+  resourceNames: string[];
 }
 
 /**
- * Builds the accessible name of an event from its title, when it happens, its resource, and
+ * Builds the accessible name of an event from its title, when it happens, its resources, and
  * whether it recurs.
  * @example "Running, 7:30 AM to 8:30 AM, Monday, May 26, 2025, Resource: Sport, Recurring"
  */
 export function getEventAccessibleName(parameters: GetEventAccessibleNameParameters): string {
-  const { occurrence, locale, ampm, localeText, isRecurring, resourceName } = parameters;
+  const { occurrence, locale, ampm, localeText, isRecurring, resourceNames } = parameters;
   const { start, end } = occurrence;
   const isMultiDay = isOccurrenceMultiDay(occurrence);
 
@@ -67,11 +67,21 @@ export function getEventAccessibleName(parameters: GetEventAccessibleNameParamet
     date = localeText.eventAriaLabelDateRange(formatDateTime(start), formatDateTime(end));
   }
 
+  let resource: string | undefined;
+  if (resourceNames.length === 1) {
+    resource = localeText.resourceAriaLabel(resourceNames[0]);
+  } else if (resourceNames.length > 1) {
+    resource = resourceNames
+      .map((name, index) => localeText.resourceAriaLabel(name, index === 0 ? 'first' : 'following'))
+      .filter(Boolean)
+      .join(', ');
+  }
+
   return localeText.eventAriaLabel({
     title: occurrence.title,
     when,
     date,
-    resource: resourceName ? localeText.resourceAriaLabel(resourceName) : undefined,
+    resource,
     recurring: isRecurring ? localeText.eventAriaLabelRecurring : undefined,
   });
 }

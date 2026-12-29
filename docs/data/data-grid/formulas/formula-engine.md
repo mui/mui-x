@@ -81,7 +81,7 @@ A definition supports the following fields:
 
 | Field                                  | Description                                                                                            |
 | :------------------------------------- | :----------------------------------------------------------------------------------------------------- |
-| `name`                                 | Uppercase identifier (`A–Z`, `0–9`, `_`). Reserved names such as `REF` or `RANGE_REF` are rejected.    |
+| `name`                                 | Uppercase identifier (`A–Z`, `0–9`, `_`) that is not a [reserved name](#reserved-names).               |
 | `minArgs` / `maxArgs`                  | Accepted argument count. `maxArgs: null` makes the function variadic.                                  |
 | `apply(args, context)`                 | The implementation. Returns a number, string, boolean, `Date`, `null`, or an error value.              |
 | `lazy`                                 | Arguments arrive as functions to call on demand—how `IF` skips the branch that is not taken.           |
@@ -90,6 +90,11 @@ A definition supports the following fields:
 | `signature`, `description`, `category` | Optional metadata displayed by the [autocomplete](/x/react-data-grid/formulas/#autocomplete) dropdown. |
 
 The `context` argument provides `coerce` helpers (`toNumber`, `toText`, `toBoolean`, `isEmpty`, `compare`) that apply the same coercion rules as the built-in functions and return either the coerced value or an error value, plus `currentCell` with the `id` and `field` of the evaluating cell.
+
+### Reserved names
+
+These names are part of the formula syntax, in any letter case: `REF`, `COLUMN`, `ROW`, `COLUMN_POSITION`, `ROW_POSITION`, `FIELD`, `RANGE_REF`, `COLUMN_FROM`, `ROW_FROM`, `COLUMN_TO`, `ROW_TO`, `FIXED`, `ANCHOR`, `COLUMN_VALUES`, `FORMATTED`, `TRUE`, and `FALSE`.
+A custom function cannot use them: the grid throws an error when `formulaFunctions` contains a function with one of these names.
 
 ### Ranges, lazy arguments, and errors
 

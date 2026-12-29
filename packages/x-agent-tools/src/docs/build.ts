@@ -1,4 +1,9 @@
-import { createFetchDocTool, createUseMuiDocsTool } from './tools';
+import {
+  createFetchDocTool,
+  createUseMuiDocsTool,
+  useMuiDocsInputSchema,
+  useMuiDocsLoadingDescription,
+} from './tools';
 import { createDocsQueue } from './queue';
 import { fetchRemotePackages } from './packages';
 import { createDocsUrlGuard } from './url-guard';
@@ -26,6 +31,8 @@ export interface DocsTools {
    * is available without awaiting it, so a slow or hung catalog never blocks it.
    */
   useMuiDocsReady: Promise<UseMuiDocsTool | null>;
+  /** Ready immediately: `useMuiDocs` without the package list, for a host to list while it loads. */
+  useMuiDocsLoading: Pick<UseMuiDocsTool, 'name' | 'description' | 'inputSchema'>;
   /**
    * Tear down the shared cache cleanup timer and drop any queued fetches. Call once when the host is
    * done with the tools; a host that builds many toolsets in one process leaks a timer + Map without it.
@@ -102,7 +109,13 @@ export async function createDocsTools(options: CreateDocsToolsOptions): Promise<
     queue.clear();
   };
 
-  return { fetchDocsTool, useMuiDocsReady, dispose };
+  const useMuiDocsLoading = {
+    name: 'useMuiDocs',
+    description: useMuiDocsLoadingDescription,
+    inputSchema: useMuiDocsInputSchema,
+  };
+
+  return { fetchDocsTool, useMuiDocsReady, useMuiDocsLoading, dispose };
 }
 
 interface LoadUseMuiDocsDeps {

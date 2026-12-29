@@ -34,6 +34,27 @@ function createDocsToolRuntime(options: DocsToolOptions) {
   };
 }
 
+export const useMuiDocsInputSchema = z.object({
+  sources: z
+    .array(z.string())
+    .describe(
+      'The documentation sources to fetch: each entry is a package name (e.g. "@mui/x-data-grid"), which resolves to that package\'s llms.txt, or an llms.txt URL from this tool\'s description.',
+    ),
+});
+
+// Shared by the loaded and the loading description, so the two can't drift apart.
+const USE_MUI_DOCS_NEXT_STEPS = `
+      2. Analyze the URLs listed in the llms.txt file. They are returned as absolute URLs, ready to pass to the next tool call.
+      3. Then fetch specific documentation pages relevant to the user's question with the subsequent tool call.
+    `;
+
+export const useMuiDocsLoadingDescription = `
+      You must use this tool to answer any questions related to MUI components or documentation.
+
+      The list of available packages is still loading. It replaces this note once loaded: list the tools again to see it.
+
+      1. Pass the package names that match the question as the "sources" argument, for example "@mui/material" or "@mui/x-data-grid". Each name resolves to that package's llms.txt. If it's just one, let it be an array with one entry.${USE_MUI_DOCS_NEXT_STEPS}`;
+
 export async function createUseMuiDocsTool(
   options: DocsToolOptions & { getPackagesList: () => Promise<PackageData[]> },
 ) {
@@ -75,18 +96,9 @@ export async function createUseMuiDocsTool(
 
       ${availablePackagesText}
 
-      1. Pick the most suitable entry from the above list and use it as the "sources" argument. You can pass either the llms.txt URL or just the package name (e.g. "@mui/x-data-grid"); both resolve to the same docs. If it's just one, let it be an array with one entry.
-      2. Analyze the URLs listed in the llms.txt file. They are returned as absolute URLs, ready to pass to the next tool call.
-      3. Then fetch specific documentation pages relevant to the user's question with the subsequent tool call.
-    `,
+      1. Pick the most suitable entry from the above list and use it as the "sources" argument. You can pass either the llms.txt URL or just the package name (e.g. "@mui/x-data-grid"); both resolve to the same docs. If it's just one, let it be an array with one entry.${USE_MUI_DOCS_NEXT_STEPS}`,
     ...options.overrides,
-    inputSchema: z.object({
-      sources: z
-        .array(z.string())
-        .describe(
-          'The documentation sources to fetch: each entry is either an llms.txt URL from the list above or a package name (e.g. "@mui/x-data-grid"), which resolves to that package\'s llms.txt.',
-        ),
-    }),
+    inputSchema: useMuiDocsInputSchema,
     outputSchema: z.string().describe('A string containing the fetched documentation content'),
     execute: async (input, context) => {
       // Turn each source into a URL to fetch, or a friendly "unknown package" note. Real URLs pass

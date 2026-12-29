@@ -271,6 +271,25 @@ describe('<DataGridPro /> - Column pinning', () => {
     expect(grid('virtualScroller')?.scrollHeight).to.equal((rows.length + 1) * rowHeight);
   });
 
+  it.skipIf(isJSDOM)('should apply the `classes` prop to the pinned filler elements', () => {
+    render(
+      <TestCase
+        pinnedColumns={{ left: ['id'], right: ['currencyPair'] }}
+        classes={{
+          'filler--pinnedLeft': 'my_filler_left',
+          'filler--pinnedRight': 'my_filler_right',
+          'scrollbarFiller--pinnedRight': 'my_scrollbar_filler_right',
+        }}
+      />,
+    );
+
+    expect($(`.${gridClasses['filler--pinnedLeft']}`)).to.have.class('my_filler_left');
+    expect($(`.${gridClasses['filler--pinnedRight']}`)).to.have.class('my_filler_right');
+    expect($(`.${gridClasses['scrollbarFiller--pinnedRight']}`)).to.have.class(
+      'my_scrollbar_filler_right',
+    );
+  });
+
   describe('props: onPinnedColumnsChange', () => {
     it('should call when a column is pinned', async () => {
       const handlePinnedColumnsChange = vi.fn();

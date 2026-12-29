@@ -1,6 +1,8 @@
 import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
-import { getGridLocalization } from '../utils/getGridLocalization';
+import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocalization';
 import type { Localization } from '../utils/getGridLocalization';
+
+const localeFormatNumber = buildLocaleFormat('sv-SE');
 
 const svSEGrid: Partial<GridLocaleText> = {
   // Root
@@ -226,18 +228,19 @@ const svSEGrid: Partial<GridLocaleText> = {
   //   return `Remove sorting from ${columnName}`;
   // },
 
+  // Number format of the footer and pagination texts
+  formatNumber: localeFormatNumber,
+
   // Rows selected footer text
-  footerRowSelected: (count) =>
-    count !== 1
-      ? `${count.toLocaleString()} rader markerade`
-      : `${count.toLocaleString()} rad markerad`,
+  footerRowSelected: (count, formatNumber = localeFormatNumber) =>
+    count !== 1 ? `${formatNumber(count)} rader markerade` : `${formatNumber(count)} rad markerad`,
 
   // Total row amount footer text
   footerTotalRows: 'Totalt antal rader:',
 
   // Total visible row amount footer text
-  footerTotalVisibleRows: (visibleCount, totalCount) =>
-    `${visibleCount.toLocaleString()} av ${totalCount.toLocaleString()}`,
+  footerTotalVisibleRows: (visibleCount, totalCount, formatNumber = localeFormatNumber) =>
+    `${formatNumber(visibleCount)} av ${formatNumber(totalCount)}`,
 
   // Checkbox selection text
   checkboxSelectionHeaderName: 'Markering med kryssruta',
@@ -282,13 +285,16 @@ const svSEGrid: Partial<GridLocaleText> = {
 
   // Pagination
   paginationRowsPerPage: 'Rader per sida:',
-  paginationDisplayedRows: ({ from, to, count, estimated }) => {
+  paginationDisplayedRows: ({ from, to, count, estimated, formatNumber = localeFormatNumber }) => {
     const unknownRowCount = count == null || count === -1;
     if (!estimated) {
-      return `${from}–${to} av ${!unknownRowCount ? count : `fler än ${to}`}`;
+      return `${formatNumber(from)}–${formatNumber(to)} av ${!unknownRowCount ? formatNumber(count) : `fler än ${formatNumber(to)}`}`;
     }
-    const estimatedLabel = estimated && estimated > to ? `ungefär ${estimated}` : `fler än ${to}`;
-    return `${from}–${to} av ${!unknownRowCount ? count : estimatedLabel}`;
+    const estimatedLabel =
+      estimated && estimated > to
+        ? `ungefär ${formatNumber(estimated)}`
+        : `fler än ${formatNumber(to)}`;
+    return `${formatNumber(from)}–${formatNumber(to)} av ${!unknownRowCount ? formatNumber(count) : estimatedLabel}`;
   },
   paginationItemAriaLabel: (type) => {
     if (type === 'first') {
@@ -309,7 +315,7 @@ const svSEGrid: Partial<GridLocaleText> = {
   // rowReorderingAnnouncementMoved: ({
   //   position,
   //   total
-  // }) => `Row moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // rowReorderingAnnouncementEdge: ({
   //   direction
   // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
@@ -325,7 +331,7 @@ const svSEGrid: Partial<GridLocaleText> = {
   //   columnName,
   //   position,
   //   total
-  // }) => `Column ${columnName} moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // columnReorderingAnnouncementEdge: ({
   //   columnName,
   //   direction

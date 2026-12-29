@@ -11,6 +11,12 @@ export interface NavigationOptions {
   rowsPerType: Partial<Record<GridRowType, number>>;
   /** Whether the grid is right-to-left, in which case ArrowLeft and ArrowRight are swapped. */
   isRtl: boolean;
+  /**
+   * Whether Ctrl (or Command) is pressed, in which case Home and End move to the first and the
+   * last cell of the grid instead of the row.
+   * @default false
+   */
+  ctrlKey?: boolean;
 }
 
 function getRowCount(
@@ -21,7 +27,7 @@ function getRowCount(
 }
 
 /**
- * Computes the target cell coordinates for a given arrow key press.
+ * Computes the target cell coordinates for a given arrow, Home or End key press.
  * Returns `null` if navigation is not possible (e.g., ArrowUp on the header row).
  */
 export function getNavigationTarget(
@@ -31,7 +37,7 @@ export function getNavigationTarget(
   columnIndex: number,
   options: NavigationOptions,
 ): GridCellCoordinates | null {
-  const { columnCount, rowTypes, rowsPerType, isRtl } = options;
+  const { columnCount, rowTypes, rowsPerType, isRtl, ctrlKey = false } = options;
   const previousColumnKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
   const nextColumnKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
 
@@ -70,6 +76,21 @@ export function getNavigationTarget(
         };
       }
       return null;
+    }
+    case 'Home':
+      return ctrlKey
+        ? { rowType: rowTypes[0], rowIndex: 0, columnIndex: 0 }
+        : { rowType, rowIndex, columnIndex: 0 };
+    case 'End': {
+      if (!ctrlKey) {
+        return { rowType, rowIndex, columnIndex: columnCount - 1 };
+      }
+      const lastRowType = rowTypes[rowTypes.length - 1];
+      return {
+        rowType: lastRowType,
+        rowIndex: getRowCount(rowsPerType, lastRowType) - 1,
+        columnIndex: columnCount - 1,
+      };
     }
     default:
       return null;

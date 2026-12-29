@@ -57,10 +57,10 @@ export function IndividualBarPlot({
             );
           },
         )}
-      {completedData.map(({ seriesId, layout, xOrigin, yOrigin, data }) => {
+      {completedData.map(({ seriesId, layout, data }) => {
         return (
           <g key={seriesId} data-series={seriesId} className={classes.series}>
-            {data.map(({ dataIndex, color, maskId, x, y, width, height }) => {
+            {data.map(({ dataIndex, color, maskId, x, y, xOrigin, yOrigin, width, height }) => {
               const barElement = (
                 <BarElement
                   key={dataIndex}

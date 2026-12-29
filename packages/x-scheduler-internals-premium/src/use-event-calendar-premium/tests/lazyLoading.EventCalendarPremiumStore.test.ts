@@ -95,6 +95,30 @@ describe('Lazy loading - EventCalendarPremiumStore', () => {
     expect(store.state.eventIdList).to.have.length(1);
   });
 
+  it('should skip a fetched event with an invalid date and keep the others', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const dataSource = {
+      getEvents: vi.fn(async () => [
+        ...buildEvents(),
+        { id: '2', start: 'not-a-date', end: '2025-07-01T11:00:00.000Z', title: 'Event 2' },
+      ]),
+      persistEvents: noopPersistEvents,
+    };
+    const store = new EventCalendarPremiumStore({ ...DEFAULT_PARAMS, dataSource });
+    store.setViewDefinition(buildViewDefinition());
+
+    await flushEffect();
+    await flushDebounce();
+
+    expect(store.state.eventIdList).to.deep.equal(['1']);
+    expect(store.state.errors).to.deep.equal([]);
+    expect(consoleError.mock.calls.length).to.equal(1);
+    expect(consoleError.mock.calls[0][0]).to.include(
+      'MUI X Scheduler: The start "not-a-date" of the event "2" is not a valid date.',
+    );
+    consoleError.mockRestore();
+  });
+
   it.skipIf(!isJSDOM)(
     'should fetch the days of the view in the display timezone, whatever the timezone of the system',
     async () => {

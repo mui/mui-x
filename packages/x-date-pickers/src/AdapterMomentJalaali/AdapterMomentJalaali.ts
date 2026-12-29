@@ -1,6 +1,7 @@
 /* v8 ignore next */
 import type { Moment } from 'moment-jalaali';
 import defaultJMoment from 'moment-jalaali';
+import type { LongDateFormatKey } from 'moment';
 import { AdapterMoment } from '../AdapterMoment';
 import type {
   AdapterFormats,
@@ -72,19 +73,6 @@ const defaultFormats: AdapterFormats = {
 
   keyboardDateTime12h: 'jYYYY/jMM/jDD hh:mm A',
   keyboardDateTime24h: 'jYYYY/jMM/jDD HH:mm',
-};
-
-const NUMBER_SYMBOL_MAP = {
-  '1': '۱',
-  '2': '۲',
-  '3': '۳',
-  '4': '۴',
-  '5': '۵',
-  '6': '۶',
-  '7': '۷',
-  '8': '۸',
-  '9': '۹',
-  '0': '۰',
 };
 
 declare module '@mui/x-date-pickers/models' {
@@ -160,10 +148,16 @@ export class AdapterMomentJalaali extends AdapterMoment implements MuiPickersAda
     return this.moment(value, format, true).locale('fa');
   };
 
-  public formatNumber = (numberToFormat: string) => {
-    return numberToFormat
-      .replace(/\d/g, (match) => NUMBER_SYMBOL_MAP[match as keyof typeof NUMBER_SYMBOL_MAP])
-      .replace(/,/g, '،');
+  // `fa` uses a 24-hour clock. `loadPersian` of moment-jalaali does not set `LTS`, and in some
+  // bundles (for example Vite), the full `fa` locale is on another moment copy.
+  protected getLongDateFormat = (token: LongDateFormatKey) => {
+    if (token === 'LT') {
+      return 'HH:mm';
+    }
+    if (token === 'LTS') {
+      return 'HH:mm:ss';
+    }
+    return this.moment.localeData('fa').longDateFormat(token);
   };
 
   public isSameYear = (value: Moment, comparing: Moment) => {

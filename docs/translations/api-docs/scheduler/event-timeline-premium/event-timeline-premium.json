@@ -1,8 +1,8 @@
 {
   "componentDescription": "",
   "propDescriptions": {
-    "apiRef": {
-      "description": "The ref object that allows Event Timeline manipulation. Can be instantiated with <code>useEventTimelinePremiumApiRef()</code>."
+    "actionsRef": {
+      "description": "<p>A ref to imperative actions.</p>\n<ul>\n<li><code>setVisibleDate</code>: Sets the visible date.</li>\n<li><code>goToNextVisibleDate</code>: Goes to the next visible date span based on the current preset.</li>\n<li><code>goToPreviousVisibleDate</code>: Goes to the previous visible date span based on the current preset.</li>\n</ul>\n"
     },
     "areEventsDraggable": {
       "description": "Whether the event can be dragged to change its start and end dates without changing the duration."
@@ -70,7 +70,7 @@
       "typeDescriptions": {
         "parameters": {
           "name": "parameters",
-          "description": "The occurrence, its row resource and the default name."
+          "description": "The occurrence, its event, its row resource and the default name."
         },
         "string": { "name": "string", "description": "The accessible name of the event block." }
       }
@@ -256,9 +256,21 @@
       "description": "Styles applied to {{nodeName}}.",
       "nodeName": "the event context menu root element"
     },
+    "eventContextMenuCopyItem": {
+      "description": "Styles applied to {{nodeName}}.",
+      "nodeName": "the event context menu copy item element"
+    },
+    "eventContextMenuCutItem": {
+      "description": "Styles applied to {{nodeName}}.",
+      "nodeName": "the event context menu cut item element"
+    },
     "eventContextMenuDeleteItem": {
       "description": "Styles applied to {{nodeName}}.",
       "nodeName": "the event context menu delete item element"
+    },
+    "eventContextMenuDuplicateItem": {
+      "description": "Styles applied to {{nodeName}}.",
+      "nodeName": "the event context menu duplicate item element"
     },
     "eventContextMenuEditItem": {
       "description": "Styles applied to {{nodeName}}.",
@@ -521,6 +533,18 @@
       "nodeName": "the armed-event toolbar edit button element"
     },
     "grid": { "description": "Styles applied to {{nodeName}}.", "nodeName": "the grid element" },
+    "gridContextMenu": {
+      "description": "Styles applied to {{nodeName}}.",
+      "nodeName": "the grid context menu root element"
+    },
+    "gridContextMenuNewEventItem": {
+      "description": "Styles applied to {{nodeName}}.",
+      "nodeName": "the grid context menu new event item element"
+    },
+    "gridContextMenuPasteItem": {
+      "description": "Styles applied to {{nodeName}}.",
+      "nodeName": "the grid context menu paste item element"
+    },
     "header": {
       "description": "Styles applied to {{nodeName}}.",
       "nodeName": "the generic header (wraps all level rows)"

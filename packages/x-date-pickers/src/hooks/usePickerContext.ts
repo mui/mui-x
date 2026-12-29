@@ -20,7 +20,7 @@ export const usePickerContext = <
   const value = React.useContext(PickerContext) as PickerContextValue<TValue, TView, TError>;
   if (value == null) {
     throw new Error(
-      'MUI X: The `usePickerContext` hook can only be called inside the context of a Picker component',
+      'The `usePickerContext` hook can only be called inside the context of a Picker component',
     );
   }
 

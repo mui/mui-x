@@ -1,0 +1,15 @@
+{
+  // Resolve the packages as installed. The workspace tsconfig maps imports to src.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "jsx": "react-jsx",
+    "types": ["react", "react-dom"],
+    "strict": true,
+    "skipLibCheck": false,
+    "noEmit": true
+  },
+  "files": ["consumer.mts"],
+  // The build copies hand-written declarations with skipLibCheck enabled.
+  "include": ["../../packages/*/src/**/*.d.*ts"]
+}

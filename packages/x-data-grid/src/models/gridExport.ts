@@ -45,7 +45,7 @@ export interface GridFileExportOptions<
   /**
    * If `false`, the formulas in the cells will not be escaped.
    * It is not recommended to disable this option as it exposes the user to potential CSV injection attacks.
-   * See https://owasp.org/www-community/attacks/CSV_Injection for more information.
+   * See https://community.owasp.org/attacks/CSV_Injection for more information.
    * @default true
    */
   escapeFormulas?: boolean;

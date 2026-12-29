@@ -42,12 +42,13 @@ export function CompactReadonlyContent(props: CompactReadonlyContentProps) {
   const { occurrence, onClose } = props;
 
   // Context hooks
-  const { localeText, classes } = useEventEditingStyledContext();
+  const { localeText, classes, schedulerId } = useEventEditingStyledContext();
 
   return (
     <React.Fragment>
       <CompactReadonlyContentHeader className={classes.compactEventDrawerReadonlyHeader}>
         <CompactReadonlyContentTitle
+          id={`${schedulerId}-event-dialog-title`}
           className={classes.compactEventDrawerReadonlyTitle}
           variant="body1"
           noWrap

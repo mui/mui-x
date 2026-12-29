@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   createUseMuiDocsTool as baseUseMuiDocsTool,
   createFetchDocTool as baseFetchDocTool,
+  useMuiDocsLoadingDescription,
 } from './tools';
 import { LRUCache } from '../utils/cache';
 import { compareVersions } from './packages';
@@ -59,6 +60,15 @@ describe('createUseMuiDocsTool', () => {
     const tool = await createUseMuiDocsTool({ getPackagesList: async () => samplePackages });
 
     expect(tool.name).toBe('useMuiDocs');
+  });
+
+  it('shares its steps with the loading description, which has no package list', async () => {
+    const tool = await createUseMuiDocsTool({ getPackagesList: async () => samplePackages });
+    const steps = 'Analyze the URLs listed in the llms.txt file.';
+
+    expect(tool.description).toContain(steps);
+    expect(useMuiDocsLoadingDescription).toContain(steps);
+    expect(useMuiDocsLoadingDescription).not.toContain('https://llms.example');
   });
 
   it('embeds the available package list (name@version + llms URL) in the description', async () => {

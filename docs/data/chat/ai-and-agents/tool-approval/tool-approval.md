@@ -1,12 +1,11 @@
 ---
 productId: x-chat
-title: Tool Approval
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatConfirmation
 ---
 
-# Chat - Tool Approval
+# Chat - Tool approval
 
 <p class="description">Add human-in-the-loop checkpoints to review and approve or deny agent tool calls before they execute.</p>
 

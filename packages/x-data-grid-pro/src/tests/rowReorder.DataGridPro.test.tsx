@@ -632,6 +632,52 @@ describe.skipIf(isJSDOM)('<DataGridPro /> - Row reorder', () => {
     expect(getRowsFieldContent('brand')).to.deep.equal(['Nike', 'Adidas', 'Puma']);
   });
 
+  // When React's root is the document, `stopPropagation()` on a row doesn't stop the
+  // grid's own document listener, so the event a row handled reaches it too.
+  it('should keep the drop target when the event handled by a row reaches the document', async () => {
+    const handleOnRowOrderChange = vi.fn();
+    const rows = [
+      { id: 0, brand: 'Nike' },
+      { id: 1, brand: 'Adidas' },
+      { id: 2, brand: 'Puma' },
+    ];
+    const columns = [{ field: 'brand' }];
+    let apiRef: React.RefObject<GridApi | null>;
+
+    function Test() {
+      apiRef = useGridApiRef();
+      return (
+        <div style={{ width: 300, height: 300 }}>
+          <DataGridPro
+            apiRef={apiRef}
+            rows={rows}
+            columns={columns}
+            onRowOrderChange={handleOnRowOrderChange}
+            rowReordering
+          />
+        </div>
+      );
+    }
+
+    render(<Test />);
+
+    const rowReorderCell = getCell(0, 0).firstChild!;
+    const targetCell = getCell(2, 0);
+    fireDragStart(rowReorderCell);
+    const dragOverEvent = createDragOverEvent(targetCell, 'below');
+    fireEvent(targetCell, dragOverEvent);
+    expect(gridRowDropTargetRowIdSelector(apiRef!)).to.equal(2);
+
+    fireEvent(document, dragOverEvent);
+    expect(gridRowDropTargetRowIdSelector(apiRef!)).to.equal(2);
+
+    fireEvent(rowReorderCell, createDragEndEvent(rowReorderCell));
+    await waitFor(() => {
+      expect(handleOnRowOrderChange.mock.calls.length).to.equal(1);
+    });
+    expect(getRowsFieldContent('brand')).to.deep.equal(['Adidas', 'Puma', 'Nike']);
+  });
+
   it('should not drop below the last row while it is not loaded with lazy loading', async () => {
     let apiRef: React.RefObject<GridApi | null>;
 

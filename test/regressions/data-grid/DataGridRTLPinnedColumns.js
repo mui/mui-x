@@ -2,7 +2,7 @@ import * as React from 'react';
 import { prefixer } from 'stylis';
 import rtlPlugin from '@mui/stylis-plugin-rtl';
 import { useGridApiRef, DataGridPro } from '@mui/x-data-grid-pro';
-import { arSD } from '@mui/x-data-grid/locales';
+import { ar } from '@mui/x-data-grid/locales';
 import createCache from '@emotion/cache';
 import { CacheProvider } from '@emotion/react';
 import { createTheme, ThemeProvider, useTheme } from '@mui/material/styles';
@@ -55,7 +55,7 @@ export default function DataGridRTLPinnedColumns() {
   const existingTheme = useTheme();
   const theme = React.useMemo(
     () =>
-      createTheme({}, arSD, existingTheme, {
+      createTheme({}, ar, existingTheme, {
         direction: 'rtl',
       }),
     [existingTheme],

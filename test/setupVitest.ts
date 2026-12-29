@@ -10,6 +10,9 @@ import { TEST_LICENSE_KEY_PREMIUM } from './utils/licenseKeys';
 import { setupCrashHandlerOnce } from './utils/setupCrashHandler';
 
 (globalThis as any).MUI_TEST_ENV = true;
+// Our test runs are not real usage. The CI check can't catch them when running from source.
+// eslint-disable-next-line no-underscore-dangle
+(globalThis as any).__MUI_X_TELEMETRY_DISABLED__ = true;
 
 // `setupVitest` forwards its extra options to `configure`, so the options can be passed
 // here instead of importing `configure` from the package root. The root re-exports

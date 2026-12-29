@@ -128,7 +128,7 @@ export const useGridTreeDataPreProcessors = (
     (params) => {
       if (!props.getTreeDataPath) {
         throw new Error(
-          'MUI X Data Grid: No getTreeDataPath function provided. ' +
+          'Data Grid: No getTreeDataPath function provided. ' +
             'Tree data mode requires a getTreeDataPath prop to determine the hierarchy. ' +
             'Provide a getTreeDataPath function that returns the path array for each row.',
         );
@@ -143,7 +143,7 @@ export const useGridTreeDataPreProcessors = (
 
       const onDuplicatePath: GridTreePathDuplicateHandler = (firstId, secondId, path) => {
         throw new Error(
-          `MUI X Data Grid: The path returned by getTreeDataPath must be unique for each row. ` +
+          `Data Grid: The path returned by getTreeDataPath must be unique for each row. ` +
             `Rows with id "${firstId}" and "${secondId}" have the same path: ${JSON.stringify(path.map((step) => step.key))}. ` +
             'Ensure each row has a unique path in the tree structure.',
         );

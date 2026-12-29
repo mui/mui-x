@@ -517,6 +517,22 @@ describe('SchedulerFormStore', () => {
     });
   });
 
+  describe('getDefaultSeededValues', () => {
+    it('should return the untouched defaults and skip the keys present before seeding', () => {
+      const store = createFormStore({ title: 'Meeting', notes: 'from-model' });
+      store.seedDefault('notes', 'default');
+      store.seedDefault('priority', 'medium');
+      expect(store.getDefaultSeededValues()).to.deep.equal({ priority: 'medium' });
+    });
+
+    it('should return the current value of a default written afterwards', () => {
+      const store = createFormStore({ title: 'Meeting' });
+      store.seedDefault('priority', 'medium');
+      store.setValue('priority', 'high');
+      expect(store.getDefaultSeededValues()).to.deep.equal({ priority: 'high' });
+    });
+  });
+
   describe('getDirtyValues', () => {
     it('should return only the values that changed since seeding', () => {
       const store = createFormStore({ title: 'Meeting', priority: 'high' });

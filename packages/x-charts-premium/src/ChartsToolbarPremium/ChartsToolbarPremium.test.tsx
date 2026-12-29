@@ -7,6 +7,9 @@ import { ChartsWrapper } from '@mui/x-charts/ChartsWrapper';
 import { ChartsSurface } from '@mui/x-charts/ChartsSurface';
 import { BarPlot } from '@mui/x-charts/BarChart';
 import { BarChartPremium } from '../BarChartPremium';
+import { CandlestickChart } from '../CandlestickChart';
+import { HeatmapPremium } from '../HeatmapPremium';
+import { ScatterChartPremium } from '../ScatterChartPremium';
 import { BAR_CHART_PREMIUM_PLUGINS } from '../BarChartPremium/BarChartPremium.plugins';
 import type { BarChartPremiumPluginSignatures } from '../BarChartPremium/BarChartPremium.plugins';
 import { ChartsDataProviderPremium } from '../ChartsDataProviderPremium';
@@ -240,5 +243,78 @@ describe.skipIf(!isJSDOM)('<ChartsToolbarPremium />', () => {
         ),
       ).to.equal(true),
     );
+  });
+});
+
+describe('<ChartsToolbarPremium /> - slotProps from the chart', () => {
+  const { render } = createRenderer();
+
+  const toolbarProps = {
+    width: 300,
+    height: 200,
+    showToolbar: true,
+    slotProps: { baseIcon: { fontSize: 'medium' } },
+  } as const;
+
+  const charts: Record<string, React.JSX.Element> = {
+    BarChartPremium: (
+      <BarChartPremium
+        {...toolbarProps}
+        series={[{ data: [1, 2] }]}
+        xAxis={[{ scaleType: 'band', data: ['A', 'B'] }]}
+      />
+    ),
+    CandlestickChart: (
+      <CandlestickChart
+        {...toolbarProps}
+        series={[
+          {
+            data: [
+              [100, 110, 90, 105],
+              [105, 115, 95, 110],
+            ],
+          },
+        ]}
+        xAxis={[{ id: 'x', data: ['A', 'B'] }]}
+      />
+    ),
+    HeatmapPremium: (
+      <HeatmapPremium
+        {...toolbarProps}
+        series={[{ data: [[0, 0, 1]] }]}
+        xAxis={[{ data: [1] }]}
+        yAxis={[{ data: [1] }]}
+      />
+    ),
+    ScatterChartPremium: (
+      <ScatterChartPremium {...toolbarProps} series={[{ data: [{ x: 1, y: 1, id: 'a' }] }]} />
+    ),
+  };
+
+  it('should pass slotProps.exportIcon from CandlestickChart to the export icon', () => {
+    render(
+      <CandlestickChart
+        width={300}
+        height={200}
+        showToolbar
+        slotProps={{ exportIcon: { fontSize: 'large' } }}
+        series={[{ data: [[100, 110, 90, 105]] }]}
+        xAxis={[{ id: 'x', data: ['A'] }]}
+      />,
+    );
+
+    expect(screen.getByLabelText('Export').querySelector('svg')).to.have.class(
+      'MuiSvgIcon-fontSizeLarge',
+    );
+  });
+
+  Object.entries(charts).forEach(([name, chart]) => {
+    it(`should pass slotProps.baseIcon from ${name} to the toolbar icons`, () => {
+      render(chart);
+
+      expect(screen.getAllByLabelText('Export')[0].querySelector('svg')).to.have.class(
+        'MuiSvgIcon-fontSizeMedium',
+      );
+    });
   });
 });

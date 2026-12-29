@@ -71,6 +71,23 @@ function RowPropTest() {
   );
 }
 
+function CellParamsRowTypeTest() {
+  <DataGrid<{ firstName: string }>
+    rows={[]}
+    columns={[]}
+    isCellEditable={(params) => {
+      const firstName: string = params.row.firstName;
+      // @ts-expect-error The row model declares firstName, but no lastName property.
+      return params.row.lastName === firstName;
+    }}
+    getCellClassName={(params) => {
+      const firstName: string = params.row.firstName;
+      // @ts-expect-error The row model declares firstName, but no lastName property.
+      return `${firstName} ${params.row.lastName}`;
+    }}
+  />;
+}
+
 function ColumnPropTest() {
   return (
     <div>

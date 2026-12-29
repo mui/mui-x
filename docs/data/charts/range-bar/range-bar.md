@@ -118,7 +118,7 @@ For `onItemClick`, the `itemIdentifier` type will be missing `RangeBarItemIdenti
 To correct both types, add the following import:
 
 ```ts
-import type {} from '@mui/x-charts-pro/moduleAugmentation/rangeBarOnClick';
+import type {} from '@mui/x-charts-premium/moduleAugmentation/rangeBarOnClick';
 ```
 
 :::

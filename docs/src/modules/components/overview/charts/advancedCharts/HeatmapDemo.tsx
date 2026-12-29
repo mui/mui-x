@@ -105,7 +105,7 @@ function HeatmapDemoContent() {
       </div>
       <Typography variant="caption" sx={{ textAlign: 'end' }}>
         Data from{' '}
-        <a href="https://parisdata.opendatasoft.com/explore/dataset/comptage-velo-donnees-compteurs/">
+        <a href="https://parisdata.opendatasoft.com/explore/assets/comptage-velo-donnees-compteurs/">
           Paris Data
         </a>
       </Typography>

@@ -61,7 +61,7 @@ const schedulerPages: MuiPage[] = [
           },
           {
             pathname: '/x/react-scheduler/event-calendar/import-export',
-            title: 'Import and Export',
+            title: 'Import and export',
             plan: 'premium',
             planned: true,
           },
@@ -89,7 +89,7 @@ const schedulerPages: MuiPage[] = [
           },
           {
             pathname: '/x/react-scheduler/event-timeline/import-export',
-            title: 'Import and Export',
+            title: 'Import and export',
             planned: true,
           },
           { pathname: '/x/react-scheduler/event-timeline/preferences' },
@@ -308,6 +308,16 @@ const pages: MuiPage[] = [
           },
           { pathname: '/x/react-data-grid/export' },
           { pathname: '/x/react-data-grid/clipboard', title: 'Copy and paste' },
+          {
+            pathname: '/x/react-data-grid/context-menu',
+            title: 'Context menu',
+            plan: 'premium',
+          },
+          {
+            pathname: '/x/react-data-grid/find',
+            title: 'Find and replace',
+            plan: 'premium',
+          },
           {
             pathname: '/x/react-data-grid/undo-redo',
             title: 'Undo and redo',
@@ -1062,6 +1072,10 @@ const pages: MuiPage[] = [
               {
                 pathname: '/x/react-chat/display/message-appearance',
                 title: 'Message appearance',
+              },
+              {
+                pathname: '/x/react-chat/basics/variants-and-density',
+                title: 'Variants and density',
               },
               {
                 pathname: '/x/react-chat/display/message-parts-group',

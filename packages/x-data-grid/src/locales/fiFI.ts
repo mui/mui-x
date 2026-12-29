@@ -1,6 +1,8 @@
 import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
-import { getGridLocalization } from '../utils/getGridLocalization';
+import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocalization';
 import type { Localization } from '../utils/getGridLocalization';
+
+const localeFormatNumber = buildLocaleFormat('fi-FI');
 
 const fiFIGrid: Partial<GridLocaleText> = {
   // Root
@@ -225,18 +227,19 @@ const fiFIGrid: Partial<GridLocaleText> = {
   //   return `Remove sorting from ${columnName}`;
   // },
 
+  // Number format of the footer and pagination texts
+  formatNumber: localeFormatNumber,
+
   // Rows selected footer text
-  footerRowSelected: (count) =>
-    count !== 1
-      ? `${count.toLocaleString()} riviä valittu`
-      : `${count.toLocaleString()} rivi valittu`,
+  footerRowSelected: (count, formatNumber = localeFormatNumber) =>
+    count !== 1 ? `${formatNumber(count)} riviä valittu` : `${formatNumber(count)} rivi valittu`,
 
   // Total row amount footer text
   footerTotalRows: 'Rivejä yhteensä:',
 
   // Total visible row amount footer text
-  footerTotalVisibleRows: (visibleCount, totalCount) =>
-    `${visibleCount.toLocaleString()} / ${totalCount.toLocaleString()}`,
+  footerTotalVisibleRows: (visibleCount, totalCount, formatNumber = localeFormatNumber) =>
+    `${formatNumber(visibleCount)} / ${formatNumber(totalCount)}`,
 
   // Checkbox selection text
   checkboxSelectionHeaderName: 'Valintaruutu',
@@ -285,7 +288,8 @@ const fiFIGrid: Partial<GridLocaleText> = {
   //   from,
   //   to,
   //   count,
-  //   estimated
+  //   estimated,
+  //   formatNumber = localeFormatNumber
   // }) => {
   //   const unknownRowCount = count == null || count === -1;
   //   if (!estimated) {
@@ -313,7 +317,7 @@ const fiFIGrid: Partial<GridLocaleText> = {
   // rowReorderingAnnouncementMoved: ({
   //   position,
   //   total
-  // }) => `Row moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // rowReorderingAnnouncementEdge: ({
   //   direction
   // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
@@ -329,7 +333,7 @@ const fiFIGrid: Partial<GridLocaleText> = {
   //   columnName,
   //   position,
   //   total
-  // }) => `Column ${columnName} moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   // columnReorderingAnnouncementEdge: ({
   //   columnName,
   //   direction

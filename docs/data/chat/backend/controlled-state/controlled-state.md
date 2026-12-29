@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Controlled state
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatBox
@@ -175,7 +174,7 @@ The runtime still handles streaming, normalization, and derived state — you ju
 Each `ChatProvider` creates an isolated store.
 To render multiple independent chat surfaces, use separate `ChatBox` instances—each one creates its own provider internally.
 
-{{"demo": "../../material/context/MultipleInstances.js", "defaultCodeOpen": false, "bg": "inline"}}
+{{"demo": "../../basics/chatbox/MultipleInstances.js", "defaultCodeOpen": false, "bg": "inline"}}
 
 ## Provider props reference
 

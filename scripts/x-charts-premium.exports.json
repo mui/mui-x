@@ -75,6 +75,7 @@
   { "name": "BaseButtonPropsOverrides", "kind": "Interface" },
   { "name": "BaseDividerPropsOverrides", "kind": "Interface" },
   { "name": "BaseIconButtonPropsOverrides", "kind": "Interface" },
+  { "name": "BaseIconPropsOverrides", "kind": "Interface" },
   { "name": "BaseMenuItemPropsOverrides", "kind": "Interface" },
   { "name": "BaseMenuListPropsOverrides", "kind": "Interface" },
   { "name": "BasePopperPropsOverrides", "kind": "Interface" },

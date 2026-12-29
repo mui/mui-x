@@ -9,7 +9,6 @@ import { EventTimelinePremium } from '@mui/x-scheduler-premium/event-timeline-pr
 
 const features = { dependencies: dependenciesFeature };
 
-// The rows are sorted by title.
 const resources: SchedulerResource[] = [
   { id: 'design', title: 'Alice (Design)', eventColor: 'purple' },
   { id: 'backend', title: 'Ben (Backend)', eventColor: 'blue' },

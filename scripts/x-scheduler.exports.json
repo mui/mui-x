@@ -10,7 +10,7 @@
   { "name": "DayView", "kind": "Variable" },
   { "name": "DayViewProps", "kind": "Interface" },
   { "name": "EventCalendar", "kind": "Variable" },
-  { "name": "EventCalendarApiRef", "kind": "TypeAlias" },
+  { "name": "EventCalendarActions", "kind": "Interface" },
   { "name": "eventCalendarClasses", "kind": "Variable" },
   { "name": "EventCalendarClasses", "kind": "Interface" },
   { "name": "EventCalendarClassKey", "kind": "TypeAlias" },

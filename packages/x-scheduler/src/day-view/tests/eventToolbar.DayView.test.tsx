@@ -24,7 +24,7 @@ describe('DayView - event toolbar', () => {
       .singleDay('2025-07-03T10:00:00Z', 60)
       .build();
 
-    render(
+    const { setProps } = render(
       <StandaloneDayView
         events={[event]}
         resources={[]}
@@ -33,7 +33,7 @@ describe('DayView - event toolbar', () => {
       />,
     );
 
-    return { onEventsChange };
+    return { onEventsChange, setProps, event };
   }
 
   // `renderEvent`'s fixed array never actually removes the event from the DOM on delete (the
@@ -133,14 +133,15 @@ describe('DayView - event toolbar', () => {
     expect(screen.getByRole('textbox', { name: /Event title/i })).not.to.equal(null);
   });
 
-  it('should open the delete confirmation dialog instead of deleting immediately when the toolbar Delete is tapped', () => {
+  it('should open the delete confirmation dialog instead of deleting immediately when the toolbar Delete is tapped', async () => {
     window.matchMedia = createMatchMedia(true);
     const { onEventsChange } = renderEvent();
 
     fireEvent.click(getEvent());
     fireEvent.click(screen.getByRole('button', { name: 'Delete event' }));
+    // The dialog opens with focus on Cancel: waiting for it flushes the focus ripple of that button.
+    await screen.findByRole('dialog', { name: /delete this event/i });
 
-    expect(screen.getByRole('dialog', { name: /delete this event/i })).not.to.equal(null);
     expect(onEventsChange.mock.calls.length).to.equal(0);
     // The toolbar stays armed/mounted behind the confirmation dialog (which leaves it
     // `aria-hidden`, so it's queried by DOM presence rather than through a role query).
@@ -220,6 +221,23 @@ describe('DayView - event toolbar', () => {
     });
   });
 
+  it('should focus Show details if Delete disappears while confirmation is open', async () => {
+    window.matchMedia = createMatchMedia(true);
+    const { event, setProps } = renderEvent();
+
+    fireEvent.click(getEvent());
+    const deleteButton = screen.getByRole('button', { name: 'Delete event' });
+    act(() => deleteButton.focus());
+    fireEvent.click(deleteButton);
+    setProps({ events: [{ ...event, readOnly: true }] });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).to.equal(null);
+    });
+    expect(screen.getByRole('button', { name: 'Show details' })).toHaveFocus();
+  });
+
   it('should return focus to the toolbar Delete button after Cancel', async () => {
     window.matchMedia = createMatchMedia(true);
     renderEvent();
@@ -271,13 +289,52 @@ describe('DayView - event toolbar', () => {
     expect(screen.queryByRole('button', { name: 'Delete event' })).to.equal(null);
   });
 
-  it('should render the toolbar Delete button when `eventDeletion` is `true`', () => {
+  it('should move focus to Edit when deletion is disabled while Delete has focus', async () => {
     window.matchMedia = createMatchMedia(true);
-    renderEvent(vi.fn(), { eventDeletion: true });
+    const { setProps } = renderEvent();
 
     fireEvent.click(getEvent());
+    await act(async () => {
+      screen.getByRole('button', { name: 'Delete event' }).focus();
+    });
 
+    setProps({ eventDeletion: false });
+
+    await waitFor(() => {
+      expect(document.activeElement).to.equal(screen.getByRole('button', { name: 'Edit event' }));
+    });
+  });
+
+  it('should delete an editable event from the toolbar in a read-only scheduler', async () => {
+    window.matchMedia = createMatchMedia(true);
+    const { event, setProps, onEventsChange } = renderEvent(vi.fn(), { eventDeletion: true });
+    setProps({ readOnly: true, events: [{ ...event, readOnly: false }] });
+
+    fireEvent.click(getEvent());
+    fireEvent.click(screen.getByRole('button', { name: 'Delete event' }));
+    const dialog = screen.getByRole('dialog', { name: /delete this event/i });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete event' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).to.equal(null));
+    expect(onEventsChange.mock.calls[0][0]).to.deep.equal([]);
+  });
+
+  it('should keep focus on the event when it becomes read-only while armed', async () => {
+    window.matchMedia = createMatchMedia(true);
+    const { setProps, event } = renderEvent();
+
+    const trigger = getEvent();
+    fireEvent.click(trigger);
+    act(() => trigger.focus());
     expect(screen.getByRole('button', { name: 'Delete event' })).not.to.equal(null);
+
+    await act(async () => setProps({ events: [{ ...event, readOnly: true }] }));
+
+    expect(trigger).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Delete event' })).to.equal(null);
+    fireEvent.click(screen.getByRole('button', { name: 'Show details' }));
+    expect(screen.getByRole('dialog')).not.to.equal(null);
+    expect(screen.queryByRole('textbox', { name: /event title/i })).to.equal(null);
   });
 
   it('should close the confirmation dialog on Escape without deleting or disarming the toolbar', async () => {
@@ -286,9 +343,11 @@ describe('DayView - event toolbar', () => {
 
     fireEvent.click(getEvent());
     fireEvent.click(screen.getByRole('button', { name: 'Delete event' }));
-    // MUI focuses the dialog paper itself, not a specific action, once it opens.
-    const dialog = screen.getByRole('dialog', { name: /delete this event/i });
-    fireEvent.keyDown(dialog, { key: 'Escape' });
+    // The dialog opens with focus on Cancel: waiting for it flushes the focus ripple of that button.
+    await screen.findByRole('dialog', { name: /delete this event/i });
+    const cancelButton = screen.getByRole('button', { name: 'Cancel' });
+    expect(document.activeElement).to.equal(cancelButton);
+    fireEvent.keyDown(cancelButton, { key: 'Escape' });
 
     expect(onEventsChange.mock.calls.length).to.equal(0);
     await waitFor(() => {

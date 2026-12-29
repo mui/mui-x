@@ -1,6 +1,5 @@
 ---
 productId: x-scheduler
-title: React Scheduler component
 packageName: '@mui/x-scheduler'
 githubLabel: 'scope: scheduler'
 components: EventTimelinePremium
@@ -8,7 +7,7 @@ components: EventTimelinePremium
 
 # Event Timeline - Navigation
 
-<p class="description">Control the visible date and navigate programmatically with the imperative API.</p>
+<p class="description">Control the visible date and navigate programmatically with imperative actions.</p>
 
 {{"component": "@mui/internal-core-docs/ComponentLinkHeader", "design": false}}
 
@@ -40,37 +39,33 @@ return (
 
 :::
 
-## Imperative API
+## Imperative actions
 
-To use the `apiRef` object, initialize it with the `useEventTimelinePremiumApiRef()` hook:
+Pass a ref to the `actionsRef` prop to call the actions of the Event Timeline:
 
 ```tsx
-const apiRef = useEventTimelinePremiumApiRef();
+import type { EventTimelinePremiumActions } from '@mui/x-scheduler-premium/event-timeline-premium';
 
-return <EventTimelinePremium apiRef={apiRef} events={EVENTS} />;
+const actionsRef = React.useRef<EventTimelinePremiumActions>(null);
+
+return <EventTimelinePremium actionsRef={actionsRef} events={EVENTS} />;
 ```
 
-When your component first renders, `apiRef.current` is `undefined`.
-After the initial render, `apiRef` holds methods to interact imperatively with the Event Timeline.
+`actionsRef.current` is `null` until the component mounts.
 
 ### Set the visible date
 
-Use the `setVisibleDate()` API method to navigate to a given date:
+Use the `setVisibleDate()` action to navigate to a given date:
 
 ```ts
-apiRef.current.setVisibleDate({
-  // The DOM event that triggered the change (will be passed to onVisibleDateChange if provided).
-  event,
-  // The date to navigate to.
-  visibleDate,
-});
+actionsRef.current?.setVisibleDate(visibleDate);
 ```
 
-{{"demo": "ApiMethodSetVisibleDate.js", "defaultCodeOpen": false}}
+{{"demo": "ActionSetVisibleDate.js", "defaultCodeOpen": false}}
 
 ### Navigate to the next and previous range
 
-Use the `goToNextVisibleDate()` and `goToPreviousVisibleDate()` API methods to navigate forward and backward in time.
+Use the `goToNextVisibleDate()` and `goToPreviousVisibleDate()` actions to navigate forward and backward in time.
 The step size is automatically determined by the current preset:
 
 <!-- TODO: Remove this table once users can pass custom step ranges (#21359). -->
@@ -85,10 +80,10 @@ The step size is automatically determined by the current preset:
 
 ```ts
 // Navigate to the next date range
-apiRef.current.goToNextVisibleDate(event);
+actionsRef.current?.goToNextVisibleDate();
 
 // Navigate to the previous date range
-apiRef.current.goToPreviousVisibleDate(event);
+actionsRef.current?.goToPreviousVisibleDate();
 ```
 
 The steps move the visible date on the days of `displayTimezone`, and `onVisibleDateChange` receives an instant on the new day in that timezone.

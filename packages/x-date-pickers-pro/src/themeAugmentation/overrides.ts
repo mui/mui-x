@@ -13,7 +13,6 @@ import type {
   TimeRangePickerToolbarClassKey,
 } from '../TimeRangePicker';
 
-// prettier-ignore
 export interface PickersProComponentNameToClassKey {
   MuiDateRangeCalendar: DateRangeCalendarClassKey;
   MuiDateRangePickerDay: DateRangePickerDayClassKey;
@@ -26,8 +25,8 @@ export interface PickersProComponentNameToClassKey {
   MuiTimeRangePickerToolbar: TimeRangePickerToolbarClassKey;
 
   // Multi input range fields
-  MuiMultiInputDateRangeField: MultiInputDateRangeFieldClassKey;	
-  MuiMultiInputDateTimeRangeField: MultiInputDateTimeRangeFieldClassKey;	
+  MuiMultiInputDateRangeField: MultiInputDateRangeFieldClassKey;
+  MuiMultiInputDateTimeRangeField: MultiInputDateTimeRangeFieldClassKey;
   MuiMultiInputTimeRangeField: MultiInputTimeRangeFieldClassKey;
 }
 

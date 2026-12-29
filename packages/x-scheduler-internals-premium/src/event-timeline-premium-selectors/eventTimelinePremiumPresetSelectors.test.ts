@@ -226,7 +226,7 @@ describe('eventTimelinePremiumPresetSelectors', () => {
       };
 
       expect(() => eventTimelinePremiumPresetSelectors.config(invalidState)).to.throw(
-        /MUI X Scheduler: No configuration registered for preset "unknownPreset"/,
+        /Scheduler: No configuration registered for preset "unknownPreset"/,
       );
     });
 

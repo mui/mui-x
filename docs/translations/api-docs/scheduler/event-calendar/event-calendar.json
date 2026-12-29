@@ -1,8 +1,8 @@
 {
   "componentDescription": "",
   "propDescriptions": {
-    "apiRef": {
-      "description": "The ref object that allows Event Calendar manipulation. Can be instantiated with <code>useEventCalendarApiRef()</code>."
+    "actionsRef": {
+      "description": "<p>A ref to imperative actions.</p>\n<ul>\n<li><code>setVisibleDate</code>: Sets the visible date.</li>\n</ul>\n"
     },
     "areEventsDraggable": {
       "description": "Whether the event can be dragged to change its start and end dates without changing the duration."
@@ -349,9 +349,21 @@
       "description": "Styles applied to {{nodeName}}.",
       "nodeName": "the event context menu root element"
     },
+    "eventContextMenuCopyItem": {
+      "description": "Styles applied to {{nodeName}}.",
+      "nodeName": "the event context menu copy item element"
+    },
+    "eventContextMenuCutItem": {
+      "description": "Styles applied to {{nodeName}}.",
+      "nodeName": "the event context menu cut item element"
+    },
     "eventContextMenuDeleteItem": {
       "description": "Styles applied to {{nodeName}}.",
       "nodeName": "the event context menu delete item element"
+    },
+    "eventContextMenuDuplicateItem": {
+      "description": "Styles applied to {{nodeName}}.",
+      "nodeName": "the event context menu duplicate item element"
     },
     "eventContextMenuEditItem": {
       "description": "Styles applied to {{nodeName}}.",
@@ -612,6 +624,18 @@
     "eventToolbarEditButton": {
       "description": "Styles applied to {{nodeName}}.",
       "nodeName": "the armed-event toolbar edit button element"
+    },
+    "gridContextMenu": {
+      "description": "Styles applied to {{nodeName}}.",
+      "nodeName": "the grid context menu root element"
+    },
+    "gridContextMenuNewEventItem": {
+      "description": "Styles applied to {{nodeName}}.",
+      "nodeName": "the grid context menu new event item element"
+    },
+    "gridContextMenuPasteItem": {
+      "description": "Styles applied to {{nodeName}}.",
+      "nodeName": "the grid context menu paste item element"
     },
     "headerToolbar": {
       "description": "Styles applied to {{nodeName}}.",

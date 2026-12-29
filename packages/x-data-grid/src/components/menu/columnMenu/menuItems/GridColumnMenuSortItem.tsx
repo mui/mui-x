@@ -57,7 +57,12 @@ function GridColumnMenuSortItem(props: GridColumnMenuItemProps) {
         <rootProps.slots.baseMenuItem
           onClick={onSortMenuItemClick}
           data-value="asc"
-          iconStart={<rootProps.slots.columnMenuSortAscendingIcon fontSize="small" />}
+          iconStart={
+            <rootProps.slots.columnMenuSortAscendingIcon
+              fontSize="small"
+              {...rootProps.slotProps?.baseIcon}
+            />
+          }
         >
           {getLabel('columnMenuSortAsc')}
         </rootProps.slots.baseMenuItem>
@@ -66,7 +71,12 @@ function GridColumnMenuSortItem(props: GridColumnMenuItemProps) {
         <rootProps.slots.baseMenuItem
           onClick={onSortMenuItemClick}
           data-value="desc"
-          iconStart={<rootProps.slots.columnMenuSortDescendingIcon fontSize="small" />}
+          iconStart={
+            <rootProps.slots.columnMenuSortDescendingIcon
+              fontSize="small"
+              {...rootProps.slotProps?.baseIcon}
+            />
+          }
         >
           {getLabel('columnMenuSortDesc')}
         </rootProps.slots.baseMenuItem>
@@ -76,7 +86,10 @@ function GridColumnMenuSortItem(props: GridColumnMenuItemProps) {
           onClick={onSortMenuItemClick}
           iconStart={
             rootProps.slots.columnMenuUnsortIcon ? (
-              <rootProps.slots.columnMenuUnsortIcon fontSize="small" />
+              <rootProps.slots.columnMenuUnsortIcon
+                fontSize="small"
+                {...rootProps.slotProps?.baseIcon}
+              />
             ) : (
               <span />
             )

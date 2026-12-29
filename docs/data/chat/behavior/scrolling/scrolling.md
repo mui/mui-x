@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Scrolling
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatMessageList, ChatScrollToBottomAffordance
@@ -76,7 +75,7 @@ The affordance also supports an unseen-message count badge and an `aria-label` t
 
 The affordance's accessible name comes from the `scrollToBottomLabel` and `scrollToBottomWithCountLabel` locale strings — see [Localization](/x/react-chat/customization/structure/#localization) to translate them.
 The message list also renders a visually hidden `role="status"` live region (the `messageListStatus` slot) that announces when a streamed response starts and completes to screen readers.
-For the full keyboard and screen-reader model, see the [Accessibility](/x/react-chat/accessibility/) page and [Message list—Accessibility](/x/react-chat/material/message-list/#accessibility).
+For the full keyboard and screen-reader model, see the [Accessibility](/x/react-chat/accessibility/) page.
 
 ## Scrolling programmatically with a ref
 

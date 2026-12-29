@@ -24,7 +24,7 @@ export function GridColumnMenuPivotItem(props: GridColumnMenuItemProps) {
   return (
     <rootProps.slots.baseMenuItem
       onClick={openPivotSettings}
-      iconStart={<rootProps.slots.pivotIcon fontSize="small" />}
+      iconStart={<rootProps.slots.pivotIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />}
       disabled={isPivotPanelOpen}
     >
       {apiRef.current.getLocaleText('columnMenuManagePivot')}

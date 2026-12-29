@@ -1,6 +1,6 @@
 {
   "name": "@mui/x-data-grid-pro",
-  "version": "9.18.0",
+  "version": "9.20.0",
   "author": "MUI Team",
   "description": "The Pro plan edition of the MUI X Data Grid components.",
   "license": "SEE LICENSE IN LICENSE",
@@ -8,9 +8,7 @@
     "url": "https://github.com/mui/mui-x/issues"
   },
   "homepage": "https://mui.com/x/react-data-grid/",
-  "sideEffects": [
-    "**/*.css"
-  ],
+  "sideEffects": false,
   "publishConfig": {
     "access": "public",
     "directory": "build"
@@ -30,8 +28,8 @@
   ],
   "scripts": {
     "typescript": "tsc -p tsconfig.json",
-    "build": "code-infra build --tsgo",
-    "prebuild": "rimraf build tsconfig.build.tsbuildinfo"
+    "build": "code-infra build --tsgo --copy \"published-docs/**:docs\"",
+    "prebuild": "rimraf build tsconfig.build.tsbuildinfo && node ../../scripts/stagePublishedDocs.mjs data-grid --pointer"
   },
   "repository": {
     "type": "git",

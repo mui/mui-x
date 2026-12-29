@@ -165,7 +165,8 @@ packages/mcp/
 │   ├── version.ts          # reads the package version (works in the flat published layout)
 │   ├── docs/
 │   │   ├── handler.ts      # adapts the docs tools to MCP handlers
-│   │   └── register.ts     # builds + registers useMuiDocs / fetchDocs
+│   │   ├── register.ts     # registers useMuiDocs / fetchDocs before connect
+│   │   └── wait-for.ts     # waits for a promise with a time limit
 │   └── codegen/
 │       ├── handler.ts      # adapts generateReactCode to an MCP handler
 │       ├── progress.ts     # forwards codegen progress as MCP notifications
@@ -188,7 +189,8 @@ Published to npm as [@mui/mcp](https://www.npmjs.com/package/@mui/mcp). End user
 ## Troubleshooting
 
 - **Client doesn't see the server.** Verify the path in your client's config is absolute and points at the actual built file. Restart the client after editing config.
-- `MUI_DOCS_BASE_URL` **errors.** Default backend may be cold-starting (Render free tier). Wait a few seconds and retry, or point at a local backend via env var.
+- `MUI_DOCS_BASE_URL` **errors.** The default backend may be briefly unreachable (a deploy or an outage). Restart the server after a moment, or point at a local backend via env var.
+- **`useMuiDocs` has no package list, or says it is still loading.** The server waits up to 3s for the docs catalog at startup. If the catalog is slower, `useMuiDocs` is listed with a loading note, and the package list replaces it once loaded (announced with `notifications/tools/list_changed`). If your client ignores that notification, list the tools again. Package names like `@mui/material` work either way.
 - `Missing API key` **from** `generateReactCode`**.** Set `MUI_RECIPES_API_KEY` in your client's env. Create a key at console.mui.com/products/recipes/api-keys.
 - `Token exchange failed` **/ 401 on codegen.** Check `MUI_BACKEND_BASE_URL`. Default is `https://api.mui.com`; for local mui-backend, set it to `http://localhost:5002`. A 401 also means the API key was revoked: create a new one.
 - `Generation stream ended unexpectedly` **on codegen.** The recipes-backend SSE was truncated mid-stream (transient proxy hangup, backend restart, etc.). Retry.

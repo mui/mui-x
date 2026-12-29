@@ -1,6 +1,7 @@
 import type * as React from 'react';
 import type {
   ChartBaseButtonProps,
+  ChartBaseIconProps,
   ChartBaseIconButtonProps,
   ChartBaseToggleButtonProps,
   ChartBaseToggleButtonGroupProps,
@@ -8,6 +9,7 @@ import type {
 import type {
   BaseButtonPropsOverrides,
   BaseIconButtonPropsOverrides,
+  BaseIconPropsOverrides,
   BaseToggleButtonPropsOverrides,
   BaseToggleButtonGroupPropsOverrides,
 } from '../chartsSlotsComponentsProps';
@@ -18,6 +20,14 @@ export interface ChartsBaseSlots {
    * @default Button
    */
   baseButton: React.ComponentType<ChartBaseButtonProps & BaseButtonPropsOverrides>;
+  /**
+   * The component used to render the default icons.
+   * @default SvgIcon
+   */
+  baseIcon: React.ComponentType<
+    ChartBaseIconProps &
+      BaseIconPropsOverrides & { children?: React.ReactNode; ref?: React.Ref<SVGSVGElement> }
+  >;
   /**
    * The component used for icon buttons.
    * @default IconButton

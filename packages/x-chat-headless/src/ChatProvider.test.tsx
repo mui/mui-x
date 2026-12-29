@@ -94,7 +94,7 @@ describe('ChatProvider', () => {
 
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => renderHook(() => useChatStoreContext())).toThrow(
-      'MUI X Chat: useChatStoreContext must be used within a <ChatProvider> component',
+      'Chat: useChatStoreContext must be used within a <ChatProvider> component',
     );
     consoleErrorSpy.mockRestore();
   });
@@ -123,7 +123,7 @@ describe('ChatProvider', () => {
   it('throws from useChatStore outside the provider', () => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => renderHook(() => useChatStore())).toThrow(
-      'MUI X Chat: useChatStore must be used within a <ChatProvider> component',
+      'Chat: useChatStore must be used within a <ChatProvider> component',
     );
     consoleErrorSpy.mockRestore();
   });

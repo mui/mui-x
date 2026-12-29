@@ -40,8 +40,8 @@ Use the split layout when `ChatBox`'s default two-pane structure doesn't fit the
 
 ## See also
 
-- [No conversation history](/x/react-chat/material/examples/no-conversation-history/)—compose a thread without `ChatBox`.
-- [Message feed](/x/react-chat/material/examples/message-feed/)—display-only embed with no input.
+- [ChatBox—Using ChatProvider for a custom layout](/x/react-chat/basics/chatbox/#using-chatprovider-for-a-custom-layout)—compose a thread without `ChatBox`.
+- [Conversation](/x/react-chat/basics/conversation/)—omit the composer for a display-only view.
 
 ## API
 

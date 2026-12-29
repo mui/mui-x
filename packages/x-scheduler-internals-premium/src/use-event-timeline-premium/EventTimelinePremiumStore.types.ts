@@ -2,6 +2,7 @@ import type {
   SchedulerState,
   SchedulerParameters,
   SchedulerChangeEventDetails,
+  SchedulerActions,
 } from '@mui/x-scheduler-internals/internals';
 import type {
   EventTimelinePremiumPreset,
@@ -19,6 +20,17 @@ import type {
   EventTimelinePremiumDependenciesStoreFeature,
   EventTimelinePremiumStoreFeatures,
 } from '../internals/features/eventTimelinePremiumStoreFeatures';
+
+export interface EventTimelinePremiumActions extends SchedulerActions {
+  /**
+   * Goes to the next visible date span based on the current preset.
+   */
+  goToNextVisibleDate: () => void;
+  /**
+   * Goes to the previous visible date span based on the current preset.
+   */
+  goToPreviousVisibleDate: () => void;
+}
 
 export interface EventTimelinePremiumState extends SchedulerState, SchedulerDependenciesState {
   /**

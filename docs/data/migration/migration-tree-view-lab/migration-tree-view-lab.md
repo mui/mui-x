@@ -1,4 +1,5 @@
 ---
+title: Tree View - Migration from the lab
 productId: x-tree-view
 ---
 

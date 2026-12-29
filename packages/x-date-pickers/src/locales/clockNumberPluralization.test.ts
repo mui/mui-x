@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { ar } from './ar';
 import { esES } from './esES';
 import { caES } from './caES';
 import { itIT } from './itIT';
@@ -377,6 +378,30 @@ const cases: LocaleCase[] = [
       22: '22 minuty',
     },
   },
+  {
+    name: 'ar',
+    localeText: getLocaleText(ar),
+    hours: {
+      0: '0 ساعة',
+      1: 'ساعة واحدة',
+      2: 'ساعتان',
+      5: '5 ساعات',
+      11: '11 ساعةً',
+      12: '12 ساعةً',
+      21: '21 ساعةً',
+      22: '22 ساعةً',
+    },
+    minutes: {
+      0: '0 دقيقة',
+      1: 'دقيقة واحدة',
+      2: 'دقيقتان',
+      5: '5 دقائق',
+      11: '11 دقيقةً',
+      12: '12 دقيقةً',
+      21: '21 دقيقةً',
+      22: '22 دقيقةً',
+    },
+  },
 ];
 
 describe('locales: clock number pluralization', () => {
@@ -391,6 +416,16 @@ describe('locales: clock number pluralization', () => {
           expect(localeText.minutesClockNumberText!(String(count))).to.equal(minutes[count]);
         });
       });
+    });
+  });
+
+  describe('ar with Arabic-Indic digits', () => {
+    const localeText = getLocaleText(ar);
+
+    it('uses the numeric value to pick the plural form', () => {
+      expect(localeText.hoursClockNumberText!('٥')).to.equal('٥ ساعات');
+      expect(localeText.minutesClockNumberText!('٢')).to.equal('دقيقتان');
+      expect(localeText.secondsClockNumberText!('١١')).to.equal('١١ ثانيةً');
     });
   });
 });

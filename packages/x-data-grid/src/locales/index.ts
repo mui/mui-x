@@ -1,5 +1,5 @@
 // Keys are translated from enUS
-export * from './arSD';
+export * from './ar';
 export * from './beBY';
 export * from './bgBG';
 export * from './bnBD';

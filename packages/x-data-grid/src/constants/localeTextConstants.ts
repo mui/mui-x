@@ -1,7 +1,7 @@
 import type { GridLocaleText } from '../models/api/gridLocaleTextApi';
 import { buildLocaleFormat } from '../utils/getGridLocalization';
 
-const formatNumber = buildLocaleFormat('en-US');
+const localeFormatNumber = buildLocaleFormat('en-US');
 
 export const GRID_DEFAULT_LOCALE_TEXT: GridLocaleText = {
   // Root
@@ -229,18 +229,19 @@ export const GRID_DEFAULT_LOCALE_TEXT: GridLocaleText = {
     return `Remove sorting from ${columnName}`;
   },
 
+  // Number format of the footer and pagination texts
+  formatNumber: localeFormatNumber,
+
   // Rows selected footer text
-  footerRowSelected: (count) =>
-    count !== 1
-      ? `${count.toLocaleString()} rows selected`
-      : `${count.toLocaleString()} row selected`,
+  footerRowSelected: (count, formatNumber = localeFormatNumber) =>
+    count !== 1 ? `${formatNumber(count)} rows selected` : `${formatNumber(count)} row selected`,
 
   // Total row amount footer text
   footerTotalRows: 'Total Rows:',
 
   // Total visible row amount footer text
-  footerTotalVisibleRows: (visibleCount, totalCount) =>
-    `${visibleCount.toLocaleString()} of ${totalCount.toLocaleString()}`,
+  footerTotalVisibleRows: (visibleCount, totalCount, formatNumber = localeFormatNumber) =>
+    `${formatNumber(visibleCount)} of ${formatNumber(totalCount)}`,
 
   // Checkbox selection text
   checkboxSelectionHeaderName: 'Checkbox selection',
@@ -285,7 +286,7 @@ export const GRID_DEFAULT_LOCALE_TEXT: GridLocaleText = {
 
   // Pagination
   paginationRowsPerPage: 'Rows per page:',
-  paginationDisplayedRows: ({ from, to, count, estimated }) => {
+  paginationDisplayedRows: ({ from, to, count, estimated, formatNumber = localeFormatNumber }) => {
     const unknownRowCount = count == null || count === -1;
     if (!estimated) {
       return `${formatNumber(from)}–${formatNumber(to)} of ${!unknownRowCount ? formatNumber(count) : `more than ${formatNumber(to)}`}`;
@@ -313,7 +314,7 @@ export const GRID_DEFAULT_LOCALE_TEXT: GridLocaleText = {
   // Row reordering text
   rowReorderingHeaderName: 'Row reordering',
   rowReorderingAnnouncementMoved: ({ position, total }) =>
-    `Row moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+    `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   rowReorderingAnnouncementEdge: ({ direction }) =>
     `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
   rowReorderingAnnouncementSorted: () => "Rows can't be reordered while the grid is sorted.",
@@ -324,7 +325,7 @@ export const GRID_DEFAULT_LOCALE_TEXT: GridLocaleText = {
 
   // Column reordering text
   columnReorderingAnnouncementMoved: ({ columnName, position, total }) =>
-    `Column ${columnName} moved to position ${formatNumber(position)} of ${formatNumber(total)}.`,
+    `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
   columnReorderingAnnouncementEdge: ({ columnName, direction }) =>
     `Can't move column ${columnName} further ${direction === 'left' ? 'left' : 'right'}.`,
   columnReorderingAnnouncementDisabled: ({ columnName }) =>

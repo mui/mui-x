@@ -17,7 +17,7 @@ export default function EventCreationDuration() {
         defaultVisibleDate={defaultVisibleDate}
         onEventsChange={setEvents}
         defaultPreferences={{ isSidePanelOpen: false }}
-        eventCreation={{ duration: 60 }}
+        eventCreation={{ duration: 2, durationUnit: 'hour' }}
       />
     </div>
   );

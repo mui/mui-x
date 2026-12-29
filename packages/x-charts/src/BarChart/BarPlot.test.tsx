@@ -1,6 +1,7 @@
 import { screen, createRenderer } from '@mui/internal-test-utils';
 import * as React from 'react';
 import { describe, it, expect, vi } from 'vitest';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { ChartsContainer } from '../ChartsContainer';
 import { BarPlot } from './BarPlot';
 import { barClasses } from './barClasses';
@@ -139,5 +140,34 @@ describe('BarPlot', () => {
 
     const root = container.querySelector(`.${barClasses.root}.custom-bar-plot`);
     expect(root).not.to.equal(null);
+  });
+
+  it('should pass the props as ownerState to the bar label style overrides', () => {
+    const theme = createTheme({
+      components: {
+        MuiBarLabel: {
+          styleOverrides: {
+            root: ({ ownerState }) => ({ opacity: ownerState.seriesId === 's1' ? 0.5 : 1 }),
+          },
+        },
+      },
+    });
+
+    const { container } = render(
+      <ThemeProvider theme={theme}>
+        <ChartsContainer
+          series={[{ type: 'bar', id: 's1', data: [4], barLabel: 'value' }]}
+          width={100}
+          height={100}
+          xAxis={[{ scaleType: 'band', data: ['A'] }]}
+          yAxis={[{ min: 0, max: 10 }]}
+        >
+          <BarPlot skipAnimation />
+        </ChartsContainer>
+      </ThemeProvider>,
+    );
+
+    const label = container.querySelector(`.${barClasses.label}`);
+    expect(label).toHaveComputedStyle({ opacity: '0.5' });
   });
 });

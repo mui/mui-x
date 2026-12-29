@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Variants and density
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatBox
@@ -41,7 +40,7 @@ Compact mode applies the following changes to the message list:
 
 The demo below shows the compact variant applied to a `ChatBox`:
 
-{{"demo": "../../material/message-list/CompactVariant.js", "defaultCodeOpen": false, "bg": "inline"}}
+{{"demo": "CompactVariant.js", "defaultCodeOpen": false, "bg": "inline"}}
 
 ### When to use each variant
 
@@ -68,7 +67,7 @@ Three values are availableâ€”`compact`, `standard` (default), and `comfortable`â
 
 Use the toggle in the demo below to compare the three density levels:
 
-{{"demo": "../../material/message-list/DensityProp.js", "defaultCodeOpen": false, "bg": "inline"}}
+{{"demo": "DensityProp.js", "defaultCodeOpen": false, "bg": "inline"}}
 
 ### Density effects
 

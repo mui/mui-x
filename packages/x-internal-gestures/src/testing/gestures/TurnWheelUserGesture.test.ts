@@ -31,7 +31,7 @@ describe('TurnWheelUserGesture', () => {
     // @ts-expect-error, testing a missing target
     const turnWheelGesture = () => turnWheel(pointerManager, {});
     await expect(turnWheelGesture).rejects.toThrow(
-      'MUI X: Target element is required for turnWheel gesture',
+      'Target element is required for turnWheel gesture',
     );
   });
 

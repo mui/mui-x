@@ -285,7 +285,7 @@ Wrap your custom thread with a `ChatProvider` from `@mui/x-chat/headless` to wir
 
 ## See also
 
-- [Conversation list](/x/react-chat/material/conversation-list/) for the companion sidebar component.
+- [Conversation list](/x/react-chat/multi-conversation/conversation-list/) for the companion sidebar component.
 - [Customization](/x/react-chat/material/customization/) for the complete slot and slotProps reference.
 - [Slot overrides](/x/react-chat/material/examples/slot-overrides/) for a runnable demo using a `Paper` bubble.
 

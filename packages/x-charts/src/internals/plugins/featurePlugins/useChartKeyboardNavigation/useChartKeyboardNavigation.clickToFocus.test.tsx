@@ -83,6 +83,27 @@ describe('useChartKeyboardNavigation - click to focus', () => {
       expect(container.contains(document.activeElement)).to.equal(true);
     });
 
+    it('does not take the focus back after a click focus when the data changes', async () => {
+      function Test({ data }: { data: number[] }) {
+        return (
+          <React.Fragment>
+            <input />
+            <BarChart {...barProps} series={[{ id: 'A', data }]} />
+          </React.Fragment>
+        );
+      }
+      const { container, user, setProps } = render(<Test data={[10, 20, 30, 40]} />);
+      const input = container.querySelector('input')!;
+
+      await clickAt(user, container, getCenter(getBars(container)[0]));
+      await user.click(input);
+      expect(document.activeElement).to.equal(input);
+
+      setProps({ data: [15, 20, 30, 40] });
+
+      expect(document.activeElement).to.equal(input);
+    });
+
     it('resumes the keyboard navigation from the clicked item', async () => {
       const { container, user } = render(<BarChart {...barProps} />);
 

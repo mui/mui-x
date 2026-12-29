@@ -5,6 +5,7 @@ import type { RadarChartProps } from '@mui/x-charts/RadarChart';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { vi, describe, it, expect } from 'vitest';
 import { isJSDOM } from 'test/utils/skipIf';
+import { getCenter } from 'test/utils/charts/getCenter';
 import { chartsTooltipClasses } from '../ChartsTooltip';
 import { chartsSvgLayerClasses } from '../ChartsSvgLayer';
 import { radarClasses } from './radarClasses';
@@ -177,6 +178,91 @@ describe('<RadarChart />', () => {
       });
     },
   );
+
+  it.skipIf(isJSDOM)('should show the axis tooltip on keyboard navigation', async () => {
+    const expectTooltipNextToFocusIndicator = () => {
+      const focusIndicator = getCenter(document.querySelector('[fill="none"][stroke-width="2"]')!);
+      const tooltip = document
+        .querySelector<HTMLElement>(`.${chartsTooltipClasses.root}`)!
+        .getBoundingClientRect();
+      expect(tooltip.left + tooltip.width / 2).to.be.closeTo(focusIndicator.clientX, 1);
+      expect(focusIndicator.clientY - tooltip.bottom).to.be.within(8, 16);
+    };
+    const cellSelector = `.${chartsTooltipClasses.cell}, .${chartsTooltipClasses.root} caption`;
+
+    const { user } = render(
+      <div style={{ padding: 200 }}>
+        <RadarChart
+          {...radarConfig}
+          width={300}
+          height={300}
+          radar={{ metrics: ['A', 'B', 'C'] }}
+          series={[
+            { data: [10, 15, 20], label: 'Series 1' },
+            { data: [2, 3, 4], label: 'Series 2' },
+          ]}
+        />
+      </div>,
+    );
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+
+    await waitFor(() => {
+      const content = [...document.querySelectorAll<HTMLElement>(cellSelector)].map(
+        (cell) => cell.textContent,
+      );
+      expect(content).to.deep.equal(['A', 'Series 1', '10', 'Series 2', '2']);
+    });
+
+    await waitFor(expectTooltipNextToFocusIndicator);
+
+    await user.keyboard('[ArrowRight]');
+
+    await waitFor(() => {
+      const content = [...document.querySelectorAll<HTMLElement>(cellSelector)].map(
+        (cell) => cell.textContent,
+      );
+      expect(content).to.deep.equal(['B', 'Series 1', '15', 'Series 2', '3']);
+    });
+    await waitFor(expectTooltipNextToFocusIndicator);
+  });
+
+  it.skipIf(isJSDOM)('should move the axis highlight to the keyboard focus', async () => {
+    const { user, container } = render(
+      <RadarChart
+        {...radarConfig}
+        width={300}
+        height={300}
+        radar={{ metrics: ['A', 'B', 'C'] }}
+        series={[{ data: [10, 15, 20], label: 'Series 1' }]}
+      />,
+    );
+
+    const layerContainer = container.querySelector<HTMLElement>(
+      `.${chartsSvgLayerClasses.root}`,
+    )!.parentElement!;
+    const chartBox = layerContainer.getBoundingClientRect();
+    await user.pointer([
+      {
+        target: layerContainer,
+        coords: {
+          clientX: chartBox.left + chartBox.width * 0.25,
+          clientY: chartBox.top + chartBox.height * 0.7,
+        },
+      },
+    ]);
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+
+    await waitFor(() => {
+      const focusIndicator = getCenter(document.querySelector('[fill="none"][stroke-width="2"]')!);
+      const highlightDot = getCenter(document.querySelector(`.${radarClasses.axisHighlightDot}`)!);
+      expect(highlightDot.clientX).to.be.closeTo(focusIndicator.clientX, 1);
+      expect(highlightDot.clientY).to.be.closeTo(focusIndicator.clientY, 1);
+    });
+  });
 
   // https://github.com/mui/mui-x/issues/23697
   it('should not warn when the theme typography has responsive styles', () => {

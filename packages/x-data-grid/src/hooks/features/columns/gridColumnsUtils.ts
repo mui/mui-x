@@ -369,7 +369,7 @@ export const createColumnsState = ({
     columnsToKeep[field] = true;
     let existingState = columnsState.lookup[field];
 
-    if (isDuplicate) {
+    if (process.env.NODE_ENV !== 'production' && isDuplicate) {
       warnOnce(
         [
           `MUI X Data Grid: More than one column uses the field "${field}".`,

@@ -33,14 +33,20 @@ The message surface is built from:
 It derives the previous and next message, then decides whether the current message starts or ends a visual group:
 
 ```tsx
-<MessageGroup groupingWindowMs={300_000} index={index} messageId={id} />
+<MessageGroup
+  groupKey={createTimeWindowGroupKey(300_000)}
+  index={index}
+  messageId={id}
+/>
 ```
 
-Grouping is based on:
+Consecutive messages with the same `groupKey` value form one group.
+The default key uses:
 
 - Author identity.
 - Author role fallback when no explicit author id exists.
-- An adjustable grouping window in milliseconds.
+
+`createTimeWindowGroupKey(windowMs)` adds a time bucket of `windowMs` milliseconds to the author key, so a long pause starts a new group.
 
 `MessageGroup` exposes `isFirst` and `isLast` grouping state without manual row bookkeeping.
 
@@ -86,20 +92,26 @@ This pattern keeps grouping logic and row layout close together while still allo
 
 ## Default message-part renderers
 
-The headless package also exports helpers for common message parts:
+`Message.Content` renders each message part with a built-in renderer.
+To replace only one or two part types, pass `partRenderers` to `Chat.Root`.
+Part types that are not in the map keep the built-in rendering, including the Approve and Deny buttons on tool parts:
 
-- `getDefaultMessagePartRenderer()`
-- `renderDefaultTextPart()`
-- `renderDefaultReasoningPart()`
-- `renderDefaultToolPart()`
-- `renderDefaultDynamicToolPart()`
-- `renderDefaultFilePart()`
-- `renderDefaultSourceUrlPart()`
-- `renderDefaultSourceDocumentPart()`
-- `renderDefaultStepStartPart()`
-- `renderDefaultDataPart()`
+```tsx
+const partRenderers: ChatPartRendererMap = {
+  reasoning: ({ part }) => <CustomReasoningPanel part={part} />,
+};
 
-Use these helpers to keep the default rendering for most part types and selectively replace only one or two:
+<Chat.Root adapter={adapter} partRenderers={partRenderers}>
+  <MyChatLayout />
+</Chat.Root>;
+```
+
+The built-in renderers cover text, reasoning, tool parts, files, sources, step boundaries, and `data-*` parts.
+This makes them a good fit for progressive customization instead of full renderer rewrites.
+
+### Rendering parts in your own loop
+
+If you render the message parts yourself, `getDefaultMessagePartRenderer(part)` returns a basic fallback renderer for the part type:
 
 ```tsx
 function renderPart(part: ChatMessagePart, message: ChatMessage, index: number) {
@@ -113,8 +125,8 @@ function renderPart(part: ChatMessagePart, message: ChatMessage, index: number) 
 }
 ```
 
-The helpers cover text, reasoning, tool parts, files, sources, step boundaries, and `data-*` parts.
-This makes them a good fit for progressive customization instead of full renderer rewrites.
+The fallback for tool parts shows the tool state as text, without the Approve and Deny buttons.
+To handle tool parts in the `approval-requested` state, render your own controls and call `addToolApprovalResponse()` from `useChat()`.
 
 ## When to replace message rendering
 

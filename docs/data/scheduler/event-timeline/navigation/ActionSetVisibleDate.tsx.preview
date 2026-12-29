@@ -1,0 +1,16 @@
+<Button
+  variant="contained"
+  onClick={() => actionsRef.current?.setVisibleDate(new Date())}
+>
+  Navigate to today
+</Button>
+<div style={{ height: '500px', width: '100%', overflow: 'auto' }}>
+  <EventTimelinePremium
+    actionsRef={actionsRef}
+    events={events}
+    resources={resources}
+    defaultVisibleDate={defaultVisibleDate}
+    onEventsChange={setEvents}
+    defaultPreset="monthAndYear"
+  />
+</div>

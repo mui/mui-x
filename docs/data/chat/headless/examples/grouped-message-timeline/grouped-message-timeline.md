@@ -13,7 +13,7 @@ Use this pattern to render a thread that visually groups messages by author and 
 
 This pattern fits support timelines, collaboration surfaces, and assistant threads where readability and density outweigh per-message isolation.
 
-This example exercises `MessageGroup`, `groupingWindowMs`, the `Message.Avatar`/`Message.Content`/`Message.Meta` primitives, and grouped-versus-ungrouped owner state.
+This example exercises `MessageGroup`, `groupKey` with `createTimeWindowGroupKey()`, the `Message.Avatar`/`Message.Content`/`Message.Meta` primitives, and grouped-versus-ungrouped owner state.
 
 The demo below shows an author-grouped timeline that collapses repeated avatars and metadata within a short time window:
 
@@ -45,7 +45,7 @@ This is especially useful in support timelines, collaboration surfaces, and assi
 ## Design notes
 
 - `MessageGroup` keeps neighbor comparison logic out of the page layer.
-- `groupingWindowMs` is a presentation decision, so it belongs near the message row composition rather than in the data model.
+- The `groupKey` time window is a presentation decision, so it belongs near the message row composition rather than in the data model.
 
 ## See also
 

@@ -19,6 +19,7 @@ const config: Partial<BarChartProps> = {
   xAxis: [{ position: 'none' }],
   yAxis: [{ position: 'none' }],
   hideLegend: true,
+  skipAnimation: true,
   width: 400,
   height: 400,
 } as const;

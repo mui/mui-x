@@ -85,6 +85,8 @@ export const useRadialLineChartProps = (props: RadialLineChartProps) => {
     radiusAxis,
     skipAnimation,
     plugins: RADIAL_LINE_CHART_PLUGINS,
+    slots,
+    slotProps,
   };
 
   const gridProps: ChartsRadialGridProps | undefined = grid;

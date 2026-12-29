@@ -83,10 +83,10 @@ export default function GroupedMessageTimeline() {
               5 minute window
             </DemoToolbarButton>
             <DemoToolbarButton
-              onClick={() => setWindowMs(12 * 60_000)}
-              tone={windowMs === 12 * 60_000 ? 'accent' : 'default'}
+              onClick={() => setWindowMs(15 * 60_000)}
+              tone={windowMs === 15 * 60_000 ? 'accent' : 'default'}
             >
-              12 minute window
+              15 minute window
             </DemoToolbarButton>
           </Conversation.HeaderActions>
         </Conversation.Header>

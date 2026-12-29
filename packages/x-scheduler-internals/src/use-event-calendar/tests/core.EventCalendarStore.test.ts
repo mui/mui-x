@@ -24,13 +24,13 @@ describe('Core - EventCalendarStore', () => {
     it('should throw when the display timezone is the removed "system" alias', () => {
       expect(
         () => new EventCalendarStore({ ...DEFAULT_PARAMS, displayTimezone: 'system' }),
-      ).to.throw('MUI X Scheduler: The `displayTimezone` "system" is not a supported timezone.');
+      ).to.throw('Scheduler: The `displayTimezone` "system" is not a supported timezone.');
     });
 
     it.each(['IST', 'Not/A_Timezone'])(
       'should throw an error naming the display timezone %s when it is not a timezone identifier',
       (displayTimezone) => {
-        const message = `MUI X Scheduler: The \`displayTimezone\` "${displayTimezone}" is not a supported timezone.`;
+        const message = `Scheduler: The \`displayTimezone\` "${displayTimezone}" is not a supported timezone.`;
         expect(() => new EventCalendarStore({ ...DEFAULT_PARAMS, displayTimezone })).to.throw(
           message,
         );

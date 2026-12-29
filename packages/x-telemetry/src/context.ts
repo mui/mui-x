@@ -18,11 +18,12 @@ export interface TelemetryContextType {
       coreHash?: string | null;
       components?: Record<string, any> | null;
     } | null;
-    // A hash of the git remote URL. Identifies the repository.
+    // A hash of the normalized git remote URL. Identifies the repository.
     // Null when git is not available (e.g. Docker, CI, ignore-scripts).
     repoHash?: string | null;
-    // A hash of the nearest package.json name, resolved at install time walking up from cwd.
-    // In a monorepo this gives the root name. Null when no package.json with a name is found.
+    // A hash of the nearest package.json name, resolved at install time walking up from the
+    // directory the install was started from. In a monorepo this is usually the root name.
+    // Null when no package.json with a name is found.
     postinstallPackageNameHash?: string | null;
     // A hash of the package.json name, resolved at runtime via npm_package_name or fetch('/package.json').
     // In a monorepo this gives the individual app name. Null when not resolved.

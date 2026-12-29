@@ -178,7 +178,7 @@ const PickersSectionList = React.forwardRef(function PickersSectionList(
   const getRoot = (methodName: string) => {
     if (!rootRef.current) {
       throw new Error(
-        `MUI X: Cannot call sectionListRef.${methodName} before the mount of the component.`,
+        `Cannot call sectionListRef.${methodName} before the mount of the component.`,
       );
     }
 

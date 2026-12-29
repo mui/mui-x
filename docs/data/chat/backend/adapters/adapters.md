@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Adapters
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 ---

@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Read receipts
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 components: ChatUnreadMarker

@@ -5,6 +5,12 @@ export interface EventContextMenuClasses {
   eventContextMenuEditItem: string;
   /** Styles applied to the event context menu show details item element (read-only events). */
   eventContextMenuShowDetailsItem: string;
+  /** Styles applied to the event context menu duplicate item element. */
+  eventContextMenuDuplicateItem: string;
+  /** Styles applied to the event context menu copy item element. */
+  eventContextMenuCopyItem: string;
+  /** Styles applied to the event context menu cut item element. */
+  eventContextMenuCutItem: string;
   /** Styles applied to the event context menu delete item element. */
   eventContextMenuDeleteItem: string;
 }
@@ -15,6 +21,9 @@ export const eventContextMenuClassKeys: EventContextMenuClassKey[] = [
   'eventContextMenu',
   'eventContextMenuEditItem',
   'eventContextMenuShowDetailsItem',
+  'eventContextMenuDuplicateItem',
+  'eventContextMenuCopyItem',
+  'eventContextMenuCutItem',
   'eventContextMenuDeleteItem',
 ];
 
@@ -23,5 +32,8 @@ export const eventContextMenuSlots: Record<EventContextMenuClassKey, [EventConte
   eventContextMenu: ['eventContextMenu'],
   eventContextMenuEditItem: ['eventContextMenuEditItem'],
   eventContextMenuShowDetailsItem: ['eventContextMenuShowDetailsItem'],
+  eventContextMenuDuplicateItem: ['eventContextMenuDuplicateItem'],
+  eventContextMenuCopyItem: ['eventContextMenuCopyItem'],
+  eventContextMenuCutItem: ['eventContextMenuCutItem'],
   eventContextMenuDeleteItem: ['eventContextMenuDeleteItem'],
 };

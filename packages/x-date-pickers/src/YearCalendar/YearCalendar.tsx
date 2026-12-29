@@ -2,7 +2,6 @@
 import * as React from 'react';
 import PropTypes from 'prop-types';
 import clsx from 'clsx';
-import { useRtl } from '@mui/system/RtlProvider';
 import { shouldForwardProp } from '@mui/system/createStyled';
 import { styled, useThemeProps } from '@mui/material/styles';
 import useForkRef from '@mui/utils/useForkRef';
@@ -12,6 +11,7 @@ import useEventCallback from '@mui/utils/useEventCallback';
 import type { DefaultizedProps } from '@mui/x-internals/types';
 import { YearCalendarButton } from './YearCalendarButton';
 import { useNow } from '../internals/hooks/useUtils';
+import { useCalendarGridKeyDown } from '../internals/hooks/useCalendarGridKeyDown';
 import type { YearCalendarClasses } from './yearCalendarClasses';
 import { getYearCalendarUtilityClass } from './yearCalendarClasses';
 import type { YearCalendarProps } from './YearCalendar.types';
@@ -145,7 +145,6 @@ export const YearCalendar = React.forwardRef(function YearCalendar(
   });
 
   const now = useNow(timezone);
-  const isRtl = useRtl();
   const adapter = usePickerAdapter();
   const { ownerState } = usePickerPrivateContext();
 
@@ -183,38 +182,17 @@ export const YearCalendar = React.forwardRef(function YearCalendar(
     default: autoFocus ?? false,
   });
 
-  const changeHasFocus = useEventCallback((newHasFocus: boolean) => {
+  const changeHasFocus = (newHasFocus: boolean) => {
     setInternalHasFocus(newHasFocus);
+    onFocusedViewChange?.(newHasFocus);
+  };
 
-    if (onFocusedViewChange) {
-      onFocusedViewChange(newHasFocus);
-    }
-  });
-
-  const isYearDisabled = React.useCallback(
-    (dateToValidate: PickerValidDate) => {
-      if (disablePast && adapter.isBeforeYear(dateToValidate, now)) {
-        return true;
-      }
-      if (disableFuture && adapter.isAfterYear(dateToValidate, now)) {
-        return true;
-      }
-      if (minDate && adapter.isBeforeYear(dateToValidate, minDate)) {
-        return true;
-      }
-      if (maxDate && adapter.isAfterYear(dateToValidate, maxDate)) {
-        return true;
-      }
-
-      if (!shouldDisableYear) {
-        return false;
-      }
-
-      const yearToValidate = adapter.startOfYear(dateToValidate);
-      return shouldDisableYear(yearToValidate);
-    },
-    [disableFuture, disablePast, maxDate, minDate, now, shouldDisableYear, adapter],
-  );
+  const isYearDisabled = (dateToValidate: PickerValidDate) =>
+    (disablePast && adapter.isBeforeYear(dateToValidate, now)) ||
+    (disableFuture && adapter.isAfterYear(dateToValidate, now)) ||
+    (minDate && adapter.isBeforeYear(dateToValidate, minDate)) ||
+    (maxDate && adapter.isAfterYear(dateToValidate, maxDate)) ||
+    (shouldDisableYear?.(adapter.startOfYear(dateToValidate)) ?? false);
 
   const handleYearSelection = useEventCallback((_event: React.UIEvent, year: number) => {
     if (readOnly) {
@@ -225,7 +203,7 @@ export const YearCalendar = React.forwardRef(function YearCalendar(
     handleValueChange(newDate);
   });
 
-  const focusYear = useEventCallback((year: number) => {
+  const handleYearFocus = useEventCallback((_event: React.SyntheticEvent, year: number) => {
     if (!isYearDisabled(adapter.setYear(value ?? referenceDate, year))) {
       setFocusedYear(year);
       changeHasFocus(true);
@@ -234,46 +212,16 @@ export const YearCalendar = React.forwardRef(function YearCalendar(
   });
 
   React.useEffect(() => {
-    setFocusedYear((prevFocusedYear) =>
-      selectedYear !== null && prevFocusedYear !== selectedYear ? selectedYear : prevFocusedYear,
-    );
+    if (selectedYear !== null) {
+      setFocusedYear(selectedYear);
+    }
   }, [selectedYear]);
 
-  const verticalDirection = yearsOrder !== 'desc' ? yearsPerRow * 1 : yearsPerRow * -1;
-  const horizontalDirection =
-    (isRtl && yearsOrder === 'asc') || (!isRtl && yearsOrder === 'desc') ? -1 : 1;
-
-  const handleKeyDown = useEventCallback((event: React.KeyboardEvent, year: number) => {
-    switch (event.key) {
-      case 'ArrowUp':
-        focusYear(year - verticalDirection);
-        event.preventDefault();
-        break;
-      case 'ArrowDown':
-        focusYear(year + verticalDirection);
-        event.preventDefault();
-        break;
-      case 'ArrowLeft':
-        focusYear(year - horizontalDirection);
-        event.preventDefault();
-        break;
-      case 'ArrowRight':
-        focusYear(year + horizontalDirection);
-        event.preventDefault();
-        break;
-      case 'Enter':
-      case ' ':
-        handleYearSelection(event, year);
-        event.preventDefault();
-        break;
-      default:
-        break;
-    }
-  });
-
-  const handleYearFocus = useEventCallback((event: React.FocusEvent, year: number) => {
-    focusYear(year);
-  });
+  const handleKeyDown = useCalendarGridKeyDown(
+    yearsOrder === 'desc' ? -yearsPerRow : yearsPerRow,
+    handleYearFocus,
+    handleYearSelection,
+  );
 
   const scrollerRef = React.useRef<HTMLDivElement>(null);
   const handleRef = useForkRef(ref, scrollerRef);

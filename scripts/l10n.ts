@@ -294,6 +294,12 @@ function countryToFlag(isoCode: string) {
     : isoCode;
 }
 
+function getLanguageTag(importName: string) {
+  return importName.length > 2
+    ? `${importName.slice(0, 2).toLowerCase()}-${importName.slice(2).toUpperCase()}`
+    : importName;
+}
+
 interface MissingKey {
   currentLineContent: string;
   lineIndex: number;
@@ -312,12 +318,9 @@ async function generateReport(missingTranslations: MissingTranslations) {
   const lastCommitRef = await git('log -n 1 --pretty="format:%H"');
   const lines: string[] = [];
   Object.entries(missingTranslations).forEach(([languageCode, infoPerPackage]) => {
-    lines.push('');
-    lines.push(
-      `### ${countryToFlag(languageCode.slice(2))} ${languageCode.slice(0, 2)}-${languageCode.slice(
-        2,
-      )}`,
-    );
+    const languageTag = getLanguageTag(languageCode);
+    const flag = countryToFlag(languageCode.slice(2));
+    lines.push('', flag ? `### ${flag} ${languageTag}` : `### ${languageTag}`);
 
     packagesWithL10n.forEach(({ key: packageKey, reportName, localesRelativePath }) => {
       const info = infoPerPackage[packageKey];
@@ -381,10 +384,7 @@ const generateDocReport = async (
         return;
       }
 
-      const languageTag =
-        importName.length > 2
-          ? `${importName.slice(0, 2).toLowerCase()}-${importName.slice(2).toUpperCase()}`
-          : importName;
+      const languageTag = getLanguageTag(importName);
       const localeName = localeNames[languageTag as keyof typeof localeNames];
 
       if (localeName === undefined) {

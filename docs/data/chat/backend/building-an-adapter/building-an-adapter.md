@@ -1,6 +1,5 @@
 ---
 productId: x-chat
-title: Building an adapter
 packageName: '@mui/x-chat'
 components: ChatBox
 githubLabel: 'scope: chat'

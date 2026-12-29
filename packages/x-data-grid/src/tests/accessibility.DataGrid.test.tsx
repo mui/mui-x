@@ -181,6 +181,35 @@ describe('<DataGrid /> - Accessibility', () => {
     );
   });
 
+  // See https://github.com/mui/mui-x/issues/24660
+  it('should only expose the overlay as a row when there are no visible columns', () => {
+    render(
+      <div style={{ width: 300, height: 300 }}>
+        <DataGrid {...baselineProps} columnVisibilityModel={{ id: false }} />
+      </div>,
+    );
+
+    const headers = document.querySelector<HTMLElement>(`.${gridClasses.columnHeaders}`)!;
+    expect(within(headers).queryByRole('row')).to.equal(null);
+    expect(headers.querySelector('[aria-rowindex]')).to.equal(null);
+
+    const cell = screen
+      .getByRole('button', { name: 'Manage columns' })
+      .closest('[role="gridcell"]');
+    expect(cell).not.to.equal(null);
+    expect(cell!.parentElement).to.have.attribute('role', 'row');
+  });
+
+  it('should not expose the overlay as a row when there are visible columns', () => {
+    render(
+      <div style={{ width: 300, height: 300 }}>
+        <DataGrid {...baselineProps} rows={[]} />
+      </div>,
+    );
+
+    expect(screen.getByText('No rows').closest('[role="row"]')).to.equal(null);
+  });
+
   it('should not describe the keyboard reorder keys, which need Pro', () => {
     render(
       <div style={{ width: 300, height: 300 }}>

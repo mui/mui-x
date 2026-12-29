@@ -31,9 +31,9 @@ export function BarPreviewPlot(props: BarPreviewPlotProps) {
 
   return (
     <g>
-      {completedData.map(({ seriesId, layout, xOrigin, yOrigin, data }) => (
+      {completedData.map(({ seriesId, layout, data }) => (
         <g key={seriesId}>
-          {data.map(({ dataIndex, color, x, y, width, height }) => {
+          {data.map(({ dataIndex, color, x, y, xOrigin, yOrigin, width, height }) => {
             return (
               <BarElement
                 key={dataIndex}

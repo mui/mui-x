@@ -30,7 +30,12 @@ export function GridColumnMenuRowGroupItem(props: GridColumnMenuItemProps) {
         onClick={ungroupColumn}
         key={field}
         disabled={!groupedColumn.groupable}
-        iconStart={<rootProps.slots.columnMenuUngroupIcon fontSize="small" />}
+        iconStart={
+          <rootProps.slots.columnMenuUngroupIcon
+            fontSize="small"
+            {...rootProps.slotProps?.baseIcon}
+          />
+        }
       >
         {apiRef.current.getLocaleText('unGroupColumn')(name)}
       </rootProps.slots.baseMenuItem>

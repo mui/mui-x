@@ -1,11 +1,10 @@
 ---
 productId: x-chat
-title: Hooks Reference
 packageName: '@mui/x-chat'
 githubLabel: 'scope: chat'
 ---
 
-# Chat - Hooks Reference
+# Chat - Hooks reference
 
 <p class="description">Read chat state and trigger runtime actions from your own components using hooks exported from <code>@mui/x-chat/headless</code>.</p>
 

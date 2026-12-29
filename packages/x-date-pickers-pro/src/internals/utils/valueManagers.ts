@@ -61,7 +61,7 @@ export const rangeValueManager: RangePickerValueManager = {
     const timezoneEnd = adapter.isValid(value[1]) ? adapter.getTimezone(value[1]) : null;
 
     if (timezoneStart != null && timezoneEnd != null && timezoneStart !== timezoneEnd) {
-      throw new Error('MUI X: The timezone of the start and the end date should be the same.');
+      throw new Error('The timezone of the start and the end date should be the same.');
     }
 
     return timezoneStart ?? timezoneEnd;

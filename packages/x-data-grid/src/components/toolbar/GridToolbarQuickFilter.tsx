@@ -90,7 +90,7 @@ const GridQuickFilterTrigger = styled(ToolbarButton, {
 // Currently causes react-docgen to fail
 const GridQuickFilterTextField = styled(
   (_props: GridSlotProps['baseTextField']) => {
-    throw new Error('MUI X: Failed assertion: should not be rendered');
+    throw new Error('Failed assertion: should not be rendered');
   },
   {
     name: 'MuiDataGrid',
@@ -144,7 +144,10 @@ function GridToolbarQuickFilter(props: GridToolbarQuickFilterProps) {
                     color="default"
                     aria-disabled={state.expanded}
                   >
-                    <rootProps.slots.quickFilterIcon fontSize="small" />
+                    <rootProps.slots.quickFilterIcon
+                      fontSize="small"
+                      {...rootProps.slotProps?.baseIcon}
+                    />
                   </GridQuickFilterTrigger>
                 </rootProps.slots.baseTooltip>
               )}
@@ -160,7 +163,12 @@ function GridToolbarQuickFilter(props: GridToolbarQuickFilterProps) {
                   size="small"
                   slotProps={{
                     input: {
-                      startAdornment: <rootProps.slots.quickFilterIcon fontSize="small" />,
+                      startAdornment: (
+                        <rootProps.slots.quickFilterIcon
+                          fontSize="small"
+                          {...rootProps.slotProps?.baseIcon}
+                        />
+                      ),
                       endAdornment: controlProps.value ? (
                         <QuickFilterClear
                           render={
@@ -171,7 +179,10 @@ function GridToolbarQuickFilter(props: GridToolbarQuickFilterProps) {
                                 'toolbarQuickFilterDeleteIconLabel',
                               )}
                             >
-                              <rootProps.slots.quickFilterClearIcon fontSize="small" />
+                              <rootProps.slots.quickFilterClearIcon
+                                fontSize="small"
+                                {...rootProps.slotProps?.baseIcon}
+                              />
                             </rootProps.slots.baseIconButton>
                           }
                         />
