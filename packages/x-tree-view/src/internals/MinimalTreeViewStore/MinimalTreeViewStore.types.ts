@@ -133,8 +133,7 @@ export interface MinimalTreeViewParameters<
    * @default 'hidden'
    */
   disabledCheckboxVisibility?:
-    | TreeViewDisabledCheckboxVisibility
-    | ((item: R) => TreeViewDisabledCheckboxVisibility);
+    TreeViewDisabledCheckboxVisibility | ((item: R) => TreeViewDisabledCheckboxVisibility);
   /**
    * Used to determine the string label for a given item.
    *

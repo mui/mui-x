@@ -1783,7 +1783,10 @@ describeTreeView<TreeViewAnyStore>(
         });
 
         describe('disabledCheckboxVisibility prop', () => {
-          const items = [{ id: '1', children: [{ id: '1.1' }] }, { id: '2', children: [] }];
+          const items = [
+            { id: '1', children: [{ id: '1.1' }] },
+            { id: '2', children: [] },
+          ];
           const isItemSelectionDisabled = (item: any) => item.id !== '1.1';
 
           it('should render a disabled checkbox when the item is not selectable', () => {
