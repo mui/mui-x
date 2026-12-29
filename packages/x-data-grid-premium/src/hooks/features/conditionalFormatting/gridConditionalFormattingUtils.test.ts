@@ -134,10 +134,15 @@ describe('gridConditionalFormattingUtils', () => {
       ].forEach((value) => expect(getTimeFormula(value), value).to.equal(expected));
     });
 
-    it('exports the automatic text color unless a later rule of the column sets one', () => {
+    it('exports the automatic text color, after the rules when a later one sets a color', () => {
       const getColors = (model: GridConditionalFormattingModel) =>
         getConditionalFormattingExcelOptions(model, layout, undefined).map(
-          ({ rules: [rule] }) => rule.style?.font?.color?.argb,
+          ({ ref, rules: [rule] }) => [
+            ref[0],
+            rule.priority,
+            rule.style?.font?.color?.argb,
+            rule.style?.fill !== undefined,
+          ],
         );
       const rule = (
         field: string,
@@ -150,13 +155,46 @@ describe('gridConditionalFormattingUtils', () => {
       });
       const background = rule('price', { backgroundColor: '#1b5e20' });
       expect(getColors([background, rule('name', { color: '#ff0000' })])).to.deep.equal([
-        'FFFFFFFF',
-        'FFFF0000',
+        ['B', 1, 'FFFFFFFF', true],
+        ['A', 2, 'FFFF0000', false],
       ]);
-      expect(getColors([background, rule('price', { color: '#ff0000' })])).to.deep.equal([
+      expect(getColors([rule('price', { color: '#ff0000' }), background])).to.deep.equal([
+        ['B', 1, 'FFFF0000', false],
+        ['B', 2, 'FFFFFFFF', true],
+      ]);
+      // Every automatic color of the column moves, so the first one still wins.
+      const light = rule('price', { backgroundColor: '#ffff00' });
+      expect(getColors([background, rule('price', { color: '#ff0000' }), light])).to.deep.equal([
+        ['B', 1, undefined, true],
+        ['B', 2, 'FFFF0000', false],
+        ['B', 3, undefined, true],
+        ['B', 4, 'FFFFFFFF', false],
+        ['B', 6, 'FF000000', false],
+      ]);
+    });
+
+    it('starts a new conditional format when there are more ranges than Office documents', () => {
+      const options = getConditionalFormattingExcelOptions(
+        [
+          {
+            type: 'highlight',
+            fields: ['price'],
+            condition: { type: 'cell', operator: 'greaterThan', value: 1 },
+            style: { color: '#ff0000' },
+          },
+        ],
+        {
+          ...layout,
+          rowRuns: Array.from({ length: 8193 }, (_, i): [number, number] => [i * 2 + 2, i * 2 + 2]),
+        },
         undefined,
-        'FFFF0000',
-      ]);
+      );
+      expect(options.map(({ ref }) => ref.split(' ').length)).to.deep.equal([8192, 1]);
+      expect(options[1].ref).to.equal('B16386:B16386');
+      expect(options[1].rules[0]).to.deep.include({
+        priority: 1,
+        formulae: ['AND(ISNUMBER(B16386),B16386>1)'],
+      });
     });
 
     it('keeps number rules off date columns and date rules off number columns', () => {

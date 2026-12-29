@@ -2,7 +2,11 @@
 import * as React from 'react';
 import type { RefObject } from '@mui/x-internals/types';
 import { warnOnce } from '@mui/x-internals/warning';
-import { gridColumnLookupSelector, useGridEvent } from '@mui/x-data-grid-pro';
+import {
+  gridColumnLookupSelector,
+  gridRowsLookupSelector,
+  useGridEvent,
+} from '@mui/x-data-grid-pro';
 import type { GridRowId, GridValidRowModel } from '@mui/x-data-grid-pro';
 import { useGridApiMethod, useGridRegisterPipeProcessor } from '@mui/x-data-grid-pro/internals';
 import type {
@@ -121,16 +125,26 @@ export const useGridConditionalFormatting = (
       const computedRevision = gridComputedColumnsRevisionSelector(apiRef);
       const columnsLookup = gridColumnLookupSelector(apiRef);
       const aggregationLookup = gridAggregationLookupSelector(apiRef);
+      // A `valueGetter` can read the other rows.
+      const rowsLookup = gridRowsLookupSelector(apiRef);
       const { inputs } = cache;
       if (
         inputs[0] !== model ||
         inputs[1] !== formulaLookup ||
         inputs[2] !== computedRevision ||
         inputs[3] !== columnsLookup ||
-        inputs[4] !== aggregationLookup
+        inputs[4] !== aggregationLookup ||
+        inputs[5] !== rowsLookup
       ) {
         cache.classNames = new WeakMap();
-        cache.inputs = [model, formulaLookup, computedRevision, columnsLookup, aggregationLookup];
+        cache.inputs = [
+          model,
+          formulaLookup,
+          computedRevision,
+          columnsLookup,
+          aggregationLookup,
+          rowsLookup,
+        ];
       }
 
       let rowClassNames = cache.classNames.get(row);

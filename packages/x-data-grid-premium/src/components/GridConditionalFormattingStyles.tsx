@@ -21,7 +21,5 @@ export function GridConditionalFormattingStyles() {
   if (css === '') {
     return null;
   }
-  // As a child, React 18 escapes the `>` of the selectors on the server.
-  // eslint-disable-next-line react/no-danger
-  return <style nonce={rootProps.nonce} dangerouslySetInnerHTML={{ __html: css }} />;
+  return <style nonce={rootProps.nonce}>{css}</style>;
 }

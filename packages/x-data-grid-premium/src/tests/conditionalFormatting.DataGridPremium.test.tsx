@@ -198,6 +198,43 @@ describe('<DataGridPremium /> - Conditional formatting', () => {
     expect(getParentClassName()).to.match(/MuiDataGrid-conditionalFormatting-\d+-0/);
   });
 
+  it('follows a `valueGetter` that reads the other rows', async () => {
+    render(
+      <Test
+        columns={[
+          { field: 'price', type: 'number' },
+          {
+            field: 'share',
+            type: 'number',
+            valueGetter: (_value, row, _column, gridApiRef) => {
+              const total = gridApiRef.current
+                .getAllRowIds()
+                .reduce((sum: number, id) => sum + gridApiRef.current.getRow(id)!.price, 0);
+              return (row.price / total) * 100;
+            },
+          },
+        ]}
+        conditionalFormatting={[
+          {
+            ...expensive[0],
+            fields: ['share'],
+            condition: { type: 'cell', operator: 'greaterThan', value: 50 },
+          },
+        ]}
+      />,
+    );
+    expect(getRuleIndexes(2, 1)).to.deep.equal([0]);
+
+    await act(async () => apiRef.current?.updateRows([{ id: 0, price: 100 }]));
+    // Mounts the cell again.
+    await act(async () =>
+      apiRef.current?.setFilterModel({ items: [{ field: 'price', operator: '>', value: '50' }] }),
+    );
+    await act(async () => apiRef.current?.setFilterModel({ items: [] }));
+    expect(getRuleIndexes(2, 1)).to.deep.equal([]);
+    expect(getRuleIndexes(0, 1)).to.deep.equal([0]);
+  });
+
   it('adds the class names of the rules to the matching cells', () => {
     render(
       <Test

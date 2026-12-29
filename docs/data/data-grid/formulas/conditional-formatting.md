@@ -42,6 +42,7 @@ The operators are `equal`, `notEqual`, `greaterThan`, `greaterThanOrEqual`, `les
 `between` and `notBetween` also read the upper bound from `valueTo`. Both bounds are inclusive.
 
 A number is compared with number cells, a date with date cells, and a string with text cells.
+Text cells are compared by their formatted value, like the label of a single select option: for `{ value: 1, label: 'Low' }`, use `'Low'` and not `1`.
 Other cells, including boolean cells, never match, except with `notEqual` and `notBetween`, which match every cell the positive operator does not.
 On a date column, a date can also be an ISO string: a full timestamp, as dates are once a saved state is parsed from JSON, or a local day like `'2024-01-01'`.
 On a `date` column, only the day is compared. On a `dateTime` column, the time counts too.
@@ -127,6 +128,7 @@ The rules are part of the [exported state](/x/react-data-grid/state/#save-and-re
 
 The [Excel export](/x/react-data-grid/export/#excel-export) writes each rule as a conditional format on the exported columns, so the styles follow the data when it changes in Excel.
 Only the `style` of a rule is exported: a rule with a `className` and no `style` formats the grid but not the exported file.
+When one rule underlines a cell and another strikes it through, Excel shows both, while the grid shows the one of the first rule.
 
 Formula conditions are exported when the formula feature is injected and the formula only calls registered functions.
 A rule whose formula references a column that is not exported is skipped.

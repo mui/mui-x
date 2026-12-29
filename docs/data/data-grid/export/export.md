@@ -287,6 +287,8 @@ With Excel export, users can translate the column types and tree structures of a
 
 Columns with types `'boolean'`, `'number'`, `'singleSelect'`, `'date'`, and `'dateTime'` are exported in their corresponding type in Excel. Please ensure the `rows` values have the correct type, you can always [convert them](/x/react-data-grid/column-definition/#converting-types) as needed.
 
+The rules of the [conditional formatting](/x/react-data-grid/conditional-formatting/) are exported as Excel conditional formats.
+
 The excel export option will appear in the default toolbar export menu by passing the `showToolbar` prop to `<DataGridPremium />`, as shown in the demo below.
 
 {{"demo": "ExcelExport.js", "bg": "inline", "defaultCodeOpen": false}}

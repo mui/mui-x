@@ -214,25 +214,30 @@ export function getConditionalFormattingExcelStyle(
 }
 
 /**
- * The style to export: a background-only rule gets the text color the grid gives it. Not when
- * a later rule sets one on a shared column: it wins in the grid, and would lose in Excel.
+ * The columns where a background-only rule comes before a rule that sets a text color.
+ * That color wins over the automatic one in the grid, but Excel gives priority to the first rule.
  */
-function getExportedStyle(model: GridConditionalFormattingModel, index: number) {
-  const rule = model[index];
-  const style = sanitizeConditionalFormattingStyle(rule.style);
-  if (style.backgroundColor === undefined || style.color !== undefined) {
-    return style;
-  }
-  const hasLaterColor = model
-    .slice(index + 1)
-    .some(
-      (other) =>
-        isConditionalFormattingHighlightRule(other) &&
-        other.fields.some((field) => rule.fields.includes(field)) &&
-        sanitizeConditionalFormattingStyle(other.style).color !== undefined,
-    );
-  return hasLaterColor ? style : { ...style, color: getContrastTextColor(style.backgroundColor) };
+function getFieldsWithLaterColor(model: GridConditionalFormattingModel) {
+  const automaticFields = new Set<string>();
+  const fields = new Set<string>();
+  model.forEach((rule) => {
+    if (!isConditionalFormattingHighlightRule(rule)) {
+      return;
+    }
+    const { color, backgroundColor } = sanitizeConditionalFormattingStyle(rule.style);
+    rule.fields.forEach((field) => {
+      if (color !== undefined && automaticFields.has(field)) {
+        fields.add(field);
+      } else if (color === undefined && backgroundColor !== undefined) {
+        automaticFields.add(field);
+      }
+    });
+  });
+  return fields;
 }
+
+// The limit Microsoft documents for Office, see https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oi29500/124de93f-54d6-4d61-ad5a-e8548f7680b2.
+const EXCEL_MAX_RANGES = 8192;
 
 export interface ConditionalFormattingExcelLayout {
   fieldToColumnLetter: Map<string, string>;
@@ -244,8 +249,11 @@ export interface ConditionalFormattingExcelLayout {
 }
 
 /**
- * One Excel conditional format per rule and exported column, with the formula
- * written for the first formatted row. Rules that cannot be exported are skipped.
+ * One Excel conditional format per rule and exported column, with the formula written
+ * for its first row. Rules that cannot be exported are skipped.
+ * The automatic text color of a background-only rule goes with its background, or after
+ * all the rules when a later rule sets a color. Not always after: a single format per
+ * rule is easier to edit in Excel.
  * @param {GridConditionalFormattingModel} model The rules.
  * @param {ConditionalFormattingExcelLayout} layout Where the exported columns and rows are.
  * @param {Function} getFormulaExcelFormula Converts the formula of a `formula` condition.
@@ -264,47 +272,79 @@ export function getConditionalFormattingExcelOptions(
 ): ConditionalFormattingOptions[] {
   const { fieldToColumnLetter, fieldToColumnType, rowRuns } = layout;
   const options: ConditionalFormattingOptions[] = [];
-  if (rowRuns.length === 0) {
-    return options;
+  // Written last: Excel for the web follows the order of the file, not the priority.
+  const automaticColorOptions: ConditionalFormattingOptions[] = [];
+  const rowRunChunks: [number, number][][] = [];
+  for (let i = 0; i < rowRuns.length; i += EXCEL_MAX_RANGES) {
+    rowRunChunks.push(rowRuns.slice(i, i + EXCEL_MAX_RANGES));
   }
-  const firstRowNumber = rowRuns[0][0];
+  const fieldsWithLaterColor = getFieldsWithLaterColor(model);
   model.forEach((rule, index) => {
     if (!isConditionalFormattingHighlightRule(rule)) {
       return;
     }
-    const style = getConditionalFormattingExcelStyle(getExportedStyle(model, index));
+    const ruleStyle = sanitizeConditionalFormattingStyle(rule.style);
+    const { backgroundColor, color } = ruleStyle;
+    const automaticColor =
+      backgroundColor !== undefined && color === undefined
+        ? getContrastTextColor(backgroundColor)
+        : undefined;
+    const style = getConditionalFormattingExcelStyle(ruleStyle);
     if (style === null) {
       return;
     }
+    const styleWithColor = getConditionalFormattingExcelStyle({
+      ...ruleStyle,
+      color: color ?? automaticColor,
+    })!;
     const { condition } = rule;
-    // Only reads other columns: the same formula for every column.
-    const sharedFormula =
-      condition.type === 'formula'
-        ? (getFormulaExcelFormula?.(condition.formula, fieldToColumnLetter, firstRowNumber) ?? null)
-        : null;
-    for (const field of rule.fields) {
-      const letter = fieldToColumnLetter.get(field);
-      if (letter === undefined) {
-        continue;
-      }
-      const formula =
+    for (const chunk of rowRunChunks) {
+      const firstRowNumber = chunk[0][0];
+      // Only reads other columns: the same formula for every column.
+      const sharedFormula =
         condition.type === 'formula'
-          ? sharedFormula
-          : getGridCellConditionExcelFormula(
-              condition,
-              `${letter}${firstRowNumber}`,
-              fieldToColumnType.get(field),
-            );
-      if (formula === null) {
-        continue;
+          ? (getFormulaExcelFormula?.(condition.formula, fieldToColumnLetter, firstRowNumber) ??
+            null)
+          : null;
+      for (const field of rule.fields) {
+        const letter = fieldToColumnLetter.get(field);
+        if (letter === undefined) {
+          continue;
+        }
+        const formula =
+          condition.type === 'formula'
+            ? sharedFormula
+            : getGridCellConditionExcelFormula(
+                condition,
+                `${letter}${firstRowNumber}`,
+                fieldToColumnType.get(field),
+              );
+        if (formula === null) {
+          continue;
+        }
+        const ref = chunk.map(([first, last]) => `${letter}${first}:${letter}${last}`).join(' ');
+        const getOptions = (
+          priority: number,
+          formatStyle: Partial<Style>,
+        ): ConditionalFormattingOptions => ({
+          ref,
+          rules: [{ type: 'expression', priority, formulae: [formula], style: formatStyle }],
+        });
+        if (automaticColor !== undefined && fieldsWithLaterColor.has(field)) {
+          options.push(getOptions(index + 1, style));
+          automaticColorOptions.push(
+            getOptions(
+              model.length + index + 1,
+              getConditionalFormattingExcelStyle({ color: automaticColor })!,
+            ),
+          );
+        } else {
+          options.push(getOptions(index + 1, styleWithColor));
+        }
       }
-      options.push({
-        ref: rowRuns.map(([first, last]) => `${letter}${first}:${letter}${last}`).join(' '),
-        rules: [{ type: 'expression', priority: index + 1, formulae: [formula], style }],
-      });
     }
   });
-  return options;
+  return [...options, ...automaticColorOptions];
 }
 
 /**
