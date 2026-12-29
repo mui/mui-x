@@ -16,7 +16,7 @@ import type {
   GridColDef,
   GridInitialState,
 } from '@mui/x-data-grid';
-import { getColumnValues, getColumnHeaderCell, sleep } from 'test/utils/helperFn';
+import { getColumnValues, getColumnHeaderCell, actSleep } from 'test/utils/helperFn';
 import { vi, describe, it, expect } from 'vitest';
 import { koKR } from '@mui/x-data-grid/locales';
 
@@ -853,7 +853,7 @@ describe('<DataGrid /> - Sorting', () => {
       const { user } = render(<TestCase />);
       await user.click(screen.getByRole('button', { name: /next page/i }));
       // The page reset is debounced
-      await act(async () => sleep(50));
+      await actSleep(50);
 
       expect(getColumnValues(0)).to.deep.equal(['35', '34', '33', '32', '31']);
     });
@@ -878,7 +878,7 @@ describe('<DataGrid /> - Sorting', () => {
       const { setProps } = render(<TestCase />);
       await act(async () => apiRef.current!.scroll({ top: 500 }));
       setProps({ rowSelectionModel: { type: 'include', ids: new Set([5]) } });
-      await act(async () => sleep(50));
+      await actSleep(50);
 
       expect(apiRef!.current!.getScrollPosition().top).to.equal(500);
     });
@@ -907,7 +907,7 @@ describe('<DataGrid /> - Sorting', () => {
       sortModel[0].sort = 'desc';
       setProps({ sortModel: [...sortModel] });
       // The page reset is debounced
-      await act(async () => sleep(50));
+      await actSleep(50);
 
       expect(getColumnHeaderCell(0)).to.have.attribute('aria-sort', 'descending');
       expect(getColumnValues(0)).to.deep.equal(['40', '39', '38', '37', '36']);

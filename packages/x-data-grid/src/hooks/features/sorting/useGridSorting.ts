@@ -398,7 +398,6 @@ export const useGridSorting = (
     // An inline `sortModel` has a new reference on every render. Setting it again would
     // publish `sortModelChange`, which resets the page and the scroll position.
     if (isDeepEqual(previousSortModelProp.current, sortModel)) {
-      apiRef.current.applySorting();
       return;
     }
     // Copy the items, they could be mutated before the next render.
