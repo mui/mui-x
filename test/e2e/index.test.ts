@@ -1051,6 +1051,192 @@ async function initializeEnvironment(
         );
       });
 
+      // TEMPORARY: finds the step where the test above hangs on webkit. Do not merge.
+      /* eslint-disable no-await-in-loop */
+      it.runIf(browserType.name() === 'webkit')(
+        'DIAGNOSE the flaky single input range selection',
+        { timeout: 30 * 60 * 1000 },
+        async () => {
+          const iterations = Number(process.env.DIAGNOSE_ITERATIONS ?? 200);
+          const actionTimeout = 15000;
+          const failures: string[] = [];
+          const durations: number[] = [];
+
+          const withLimit = <T>(promise: Promise<T>, label: string): Promise<T | string> =>
+            Promise.race([
+              promise.catch((error) => `${label} threw: ${error.message}`),
+              sleep(5000).then(() => `${label} did not answer in 5s`),
+            ]);
+
+          const prepare = async () => {
+            context.setDefaultTimeout(actionTimeout);
+            await page.addInitScript(() => {
+              const log: string[] = [];
+              (window as any).diagnoseLog = log;
+              ['pointerdown', 'pointerup', 'click', 'focusin', 'focusout', 'scroll'].forEach(
+                (type) =>
+                  window.addEventListener(
+                    type,
+                    (event) => {
+                      const target = event.target as HTMLElement;
+                      const point =
+                        event instanceof MouseEvent ? `${event.clientX},${event.clientY}` : '';
+                      const text = (target.textContent ?? '').slice(0, 12);
+                      log.push(
+                        `${Math.round(performance.now())} ${type} ${target.tagName ?? 'DOC'}:${text} ${point}`,
+                      );
+                    },
+                    true,
+                  ),
+              );
+            });
+          };
+
+          const readState = () =>
+            page.evaluate(async () => {
+              const wait = (ms: number) =>
+                new Promise<string>((resolve) => {
+                  setTimeout(() => resolve('none in 1s'), ms);
+                });
+              const start = performance.now();
+              const frame = await Promise.race([
+                new Promise<string>((resolve) => {
+                  requestAnimationFrame(() => {
+                    requestAnimationFrame(() =>
+                      resolve(`2 frames in ${Math.round(performance.now() - start)}ms`),
+                    );
+                  });
+                }),
+                wait(1000),
+              ]);
+              const paper = document.querySelector<HTMLElement>('.MuiPickerPopper-paper');
+              const cells = Array.from(document.querySelectorAll<HTMLElement>('[role="gridcell"]'));
+              const describeCell = (day: string) => {
+                const cell = cells.find((element) => element.textContent === day);
+                if (!cell) {
+                  return 'missing';
+                }
+                const rect = cell.getBoundingClientRect();
+                const x = rect.x + rect.width / 2;
+                const y = rect.y + rect.height / 2;
+                const hit = document.elementFromPoint(x, y);
+                return `center ${Math.round(x)},${Math.round(y)} hit ${hit?.tagName}:${hit?.textContent?.slice(0, 12)}`;
+              };
+              return {
+                frame,
+                now: Math.round(performance.now()),
+                visibility: document.visibilityState,
+                hasFocus: document.hasFocus(),
+                dialog: document.querySelector('[role="dialog"]') !== null,
+                paperStyle: paper?.getAttribute('style'),
+                paperTransform: paper ? getComputedStyle(paper).transform : null,
+                scroll: `${window.scrollX},${window.scrollY}`,
+                selected: cells
+                  .filter((element) => element.getAttribute('aria-selected') === 'true')
+                  .map((element) => element.textContent),
+                active: `${document.activeElement?.tagName}:${document.activeElement?.textContent?.slice(0, 12)}`,
+                input: document.querySelector('input')?.value,
+                day11: describeCell('11'),
+                day13: describeCell('13'),
+                log: (window as any).diagnoseLog,
+              };
+            });
+
+          await prepare();
+
+          let browserAge = 'whole suite';
+          let roundsInBrowser = 0;
+          let shouldRelaunch = false;
+
+          for (let i = 0; i < iterations && failures.length < 5; i += 1) {
+            // The first half keeps the browser that ran the suite, like the flaky test does.
+            if (shouldRelaunch || (i >= iterations / 2 && i % 10 === 0)) {
+              await context.close();
+              await browser.close();
+              await initializeEnvironment(browserType);
+              await prepare();
+              browserAge = 'new';
+              roundsInBrowser = 0;
+              shouldRelaunch = false;
+            }
+            roundsInBrowser += 1;
+
+            let step = '';
+            const start = performance.now();
+            const timeline: string[] = [];
+            const enter = (name: string) => {
+              step = name;
+              timeline.push(`${name} at ${Math.round(performance.now() - start)}ms`);
+            };
+            try {
+              // Same steps as the test that runs before the flaky one.
+              enter('previous test');
+              await renderFixture('DatePicker/MultiInputDesktopDateRangePicker');
+              await page.locator(`.${pickersSectionListClasses.root}`).first().click();
+              await page.waitForSelector('[role="tooltip"]', { state: 'attached' });
+              await page.locator(`.${pickersSectionListClasses.root}`).last().click();
+              await page.waitForSelector('[role="tooltip"]', { state: 'visible' });
+              await Promise.race([
+                page.keyboard.press('Escape'),
+                sleep(actionTimeout).then(() => {
+                  throw new Error('Escape press did not finish');
+                }),
+              ]);
+              await page.waitForSelector('[role="tooltip"]', { state: 'detached' });
+
+              enter('goto');
+              await renderFixture('DatePicker/ReadonlyDesktopDateRangePickerSingle');
+              enter('open');
+              await page.getByRole('button').click();
+              enter('dialog attached');
+              await page.waitForSelector('[role="dialog"]', { state: 'attached' });
+              enter('click 11');
+              await page.getByRole('gridcell', { name: '11' }).first().click();
+              enter('click 13');
+              await page.getByRole('gridcell', { name: '13' }).first().click();
+              enter('dialog detached');
+              await page.waitForSelector('[role="dialog"]', { state: 'detached' });
+              enter('value');
+              expect(
+                await page.getByRole('textbox', { includeHidden: true }).inputValue(),
+              ).to.equal('04/11/2022 – 04/13/2022');
+              const duration = Math.round(performance.now() - start);
+              durations.push(duration);
+              if (duration > 10000) {
+                // eslint-disable-next-line no-console
+                console.log(`DIAGNOSE SLOW iteration=${i} ${duration}ms: ${timeline.join(', ')}`);
+              }
+            } catch (error: any) {
+              shouldRelaunch = true;
+              const state = await withLimit(readState(), 'state');
+              await sleep(2000);
+              const later = await withLimit(readState(), 'later state');
+              const report = [
+                `DIAGNOSE FAILURE iteration=${i} browser=${browserAge} round=${roundsInBrowser} step="${step}"`,
+                `timeline: ${timeline.join(', ')}`,
+                error.message,
+                `state: ${JSON.stringify(state)}`,
+                `2s later: ${JSON.stringify(later)}`,
+              ].join('\n');
+              failures.push(report);
+              // eslint-disable-next-line no-console
+              console.log(report);
+            }
+
+            if (i % 10 === 9) {
+              // eslint-disable-next-line no-console
+              console.log(
+                `DIAGNOSE ${i + 1}/${iterations} failures=${failures.length} slowest=${Math.max(...durations)}ms`,
+              );
+            }
+          }
+
+          expect(failures).to.deep.equal([]);
+        },
+      );
+
+      /* eslint-enable no-await-in-loop */
+
       it('should not change timezone when changing the start date from non DST to DST', async () => {
         // firefox in CI is not happy with this test
         if (browserType.name() === 'firefox') {
