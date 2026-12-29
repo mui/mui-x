@@ -171,7 +171,7 @@ export const useGridPaginationModel = (
         // Export if `page` or `pageSize` is not equal to the default value
         paginationModel.page !== 0 ||
         // With `autoPageSize`, the page size is computed by the grid
-        (!props.autoPageSize && paginationModel.pageSize !== defaultPageSize(false));
+        (!props.autoPageSize && paginationModel.pageSize !== defaultPageSize(props.autoPageSize));
 
       if (!shouldExportPaginationModel) {
         return prevState;
