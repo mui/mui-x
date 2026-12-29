@@ -1,5 +1,7 @@
+'use client';
 import * as React from 'react';
 import type { RefObject } from '@mui/x-internals/types';
+import { isDeepEqual } from '@mui/x-internals/isDeepEqual';
 import useEnhancedEffect from '@mui/utils/useEnhancedEffect';
 import { useOnFirstRender } from '@base-ui/utils/useOnFirstRender';
 import type { GridEventListener } from '../../../models/events';
@@ -386,9 +388,20 @@ export const useGridSorting = (
   /**
    * EFFECTS
    */
+  const previousSortModelProp = React.useRef<GridSortModel | null>(null);
   useEnhancedEffect(() => {
-    if (props.sortModel !== undefined) {
-      apiRef.current.setSortModel(props.sortModel);
+    if (props.sortModel === undefined) {
+      previousSortModelProp.current = null;
+      return;
     }
-  }, [apiRef, props.sortModel]);
+    const sortModel = sanitizeSortModel(props.sortModel, props.disableMultipleColumnsSorting);
+    // An inline `sortModel` has a new reference on every render. Setting it again would
+    // publish `sortModelChange`, which resets the page and the scroll position.
+    if (isDeepEqual(previousSortModelProp.current, sortModel)) {
+      return;
+    }
+    // Copy the items, they could be mutated before the next render.
+    previousSortModelProp.current = sortModel.map((item) => ({ ...item }));
+    apiRef.current.setSortModel(props.sortModel);
+  }, [apiRef, props.sortModel, props.disableMultipleColumnsSorting]);
 };
