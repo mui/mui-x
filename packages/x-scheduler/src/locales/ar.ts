@@ -36,7 +36,7 @@ const lagUnitNames: Record<string, [string, string, string, string]> = {
   week: ['أسبوع', 'أسبوعان', 'أسابيع', 'أسبوعًا'],
 };
 
-const afterLag = (lag: string | null) => (lag === null ? '' : `بمقدار ${lag} `);
+const afterLag = (lag: string | null) => (lag === null ? '' : ` بمقدار ${lag}`);
 
 const arDialog: SchedulerDialogTranslations = {
   // EventDialog
@@ -134,8 +134,7 @@ const arDialog: SchedulerDialogTranslations = {
     `سيؤدي هذا التغيير إلى نقل الحدث المخصص للقراءة فقط "${title}"، لذا لم يُطبّق.`,
   unwritableEventMovedError: (title) =>
     `سيؤدي هذا التغيير إلى نقل الحدث "${title}" الذي لا يمكن تغيير تواريخه، لذا لم يُطبّق.`,
-  dependencyCascadeBlockedError:
-    'ستؤدي هذه التبعية إلى نقل حدث مخصص للقراءة فقط، لذا لم تُنشأ.',
+  dependencyCascadeBlockedError: 'ستؤدي هذه التبعية إلى نقل حدث مخصص للقراءة فقط، لذا لم تُنشأ.',
   dependencyDatesNotWritableError:
     'ستؤدي هذه التبعية إلى نقل حدث لا يمكن تغيير تواريخه، لذا لم تُنشأ.',
   dependencyCycleError: 'ستؤدي هذه التبعية إلى إنشاء حلقة دائرية بين الأحداث.',
@@ -333,13 +332,13 @@ const arTimeline: SchedulerTimelineTranslations = {
 
   // Accessible description of an event that waits on dependencies
   dependencyFinishToStartDescription: ({ title, lag }) =>
-    `لا يمكن أن يبدأ إلا بعد انتهاء ${title} ${afterLag(lag).trimEnd()}`.trimEnd() + '.',
+    `لا يمكن أن يبدأ إلا بعد انتهاء ${title}${afterLag(lag)}.`,
   dependencyStartToStartDescription: ({ title, lag }) =>
-    `لا يمكن أن يبدأ إلا بعد بدء ${title} ${afterLag(lag).trimEnd()}`.trimEnd() + '.',
+    `لا يمكن أن يبدأ إلا بعد بدء ${title}${afterLag(lag)}.`,
   dependencyFinishToFinishDescription: ({ title, lag }) =>
-    `لا يمكن أن ينتهي إلا بعد انتهاء ${title} ${afterLag(lag).trimEnd()}`.trimEnd() + '.',
+    `لا يمكن أن ينتهي إلا بعد انتهاء ${title}${afterLag(lag)}.`,
   dependencyStartToFinishDescription: ({ title, lag }) =>
-    `لا يمكن أن ينتهي إلا بعد بدء ${title} ${afterLag(lag).trimEnd()}`.trimEnd() + '.',
+    `لا يمكن أن ينتهي إلا بعد بدء ${title}${afterLag(lag)}.`,
 };
 
 export const ar: SchedulerLocalization = getSchedulerLocalization({
