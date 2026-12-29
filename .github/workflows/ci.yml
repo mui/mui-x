@@ -12,10 +12,28 @@ permissions: {}
 
 jobs:
   continuous-releases:
+    # Required status check. Keep the steps inline, a reusable workflow would report it as
+    # "Continuous releases / <job name>", which doesn't match the branch ruleset.
     name: Continuous releases
-    uses: mui/mui-public/.github/workflows/ci-base.yml@bcba759d16e06c283bcf4dba32ed562f2f9e77cc # @mui/internal-code-infra@0.0.4-canary.28
-    with:
-      node-version: '22.18.0'
+    if: ${{ github.repository_owner == 'mui' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          # fetch all tags which are required for `pnpm release:changelog`
+          fetch-depth: 0
+      - name: Set up pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - name: Use Node.js
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: '22.18.0'
+      - run: pnpm install
+      - run: pnpm release:build
+      - name: Publish packages to pkg.pr.new
+        # Keep a version that uses `--output=publish-dir`, pkg-pr-new 0.0.66 needs it.
+        # See https://github.com/stackblitz-labs/pkg.pr.new/issues/389
+        uses: mui/mui-public/.github/actions/ci-publish@7a22b0596a1d3e23de0ca7ec25d5603895b66c5e # master
 
   # Mirrors the real publish workflow environment (`publish.yml`) so an env mismatch, such as the
   # npm version installed by `publish-prepare` breaking the pinned code-infra, is caught here
