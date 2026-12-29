@@ -598,11 +598,17 @@ const GridFilterFormBase = forwardRef<HTMLDivElement, GridFilterFormBaseProps>(
               disabled={readOnly}
               disableDebounce={disableDebounce}
               key={item.field}
-              slotProps={{
-                root: { size: 'small' },
-              }}
               {...currentOperator.InputComponentProps}
               {...InputComponentProps}
+              slotProps={{
+                ...currentOperator.InputComponentProps?.slotProps,
+                ...InputComponentProps?.slotProps,
+                root: {
+                  size: 'small',
+                  ...currentOperator.InputComponentProps?.slotProps?.root,
+                  ...InputComponentProps?.slotProps?.root,
+                },
+              }}
             />
           ) : null}
         </FilterFormValueInput>

@@ -1,13 +1,18 @@
 import type * as React from 'react';
+import { inputBaseClasses } from '@mui/material/InputBase';
+import { inputClasses } from '@mui/material/Input';
+import { inputLabelClasses } from '@mui/material/InputLabel';
 import {
   DataGrid,
   GridFilterInputValue,
   GridPreferencePanelsValue,
   getGridStringOperators,
   getGridSingleSelectOperators,
+  gridClasses,
 } from '@mui/x-data-grid';
 import type {
   DataGridProps,
+  GridColDef,
   GridFilterFormColumnInputProps,
   GridFilterInputValueProps,
   GridFilterOperator,
@@ -613,6 +618,90 @@ describe('<DataGrid /> - Filter panel', () => {
       );
       expect(screen.getByTestId('custom-autocomplete')).to.not.equal(null);
     });
+  });
+
+  // See https://github.com/mui/mui-x/issues/17708
+  (
+    [
+      { type: 'string', operator: 'contains' },
+      { type: 'boolean', operator: 'is' },
+      { type: 'singleSelect', operator: 'is' },
+      { type: 'string', operator: 'isAnyOf' },
+      { type: 'singleSelect', operator: 'isAnyOf' },
+    ] as const
+  ).forEach(({ type, operator }) => {
+    it(`should apply the variant to the input and its label for ${type} ${operator} operator`, () => {
+      render(
+        <TestCase
+          columns={[
+            {
+              field: 'brand',
+              type,
+              ...(type === 'singleSelect' && { valueOptions: ['Nike', 'Adidas', 'Puma'] }),
+            } as GridColDef,
+          ]}
+          initialState={{
+            filter: {
+              filterModel: {
+                items: [{ field: 'brand', operator }],
+              },
+            },
+            preferencePanel: {
+              open: true,
+              openedPanelValue: GridPreferencePanelsValue.filters,
+            },
+          }}
+          slotProps={{
+            filterPanel: {
+              filterFormProps: {
+                valueInputProps: {
+                  InputComponentProps: {
+                    slotProps: { root: { material: { variant: 'standard' } } },
+                  },
+                },
+              },
+            },
+          }}
+        />,
+      );
+      const valueInput = document.querySelector(`.${gridClasses.filterFormValueInput}`)!;
+      expect(valueInput.querySelector(`.${inputClasses.root}`)).not.to.equal(null);
+      expect(valueInput.querySelector('label')).to.have.class(inputLabelClasses.standard);
+      expect(valueInput.querySelector(`.${inputBaseClasses.sizeSmall}`)).not.to.equal(null);
+    });
+  });
+
+  it('should pass the other `slotProps` of `InputComponentProps` to a custom input', () => {
+    function SlotsInput(props: GridFilterInputValueProps) {
+      return (
+        <input
+          data-testid="slots"
+          value={Object.keys(props.slotProps ?? {})
+            .sort()
+            .join()}
+          readOnly
+        />
+      );
+    }
+    render(
+      <TestCase
+        columns={[
+          {
+            field: 'brand',
+            filterOperators: getGridStringOperators().map((operator) => ({
+              ...operator,
+              InputComponent: SlotsInput,
+              InputComponentProps: { slotProps: { root: { label: 'Brand' }, extra: {} } as any },
+            })),
+          },
+        ]}
+        initialState={{
+          filter: { filterModel: { items: [{ field: 'brand', operator: 'contains' }] } },
+          preferencePanel: { open: true, openedPanelValue: GridPreferencePanelsValue.filters },
+        }}
+      />,
+    );
+    expect(screen.getByTestId('slots')).to.have.value('extra,root');
   });
 
   // See https://github.com/mui/mui-x/issues/7901#issuecomment-1427058922

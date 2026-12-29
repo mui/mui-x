@@ -90,6 +90,7 @@ export interface DetailPanelsPropsOverrides {}
 export interface ColumnsManagementPropsOverrides {}
 export interface FilterPanelPropsOverrides {}
 export interface FilterFormColumnInputPropsOverrides {}
+export interface FilterInputPropsOverrides {}
 export interface FooterPropsOverrides {}
 export interface FooterRowCountOverrides {}
 export interface PaginationPropsOverrides {}

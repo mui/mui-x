@@ -75,6 +75,7 @@
   { "name": "ExportPrintProps", "kind": "TypeAlias" },
   { "name": "FilterColumnsArgs", "kind": "Interface" },
   { "name": "FilterFormColumnInputPropsOverrides", "kind": "Interface" },
+  { "name": "FilterInputPropsOverrides", "kind": "Interface" },
   { "name": "FilterPanelPropsOverrides", "kind": "Interface" },
   { "name": "FilterPanelState", "kind": "Interface" },
   { "name": "FilterPanelTrigger", "kind": "Variable" },

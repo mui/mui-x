@@ -3,6 +3,7 @@ import type { RefObject } from '@mui/x-internals/types';
 import type { GridFilterItem } from './gridFilterItem';
 import type { GridApiCommon } from './api/gridApiCommon';
 import type { GridApiCommunity } from './api/gridApiCommunity';
+import type { FilterInputPropsOverrides } from './gridSlotsComponentsProps';
 
 export type GridFilterInputSlotProps = {
   size?: 'small' | 'medium';
@@ -44,6 +45,6 @@ export type GridFilterInputValueProps<
   disableDebounce?: boolean;
 
   slotProps?: {
-    root: T;
+    root: T & Pick<FilterInputPropsOverrides, keyof FilterInputPropsOverrides>;
   };
 };
