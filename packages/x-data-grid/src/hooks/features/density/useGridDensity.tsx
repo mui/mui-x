@@ -63,7 +63,9 @@ export const useGridDensity = (
         // Always export if the `density` is controlled
         props.density != null ||
         // Always export if the `density` has been initialized
-        props.initialState?.density != null;
+        props.initialState?.density != null ||
+        // Export if the `density` is not equal to the default value
+        exportedDensity !== 'standard';
 
       if (!shouldExportRowCount) {
         return prevState;
