@@ -3,7 +3,6 @@ import type { TreeViewItemMeta } from '../../models';
 import type { SimpleTreeViewStore } from '../../SimpleTreeViewStore';
 import { buildSiblingIndexes, itemsSelectors, TREE_VIEW_ROOT_PARENT_ID } from '../items';
 import { selectionSelectors } from '../selection/selectors';
-import { focusSelectors } from '../focus/selectors';
 import { getNextNavigableItem, getPreviousNavigableItem } from '../../utils/tree';
 import { jsxItemsitemWrapper, useJSXItemsItemPlugin } from './itemPlugin';
 
@@ -84,7 +83,7 @@ Two items were provided with the same id in the \`items\` prop: "${item.id}"`,
 
     const state = this.store.state;
     const focusedItemId =
-      focusSelectors.focusedItemId(state) === itemId
+      state.focusedItemId === itemId
         ? this.getItemToFocusAfterRemoval(state, itemId)
         : state.focusedItemId;
 
