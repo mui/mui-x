@@ -138,6 +138,7 @@ describe('normalizeGitUrl', () => {
 
   it.each([
     'git@[2001:db8::1]:team/app.git',
+    '[git@2001:db8::1]:team/app.git',
     'ssh://git@[2001:db8::1]/team/app.git',
     'https://[2001:db8::1]:8443/team/app.git',
     '/srv/git/repo.git',

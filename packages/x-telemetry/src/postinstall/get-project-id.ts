@@ -77,7 +77,7 @@ export function normalizeGitUrl(url: string): string {
     url.match(/^(?:https?|ssh|git):\/\/(?:[^/]*@)?([^/:[\]]+)(?::\d+)?\/(.+)$/i) ||
     // scp-like syntax: git@host:owner/repo.git. Two characters minimum, to skip Windows drives.
     // Brackets are excluded, so IPv6 hosts are left unchanged.
-    url.match(/^(?:[^/:@]+@)?([^/:@\\[\]]{2,}):(?!\/\/)(.+)$/);
+    url.match(/^(?!\[)(?:[^/:@]+@)?([^/:@\\[\]]{2,}):(?!\/\/)(.+)$/);
   if (!match) {
     return url;
   }
