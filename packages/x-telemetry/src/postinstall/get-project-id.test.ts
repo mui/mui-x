@@ -130,13 +130,28 @@ describe('normalizeGitUrl', () => {
     'github.com:Org/repo',
     'ssh://git@github.com/Org/repo.git',
     'ssh://git@github.com:22/Org/repo.git',
+    'https://github.com:443/Org/repo.git',
+    'http://github.com:80/Org/repo.git',
     'git://github.com/Org/repo.git',
   ])('should normalize %s', async (url) => {
     const { normalizeGitUrl } = await import('./get-project-id');
     expect(normalizeGitUrl(url)).toBe('https://github.com/Org/repo.git');
   });
 
+  it('should keep a non-default HTTP(S) port', async () => {
+    const { normalizeGitUrl } = await import('./get-project-id');
+    expect(normalizeGitUrl('https://user@Git.example.com:8443/team/app')).toBe(
+      'https://git.example.com:8443/team/app.git',
+    );
+    expect(normalizeGitUrl('ssh://git@git.example.com:2222/team/app.git')).toBe(
+      'https://git.example.com/team/app.git',
+    );
+  });
+
   it.each([
+    'git@[2001:db8::1]:team/app.git',
+    'ssh://git@[2001:db8::1]/team/app.git',
+    'https://[2001:db8::1]:8443/team/app.git',
     '/srv/git/repo.git',
     '../repo',
     'file:///srv/git/repo.git',
