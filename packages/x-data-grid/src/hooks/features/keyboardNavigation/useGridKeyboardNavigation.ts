@@ -517,6 +517,8 @@ export const useGridKeyboardNavigation = (
       const lastRowIndexInPage = currentPageRows.length > 0 ? currentPageRows.length - 1 : null;
       const firstColIndex = 0;
       const lastColIndex = Math.max(0, gridVisibleColumnDefinitionsSelector(apiRef).length - 1);
+      const groupFirstColIndex = currentColIndex - fields.indexOf(currentField);
+      const groupLastColIndex = groupFirstColIndex + fields.length - 1;
 
       let shouldPreventDefault = true;
 
@@ -547,17 +549,29 @@ export const useGridKeyboardNavigation = (
         }
 
         case 'ArrowRight': {
-          const remainingRightColumns = fields.length - fields.indexOf(currentField) - 1;
-          if (currentColIndex + remainingRightColumns + 1 <= lastColIndex) {
-            goToGroupHeader(currentColIndex + remainingRightColumns + 1, currentDepth, event);
+          const rightColIndex = getRightColumnIndex({
+            currentColIndex: isRtl ? groupFirstColIndex : groupLastColIndex,
+            firstColIndex,
+            lastColIndex,
+            isRtl,
+          });
+
+          if (rightColIndex !== null) {
+            goToGroupHeader(rightColIndex, currentDepth, event);
           }
           break;
         }
 
         case 'ArrowLeft': {
-          const remainingLeftColumns = fields.indexOf(currentField);
-          if (currentColIndex - remainingLeftColumns - 1 >= firstColIndex) {
-            goToGroupHeader(currentColIndex - remainingLeftColumns - 1, currentDepth, event);
+          const leftColIndex = getLeftColumnIndex({
+            currentColIndex: isRtl ? groupLastColIndex : groupFirstColIndex,
+            firstColIndex,
+            lastColIndex,
+            isRtl,
+          });
+
+          if (leftColIndex !== null) {
+            goToGroupHeader(leftColIndex, currentDepth, event);
           }
           break;
         }
@@ -634,6 +648,7 @@ export const useGridKeyboardNavigation = (
       apiRef,
       props.tabNavigation,
       getCurrentPageRows,
+      isRtl,
       goToHeader,
       goToGroupHeader,
       goToCell,
