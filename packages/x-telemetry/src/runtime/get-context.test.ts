@@ -78,6 +78,7 @@ describe.runIf(isJSDOM)('getRuntimePackageHash', () => {
   });
 
   it('should return null when the server never answers', async () => {
+    vi.stubEnv('npm_package_name', '');
     vi.useFakeTimers();
     try {
       fetchSpy.mockImplementation(
