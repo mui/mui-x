@@ -16,7 +16,7 @@ import type {
   GridColDef,
   GridInitialState,
 } from '@mui/x-data-grid';
-import { getColumnValues, getColumnHeaderCell } from 'test/utils/helperFn';
+import { getColumnValues, getColumnHeaderCell, actSleep } from 'test/utils/helperFn';
 import { vi, describe, it, expect } from 'vitest';
 import { koKR } from '@mui/x-data-grid/locales';
 
@@ -825,6 +825,92 @@ describe('<DataGrid /> - Sorting', () => {
       }).toErrorDev(
         'MUI X: The `sortModel` can only contain a single item when the `disableMultipleColumnsSorting` prop is set to `true`.',
       );
+    });
+  });
+
+  // https://github.com/mui/mui-x/issues/22601
+  describe('sortModel prop with a new reference but the same items', () => {
+    const rows = Array.from({ length: 40 }, (_, index) => ({ id: index + 1 }));
+
+    it('should keep the current page', async () => {
+      function TestCase() {
+        const [paginationModel, setPaginationModel] = React.useState({ page: 0, pageSize: 5 });
+        return (
+          <div style={{ width: 300, height: 300 }}>
+            <DataGrid
+              autoHeight={isJSDOM}
+              rows={rows}
+              columns={[{ field: 'id' }]}
+              sortModel={[{ field: 'id', sort: 'desc' }]}
+              pageSizeOptions={[5]}
+              paginationModel={paginationModel}
+              onPaginationModelChange={setPaginationModel}
+            />
+          </div>
+        );
+      }
+
+      const { user } = render(<TestCase />);
+      await user.click(screen.getByRole('button', { name: /next page/i }));
+      // The page reset is debounced
+      await actSleep(50);
+
+      expect(getColumnValues(0)).to.deep.equal(['35', '34', '33', '32', '31']);
+    });
+
+    it.skipIf(isJSDOM)('should keep the scroll position', async () => {
+      let apiRef: RefObject<GridApi | null>;
+      function TestCase(props: Partial<DataGridProps>) {
+        apiRef = useGridApiRef();
+        return (
+          <div style={{ width: 300, height: 300 }}>
+            <DataGrid
+              rows={rows}
+              columns={[{ field: 'id' }]}
+              apiRef={apiRef}
+              sortModel={[{ field: 'id', sort: 'desc' }]}
+              {...props}
+            />
+          </div>
+        );
+      }
+
+      const { setProps } = render(<TestCase />);
+      await act(async () => apiRef.current!.scroll({ top: 500 }));
+      setProps({ rowSelectionModel: { type: 'include', ids: new Set([5]) } });
+      await actSleep(50);
+
+      expect(apiRef!.current!.getScrollPosition().top).to.equal(500);
+    });
+
+    it('should apply a sort item changed in place', async () => {
+      const sortModel: GridSortModel = [{ field: 'id', sort: 'asc' }];
+      function TestCase(props: Partial<DataGridProps>) {
+        return (
+          <div style={{ width: 300, height: 300 }}>
+            <DataGrid
+              autoHeight={isJSDOM}
+              rows={rows}
+              columns={[{ field: 'id' }]}
+              sortModel={sortModel}
+              initialState={{ pagination: { paginationModel: { page: 2, pageSize: 5 } } }}
+              pageSizeOptions={[5]}
+              {...props}
+            />
+          </div>
+        );
+      }
+
+      const { setProps } = render(<TestCase />);
+      expect(getColumnValues(0)).to.deep.equal(['11', '12', '13', '14', '15']);
+
+      sortModel[0].sort = 'desc';
+      setProps({ sortModel: [...sortModel] });
+      // The page reset is debounced
+      await actSleep(50);
+
+      expect(getColumnHeaderCell(0)).to.have.attribute('aria-sort', 'descending');
+      expect(getColumnValues(0)).to.deep.equal(['40', '39', '38', '37', '36']);
     });
   });
 

@@ -4,6 +4,7 @@ import { styled } from '@mui/material/styles';
 import composeClasses from '@mui/utils/composeClasses';
 import { minimalContentHeight } from '../../hooks/features/rows/gridRowsUtils';
 import { useGridSelector } from '../../hooks/utils/useGridSelector';
+import { gridVisibleColumnDefinitionsSelector } from '../../hooks/features/columns';
 import { gridDimensionsSelector } from '../../hooks/features/dimensions';
 import { useGridApiContext } from '../../hooks/utils/useGridApiContext';
 import { useGridRootProps } from '../../hooks/utils/useGridRootProps';
@@ -67,6 +68,9 @@ export function GridOverlayWrapper(props: React.PropsWithChildren<GridOverlaysPr
   const apiRef = useGridApiContext();
   const rootProps = useGridRootProps();
   const dimensions = useGridSelector(apiRef, gridDimensionsSelector);
+  const visibleColumns = useGridSelector(apiRef, gridVisibleColumnDefinitionsSelector);
+  // Without columns there are no other cells, so expose the overlay as one
+  const hasNoColumns = visibleColumns.length === 0;
 
   let height: React.CSSProperties['height'] = Math.max(
     dimensions.viewportOuterSize.height -
@@ -83,9 +87,14 @@ export function GridOverlayWrapper(props: React.PropsWithChildren<GridOverlaysPr
   const classes = useUtilityClasses({ ...props, classes: rootProps.classes });
 
   return (
-    <GridOverlayWrapperRoot className={classes.root} {...props}>
+    <GridOverlayWrapperRoot
+      className={classes.root}
+      role={hasNoColumns ? 'row' : undefined}
+      {...props}
+    >
       <GridOverlayWrapperInner
         className={classes.inner}
+        role={hasNoColumns ? 'gridcell' : undefined}
         style={{
           height,
           width:
