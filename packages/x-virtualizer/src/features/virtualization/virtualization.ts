@@ -397,6 +397,18 @@ function useVirtualization(store: Store<BaseState>, params: ParamsWithDefaults, 
     // pass: the timeout may well have elapsed while a slow scroll is still going.
     const isSettled = isSettlePass && direction === ScrollDirection.NONE;
 
+    // Only a settle pass returns the direction to NONE, so a pass that sets one has to schedule
+    // it, even if the render context stays the same: near the ends of the content, the sticky
+    // window can hold the same rows at rest and while scrolling. A settle pass that observed a
+    // movement has used up the timeout, so it needs a new one.
+    if (
+      layoutMode !== 'controlled' &&
+      direction !== ScrollDirection.NONE &&
+      (didChangeDirection || isSettlePass)
+    ) {
+      scrollTimeout.start(1000, () => triggerUpdateRenderContext(true));
+    }
+
     let shouldUpdate: boolean;
     if (layoutMode === 'sticky') {
       // In sticky mode, a render context update re-renders the window's row set and

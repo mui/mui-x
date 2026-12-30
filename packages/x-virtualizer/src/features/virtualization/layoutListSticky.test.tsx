@@ -17,7 +17,13 @@ const defaultRows = Array.from({ length: ROW_COUNT }, (_, index) => ({
 
 type VirtualizerApi = ReturnType<typeof useVirtualizer>['api'];
 
-function StickyList(props: { rows?: RowEntry[]; apiRef?: React.RefObject<VirtualizerApi | null> }) {
+type StickyListProps = {
+  rows?: RowEntry[];
+  apiRef?: React.RefObject<VirtualizerApi | null>;
+  enabledForColumns?: boolean;
+};
+
+function StickyList(props: StickyListProps) {
   const rows = props.rows ?? defaultRows;
   const refs = {
     container: React.useRef<HTMLDivElement>(null),
@@ -30,6 +36,9 @@ function StickyList(props: { rows?: RowEntry[]; apiRef?: React.RefObject<Virtual
       rowHeight: ROW_HEIGHT,
     },
     virtualization: { layoutMode: 'sticky' },
+    initialState: {
+      virtualization: { enabledForColumns: props.enabledForColumns ?? true },
+    },
 
     rows,
     range: { firstRowIndex: 0, lastRowIndex: rows.length },
@@ -86,10 +95,7 @@ function getWindowRowIds() {
 describe.skipIf(isJSDOM)('<LayoutListSticky />', () => {
   const { render } = createRenderer();
 
-  async function renderList(props?: {
-    rows?: RowEntry[];
-    apiRef?: React.RefObject<VirtualizerApi | null>;
-  }) {
+  async function renderList(props?: StickyListProps) {
     const view = render(<StickyList {...props} />);
     await waitFor(() => {
       expect(getWindowRowIds().length).to.be.greaterThan(0);
@@ -305,5 +311,88 @@ describe.skipIf(isJSDOM)('<LayoutListSticky />', () => {
     // Each boundary is row-quantized, allowing one row of play per boundary.
     expect(Math.abs(sizeSettled - sizeScrollingDown)).to.be.at.most(2);
     expect(Math.abs(sizeScrollingUp - sizeScrollingDown)).to.be.at.most(2);
+  });
+
+  it.each([
+    { edge: 'start', restScrollTop: 0, sign: 1 },
+    { edge: 'end', restScrollTop: ROW_COUNT * ROW_HEIGHT - VIEWPORT_HEIGHT, sign: -1 },
+  ])(
+    'settles after a scroll near the $edge of the content that keeps the same rows',
+    async ({ restScrollTop, sign }) => {
+      const apiRef = React.createRef<VirtualizerApi | null>();
+      // The list has no columns to run low on, so only the rows trigger an update.
+      await renderList({ apiRef, enabledForColumns: false });
+      const scroller = screen.getByTestId('scroller');
+
+      vi.useFakeTimers();
+      try {
+        act(() => {
+          scroller.scrollTop = restScrollTop;
+          scroller.dispatchEvent(new Event('scroll'));
+        });
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1100);
+        });
+        const idsAtRest = getWindowRowIds();
+
+        // Less than a row away from the edge, the carry-over gives the resting and the scrolling
+        // windows the same rows, so the direction changes without a new render context. The
+        // next events stay within the buffer.
+        [10, ROW_HEIGHT, 2 * ROW_HEIGHT, 3 * ROW_HEIGHT].forEach((distance) => {
+          act(() => {
+            scroller.scrollTop = restScrollTop + sign * distance;
+            scroller.dispatchEvent(new Event('scroll'));
+          });
+        });
+        expect(getWindowRowIds()).to.deep.equal(idsAtRest);
+
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1100);
+        });
+
+        // Once settled, a recomputed window still has its buffer on both sides.
+        act(() => {
+          apiRef.current!.forceUpdateRenderContext();
+        });
+        expect(getWindowRowIds()).to.deep.equal(idsAtRest);
+        expectViewportCovered();
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it('settles after a settle pass that observes a movement', async () => {
+    await renderList();
+    const scroller = screen.getByTestId('scroller');
+
+    vi.useFakeTimers();
+    try {
+      act(() => {
+        scroller.scrollTop = 100 * ROW_HEIGHT;
+        scroller.dispatchEvent(new Event('scroll'));
+      });
+      expect(Math.min(...getWindowRowIds())).to.be.at.least(99);
+
+      // The settle pass reads this write before its scroll event is dispatched, so the event
+      // carries no movement.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(990);
+        scroller.scrollTop = 100 * ROW_HEIGHT + 5;
+        await vi.advanceTimersByTimeAsync(20);
+      });
+      act(() => {
+        scroller.dispatchEvent(new Event('scroll'));
+      });
+      expect(Math.min(...getWindowRowIds())).to.be.at.least(99);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1100);
+      });
+      expect(Math.min(...getWindowRowIds())).to.be.lessThan(98);
+      expectViewportCovered();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
