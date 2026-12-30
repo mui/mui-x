@@ -317,14 +317,22 @@ function GridColumnHeaderItem(props: GridColumnHeaderItemProps) {
 
   React.useLayoutEffect(() => {
     const columnMenuState = apiRef.current.state.columnMenu;
-    if (hasFocus && !columnMenuState.open) {
-      const focusableElement = headerCellRef.current!.querySelector<HTMLElement>('[tabindex="0"]');
-      const elementToFocus = focusableElement || headerCellRef.current;
-      if (!elementToFocus) {
-        return;
-      }
-      focusElement(elementToFocus, apiRef);
+    if (!hasFocus || columnMenuState.open) {
+      return undefined;
     }
+    const headerCell = headerCellRef.current!;
+    const moveFocus = () => {
+      const focusableElement = headerCell.querySelector<HTMLElement>('[tabindex="0"]');
+      focusElement(focusableElement || headerCell, apiRef);
+    };
+    // Moving the focus while the header is pressed prevents the browser from starting the drag.
+    // See https://github.com/mui/mui-x/issues/18222
+    if (headerCell.matches(':active')) {
+      headerCell.addEventListener('mouseup', moveFocus, { once: true });
+      return () => headerCell.removeEventListener('mouseup', moveFocus);
+    }
+    moveFocus();
+    return undefined;
   }, [apiRef, hasFocus]);
 
   const headerClassName =

@@ -264,6 +264,30 @@ async function initializeEnvironment(
         },
       );
 
+      // https://github.com/mui/mui-x/issues/18222
+      // skipped on webkit in CI like the other reorder tests
+      it.skipIf(browserType.name() === 'webkit' && process.env.CIRCLECI)(
+        'should reorder columns by dragging the title of a header that contains a button',
+        async () => {
+          await renderFixture('DataGrid/HeaderButtonReorder');
+
+          const headerRow = page.locator('[role="row"]').first();
+          expect(await headerRow.textContent()).to.equal('brandinfoyear');
+
+          const year = page.locator('[role="columnheader"][aria-colindex="2"] > [draggable]');
+          await page.getByText('brand', { exact: true }).dragTo(year);
+
+          expect(await headerRow.textContent()).to.equal('yearbrandinfo');
+        },
+      );
+
+      it('should focus the button inside the column header when clicking the title', async () => {
+        await renderFixture('DataGrid/HeaderButtonReorder');
+
+        await page.getByText('brand', { exact: true }).click();
+        expect(await page.evaluate(() => document.activeElement?.textContent)).to.equal('info');
+      });
+
       // this test sometimes fails on webkit for some reason
       it.skipIf(browserType.name() === 'webkit' && process.env.CIRCLECI)(
         'should reorder columns by dropping into the grid row column',
