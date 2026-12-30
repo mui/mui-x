@@ -527,7 +527,12 @@ export const useGridDataSourceNestedLazyLoader = (
           });
           debouncedFetchRootRowsIncremental({
             ...rootParams,
-            skipCache: isRangeShifted(parentChildren, rootParams, getSkeletonRowId),
+            skipCache: isRangeShifted(
+              privateApiRef.current.state.rows.tree,
+              parentChildren,
+              rootParams,
+              getSkeletonRowId,
+            ),
           });
         } else {
           privateApiRef.current.fetchRowsIncremental(

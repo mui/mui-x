@@ -644,6 +644,39 @@ describe.skipIf(isJSDOM)('<DataGridPro /> - Data source lazy loader', () => {
       });
     });
 
+    it('should use the cache for a last page with fewer rows than `rowCount`', async () => {
+      const rows = Array.from({ length: 25 }, (_, id) => ({ id, name: `Row ${id}` }));
+      const getRows = vi.fn(async ({ start, end }: GridGetRowsParams) => ({
+        rows: rows.slice(Number(start), end + 1),
+        rowCount: 30,
+      }));
+      render(
+        <TestDataSourceLazyLoader
+          columns={[{ field: 'name' }]}
+          dataSource={{ getRows }}
+          disableVirtualization={false}
+          lazyLoadingRequestThrottleMs={0}
+        />,
+      );
+      await waitFor(() => expect(apiRef.current?.getRow(9)?.id).to.equal(9));
+
+      const renderRows = (firstRowIndex: number, lastRowIndex: number) =>
+        act(async () => {
+          apiRef.current!.publishEvent('renderedRowsIntervalChange', {
+            firstRowIndex,
+            lastRowIndex,
+            firstColumnIndex: 0,
+            lastColumnIndex: 0,
+          });
+        });
+      await renderRows(22, 28);
+      await waitFor(() => expect(apiRef.current!.getRow(24)?.id).to.equal(24));
+      getRows.mockClear();
+
+      await renderRows(21, 29);
+      expect(getRows.mock.calls.length).to.equal(0);
+    });
+
     it('should not send a queued revalidation after unmount', async () => {
       const getRows = vi.fn().mockResolvedValue({ rows: [{ id: 1, name: 'One' }], rowCount: 1 });
       const { setProps, unmount } = render(

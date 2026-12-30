@@ -570,11 +570,12 @@ export const useGridDataSourceLazyLoader = (
         pageSize: paginationModel.pageSize,
         rowCount: privateApiRef.current.state.pagination.rowCount,
       });
-      const rootGroup = privateApiRef.current.state.rows.tree[GRID_ROOT_GROUP_ID] as GridGroupNode;
+      const tree = privateApiRef.current.state.rows.tree;
+      const rootGroup = tree[GRID_ROOT_GROUP_ID] as GridGroupNode;
 
       fetchRows({
         ...adjustedParams,
-        skipCache: isRangeShifted(rootGroup.children, adjustedParams, getSkeletonRowId),
+        skipCache: isRangeShifted(tree, rootGroup.children, adjustedParams, getSkeletonRowId),
       });
     },
     [privateApiRef, fetchRows, revalidate, startPolling],

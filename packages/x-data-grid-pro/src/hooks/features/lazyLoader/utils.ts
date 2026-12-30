@@ -1,6 +1,6 @@
 import type { RefObject } from '@mui/x-internals/types';
 import { gridRowNodeSelector } from '@mui/x-data-grid';
-import type { GridRowEntry, GridRowId } from '@mui/x-data-grid';
+import type { GridRowEntry, GridRowId, GridRowTreeConfig } from '@mui/x-data-grid';
 import type { GridPrivateApiPro } from '../../../models/gridApiPro';
 
 interface GridRowRenderContext {
@@ -47,15 +47,21 @@ export const adjustRowParams = <T extends { start: number | string; end: number 
 };
 
 /**
- * Whether the range holds anything other than its own skeleton rows, because rows were removed or moved.
+ * Whether the range holds skeleton rows that moved from their original index, because rows were removed.
  */
 export const isRangeShifted = (
+  tree: GridRowTreeConfig,
   rowIds: GridRowId[],
   { start, end }: { start: number | string; end: number },
   getSkeletonRowId: (index: number) => GridRowId,
 ) =>
   typeof start === 'number' &&
-  rowIds.slice(start, end + 1).some((rowId, index) => rowId !== getSkeletonRowId(start + index));
+  rowIds
+    .slice(start, end + 1)
+    .some(
+      (rowId, index) =>
+        tree[rowId]?.type === 'skeletonRow' && rowId !== getSkeletonRowId(start + index),
+    );
 
 export const findSkeletonRowsSection = ({
   apiRef,
