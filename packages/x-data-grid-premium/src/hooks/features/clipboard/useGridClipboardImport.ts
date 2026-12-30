@@ -12,6 +12,7 @@ import {
   gridExpandedSortedRowIdsSelector,
   gridRowSelectionIdsSelector,
   gridRowSelectionCountSelector,
+  gridFilteredRowsLookupSelector,
   gridRowMaximumTreeDepthSelector,
   GRID_ROOT_GROUP_ID,
   GridCellModes,
@@ -506,6 +507,7 @@ function defaultPasteResolver({
   updateCell,
   cellTarget,
   rowIdsToCreate,
+  keepNonExistentRowsSelected,
 }: {
   pastedData: string[][];
   apiRef: RefObject<GridApiPremium>;
@@ -519,6 +521,7 @@ function defaultPasteResolver({
    * The rows that are not in the grid yet, for the pasted data that goes past the last row.
    */
   rowIdsToCreate: Array<GridRowId | undefined>;
+  keepNonExistentRowsSelected: boolean;
 }) {
   const visibleColumnFields = gridVisibleColumnFieldsSelector(apiRef).filter((field) => {
     if (columnFieldsToExcludeFromPaste.includes(field)) {
@@ -581,9 +584,15 @@ function defaultPasteResolver({
     // Multiple values are pasted starting from the first and top-most cell
     const pastedRowsDataCount = pastedData.length;
     const selectedRows = gridRowSelectionIdsSelector(apiRef);
+    const filteredRowsLookup = gridFilteredRowsLookupSelector(apiRef);
 
     // There's no guarantee that the selected rows are in the same order as the pasted rows
     selectedRows.forEach((row, rowId) => {
+      // The ids of an `exclude` model also contain the rows that are filtered out
+      if (!keepNonExistentRowsSelected && filteredRowsLookup[rowId] === false) {
+        return;
+      }
+
       let rowData: string[] | undefined;
       if (pastedRowsDataCount === 1) {
         // If only one row is pasted - paste it to all selected rows
@@ -627,6 +636,7 @@ export const useGridClipboardImport = (
     | 'clipboardPasteOptions'
     | 'dataSource'
     | 'treeData'
+    | 'keepNonExistentRowsSelected'
   >,
 ): void => {
   const processRowUpdate = props.processRowUpdate;
@@ -643,6 +653,7 @@ export const useGridClipboardImport = (
     onBeforeClipboardPasteStart,
     dataSource,
     treeData,
+    keepNonExistentRowsSelected,
   } = props;
   const createRows = props.clipboardPasteOptions?.createRows;
 
@@ -776,6 +787,7 @@ export const useGridClipboardImport = (
           },
           cellTarget,
           rowIdsToCreate,
+          keepNonExistentRowsSelected,
         });
 
         await cellUpdater.applyUpdates();
@@ -798,6 +810,7 @@ export const useGridClipboardImport = (
       onBeforeClipboardPasteStart,
       getRowIdsToCreate,
       logger,
+      keepNonExistentRowsSelected,
     ],
   );
 
