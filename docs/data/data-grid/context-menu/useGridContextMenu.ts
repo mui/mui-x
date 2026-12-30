@@ -120,6 +120,8 @@ const gridSx = {
   [`& .${gridClasses.cell}.${contextMenuTargetClassName}`]: {
     outline: 'solid var(--DataGrid-t-color-interactive-focus) 1px',
     outlineOffset: -1,
+    // Keeps the outline inside the border of the selected range.
+    '&.Mui-selected': { outlineOffset: -5 },
   },
 };
 
