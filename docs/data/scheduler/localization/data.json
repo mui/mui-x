@@ -99,7 +99,7 @@
     "languageTag": "nl-NL",
     "importName": "nlNL",
     "localeName": "Dutch",
-    "missingKeysCount": 179,
+    "missingKeysCount": 0,
     "totalKeysCount": 179,
     "githubLink": "https://github.com/mui/mui-x/blob/master/packages/x-scheduler/src/locales/nlNL.ts"
   },
