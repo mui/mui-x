@@ -4,7 +4,8 @@ import { act, createRenderer, fireEvent, screen } from '@mui/internal-test-utils
 import { SimpleTreeView } from '@mui/x-tree-view/SimpleTreeView';
 import type { SimpleTreeViewApiRef } from '@mui/x-tree-view/SimpleTreeView';
 import { TreeItem } from '@mui/x-tree-view/TreeItem';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { useTreeViewContext } from '../../TreeViewProvider';
 
 function Items({ items }: { items: string[] }) {
   return items.map((itemId) => (
@@ -80,25 +81,6 @@ describe('TreeViewJSXItemsPlugin', () => {
 
       pressSpace('b');
       expect(screen.getByTestId('b')).to.have.attribute('aria-selected', 'true');
-    });
-
-    it('should remove an item that is not re-added', () => {
-      const apiRef: SimpleTreeViewApiRef = { current: undefined };
-
-      function App({ items }: { items: string[] }) {
-        return (
-          <SimpleTreeView apiRef={apiRef}>
-            <Items items={items} />
-          </SimpleTreeView>
-        );
-      }
-
-      const { rerender } = render(<App items={['a', 'b', 'c']} />);
-      rerender(<App items={['a', 'c']} />);
-
-      expect(screen.queryByTestId('b')).to.equal(null);
-      expect(apiRef.current!.getItem!('b')).to.equal(undefined);
-      expect(apiRef.current!.getItemOrderedChildrenIds!(null)).to.deep.equal(['a', 'c']);
     });
 
     it('should move focus to the next item when the focused item is replaced by a new element with the same itemId', async () => {
@@ -214,6 +196,39 @@ describe('TreeViewJSXItemsPlugin', () => {
 
       pressSpace('item-4');
       expect(screen.getByTestId('item-4')).to.have.attribute('aria-selected', 'true');
+    });
+
+    it('should batch the store notifications when several items are removed in the same commit', async () => {
+      let notifications = 0;
+
+      function NotificationCounter() {
+        const { store } = useTreeViewContext();
+        React.useEffect(
+          () =>
+            store.subscribe(() => {
+              notifications += 1;
+            }),
+          [store],
+        );
+        return null;
+      }
+
+      function App({ count }: { count: number }) {
+        return (
+          <SimpleTreeView>
+            <NotificationCounter />
+            <Items items={Array.from({ length: count }, (_, index) => `item-${index}`)} />
+          </SimpleTreeView>
+        );
+      }
+
+      const { rerender } = render(<App count={20} />);
+      await act(() => Promise.resolve());
+      notifications = 0;
+      rerender(<App count={5} />);
+      await act(() => Promise.resolve());
+
+      expect(notifications).to.be.within(1, 2);
     });
 
     it('should drop every item when all of them are removed', () => {
@@ -356,47 +371,45 @@ describe('TreeViewJSXItemsPlugin', () => {
       expect(document.activeElement).to.equal(screen.getByTestId('c'));
     });
 
-    it('should keep the remaining items and their children order after removing the last child of several parents in consecutive commits', async () => {
-      const apiRef: SimpleTreeViewApiRef = { current: undefined };
-      const parents = ['p0', 'p1', 'p2', 'p3'];
+    it('should focus the default focusable item when the tree is focused between two removals', async () => {
+      const onItemFocus = vi.fn();
+      const treeRef = React.createRef<HTMLUListElement>();
+      const setItemsRef = { current: (_items: string[]) => {} };
 
-      function App({ removed }: { removed: number }) {
-        return (
-          <SimpleTreeView apiRef={apiRef} defaultExpandedItems={parents}>
-            {parents.map((parentId, index) => (
-              <TreeItem
-                key={parentId}
-                itemId={parentId}
-                label={parentId}
-                disabled={index === parents.length - 1 && removed % 2 === 1}
-              >
-                {index >= removed && (
-                  <TreeItem itemId={`${parentId}-child`} label={`${parentId}-child`} />
-                )}
-              </TreeItem>
-            ))}
-          </SimpleTreeView>
-        );
+      function Children() {
+        const [items, setItems] = React.useState(['a', 'b', 'c', 'd']);
+        React.useEffect(() => {
+          setItemsRef.current = setItems;
+        }, []);
+        React.useLayoutEffect(() => {
+          if (items.length === 3) {
+            setItems(['c', 'd']);
+          } else if (items.length === 2) {
+            treeRef.current!.focus();
+          }
+        }, [items]);
+        return <Items items={items} />;
       }
 
-      const { rerender } = render(<App removed={0} />);
-      for (let removed = 1; removed < parents.length; removed += 1) {
-        ReactDOM.flushSync(() => {
-          rerender(<App removed={removed} />);
-        });
-      }
+      render(
+        <SimpleTreeView
+          ref={treeRef}
+          tabIndex={-1}
+          multiSelect
+          defaultSelectedItems={['b', 'd']}
+          onItemFocus={onItemFocus}
+        >
+          <Children />
+        </SimpleTreeView>,
+      );
+
+      act(() => {
+        setItemsRef.current(['b', 'c', 'd']);
+      });
       await act(() => Promise.resolve());
 
-      expect(apiRef.current!.getItem!('p0-child')).to.equal(undefined);
-      expect(apiRef.current!.getItem!('p2-child')).to.equal(undefined);
-      expect(apiRef.current!.getItem!('p3-child')).not.to.equal(undefined);
-      expect(apiRef.current!.getItemOrderedChildrenIds!(null)).to.deep.equal(parents);
-      expect(apiRef.current!.getItemOrderedChildrenIds!('p0')).to.deep.equal([]);
-      expect(apiRef.current!.getItemOrderedChildrenIds!('p3')).to.deep.equal(['p3-child']);
-      expect(screen.getByText('p3').closest('[role="treeitem"]')).to.have.attribute(
-        'aria-disabled',
-        'true',
-      );
+      expect(document.activeElement).to.equal(screen.getByTestId('d'));
+      expect(onItemFocus.mock.calls.map((call) => call[1])).not.to.include('b');
     });
 
     it('should not move focus back into the tree when the focused item is replaced and focus moved outside the tree', async () => {

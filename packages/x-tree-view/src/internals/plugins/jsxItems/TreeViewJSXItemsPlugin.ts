@@ -7,26 +7,6 @@ import { focusSelectors } from '../focus/selectors';
 import { getNextNavigableItem, getPreviousNavigableItem } from '../../utils/tree';
 import { jsxItemsitemWrapper, useJSXItemsItemPlugin } from './itemPlugin';
 
-const removalViews = new WeakSet<object>();
-
-function createRemovedItemsView<T extends Record<string, any>>(
-  lookup: T,
-  isRemoved: (itemId: string) => boolean,
-): T {
-  const view = new Proxy(lookup, {
-    get: (target, key) =>
-      typeof key === 'string' && isRemoved(key) ? undefined : (target as any)[key],
-    has: (target, key) => !(typeof key === 'string' && isRemoved(key)) && key in target,
-    getOwnPropertyDescriptor: (target, key) =>
-      typeof key === 'string' && isRemoved(key)
-        ? undefined
-        : Object.getOwnPropertyDescriptor(target, key),
-    ownKeys: (target) => Reflect.ownKeys(target).filter((key) => !isRemoved(key as string)),
-  });
-  removalViews.add(view);
-  return view;
-}
-
 export class TreeViewJSXItemsPlugin {
   declare private store: SimpleTreeViewStore<any>;
 
@@ -36,14 +16,7 @@ export class TreeViewJSXItemsPlugin {
    */
   private itemOwners = new Map<string, symbol>();
 
-  private isRemovalScheduled = false;
-
-  private removalBase: {
-    itemMetaLookup: Record<string, TreeViewItemMeta>;
-    itemModelLookup: Record<string, any>;
-  } | null = null;
-
-  private removalOrder = new Map<string, number>();
+  private removalState: SimpleTreeViewStore<any>['state'] | null = null;
 
   public constructor(store: SimpleTreeViewStore<any>) {
     this.store = store;
@@ -100,97 +73,72 @@ Two items were provided with the same id in the \`items\` prop: "${item.id}"`,
 
     return () => {
       this.itemOwners.delete(item.id);
-
-      const previousState = this.store.state;
-      const focusedItemId = focusSelectors.focusedItemId(previousState);
-      const shouldRestoreFocus = focusedItemId === item.id;
-      const nextItemId = shouldRestoreFocus ? getNextNavigableItem(previousState, item.id) : null;
-
-      this.hideRemovedItem(item.id);
-
-      if (shouldRestoreFocus) {
-        this.restoreFocusAfterRemoval(previousState, item.id, nextItemId);
-      }
-
-      if (!this.isRemovalScheduled) {
-        this.isRemovalScheduled = true;
-        queueMicrotask(this.flushPendingRemovals);
-      }
+      this.removeJSXItem(item.id);
     };
   };
 
-  private hideRemovedItem = (itemId: TreeViewItemId) => {
-    const { itemMetaLookup, itemModelLookup } = this.store.state;
-    const isMetaView = this.removalBase != null && removalViews.has(itemMetaLookup);
-    const isModelView = this.removalBase != null && removalViews.has(itemModelLookup);
-    if (!isMetaView && !isModelView) {
-      this.removalOrder = new Map();
+  private removeJSXItem = (itemId: TreeViewItemId) => {
+    if (this.removalState == null) {
+      queueMicrotask(this.flushPendingRemovals);
     }
-    this.removalBase = {
-      itemMetaLookup: isMetaView ? this.removalBase!.itemMetaLookup : itemMetaLookup,
-      itemModelLookup: isModelView ? this.removalBase!.itemModelLookup : itemModelLookup,
-    };
-    this.removalOrder.set(itemId, this.removalOrder.size);
 
-    const removedBefore = this.removalOrder.size;
-    const removalOrder = this.removalOrder;
-    const isRemoved = (id: string) => {
-      const order = removalOrder.get(id);
-      return order !== undefined && order < removedBefore;
+    const state = this.store.state;
+    const focusedItemId =
+      focusSelectors.focusedItemId(state) === itemId
+        ? this.getItemToFocusAfterRemoval(state, itemId)
+        : state.focusedItemId;
+
+    const isBatchState = state === this.removalState;
+    const itemMetaLookup = isBatchState ? state.itemMetaLookup : { ...state.itemMetaLookup };
+    const itemModelLookup = isBatchState ? state.itemModelLookup : { ...state.itemModelLookup };
+    delete itemMetaLookup[itemId];
+    delete itemModelLookup[itemId];
+
+    this.removalState = {
+      ...state,
+      itemMetaLookup,
+      itemModelLookup,
+      itemMetaLookupRevision: state.itemMetaLookupRevision + 1,
+      focusedItemId,
     };
-    this.store.state = {
-      ...this.store.state,
-      itemMetaLookup: createRemovedItemsView(this.removalBase.itemMetaLookup, isRemoved),
-      itemModelLookup: createRemovedItemsView(this.removalBase.itemModelLookup, isRemoved),
-    };
+    this.store.state = this.removalState;
+
+    if (focusedItemId != null && focusedItemId !== state.focusedItemId) {
+      this.store.items.getItemDOMElement(focusedItemId)?.focus();
+      this.store.parameters.onItemFocus?.(null, focusedItemId);
+    }
+  };
+
+  private getItemToFocusAfterRemoval = (
+    state: SimpleTreeViewStore<any>['state'],
+    itemId: TreeViewItemId,
+  ) => {
+    const isRemaining = (candidate: TreeViewItemId | null): candidate is TreeViewItemId =>
+      candidate != null &&
+      candidate !== itemId &&
+      itemsSelectors.itemMeta(state, candidate) != null;
+
+    const nextItemId = getNextNavigableItem(state, itemId);
+    if (isRemaining(nextItemId)) {
+      return nextItemId;
+    }
+    const previousItemId = getPreviousNavigableItem(state, itemId);
+    if (isRemaining(previousItemId)) {
+      return previousItemId;
+    }
+    return (
+      itemsSelectors
+        .itemOrderedChildrenIds(state, null)
+        .find(
+          (rootItemId) =>
+            isRemaining(rootItemId) && itemsSelectors.canItemBeFocused(state, rootItemId),
+        ) ?? null
+    );
   };
 
   private flushPendingRemovals = () => {
-    this.isRemovalScheduled = false;
-    if (this.removalBase == null) {
-      return;
-    }
-    this.removalBase = null;
-
-    this.store.state = {
-      ...this.store.state,
-      itemMetaLookup: { ...this.store.state.itemMetaLookup },
-      itemModelLookup: { ...this.store.state.itemModelLookup },
-    };
-    this.removalOrder = new Map();
+    this.removalState = null;
     this.store.notifyAll();
-  };
-
-  private restoreFocusAfterRemoval = (
-    previousState: SimpleTreeViewStore<any>['state'],
-    itemId: TreeViewItemId,
-    nextItemId: TreeViewItemId | null,
-  ) => {
-    const newState = this.store.state;
-    const checkItemInNewTree = (candidate: TreeViewItemId | null) =>
-      candidate == null || !itemsSelectors.itemMeta(newState, candidate) ? null : candidate;
-
-    const itemToFocusId =
-      checkItemInNewTree(nextItemId) ??
-      checkItemInNewTree(getPreviousNavigableItem(previousState, itemId)) ??
-      itemsSelectors
-        .itemOrderedChildrenIds(newState, null)
-        .find(
-          (rootItemId) =>
-            itemsSelectors.itemMeta(newState, rootItemId) != null &&
-            itemsSelectors.canItemBeFocused(newState, rootItemId),
-        ) ??
-      null;
-
-    if (itemToFocusId == null) {
-      this.store.state = { ...this.store.state, focusedItemId: null };
-    } else {
-      if (newState.focusedItemId !== itemToFocusId) {
-        this.store.state = { ...this.store.state, focusedItemId: itemToFocusId };
-      }
-      this.store.items.getItemDOMElement(itemToFocusId)?.focus();
-      this.store.parameters.onItemFocus?.(null, itemToFocusId);
-    }
   };
 
   /**
@@ -208,9 +156,8 @@ Two items were provided with the same id in the \`items\` prop: "${item.id}"`,
 
     return () => {
       this.store.keyboardNavigation.updateLabelMap((labelMap) => {
-        const newMap = { ...labelMap };
-        delete newMap[itemId];
-        return newMap;
+        delete labelMap[itemId];
+        return labelMap;
       });
     };
   };

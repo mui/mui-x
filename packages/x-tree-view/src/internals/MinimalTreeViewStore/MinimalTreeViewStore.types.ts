@@ -23,6 +23,10 @@ export interface MinimalTreeViewState<
    */
   itemMetaLookup: { [itemId: string]: TreeViewItemMeta };
   /**
+   * Incremented when items are removed from `itemMetaLookup` in place, so that memoized selectors recompute.
+   */
+  itemMetaLookupRevision: number;
+  /**
    * Ordered children ids of each item.
    */
   itemOrderedChildrenIdsLookup: { [parentItemId: string]: TreeViewItemId[] };

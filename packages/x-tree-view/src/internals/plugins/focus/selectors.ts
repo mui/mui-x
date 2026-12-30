@@ -12,7 +12,15 @@ const defaultFocusableItemIdSelector = createSelectorMemoized(
   itemsSelectors.itemMetaLookup,
   itemsSelectors.disabledItemFocusable,
   (state: MinimalTreeViewState<any, any>) => itemsSelectors.itemOrderedChildrenIds(state, null),
-  (selectedItems, expandedItemsMap, itemMetaLookup, disabledItemsFocusable, orderedRootItemIds) => {
+  (state: MinimalTreeViewState<any, any>) => state.itemMetaLookupRevision,
+  (
+    selectedItems,
+    expandedItemsMap,
+    itemMetaLookup,
+    disabledItemsFocusable,
+    orderedRootItemIds,
+    _itemMetaLookupRevision,
+  ) => {
     const firstSelectedItem = selectedItems.find((itemId) => {
       if (!disabledItemsFocusable && isItemDisabled(itemMetaLookup, itemId)) {
         return false;
