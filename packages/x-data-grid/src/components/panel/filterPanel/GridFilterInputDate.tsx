@@ -107,7 +107,11 @@ function GridFilterInputDate(props: GridFilterInputDateProps) {
           input: {
             endAdornment:
               applying && debounceMs > 0 ? (
-                <rootProps.slots.loadIcon fontSize="small" color="action" />
+                <rootProps.slots.loadIcon
+                  fontSize="small"
+                  {...rootProps.slotProps?.baseIcon}
+                  color="action"
+                />
               ) : null,
             ...rootSlotProps?.input,
           },

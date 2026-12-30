@@ -16,6 +16,7 @@ import { useEventTimelinePremiumStoreContext } from '@mui/x-scheduler-internals-
 import {
   EventDragPreview,
   getArrowEdgeStyles,
+  getArrowFocusVisibleStyles,
   getPaletteVariants,
   useEventAccessibleName,
   useEventHref,
@@ -63,6 +64,10 @@ const EventTimelinePremiumEventRoot = styled('div', {
   '&:hover': {
     backgroundColor: 'var(--event-surface-subtle-hover)',
   },
+  '&:focus-visible': {
+    outline: '2px solid var(--event-surface-accent)',
+    outlineOffset: 1,
+  },
   '&[data-editing]': {
     backgroundColor: 'var(--event-surface-selected)',
     color: 'var(--event-on-surface-selected)',
@@ -97,6 +102,11 @@ const EventTimelinePremiumEventRoot = styled('div', {
     pointerEvents: 'none',
   },
   ...getArrowEdgeStyles(theme, 8),
+  ...getArrowFocusVisibleStyles(theme.shape.borderRadius),
+  // The event is flush with the edge of the visible range there, where a ring outside of it is hidden.
+  '&:is([data-starting-before-edge], [data-ending-after-edge]):focus-visible': {
+    outlineOffset: -2,
+  },
   '&[data-starting-before-edge]::before': {
     display: 'none',
   },
@@ -183,6 +193,7 @@ export const EventTimelinePremiumEvent = React.forwardRef(function EventTimeline
   const color = useStore(store, schedulerEventSelectors.color, occurrence.id, resourceId);
   const isRecurring = useStore(store, schedulerEventSelectors.isRecurring, occurrence.id);
   const rowResource = useStore(store, schedulerResourceSelectors.processedResource, resourceId);
+  const eventModel = useStore(store, schedulerEventSelectors.model, occurrence.id);
 
   // Feature hooks
   const id = useId(idProp);
@@ -195,18 +206,22 @@ export const EventTimelinePremiumEvent = React.forwardRef(function EventTimeline
     localeText,
   });
   const href = useEventHref(occurrence);
-  const accessibleName = getEventAriaLabel
-    ? getEventAriaLabel({
-        occurrence,
-        resource: rowResource!,
-        defaultAriaLabel: defaultAccessibleName,
-      })
-    : defaultAccessibleName;
+  // A placeholder is hidden from assistive technologies, and the one of a creation has no event.
+  const accessibleName =
+    getEventAriaLabel && variant !== 'placeholder' && eventModel !== null
+      ? getEventAriaLabel({
+          occurrence,
+          eventModel,
+          resource: rowResource!,
+          defaultAriaLabel: defaultAccessibleName,
+        })
+      : defaultAccessibleName;
 
   const EventContent = slots.timelineEventContent;
   const content = EventContent ? (
     <EventContent
       occurrence={occurrence}
+      eventModel={eventModel}
       resource={rowResource!}
       variant={variant}
       {...slotProps.timelineEventContent}

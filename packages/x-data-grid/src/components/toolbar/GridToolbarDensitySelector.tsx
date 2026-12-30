@@ -45,17 +45,17 @@ const GridToolbarDensitySelector = forwardRef<HTMLButtonElement, GridToolbarDens
 
     const densityOptions: GridDensityOption[] = [
       {
-        icon: <rootProps.slots.densityCompactIcon />,
+        icon: <rootProps.slots.densityCompactIcon {...rootProps.slotProps?.baseIcon} />,
         label: apiRef.current.getLocaleText('toolbarDensityCompact'),
         value: 'compact',
       },
       {
-        icon: <rootProps.slots.densityStandardIcon />,
+        icon: <rootProps.slots.densityStandardIcon {...rootProps.slotProps?.baseIcon} />,
         label: apiRef.current.getLocaleText('toolbarDensityStandard'),
         value: 'standard',
       },
       {
-        icon: <rootProps.slots.densityComfortableIcon />,
+        icon: <rootProps.slots.densityComfortableIcon {...rootProps.slotProps?.baseIcon} />,
         label: apiRef.current.getLocaleText('toolbarDensityComfortable'),
         value: 'comfortable',
       },
@@ -64,11 +64,11 @@ const GridToolbarDensitySelector = forwardRef<HTMLButtonElement, GridToolbarDens
     const startIcon = React.useMemo<React.ReactElement<any>>(() => {
       switch (density) {
         case 'compact':
-          return <rootProps.slots.densityCompactIcon />;
+          return <rootProps.slots.densityCompactIcon {...rootProps.slotProps?.baseIcon} />;
         case 'comfortable':
-          return <rootProps.slots.densityComfortableIcon />;
+          return <rootProps.slots.densityComfortableIcon {...rootProps.slotProps?.baseIcon} />;
         default:
-          return <rootProps.slots.densityStandardIcon />;
+          return <rootProps.slots.densityStandardIcon {...rootProps.slotProps?.baseIcon} />;
       }
     }, [density, rootProps]);
 

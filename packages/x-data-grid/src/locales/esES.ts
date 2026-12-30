@@ -57,76 +57,80 @@ const esESGrid: Partial<GridLocaleText> = {
   toolbarAssistant: 'Asistente de IA',
 
   // Formula bar (Premium formulas)
-  // formulaBarLabel: 'Formula bar',
-  // formulaBarInputLabel: 'Formula',
-  // formulaBarAddressLabel: 'Active cell',
+  formulaBarLabel: 'Barra de fórmulas',
+  formulaBarInputLabel: 'Fórmula',
+  formulaBarAddressLabel: 'Celda activa',
 
   // Computed columns (Premium)
-  // columnMenuAddComputedColumn: 'Add computed column',
-  // columnMenuEditComputedColumn: 'Edit computed column',
-  // columnMenuViewComputedColumn: 'View computed column',
-  // columnMenuRemoveComputedColumn: 'Remove computed column',
-  // toolbarComputedColumns: 'Computed columns',
-  // computedColumnsPanelTitle: 'Computed columns',
-  // computedColumnsPanelCloseButton: 'Close computed columns panel',
-  // computedColumnsPanelBackButton: 'Back to the list',
-  // computedColumnsPanelEmpty: 'No computed columns yet',
-  // computedColumnsPanelAddButton: 'Add computed column',
-  // computedColumnsPanelItemMenuLabel: 'Computed column actions',
-  // computedColumnsPanelItemReadOnlyLabel: 'Read-only',
-  // computedColumnEditorNewTitle: 'New computed column',
-  // computedColumnEditorEditTitle: 'Edit computed column',
-  // computedColumnEditorViewTitle: 'View computed column',
-  // computedColumnReadOnlyHint: 'This computed column cannot be edited.',
-  // computedColumnNameLabel: 'Name',
-  // computedColumnFieldLabel: 'Field',
-  // computedColumnFormulaLabel: 'Formula',
-  // computedColumnTypeLabel: 'Result type',
-  // computedColumnTypeNumber: 'Number',
-  // computedColumnTypeString: 'Text',
-  // computedColumnTypeBoolean: 'Boolean',
-  // computedColumnTypeDate: 'Date',
-  // computedColumnTypeDateTime: 'Date and time',
-  // computedColumnFormatLabel: 'Format',
-  // computedColumnFormatStyleDecimal: 'Number',
-  // computedColumnFormatStylePercent: 'Percent',
-  // computedColumnFormatStyleCurrency: 'Currency',
-  // computedColumnFormatCurrencyLabel: 'Currency code',
-  // computedColumnFormatDecimalsLabel: 'Decimals',
-  // computedColumnFormatGroupingLabel: 'Thousands separator',
-  // computedColumnPreviewLabel: 'Preview',
-  // computedColumnPreviewRow: rowIndex => `Row ${rowIndex}`,
-  // computedColumnPreviewNoRows: 'No rows to preview',
-  // computedColumnReferenceTitle: 'Insert',
-  // computedColumnReferenceColumns: 'Columns',
-  // computedColumnReferenceFunctions: 'Functions',
-  // computedColumnReferenceSearchPlaceholder: 'Search',
-  // computedColumnReferenceNoResults: 'No matches',
-  // computedColumnApplyButton: 'Apply',
-  // computedColumnAddButton: 'Add column',
-  // computedColumnCancelButton: 'Cancel',
-  // computedColumnCloseButton: 'Close',
-  // computedColumnDeleteButton: 'Delete column',
-  // computedColumnHeaderLabel: 'Computed column',
-  // computedColumnHeaderInvalidLabel: 'Computed column with an invalid formula',
-  // computedColumnErrorNameRequired: 'Enter a name.',
-  // computedColumnErrorFieldRequired: 'Enter a field name.',
-  // computedColumnErrorFieldInvalid: 'Use letters, digits and underscores, starting with a letter or an underscore.',
-  // computedColumnErrorFieldExists: field => `A column with the field "${field}" already exists.`,
-  // computedColumnErrorFieldA1Like: 'This field name reads as a cell address. Choose a longer name.',
-  // computedColumnErrorFormulaRequired: 'Enter a formula.',
-  // computedColumnErrorParse: message => `Formula error: ${message}`,
-  // computedColumnErrorUnknownFunction: name => `Unknown function ${name}.`,
-  // computedColumnErrorUnsupportedReference: 'Computed columns can only reference columns of the same row. Use bare field names.',
-  // computedColumnErrorUnknownField: field => `Column "${field}" does not exist.`,
-  // computedColumnErrorSelfReference: 'A computed column cannot reference itself.',
-  // computedColumnErrorCycle: path => `Circular reference: ${path}.`,
-  // computedCellErrorDivByZero: 'Division by zero in this row. Wrap the division in IFERROR(…, 0) to provide a fallback.',
-  // computedCellErrorValue: 'A value in this row has the wrong type for this operation.',
-  // computedCellErrorRef: 'A referenced column does not exist.',
-  // computedCellErrorName: 'The formula uses an unknown function.',
-  // computedCellErrorCycle: 'The formula depends on itself.',
-  // computedCellErrorGeneric: 'The formula could not be evaluated for this row.',
+  columnMenuAddComputedColumn: 'Añadir columna calculada',
+  columnMenuEditComputedColumn: 'Editar columna calculada',
+  columnMenuViewComputedColumn: 'Ver columna calculada',
+  columnMenuRemoveComputedColumn: 'Eliminar columna calculada',
+  toolbarComputedColumns: 'Columnas calculadas',
+  computedColumnsPanelTitle: 'Columnas calculadas',
+  computedColumnsPanelCloseButton: 'Cerrar el panel de columnas calculadas',
+  computedColumnsPanelBackButton: 'Volver a la lista',
+  computedColumnsPanelEmpty: 'Todavía no hay columnas calculadas',
+  computedColumnsPanelAddButton: 'Añadir columna calculada',
+  computedColumnsPanelItemMenuLabel: 'Acciones de la columna calculada',
+  computedColumnsPanelItemReadOnlyLabel: 'Solo lectura',
+  computedColumnEditorNewTitle: 'Nueva columna calculada',
+  computedColumnEditorEditTitle: 'Editar columna calculada',
+  computedColumnEditorViewTitle: 'Ver columna calculada',
+  computedColumnReadOnlyHint: 'Esta columna calculada no se puede editar.',
+  computedColumnNameLabel: 'Nombre',
+  computedColumnFieldLabel: 'Campo',
+  computedColumnFormulaLabel: 'Fórmula',
+  computedColumnTypeLabel: 'Tipo de resultado',
+  computedColumnTypeNumber: 'Número',
+  computedColumnTypeString: 'Texto',
+  computedColumnTypeBoolean: 'Booleano',
+  computedColumnTypeDate: 'Fecha',
+  computedColumnTypeDateTime: 'Fecha y hora',
+  computedColumnFormatLabel: 'Formato',
+  computedColumnFormatStyleDecimal: 'Número',
+  computedColumnFormatStylePercent: 'Porcentaje',
+  computedColumnFormatStyleCurrency: 'Moneda',
+  computedColumnFormatCurrencyLabel: 'Código de moneda',
+  computedColumnFormatDecimalsLabel: 'Decimales',
+  computedColumnFormatGroupingLabel: 'Separador de miles',
+  computedColumnPreviewLabel: 'Vista previa',
+  computedColumnPreviewRow: (rowIndex) => `Fila ${rowIndex}`,
+  computedColumnPreviewNoRows: 'No hay filas para previsualizar',
+  computedColumnReferenceTitle: 'Insertar',
+  computedColumnReferenceColumns: 'Columnas',
+  computedColumnReferenceFunctions: 'Funciones',
+  computedColumnReferenceSearchPlaceholder: 'Buscar',
+  computedColumnReferenceNoResults: 'Sin coincidencias',
+  computedColumnApplyButton: 'Aplicar',
+  computedColumnAddButton: 'Añadir columna',
+  computedColumnCancelButton: 'Cancelar',
+  computedColumnCloseButton: 'Cerrar',
+  computedColumnDeleteButton: 'Eliminar columna',
+  computedColumnHeaderLabel: 'Columna calculada',
+  computedColumnHeaderInvalidLabel: 'Columna calculada con una fórmula no válida',
+  computedColumnErrorNameRequired: 'Introduzca un nombre.',
+  computedColumnErrorFieldRequired: 'Introduzca un nombre de campo.',
+  computedColumnErrorFieldInvalid:
+    'Use solo letras (A-Z, a-z), dígitos y guiones bajos. Empiece por una letra o un guion bajo.',
+  computedColumnErrorFieldExists: (field) => `Ya existe una columna con el campo "${field}".`,
+  computedColumnErrorFieldA1Like:
+    'Este nombre de campo se interpreta como una dirección de celda. Elija un nombre más largo.',
+  computedColumnErrorFormulaRequired: 'Introduzca una fórmula.',
+  computedColumnErrorParse: (message) => `Error en la fórmula: ${message}`,
+  computedColumnErrorUnknownFunction: (name) => `Función desconocida ${name}.`,
+  computedColumnErrorUnsupportedReference:
+    'Las columnas calculadas solo pueden hacer referencia a columnas de la misma fila. Use solo nombres de campo.',
+  computedColumnErrorUnknownField: (field) => `La columna "${field}" no existe.`,
+  computedColumnErrorSelfReference: 'Una columna calculada no puede hacer referencia a sí misma.',
+  computedColumnErrorCycle: (path) => `Referencia circular: ${path}.`,
+  computedCellErrorDivByZero:
+    'División entre cero en esta fila. Envuelva la división en IFERROR(…, 0) para devolver un valor alternativo.',
+  computedCellErrorValue: 'Un valor de esta fila tiene un tipo incorrecto para esta operación.',
+  computedCellErrorRef: 'Una columna referenciada no existe.',
+  computedCellErrorName: 'La fórmula usa una función desconocida.',
+  computedCellErrorCycle: 'La fórmula depende de sí misma.',
+  computedCellErrorGeneric: 'No se pudo evaluar la fórmula para esta fila.',
 
   // Columns management text
   columnsManagementSearchTitle: 'Buscar',
@@ -255,7 +259,7 @@ const esESGrid: Partial<GridLocaleText> = {
   booleanCellFalseLabel: 'no',
 
   // Cell editor text
-  // emptyCellLabel: 'Empty',
+  emptyCellLabel: 'Vacía',
 
   // Long text cell
   longTextCellExpandLabel: 'Expandir',
@@ -312,36 +316,26 @@ const esESGrid: Partial<GridLocaleText> = {
 
   // Row reordering text
   rowReorderingHeaderName: 'Reordenar filas',
-  // rowReorderingAnnouncementMoved: ({
-  //   position,
-  //   total
-  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
-  // rowReorderingAnnouncementEdge: ({
-  //   direction
-  // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
-  // rowReorderingAnnouncementSorted: () => "Rows can't be reordered while the grid is sorted.",
-  // rowReorderingAnnouncementInvalid: () => "The row can't be moved there.",
-  // rowReorderingAnnouncementDisabled: () => "This row can't be reordered.",
-  // rowReorderingKeyboardDescription: ({
-  //   modifierKey
-  // }) => `Press ${modifierKey}+Up Arrow or ${modifierKey}+Down Arrow to move the row.`,
+  rowReorderingAnnouncementMoved: ({ position, total }) =>
+    `Fila movida a la posición ${localeFormatNumber(position)} de ${localeFormatNumber(total)}.`,
+  rowReorderingAnnouncementEdge: ({ direction }) =>
+    `No se puede mover la fila más hacia ${direction === 'up' ? 'arriba' : 'abajo'}.`,
+  rowReorderingAnnouncementSorted: () =>
+    'No se pueden reordenar las filas mientras la tabla está ordenada.',
+  rowReorderingAnnouncementInvalid: () => 'La fila no se puede mover ahí.',
+  rowReorderingAnnouncementDisabled: () => 'Esta fila no se puede reordenar.',
+  rowReorderingKeyboardDescription: ({ modifierKey }) =>
+    `Pulse ${modifierKey}+Flecha arriba o ${modifierKey}+Flecha abajo para mover la fila.`,
 
   // Column reordering text
-  // columnReorderingAnnouncementMoved: ({
-  //   columnName,
-  //   position,
-  //   total
-  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
-  // columnReorderingAnnouncementEdge: ({
-  //   columnName,
-  //   direction
-  // }) => `Can't move column ${columnName} further ${direction === 'left' ? 'left' : 'right'}.`,
-  // columnReorderingAnnouncementDisabled: ({
-  //   columnName
-  // }) => `Column ${columnName} can't be reordered.`,
-  // columnReorderingKeyboardDescription: ({
-  //   modifierKey
-  // }) => `Press ${modifierKey}+Left Arrow or ${modifierKey}+Right Arrow to move the column.`,
+  columnReorderingAnnouncementMoved: ({ columnName, position, total }) =>
+    `Columna ${columnName} movida a la posición ${localeFormatNumber(position)} de ${localeFormatNumber(total)}.`,
+  columnReorderingAnnouncementEdge: ({ columnName, direction }) =>
+    `No se puede mover la columna ${columnName} más hacia la ${direction === 'left' ? 'izquierda' : 'derecha'}.`,
+  columnReorderingAnnouncementDisabled: ({ columnName }) =>
+    `La columna ${columnName} no se puede reordenar.`,
+  columnReorderingKeyboardDescription: ({ modifierKey }) =>
+    `Pulse ${modifierKey}+Flecha izquierda o ${modifierKey}+Flecha derecha para mover la columna.`,
 
   // Aggregation
   aggregationMenuItemHeader: 'Agregación',

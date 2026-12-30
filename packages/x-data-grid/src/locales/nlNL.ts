@@ -4,13 +4,19 @@ import type { Localization } from '../utils/getGridLocalization';
 
 const localeFormatNumber = buildLocaleFormat('nl-NL');
 
+const sortDirections: Record<string, string> = {
+  asc: 'oplopend',
+  desc: 'aflopend',
+};
+
 const nlNLGrid: Partial<GridLocaleText> = {
   // Root
   noRowsLabel: 'Geen resultaten.',
   noResultsOverlayLabel: 'Geen resultaten gevonden.',
   noColumnsOverlayLabel: 'Geen kolommen',
   noColumnsOverlayManageColumns: 'Kolommen beheren',
-  // emptyPivotOverlayLabel: 'Add fields to rows, columns, and values to create a pivot table',
+  emptyPivotOverlayLabel:
+    'Voeg velden toe aan rijen, kolommen en waarden om een draaitabel te maken',
 
   // Density selector toolbar button text
   toolbarDensity: 'Grootte',
@@ -25,15 +31,15 @@ const nlNLGrid: Partial<GridLocaleText> = {
 
   // Columns selector toolbar button text
   toolbarColumns: 'Kolommen',
-  toolbarColumnsLabel: 'Kies kolommen',
+  toolbarColumnsLabel: 'Kolommen selecteren',
 
   // Filters toolbar button text
   toolbarFilters: 'Filters',
-  toolbarFiltersLabel: 'Toon filters',
-  toolbarFiltersTooltipHide: 'Verberg filters',
-  toolbarFiltersTooltipShow: 'Toon filters',
+  toolbarFiltersLabel: 'Filters tonen',
+  toolbarFiltersTooltipHide: 'Filters verbergen',
+  toolbarFiltersTooltipShow: 'Filters tonen',
   toolbarFiltersTooltipActive: (count) =>
-    count > 1 ? `${count} actieve filters` : `${count} filter actief`,
+    count !== 1 ? `${count} actieve filters` : `${count} actief filter`,
 
   // Quick filter toolbar field
   toolbarQuickFilterPlaceholder: 'Zoeken…',
@@ -43,109 +49,112 @@ const nlNLGrid: Partial<GridLocaleText> = {
   // Export selector toolbar button text
   toolbarExport: 'Exporteren',
   toolbarExportLabel: 'Exporteren',
-  toolbarExportCSV: 'Exporteer naar CSV',
-  toolbarExportPrint: 'Print',
+  toolbarExportCSV: 'Downloaden als CSV',
+  toolbarExportPrint: 'Afdrukken',
   toolbarExportExcel: 'Downloaden als Excel-bestand',
 
   // Toolbar pivot button
-  // toolbarPivot: 'Pivot',
+  toolbarPivot: 'Draaitabel',
 
   // Toolbar charts button
-  // toolbarCharts: 'Charts',
+  toolbarCharts: 'Grafieken',
 
   // Toolbar AI Assistant button
-  // toolbarAssistant: 'AI Assistant',
+  toolbarAssistant: 'AI-assistent',
 
   // Formula bar (Premium formulas)
-  // formulaBarLabel: 'Formula bar',
-  // formulaBarInputLabel: 'Formula',
-  // formulaBarAddressLabel: 'Active cell',
+  formulaBarLabel: 'Formulebalk',
+  formulaBarInputLabel: 'Formule',
+  formulaBarAddressLabel: 'Actieve cel',
 
   // Computed columns (Premium)
-  // columnMenuAddComputedColumn: 'Add computed column',
-  // columnMenuEditComputedColumn: 'Edit computed column',
-  // columnMenuViewComputedColumn: 'View computed column',
-  // columnMenuRemoveComputedColumn: 'Remove computed column',
-  // toolbarComputedColumns: 'Computed columns',
-  // computedColumnsPanelTitle: 'Computed columns',
-  // computedColumnsPanelCloseButton: 'Close computed columns panel',
-  // computedColumnsPanelBackButton: 'Back to the list',
-  // computedColumnsPanelEmpty: 'No computed columns yet',
-  // computedColumnsPanelAddButton: 'Add computed column',
-  // computedColumnsPanelItemMenuLabel: 'Computed column actions',
-  // computedColumnsPanelItemReadOnlyLabel: 'Read-only',
-  // computedColumnEditorNewTitle: 'New computed column',
-  // computedColumnEditorEditTitle: 'Edit computed column',
-  // computedColumnEditorViewTitle: 'View computed column',
-  // computedColumnReadOnlyHint: 'This computed column cannot be edited.',
-  // computedColumnNameLabel: 'Name',
-  // computedColumnFieldLabel: 'Field',
-  // computedColumnFormulaLabel: 'Formula',
-  // computedColumnTypeLabel: 'Result type',
-  // computedColumnTypeNumber: 'Number',
-  // computedColumnTypeString: 'Text',
-  // computedColumnTypeBoolean: 'Boolean',
-  // computedColumnTypeDate: 'Date',
-  // computedColumnTypeDateTime: 'Date and time',
-  // computedColumnFormatLabel: 'Format',
-  // computedColumnFormatStyleDecimal: 'Number',
-  // computedColumnFormatStylePercent: 'Percent',
-  // computedColumnFormatStyleCurrency: 'Currency',
-  // computedColumnFormatCurrencyLabel: 'Currency code',
-  // computedColumnFormatDecimalsLabel: 'Decimals',
-  // computedColumnFormatGroupingLabel: 'Thousands separator',
-  // computedColumnPreviewLabel: 'Preview',
-  // computedColumnPreviewRow: rowIndex => `Row ${rowIndex}`,
-  // computedColumnPreviewNoRows: 'No rows to preview',
-  // computedColumnReferenceTitle: 'Insert',
-  // computedColumnReferenceColumns: 'Columns',
-  // computedColumnReferenceFunctions: 'Functions',
-  // computedColumnReferenceSearchPlaceholder: 'Search',
-  // computedColumnReferenceNoResults: 'No matches',
-  // computedColumnApplyButton: 'Apply',
-  // computedColumnAddButton: 'Add column',
-  // computedColumnCancelButton: 'Cancel',
-  // computedColumnCloseButton: 'Close',
-  // computedColumnDeleteButton: 'Delete column',
-  // computedColumnHeaderLabel: 'Computed column',
-  // computedColumnHeaderInvalidLabel: 'Computed column with an invalid formula',
-  // computedColumnErrorNameRequired: 'Enter a name.',
-  // computedColumnErrorFieldRequired: 'Enter a field name.',
-  // computedColumnErrorFieldInvalid: 'Use letters, digits and underscores, starting with a letter or an underscore.',
-  // computedColumnErrorFieldExists: field => `A column with the field "${field}" already exists.`,
-  // computedColumnErrorFieldA1Like: 'This field name reads as a cell address. Choose a longer name.',
-  // computedColumnErrorFormulaRequired: 'Enter a formula.',
-  // computedColumnErrorParse: message => `Formula error: ${message}`,
-  // computedColumnErrorUnknownFunction: name => `Unknown function ${name}.`,
-  // computedColumnErrorUnsupportedReference: 'Computed columns can only reference columns of the same row. Use bare field names.',
-  // computedColumnErrorUnknownField: field => `Column "${field}" does not exist.`,
-  // computedColumnErrorSelfReference: 'A computed column cannot reference itself.',
-  // computedColumnErrorCycle: path => `Circular reference: ${path}.`,
-  // computedCellErrorDivByZero: 'Division by zero in this row. Wrap the division in IFERROR(…, 0) to provide a fallback.',
-  // computedCellErrorValue: 'A value in this row has the wrong type for this operation.',
-  // computedCellErrorRef: 'A referenced column does not exist.',
-  // computedCellErrorName: 'The formula uses an unknown function.',
-  // computedCellErrorCycle: 'The formula depends on itself.',
-  // computedCellErrorGeneric: 'The formula could not be evaluated for this row.',
+  columnMenuAddComputedColumn: 'Berekende kolom toevoegen',
+  columnMenuEditComputedColumn: 'Berekende kolom bewerken',
+  columnMenuViewComputedColumn: 'Berekende kolom bekijken',
+  columnMenuRemoveComputedColumn: 'Berekende kolom verwijderen',
+  toolbarComputedColumns: 'Berekende kolommen',
+  computedColumnsPanelTitle: 'Berekende kolommen',
+  computedColumnsPanelCloseButton: 'Paneel voor berekende kolommen sluiten',
+  computedColumnsPanelBackButton: 'Terug naar de lijst',
+  computedColumnsPanelEmpty: 'Nog geen berekende kolommen',
+  computedColumnsPanelAddButton: 'Berekende kolom toevoegen',
+  computedColumnsPanelItemMenuLabel: 'Acties voor berekende kolom',
+  computedColumnsPanelItemReadOnlyLabel: 'Alleen-lezen',
+  computedColumnEditorNewTitle: 'Nieuwe berekende kolom',
+  computedColumnEditorEditTitle: 'Berekende kolom bewerken',
+  computedColumnEditorViewTitle: 'Berekende kolom bekijken',
+  computedColumnReadOnlyHint: 'Deze berekende kolom kan niet worden bewerkt.',
+  computedColumnNameLabel: 'Naam',
+  computedColumnFieldLabel: 'Veld',
+  computedColumnFormulaLabel: 'Formule',
+  computedColumnTypeLabel: 'Resultaattype',
+  computedColumnTypeNumber: 'Getal',
+  computedColumnTypeString: 'Tekst',
+  computedColumnTypeBoolean: 'Boolean',
+  computedColumnTypeDate: 'Datum',
+  computedColumnTypeDateTime: 'Datum en tijd',
+  computedColumnFormatLabel: 'Notatie',
+  computedColumnFormatStyleDecimal: 'Getal',
+  computedColumnFormatStylePercent: 'Percentage',
+  computedColumnFormatStyleCurrency: 'Valuta',
+  computedColumnFormatCurrencyLabel: 'Valutacode',
+  computedColumnFormatDecimalsLabel: 'Decimalen',
+  computedColumnFormatGroupingLabel: 'Duizendtalscheidingsteken',
+  computedColumnPreviewLabel: 'Voorbeeld',
+  computedColumnPreviewRow: (rowIndex) => `Rij ${rowIndex}`,
+  computedColumnPreviewNoRows: 'Geen rijen om weer te geven',
+  computedColumnReferenceTitle: 'Invoegen',
+  computedColumnReferenceColumns: 'Kolommen',
+  computedColumnReferenceFunctions: 'Functies',
+  computedColumnReferenceSearchPlaceholder: 'Zoeken',
+  computedColumnReferenceNoResults: 'Geen overeenkomsten',
+  computedColumnApplyButton: 'Toepassen',
+  computedColumnAddButton: 'Kolom toevoegen',
+  computedColumnCancelButton: 'Annuleren',
+  computedColumnCloseButton: 'Sluiten',
+  computedColumnDeleteButton: 'Verwijderen',
+  computedColumnHeaderLabel: 'Berekende kolom',
+  computedColumnHeaderInvalidLabel: 'Berekende kolom met een ongeldige formule',
+  computedColumnErrorNameRequired: 'Voer een naam in.',
+  computedColumnErrorFieldRequired: 'Voer een veldnaam in.',
+  computedColumnErrorFieldInvalid:
+    'Gebruik letters zonder accent (A-Z, a-z), cijfers en underscores, beginnend met een letter of een underscore.',
+  computedColumnErrorFieldExists: (field) => `Er bestaat al een kolom met het veld "${field}".`,
+  computedColumnErrorFieldA1Like: 'Deze veldnaam lijkt op een celadres. Kies een langere naam.',
+  computedColumnErrorFormulaRequired: 'Voer een formule in.',
+  computedColumnErrorParse: (message) => `Formulefout: ${message}`,
+  computedColumnErrorUnknownFunction: (name) => `Onbekende functie ${name}.`,
+  computedColumnErrorUnsupportedReference:
+    'Berekende kolommen kunnen alleen verwijzen naar kolommen in dezelfde rij. Gebruik alleen veldnamen.',
+  computedColumnErrorUnknownField: (field) => `Kolom "${field}" bestaat niet.`,
+  computedColumnErrorSelfReference: 'Een berekende kolom kan niet naar zichzelf verwijzen.',
+  computedColumnErrorCycle: (path) => `Kringverwijzing: ${path}.`,
+  computedCellErrorDivByZero:
+    'Deling door nul in deze rij. Plaats de deling in IFERROR(…, 0) om een terugvalwaarde op te geven.',
+  computedCellErrorValue: 'Een waarde in deze rij heeft het verkeerde type voor deze bewerking.',
+  computedCellErrorRef: 'Een kolom waarnaar wordt verwezen bestaat niet.',
+  computedCellErrorName: 'De formule gebruikt een onbekende functie.',
+  computedCellErrorCycle: 'De formule is afhankelijk van zichzelf.',
+  computedCellErrorGeneric: 'De formule kon niet worden berekend voor deze rij.',
 
   // Columns management text
   columnsManagementSearchTitle: 'Zoeken',
   columnsManagementNoColumns: 'Geen kolommen',
-  columnsManagementShowHideAllText: 'Toon/Verberg Alle',
+  columnsManagementShowHideAllText: 'Alles tonen/verbergen',
   columnsManagementReset: 'Reset',
-  columnsManagementDeleteIconLabel: 'Verwijderen',
+  columnsManagementDeleteIconLabel: 'Wissen',
 
   // Filter panel text
   filterPanelAddFilter: 'Filter toevoegen',
   filterPanelRemoveAll: 'Alles verwijderen',
   filterPanelDeleteIconLabel: 'Verwijderen',
   filterPanelLogicOperator: 'Logische operator',
-  filterPanelOperator: 'Operatoren',
+  filterPanelOperator: 'Operator',
   filterPanelOperatorAnd: 'En',
   filterPanelOperatorOr: 'Of',
-  filterPanelColumn: 'Kolommen',
+  filterPanelColumn: 'Kolom',
   filterPanelInputLabel: 'Waarde',
-  filterPanelInputPlaceholder: 'Filter waarde',
+  filterPanelInputPlaceholder: 'Filterwaarde',
 
   // Filter operators text
   filterOperatorContains: 'bevat',
@@ -157,9 +166,9 @@ const nlNLGrid: Partial<GridLocaleText> = {
   filterOperatorIs: 'is',
   filterOperatorNot: 'is niet',
   filterOperatorAfter: 'is na',
-  filterOperatorOnOrAfter: 'is gelijk of er na',
+  filterOperatorOnOrAfter: 'is op of na',
   filterOperatorBefore: 'is voor',
-  filterOperatorOnOrBefore: 'is gelijk of er voor',
+  filterOperatorOnOrBefore: 'is op of voor',
   filterOperatorIsEmpty: 'is leeg',
   filterOperatorIsNotEmpty: 'is niet leeg',
   filterOperatorIsAnyOf: 'is een van',
@@ -192,7 +201,7 @@ const nlNLGrid: Partial<GridLocaleText> = {
   'headerFilterOperator>=': 'Is groter dan of gelijk aan',
   'headerFilterOperator<': 'Is kleiner dan',
   'headerFilterOperator<=': 'Is kleiner dan of gelijk aan',
-  // headerFilterClear: 'Clear filter',
+  headerFilterClear: 'Filter wissen',
 
   // Filter values text
   filterValueAny: 'alles',
@@ -201,21 +210,21 @@ const nlNLGrid: Partial<GridLocaleText> = {
 
   // Column menu text
   columnMenuLabel: 'Menu',
-  // columnMenuAriaLabel: (columnName: string) => `${columnName} column menu`,
-  columnMenuShowColumns: 'Toon kolommen',
+  columnMenuAriaLabel: (columnName: string) => `Kolommenu voor ${columnName}`,
+  columnMenuShowColumns: 'Kolommen tonen',
   columnMenuManageColumns: 'Kolommen beheren',
   columnMenuFilter: 'Filteren',
   columnMenuHideColumn: 'Verbergen',
-  columnMenuUnsort: 'Annuleer sortering',
+  columnMenuUnsort: 'Sortering opheffen',
   columnMenuSortAsc: 'Oplopend sorteren',
   columnMenuSortDesc: 'Aflopend sorteren',
-  // columnMenuManagePivot: 'Manage pivot',
-  // columnMenuManageCharts: 'Manage charts',
+  columnMenuManagePivot: 'Draaitabel beheren',
+  columnMenuManageCharts: 'Grafieken beheren',
 
   // Column header text
   columnHeaderFiltersTooltipActive: (count) =>
-    count > 1 ? `${count} actieve filters` : `${count} filter actief`,
-  columnHeaderFiltersLabel: 'Toon filters',
+    count !== 1 ? `${count} actieve filters` : `${count} actief filter`,
+  columnHeaderFiltersLabel: 'Filters tonen',
   columnHeaderSortIconLabel: 'Sorteren',
   columnHeaderSortIconAriaLabel: (columnName, direction) => {
     if (direction === 'asc') {
@@ -232,7 +241,7 @@ const nlNLGrid: Partial<GridLocaleText> = {
 
   // Rows selected footer text
   footerRowSelected: (count, formatNumber = localeFormatNumber) =>
-    count > 1
+    count !== 1
       ? `${formatNumber(count)} rijen geselecteerd`
       : `${formatNumber(count)} rij geselecteerd`,
 
@@ -244,18 +253,18 @@ const nlNLGrid: Partial<GridLocaleText> = {
     `${formatNumber(visibleCount)} van ${formatNumber(totalCount)}`,
 
   // Checkbox selection text
-  checkboxSelectionHeaderName: 'Checkbox selectie',
+  checkboxSelectionHeaderName: 'Selectievakje',
   checkboxSelectionSelectAllRows: 'Alle rijen selecteren',
-  checkboxSelectionUnselectAllRows: 'Alle rijen de-selecteren',
+  checkboxSelectionUnselectAllRows: 'Alle rijen deselecteren',
   checkboxSelectionSelectRow: 'Rij selecteren',
-  checkboxSelectionUnselectRow: 'Rij de-selecteren',
+  checkboxSelectionUnselectRow: 'Rij deselecteren',
 
   // Boolean cell text
   booleanCellTrueLabel: 'waar',
   booleanCellFalseLabel: 'onwaar',
 
   // Cell editor text
-  // emptyCellLabel: 'Empty',
+  emptyCellLabel: 'Leeg',
 
   // Long text cell
   longTextCellExpandLabel: 'Uitklappen',
@@ -276,8 +285,8 @@ const nlNLGrid: Partial<GridLocaleText> = {
 
   // Grouping columns
   groupingColumnHeaderName: 'Groep',
-  groupColumn: (name) => `Groepeer op ${name}`,
-  unGroupColumn: (name) => `Stop groeperen op ${name}`,
+  groupColumn: (name) => `Groeperen op ${name}`,
+  unGroupColumn: (name) => `Groeperen op ${name} stoppen`,
 
   // Master/detail
   detailPanelToggle: 'Detailmenu in- of uitklappen',
@@ -286,20 +295,17 @@ const nlNLGrid: Partial<GridLocaleText> = {
 
   // Pagination
   paginationRowsPerPage: 'Regels per pagina:',
-  // paginationDisplayedRows: ({
-  //   from,
-  //   to,
-  //   count,
-  //   estimated,
-  //   formatNumber = localeFormatNumber
-  // }) => {
-  //   const unknownRowCount = count == null || count === -1;
-  //   if (!estimated) {
-  //     return `${formatNumber(from)}–${formatNumber(to)} of ${!unknownRowCount ? formatNumber(count) : `more than ${formatNumber(to)}`}`;
-  //   }
-  //   const estimatedLabel = estimated && estimated > to ? `around ${formatNumber(estimated)}` : `more than ${formatNumber(to)}`;
-  //   return `${formatNumber(from)}–${formatNumber(to)} of ${!unknownRowCount ? formatNumber(count) : estimatedLabel}`;
-  // },
+  paginationDisplayedRows: ({ from, to, count, estimated, formatNumber = localeFormatNumber }) => {
+    const unknownRowCount = count == null || count === -1;
+    if (!estimated) {
+      return `${formatNumber(from)}–${formatNumber(to)} van ${!unknownRowCount ? formatNumber(count) : `meer dan ${formatNumber(to)}`}`;
+    }
+    const estimatedLabel =
+      estimated && estimated > to
+        ? `ongeveer ${formatNumber(estimated)}`
+        : `meer dan ${formatNumber(to)}`;
+    return `${formatNumber(from)}–${formatNumber(to)} van ${!unknownRowCount ? formatNumber(count) : estimatedLabel}`;
+  },
   paginationItemAriaLabel: (type) => {
     if (type === 'first') {
       return 'Ga naar eerste pagina';
@@ -316,40 +322,30 @@ const nlNLGrid: Partial<GridLocaleText> = {
 
   // Row reordering text
   rowReorderingHeaderName: 'Rijen hersorteren',
-  // rowReorderingAnnouncementMoved: ({
-  //   position,
-  //   total
-  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
-  // rowReorderingAnnouncementEdge: ({
-  //   direction
-  // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
-  // rowReorderingAnnouncementSorted: () => "Rows can't be reordered while the grid is sorted.",
-  // rowReorderingAnnouncementInvalid: () => "The row can't be moved there.",
-  // rowReorderingAnnouncementDisabled: () => "This row can't be reordered.",
-  // rowReorderingKeyboardDescription: ({
-  //   modifierKey
-  // }) => `Press ${modifierKey}+Up Arrow or ${modifierKey}+Down Arrow to move the row.`,
+  rowReorderingAnnouncementMoved: ({ position, total }) =>
+    `Rij verplaatst naar positie ${localeFormatNumber(position)} van ${localeFormatNumber(total)}.`,
+  rowReorderingAnnouncementEdge: ({ direction }) =>
+    `Kan de rij niet verder naar ${direction === 'up' ? 'boven' : 'beneden'} verplaatsen.`,
+  rowReorderingAnnouncementSorted: () =>
+    'Rijen kunnen niet opnieuw worden geordend terwijl de tabel is gesorteerd.',
+  rowReorderingAnnouncementInvalid: () => 'De rij kan daar niet heen worden verplaatst.',
+  rowReorderingAnnouncementDisabled: () => 'Deze rij kan niet opnieuw worden geordend.',
+  rowReorderingKeyboardDescription: ({ modifierKey }) =>
+    `Druk op ${modifierKey}+Pijl-omhoog of ${modifierKey}+Pijl-omlaag om de rij te verplaatsen.`,
 
   // Column reordering text
-  // columnReorderingAnnouncementMoved: ({
-  //   columnName,
-  //   position,
-  //   total
-  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
-  // columnReorderingAnnouncementEdge: ({
-  //   columnName,
-  //   direction
-  // }) => `Can't move column ${columnName} further ${direction === 'left' ? 'left' : 'right'}.`,
-  // columnReorderingAnnouncementDisabled: ({
-  //   columnName
-  // }) => `Column ${columnName} can't be reordered.`,
-  // columnReorderingKeyboardDescription: ({
-  //   modifierKey
-  // }) => `Press ${modifierKey}+Left Arrow or ${modifierKey}+Right Arrow to move the column.`,
+  columnReorderingAnnouncementMoved: ({ columnName, position, total }) =>
+    `Kolom ${columnName} verplaatst naar positie ${localeFormatNumber(position)} van ${localeFormatNumber(total)}.`,
+  columnReorderingAnnouncementEdge: ({ columnName, direction }) =>
+    `Kan kolom ${columnName} niet verder naar ${direction === 'left' ? 'links' : 'rechts'} verplaatsen.`,
+  columnReorderingAnnouncementDisabled: ({ columnName }) =>
+    `Kolom ${columnName} kan niet opnieuw worden geordend.`,
+  columnReorderingKeyboardDescription: ({ modifierKey }) =>
+    `Druk op ${modifierKey}+Pijl-links of ${modifierKey}+Pijl-rechts om de kolom te verplaatsen.`,
 
   // Aggregation
   aggregationMenuItemHeader: 'Aggregatie',
-  // aggregationFunctionLabelNone: 'none',
+  aggregationFunctionLabelNone: 'geen',
   aggregationFunctionLabelSum: 'som',
   aggregationFunctionLabelAvg: 'gem',
   aggregationFunctionLabelMin: 'min',
@@ -357,108 +353,127 @@ const nlNLGrid: Partial<GridLocaleText> = {
   aggregationFunctionLabelSize: 'grootte',
 
   // Pivot panel
-  // pivotToggleLabel: 'Pivot',
-  // pivotRows: 'Rows',
-  // pivotColumns: 'Columns',
-  // pivotValues: 'Values',
-  // pivotCloseButton: 'Close pivot settings',
-  // pivotSearchButton: 'Search fields',
-  // pivotSearchControlPlaceholder: 'Search fields',
-  // pivotSearchControlLabel: 'Search fields',
-  // pivotSearchControlClear: 'Clear search',
-  // pivotNoFields: 'No fields',
-  // pivotMenuMoveUp: 'Move up',
-  // pivotMenuMoveDown: 'Move down',
-  // pivotMenuMoveToTop: 'Move to top',
-  // pivotMenuMoveToBottom: 'Move to bottom',
-  // pivotMenuRows: 'Rows',
-  // pivotMenuColumns: 'Columns',
-  // pivotMenuValues: 'Values',
-  // pivotMenuOptions: 'Field options',
-  // pivotMenuAddToRows: 'Add to Rows',
-  // pivotMenuAddToColumns: 'Add to Columns',
-  // pivotMenuAddToValues: 'Add to Values',
-  // pivotMenuRemove: 'Remove',
-  // pivotDragToRows: 'Drag here to create rows',
-  // pivotDragToColumns: 'Drag here to create columns',
-  // pivotDragToValues: 'Drag here to create values',
-  // pivotYearColumnHeaderName: '(Year)',
-  // pivotQuarterColumnHeaderName: '(Quarter)',
+  pivotToggleLabel: 'Draaitabel',
+  pivotRows: 'Rijen',
+  pivotColumns: 'Kolommen',
+  pivotValues: 'Waarden',
+  pivotCloseButton: 'Draaitabelinstellingen sluiten',
+  pivotSearchButton: 'Velden zoeken',
+  pivotSearchControlPlaceholder: 'Velden zoeken',
+  pivotSearchControlLabel: 'Velden zoeken',
+  pivotSearchControlClear: 'Zoekopdracht wissen',
+  pivotNoFields: 'Geen velden',
+  pivotMenuMoveUp: 'Omhoog verplaatsen',
+  pivotMenuMoveDown: 'Omlaag verplaatsen',
+  pivotMenuMoveToTop: 'Bovenaan plaatsen',
+  pivotMenuMoveToBottom: 'Onderaan plaatsen',
+  pivotMenuRows: 'Rijen',
+  pivotMenuColumns: 'Kolommen',
+  pivotMenuValues: 'Waarden',
+  pivotMenuOptions: 'Veldopties',
+  pivotMenuAddToRows: 'Toevoegen aan Rijen',
+  pivotMenuAddToColumns: 'Toevoegen aan Kolommen',
+  pivotMenuAddToValues: 'Toevoegen aan Waarden',
+  pivotMenuRemove: 'Verwijderen',
+  pivotDragToRows: 'Sleep hierheen om rijen te maken',
+  pivotDragToColumns: 'Sleep hierheen om kolommen te maken',
+  pivotDragToValues: 'Sleep hierheen om waarden te maken',
+  pivotYearColumnHeaderName: '(Jaar)',
+  pivotQuarterColumnHeaderName: '(Kwartaal)',
 
   // Charts configuration panel
-  // chartsNoCharts: 'There are no charts available',
-  // chartsChartNotSelected: 'Select a chart type to configure its options',
-  // chartsTabChart: 'Chart',
-  // chartsTabFields: 'Fields',
-  // chartsTabCustomize: 'Customize',
-  // chartsCloseButton: 'Close charts configuration',
-  // chartsSyncButtonLabel: 'Sync chart',
-  // chartsSearchPlaceholder: 'Search fields',
-  // chartsSearchLabel: 'Search fields',
-  // chartsSearchClear: 'Clear search',
-  // chartsNoFields: 'No fields',
-  // chartsFieldBlocked: 'This field cannot be added to any section',
-  // chartsCategories: 'Categories',
-  // chartsSeries: 'Series',
-  // chartsMenuAddToDimensions: (dimensionLabel: string) => `Add to ${dimensionLabel}`,
-  // chartsMenuAddToValues: (valuesLabel: string) => `Add to ${valuesLabel}`,
-  // chartsMenuMoveUp: 'Move up',
-  // chartsMenuMoveDown: 'Move down',
-  // chartsMenuMoveToTop: 'Move to top',
-  // chartsMenuMoveToBottom: 'Move to bottom',
-  // chartsMenuOptions: 'Field options',
-  // chartsMenuRemove: 'Remove',
-  // chartsDragToDimensions: (dimensionLabel: string) => `Drag here to use column as ${dimensionLabel}`,
-  // chartsDragToValues: (valuesLabel: string) => `Drag here to use column as ${valuesLabel}`,
+  chartsNoCharts: 'Er zijn geen grafieken beschikbaar',
+  chartsChartNotSelected: 'Selecteer een grafiektype om de opties te configureren',
+  chartsTabChart: 'Grafiek',
+  chartsTabFields: 'Velden',
+  chartsTabCustomize: 'Aanpassen',
+  chartsCloseButton: 'Grafiekconfiguratie sluiten',
+  chartsSyncButtonLabel: 'Grafiek synchroniseren',
+  chartsSearchPlaceholder: 'Velden zoeken',
+  chartsSearchLabel: 'Velden zoeken',
+  chartsSearchClear: 'Zoekopdracht wissen',
+  chartsNoFields: 'Geen velden',
+  chartsFieldBlocked: 'Dit veld kan aan geen enkele sectie worden toegevoegd',
+  chartsCategories: 'Categorieën',
+  chartsSeries: 'Reeksen',
+  chartsMenuAddToDimensions: (dimensionLabel: string) => `Toevoegen aan ${dimensionLabel}`,
+  chartsMenuAddToValues: (valuesLabel: string) => `Toevoegen aan ${valuesLabel}`,
+  chartsMenuMoveUp: 'Omhoog verplaatsen',
+  chartsMenuMoveDown: 'Omlaag verplaatsen',
+  chartsMenuMoveToTop: 'Bovenaan plaatsen',
+  chartsMenuMoveToBottom: 'Onderaan plaatsen',
+  chartsMenuOptions: 'Veldopties',
+  chartsMenuRemove: 'Verwijderen',
+  chartsDragToDimensions: (dimensionLabel: string) =>
+    `Sleep hierheen om een kolom als ${dimensionLabel} te gebruiken`,
+  chartsDragToValues: (valuesLabel: string) =>
+    `Sleep hierheen om een kolom als ${valuesLabel} te gebruiken`,
 
   // AI Assistant panel
-  // aiAssistantPanelTitle: 'AI Assistant',
-  // aiAssistantPanelClose: 'Close AI Assistant',
-  // aiAssistantPanelNewConversation: 'New conversation',
-  // aiAssistantPanelConversationHistory: 'Conversation history',
-  // aiAssistantPanelEmptyConversation: 'No prompt history',
-  // aiAssistantSuggestions: 'Suggestions',
+  aiAssistantPanelTitle: 'AI-assistent',
+  aiAssistantPanelClose: 'AI-assistent sluiten',
+  aiAssistantPanelNewConversation: 'Nieuw gesprek',
+  aiAssistantPanelConversationHistory: 'Gespreksgeschiedenis',
+  aiAssistantPanelEmptyConversation: 'Geen promptgeschiedenis',
+  aiAssistantSuggestions: 'Suggesties',
 
   // Prompt field
-  // promptFieldLabel: 'Prompt',
-  // promptFieldPlaceholder: 'Type a prompt…',
-  // promptFieldPlaceholderWithRecording: 'Type or record a prompt…',
-  // promptFieldPlaceholderListening: 'Listening for prompt…',
-  // promptFieldSpeechRecognitionNotSupported: 'Speech recognition is not supported in this browser',
-  // promptFieldSend: 'Send',
-  // promptFieldRecord: 'Record',
-  // promptFieldStopRecording: 'Stop recording',
+  promptFieldLabel: 'Prompt',
+  promptFieldPlaceholder: 'Typ een prompt…',
+  promptFieldPlaceholderWithRecording: 'Typ een prompt of neem er een op…',
+  promptFieldPlaceholderListening: 'Luisteren naar prompt…',
+  promptFieldSpeechRecognitionNotSupported:
+    'Spraakherkenning wordt niet ondersteund in deze browser',
+  promptFieldSend: 'Verzenden',
+  promptFieldRecord: 'Opnemen',
+  promptFieldStopRecording: 'Opname stoppen',
 
   // Prompt
-  // promptRerun: 'Run again',
-  // promptProcessing: 'Processing…',
-  // promptAppliedChanges: 'Applied changes',
+  promptRerun: 'Opnieuw uitvoeren',
+  promptProcessing: 'Verwerken…',
+  promptAppliedChanges: 'Toegepaste wijzigingen',
 
   // Prompt changes
-  // promptChangeGroupDescription: (column: string) => `Group by ${column}`,
-  // promptChangeAggregationLabel: (column: string, aggregation: string) => `${column} (${aggregation})`,
-  // promptChangeAggregationDescription: (column: string, aggregation: string) => `Aggregate ${column} (${aggregation})`,
-  // promptChangeFilterLabel: (column: string, operator: string, value: string, operatorValue?: string) => {
-  //   if (operatorValue === 'isAnyOf') {
-  //     return `${column} ${operator}: ${value}`;
-  //   }
-  //   return `${column} ${operator} ${value}`;
-  // },
-  // promptChangeFilterDescription: (column: string, operator: string, value: string, operatorValue?: string) => {
-  //   if (operatorValue === 'isAnyOf') {
-  //     return `Filter where ${column} ${operator}: ${value}`;
-  //   }
-  //   return `Filter where ${column} ${operator} ${value}`;
-  // },
-  // promptChangeSortDescription: (column: string, direction: string) => `Sort by ${column} (${direction})`,
-  // promptChangePivotEnableLabel: 'Pivot',
-  // promptChangePivotEnableDescription: 'Enable pivot',
-  // promptChangePivotColumnsLabel: (count: number) => `Columns (${count})`,
-  // promptChangePivotColumnsDescription: (column: string, direction: string) => `${column}${direction ? ` (${direction})` : ''}`,
-  // promptChangePivotRowsLabel: (count: number) => `Rows (${count})`,
-  // promptChangePivotValuesLabel: (count: number) => `Values (${count})`,
-  // promptChangePivotValuesDescription: (column: string, aggregation: string) => `${column} (${aggregation})`,
-  // promptChangeChartsLabel: (dimensionsCount: number, valuesCount: number) => `Dimensions (${dimensionsCount}), Values (${valuesCount})`,
+  promptChangeGroupDescription: (column: string) => `Groeperen op ${column}`,
+  promptChangeAggregationLabel: (column: string, aggregation: string) =>
+    `${column} (${aggregation})`,
+  promptChangeAggregationDescription: (column: string, aggregation: string) =>
+    `${column} aggregeren (${aggregation})`,
+  promptChangeFilterLabel: (
+    column: string,
+    operator: string,
+    value: string,
+    operatorValue?: string,
+  ) => {
+    if (operatorValue === 'isAnyOf') {
+      return `${column} ${operator}: ${value}`;
+    }
+    return `${column} ${operator} ${value}`;
+  },
+  promptChangeFilterDescription: (
+    column: string,
+    operator: string,
+    value: string,
+    operatorValue?: string,
+  ) => {
+    if (operatorValue === 'isAnyOf') {
+      return `Filteren op ${column} ${operator}: ${value}`;
+    }
+    return `Filteren op ${column} ${operator} ${value}`;
+  },
+  promptChangeSortDescription: (column: string, direction: string) =>
+    `Sorteren op ${column} (${sortDirections[direction] ?? direction})`,
+  promptChangePivotEnableLabel: 'Draaitabel',
+  promptChangePivotEnableDescription: 'Draaitabel inschakelen',
+  promptChangePivotColumnsLabel: (count: number) => `Kolommen (${count})`,
+  promptChangePivotColumnsDescription: (column: string, direction: string) =>
+    `${column}${direction ? ` (${sortDirections[direction] ?? direction})` : ''}`,
+  promptChangePivotRowsLabel: (count: number) => `Rijen (${count})`,
+  promptChangePivotValuesLabel: (count: number) => `Waarden (${count})`,
+  promptChangePivotValuesDescription: (column: string, aggregation: string) =>
+    `${column} (${aggregation})`,
+  promptChangeChartsLabel: (dimensionsCount: number, valuesCount: number) =>
+    `Dimensies (${dimensionsCount}), Waarden (${valuesCount})`,
 };
 
 export const nlNL: Localization = getGridLocalization(nlNLGrid);

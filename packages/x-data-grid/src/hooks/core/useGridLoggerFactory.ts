@@ -24,7 +24,7 @@ function getAppender(name: string, logLevel: string, appender: Logger = console)
   const minLogLevelIdx = LOG_LEVELS.indexOf(logLevel);
 
   if (minLogLevelIdx === -1) {
-    throw new Error(`MUI X: Log level ${logLevel} not recognized.`);
+    throw new Error(`Log level ${logLevel} not recognized.`);
   }
 
   const logger = LOG_LEVELS.reduce((loggerObj, method, idx) => {

@@ -29,7 +29,7 @@ export function useCalendarGridDayRowContext() {
   const context = React.useContext(CalendarGridDayRowContext);
   if (context === undefined) {
     throw new Error(
-      'MUI X Scheduler: CalendarGridDayRowContext is missing. ' +
+      'Scheduler: CalendarGridDayRowContext is missing. ' +
         '<CalendarGrid.DayCell /> and <CalendarGrid.DayEvent /> must be placed within <CalendarGrid.DayRow />. ' +
         'Ensure the component hierarchy is correct.',
     );

@@ -58,7 +58,7 @@ async function isUtilityAlreadyExported(targetPackagePath, utilityName, sourcePa
     const exportLine = `export * from '@mui/${sourcePackageName}/${utilityName}';`;
 
     return contentWithoutBlocks.includes(exportLine);
-  } catch (_) {
+  } catch {
     return false;
   }
 }
@@ -110,7 +110,7 @@ async function hasExtraExports(targetPackagePath, utilityName) {
     });
 
     return meaningfulLines.length > 0;
-  } catch (_) {
+  } catch {
     return false;
   }
 }
@@ -194,7 +194,7 @@ async function getComponentDirectories(packagePath, ignoreList) {
       try {
         const content = await fs.readFile(indexFile, 'utf8');
         return { name, isValid: !content.startsWith(IDENTIFIER_LINE) };
-      } catch (_) {
+      } catch {
         return { name, isValid: false };
       }
     }),
@@ -229,7 +229,7 @@ async function createDeepExportFile(
     let existingContent = '';
     try {
       existingContent = await fs.readFile(exportFile, 'utf8');
-    } catch (_) {
+    } catch {
       // Ignore errors
     }
 

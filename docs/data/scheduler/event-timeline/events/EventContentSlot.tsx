@@ -8,8 +8,9 @@ import type { TimelineEventContentProps } from '@mui/x-scheduler-premium/models'
 import { defaultVisibleDate } from '../../datasets/company-roadmap';
 
 interface DemoEvent extends SchedulerEvent {
-  kind: 'milestone' | 'task';
-  code: string;
+  // An event created from the UI has no custom field.
+  kind?: 'milestone' | 'task';
+  code?: string;
 }
 
 const resources: SchedulerResource[] = [
@@ -50,27 +51,30 @@ const initialEvents: DemoEvent[] = [
   },
 ];
 
-const eventLookup = new Map(initialEvents.map((event) => [event.id, event]));
-
-function EventContent({ occurrence }: TimelineEventContentProps) {
-  const event = eventLookup.get(occurrence.id);
-  const Icon = event?.kind === 'milestone' ? FlagRounded : BuildRounded;
+function EventContent({
+  occurrence,
+  eventModel,
+}: TimelineEventContentProps<DemoEvent>) {
+  const Icon = eventModel?.kind === 'milestone' ? FlagRounded : BuildRounded;
 
   return (
     <React.Fragment>
       <Icon fontSize="inherit" aria-hidden style={{ verticalAlign: 'middle' }} />{' '}
       {occurrence.title}
-      {event && <span style={{ opacity: 0.7 }}> · {event.code}</span>}
+      {eventModel?.code && (
+        <span style={{ opacity: 0.7 }}> · {eventModel.code}</span>
+      )}
     </React.Fragment>
   );
 }
 
 function getEventAriaLabel({
-  occurrence,
+  eventModel,
   defaultAriaLabel,
-}: EventTimelineGetEventAriaLabelParameters) {
-  const event = eventLookup.get(occurrence.id);
-  return event ? `${defaultAriaLabel}, ${event.code}` : defaultAriaLabel;
+}: EventTimelineGetEventAriaLabelParameters<DemoEvent>) {
+  return eventModel.code
+    ? `${defaultAriaLabel}, ${eventModel.code}`
+    : defaultAriaLabel;
 }
 
 export default function EventContentSlot() {

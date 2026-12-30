@@ -1,6 +1,7 @@
 import type {
   RecurringEventPresetKey,
   RecurringEventScope,
+  SchedulerEvent,
   SchedulerEventOccurrence,
   SchedulerEventRecurrenceRule,
   SchedulerEventUpdatedProperties,
@@ -20,12 +21,23 @@ export interface SchedulerRecurringEventsPluginInterface {
    * timed one (`allDay` false, the default) a date-time, its exact cutoff. The other type is read
    * leniently, with a warning: a date-time on an all-day series counts by its date in `timezone`,
    * and a date on a timed series covers its whole day.
+   * Throws when the rule is not valid.
    */
   parseRRule(
     input: string | SchedulerEventRecurrenceRule,
     timezone: string,
     allDay?: boolean,
   ): SchedulerProcessedEventRecurrenceRule;
+
+  /**
+   * Writes a rule in the shape of the model: an object when the event it comes from had an object
+   * (`asObject`), an RRULE string otherwise. Its `until` is written in `timezone`, with the type
+   * of the start of the event (`allDay`) and, in an object, in the format of `untilReference`.
+   */
+  getRRuleInModelShape(
+    rrule: SchedulerEventRecurrenceRule | SchedulerProcessedEventRecurrenceRule | string,
+    parameters: { asObject: boolean; untilReference: string; timezone: string; allDay: boolean },
+  ): NonNullable<SchedulerEvent['rrule']>;
 
   /**
    * Expands a recurring event into the occurrences that fall within the visible range, from the
@@ -52,6 +64,17 @@ export interface SchedulerRecurringEventsPluginInterface {
     scope: RecurringEventScope,
     displayTimezone: string,
   ): UpdateEventsParameters;
+
+  /**
+   * Moves the whole series to a paste destination. Returns null when the rule or its
+   * exceptions can't be preserved there.
+   */
+  getPastedRecurrence(
+    originalEvent: SchedulerProcessedEvent,
+    start: number,
+    allDay: boolean,
+    displayTimezone: string,
+  ): Pick<SchedulerEventUpdatedProperties, 'rrule' | 'exDates'> | null;
 
   /**
    * Generates the update payload to apply when deleting a recurring event, scoped to

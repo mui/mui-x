@@ -104,6 +104,13 @@ const EventDialogResourceTitle = styled(Typography, {
   whiteSpace: 'nowrap',
 }));
 
+const EventDialogDescription = styled(Typography, {
+  name: 'MuiEventDialog',
+  slot: 'DescriptionLabel',
+})({
+  whiteSpace: 'pre-wrap',
+});
+
 interface ReadonlyEventDetailsProps {
   occurrence: SchedulerRenderableEventOccurrence;
 }
@@ -219,9 +226,9 @@ export function ReadonlyEventDetails(props: ReadonlyEventDetailsProps) {
         </RecurrenceLabelContainer>
       )}
       {hasProp(occurrence, 'description') && !!occurrence.description ? (
-        <Typography className={classes.eventDialogDescriptionLabel} variant="body2">
+        <EventDialogDescription className={classes.eventDialogDescriptionLabel} variant="body2">
           {occurrence.description}
-        </Typography>
+        </EventDialogDescription>
       ) : null}
     </ReadonlyDetailsRoot>
   );

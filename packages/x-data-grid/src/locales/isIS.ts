@@ -4,6 +4,11 @@ import type { Localization } from '../utils/getGridLocalization';
 
 const localeFormatNumber = buildLocaleFormat('is-IS');
 
+// Icelandic uses the singular for counts ending in 1, except those ending in 11
+function isSingular(count: number) {
+  return count % 10 === 1 && count % 100 !== 11;
+}
+
 const isISGrid: Partial<GridLocaleText> = {
   // Root
   noRowsLabel: 'Engar raðir',
@@ -33,7 +38,7 @@ const isISGrid: Partial<GridLocaleText> = {
   toolbarFiltersTooltipHide: 'Fela síur',
   toolbarFiltersTooltipShow: 'Sjá síur',
   toolbarFiltersTooltipActive: (count) =>
-    count !== 1 ? `${count} virk sía` : `${count} virkar síur`,
+    isSingular(count) ? `${count} virk sía` : `${count} virkar síur`,
 
   // Quick filter toolbar field
   toolbarQuickFilterPlaceholder: 'Leita…',
@@ -213,8 +218,12 @@ const isISGrid: Partial<GridLocaleText> = {
   // columnMenuManageCharts: 'Manage charts',
 
   // Column header text
-  columnHeaderFiltersTooltipActive: (count) =>
-    count !== 1 ? `${count} virkar síur` : `Ein virk sía`,
+  columnHeaderFiltersTooltipActive: (count) => {
+    if (count === 1) {
+      return 'Ein virk sía';
+    }
+    return isSingular(count) ? `${count} virk sía` : `${count} virkar síur`;
+  },
   columnHeaderFiltersLabel: 'Sýna síur',
   columnHeaderSortIconLabel: 'Raða',
   // columnHeaderSortIconAriaLabel: (columnName, direction) => {
@@ -231,8 +240,14 @@ const isISGrid: Partial<GridLocaleText> = {
   formatNumber: localeFormatNumber,
 
   // Rows selected footer text
-  footerRowSelected: (count, formatNumber = localeFormatNumber) =>
-    count !== 1 ? `${formatNumber(count)} raðir valdar` : `Ein röð valin`,
+  footerRowSelected: (count, formatNumber = localeFormatNumber) => {
+    if (count === 1) {
+      return 'Ein röð valin';
+    }
+    return isSingular(count)
+      ? `${formatNumber(count)} röð valin`
+      : `${formatNumber(count)} raðir valdar`;
+  },
 
   // Total row amount footer text
   footerTotalRows: 'Heildarfjöldi lína:',

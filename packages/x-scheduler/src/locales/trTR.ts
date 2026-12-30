@@ -53,9 +53,13 @@ const trTRDialog: SchedulerDialogTranslations = {
   cancel: 'İptal',
   editEvent: 'Etkinliği düzenle',
   showEventDetails: 'Ayrıntıları göster',
+  // duplicateEvent: 'Duplicate',
+  // copyEvent: 'Copy',
+  // cutEvent: 'Cut',
   eventContextMenuAriaLabel: 'Etkinlik işlemleri',
   // gridContextMenuAriaLabel: 'Grid actions',
   // newEvent: 'New event',
+  // pasteEvent: 'Paste',
   descriptionLabel: 'Açıklama',
   endDateLabel: 'Bitiş tarihi',
   endTimeLabel: 'Bitiş saati',
@@ -118,6 +122,7 @@ const trTRDialog: SchedulerDialogTranslations = {
   // eventNotLoadedError: 'This event is still being saved, so the change was not applied. Try again once it is saved.',
   // eventChangedWhileConfirmingError: 'This event changed while the delete confirmation was open, so the deletion was not applied. Try deleting it again.',
   // datesNotWritableError: "This date can't be changed, so the change was not applied.",
+  // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
   // eventNotCreatableError: "This can't be saved as a new event, so the change was not applied.",
   // readOnlyEventMovedError: title => `This change would move the read-only event "${title}", so it was not applied.`,
   // unwritableEventMovedError: title => `This change would move the event "${title}", whose dates can't be changed, so it was not applied.`,
@@ -136,7 +141,12 @@ const trTREvent: SchedulerEventTranslations = {
   eventAriaLabelDateRange: (start, end) => `${start} ile ${end} arası`,
   eventAriaLabelAllDay: 'Tüm gün',
   eventAriaLabelRecurring: 'Tekrarlanan',
-  resourceAriaLabel: (resourceName) => `Kaynak: ${resourceName}`,
+  resourceAriaLabel: (resourceName, position) => {
+    if (position === 'following') {
+      return resourceName;
+    }
+    return `${position === 'first' ? 'Kaynaklar' : 'Kaynak'}: ${resourceName}`;
+  },
   eventAriaLabel: ({ title, when, date, resource, recurring }) =>
     [title, when, date, resource, recurring].filter(Boolean).join(', '),
 };
@@ -157,7 +167,7 @@ const trTRCalendar: SchedulerCalendarTranslations = {
   months: 'Aylar',
   weeks: 'Haftalar',
   years: 'Yıllar',
-  // viewSwitcherAriaLabel: 'Views',
+  viewSwitcherAriaLabel: 'Görünümler',
 
   // DateNavigator
   closeSidePanel: 'Yan paneli kapat',
@@ -181,22 +191,18 @@ const trTRCalendar: SchedulerCalendarTranslations = {
   weekdaySaturday: 'Cumartesi',
 
   // Grid cells
-  // calendarGridAriaLabel: range => `${range}, events calendar`,
-  // gridCellAriaLabel: (date, eventCount) => {
-  //   if (eventCount === 0) {
-  //     return `${date}, has no events`;
-  //   }
-  //   return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
-  // },
+  calendarGridAriaLabel: (range) => `${range}, etkinlik takvimi`,
+  gridCellAriaLabel: (date, eventCount) =>
+    eventCount === 0 ? `${date}, etkinlik yok` : `${date}, ${eventCount} etkinlik`,
 
   // WeekView
   allDay: 'Tüm gün',
-  // dayGridLabel: 'All-day and multi-day events',
-  // timeGridLabel: 'Timed events',
-  // gridHeaderRowLabel: 'Days',
+  dayGridLabel: 'Tüm gün ve birden çok gün süren etkinlikler',
+  timeGridLabel: 'Saatli etkinlikler',
+  gridHeaderRowLabel: 'Günler',
 
   // MonthView
-  // goToDay: date => `Go to ${date}`,
+  goToDay: (date) => `${date} tarihine git`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount} tane daha`,
   nextTimeSpan: (timeSpan) => `Sonraki ${timeSpanNames[timeSpan] ?? timeSpan}`,
   previousTimeSpan: (timeSpan) => `Önceki ${timeSpanNames[timeSpan] ?? timeSpan}`,
@@ -208,6 +214,7 @@ const trTRCalendar: SchedulerCalendarTranslations = {
 
   // EventItem
   eventItemMultiDayLabel: (endDate) => `Bitiş: ${endDate}`,
+  eventItemEndTimeLabel: (endTime) => `Bitiş saati: ${endTime}`,
 
   // MiniCalendar
   miniCalendarLabel: 'Takvim',
@@ -216,7 +223,7 @@ const trTRCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   calendarContentAriaLabel: 'Takvim içeriği',
-  // visibleRangeAnnouncement: (view, range) => `${view} view, ${range}`,
+  visibleRangeAnnouncement: (view, range) => `${view} görünümü, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Kaynak adı',

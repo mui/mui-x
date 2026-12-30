@@ -4,6 +4,7 @@ import type { PanEvent } from '@mui/x-internal-gestures/core';
 import * as React from 'react';
 import useEnhancedEffect from '@mui/utils/useEnhancedEffect';
 import { getChartPoint } from '../../../getChartPoint';
+import { isElement } from '../../../isElement';
 import type { ChartPlugin } from '../../models';
 import type { UseChartBrushSignature, Point } from './useChartBrush.types';
 import { selectorIsBrushEnabled } from './useChartBrush.selectors';
@@ -59,7 +60,8 @@ export const useChartBrush: ChartPlugin<UseChartBrushSignature> = ({ store, inst
     }
 
     const handleBrushStart = (event: PanEvent) => {
-      if ((event.detail.target as SVGElement)?.closest('[data-charts-zoom-slider]')) {
+      const target = event.detail.target;
+      if (isElement(target) && target.closest('[data-charts-zoom-slider]')) {
         return;
       }
 

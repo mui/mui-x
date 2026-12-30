@@ -27,6 +27,7 @@ export * from './computedColumns';
 export * from './rowGrouping';
 export * from './export';
 export * from './cellSelection';
+export * from './clipboard';
 export * from './aiAssistant';
 export * from './sidebar';
 export * from './pivoting';

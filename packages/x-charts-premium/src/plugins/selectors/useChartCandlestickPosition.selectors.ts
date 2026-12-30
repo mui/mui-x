@@ -9,7 +9,10 @@ import {
 } from '@mui/x-charts/internals';
 import type { OHLCItemIdentifier } from '../../models';
 
-export const selectorCandlestickItemAtPosition = createSelector(
+export const selectorCandlestickItemAtPosition: (
+  state: Parameters<typeof selectorChartXAxis>[0],
+  svgPoint: Pick<DOMPoint, 'x' | 'y'>,
+) => OHLCItemIdentifier | undefined = createSelector(
   selectorChartXAxis,
   selectorChartYAxis,
   selectorChartSeriesProcessed,

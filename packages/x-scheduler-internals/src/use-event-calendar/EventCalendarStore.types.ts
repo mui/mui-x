@@ -9,7 +9,10 @@ import type {
   SchedulerState,
   SchedulerParameters,
   SchedulerChangeEventDetails,
+  SchedulerActions,
 } from '../internals/utils/SchedulerStore';
+
+export interface EventCalendarActions extends SchedulerActions {}
 
 export interface EventCalendarState extends SchedulerState {
   /**

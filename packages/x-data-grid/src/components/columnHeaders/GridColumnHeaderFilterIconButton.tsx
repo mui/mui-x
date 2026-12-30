@@ -1,4 +1,5 @@
 import * as React from 'react';
+import clsx from 'clsx';
 import PropTypes from 'prop-types';
 import composeClasses from '@mui/utils/composeClasses';
 import useId from '@mui/utils/useId';
@@ -98,7 +99,11 @@ function GridColumnHeaderFilterIconButton(props: ColumnHeaderFilterIconButtonPro
       aria-controls={isOpen ? panelId : undefined}
       {...rootProps.slotProps?.baseIconButton}
     >
-      <rootProps.slots.columnFilteredIcon className={classes.icon} fontSize="small" />
+      <rootProps.slots.columnFilteredIcon
+        fontSize="small"
+        {...rootProps.slotProps?.baseIcon}
+        className={clsx(classes.icon, rootProps.slotProps?.baseIcon?.className)}
+      />
     </rootProps.slots.baseIconButton>
   );
 

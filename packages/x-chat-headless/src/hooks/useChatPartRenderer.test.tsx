@@ -48,7 +48,7 @@ describe('useChatPartRenderer', () => {
   it('throws outside the provider', () => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => renderHook(() => useChatPartRenderer('text'))).toThrow(
-      'MUI X Chat: useChatRuntimeContext must be used within a <ChatProvider> component',
+      'Chat: useChatRuntimeContext must be used within a <ChatProvider> component',
     );
     consoleErrorSpy.mockRestore();
   });

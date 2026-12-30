@@ -14,7 +14,7 @@ import {
   buildFieldInteractions,
 } from 'test/utils/pickers';
 import 'moment/locale/ar-sa';
-import { beforeAll, describe, it, expect } from 'vitest';
+import { vi, beforeAll, describe, it, expect } from 'vitest';
 import { isJSDOM } from 'test/utils/skipIf';
 
 describe('<AdapterMomentHijri />', () => {
@@ -67,6 +67,18 @@ describe('<AdapterMomentHijri />', () => {
       expectDate('hours24h', '٢٣');
       expectDate('minutes', '٤٤');
       expectDate('seconds', '٠٠');
+    });
+
+    it('should use the 24-hour time formats of ar-SA', () => {
+      // Mimics the `ar-sa` locale of moment-hijri when the full locale is on another moment copy.
+      const instance = Object.assign(vi.fn(moment), {
+        localeData: () => moment.localeData('en'),
+      }) as unknown as typeof moment;
+      const adapter = new AdapterMomentHijri({ instance });
+
+      expect(adapter.is12HourCycleInCurrentLocale()).to.equal(false);
+      expect(adapter.expandFormat('LT')).to.equal('HH:mm');
+      expect(adapter.expandFormat('LTS')).to.equal('HH:mm:ss');
     });
   });
 

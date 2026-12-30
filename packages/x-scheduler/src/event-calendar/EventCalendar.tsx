@@ -7,7 +7,6 @@ import {
   useExtractEventCalendarParameters,
 } from '@mui/x-scheduler-internals/use-event-calendar';
 import { SchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
-import { useInitializeApiRef } from '@mui/x-scheduler-internals/internals';
 import { useId } from '@base-ui/utils/useId';
 import type { EventCalendarProps } from './EventCalendar.types';
 import { EventDialogProvider } from '../internals/components/event-dialog';
@@ -36,8 +35,8 @@ const EventCalendar = React.forwardRef(function EventCalendar<
   const store = useEventCalendar(parameters);
   const classes = useEventCalendarUtilityClasses(classesProp);
 
-  const { localeText, apiRef, slots, slotProps, ...other } = forwardedProps;
-  useInitializeApiRef(store, apiRef);
+  const { localeText, actionsRef, slots, slotProps, ...other } = forwardedProps;
+  React.useImperativeHandle(actionsRef, () => store.buildActions(), [store]);
 
   const schedulerId = useId();
 
@@ -86,12 +85,12 @@ EventCalendar.propTypes /* remove-proptypes */ = {
   // | To update them edit the TypeScript types and run "pnpm proptypes"  |
   // ----------------------------------------------------------------------
   /**
-   * The ref object that allows Event Calendar manipulation.
-   * Can be instantiated with `useEventCalendarApiRef()`.
+   * A ref to imperative actions.
+   * - `setVisibleDate`: Sets the visible date.
    */
-  apiRef: PropTypes.shape({
+  actionsRef: PropTypes.shape({
     current: PropTypes.shape({
-      setVisibleDate: PropTypes.func,
+      setVisibleDate: PropTypes.func.isRequired,
     }),
   }),
   /**
@@ -214,6 +213,7 @@ EventCalendar.propTypes /* remove-proptypes */ = {
     PropTypes.shape({
       canHaveMultipleResources: PropTypes.bool,
       duration: PropTypes.number,
+      durationUnit: PropTypes.oneOf(['day', 'hour', 'minute', 'week']),
       interaction: PropTypes.oneOf(['click', 'double-click']),
     }),
     PropTypes.bool,

@@ -3,6 +3,16 @@ import { getGridLocalization, buildLocaleFormat } from '../utils/getGridLocaliza
 
 const localeFormatNumber = buildLocaleFormat('hr-HR');
 
+// Croatian uses the singular for counts ending in 1 (except 11)
+// and the paucal form for counts ending in 2, 3 or 4 (except 12, 13 and 14)
+function isSingular(count: number) {
+  return count % 10 === 1 && count % 100 !== 11;
+}
+
+function isPaucal(count: number) {
+  return count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14);
+}
+
 const hrHRGrid: Partial<GridLocaleText> = {
   // Root
   noRowsLabel: 'Nema redova',
@@ -32,10 +42,10 @@ const hrHRGrid: Partial<GridLocaleText> = {
   toolbarFiltersTooltipHide: 'Sakrij filtere',
   toolbarFiltersTooltipShow: 'Prikaži filtere',
   toolbarFiltersTooltipActive: (count) => {
-    if (count === 1) {
+    if (isSingular(count)) {
       return `${count} aktivan filter`;
     }
-    if (count < 5) {
+    if (isPaucal(count)) {
       return `${count} aktivna filtera`;
     }
     return `${count} aktivnih filtera`;
@@ -220,10 +230,10 @@ const hrHRGrid: Partial<GridLocaleText> = {
 
   // Column header text
   columnHeaderFiltersTooltipActive: (count) => {
-    if (count === 1) {
+    if (isSingular(count)) {
       return `${count} aktivan filter`;
     }
-    if (count < 5) {
+    if (isPaucal(count)) {
       return `${count} aktivna filtera`;
     }
     return `${count} aktivnih filtera`;
@@ -245,10 +255,10 @@ const hrHRGrid: Partial<GridLocaleText> = {
 
   // Rows selected footer text
   footerRowSelected: (count, formatNumber = localeFormatNumber) => {
-    if (count === 1) {
+    if (isSingular(count)) {
       return `Odabran je ${formatNumber(count)} redak`;
     }
-    if (count < 5) {
+    if (isPaucal(count)) {
       return `Odabrana su ${formatNumber(count)} retka`;
     }
     return `Odabrano je ${formatNumber(count)} redaka`;

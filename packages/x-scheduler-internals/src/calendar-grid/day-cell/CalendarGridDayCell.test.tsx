@@ -92,6 +92,38 @@ describe('<CalendarGrid.DayCell />', () => {
       expect(onEventEditingStart.mock.lastCall?.[1].event.type).to.equal('keydown');
     });
 
+    it.each([
+      [{ duration: 3, durationUnit: 'day' }, 3],
+      [{ duration: 2, durationUnit: 'week' }, 14],
+      [{ duration: 90 }, 1],
+      [{ duration: 48, durationUnit: 'hour' }, 1],
+    ] as const)(
+      'should create an all-day event with `eventCreation` %j lasting %i day(s)',
+      async (eventCreation, expectedDays) => {
+        let store: AnyEventCalendarStore | null = null;
+
+        const { user } = render(
+          <DayCellWrapper displayTimezone="UTC" eventCreation={eventCreation}>
+            <CalendarGrid.DayCell value={toPlainDate(day.getTime(), 'UTC')} />
+            <SchedulerStoreRunner<AnyEventCalendarStore>
+              context={SchedulerStoreContext as any}
+              onMount={(s) => {
+                store = s;
+              }}
+            />
+          </DayCellWrapper>,
+        );
+
+        act(() => {
+          screen.getByRole('gridcell').focus();
+        });
+        await user.keyboard('c');
+
+        const placeholder = store!.state.occurrencePlaceholder!;
+        expect(placeholder.end - placeholder.start).to.equal(expectedDays * 24 * 3_600_000);
+      },
+    );
+
     async function createInSantiago(value: Date) {
       let store: AnyEventCalendarStore | null = null;
       const cellDate = toPlainDate(value.getTime(), 'America/Santiago');
@@ -268,11 +300,17 @@ describe('<CalendarGrid.DayCell />', () => {
       expect(store!.state.occurrencePlaceholder).to.equal(null);
     });
 
-    it('should not create an event on C when eventCreation is false', async () => {
+    it.each([
+      { name: 'eventCreation is false', providerProps: { eventCreation: false } },
+      {
+        name: 'allDay has no setter',
+        providerProps: { eventModelStructure: { allDay: { getter: () => false } } },
+      },
+    ])('should not create an event on click or C when $name', async ({ providerProps }) => {
       let store: AnyEventCalendarStore | null = null;
 
       const { user } = render(
-        <DayCellWrapper eventCreation={false}>
+        <DayCellWrapper {...providerProps}>
           <CalendarGrid.DayCell value={toPlainDate(day.getTime(), 'default')} />
           <SchedulerStoreRunner<AnyEventCalendarStore>
             context={SchedulerStoreContext as any}

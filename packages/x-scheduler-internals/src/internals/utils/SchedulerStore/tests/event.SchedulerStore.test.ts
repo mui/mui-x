@@ -17,7 +17,7 @@ import type {
   SchedulerEventRecurrenceRule,
 } from '@mui/x-scheduler-internals/models';
 import { toZonedDateTime } from '@mui/x-scheduler-internals/internals';
-import { processEvent } from '@mui/x-scheduler-internals/process-event';
+import { processEvent, resolveEventTimestamp } from '@mui/x-scheduler-internals/process-event';
 import { schedulerRecurringEventsPlugin } from '@mui/x-scheduler-internals-premium/internals';
 import { clearWarningsCache } from '@mui/x-internals/warning';
 import { vi, describe, it, expect } from 'vitest';
@@ -40,6 +40,7 @@ const READ_ONLY_EVENT_REASON =
   'The event is read-only. Remove `readOnly` from it, `areEventsReadOnly` from its resource, or `readOnly` from the scheduler, to allow it to move.';
 const READ_ONLY_RESOURCE_REASON =
   'The destination is read-only. Remove `areEventsReadOnly` from its resource, or `readOnly` from the scheduler, to allow it.';
+const READ_ONLY_CUT_DESTINATION_REASON = `${READ_ONLY_RESOURCE_REASON} You can also set \`readOnly: false\` on the cut event.`;
 
 storeClasses.forEach((storeClass) => {
   describe(`Event - ${storeClass.name}`, () => {
@@ -612,6 +613,152 @@ storeClasses.forEach((storeClass) => {
         });
       });
 
+      it('should include the generated id when the getter reads the built-in id', () => {
+        const onEventsChange = vi.fn();
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [],
+          eventModelStructure: { id: { getter: (event: SchedulerEvent) => String(event.id) } },
+          onEventsChange,
+        });
+
+        const id = store.createEvent({
+          title: 'Meeting',
+          start: '2025-07-01T09:00:00Z',
+          end: '2025-07-01T10:00:00Z',
+        });
+
+        expect(id).not.to.equal(undefined);
+        expect(onEventsChange.mock.calls[0][0][0].id).to.equal(id);
+      });
+
+      describe('properties other than dates declared without a setter', () => {
+        interface MyEventWithReadOnlyProperties extends Omit<MyEvent, 'allDay'> {
+          myResource?: string;
+          myAllDay?: boolean;
+        }
+
+        const readOnlyPropertiesStructure: SchedulerEventModelStructure<MyEventWithReadOnlyProperties> =
+          {
+            ...eventModelStructure,
+            resource: { getter: (event) => event.myResource },
+            allDay: { getter: (event) => event.myAllDay },
+          };
+
+        const allDayEvent: MyEventWithReadOnlyProperties = {
+          myId: '1',
+          myTitle: 'Event 1',
+          myStart: '2025-07-01',
+          myEnd: '2025-07-02',
+          myResource: 'resource-1',
+          myAllDay: true,
+        };
+
+        it('should keep them out of the model and apply the rest of the update', () => {
+          const onEventsChange = vi.fn();
+          const store = new storeClass.Value({
+            resources: TEST_RESOURCES,
+            events: [allDayEvent],
+            eventModelStructure: readOnlyPropertiesStructure,
+            onEventsChange,
+          });
+
+          store.updateEvent({
+            id: '1',
+            title: 'Event 1 updated',
+            resource: 'resource-2',
+            allDay: true,
+          });
+
+          expect(onEventsChange.mock.lastCall?.[0]).to.deep.equal([
+            { ...allDayEvent, myTitle: 'Event 1 updated' },
+          ]);
+        });
+
+        it('should not call onEventsChange for an update that only changes them', () => {
+          const onEventsChange = vi.fn();
+          const store = new storeClass.Value({
+            resources: TEST_RESOURCES,
+            events: [allDayEvent],
+            eventModelStructure: readOnlyPropertiesStructure,
+            onEventsChange,
+          });
+
+          const result = store.updateEvent({ id: '1', resource: 'resource-2', allDay: false });
+
+          expect(onEventsChange.mock.calls.length).to.equal(0);
+          expect(result).to.deep.equal({ applied: true, changes: { id: '1' } });
+        });
+
+        it('should update custom fields that share a name with an inherited property', () => {
+          const onEventsChange = vi.fn();
+          const store = new storeClass.Value({
+            resources: TEST_RESOURCES,
+            events: [allDayEvent],
+            eventModelStructure: readOnlyPropertiesStructure,
+            onEventsChange,
+          });
+
+          const changes = { id: '1', constructor: 'ACME' };
+          store.updateEvent(changes);
+
+          expect(onEventsChange.mock.calls[0][0][0]).to.deep.equal({
+            ...allDayEvent,
+            constructor: 'ACME',
+          });
+        });
+
+        it.each([
+          { property: 'resource', changes: { resource: 'resource-2' } },
+          { property: 'allDay', changes: { allDay: false } },
+        ])(
+          'should refuse a paste that would change a read-only $property',
+          ({ property, changes }) => {
+            const onEventsChange = vi.fn();
+            const store = new storeClass.Value({
+              resources: TEST_RESOURCES,
+              events: [allDayEvent],
+              eventModelStructure: readOnlyPropertiesStructure,
+              onEventsChange,
+            });
+            store.cutEvent('1');
+
+            expect(() => {
+              expect(store.pasteEvent(changes)).to.equal(null);
+            }).toWarnDev(`eventModelStructure.${property}`);
+            expect(store.state.copiedEvent).to.deep.equal({ id: '1', action: 'cut' });
+            expect(onEventsChange).not.toHaveBeenCalled();
+          },
+        );
+
+        it('should keep them out of a created event', () => {
+          const onEventsChange = vi.fn();
+          const store = new storeClass.Value({
+            resources: TEST_RESOURCES,
+            events: [],
+            eventModelStructure: readOnlyPropertiesStructure,
+            onEventsChange,
+          });
+
+          const createdId = store.createEvent({
+            title: 'New event',
+            start: createDate('2025-07-01T09:00:00.000Z'),
+            end: createDate('2025-07-01T10:00:00.000Z'),
+            resource: 'resource-2',
+            allDay: false,
+          });
+
+          expect(onEventsChange.mock.lastCall?.[0]).to.deep.equal([
+            {
+              myId: createdId,
+              myTitle: 'New event',
+              myStart: '2025-07-01T09:00:00.000Z',
+              myEnd: '2025-07-01T10:00:00.000Z',
+            },
+          ]);
+        });
+      });
+
       it('should only re-compute event models affected by updated processing parameters', () => {
         interface MyEvent2 {
           myId: string;
@@ -764,17 +911,22 @@ storeClasses.forEach((storeClass) => {
     });
 
     describe('Event id validation', () => {
-      it('should throw when an event has no id', () => {
+      it('should skip an event that has no id', () => {
         const validEvent = EventBuilder.new().id('1').build();
         const eventWithoutId = {
           ...EventBuilder.new().build(),
           id: undefined,
         } as unknown as SchedulerEvent;
 
-        expect(() => {
-          // eslint-disable-next-line no-new
+        const createStore = () =>
           new storeClass.Value({ resources: TEST_RESOURCES, events: [validEvent, eventWithoutId] });
-        }).to.throw(/All events must have a unique `id`/);
+
+        let store!: ReturnType<typeof createStore>;
+        expect(() => {
+          store = createStore();
+        }).toErrorDev('MUI X Scheduler: All events must have a unique `id`.');
+
+        expect(store.state.eventIdList).to.deep.equal(['1']);
       });
 
       it('should keep the last event and warn in dev when two events share the same id', () => {
@@ -803,6 +955,152 @@ storeClasses.forEach((storeClass) => {
         expect(store.state.eventIdList).to.equal(initialEventIdList);
         expect(store.state.eventModelLookup).to.equal(initialEventModelLookup);
         expect(store.state.processedEventLookup).to.equal(initialProcessedEventLookup);
+      });
+    });
+
+    describe('Events that cannot be processed', () => {
+      const firstEvent = EventBuilder.new().id('first').build();
+      const lastEvent = EventBuilder.new().id('last').build();
+      const invalidEvent = { ...EventBuilder.new().id('invalid').build(), start: 'not-a-date' };
+      const INVALID_START_ERROR =
+        'MUI X Scheduler: The start "not-a-date" of the event "invalid" is not a valid date.';
+
+      function createStore(
+        parameters: {
+          onEventsChange?: (events: SchedulerEvent[]) => void;
+          eventModelStructure?: SchedulerEventModelStructure<SchedulerEvent>;
+        } = {},
+      ) {
+        const createStoreWithError = () =>
+          new storeClass.Value({
+            resources: TEST_RESOURCES,
+            events: [firstEvent, invalidEvent, lastEvent],
+            ...parameters,
+          });
+
+        let store!: ReturnType<typeof createStoreWithError>;
+        expect(() => {
+          store = createStoreWithError();
+        }).toErrorDev(INVALID_START_ERROR);
+        return store;
+      }
+
+      it('should skip the event and keep the others', () => {
+        const store = createStore();
+
+        expect(schedulerEventSelectors.idList(store.state)).to.deep.equal(['first', 'last']);
+        expect(schedulerEventSelectors.processedEvent(store.state, 'invalid')).to.equal(undefined);
+      });
+
+      it('should not process the event again when the events are the same', () => {
+        const getTitle = vi.fn((event: SchedulerEvent) => event.title);
+        const eventModelStructure = { title: { getter: getTitle } };
+        const store = createStore({ eventModelStructure });
+        getTitle.mockClear();
+
+        store.updateStateFromParameters({
+          resources: TEST_RESOURCES,
+          events: [firstEvent, invalidEvent, lastEvent],
+          eventModelStructure,
+        });
+
+        expect(getTitle.mock.calls.length).to.equal(0);
+      });
+
+      it('should process the event once its date is fixed', () => {
+        const store = createStore();
+
+        store.updateStateFromParameters({
+          resources: TEST_RESOURCES,
+          events: [firstEvent, { ...invalidEvent, start: firstEvent.start }, lastEvent],
+        });
+
+        expect(schedulerEventSelectors.idList(store.state)).to.deep.equal([
+          'first',
+          'invalid',
+          'last',
+        ]);
+      });
+
+      it('should keep the event in onEventsChange when another event is updated', () => {
+        const onEventsChange = vi.fn();
+        const store = createStore({ onEventsChange });
+
+        store.updateEvent({ id: 'last', title: 'Updated' });
+
+        const events: SchedulerEvent[] = onEventsChange.mock.lastCall![0];
+        expect(events).to.have.length(3);
+        expect(events[0]).to.equal(firstEvent);
+        expect(events[1]).to.equal(invalidEvent);
+        expect(events[2].title).to.equal('Updated');
+      });
+
+      it('should keep the event in onEventsChange when another event is deleted', () => {
+        const onEventsChange = vi.fn();
+        const store = createStore({ onEventsChange });
+
+        store.deleteEvent('first');
+
+        expect(onEventsChange.mock.lastCall![0]).to.deep.equal([invalidEvent, lastEvent]);
+      });
+
+      it('should keep the event in onEventsChange when an event is created', () => {
+        const onEventsChange = vi.fn();
+        const store = createStore({ onEventsChange });
+
+        store.createEvent({ title: 'Created', start: firstEvent.start, end: firstEvent.end });
+
+        const events: SchedulerEvent[] = onEventsChange.mock.lastCall![0];
+        expect(events).to.have.length(4);
+        expect(events.slice(0, 3)).to.deep.equal([firstEvent, invalidEvent, lastEvent]);
+        expect(events[3].title).to.equal('Created');
+      });
+
+      it('should keep an event without an id in onEventsChange when another event is updated', () => {
+        const onEventsChange = vi.fn();
+        const eventWithoutId = {
+          ...EventBuilder.new().build(),
+          id: undefined,
+        } as unknown as SchedulerEvent;
+        const createStoreWithError = () =>
+          new storeClass.Value({
+            resources: TEST_RESOURCES,
+            events: [eventWithoutId, firstEvent],
+            onEventsChange,
+          });
+        let store!: ReturnType<typeof createStoreWithError>;
+        expect(() => {
+          store = createStoreWithError();
+        }).toErrorDev('MUI X Scheduler: All events must have a unique `id`.');
+
+        store.updateEvent({ id: 'first', title: 'Updated' });
+
+        const events: SchedulerEvent[] = onEventsChange.mock.lastCall![0];
+        expect(events).to.have.length(2);
+        expect(events[0]).to.equal(eventWithoutId);
+        expect(events[1].title).to.equal('Updated');
+      });
+
+      it('should keep the position of the events that share an id when another event is updated', () => {
+        const onEventsChange = vi.fn();
+        const duplicate = EventBuilder.new().id('first').title('Duplicate').build();
+        const createStoreWithWarning = () =>
+          new storeClass.Value({
+            resources: TEST_RESOURCES,
+            events: [firstEvent, lastEvent, duplicate],
+            onEventsChange,
+          });
+        let store!: ReturnType<typeof createStoreWithWarning>;
+        expect(() => {
+          store = createStoreWithWarning();
+        }).toWarnDev(['MUI X Scheduler: Two or more events share the same id "first".']);
+
+        store.updateEvent({ id: 'last', title: 'Updated' });
+
+        const events: SchedulerEvent[] = onEventsChange.mock.lastCall![0];
+        expect(events).to.have.length(2);
+        expect(events[0]).to.equal(duplicate);
+        expect(events[1].title).to.equal('Updated');
       });
     });
 
@@ -1663,6 +1961,32 @@ storeClasses.forEach((storeClass) => {
         ]);
       });
 
+      it('should copy the original values behind getter-only fields and generate a new id', () => {
+        const onEventsChange = vi.fn();
+        const event = EventBuilder.new().title('Standup').resource(TEST_RESOURCES[0]).build();
+        const eventModelStructure: SchedulerEventModelStructure<SchedulerEvent> = {
+          id: { getter: (item) => String(item.id) },
+          title: { getter: (item) => item.title.toUpperCase() },
+          resource: { getter: (item) => item.resource },
+        };
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          eventModelStructure,
+          onEventsChange,
+        });
+
+        store.copyEvent(event.id);
+        const id = store.pasteEvent({ start: createDate('2025-07-01T09:00:00Z') });
+
+        expect(id).not.to.equal(event.id);
+        expect(onEventsChange.mock.calls[0][0][1]).to.deep.include({
+          id,
+          title: event.title,
+          resource: event.resource,
+        });
+      });
+
       it('should carry unknown custom properties onto the pasted event (copy)', () => {
         const onEventsChange = vi.fn();
         const event = {
@@ -2055,7 +2379,7 @@ storeClasses.forEach((storeClass) => {
           expect(() => {
             expect(store.pasteEvent({ allDay: true })).to.equal(null);
           }).toWarnDev([
-            `MUI X Scheduler: The event with id="2" was not pasted.\n${READ_ONLY_RESOURCE_REASON}`,
+            `MUI X Scheduler: The event with id="2" was not pasted.\n${READ_ONLY_CUT_DESTINATION_REASON}`,
           ]);
 
           expect(onEventsChange.mock.calls.length).to.equal(0);
@@ -2088,7 +2412,7 @@ storeClasses.forEach((storeClass) => {
           expect(() => {
             expect(store.pasteEvent({ allDay: true })).to.equal(null);
           }).toWarnDev([
-            `MUI X Scheduler: The event with id="1" was not pasted.\n${READ_ONLY_RESOURCE_REASON}`,
+            `MUI X Scheduler: The event with id="1" was not pasted.\n${READ_ONLY_CUT_DESTINATION_REASON}`,
           ]);
 
           expect(onEventsChange.mock.calls.length).to.equal(0);
@@ -2112,6 +2436,65 @@ storeClasses.forEach((storeClass) => {
           expect(pastedId!).to.equal('1');
           expect(onEventsChange.mock.calls.length).to.equal(0);
           expect(store.state.copiedEvent).to.equal(null);
+        });
+
+        describe('event with `readOnly: false`', () => {
+          const editableEvent = { ...writableEvent, readOnly: false };
+
+          it('should paste a cut of the event onto a new date when the scheduler is read-only', () => {
+            const onEventsChange = vi.fn();
+            const store = createStoreWithWritableEvent(onEventsChange, {
+              events: [editableEvent],
+              readOnly: true,
+            });
+            store.cutEvent('1');
+
+            expect(() => {
+              expect(store.pasteEvent({ start: createDate('2025-07-02T09:00:00.000Z') })).to.equal(
+                '1',
+              );
+            }).not.toWarnDev();
+
+            const pasted = onEventsChange.mock.lastCall?.[0][0];
+            expect(pasted.start).to.equal('2025-07-02T09:00:00.000Z');
+            expect(pasted.end).to.equal('2025-07-02T10:00:00.000Z');
+          });
+
+          it('should paste a cut of the event onto a read-only resource', () => {
+            const onEventsChange = vi.fn();
+            const store = createStoreWithWritableEvent(onEventsChange, {
+              events: [editableEvent],
+              resources: [readOnlyResource],
+            });
+            store.cutEvent('1');
+
+            expect(() => {
+              expect(store.pasteEvent({ resource: readOnlyResource.id })).to.equal('1');
+            }).not.toWarnDev();
+
+            expect(onEventsChange.mock.lastCall?.[0][0].resource).to.equal(readOnlyResource.id);
+          });
+
+          // A copy creates a new event, which the `readOnly` prop forbids whatever the source says.
+          it('should refuse to paste a copy of the event when the scheduler is read-only', () => {
+            const onEventsChange = vi.fn();
+            const store = createStoreWithWritableEvent(onEventsChange, {
+              events: [editableEvent],
+              readOnly: true,
+            });
+            store.copyEvent('1');
+
+            expect(() => {
+              expect(store.pasteEvent({ start: createDate('2025-07-02T09:00:00.000Z') })).to.equal(
+                null,
+              );
+            }).toWarnDev([
+              `MUI X Scheduler: The event with id="1" was not pasted.\n${READ_ONLY_RESOURCE_REASON}`,
+            ]);
+
+            expect(onEventsChange.mock.calls.length).to.equal(0);
+            expect(store.state.copiedEvent).to.deep.equal({ id: '1', action: 'copy' });
+          });
         });
       });
     });
@@ -2167,7 +2550,7 @@ storeClasses.forEach((storeClass) => {
         const updated: SchedulerEvent = onEventsChange.mock.lastCall![0][0];
         expect(updated.start).to.equal('2025-07-10');
         expect(updated.end).to.equal('2025-07-12');
-        expect(processEvent(updated, 'Asia/Tokyo').start.toPlainDateTime().toString()).to.equal(
+        expect(processEvent(updated, 'Asia/Tokyo')!.start.toPlainDateTime().toString()).to.equal(
           '2025-07-10T00:00:00',
         );
       });
@@ -2347,6 +2730,30 @@ storeClasses.forEach((storeClass) => {
         expect(pasted).not.to.have.property('timezone');
       });
 
+      it('should paste an all-day event as a timed event with the default duration in its unit', () => {
+        const onEventsChange = vi.fn();
+        const event = EventBuilder.new()
+          .id('trip')
+          .span('2026-10-04', '2026-10-07', { allDay: true })
+          .build();
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          displayTimezone: 'Europe/Paris',
+          eventCreation: { duration: 2, durationUnit: 'day' },
+          onEventsChange,
+        });
+        store.copyEvent('trip');
+
+        // Europe/Paris falls back from 03:00 to 02:00 on October 25th, 2026.
+        store.pasteEvent({ start: createDate('2026-10-24T07:00:00Z'), allDay: false });
+
+        const pasted: SchedulerEvent = onEventsChange.mock.lastCall![0][1];
+        // The same time of day in Paris, 49 hours later.
+        expect(pasted.start).to.equal('2026-10-24T09:00:00');
+        expect(pasted.end).to.equal('2026-10-26T09:00:00');
+      });
+
       it('should paste an all-day event as a timed event on its first day of the display timezone when no start is given', () => {
         const onEventsChange = vi.fn();
         const event = EventBuilder.new()
@@ -2368,6 +2775,109 @@ storeClasses.forEach((storeClass) => {
         expect(pasted.timezone).to.equal('Asia/Tokyo');
         expect(pasted.start).to.equal('2025-07-04T00:00:00');
         expect(pasted.end).to.equal('2025-07-04T00:30:00');
+      });
+
+      it.each(['cut', 'copy'] as const)(
+        'should keep a %s in the clipboard when a timed paste cannot write the timezone',
+        (action) => {
+          const onEventsChange = vi.fn();
+          const event = utcJuly4AllDayBuilder().id('trip').build();
+          const store = new storeClass.Value({
+            resources: TEST_RESOURCES,
+            events: [{ ...event, zone: 'UTC' }],
+            eventModelStructure: { timezone: { getter: (model) => model.zone } },
+            displayTimezone: 'America/New_York',
+            onEventsChange,
+          });
+          if (action === 'cut') {
+            store.cutEvent('trip');
+          } else {
+            store.copyEvent('trip');
+          }
+
+          const destination = { start: new Date('2025-07-03T18:00:00Z'), allDay: false };
+          expect(store.canPasteEvent(destination)).to.equal(false);
+          expect(store.pasteEvent(destination)).to.equal(null);
+          expect(onEventsChange).not.toHaveBeenCalled();
+          expect(store.state.copiedEvent).to.deep.equal({ id: 'trip', action });
+
+          const retry = { start: new Date('2025-07-03T00:00:00-04:00'), allDay: true };
+          expect(store.canPasteEvent(retry)).to.equal(true);
+          expect(store.pasteEvent(retry)).not.to.equal(null);
+          expect(onEventsChange).toHaveBeenCalledOnce();
+          expect(onEventsChange.mock.lastCall![0].at(-1).start).to.equal('2025-07-03');
+        },
+      );
+
+      it('should only require an allDay setter when changing the event type', () => {
+        const onEventsChange = vi.fn();
+        const event = utcJuly4AllDayBuilder().id('trip').build();
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          eventModelStructure: { allDay: { getter: () => true } },
+          displayTimezone: 'UTC',
+          onEventsChange,
+        });
+        store.cutEvent('trip');
+
+        const start = new Date('2025-07-03T00:00:00Z');
+        expect(store.canPasteEvent({ start, allDay: false })).to.equal(false);
+        expect(() => {
+          expect(store.pasteEvent({ start, allDay: false })).to.equal(null);
+        }).toWarnDev('eventModelStructure.allDay');
+        expect(onEventsChange).not.toHaveBeenCalled();
+
+        expect(store.canPasteEvent({ start, allDay: true })).to.equal(true);
+        expect(store.pasteEvent({ start, allDay: true })).to.equal('trip');
+        expect(onEventsChange.mock.lastCall![0][0].start).to.equal('2025-07-03');
+      });
+
+      it('should allow a timed paste when a read-only timezone already matches the display', () => {
+        const onEventsChange = vi.fn();
+        const event = utcJuly4AllDayBuilder().id('trip').build();
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          eventModelStructure: { timezone: { getter: () => 'America/New_York' } },
+          displayTimezone: 'America/New_York',
+          onEventsChange,
+        });
+        store.cutEvent('trip');
+
+        const destination = { start: new Date('2025-07-03T18:00:00Z'), allDay: false };
+        expect(store.canPasteEvent(destination)).to.equal(true);
+        expect(store.pasteEvent(destination)).to.equal('trip');
+        expect(onEventsChange.mock.lastCall![0][0].start).to.equal('2025-07-03T14:00:00');
+      });
+
+      it('should read the pasted time back in the timezone written by the model setter', () => {
+        const onEventsChange = vi.fn();
+        const event = { ...utcJuly4AllDayBuilder().id('trip').build(), zone: 'UTC' };
+        const eventModelStructure: SchedulerEventModelStructure<typeof event> = {
+          timezone: {
+            getter: (model) => model.zone,
+            setter: (model, zone) => ({ ...model, zone }),
+          },
+        };
+        const params = {
+          resources: TEST_RESOURCES,
+          eventModelStructure,
+          displayTimezone: 'America/New_York',
+          onEventsChange,
+        };
+        const store = new storeClass.Value({ ...params, events: [event] });
+        store.cutEvent('trip');
+
+        const destination = { start: new Date('2025-07-03T18:00:00Z'), allDay: false };
+        expect(store.canPasteEvent(destination)).to.equal(true);
+        expect(store.pasteEvent(destination)).to.equal('trip');
+
+        const events = onEventsChange.mock.lastCall![0];
+        expect(events[0].zone).to.equal('America/New_York');
+        const reopened = new storeClass.Value({ ...params, events });
+        const pasted = schedulerEventSelectors.processedEventRequired(reopened.state, 'trip');
+        expect(pasted.start.epochMilliseconds).to.equal(destination.start.getTime());
       });
 
       it('should refuse to paste a cut read-only all-day event as a timed event', () => {
@@ -2479,7 +2989,365 @@ storeClasses.forEach((storeClass) => {
 // plugin, so the community store is not expected to honor it.
 premiumStoreClasses.forEach((storeClass) => {
   describe(`Event - ${storeClass.name}`, () => {
+    describe('Events with an invalid recurrence rule', () => {
+      const INVALID_RULE_ERROR =
+        'MUI X Scheduler: The recurrence rule of the event "event-1" is not valid, so the event is rendered without its recurrence.';
+
+      function createStore(
+        event: SchedulerEvent,
+        onEventsChange: (events: SchedulerEvent[]) => void,
+      ) {
+        const createStoreWithError = () =>
+          new storeClass.Value({
+            resources: TEST_RESOURCES,
+            events: [event],
+            displayTimezone: 'UTC',
+            onEventsChange,
+          });
+
+        let store!: ReturnType<typeof createStoreWithError>;
+        expect(() => {
+          store = createStoreWithError();
+        }).toErrorDev(INVALID_RULE_ERROR);
+        return store;
+      }
+
+      it.each([
+        ['an object with an until that is not a date', { freq: 'DAILY', until: 'not-a-date' }],
+        [
+          'a string with an until that is not an existing date',
+          'FREQ=DAILY;UNTIL=20251340T000000Z',
+        ],
+        ['a string with an until in the month 00', 'FREQ=DAILY;UNTIL=20250010T000000Z'],
+      ] as const)('should keep the rule when the event becomes all-day, for %s', (_, rrule) => {
+        const onEventsChange = vi.fn();
+        const event = {
+          ...EventBuilder.new()
+            .id('event-1')
+            .withDataTimezone('UTC')
+            .singleDay('2025-07-04T09:00:00Z')
+            .build(),
+          rrule,
+        };
+        const store = createStore(event, onEventsChange);
+
+        store.updateEvent({
+          id: 'event-1',
+          allDay: true,
+          start: new Date('2025-07-04T00:00:00Z'),
+          end: new Date('2025-07-05T00:00:00Z'),
+        });
+
+        const updated: SchedulerEvent = onEventsChange.mock.lastCall![0][0];
+        expect(updated.start).to.equal('2025-07-04');
+        expect(updated.rrule).to.deep.equal(rrule);
+      });
+
+      it.each([
+        ['an all-day event', true, {}],
+        ['a timed event pasted as all-day', false, { allDay: true }],
+      ] as const)('should keep the rule in a pasted copy, for %s', (_, allDay, changes) => {
+        const onEventsChange = vi.fn();
+        const builder = EventBuilder.new().id('event-1').withDataTimezone('UTC');
+        const rrule = { freq: 'DAILY', until: 'not-a-date' } as const;
+        const event = {
+          ...(allDay
+            ? builder.fullDay('2025-07-04')
+            : builder.singleDay('2025-07-04T09:00:00Z')
+          ).build(),
+          rrule,
+        };
+        const store = createStore(event, onEventsChange);
+        store.copyEvent('event-1');
+
+        store.pasteEvent({ start: new Date('2025-07-10T00:00:00Z'), ...changes });
+
+        const events: SchedulerEvent[] = onEventsChange.mock.lastCall![0];
+        expect(events).to.have.length(2);
+        expect(events[1].rrule).to.deep.equal(rrule);
+      });
+
+      it.each([
+        [
+          'an object with an until that is not an existing date',
+          { freq: 'DAILY', until: '2025-02-30' },
+        ],
+        ['a string with an until that is not an existing date', 'FREQ=DAILY;UNTIL=20251340'],
+        ['a string with an until on the day 00', 'FREQ=DAILY;UNTIL=20250100'],
+      ] as const)('should keep the rule when the event becomes timed, for %s', (_, rrule) => {
+        const onEventsChange = vi.fn();
+        const event = {
+          ...EventBuilder.new().id('event-1').fullDay('2025-07-04').build(),
+          rrule,
+        };
+        const store = createStore(event, onEventsChange);
+
+        store.updateEvent({
+          id: 'event-1',
+          allDay: false,
+          start: new Date('2025-07-04T09:00:00Z'),
+          end: new Date('2025-07-04T10:00:00Z'),
+        });
+
+        const updated: SchedulerEvent = onEventsChange.mock.lastCall![0][0];
+        expect(updated.start).to.match(/T09:00/);
+        expect(updated.rrule).to.deep.equal(rrule);
+      });
+    });
+
     describe('Method: pasteEvent', () => {
+      it('should move the weekday, skipped occurrence and cutoff together across a DST change', () => {
+        const onEventsChange = vi.fn();
+        const event = EventBuilder.new()
+          .id('standup')
+          .withDataTimezone('America/New_York')
+          .singleDay('2025-02-26T09:00:00')
+          .rrule({ freq: 'WEEKLY', byDay: ['WE'], until: '2025-03-12T09:00:00' })
+          .exDates(['2025-03-05T09:00:00'])
+          .build();
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          displayTimezone: 'UTC',
+          onEventsChange,
+        });
+        store.cutEvent('standup');
+
+        // 14:00 in New York, before the clocks move forward on March 9.
+        store.pasteEvent({ start: new Date('2025-03-06T19:00:00Z') });
+
+        const [moved] = onEventsChange.mock.lastCall![0];
+        expect(moved.rrule).to.deep.equal({
+          freq: 'WEEKLY',
+          byDay: ['TH'],
+          until: '2025-03-20T14:00:00',
+        });
+        expect(moved.exDates).to.deep.equal(['2025-03-13T14:00:00']);
+      });
+
+      it('should move the cutoff of a weekly copy without changing the original series', () => {
+        const onEventsChange = vi.fn();
+        const event: SchedulerEvent = {
+          ...EventBuilder.new().id('standup').singleDay('2025-07-07T09:00:00Z').build(),
+          rrule: 'FREQ=WEEKLY;BYDAY=MO;UNTIL=20250721T090000Z',
+        };
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          displayTimezone: 'UTC',
+          onEventsChange,
+        });
+        const source = schedulerEventSelectors.processedEventRequired(store.state, 'standup');
+        const until = source.rrule!.until;
+        store.copyEvent('standup');
+
+        const destination = { start: new Date('2025-07-14T09:00:00Z') };
+        expect(store.canPasteEvent(destination)).to.equal(true);
+        expect(onEventsChange).not.toHaveBeenCalled();
+        expect(source.rrule!.until).to.equal(until);
+
+        store.pasteEvent(destination);
+
+        const [original, pasted] = onEventsChange.mock.lastCall![0];
+        expect(source.rrule!.until).to.equal(until);
+        expect(original.rrule).to.equal(event.rrule);
+        expect(pasted.rrule).to.equal('FREQ=WEEKLY;BYDAY=MO;UNTIL=20250728T090000Z');
+      });
+
+      it('should shift all weekdays of a filtered daily series with an interval', () => {
+        const onEventsChange = vi.fn();
+        const event = EventBuilder.new()
+          .id('standup')
+          .span('2025-07-07', '2025-07-08', { allDay: true })
+          .rrule({ freq: 'DAILY', interval: 2, byDay: ['MO', 'WE'], count: 4 })
+          .exDates(['2025-07-09'])
+          .build();
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          displayTimezone: 'UTC',
+          onEventsChange,
+        });
+        store.cutEvent('standup');
+
+        const destination = { start: new Date('2025-07-08T00:00:00Z') };
+        expect(store.canPasteEvent(destination)).to.equal(true);
+        expect(store.pasteEvent(destination)).to.equal('standup');
+
+        const [moved] = onEventsChange.mock.lastCall![0];
+        expect(moved.rrule).to.deep.equal({
+          freq: 'DAILY',
+          interval: 2,
+          byDay: ['TU', 'TH'],
+          count: 4,
+        });
+        expect(moved.exDates).to.deep.equal(['2025-07-10']);
+
+        const occurrences = schedulerRecurringEventsPlugin.getOccurrencesForVisibleDays(
+          processEvent(moved, 'UTC', schedulerRecurringEventsPlugin)!,
+          createDate('2025-07-01T00:00:00', 'UTC').getTime(),
+          createDate('2025-08-01T00:00:00', 'UTC').getTime(),
+          'UTC',
+        );
+        expect(occurrences.map((occurrence) => occurrence.key)).to.deep.equal([
+          'standup::2025-07-08',
+          'standup::2025-07-22',
+          'standup::2025-07-24',
+        ]);
+      });
+
+      it('should keep the last occurrence when pasting later in the day', () => {
+        const onEventsChange = vi.fn();
+        const event: SchedulerEvent = {
+          ...EventBuilder.new().id('standup').singleDay('2025-07-01T09:00:00Z').build(),
+          rrule: 'FREQ=DAILY;UNTIL=20250705T090000Z',
+        };
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          displayTimezone: 'UTC',
+          onEventsChange,
+        });
+        store.copyEvent('standup');
+
+        store.pasteEvent({ start: new Date('2025-07-01T14:00:00Z') });
+
+        const pasted: SchedulerEvent = onEventsChange.mock.lastCall![0][1];
+        expect(pasted.rrule).to.equal('FREQ=DAILY;UNTIL=20250705T140000Z');
+      });
+
+      it('should keep a single occurrence when its start has more precision than UNTIL', () => {
+        const onEventsChange = vi.fn();
+        const event: SchedulerEvent = {
+          ...EventBuilder.new().id('standup').singleDay('2025-07-01T09:00:00.500Z').build(),
+          rrule: 'FREQ=DAILY;UNTIL=20250701T100000Z',
+        };
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          displayTimezone: 'UTC',
+          onEventsChange,
+        });
+        store.cutEvent('standup');
+
+        store.pasteEvent({ start: new Date('2025-07-08T09:00:00.500Z') });
+
+        const [moved] = onEventsChange.mock.lastCall![0];
+        expect(moved.rrule).to.equal('FREQ=DAILY;UNTIL=20250708T090001Z');
+      });
+
+      it('should keep the clipboard if rounding UNTIL would move it before the last occurrence', () => {
+        const onEventsChange = vi.fn();
+        const event: SchedulerEvent = {
+          ...EventBuilder.new()
+            .id('standup')
+            .withDataTimezone('America/New_York')
+            .singleDay('2025-07-01T09:00:00Z')
+            .build(),
+          rrule: 'FREQ=DAILY;UNTIL=20250701T100000Z',
+        };
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          onEventsChange,
+        });
+        store.cutEvent('standup');
+
+        // Rounding up in New York would cross the clock change from 01:59 EDT to 01:00 EST.
+        const destination = { start: new Date('2025-11-02T05:59:59.500Z') };
+        expect(store.canPasteEvent(destination)).to.equal(false);
+        expect(store.pasteEvent(destination)).to.equal(null);
+        expect(onEventsChange).not.toHaveBeenCalled();
+        expect(store.state.copiedEvent).to.deep.equal({ id: 'standup', action: 'cut' });
+      });
+
+      it('should skip the same occurrence when the months have different lengths', () => {
+        const onEventsChange = vi.fn();
+        const event = EventBuilder.new()
+          .id('review')
+          .span('2025-01-13', '2025-01-14', { allDay: true })
+          .rrule({ freq: 'MONTHLY', byDay: ['2MO'], count: 3 })
+          .exDates(['2025-02-10'])
+          .build();
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          displayTimezone: 'UTC',
+          onEventsChange,
+        });
+        store.copyEvent('review');
+
+        store.pasteEvent({ start: new Date('2025-02-11T00:00:00Z') });
+
+        const pasted: SchedulerEvent = onEventsChange.mock.lastCall![0][1];
+        expect(pasted.rrule).to.deep.equal({ freq: 'MONTHLY', byDay: ['2TU'], count: 3 });
+        expect(pasted.exDates).to.deep.equal(['2025-03-11']);
+      });
+
+      it('should keep the cut series on the clipboard if two weekdays would collapse into one', () => {
+        const onEventsChange = vi.fn();
+        const event = EventBuilder.new()
+          .id('standup')
+          .singleDay('2025-07-07T09:00:00Z')
+          .rrule({ freq: 'WEEKLY', byDay: ['MO', 'WE'], count: 4 })
+          .exDates(['2025-07-09T09:00:00Z'])
+          .build();
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          displayTimezone: 'UTC',
+          onEventsChange,
+        });
+        store.cutEvent('standup');
+
+        const wednesday = { start: new Date('2025-07-16T09:00:00Z') };
+        expect(store.canPasteEvent(wednesday)).to.equal(false);
+        expect(store.pasteEvent(wednesday)).to.equal(null);
+        expect(onEventsChange).not.toHaveBeenCalled();
+        expect(store.state.copiedEvent).to.deep.equal({ id: 'standup', action: 'cut' });
+
+        const tuesday = { start: new Date('2025-07-15T09:00:00Z') };
+        expect(store.canPasteEvent(tuesday)).to.equal(true);
+        expect(store.pasteEvent(tuesday)).to.equal('standup');
+
+        const [moved] = onEventsChange.mock.lastCall![0];
+        expect(moved.rrule.byDay).to.deep.equal(['TU', 'WE']);
+        expect(moved.exDates).to.deep.equal(['2025-07-16T09:00:00.000Z']);
+      });
+
+      it.each(['rrule', 'exDates'] as const)(
+        'should refuse to paste when the model cannot write the new %s',
+        (property) => {
+          const onEventsChange = vi.fn();
+          const event = EventBuilder.new()
+            .id('standup')
+            .singleDay('2025-07-01T09:00:00Z')
+            .rrule({ freq: 'DAILY', until: '2025-07-05T09:00:00Z' })
+            .exDates(['2025-07-02T09:00:00Z'])
+            .build();
+          const store = new storeClass.Value({
+            resources: TEST_RESOURCES,
+            events: [event],
+            eventModelStructure: {
+              [property]: { getter: (model: SchedulerEvent) => model[property] },
+            },
+            onEventsChange,
+          });
+          store.copyEvent('standup');
+
+          const destination = { start: new Date('2025-07-08T14:00:00Z') };
+          expect(store.canPasteEvent(destination)).to.equal(false);
+          expect(store.pasteEvent(destination)).to.equal(null);
+          expect(onEventsChange).not.toHaveBeenCalled();
+          expect(store.state.copiedEvent).to.deep.equal({ id: 'standup', action: 'copy' });
+
+          // A conversion on the same day writes the rule and exceptions as dates too.
+          expect(store.canPasteEvent({ allDay: true })).to.equal(false);
+          expect(store.pasteEvent({ allDay: true })).to.equal(null);
+          expect(onEventsChange).not.toHaveBeenCalled();
+        },
+      );
+
       it('should paste a copy of a timed series as an all-day series with its exceptions as dates', () => {
         const onEventsChange = vi.fn();
         const event = EventBuilder.new()
@@ -2504,7 +3372,7 @@ premiumStoreClasses.forEach((storeClass) => {
         expect(pasted.start).to.equal('2025-07-04');
         expect(pasted.end).to.equal('2025-07-05');
         expect(pasted.exDates).to.deep.equal(['2025-07-05']);
-        expect(() => processEvent(pasted, 'UTC', schedulerRecurringEventsPlugin)).not.to.throw();
+        expect(processEvent(pasted, 'UTC', schedulerRecurringEventsPlugin)).not.to.equal(null);
       });
 
       it('should paste a timed series as an all-day series on the days of its timezone', () => {
@@ -2556,7 +3424,7 @@ premiumStoreClasses.forEach((storeClass) => {
 
         const pasted: SchedulerEvent = onEventsChange.mock.lastCall![0][1];
         expect(pasted.rrule).to.equal('FREQ=DAILY;COUNT=5');
-        expect(() => processEvent(pasted, 'UTC', schedulerRecurringEventsPlugin)).not.to.throw();
+        expect(processEvent(pasted, 'UTC', schedulerRecurringEventsPlugin)).not.to.equal(null);
       });
     });
 
@@ -2591,7 +3459,7 @@ premiumStoreClasses.forEach((storeClass) => {
           const updated: SchedulerEvent = onEventsChange.mock.lastCall![0][0];
           // The series keeps its first day, at the time of the drop.
           expect(updated.start).to.equal('2025-07-01T09:00:00');
-          expect(() => processEvent(updated, 'UTC', schedulerRecurringEventsPlugin)).not.to.throw();
+          expect(processEvent(updated, 'UTC', schedulerRecurringEventsPlugin)).not.to.equal(null);
         });
       });
 
@@ -2627,7 +3495,7 @@ premiumStoreClasses.forEach((storeClass) => {
         expect(updated.start).to.equal('2025-07-04');
         expect(updated.end).to.equal('2025-07-05');
         expect(updated.exDates).to.deep.equal(['2025-07-11']);
-        expect(() => processEvent(updated, 'UTC', schedulerRecurringEventsPlugin)).not.to.throw();
+        expect(processEvent(updated, 'UTC', schedulerRecurringEventsPlugin)).not.to.equal(null);
       });
 
       it('should make a series all-day on the days of its timezone when no day is given', () => {
@@ -2663,9 +3531,9 @@ premiumStoreClasses.forEach((storeClass) => {
         // The rule keeps its days: its until is written as its day in the event timezone, July 18th.
         expect(updated.rrule).to.deep.equal({ freq: 'WEEKLY', byDay: ['FR'], until: '2025-07-18' });
         expect(updated.exDates).to.deep.equal(['2025-07-11']);
-        expect(() =>
-          processEvent(updated, 'Asia/Tokyo', schedulerRecurringEventsPlugin),
-        ).not.to.throw();
+        expect(processEvent(updated, 'Asia/Tokyo', schedulerRecurringEventsPlugin)).not.to.equal(
+          null,
+        );
       });
 
       it.each(['only-this', 'this-and-following', 'all'] as const)(
@@ -2792,7 +3660,7 @@ premiumStoreClasses.forEach((storeClass) => {
             const updated = updatedEvents.find((item) =>
               scope === 'all' ? item.id === 'standup' : item.id !== 'standup',
             )!;
-            const processed = processEvent(updated, 'Asia/Tokyo', schedulerRecurringEventsPlugin);
+            const processed = processEvent(updated, 'Asia/Tokyo', schedulerRecurringEventsPlugin)!;
             expect(processed.rrule!.byDay).to.deep.equal(['SA']);
             expect(processed.rrule!.until!.toString()).to.match(/^2025-07-26/);
           });
@@ -2828,9 +3696,9 @@ premiumStoreClasses.forEach((storeClass) => {
             scope === 'all' ? item.id === 'standup' : item.id !== 'standup',
           )!;
           expect((updated.rrule as SchedulerEventRecurrenceRule).until).to.equal('2025-07-08');
-          expect(() =>
+          expect(
             processEvent(updated, 'America/New_York', schedulerRecurringEventsPlugin),
-          ).not.to.throw();
+          ).not.to.equal(null);
         });
 
         it(`should write the until of a rule given with a timed series made all-day as its date with scope '${scope}'`, () => {
@@ -2871,9 +3739,9 @@ premiumStoreClasses.forEach((storeClass) => {
           const written = updated.rrule as SchedulerEventRecurrenceRule;
           expect(written.interval).to.equal(2);
           expect(written.until).to.equal('2025-07-07');
-          expect(() =>
+          expect(
             processEvent(updated, 'America/New_York', schedulerRecurringEventsPlugin),
-          ).not.to.throw();
+          ).not.to.equal(null);
         });
 
         (
@@ -2919,9 +3787,9 @@ premiumStoreClasses.forEach((storeClass) => {
               scope === 'all' ? item.id === 'standup' : item.id !== 'standup',
             )!;
             expect((updated.rrule as SchedulerEventRecurrenceRule).until).to.equal(expected);
-            expect(() =>
+            expect(
               processEvent(updated, 'Asia/Tokyo', schedulerRecurringEventsPlugin),
-            ).not.to.throw();
+            ).not.to.equal(null);
           });
         });
 
@@ -2961,9 +3829,9 @@ premiumStoreClasses.forEach((storeClass) => {
           expect((updated.rrule as SchedulerEventRecurrenceRule).until).to.equal(
             '2025-07-08T23:59:59',
           );
-          expect(() =>
-            processEvent(updated, 'Asia/Tokyo', schedulerRecurringEventsPlugin),
-          ).not.to.throw();
+          expect(processEvent(updated, 'Asia/Tokyo', schedulerRecurringEventsPlugin)).not.to.equal(
+            null,
+          );
         });
       });
 
@@ -3053,6 +3921,29 @@ premiumStoreClasses.forEach((storeClass) => {
         // The last instant of July 18th in Los Angeles, after its occurrence at 18:00.
         const updated: SchedulerEvent = onEventsChange.mock.lastCall![0][0];
         expect(updated.rrule).to.equal('FREQ=WEEKLY;BYDAY=FR;UNTIL=20250719T065959Z');
+      });
+
+      it("should keep the times of the series when allDay is read-only and the scope is 'all'", () => {
+        const onEventsChange = vi.fn();
+        const event = {
+          ...EventBuilder.new().id('standup').singleDay('2025-07-01T09:00:00Z', 30).build(),
+          rrule: 'FREQ=DAILY;UNTIL=20250708T090000Z',
+        };
+        const store = new storeClass.Value({
+          resources: TEST_RESOURCES,
+          events: [event],
+          eventModelStructure: { allDay: { getter: () => false } },
+          onEventsChange,
+        });
+
+        store.updateRecurringEvent({
+          occurrence: createStoreOccurrence(store, 'standup', createDate('2025-07-03T09:00:00Z')),
+          changes: { id: 'standup', title: 'Updated', allDay: true },
+        });
+        store.selectRecurringEventScope('all');
+
+        const updated = onEventsChange.mock.calls[0][0][0];
+        expect(updated).to.deep.equal({ ...event, title: 'Updated' });
       });
 
       it("should keep the RRULE string of a timed series made all-day with scope 'all'", () => {
@@ -3165,7 +4056,114 @@ premiumStoreClasses.forEach((storeClass) => {
       });
     });
 
+    describe('Series with an exception date that cannot be read', () => {
+      const INVALID_EXDATE_ERROR =
+        'MUI X Scheduler: The exception date "not-a-date" of the event "standup" is not a valid date.';
+
+      function createStore(onEventsChange: (events: SchedulerEvent[]) => void) {
+        const createStoreWithError = () =>
+          new storeClass.Value({
+            resources: TEST_RESOURCES,
+            events: [
+              EventBuilder.new()
+                .id('standup')
+                .withDataTimezone('UTC')
+                .singleDay('2025-07-01T09:00:00Z')
+                .rrule({ freq: 'DAILY' })
+                .exDates(['not-a-date', '2025-07-02T09:00:00Z'])
+                .build(),
+            ],
+            displayTimezone: 'UTC',
+            onEventsChange,
+          });
+
+        let store!: ReturnType<typeof createStoreWithError>;
+        expect(() => {
+          store = createStoreWithError();
+        }).toErrorDev(INVALID_EXDATE_ERROR);
+        return store;
+      }
+
+      it("should drop the exception date when an occurrence is deleted with scope 'only-this'", () => {
+        const onEventsChange = vi.fn();
+        const store = createStore(onEventsChange);
+        const occurrence = createStoreOccurrence(
+          store,
+          'standup',
+          createDate('2025-07-04T09:00:00Z'),
+        );
+
+        store.deleteRecurringEvent({ occurrence });
+        store.selectRecurringEventScope('only-this');
+
+        const updated: SchedulerEvent = onEventsChange.mock.lastCall![0][0];
+        expect(
+          updated.exDates!.map((exDate) => resolveEventTimestamp(exDate, 'UTC')),
+        ).to.deep.equal([Date.UTC(2025, 6, 2, 9), Date.UTC(2025, 6, 4)]);
+      });
+
+      it("should drop the exception date when the series becomes all-day with scope 'all'", () => {
+        const onEventsChange = vi.fn();
+        const store = createStore(onEventsChange);
+        const occurrence = createStoreOccurrence(
+          store,
+          'standup',
+          createDate('2025-07-04T09:00:00Z'),
+        );
+
+        store.updateRecurringEvent({
+          occurrence,
+          changes: {
+            id: 'standup',
+            allDay: true,
+            start: createDate('2025-07-04T00:00:00Z'),
+            end: createDate('2025-07-05T00:00:00Z'),
+          },
+        });
+        store.selectRecurringEventScope('all');
+
+        const updated: SchedulerEvent = onEventsChange.mock.lastCall![0][0];
+        expect(updated.exDates).to.deep.equal(['2025-07-02']);
+      });
+    });
+
     describe('Method: deleteRecurringEvent', () => {
+      it.each([
+        { scope: 'only-this', property: 'exDates' },
+        { scope: 'this-and-following', property: 'rrule' },
+      ] as const)(
+        'should refuse deletion with scope $scope when $property is read-only',
+        async ({ scope, property }) => {
+          const onEventsChange = vi.fn();
+          const onSubmit = vi.fn();
+          const event = EventBuilder.new()
+            .id('meeting')
+            .singleDay('2025-07-01T09:00:00Z', 60)
+            .recurrent('DAILY')
+            .build();
+          const store = new storeClass.Value({
+            resources: TEST_RESOURCES,
+            events: [event],
+            eventModelStructure: {
+              [property]: { getter: (item: SchedulerEvent) => item[property] },
+            },
+            onEventsChange,
+          });
+          store.deleteRecurringEvent({
+            occurrence: createStoreOccurrence(store, 'meeting', createDate('2025-07-02T09:00:00Z')),
+            onSubmit,
+          });
+          store.selectRecurringEventScope(scope);
+          await Promise.resolve();
+
+          expect(onSubmit).not.toHaveBeenCalled();
+          expect(onEventsChange).not.toHaveBeenCalled();
+          expect(store.state.errors.map((error) => error.code)).to.deep.equal([
+            'recurrenceNotWritableError',
+          ]);
+        },
+      );
+
       // December 30th, 2011 does not exist in Pacific/Apia: the two-day occurrence of that date,
       // from a weekly series of Fridays, only shows on December 31st.
       const createApiaStore = (onEventsChange: (events: SchedulerEvent[]) => void) =>
@@ -3204,7 +4202,7 @@ premiumStoreClasses.forEach((storeClass) => {
         expect(updated.exDates).to.deep.equal(['2011-12-30']);
         const keys = schedulerRecurringEventsPlugin
           .getOccurrencesForVisibleDays(
-            processEvent(updated, 'Pacific/Apia', schedulerRecurringEventsPlugin),
+            processEvent(updated, 'Pacific/Apia', schedulerRecurringEventsPlugin)!,
             createDate('2011-12-31T00:00:00', 'Pacific/Apia').getTime(),
             createDate('2011-12-31T00:00:00', 'Pacific/Apia').getTime(),
             'Pacific/Apia',

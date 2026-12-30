@@ -212,7 +212,7 @@ premiumStoreClasses.forEach((storeClass) => {
       expect(updated.allDay).to.equal(true);
       expect(updated.start).to.equal('2025-07-09');
       expect(updated.end).to.equal('2025-07-10');
-      expect(() => processEvent(updated, 'UTC')).not.to.throw();
+      expect(processEvent(updated, 'UTC')).not.to.equal(null);
     });
 
     it('should make a timed event without duration dropped on the day grid a one-day all-day event', () => {

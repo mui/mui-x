@@ -146,6 +146,8 @@ export function useHeatmapProps(props: UseHeatmapProps) {
       experimentalFeatures,
       onItemClick,
       plugins: HEATMAP_PLUGINS,
+      slots,
+      slotProps,
     };
 
   const heatmapPlotProps: HeatmapPlotProps = {

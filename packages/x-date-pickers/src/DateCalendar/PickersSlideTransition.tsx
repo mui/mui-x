@@ -3,8 +3,8 @@ import clsx from 'clsx';
 import { styled, useTheme, useThemeProps } from '@mui/material/styles';
 import composeClasses from '@mui/utils/composeClasses';
 import { CSSTransition, TransitionGroup } from 'react-transition-group';
-import type { CSSTransitionProps } from 'react-transition-group/CSSTransition';
-import type { TransitionGroupProps } from 'react-transition-group/TransitionGroup';
+import type { CSSTransitionProps } from 'react-transition-group/CSSTransition.js';
+import type { TransitionGroupProps } from 'react-transition-group/TransitionGroup.js';
 import type { PickersSlideTransitionClasses } from './pickersSlideTransitionClasses';
 import {
   getPickersSlideTransitionUtilityClass,

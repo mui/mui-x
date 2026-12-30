@@ -14,6 +14,7 @@ import { defaultizeXAxis, defaultizeYAxis } from './defaultizeAxis';
 import { selectorChartXAxis, selectorChartYAxis } from './useChartCartesianAxisRendering.selectors';
 import { getAxisIndex } from './getAxisValue';
 import { getChartPoint } from '../../../getChartPoint';
+import { isElement } from '../../../isElement';
 import { selectorChartsInteractionIsInitialized } from '../useChartInteraction';
 import { selectorChartAxisInteraction } from './useChartCartesianInteraction.selectors';
 import { checkHasInteractionPlugin } from '../useChartInteraction/checkHasInteractionPlugin';
@@ -183,17 +184,18 @@ export const useChartCartesianAxis: ChartPlugin<UseChartCartesianAxisSignature<a
 
     const gestureHandler = (event: CustomEvent<PointerGestureEventData>) => {
       const srvEvent = event.detail.srcEvent;
-      const target = event.detail.target as SVGElement | undefined;
+      const target = event.detail.target;
       const svgPoint = getChartPoint(element, srvEvent);
 
       // Release the pointer capture if we are panning, as this would cause the tooltip to
       // be locked to the first "section" it touches.
       if (
         event.detail.srcEvent.buttons >= 1 &&
-        target?.hasPointerCapture(event.detail.srcEvent.pointerId) &&
-        !target?.closest('[data-charts-zoom-slider]')
+        isElement(target) &&
+        target.hasPointerCapture(event.detail.srcEvent.pointerId) &&
+        !target.closest('[data-charts-zoom-slider]')
       ) {
-        target?.releasePointerCapture(event.detail.srcEvent.pointerId);
+        target.releasePointerCapture(event.detail.srcEvent.pointerId);
       }
       if (!instance.isPointInside(svgPoint.x, svgPoint.y, target)) {
         instance.cleanInteraction?.();

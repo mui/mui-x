@@ -27,7 +27,9 @@ const iconSlots: Omit<ChartsIconSlotsPro, keyof ChartsIconSlots> = {
 export type ChartsSlotsPro = ChartsBaseSlotsPro & ChartsIconSlotsPro;
 
 export type ChartsSlotPropsPro = {
-  [key in keyof ChartsSlotsPro]: React.ComponentProps<ChartsSlotsPro[key]>;
+  [key in Exclude<keyof ChartsSlotsPro, 'basePopper'>]: React.ComponentProps<ChartsSlotsPro[key]>;
+} & {
+  basePopper: Partial<React.ComponentProps<ChartsSlotsPro['basePopper']>>;
 };
 
 export const defaultSlotsMaterial: ChartsSlotsPro = {

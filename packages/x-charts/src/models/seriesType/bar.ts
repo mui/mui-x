@@ -45,7 +45,7 @@ export interface CommonBarSeriesType {
    * If provided, the value will be used as the minimum size of the bar in pixels.
    * This is useful to avoid bars with a size of 0.
    *
-   * The property is ignored if the series value is `null` or `0`.
+   * The property is ignored if the series value is `null`, or if the bar has no length, for example a `0` value without `baseline`.
    * It also doesn't work with stacked series.
    *
    * @default 0px
@@ -71,6 +71,19 @@ export interface BarSeriesType
    * @default 'center'
    */
   barLabelPlacement?: 'center' | 'outside';
+  /**
+   * The value the bars start from.
+   * In a stack, it is where the positive and negative parts meet: bars between 0 and the baseline are hidden, and the first bar on the other side extends to the baseline.
+   * `'min'` only applies when the axis minimum is above 0, and `'max'` when the axis maximum is below 0.
+   * Series of the same stack share one baseline. It is ignored unless the stack uses the `'diverging'` stack offset.
+   *
+   * - `'min'` bars start from the axis minimum. Useful with a log scale.
+   * - `'max'` bars start from the axis maximum.
+   * - `number` bars start from this value.
+   *
+   * @default 0
+   */
+  baseline?: number | 'min' | 'max';
   /**
    * Defines how stacked series handle negative values.
    * @default 'diverging'

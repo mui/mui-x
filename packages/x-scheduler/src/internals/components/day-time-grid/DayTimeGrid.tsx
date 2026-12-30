@@ -159,7 +159,6 @@ const DayTimeGridAllDayEventsCell = styled('div', {
   slot: 'DayTimeGridAllDayEventsCell',
 })(({ theme }) => ({
   padding: theme.spacing(0.5),
-  backgroundColor: (theme.vars || theme).palette.background.paper,
 }));
 
 const DayTimeGridAllDayEventsHeaderCell = styled('div', {

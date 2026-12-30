@@ -77,7 +77,7 @@ export const serializeRowUnsafe = (
   const row = apiRef.current.getRow(id);
   const rowNode = apiRef.current.getRowNode(id);
   if (!row || !rowNode) {
-    throw new Error(`MUI X: No row with id #${id} found`);
+    throw new Error(`No row with id #${id} found`);
   }
   const outlineLevel = rowNode.depth;
   const hasColSpan = gridHasColSpanSelector(apiRef);
@@ -215,7 +215,7 @@ export const serializeRowUnsafe = (
     }
 
     if (typeof cellValue === 'string' && options.escapeFormulas) {
-      // See https://owasp.org/www-community/attacks/CSV_Injection
+      // See https://community.owasp.org/attacks/CSV_Injection
       if (['=', '+', '-', '@', '\t', '\r'].includes(cellValue[0])) {
         cellValue = `'${cellValue}`;
       }

@@ -1336,6 +1336,7 @@ ChatMessageContent.propTypes /* remove-proptypes */ = {
     }),
     reasoning: PropTypes.shape({
       className: PropTypes.string,
+      defaultExpanded: PropTypes.oneOfType([PropTypes.func, PropTypes.bool]),
       slotProps: PropTypes.object,
       slots: PropTypes.object,
     }),

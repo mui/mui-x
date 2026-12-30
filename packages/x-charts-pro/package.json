@@ -1,6 +1,6 @@
 {
   "name": "@mui/x-charts-pro",
-  "version": "9.19.0",
+  "version": "9.20.0",
   "author": "MUI Team",
   "description": "The Pro plan edition of the MUI X Charts components.",
   "license": "SEE LICENSE IN LICENSE",
@@ -67,7 +67,6 @@
     "@mui/material": "catalog:",
     "@mui/system": "catalog:",
     "@types/prop-types": "catalog:",
-    "csstype": "catalog:",
     "rasterizehtml": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

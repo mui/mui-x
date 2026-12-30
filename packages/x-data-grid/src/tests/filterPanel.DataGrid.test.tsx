@@ -1,4 +1,4 @@
-import type * as React from 'react';
+import * as React from 'react';
 import {
   DataGrid,
   GridFilterInputValue,
@@ -12,7 +12,7 @@ import type {
   GridFilterInputValueProps,
   GridFilterOperator,
 } from '@mui/x-data-grid';
-import { createRenderer, fireEvent, screen, waitFor, within } from '@mui/internal-test-utils';
+import { act, createRenderer, fireEvent, screen, waitFor, within } from '@mui/internal-test-utils';
 import { getColumnHeaderCell, getColumnValues, getSelectByName } from 'test/utils/helperFn';
 import { vi, describe, it, expect } from 'vitest';
 
@@ -141,6 +141,29 @@ describe('<DataGrid /> - Filter panel', () => {
     );
   }
 
+  // See https://github.com/mui/mui-x/issues/21899
+  it('should open a lazy filter panel with a Suspense boundary around the grid', async () => {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    const LazyFilterPanel = React.lazy(async () => {
+      await promise;
+      return { default: () => <button>Custom filter</button> };
+    });
+
+    const { user } = render(
+      <React.Suspense fallback={<div>Loading filters</div>}>
+        <TestCase showToolbar slots={{ filterPanel: LazyFilterPanel }} />
+      </React.Suspense>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    expect(screen.getByText('Loading filters')).toBeVisible();
+
+    await act(async () => resolve());
+
+    const dialog = screen.getByRole('dialog', { name: 'Filters' });
+    expect(within(dialog).getByRole('button', { name: 'Custom filter' })).toBeVisible();
+  });
+
   it('should show an empty string as the default filter input value', () => {
     render(
       <TestCase
@@ -154,6 +177,70 @@ describe('<DataGrid /> - Filter panel', () => {
       />,
     );
     expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Value' }).value).to.equal('');
+  });
+
+  it('should keep the boolean selection in sync with a controlled filter model', () => {
+    const onFilterModelChange = vi.fn();
+    const item = { field: 'isPublished', operator: 'is', value: true };
+    const { setProps } = render(
+      <TestCase
+        initialState={{
+          preferencePanel: { open: true, openedPanelValue: GridPreferencePanelsValue.filters },
+        }}
+        filterModel={{ items: [item] }}
+        onFilterModelChange={onFilterModelChange}
+      />,
+    );
+
+    fireEvent.change(getSelectByName('Value'), { target: { value: 'false' } });
+
+    expect(onFilterModelChange.mock.lastCall?.[0].items[0].value).to.equal(false);
+    expect(getSelectByName('Value').value).to.equal('true');
+
+    setProps({ filterModel: { items: [{ ...item, value: false }] } });
+    expect(getSelectByName('Value').value).to.equal('false');
+  });
+
+  it('should keep numeric isAnyOf chips until the controlled filter model changes', async () => {
+    const onFilterModelChange = vi.fn();
+    const item = { field: 'id', operator: 'isAnyOf', value: [0, 99] };
+    const { setProps, user } = render(
+      <TestCase
+        columns={[{ field: 'id', type: 'number' }]}
+        initialState={{
+          preferencePanel: { open: true, openedPanelValue: GridPreferencePanelsValue.filters },
+        }}
+        filterModel={{ items: [item] }}
+        onFilterModelChange={onFilterModelChange}
+      />,
+    );
+
+    await user.click(screen.getByRole('combobox', { name: 'Value' }));
+    await user.keyboard('{Backspace}');
+
+    expect(onFilterModelChange.mock.lastCall?.[0].items[0].value).to.deep.equal([0]);
+    expect(screen.queryByText('99')).not.to.equal(null);
+
+    setProps({ filterModel: { items: [{ ...item, value: [0] }] } });
+    expect(screen.queryByText('99')).to.equal(null);
+  });
+
+  it('should treat a non-array isAnyOf value as an empty selection', async () => {
+    const onFilterModelChange = vi.fn();
+    const { user } = render(
+      <TestCase
+        initialState={{
+          preferencePanel: { open: true, openedPanelValue: GridPreferencePanelsValue.filters },
+        }}
+        filterModel={{ items: [{ field: 'brand', operator: 'isAnyOf', value: 'abc' }] }}
+        onFilterModelChange={onFilterModelChange}
+      />,
+    );
+
+    await user.click(screen.getByRole('combobox', { name: 'Value' }));
+    await user.keyboard('Nike{Enter}');
+
+    expect(onFilterModelChange.mock.lastCall?.[0].items[0].value).to.deep.equal(['Nike']);
   });
 
   it('should keep filter operator and value if available', () => {

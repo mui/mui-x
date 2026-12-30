@@ -384,7 +384,7 @@ describe('recurring-events/deleteRecurringEvent', () => {
             },
             timezone,
             schedulerRecurringEventsPlugin,
-          );
+          )!;
           return RecurringSeries.fromEvent(saved)
             .getOccurrenceDays(
               BaseTemporal.PlainDate.from(start),

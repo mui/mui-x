@@ -31,6 +31,7 @@ export type SchedulerUserFacingErrorCode =
   | 'eventNotLoadedError'
   | 'eventChangedWhileConfirmingError'
   | 'datesNotWritableError'
+  | 'recurrenceNotWritableError'
   | 'eventNotCreatableError'
   | 'dependencyCascadeBlockedError'
   | 'dependencyDatesNotWritableError'
@@ -225,7 +226,12 @@ export interface SchedulerState<TEvent extends object = any> {
   /**
    * The event that has been copied or cut, if any.
    */
-  copiedEvent: { id: SchedulerEventId; action: 'cut' | 'copy' } | null;
+  copiedEvent: {
+    id: SchedulerEventId;
+    action: 'cut' | 'copy';
+    /** The row from which a multi-resource event was copied or cut in the Event Timeline. */
+    sourceResourceId?: SchedulerResourceId;
+  } | null;
   /**
    * The selected entity (a dependency arrow, later an event...), or `null`.
    * See `SchedulerSelectionTypeLookup` for how features register their type.
@@ -356,7 +362,10 @@ export interface SchedulerParameters<TEvent extends object, TResource extends ob
   /**
    * Event handler called when the visible date changes.
    */
-  onVisibleDateChange?: (visibleDate: Date, eventDetails: SchedulerChangeEventDetails) => void;
+  onVisibleDateChange?: (
+    visibleDate: Date,
+    eventDetails: SchedulerVisibleDateChangeEventDetails,
+  ) => void;
   /**
    * Whether the event can be dragged to change its start and end dates without changing the duration.
    * @default true
@@ -560,6 +569,17 @@ export type SchedulerUpdateEventResult =
   | { applied: false; rejection: SchedulerUserFacingErrorDescriptor };
 
 export type SchedulerChangeEventDetails = BaseUIChangeEventDetails<'none'>;
+
+export type SchedulerVisibleDateChangeEventDetails = BaseUIChangeEventDetails<
+  'none' | 'imperative-action'
+>;
+
+export interface SchedulerActions {
+  /**
+   * Sets the visible date.
+   */
+  setVisibleDate: (visibleDate: Date) => void;
+}
 
 /**
  * Properties shared by every `onEventEditingStart` reason on top of the Base UI change details.

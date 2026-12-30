@@ -2,6 +2,13 @@ import type { MuiPickersAdapter, PickerValidDate } from '../../models';
 import type { DateOrTimeViewWithMeridiem, TimeViewWithMeridiem } from '../models';
 import { areViewsEqual } from './views';
 
+/**
+ * Applies the locale digits to the numbers in a text, for example a translated clock option name.
+ * The translations get Latin digits, so that they can select the plural form.
+ */
+export const localizeNumbers = (adapter: MuiPickersAdapter, text: string) =>
+  text.replace(/\d+/g, (number) => adapter.formatNumber(number));
+
 export const EXPORTED_TIME_VIEWS = ['hours', 'minutes', 'seconds'] as const;
 
 export const TIME_VIEWS = ['hours', 'minutes', 'seconds', 'meridiem'] as const;

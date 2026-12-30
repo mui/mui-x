@@ -56,7 +56,12 @@ function GridPivotPanelSearch(props: GridPivotPanelSearchProps) {
         fullWidth
         slotProps={{
           input: {
-            startAdornment: <rootProps.slots.pivotSearchIcon fontSize="small" />,
+            startAdornment: (
+              <rootProps.slots.pivotSearchIcon
+                fontSize="small"
+                {...rootProps.slotProps?.baseIcon}
+              />
+            ),
             endAdornment: value ? (
               <rootProps.slots.baseIconButton
                 edge="end"
@@ -64,7 +69,10 @@ function GridPivotPanelSearch(props: GridPivotPanelSearchProps) {
                 onClick={onClear}
                 aria-label={apiRef.current.getLocaleText('pivotSearchControlClear')}
               >
-                <rootProps.slots.pivotSearchClearIcon fontSize="small" />
+                <rootProps.slots.pivotSearchClearIcon
+                  fontSize="small"
+                  {...rootProps.slotProps?.baseIcon}
+                />
               </rootProps.slots.baseIconButton>
             ) : null,
           },

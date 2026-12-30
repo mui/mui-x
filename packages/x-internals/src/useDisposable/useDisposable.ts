@@ -134,7 +134,7 @@ function useDisposableDevelopment<T extends Disposable>(factory: () => T): T {
       state.mountCount += 1;
       if (state.mountCount > 1 && state.disposed) {
         throw new Error(
-          'MUI X: useDisposable failed to detect React StrictMode.\n' +
+          'useDisposable failed to detect React StrictMode.\n' +
             "The instance was disposed on StrictMode's simulated unmount and is about to be reused while torn down.\n" +
             'This is an internal invariant violation — please report it at https://github.com/mui/mui-x/issues.',
         );

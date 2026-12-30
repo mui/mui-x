@@ -62,7 +62,7 @@ describe.skipIf(!isJSDOM)('License: verifyLicense', () => {
               licenseKey: TEST_KEY_V1,
             }).status,
         ).to.throw(
-          'MUI X: The release information is invalid and license validation cannot proceed. The package release timestamp could not be parsed. This may indicate a corrupted package. Try reinstalling the MUI X packages.',
+          'The release information is invalid and license validation cannot proceed. The package release timestamp could not be parsed. This may indicate a corrupted package. Try reinstalling the MUI X packages.',
         );
       });
 
@@ -111,7 +111,7 @@ describe.skipIf(!isJSDOM)('License: verifyLicense', () => {
               licenseKey: TEST_KEY_PRO_SUBSCRIPTION,
             }).status,
         ).to.throw(
-          'MUI X: The release information is invalid and license validation cannot proceed. The package release timestamp could not be parsed. This may indicate a corrupted package. Try reinstalling the MUI X packages.',
+          'The release information is invalid and license validation cannot proceed. The package release timestamp could not be parsed. This may indicate a corrupted package. Try reinstalling the MUI X packages.',
         );
       });
 

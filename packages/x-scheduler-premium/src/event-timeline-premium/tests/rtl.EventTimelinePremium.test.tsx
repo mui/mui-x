@@ -144,7 +144,7 @@ describe('<EventTimelinePremium /> - RTL', () => {
     ['rtl', { endTip: LEFT_TIP, startTip: RIGHT_TIP }],
   ] as const)('%s', (direction, { endTip, startTip }) => {
     async function renderTimeline(events: SchedulerEvent[]) {
-      await renderSettled(
+      const view = await renderSettled(
         <ThemeProvider theme={createTheme({ direction })}>
           <div dir={direction} style={{ width: 1200, height: 300 }}>
             <EventTimelinePremium
@@ -163,6 +163,7 @@ describe('<EventTimelinePremium /> - RTL', () => {
       await waitFor(() => {
         expect(titleCell.getBoundingClientRect().width).to.be.greaterThan(0);
       });
+      return view;
     }
 
     const getInlineStart = (rect: DOMRect) => (direction === 'rtl' ? rect.right : rect.left);
@@ -260,6 +261,28 @@ describe('<EventTimelinePremium /> - RTL', () => {
       const event = getEvent('Late shift');
       expect(getComputedStyle(event).clipPath).to.contain(endTip);
       expect(getComputedStyle(event).clipPath).not.to.contain(startTip);
+    });
+
+    it.each([
+      ['starting before', '2025-07-02T20:00:00', '2025-07-03T10:00:00'],
+      ['ending after', '2025-07-06T10:00:00', '2025-07-07T02:00:00'],
+    ])('should paint a whole focus ring on an event %s the axis', async (_, start, end) => {
+      const { user } = await renderTimeline([
+        EventBuilder.new().title('Crossing').resource(resource).span(start, end).build(),
+      ]);
+
+      const event = getEvent('Crossing');
+      // A keyboard interaction first, so the programmatic focus below matches `:focus-visible`.
+      await user.keyboard('{Tab}');
+      act(() => {
+        event.focus();
+      });
+      expect(event.matches(':focus-visible'), 'element is not :focus-visible').to.equal(true);
+
+      const styles = getComputedStyle(event);
+      expect(styles.clipPath, 'the chevron still clips the ring away').to.equal('none');
+      expect(styles.outlineStyle).to.equal('solid');
+      expect(styles.outlineOffset).to.equal('-2px');
     });
   });
 

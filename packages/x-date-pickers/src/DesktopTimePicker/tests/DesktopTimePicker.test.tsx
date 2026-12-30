@@ -2,6 +2,10 @@ import * as React from 'react';
 import { screen, waitFor } from '@mui/internal-test-utils';
 import { DesktopTimePicker } from '@mui/x-date-pickers/DesktopTimePicker';
 import { pickersLayoutClasses } from '@mui/x-date-pickers/PickersLayout';
+import {
+  renderDigitalClockTimeView,
+  renderMultiSectionDigitalClockTimeView,
+} from '@mui/x-date-pickers/timeViewRenderers';
 import { adapterToUse, createPickerRenderer, openPicker } from 'test/utils/pickers';
 import { isJSDOM } from 'test/utils/skipIf';
 import { vi, describe, it, expect } from 'vitest';
@@ -85,6 +89,31 @@ describe('<DesktopTimePicker />', () => {
       // Click on 'accept' action to close the picker
       await user.click(screen.getByText(/ok/i));
       expect(onAccept.mock.calls.length).to.equal(1);
+      expect(onClose.mock.calls.length).to.equal(1);
+    });
+
+    // A minifier can give the renderers the same name (Turbopack gives both an empty one)
+    it('should not add the meridiem view to a custom "hours" renderer with the same function name', async () => {
+      const onClose = vi.fn();
+      const hoursRenderer: typeof renderDigitalClockTimeView = (props) =>
+        renderDigitalClockTimeView(props);
+      Object.defineProperty(hoursRenderer, 'name', {
+        value: renderMultiSectionDigitalClockTimeView.name,
+      });
+
+      const { user } = render(
+        <DesktopTimePicker
+          views={['hours']}
+          viewRenderers={{ hours: hoursRenderer }}
+          closeOnSelect
+          onClose={onClose}
+          referenceDate={adapterToUse.date('2018-01-01')}
+        />,
+      );
+
+      await openPicker(user, { type: 'time' });
+
+      await user.click(screen.getByRole('option', { name: '09:00 AM' }));
       expect(onClose.mock.calls.length).to.equal(1);
     });
 

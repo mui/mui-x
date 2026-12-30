@@ -157,6 +157,7 @@ StandaloneAgendaView.propTypes /* remove-proptypes */ = {
     PropTypes.shape({
       canHaveMultipleResources: PropTypes.bool,
       duration: PropTypes.number,
+      durationUnit: PropTypes.oneOf(['day', 'hour', 'minute', 'week']),
       interaction: PropTypes.oneOf(['click', 'double-click']),
     }),
     PropTypes.bool,

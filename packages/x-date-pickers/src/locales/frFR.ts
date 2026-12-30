@@ -42,7 +42,7 @@ const frFRPickers: Partial<PickersLocaleText> = {
   dateTimePickerToolbarTitle: "Choisir la date et l'heure",
   timePickerToolbarTitle: "Choisir l'heure",
   dateRangePickerToolbarTitle: 'Choisir la plage de dates',
-  // timeRangePickerToolbarTitle: 'Select time range',
+  timeRangePickerToolbarTitle: 'Choisir la plage horaire',
 
   // Clock labels
   clockLabelText: (view, formattedTime) =>
@@ -69,7 +69,10 @@ const frFRPickers: Partial<PickersLocaleText> = {
     formattedTime
       ? `Choisir l'heure, l'heure sélectionnée est ${formattedTime}`
       : "Choisir l'heure",
-  // openRangePickerDialogue: formattedRange => formattedRange ? `Choose range, selected range is ${formattedRange}` : 'Choose range',
+  openRangePickerDialogue: (formattedRange) =>
+    formattedRange
+      ? `Choisir la plage, la plage sélectionnée est ${formattedRange}`
+      : 'Choisir la plage',
   fieldClearLabel: 'Effacer la valeur',
 
   // Table labels

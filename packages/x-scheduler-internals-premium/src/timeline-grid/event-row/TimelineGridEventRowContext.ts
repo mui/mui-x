@@ -43,7 +43,7 @@ export function useTimelineGridEventRowContext() {
   const context = React.useContext(TimelineGridEventRowContext);
   if (context === undefined) {
     throw new Error(
-      'MUI X Scheduler: `TimelineGridEventRowContext` is missing. <TimelineGrid.Event /> part must be placed within <TimelineGrid.EventRow />.',
+      'Scheduler: `TimelineGridEventRowContext` is missing. <TimelineGrid.Event /> part must be placed within <TimelineGrid.EventRow />.',
     );
   }
   return context;

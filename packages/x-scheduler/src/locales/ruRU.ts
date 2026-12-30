@@ -35,6 +35,34 @@ const weekOrdinalNames: Record<number, string> = {
   4: 'четвёртой',
 };
 
+type PluralForm = {
+  one: string;
+  few: string;
+  many: string;
+};
+
+function getPluralForm(count: number, options: PluralForm) {
+  const penultimateDigit = Math.floor(count / 10) % 10;
+  const lastDigit = count % 10;
+
+  if (penultimateDigit !== 1 && lastDigit > 1 && lastDigit < 5) {
+    return options.few;
+  }
+  if (penultimateDigit !== 1 && lastDigit === 1) {
+    return options.one;
+  }
+  return options.many;
+}
+
+const lagUnitNames: Record<'minute' | 'hour' | 'day' | 'week', PluralForm> = {
+  minute: { one: 'минута', few: 'минуты', many: 'минут' },
+  hour: { one: 'час', few: 'часа', many: 'часов' },
+  day: { one: 'день', few: 'дня', many: 'дней' },
+  week: { one: 'неделя', few: 'недели', many: 'недель' },
+};
+
+const formatLag = (lag: string | null) => (lag === null ? '' : ` (задержка: ${lag})`);
+
 const ruRUDialog: SchedulerDialogTranslations = {
   // EventDialog
   colorPickerLabel: 'Цвет события',
@@ -48,19 +76,23 @@ const ruRUDialog: SchedulerDialogTranslations = {
   deleteEventButtonAriaLabel: 'Удалить событие',
   eventActionsToolbarAriaLabel: 'Действия с событием',
   deleteEvent: 'Удалить событие',
-  // deleteConfirmationTitle: 'Delete this event?',
-  // deleteConfirmationMessage: 'This action is irreversible. Are you sure you want to proceed?',
+  deleteConfirmationTitle: 'Удалить это событие?',
+  deleteConfirmationMessage: 'Это действие нельзя отменить. Продолжить?',
   cancel: 'Отмена',
   editEvent: 'Редактировать событие',
   showEventDetails: 'Показать подробности',
+  duplicateEvent: 'Дублировать',
+  copyEvent: 'Копировать',
+  cutEvent: 'Вырезать',
   eventContextMenuAriaLabel: 'Действия с событием',
-  // gridContextMenuAriaLabel: 'Grid actions',
-  // newEvent: 'New event',
+  gridContextMenuAriaLabel: 'Действия с сеткой',
+  newEvent: 'Новое событие',
+  pasteEvent: 'Вставить',
   descriptionLabel: 'Описание',
   endDateLabel: 'Дата окончания',
   endTimeLabel: 'Время окончания',
   eventTitleAriaLabel: 'Название события',
-  // newEventDialogLabel: date => `New event, ${date}`,
+  newEventDialogLabel: (date) => `Новое событие, ${date}`,
   generalTabLabel: 'Общие',
   labelNoResource: 'Нет ресурса',
   labelInvalidResource: 'Недопустимый ресурс',
@@ -116,36 +148,46 @@ const ruRUDialog: SchedulerDialogTranslations = {
   title: 'К каким событиям применить изменение:',
 
   // Errors
-  // somethingWentWrongError: 'Something went wrong. Try again.',
-  // eventNotLoadedError: 'This event is still being saved, so the change was not applied. Try again once it is saved.',
-  // eventChangedWhileConfirmingError: 'This event changed while the delete confirmation was open, so the deletion was not applied. Try deleting it again.',
-  // datesNotWritableError: "This date can't be changed, so the change was not applied.",
-  // eventNotCreatableError: "This can't be saved as a new event, so the change was not applied.",
-  // readOnlyEventMovedError: title => `This change would move the read-only event "${title}", so it was not applied.`,
-  // unwritableEventMovedError: title => `This change would move the event "${title}", whose dates can't be changed, so it was not applied.`,
-  // dependencyCascadeBlockedError: 'This dependency would move a read-only event, so it was not created.',
-  // dependencyDatesNotWritableError: "This dependency would move an event whose dates can't be changed, so it was not created.",
-  // dependencyCycleError: 'This dependency would create a cycle between events.',
-  // dependencyDuplicateError: 'A dependency of this type already exists between these two events.',
-  // dependencyRecurringEventError: 'Dependencies cannot involve recurring events.',
-  // dependencyReadOnlyError: 'Dependencies cannot be changed while the scheduler is read-only.',
-  // dependencyUnknownEventError: 'This dependency cannot be created because one of its events no longer exists.',
+  somethingWentWrongError: 'Что-то пошло не так. Попробуйте ещё раз.',
+  eventNotLoadedError:
+    'Событие ещё сохраняется, поэтому изменение не применено. Повторите попытку после сохранения.',
+  eventChangedWhileConfirmingError:
+    'Событие изменилось, пока было открыто подтверждение удаления, поэтому оно не удалено. Попробуйте удалить его ещё раз.',
+  datesNotWritableError: 'Эту дату нельзя изменить, поэтому изменение не применено.',
+  recurrenceNotWritableError:
+    'Для этого изменения нужно отредактировать настройки повторения, доступные только для чтения.',
+  eventNotCreatableError: 'Это нельзя сохранить как новое событие, поэтому изменение не применено.',
+  readOnlyEventMovedError: (title) =>
+    `Это изменение переместило бы событие «${title}», доступное только для чтения, поэтому оно не применено.`,
+  unwritableEventMovedError: (title) =>
+    `Это изменение переместило бы событие «${title}», даты которого нельзя изменить, поэтому оно не применено.`,
+  dependencyCascadeBlockedError:
+    'Эта зависимость переместила бы событие, доступное только для чтения, поэтому она не создана.',
+  dependencyDatesNotWritableError:
+    'Эта зависимость переместила бы событие, даты которого нельзя изменить, поэтому она не создана.',
+  dependencyCycleError: 'Эта зависимость создала бы цикл между событиями.',
+  dependencyDuplicateError: 'Зависимость этого типа между этими двумя событиями уже существует.',
+  dependencyRecurringEventError: 'Зависимости нельзя создавать для повторяющихся событий.',
+  dependencyReadOnlyError:
+    'Зависимости нельзя изменить, пока планировщик доступен только для чтения.',
+  dependencyUnknownEventError:
+    'Эту зависимость нельзя создать, потому что одно из её событий больше не существует.',
 };
 
 const ruRUEvent: SchedulerEventTranslations = {
   // Event accessible name
-  // eventAriaLabelTimeRange: (start, end) => `${start} to ${end}`,
-  // eventAriaLabelDateRange: (start, end) => `From ${start} to ${end}`,
-  // eventAriaLabelAllDay: 'All day',
-  // eventAriaLabelRecurring: 'Recurring',
-  resourceAriaLabel: (resourceName) => `Ресурс: ${resourceName}`,
-  // eventAriaLabel: ({
-  //   title,
-  //   when,
-  //   date,
-  //   resource,
-  //   recurring
-  // }) => [title, when, date, resource, recurring].filter(Boolean).join(', '),
+  eventAriaLabelTimeRange: (start, end) => `с ${start} до ${end}`,
+  eventAriaLabelDateRange: (start, end) => `${start} — ${end}`,
+  eventAriaLabelAllDay: 'Весь день',
+  eventAriaLabelRecurring: 'Повторяется',
+  resourceAriaLabel: (resourceName, position) => {
+    if (position === 'following') {
+      return resourceName;
+    }
+    return `${position === 'first' ? 'Ресурсы' : 'Ресурс'}: ${resourceName}`;
+  },
+  eventAriaLabel: ({ title, when, date, resource, recurring }) =>
+    [title, when, date, resource, recurring].filter(Boolean).join(', '),
 };
 
 const ruRUCalendar: SchedulerCalendarTranslations = {
@@ -164,7 +206,7 @@ const ruRUCalendar: SchedulerCalendarTranslations = {
   months: 'Месяцы',
   weeks: 'Недели',
   years: 'Годы',
-  // viewSwitcherAriaLabel: 'Views',
+  viewSwitcherAriaLabel: 'Режимы просмотра',
 
   // DateNavigator
   closeSidePanel: 'Закрыть боковую панель',
@@ -196,22 +238,26 @@ const ruRUCalendar: SchedulerCalendarTranslations = {
   weekdaySaturday: 'Суббота',
 
   // Grid cells
-  // calendarGridAriaLabel: range => `${range}, events calendar`,
-  // gridCellAriaLabel: (date, eventCount) => {
-  //   if (eventCount === 0) {
-  //     return `${date}, has no events`;
-  //   }
-  //   return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
-  // },
+  calendarGridAriaLabel: (range) => `${range}, календарь событий`,
+  gridCellAriaLabel: (date, eventCount) => {
+    if (eventCount === 0) {
+      return `${date}, нет событий`;
+    }
+    return `${date}, ${eventCount} ${getPluralForm(eventCount, {
+      one: 'событие',
+      few: 'события',
+      many: 'событий',
+    })}`;
+  },
 
   // WeekView
   allDay: 'Весь день',
-  // dayGridLabel: 'All-day and multi-day events',
-  // timeGridLabel: 'Timed events',
-  // gridHeaderRowLabel: 'Days',
+  dayGridLabel: 'События на весь день и на несколько дней',
+  timeGridLabel: 'События с указанным временем',
+  gridHeaderRowLabel: 'Дни',
 
   // MonthView
-  // goToDay: date => `Go to ${date}`,
+  goToDay: (date) => `Перейти к дате: ${date}`,
   hiddenEvents: (hiddenEventsCount) => `Ещё ${hiddenEventsCount}…`,
   nextTimeSpan: (timeSpan) => {
     const labels = {
@@ -235,10 +281,11 @@ const ruRUCalendar: SchedulerCalendarTranslations = {
   weekNumberAriaLabel: (weekNumber) => `Неделя ${weekNumber}`,
 
   // AgendaView
-  // agendaViewEmptyStateLabel: 'No upcoming events',
+  agendaViewEmptyStateLabel: 'Нет предстоящих событий',
 
   // EventItem
   eventItemMultiDayLabel: (endDate) => `Заканчивается ${endDate}`,
+  eventItemEndTimeLabel: (endTime) => `До ${endTime}`,
 
   // MiniCalendar
   miniCalendarLabel: 'Календарь',
@@ -247,7 +294,7 @@ const ruRUCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   calendarContentAriaLabel: 'Содержимое календаря',
-  // visibleRangeAnnouncement: (view, range) => `${view} view, ${range}`,
+  visibleRangeAnnouncement: (view, range) => `Режим «${view}», ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Название ресурса',
@@ -256,57 +303,53 @@ const ruRUCalendar: SchedulerCalendarTranslations = {
 const ruRUTimeline: SchedulerTimelineTranslations = {
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Название ресурса',
-  // timelineResourceExpand: 'Expand resource',
-  // timelineResourceCollapse: 'Collapse resource',
+  timelineResourceExpand: 'Развернуть ресурс',
+  timelineResourceCollapse: 'Свернуть ресурс',
 
   // Dependency dialog
-  // dependencyEditTitle: 'Edit dependency',
-  // dependencyDetailsTitle: 'Dependency details',
-  // dependencySourceLabel: 'From',
-  // dependencyTargetLabel: 'To',
-  // dependencyTypeLabel: 'Type',
-  // dependencyLagLabel: 'Lag',
-  // dependencyLagUnitAriaLabel: 'Lag unit',
-  // dependencyNoLag: 'None',
-  // dependencyInvalidLagError: 'Enter a whole number, 0 or more.',
-  // dependencyAllDayLagIgnored: 'An all-day event can only wait whole days, so this lag adds no wait.',
-  // dependencyAllDayLagRounded: lag => `An all-day event can only wait whole days: ${lag}.`,
-  // dependencyUpdateCascadeBlockedError: 'This change would move a read-only event, so it was not applied.',
-  // dependencyUpdateDatesNotWritableError: "This change would move an event whose dates can't be changed, so it was not applied.",
-  // dependencyUpdateNotFoundError: 'This dependency no longer exists.',
-  // dependencyTypeFinishToStart: 'Finish to start',
-  // dependencyTypeStartToStart: 'Start to start',
-  // dependencyTypeFinishToFinish: 'Finish to finish',
-  // dependencyTypeStartToFinish: 'Start to finish',
-  // dependencyLagUnitMinutes: 'minutes',
-  // dependencyLagUnitHours: 'hours',
-  // dependencyLagUnitDays: 'days',
-  // dependencyLagUnitWeeks: 'weeks',
-  // dependencyLag: (amount, unit) => `${amount} ${unit}${amount === 1 ? '' : 's'}`,
+  dependencyEditTitle: 'Редактирование зависимости',
+  dependencyDetailsTitle: 'Сведения о зависимости',
+  dependencySourceLabel: 'От',
+  dependencyTargetLabel: 'К',
+  dependencyTypeLabel: 'Тип',
+  dependencyLagLabel: 'Задержка',
+  dependencyLagUnitAriaLabel: 'Единица задержки',
+  dependencyNoLag: 'Нет',
+  dependencyInvalidLagError: 'Введите целое число не меньше 0.',
+  dependencyAllDayLagIgnored:
+    'Событие на весь день может ждать только целое число дней, поэтому эта задержка ничего не добавляет.',
+  dependencyAllDayLagRounded: (lag) =>
+    `Событие на весь день может ждать только целое число дней: ${lag}.`,
+  dependencyUpdateCascadeBlockedError:
+    'Это изменение переместило бы событие, доступное только для чтения, поэтому оно не применено.',
+  dependencyUpdateDatesNotWritableError:
+    'Это изменение переместило бы событие, даты которого нельзя изменить, поэтому оно не применено.',
+  dependencyUpdateNotFoundError: 'Эта зависимость больше не существует.',
+  dependencyTypeFinishToStart: 'Окончание — начало',
+  dependencyTypeStartToStart: 'Начало — начало',
+  dependencyTypeFinishToFinish: 'Окончание — окончание',
+  dependencyTypeStartToFinish: 'Начало — окончание',
+  dependencyLagUnitMinutes: 'минуты',
+  dependencyLagUnitHours: 'часы',
+  dependencyLagUnitDays: 'дни',
+  dependencyLagUnitWeeks: 'недели',
+  dependencyLag: (amount, unit) => `${amount} ${getPluralForm(amount, lagUnitNames[unit])}`,
 
   // Dependency context menu and dialog actions
-  // dependencyActionsAriaLabel: 'Dependency actions',
-  // editDependency: 'Edit dependency',
-  // showDependencyDetails: 'Show details',
-  // deleteDependency: 'Delete',
+  dependencyActionsAriaLabel: 'Действия с зависимостью',
+  editDependency: 'Редактировать зависимость',
+  showDependencyDetails: 'Показать подробности',
+  deleteDependency: 'Удалить',
 
   // Accessible description of an event that waits on dependencies
-  // dependencyFinishToStartDescription: ({
-  //   title,
-  //   lag
-  // }) => `Cannot start until ${lag === null ? '' : `${lag} after `}${title} finishes.`,
-  // dependencyStartToStartDescription: ({
-  //   title,
-  //   lag
-  // }) => `Cannot start until ${lag === null ? '' : `${lag} after `}${title} starts.`,
-  // dependencyFinishToFinishDescription: ({
-  //   title,
-  //   lag
-  // }) => `Cannot finish until ${lag === null ? '' : `${lag} after `}${title} finishes.`,
-  // dependencyStartToFinishDescription: ({
-  //   title,
-  //   lag
-  // }) => `Cannot finish until ${lag === null ? '' : `${lag} after `}${title} starts.`,
+  dependencyFinishToStartDescription: ({ title, lag }) =>
+    `Не может начаться, пока не завершится «${title}»${formatLag(lag)}.`,
+  dependencyStartToStartDescription: ({ title, lag }) =>
+    `Не может начаться, пока не начнётся «${title}»${formatLag(lag)}.`,
+  dependencyFinishToFinishDescription: ({ title, lag }) =>
+    `Не может завершиться, пока не завершится «${title}»${formatLag(lag)}.`,
+  dependencyStartToFinishDescription: ({ title, lag }) =>
+    `Не может завершиться, пока не начнётся «${title}»${formatLag(lag)}.`,
 };
 
 export const ruRU: SchedulerLocalization = getSchedulerLocalization({

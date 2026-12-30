@@ -2,8 +2,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Octokit } from '@octokit/rest';
-// picomatch is the matcher engine globby uses internally (already a transitive dep via globby → fast-glob → micromatch).
-// globby itself is not used to avoid the overhead of scanning the local filesystem for matching files, since we already have a complete listing of the remote files from the GitHub API.
 import picomatch from 'picomatch';
 import { persistentAuthStrategy } from '@mui/internal-code-infra/github';
 
@@ -13,7 +11,7 @@ const REPO = 'material-ui';
 // Override with IMPORT_DOCS_STATIC_REF env var when needed.
 const DEFAULT_REF = 'master';
 const BASE_DIR = 'docs/public/static';
-// Globby/picomatch patterns relative to BASE_DIR. `*` matches one segment, `**` matches any depth.
+// Match paths from the GitHub tree relative to BASE_DIR. `*` matches one segment, `**` matches any depth.
 const PATTERNS = [
   'apple-touch-icon.png',
   'favicon.ico',

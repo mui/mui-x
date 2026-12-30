@@ -1,10 +1,9 @@
 import type { SxProps } from '@mui/system/styleFunctionSx';
 import type { Theme } from '@mui/material/styles';
 import type {
+  EventCalendarPremiumActions,
   EventCalendarPremiumParameters,
-  EventCalendarPremiumStore,
 } from '@mui/x-scheduler-internals-premium/use-event-calendar-premium';
-import type { SchedulerPublicAPI } from '@mui/x-scheduler-internals/internals';
 import type { EventCalendarSchedulerParametersOverrides } from '@mui/x-scheduler-internals/use-event-calendar';
 import type { EventCalendarLocaleText, SchedulerSlotsAndSlotProps } from '@mui/x-scheduler/models';
 import type { EventCalendarClasses } from '@mui/x-scheduler/event-calendar';
@@ -12,12 +11,7 @@ import type { EventCalendarPremiumFeatures } from './features/EventCalendarPremi
 
 export type { EventCalendarPremiumFeatures } from './features/EventCalendarPremiumFeatures.types';
 
-export type EventCalendarPremiumApiRef<
-  TEvent extends object = any,
-  TResource extends object = any,
-> = React.RefObject<
-  Partial<SchedulerPublicAPI<EventCalendarPremiumStore<TEvent, TResource>>> | undefined
->;
+export type { EventCalendarPremiumActions } from '@mui/x-scheduler-internals-premium/use-event-calendar-premium';
 
 export interface EventCalendarPremiumProps<TEvent extends object, TResource extends object>
   extends
@@ -39,10 +33,10 @@ export interface EventCalendarPremiumProps<TEvent extends object, TResource exte
    */
   localeText?: Partial<EventCalendarLocaleText>;
   /**
-   * The ref object that allows Event Calendar manipulation.
-   * Can be instantiated with `useEventCalendarPremiumApiRef()`.
+   * A ref to imperative actions.
+   * - `setVisibleDate`: Sets the visible date.
    */
-  apiRef?: EventCalendarPremiumApiRef;
+  actionsRef?: React.RefObject<EventCalendarPremiumActions | null>;
   /**
    * The optional features of the Event Calendar: `recurringEvents` from `@mui/x-scheduler-premium/recurring-events`.
    * They are read once when the component mounts, later changes are ignored.

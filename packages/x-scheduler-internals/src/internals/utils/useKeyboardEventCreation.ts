@@ -1,8 +1,7 @@
 'use client';
-import { useStore } from '@base-ui/utils/store';
 import type { SchedulerEventCreationConfig } from '../../models';
 import { useSchedulerStoreContext } from '../../use-scheduler-store-context';
-import { schedulerEventSelectors, schedulerOtherSelectors } from '../../scheduler-selectors';
+import { schedulerOtherSelectors } from '../../scheduler-selectors';
 import type { CreationPlaceholderFields } from './useEventCreation';
 
 interface GetKeyboardCreationPlaceholderParams {
@@ -21,12 +20,12 @@ interface GetKeyboardCreationPlaceholderParams {
  * Both call `store.setOccurrencePlaceholder` with the same `type: 'creation'` placeholder.
  */
 export function useKeyboardEventCreation(
+  creationConfig: SchedulerEventCreationConfig | false,
   getCreationPlaceholder: (
     params: GetKeyboardCreationPlaceholderParams,
   ) => CreationPlaceholderFields,
 ): ((event?: Event) => void) | undefined {
   const store = useSchedulerStoreContext();
-  const creationConfig = useStore(store, schedulerEventSelectors.creationConfig);
 
   if (creationConfig === false) {
     return undefined;

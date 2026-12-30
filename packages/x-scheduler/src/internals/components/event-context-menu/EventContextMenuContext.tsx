@@ -3,8 +3,15 @@ import * as React from 'react';
 import { useStableCallback } from '@base-ui/utils/useStableCallback';
 import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect';
 import type { MaybeBaseUIEvent } from '@base-ui/react/internals/types';
-import { isCoarsePointer, isEventOccurrence } from '@mui/x-scheduler-internals/internals';
-import type { SchedulerRenderableEventOccurrence } from '@mui/x-scheduler-internals/models';
+import {
+  isContextMenuKey,
+  isCoarsePointer,
+  isEventOccurrence,
+} from '@mui/x-scheduler-internals/internals';
+import type {
+  SchedulerRenderableEventOccurrence,
+  SchedulerResourceId,
+} from '@mui/x-scheduler-internals/models';
 import { useSchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
 import { schedulerOtherSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
 import {
@@ -44,6 +51,7 @@ interface EventContextMenuState {
   anchorPosition: EventContextMenuAnchorPosition | null;
   onEditingCanceled?: () => void;
   stableAnchor?: HTMLElement | null;
+  sourceResourceId?: SchedulerResourceId;
   getFocusFallback?: () => HTMLElement | null;
 }
 
@@ -76,6 +84,7 @@ export function EventContextMenuProvider(props: EventContextMenuProviderProps) {
         anchorPosition: options.anchorPosition ?? null,
         onEditingCanceled: options.onEditingCanceled,
         stableAnchor: options.stableAnchor,
+        sourceResourceId: options.sourceResourceId,
         // Other events can be removed in the same update, so only the ones still mounted are kept.
         getFocusFallback:
           options.getFocusFallback ??
@@ -126,17 +135,13 @@ export function EventContextMenuProvider(props: EventContextMenuProviderProps) {
           anchorPosition={state.anchorPosition}
           onEditingCanceled={state.onEditingCanceled}
           stableAnchor={state.stableAnchor}
+          sourceResourceId={state.sourceResourceId}
           getFocusFallback={state.getFocusFallback}
           onClose={closeMenu}
         />
       )}
     </EventContextMenuContext.Provider>
   );
-}
-
-/** Shift+F10 or the Menu key, the keyboard shortcuts for a context menu. */
-function isContextMenuKey(event: React.KeyboardEvent) {
-  return event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey);
 }
 
 /**
@@ -209,8 +214,15 @@ function EventButtonTrigger(props: EventTriggerVariantProps) {
     if (!menuContext || node === null) {
       return undefined;
     }
+    // Duplicate uses the occurrence times captured when the menu opened.
     return () => menuContext.closeMenuForAnchor(node);
-  }, [menuContext, editing.ref]);
+  }, [
+    menuContext,
+    editing.ref,
+    occurrence.start.epochMilliseconds,
+    occurrence.end.epochMilliseconds,
+    occurrence.allDay,
+  ]);
 
   // The "+N more" popover, which passes `getFocusFallback`, moves focus out of its own items.
   useMoveFocusOutOnUnmount(editing.ref, occurrence, getFocusFallback == null);
@@ -240,6 +252,7 @@ function EventButtonTrigger(props: EventTriggerVariantProps) {
         anchorPosition: { top: event.clientY - 4, left: event.clientX - 2 },
         onEditingCanceled,
         stableAnchor,
+        sourceResourceId: props.sourceResourceId,
         getFocusFallback,
       });
     },
@@ -253,6 +266,7 @@ function EventButtonTrigger(props: EventTriggerVariantProps) {
       menuContext.openMenu(occurrence, event.currentTarget, {
         onEditingCanceled,
         stableAnchor,
+        sourceResourceId: props.sourceResourceId,
         getFocusFallback,
       });
     },

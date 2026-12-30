@@ -1,6 +1,7 @@
 /* v8 ignore next */
 import type { Moment } from 'moment-hijri';
 import defaultHMoment from 'moment-hijri';
+import type { LongDateFormatKey } from 'moment';
 import { AdapterMoment } from '../AdapterMoment';
 import type {
   AdapterFormats,
@@ -163,6 +164,18 @@ export class AdapterMomentHijri extends AdapterMoment implements MuiPickersAdapt
     return this.moment(value, format, true).locale('ar-SA');
   };
 
+  // `ar-SA` uses a 24-hour clock. In some bundles (for example Vite), the `ar-sa` locale
+  // on the moment copy of moment-hijri has the 12-hour default `LT` and `LTS`.
+  protected getLongDateFormat = (token: LongDateFormatKey) => {
+    if (token === 'LT') {
+      return 'HH:mm';
+    }
+    if (token === 'LTS') {
+      return 'HH:mm:ss';
+    }
+    return this.moment.localeData('ar-SA').longDateFormat(token);
+  };
+
   public formatNumber = (numberToFormat: string) => {
     return numberToFormat
       .replace(/\d/g, (match) => NUMBER_SYMBOL_MAP[match as keyof typeof NUMBER_SYMBOL_MAP])
@@ -233,10 +246,10 @@ export class AdapterMomentHijri extends AdapterMoment implements MuiPickersAdapt
     // moment-hijri only supports dates between 1356-01-01 H and 1499-12-29 H
     // We need to throw if outside min/max bounds, otherwise the while loop below will be infinite.
     if (start.isBefore('1937-03-14')) {
-      throw new Error('MUI X: min date must be on or after 1356-01-01 H (1937-03-14)');
+      throw new Error('min date must be on or after 1356-01-01 H (1937-03-14)');
     }
     if (end.isAfter('2076-11-26')) {
-      throw new Error('MUI X: max date must be on or before 1499-12-29 H (2076-11-26)');
+      throw new Error('max date must be on or before 1499-12-29 H (2076-11-26)');
     }
 
     return super.getYearRange([start, end]);

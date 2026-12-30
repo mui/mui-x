@@ -95,12 +95,10 @@ describe.skipIf(!isJSDOM)('useLicenseVerifier', () => {
             </ErrorBoundary>,
           );
         }).to.toErrorDev([
-          reactMajor >= 19 && 'MUI X: Expired license key',
+          reactMajor >= 19 && 'Expired license key',
           reactMajor < 19 && 'The above error occurred in the <TestComponent> component',
         ]);
-        expect((errorRef.current as any).errors[0].toString()).to.match(
-          /MUI X: Expired license key/,
-        );
+        expect((errorRef.current as any).errors[0].toString()).to.match(/Expired license key/);
       } finally {
         vi.useRealTimers();
       }

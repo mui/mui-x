@@ -29,6 +29,27 @@ If you're composing a custom component, you can provide these basic components a
 
 {{"demo": "ChartsToolbarCustomElements.js"}}
 
+### Toolbar icons
+
+The toolbar renders its icons with the `baseIcon` slot.
+Props in `slotProps.baseIcon` go to all of them.
+To set the icon size once for every chart, use the `MuiChartsDataProvider` theme key (radial charts read `MuiChartsRadialDataProvider`):
+
+```tsx
+const theme = createTheme({
+  components: {
+    MuiChartsDataProvider: {
+      defaultProps: {
+        slotProps: { baseIcon: { fontSize: 'medium' } },
+      },
+    },
+  },
+});
+```
+
+Props for a single icon, such as `slotProps.zoomInIcon`, take precedence over `slotProps.baseIcon`.
+To render the icons with your own component, pass it to `slots.baseIcon`.
+
 ## Custom element rendering
 
 You can use the `render` prop to customize the rendering of the toolbar's elements.
