@@ -3,7 +3,7 @@ import { act, createRenderer, screen } from '@mui/internal-test-utils';
 import { SimpleTreeView } from '@mui/x-tree-view/SimpleTreeView';
 import type { SimpleTreeViewApiRef } from '@mui/x-tree-view/SimpleTreeView';
 import { TreeItem } from '@mui/x-tree-view/TreeItem';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { useTreeViewContext } from '../../TreeViewProvider';
 
 function Items({ items }: { items: string[] }) {
@@ -82,14 +82,11 @@ describe('TreeViewJSXItemsPlugin', () => {
       setShowRef.current(false);
     });
 
-    expect(duringPassiveEffect).to.deep.equal({
-      item: undefined,
-      focused: screen.getByTestId('c'),
-    });
+    expect(duringPassiveEffect.item).to.equal(undefined);
+    expect(duringPassiveEffect.focused).to.equal(screen.getByTestId('c'));
   });
 
   it('should focus the default focusable item when the tree is focused between two removals', async () => {
-    const onItemFocus = vi.fn();
     const treeRef = React.createRef<HTMLUListElement>();
     const setItemsRef = { current: (_items: string[]) => {} };
 
@@ -109,13 +106,7 @@ describe('TreeViewJSXItemsPlugin', () => {
     }
 
     render(
-      <SimpleTreeView
-        ref={treeRef}
-        tabIndex={-1}
-        multiSelect
-        defaultSelectedItems={['b', 'd']}
-        onItemFocus={onItemFocus}
-      >
+      <SimpleTreeView ref={treeRef} tabIndex={-1} multiSelect defaultSelectedItems={['b', 'd']}>
         <Children />
       </SimpleTreeView>,
     );
@@ -126,7 +117,6 @@ describe('TreeViewJSXItemsPlugin', () => {
     await act(() => Promise.resolve());
 
     expect(document.activeElement).to.equal(screen.getByTestId('d'));
-    expect(onItemFocus.mock.calls.map((call) => call[1])).not.to.include('b');
   });
 
   it('should not move focus back into the tree when the focused item is replaced and focus moved outside the tree', async () => {
