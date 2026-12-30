@@ -115,8 +115,11 @@ async function getRuntimePackageHash(): Promise<string | null> {
   // Dev servers often serve package.json from project root
   // (works with Vite, webpack-dev-server, and most static dev setups)
   if (typeof window !== 'undefined') {
+    // Every event waits for this lookup, so a server that never answers must not block them.
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3000);
     try {
-      const res = await fetch('/package.json');
+      const res = await fetch('/package.json', { signal: controller.signal });
       if (res.ok) {
         const pkg = await res.json();
         if (pkg.name && typeof pkg.name === 'string') {
@@ -125,11 +128,16 @@ async function getRuntimePackageHash(): Promise<string | null> {
       }
     } catch {
       // Not served by this dev server, skip
+    } finally {
+      clearTimeout(timeout);
     }
   }
 
   return null;
 }
+
+// Shared by concurrent events, so that none is sent before the package name is resolved.
+let runtimePackageHashPromise: Promise<string | null> | undefined;
 
 async function getTelemetryContext(): Promise<TelemetryContextType> {
   telemetryContext.traits.sessionId = getSessionId();
@@ -146,8 +154,10 @@ async function getTelemetryContext(): Promise<TelemetryContextType> {
     !telemetryContext.traits.runtimePackageNameHash &&
     !telemetryContext.config.runtimePackageNameHashResolved
   ) {
+    // Hashing rejects on insecure origins, where `crypto.subtle` is not available.
+    runtimePackageHashPromise ??= getRuntimePackageHash().catch(() => null);
+    const runtimePackageHash = await runtimePackageHashPromise;
     telemetryContext.config.runtimePackageNameHashResolved = true;
-    const runtimePackageHash = await getRuntimePackageHash();
     telemetryContext.traits.runtimePackageNameHash = runtimePackageHash;
     if (runtimePackageHash) {
       // Recompute projectId: repoHash || runtimePackageNameHash || postinstallPackageNameHash || rootPathHash
