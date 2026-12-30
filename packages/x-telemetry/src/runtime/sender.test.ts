@@ -150,11 +150,23 @@ describe.runIf(isJSDOM)('Telemetry: sendMuiXTelemetryEvent', () => {
 
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     const [url, options] = fetchSpy.mock.calls[0];
-    expect(url).toBe('https://x-telemetry.mui.com/v2/telemetry/record');
+    expect(url).toBe('https://x-telemetry.mui.com/v3/telemetry/record');
     expect(options.method).toBe('POST');
 
     const body = JSON.parse(options.body);
     expect(body[0].eventName).toBe('test.event');
     expect(body[0].payload).toEqual({ foo: 'bar' });
+    expect(body[0].context.xTelemetryClientVersion).toBeTypeOf('string');
+    expect(body[0].context.xTelemetryNodeEnv).toBe('development');
+  });
+
+  it('should send a request that does not trigger a CORS preflight', async () => {
+    const { default: sendMuiXTelemetryEvent } = await import('./sender');
+    await sendMuiXTelemetryEvent(testEvent);
+
+    const [, options] = fetchSpy.mock.calls[0];
+    // A string body without headers is sent as `text/plain`, a CORS-safelisted content type.
+    expect(options.body).toBeTypeOf('string');
+    expect(options.headers).toBeUndefined();
   });
 });
