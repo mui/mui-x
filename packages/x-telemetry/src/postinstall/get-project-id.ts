@@ -73,25 +73,15 @@ export function getPackageName(): string | null {
 // Gives SSH, HTTPS and credentialed remotes of the same repository one identifier.
 // The canonical form is the default HTTPS clone URL, so those clones keep their existing hash.
 export function normalizeGitUrl(url: string): string {
-  const urlMatch = url.match(/^(https?|ssh|git):\/\/(?:[^/]*@)?([^/:[\]]+)(?::(\d+))?\/(.+)$/i);
-  let host: string;
-  let repoPath: string;
-  if (urlMatch) {
-    const [, protocol, hostname, port] = urlMatch;
-    // An HTTP(S) port can point to another Git server on the same host. SSH ports can't be
-    // compared with HTTPS ones, so they are dropped.
-    const isHttp = /^http/i.test(protocol);
-    const isDefaultPort = !port || port === (protocol.toLowerCase() === 'http' ? '80' : '443');
-    host = isHttp && !isDefaultPort ? `${hostname}:${port}` : hostname;
-    repoPath = urlMatch[4];
-  } else {
+  const match =
+    url.match(/^(?:https?|ssh|git):\/\/(?:[^/]*@)?([^/:[\]]+)(?::\d+)?\/(.+)$/i) ||
     // scp-like syntax: git@host:owner/repo.git. Two characters minimum, to skip Windows drives.
-    const scpMatch = url.match(/^(?:[^/:@]+@)?([^/:@\\[\]]{2,}):(?!\/\/)(.+)$/);
-    if (!scpMatch) {
-      return url;
-    }
-    [, host, repoPath] = scpMatch;
+    // Brackets are excluded, so IPv6 hosts are left unchanged.
+    url.match(/^(?:[^/:@]+@)?([^/:@\\[\]]{2,}):(?!\/\/)(.+)$/);
+  if (!match) {
+    return url;
   }
+  const [, host, repoPath] = match;
   const cleanPath = repoPath.replace(/^\/+|\/+$/g, '').replace(/\.git$/, '');
   return `https://${host.toLowerCase()}/${cleanPath}.git`;
 }
