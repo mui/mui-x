@@ -1,8 +1,11 @@
 import * as React from 'react';
 import type { DatePickerProps } from '@mui/x-date-pickers/DatePicker';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { DesktopDatePicker } from '@mui/x-date-pickers/DesktopDatePicker';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { screen } from '@mui/internal-test-utils';
 import { createPickerRenderer, stubMatchMedia } from 'test/utils/pickers';
+import { isJSDOM } from 'test/utils/skipIf';
 import { usePickerActionsContext } from '@mui/x-date-pickers/hooks';
 import { vi, describe, it, expect } from 'vitest';
 
@@ -127,5 +130,22 @@ describe('<DatePicker />', () => {
     });
 
     expect(hiddenInput.value).not.to.contain('12');
+  });
+
+  describe.skipIf(isJSDOM)('theme.focusVisible', () => {
+    it('draws the open button ring inside the button so it does not cover the field border', async () => {
+      const { user } = render(
+        <ThemeProvider theme={createTheme({ focusVisible: true })}>
+          <DesktopDatePicker />
+        </ThemeProvider>,
+      );
+      const openButton = screen.getByLabelText(/Choose date/);
+
+      await user.keyboard('{Tab}{Tab}');
+
+      expect(document.activeElement).to.equal(openButton);
+      expect(openButton).to.have.style('outline-style', 'solid');
+      expect(openButton).to.have.style('outline-offset', '-2px');
+    });
   });
 });

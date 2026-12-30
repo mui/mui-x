@@ -1,6 +1,7 @@
 'use client';
+import { FocusRing, getFocusRingStyle } from '@mui/x-charts/internals';
 import * as React from 'react';
-import { styled } from '@mui/material/styles';
+import { styled, useTheme } from '@mui/material/styles';
 import { useFocusedItem } from '../hooks';
 import { useGeoData } from '../hooks/useGeoData';
 import { useGeoPath } from '../hooks/useGeoPath';
@@ -21,6 +22,7 @@ const FocusedMapShapeRoot = styled('path', {
  * Renders an outline around the map shape currently focused through keyboard navigation.
  */
 export function FocusedMapShape() {
+  const theme = useTheme();
   const focusedItem = useFocusedItem();
   const geoData = useGeoData();
   const path = useGeoPath();
@@ -49,6 +51,14 @@ export function FocusedMapShape() {
   const featureIndexes = featureIndexesByName.get(dataItem.name);
   if (featureIndexes === undefined || featureIndexes.length === 0) {
     return null;
+  }
+
+  const focusRing = getFocusRingStyle(theme);
+  if (focusRing) {
+    const shapePath = featureIndexes
+      .map((featureIndex) => path(geoData.features[featureIndex]) ?? '')
+      .join('');
+    return <FocusRing ring={focusRing} aria-hidden shape={<path d={shapePath} />} />;
   }
 
   return (

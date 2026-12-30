@@ -7,7 +7,7 @@ import { styled, useThemeProps } from '@mui/material/styles';
 import type { SxProps, Theme } from '@mui/material/styles';
 import useForkRef from '@mui/utils/useForkRef';
 import useId from '@mui/utils/useId';
-import { useUtilityClasses } from './chartsLayerContainerClasses';
+import { chartsLayerContainerClasses, useUtilityClasses } from './chartsLayerContainerClasses';
 import {
   selectorChartPropsHeight,
   selectorChartPropsWidth,
@@ -30,7 +30,7 @@ interface ChartsLayerContainerOwnerState extends ChartsLayerContainerProps {
 const ChartsLayerContainerDiv = styled('div', {
   name: 'MuiChartsLayerContainer',
   slot: 'Root',
-})<{ ownerState: ChartsLayerContainerOwnerState }>(({ ownerState }) => ({
+})<{ ownerState: ChartsLayerContainerOwnerState }>(({ ownerState, theme }) => ({
   width: ownerState.width ?? '100%',
   height: ownerState.height ?? '100%',
   display: 'flex',
@@ -44,6 +44,10 @@ const ChartsLayerContainerDiv = styled('div', {
   '&:focus': {
     outline: 'none', // By default, don't show focus outline
   },
+  ...(theme.focusVisible && {
+    [`&:has(> .${chartsLayerContainerClasses.accessibilityProxy}:focus-visible)`]:
+      theme.focusVisible,
+  }),
 }));
 
 export interface ChartsLayerContainerProps extends React.ComponentProps<'div'> {

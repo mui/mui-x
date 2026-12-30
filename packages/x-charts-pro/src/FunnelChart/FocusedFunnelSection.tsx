@@ -1,7 +1,7 @@
 'use client';
 import type * as React from 'react';
 import { useTheme } from '@mui/material/styles';
-import { useStore } from '@mui/x-charts/internals';
+import { FocusRing, getFocusRingStyle, useStore } from '@mui/x-charts/internals';
 import { line as d3Line } from '@mui/x-charts-vendor/d3-shape';
 import { useFocusedItem } from '@mui/x-charts/hooks';
 import { useFunnelSeriesContext } from '../hooks';
@@ -76,6 +76,11 @@ export function FocusedFunnelSection(props: React.SVGAttributes<SVGRectElement>)
     .x((v) => v.x)
     .y((v) => v.y)
     .curve(curve);
+
+  const focusRing = getFocusRingStyle(theme);
+  if (focusRing) {
+    return <FocusRing ring={focusRing} shape={<path d={line(bandPoints)!} />} ringProps={props} />;
+  }
 
   return (
     <path

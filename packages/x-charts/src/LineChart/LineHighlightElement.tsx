@@ -6,6 +6,7 @@ import { symbol as d3Symbol, symbolsFill as d3SymbolsFill } from '@mui/x-charts-
 import type { SeriesId } from '../models/seriesType/common';
 import { getSymbol } from '../internals/getSymbol';
 import { useUtilityClasses as useLineUtilityClasses } from './lineClasses';
+import { HIGHLIGHT_RADIUS } from './lineMark';
 
 interface LineHighlightElementCommonProps {
   /**
@@ -51,7 +52,7 @@ function LineHighlightElement(props: LineHighlightElementProps) {
 
   const additionalProps =
     shape === 'circle'
-      ? { cx: 0, cy: 0, r: other.r === undefined ? 5 : other.r }
+      ? { cx: 0, cy: 0, r: other.r === undefined ? HIGHLIGHT_RADIUS : other.r }
       : {
           d: d3Symbol(d3SymbolsFill[getSymbol(shape)])()!,
         };

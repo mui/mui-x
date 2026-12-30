@@ -189,6 +189,11 @@ export {
 export { useReduceAnimations } from './hooks/useReduceAnimations';
 export { applyDefaultViewProps } from './utils/views';
 export { isElementInteractive } from './utils/isElementInteractive';
+export {
+  getDayFocusTint,
+  getTodayFocusVisible,
+  getSelectedFocusVisible,
+} from './utils/focusVisible';
 
 export { DayCalendar } from '../DateCalendar/DayCalendar';
 export type {
@@ -208,3 +213,5 @@ export { usePickerDayOwnerState } from './hooks/usePickerDayOwnerState';
 export { useApplyDefaultValuesToDateValidationProps } from '../managers/useDateManager';
 export { useApplyDefaultValuesToTimeValidationProps } from '../managers/useTimeManager';
 export { useApplyDefaultValuesToDateTimeValidationProps } from '../managers/useDateTimeManager';
+
+export { getPickersDensityGeometry } from '../density/geometry';

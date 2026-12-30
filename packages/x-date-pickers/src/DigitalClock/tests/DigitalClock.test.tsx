@@ -1,3 +1,4 @@
+import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { DigitalClock } from '@mui/x-date-pickers/DigitalClock';
 import {
   adapterToUse,
@@ -5,7 +6,7 @@ import {
   digitalClockHandler,
   formatFullTimeValue,
 } from 'test/utils/pickers';
-import { screen, waitFor } from '@mui/internal-test-utils';
+import { act, screen, waitFor } from '@mui/internal-test-utils';
 import { isJSDOM } from 'test/utils/skipIf';
 import { vi, describe, it, expect } from 'vitest';
 
@@ -228,4 +229,54 @@ describe('<DigitalClock />', () => {
       expect(screen.getByRole('listbox').parentElement!.scrollTop).to.be.greaterThan(0);
     });
   });
+
+  it.skipIf(isJSDOM)(
+    'keeps the selected color under the focus ring with theme.focusVisible',
+    async () => {
+      const { user } = render(
+        <ThemeProvider
+          theme={createTheme({
+            focusVisible: true,
+            palette: { primary: { main: '#1976d2', contrastText: 'rgb(1, 2, 3)' } },
+          })}
+        >
+          <DigitalClock defaultValue={adapterToUse.date('2019-02-02T08:30:00')} />
+        </ThemeProvider>,
+      );
+
+      await user.keyboard('{Tab}');
+
+      const selectedOption = screen.getByRole('option', { selected: true });
+      expect(document.activeElement).to.equal(selectedOption);
+      expect(selectedOption).to.have.style('background-color', 'rgb(25, 118, 210)');
+      expect(selectedOption).to.have.style('box-shadow', 'rgb(1, 2, 3) 0px 0px 0px 4px inset');
+    },
+  );
+
+  it.skipIf(isJSDOM)(
+    'draws the focus ring on the selected option when a key keeps the focus after a click with theme.focusVisible',
+    async () => {
+      render(
+        <ThemeProvider theme={createTheme({ focusVisible: true })}>
+          <DigitalClock defaultValue={adapterToUse.date('2019-02-02T08:30:00')} />
+        </ThemeProvider>,
+      );
+      const option = screen.getAllByRole('option')[0];
+      const { userEvent: input } = await import('vitest/browser');
+
+      await act(async () => {
+        await input.click(option);
+        await input.hover(document.documentElement, {
+          position: { x: window.innerWidth - 1, y: window.innerHeight - 1 },
+        });
+      });
+      expect(option).to.have.attribute('aria-selected', 'true');
+      expect(option).to.have.style('outline-style', 'none');
+
+      await act(() => input.keyboard('{Home}'));
+
+      expect(document.activeElement).to.equal(option);
+      expect(option).to.have.style('outline-style', 'solid');
+    },
+  );
 });

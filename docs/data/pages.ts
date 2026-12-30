@@ -141,6 +141,7 @@ const pages: MuiPage[] = [
     title: 'Common concepts',
     children: [
       { pathname: `/x/common-concepts/custom-components`, title: 'Slots and subcomponents' },
+      { pathname: `/x/common-concepts/density`, title: 'Density', unstable: true },
     ],
   },
   {
@@ -441,6 +442,7 @@ const pages: MuiPage[] = [
           { pathname: '/x/react-data-grid/style-recipes', title: 'Styling recipes' },
           { pathname: '/x/react-data-grid/overlays' },
           { pathname: '/x/react-data-grid/components', title: 'Custom subcomponents' },
+          { pathname: '/x/react-data-grid/focus-visible', newFeature: true },
         ],
       },
       {
@@ -676,6 +678,7 @@ const pages: MuiPage[] = [
           { pathname: '/x/react-date-pickers/custom-field' },
           { pathname: '/x/react-date-pickers/custom-opening-button' },
           { pathname: '/x/react-date-pickers/playground', title: 'Customization playground' },
+          { pathname: '/x/react-date-pickers/focus-visible', newFeature: true },
         ],
       },
       {
@@ -814,6 +817,7 @@ const pages: MuiPage[] = [
                 pathname: '/x/react-charts/export',
                 plan: 'pro',
               },
+              { pathname: '/x/react-charts/focus-visible', newFeature: true },
               { pathname: '/x/react-charts/highlighting' },
               { pathname: '/x/react-charts/label' },
               { pathname: '/x/react-charts/legend' },
@@ -949,6 +953,7 @@ const pages: MuiPage[] = [
         children: [
           { pathname: '/x/react-tree-view/accessibility' },
           { pathname: '/x/react-tree-view/tree-item-customization', title: 'Item customization' },
+          { pathname: '/x/react-tree-view/focus-visible', newFeature: true },
         ],
       },
       {

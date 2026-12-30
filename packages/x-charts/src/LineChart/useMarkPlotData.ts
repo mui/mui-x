@@ -11,6 +11,7 @@ import type {
 import type { ChartsXAxisProps, ChartsYAxisProps } from '../models';
 import type { AxisId } from '../models/axis';
 import getColor from './seriesConfig/getColor';
+import { isMarkShown } from './lineMark';
 import { useChartsContext } from '../context/ChartsProvider';
 import type { UseChartBrushSignature } from '../internals/plugins/featurePlugins/useChartBrush';
 
@@ -124,17 +125,8 @@ export function useMarkPlotData(
               continue;
             }
 
-            if (showMark !== true) {
-              const shouldInclude = showMark({
-                x: xPos,
-                y,
-                index,
-                position: x,
-                value,
-              });
-              if (!shouldInclude) {
-                continue;
-              }
+            if (!isMarkShown(showMark, { x: xPos, y, index, position: x, value })) {
+              continue;
             }
 
             marks.push({
