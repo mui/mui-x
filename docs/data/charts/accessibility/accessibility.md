@@ -69,7 +69,8 @@ components: {
 This feature is currently supported by the following charts: line, bar, pie, scatter, sparkline, funnel, radar, heatmap, sankey, map, radial bar, radial line, and range bar.
 
 This makes the SVG component focusable thanks to [`tabIndex`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/tabindex).
-When focused, the chart highlights a value item that can be modified with arrow navigation.
+Once the chart has focus, the arrow keys move the focus between its items, and the focused item is highlighted.
+To show a focus ring as soon as the chart gets focus, see [Focus visible](/x/react-charts/focus-visible/).
 
 :::info
 The key assignments in the table below apply to Windows and Linux users.

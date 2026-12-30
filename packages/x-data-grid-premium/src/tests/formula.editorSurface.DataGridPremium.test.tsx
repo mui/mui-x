@@ -4,7 +4,7 @@ import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { createRenderer, fireEvent, act, waitFor } from '@mui/internal-test-utils';
 import { getCell, getColumnHeaderCell, microtasks } from 'test/utils/helperFn';
 import { DataGridPremium, useGridApiContext, useGridApiRef } from '@mui/x-data-grid-premium';
-import { formulaFeature } from '@mui/x-data-grid-premium/formula';
+import { FormulaBar, formulaFeature } from '@mui/x-data-grid-premium/formula';
 import type {
   DataGridPremiumProps,
   GridApi,
@@ -695,6 +695,47 @@ describe('<DataGridPremium /> - Formulas editor surface and highlighting', () =>
       // The start edge stays pinned — only the inline-end follows the drag.
       expect(Math.abs(during.left - before.left)).to.be.lessThan(2);
       fireEvent.mouseUp(separator, { clientX: 140 });
+    });
+  });
+
+  describe.skipIf(isJSDOM)('theme.focusVisible', () => {
+    const ringTheme = createTheme({ focusVisible: { outlineColor: 'rgb(1, 2, 3)' } });
+
+    it('draws the theme ring on the floating editor and keeps its elevation', async () => {
+      const { user } = await render(
+        <ThemeProvider theme={ringTheme}>
+          <Test />
+        </ThemeProvider>,
+      );
+
+      await user.keyboard('{Tab}');
+      await user.keyboard('{ArrowDown}');
+      await user.keyboard('{End}');
+      await user.keyboard('{Enter}');
+
+      const surface = document.querySelector<HTMLElement>('.MuiDataGrid-formulaEditorSurface')!;
+      expect(surface.contains(document.activeElement)).to.equal(true);
+      expect(surface).to.have.style('outline-style', 'solid');
+      expect(surface).to.have.style('outline-color', 'rgb(1, 2, 3)');
+      expect(getComputedStyle(surface).boxShadow).to.match(/0px 2px 4px -1px/);
+    });
+
+    it('draws the theme ring on the formula bar', async () => {
+      const { user } = await render(
+        <ThemeProvider theme={ringTheme}>
+          <Test showToolbar slots={{ toolbar: FormulaBar }} />
+        </ThemeProvider>,
+      );
+
+      await user.keyboard('{Tab}');
+      await user.keyboard('{ArrowDown}');
+      await user.keyboard('{End}');
+      await user.keyboard('{Shift>}{Tab}{/Shift}');
+
+      const bar = document.querySelector<HTMLElement>('.MuiDataGrid-formulaBar')!;
+      expect(bar.contains(document.activeElement)).to.equal(true);
+      expect(bar).to.have.style('outline-style', 'solid');
+      expect(bar).to.have.style('outline-color', 'rgb(1, 2, 3)');
     });
   });
 

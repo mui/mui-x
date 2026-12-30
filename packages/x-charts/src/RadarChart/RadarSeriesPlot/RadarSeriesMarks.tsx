@@ -13,6 +13,7 @@ import {
   RADAR_ACTIVATION_PRIORITY,
   useRegisterRadarItemActivation,
 } from './useRegisterRadarItemActivation';
+import { RADAR_MARK_RADIUS } from './radarMark';
 
 interface GetCirclePropsParams {
   seriesId: SeriesId;
@@ -35,7 +36,7 @@ export function getCircleProps(params: GetCirclePropsParams) {
   return {
     cx: point.x,
     cy: point.y,
-    r: 3,
+    r: RADAR_MARK_RADIUS,
     fill: color,
     stroke: color,
     opacity: fillArea && isItemFaded ? 0.5 : 1,

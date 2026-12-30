@@ -1,6 +1,10 @@
 'use client';
+import clsx from 'clsx';
+import { arc as d3Arc } from '@mui/x-charts-vendor/d3-shape';
 import { useTheme } from '@mui/material/styles';
 import PropTypes from 'prop-types';
+import { snapEndAngleToFullCircle } from '../internals/snapEndAngleToFullCircle';
+import { FocusRing, getFocusRingStyle } from '../internals/components/FocusRing';
 import { useFocusedItem } from '../hooks/useFocusedItem';
 import { usePieSeriesContext, usePieSeriesLayout } from '../hooks/usePieSeries';
 import { PieArc } from './PieArc';
@@ -24,6 +28,7 @@ function FocusedPieArc(
   >,
 ) {
   const theme = useTheme();
+  const focusRing = getFocusRingStyle(theme);
   const focusedItem = useFocusedItem();
   const pieSeriesLayout = usePieSeriesLayout();
 
@@ -56,6 +61,39 @@ function FocusedPieArc(
     isHighlighted,
     isFaded,
   );
+
+  if (focusRing) {
+    const {
+      cornerRadius = arcSizes.cornerRadius,
+      innerRadius = arcSizes.innerRadius,
+      outerRadius = arcSizes.outerRadius,
+      paddingAngle = arcSizes.paddingAngle,
+      color,
+      skipAnimation,
+      skipInteraction,
+      className,
+      classes: arcClasses,
+      ...ringProps
+    } = props;
+    const slicePath = d3Arc().cornerRadius(cornerRadius)({
+      padAngle: paddingAngle,
+      innerRadius,
+      outerRadius,
+      startAngle: item.startAngle,
+      endAngle: snapEndAngleToFullCircle(item.startAngle, item.endAngle, outerRadius, paddingAngle),
+    })!;
+    return (
+      <FocusRing
+        ring={focusRing}
+        className={clsx(classes.focusIndicator, className)}
+        data-index={focusedItem.dataIndex}
+        visibility={item.startAngle === item.endAngle ? 'hidden' : undefined}
+        transform={`translate(${pieSeriesLayout[series.id].center.x}, ${pieSeriesLayout[series.id].center.y})`}
+        shape={<path d={slicePath} />}
+        ringProps={ringProps}
+      />
+    );
+  }
 
   return (
     <PieArc

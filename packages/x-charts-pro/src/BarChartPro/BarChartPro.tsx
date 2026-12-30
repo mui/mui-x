@@ -11,7 +11,7 @@ import { ChartsLegend } from '@mui/x-charts/ChartsLegend';
 import { ChartsAxisHighlight } from '@mui/x-charts/ChartsAxisHighlight';
 import { ChartsTooltip } from '@mui/x-charts/ChartsTooltip';
 import { ChartsClipPath } from '@mui/x-charts/ChartsClipPath';
-import { useBarChartProps } from '@mui/x-charts/internals';
+import { FocusRingClip, useBarChartProps } from '@mui/x-charts/internals';
 import type { BarSamplingMethod } from '@mui/x-charts/internals';
 import { ChartsSurface } from '@mui/x-charts/ChartsSurface';
 import { ChartsWrapper } from '@mui/x-charts/ChartsWrapper';
@@ -123,8 +123,10 @@ const BarChartPro = React.forwardRef(function BarChartPro(
             <BarPlot {...barPlotProps} />
             <ChartsOverlay {...overlayProps} />
             <ChartsAxisHighlight {...axisHighlightProps} />
-            <FocusedBar />
           </g>
+          <FocusRingClip clipPathId={clipPathProps.id}>
+            <FocusedBar />
+          </FocusRingClip>
           <ChartsAxis {...chartsAxisProps} />
           <ChartsZoomSlider />
           <ChartsBrushOverlay />

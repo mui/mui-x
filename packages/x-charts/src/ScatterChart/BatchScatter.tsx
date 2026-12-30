@@ -18,6 +18,7 @@ import {
 } from '../internals/plugins/featurePlugins/useChartHighlight';
 import type { UseChartHighlightSignature } from '../internals/plugins/featurePlugins/useChartHighlight';
 import { appendAtKey } from '../internals/appendAtKey';
+import { HIGHLIGHTED_MARKER_SCALE } from './markerScale';
 
 export interface BatchScatterProps {
   /**
@@ -187,8 +188,7 @@ export function BatchScatter(props: BatchScatterProps) {
   const isSeriesFaded = store.use(selectorChartIsSeriesFaded, series.id);
   const seriesHighlightedItemDataIndex = store.use(selectorChartSeriesHighlightedItem, series.id);
   const seriesUnfadedItem = store.use(selectorChartSeriesUnfadedItem, series.id);
-  const highlightedModifier = 1.2;
-  const highlightMultiplier = isSeriesHighlighted ? highlightedModifier : 1;
+  const highlightMultiplier = isSeriesHighlighted ? HIGHLIGHTED_MARKER_SCALE : 1;
   const getMarkerRadius = (index: number) =>
     (sizeGetter ? sizeGetter(index) : series.markerSize) * highlightMultiplier;
   const classes = useUtilityClasses(props);
@@ -207,7 +207,7 @@ export function BatchScatter(props: BatchScatterProps) {
         d={createPath(
           getXPosition(datum.x),
           getYPosition(datum.y),
-          getMarkerRadius(seriesHighlightedItemDataIndex) * highlightedModifier,
+          getMarkerRadius(seriesHighlightedItemDataIndex) * HIGHLIGHTED_MARKER_SCALE,
         )}
       />,
     );

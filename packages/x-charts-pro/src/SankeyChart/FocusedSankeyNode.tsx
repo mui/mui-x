@@ -1,4 +1,5 @@
 import { useTheme } from '@mui/material/styles';
+import { FocusRing, getFocusRingStyle } from '@mui/x-charts/internals';
 import { useFocusedItem } from '../hooks';
 import { useSankeyLayout } from '../hooks/useSankeySeries';
 
@@ -20,6 +21,17 @@ export function FocusedSankeyNode(props: React.SVGAttributes<SVGRectElement>) {
   const y0 = node.y0 ?? 0;
   const x1 = node.x1 ?? 0;
   const y1 = node.y1 ?? 0;
+
+  const focusRing = getFocusRingStyle(theme);
+  if (focusRing) {
+    return (
+      <FocusRing
+        ring={focusRing}
+        shape={<rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} />}
+        ringProps={props}
+      />
+    );
+  }
 
   return (
     <rect

@@ -5,6 +5,7 @@ import { symbol as d3Symbol, symbolsFill as d3SymbolsFill } from '@mui/x-charts-
 import type { SeriesId } from '@mui/x-charts/models';
 import { getSymbol } from '@mui/x-charts/internals';
 import { useUtilityClasses } from './radialLineClasses';
+import { HIGHLIGHT_RADIUS } from './radialLineMark';
 
 interface RadialLineHighlightElementCommonProps {
   seriesId: SeriesId;
@@ -31,7 +32,7 @@ function RadialLineHighlightElement(props: RadialLineHighlightElementProps) {
 
   const additionalProps =
     shape === 'circle'
-      ? { cx: 0, cy: 0, r: other.r === undefined ? 5 : other.r }
+      ? { cx: 0, cy: 0, r: other.r === undefined ? HIGHLIGHT_RADIUS : other.r }
       : {
           d: d3Symbol(d3SymbolsFill[getSymbol(shape)])()!,
         };

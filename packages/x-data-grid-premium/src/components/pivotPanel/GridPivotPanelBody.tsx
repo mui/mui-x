@@ -9,6 +9,7 @@ import {
 } from '@mui/x-data-grid-pro';
 import composeClasses from '@mui/utils/composeClasses';
 import { vars } from '@mui/x-data-grid-pro/internals';
+import { getFocusVisibleReach } from '@mui/x-internals/focusVisible';
 import {
   gridPivotInitialColumnsSelector,
   gridPivotModelSelector,
@@ -55,7 +56,7 @@ const GridPivotPanelBodyRoot = styled('div', {
 const GridPivotPanelAvailableFields = styled(GridShadowScrollArea, {
   name: 'MuiDataGrid',
   slot: 'PivotPanelAvailableFields',
-})<{ ownerState: OwnerState }>({
+})<{ ownerState: OwnerState }>(({ theme }) => ({
   flex: 1,
   minHeight: 84,
   transition: vars.transition(['background-color'], {
@@ -65,7 +66,10 @@ const GridPivotPanelAvailableFields = styled(GridShadowScrollArea, {
   '&[data-drag-over="true"]': {
     backgroundColor: vars.colors.interactive.hover,
   },
-});
+  ...(theme.focusVisible && {
+    scrollPaddingBlock: `calc(${getFocusVisibleReach(theme.focusVisible)} + 4px)`,
+  }),
+}));
 
 const GridPivotPanelSections = styled(ResizablePanel, {
   name: 'MuiDataGrid',
