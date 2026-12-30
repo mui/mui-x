@@ -1,6 +1,7 @@
 import { createRenderer, waitFor } from '@mui/internal-test-utils/createRenderer';
 import { describeConformance } from 'test/utils/charts/describeConformance';
 import { LineChart, lineClasses } from '@mui/x-charts/LineChart';
+import { useYScale } from '@mui/x-charts/hooks';
 import { screen } from '@mui/internal-test-utils';
 import * as React from 'react';
 import { vi, describe, it, expect } from 'vitest';
@@ -114,6 +115,51 @@ describe('<LineChart />', () => {
 
     expect(gradientId).not.to.match(/\s/);
     expect(document.querySelector(`[id="${gradientId}"]`)).not.to.equal(null);
+  });
+
+  describe('series of different lengths', () => {
+    function YDomain() {
+      return <text data-testid="y-domain">{JSON.stringify(useYScale().domain())}</text>;
+    }
+
+    const differentLengthConfig = {
+      width: 400,
+      height: 400,
+      skipAnimation: true,
+      xAxis: [{ data: [1, 2, 3, 4] }],
+    };
+
+    it('should not add 0 to the y-axis domain', () => {
+      render(
+        <LineChart
+          {...differentLengthConfig}
+          series={[{ data: [1000, 1010, 1020, 1030] }, { data: [1005, 1015] }]}
+          yAxis={[{ domainLimit: 'strict' }]}
+        >
+          <YDomain />
+        </LineChart>,
+      );
+
+      expect(screen.getByTestId('y-domain').textContent).to.equal('[1000,1030]');
+    });
+
+    it('should draw the lines on a log scale', () => {
+      render(
+        <LineChart
+          {...differentLengthConfig}
+          series={[{ data: [1000, 1010, 1020, 1030] }, { data: [1005, 1015] }]}
+          yAxis={[{ scaleType: 'log' }]}
+        />,
+      );
+
+      const lines = Array.from(document.querySelectorAll(`.${lineClasses.line}`));
+
+      expect(lines).to.have.length(2);
+      lines.forEach((line) => {
+        expect(line.getAttribute('d')).to.match(/^M/);
+        expect(line.getAttribute('d')).not.to.contain('NaN');
+      });
+    });
   });
 
   describe('data-series', () => {

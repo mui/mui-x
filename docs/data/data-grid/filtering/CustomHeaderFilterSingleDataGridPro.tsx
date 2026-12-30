@@ -13,7 +13,7 @@ import {
 } from '@mui/x-data-grid-pro';
 import { useDemoData } from '@mui/x-data-grid-generator';
 
-const getDefaultFilter = (field: string) => ({ field, operator: 'is' });
+const getDefaultFilter = (field: string) => ({ id: field, field, operator: 'is' });
 
 function AdminFilter(props: GridRenderHeaderFilterProps) {
   const { colDef } = props;

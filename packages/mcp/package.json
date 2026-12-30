@@ -21,7 +21,7 @@
   },
   "dependencies": {
     "@babel/runtime": "catalog:",
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@mui/x-agent-tools": "workspace:^",
     "zod": "^4.6.7"
   },
