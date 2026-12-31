@@ -4,6 +4,7 @@ export type { CreateEchoAdapterOptions } from './createEchoAdapter';
 export { createAiSdkAdapter } from './createAiSdkAdapter';
 export type {
   AiSdkChatInstance,
+  AiSdkFileUIPart,
   AiSdkUIMessageChunk,
   CreateAiSdkAdapterChatOptions,
   CreateAiSdkAdapterOptions,

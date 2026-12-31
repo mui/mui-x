@@ -460,7 +460,7 @@ describe('createAiSdkAdapter — { chat } branch', () => {
     expect((chunks[2] as { delta: string }).delta).toBe('hello from ai sdk');
   });
 
-  it('forwards attachments to chat.sendMessage as files', async () => {
+  it('forwards attachments to chat.sendMessage as AI SDK FileUIPart[]', async () => {
     const file = new File(['hello'], 'hello.txt', { type: 'text/plain' });
     const chat = makeChat('hello from ai sdk');
     const adapter = createAiSdkAdapter({ chat });
@@ -472,7 +472,74 @@ describe('createAiSdkAdapter — { chat } branch', () => {
       signal: new AbortController().signal,
     });
 
-    expect(chat.sendMessage).toHaveBeenCalledWith({ text: 'hi', files: [file] });
+    expect(chat.sendMessage).toHaveBeenCalledWith({
+      text: 'hi',
+      files: [
+        {
+          type: 'file',
+          mediaType: 'text/plain',
+          filename: 'hello.txt',
+          url: 'data:text/plain;base64,aGVsbG8=',
+        },
+      ],
+    });
+  });
+
+  it('omits files when attachments is empty', async () => {
+    const chat = makeChat('hello from ai sdk');
+    const adapter = createAiSdkAdapter({ chat });
+
+    await adapter.sendMessage({
+      message: makeUserMessage('hi'),
+      messages: [],
+      attachments: [],
+      signal: new AbortController().signal,
+    });
+
+    expect(chat.sendMessage).toHaveBeenCalledWith({ text: 'hi' });
+  });
+
+  it('falls back to application/octet-stream when attachment file.type is empty', async () => {
+    const file = new File(['hello'], 'mystery.bin', { type: '' });
+    const chat = makeChat('hello from ai sdk');
+    const adapter = createAiSdkAdapter({ chat });
+
+    await adapter.sendMessage({
+      message: makeUserMessage('hi'),
+      messages: [],
+      attachments: [{ localId: 'a1', file, status: 'queued' }],
+      signal: new AbortController().signal,
+    });
+
+    expect(chat.sendMessage).toHaveBeenCalledWith({
+      text: 'hi',
+      files: [
+        {
+          type: 'file',
+          mediaType: 'application/octet-stream',
+          filename: 'mystery.bin',
+          url: expect.stringMatching(/^data:.*base64,aGVsbG8=$/),
+        },
+      ],
+    });
+  });
+
+  it('does not call chat.sendMessage when aborted during attachment reading', async () => {
+    const file = new File(['hello'], 'hello.txt', { type: 'text/plain' });
+    const chat = makeChat('hello from ai sdk');
+    const adapter = createAiSdkAdapter({ chat });
+
+    const controller = new AbortController();
+    const sendPromise = adapter.sendMessage({
+      message: makeUserMessage('hi'),
+      messages: [],
+      attachments: [{ localId: 'a1', file, status: 'queued' }],
+      signal: controller.signal,
+    });
+    controller.abort();
+
+    await expect(sendPromise).rejects.toThrow();
+    expect(chat.sendMessage).not.toHaveBeenCalled();
   });
 
   it('forwards abort to chat.stop()', async () => {

@@ -60,6 +60,13 @@ export interface CreateAiSdkAdapterStreamOptions {
   chat?: never;
 }
 
+export interface AiSdkFileUIPart {
+  type: 'file';
+  mediaType: string;
+  filename?: string;
+  url: string;
+}
+
 /**
  * Structural mirror of `@ai-sdk/react`'s `useChat()` return value.
  * Only the fields the adapter consumes are typed; anything else on the real
@@ -67,7 +74,7 @@ export interface CreateAiSdkAdapterStreamOptions {
  */
 export interface AiSdkChatInstance {
   sendMessage: (
-    message: { text?: string; files?: unknown[]; [k: string]: unknown },
+    message: { text?: string; files?: AiSdkFileUIPart[]; [k: string]: unknown },
     options?: unknown,
   ) => Promise<unknown>;
   stop: () => void;
@@ -343,11 +350,75 @@ function getTrailingAssistantText(
   return message.parts.map((part) => (part.type === 'text' ? (part.text ?? '') : '')).join('');
 }
 
+function createAbortError(): Error {
+  if (typeof DOMException !== 'undefined') {
+    return new DOMException('The operation was aborted.', 'AbortError');
+  }
+  const error = /* minify-error-disabled */ new Error('The operation was aborted.');
+  error.name = 'AbortError';
+  return error;
+}
+
+function fileToDataUrl(file: File, signal?: AbortSignal): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason ?? createAbortError());
+      return;
+    }
+
+    const reader = new FileReader();
+    const onAbort = () => {
+      reader.abort();
+      reject(signal?.reason ?? createAbortError());
+    };
+    const cleanup = () => {
+      signal?.removeEventListener('abort', onAbort);
+    };
+
+    reader.onload = () => {
+      cleanup();
+      resolve(typeof reader.result === 'string' ? reader.result : '');
+    };
+    reader.onerror = () => {
+      cleanup();
+      reject(
+        reader.error ?? /* minify-error-disabled */ new Error('Failed to read attachment file'),
+      );
+    };
+    reader.onabort = () => {
+      cleanup();
+      reject(signal?.reason ?? createAbortError());
+    };
+
+    signal?.addEventListener('abort', onAbort, { once: true });
+    reader.readAsDataURL(file);
+  });
+}
+
 function createChatBasedAdapter(chat: AiSdkChatInstance): ChatAdapter {
   const adapter: ChatAdapter = {
     async sendMessage(input: ChatSendMessageInput) {
+      if (input.signal.aborted) {
+        throw input.signal.reason ?? createAbortError();
+      }
+
       const userText = getMessageText(input.message);
-      const files = input.attachments?.map((attachment) => attachment.file);
+      const files =
+        input.attachments && input.attachments.length > 0
+          ? await Promise.all(
+              input.attachments.map(async (attachment): Promise<AiSdkFileUIPart> => ({
+                type: 'file',
+                mediaType: attachment.file.type || 'application/octet-stream',
+                filename: attachment.file.name,
+                url: await fileToDataUrl(attachment.file, input.signal),
+              })),
+            )
+          : undefined;
+
+      if (input.signal.aborted) {
+        throw input.signal.reason ?? createAbortError();
+      }
+
       const lengthBefore = chat.messages.length;
 
       const onAbort = () => chat.stop();
