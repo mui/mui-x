@@ -2,7 +2,6 @@
   "extends": "../../tsconfig.json",
   "include": ["api/buildApi.ts"],
   "compilerOptions": {
-    "allowJs": true,
     "noEmit": true,
     "noUnusedLocals": true,
     "resolveJsonModule": true,

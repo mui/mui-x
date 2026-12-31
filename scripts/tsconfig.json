@@ -1,6 +1,5 @@
 {
   "compilerOptions": {
-    "allowJs": true,
     "isolatedModules": true,
     "module": "ES2022",
     "moduleResolution": "node",
