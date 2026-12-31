@@ -15,7 +15,12 @@ export {
   useGridPointerDragRouting,
   isElementInGrid,
   isPointerDownOnHandleControl,
+  isPointerDragType,
 } from '../hooks/utils/useGridPointerDragRouting';
+export {
+  autoScrollGridOnPointerDrag,
+  getGridScrollableCellsBounds,
+} from '../hooks/utils/gridPointerDragAutoScroll';
 export { useGridRowAriaAttributesPro } from '../hooks/features/rows/useGridRowAriaAttributes';
 
 export {
