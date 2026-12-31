@@ -1353,6 +1353,29 @@ describe('<DataGrid /> - Filter', () => {
       );
     });
 
+    it('should ignore diacritics with operator "isAnyOf" when `ignoreDiacritics` is enabled', () => {
+      testEval(() => {
+        const { unmount } = render(
+          <TestCase
+            ignoreDiacritics
+            filterModel={{
+              items: [{ field: 'label', operator: 'isAnyOf', value: ['Apă', 'Pâine'] }],
+            }}
+            rows={[
+              { id: 0, label: 'Apă' },
+              { id: 1, label: 'Pâine' },
+              { id: 2, label: 'Lapte' },
+            ]}
+            columns={[
+              { field: 'label', type: 'singleSelect', valueOptions: ['Apă', 'Pâine', 'Lapte'] },
+            ]}
+          />,
+        );
+        expect(getColumnValues(0)).to.deep.equal(['Apă', 'Pâine']);
+        unmount();
+      });
+    });
+
     it('should support `valueParser`', () => {
       const valueOptions = [
         { value: 'Status 0', label: 'Payment Pending' },
