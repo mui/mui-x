@@ -333,6 +333,90 @@ describe('<DataGridPremium /> - Pivoting', () => {
     expect(getRowValues(5)).to.deep.equal(['US_TREASURY_10Y (1)', '$95.60', '750', '', '']);
   });
 
+  describe('state persistence', () => {
+    const model: GridPivotModel = {
+      rows: [{ field: 'ticker' }],
+      columns: [],
+      values: [{ field: 'volume', aggFunc: 'sum' }],
+    };
+
+    it('should restore the pivot model and mode from an exported state', async () => {
+      const apiRef = { current: null } as React.RefObject<GridApi | null>;
+      render(<Test apiRef={apiRef} initialState={{ pivoting: { enabled: true } }} />);
+
+      act(() => apiRef.current!.setPivotModel(model));
+      const snapshot = apiRef.current!.exportState();
+      expect(snapshot.pivoting).to.deep.equal({ enabled: true, model });
+
+      act(() => apiRef.current!.setPivotActive(false));
+      expect(apiRef.current!.exportState().pivoting).to.deep.equal({ enabled: false, model });
+
+      act(() => apiRef.current!.setPivotModel({ rows: [], columns: [], values: [] }));
+      act(() => apiRef.current!.restoreState(snapshot));
+      await waitFor(() => {
+        expect(getRowValues(0)).to.deep.equal(['AAPL (2)', '12,200']);
+      });
+    });
+
+    it('should keep the restored filter when leaving controlled pivot mode', () => {
+      const apiRef = { current: null } as React.RefObject<GridApi | null>;
+      const onPivotActiveChange = vi.fn();
+      const { setProps } = render(
+        <Test
+          apiRef={apiRef}
+          pivotActive
+          onPivotActiveChange={onPivotActiveChange}
+          initialState={{ pivoting: { model } }}
+        />,
+      );
+
+      const filterModel = { items: [{ field: 'ticker', operator: 'equals', value: 'MSFT' }] };
+      act(() =>
+        apiRef.current!.restoreState({ pivoting: { enabled: false }, filter: { filterModel } }),
+      );
+      expect(onPivotActiveChange.mock.lastCall?.[0]).to.equal(false);
+      setProps({ pivotActive: false });
+
+      const snapshot = apiRef.current!.exportState();
+      expect(snapshot.pivoting).to.deep.equal({ enabled: false, model });
+      expect(snapshot.filter?.filterModel?.items).to.deep.equal(filterModel.items);
+    });
+
+    it('should export only the modified pivot model when the mode is untouched', () => {
+      const apiRef = { current: null } as React.RefObject<GridApi | null>;
+      render(<Test apiRef={apiRef} />);
+
+      act(() => apiRef.current!.setPivotModel(model));
+      expect(apiRef.current!.exportState({ exportOnlyDirtyModels: true }).pivoting).to.deep.equal({
+        model,
+      });
+    });
+
+    it('should notify the controlled callbacks without overriding the props', () => {
+      const apiRef = { current: null } as React.RefObject<GridApi | null>;
+      const onPivotModelChange = vi.fn();
+      const onPivotActiveChange = vi.fn();
+      const emptyModel = { rows: [], columns: [], values: [] };
+      render(
+        <Test
+          apiRef={apiRef}
+          pivotActive={false}
+          pivotModel={emptyModel}
+          onPivotModelChange={onPivotModelChange}
+          onPivotActiveChange={onPivotActiveChange}
+        />,
+      );
+
+      act(() => apiRef.current!.restoreState({ pivoting: { enabled: true, model } }));
+      expect(onPivotModelChange.mock.calls.map(([value]) => value)).to.deep.equal([model]);
+      expect(onPivotActiveChange.mock.calls.map(([value]) => value)).to.deep.equal([true]);
+      expect(apiRef.current!.exportState({ exportOnlyDirtyModels: true }).pivoting).to.deep.equal({
+        enabled: false,
+        model: emptyModel,
+      });
+    });
+  });
+
   it('should render in pivot mode when mounted with pivoting enabled', async () => {
     render(
       <Test
