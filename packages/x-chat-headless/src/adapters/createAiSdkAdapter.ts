@@ -84,6 +84,14 @@ export interface AiSdkChatInstance {
     role: string;
     parts: ReadonlyArray<{ type: string; text?: string; [k: string]: unknown }>;
   }>;
+  /* eslint-disable jsdoc/require-param */
+  /**
+   * AI SDK `useChat().setMessages`. `useChat().messages` is a render snapshot, so
+   * the adapter reads the current messages through the updater form. Optional:
+   * when absent the adapter reads `messages` directly.
+   */
+  setMessages?: (updater: <T extends AiSdkChatInstance['messages']>(messages: T) => T) => void;
+  /* eslint-enable jsdoc/require-param */
 }
 
 export interface CreateAiSdkAdapterChatOptions {
@@ -343,12 +351,21 @@ function getTrailingAssistantText(
   return message.parts.map((part) => (part.type === 'text' ? (part.text ?? '') : '')).join('');
 }
 
+function getCurrentMessages(chat: AiSdkChatInstance): AiSdkChatInstance['messages'] {
+  let messages = chat.messages;
+  chat.setMessages?.((current) => {
+    messages = current;
+    return current;
+  });
+  return messages;
+}
+
 function createChatBasedAdapter(chat: AiSdkChatInstance): ChatAdapter {
   const adapter: ChatAdapter = {
     async sendMessage(input: ChatSendMessageInput) {
       const userText = getMessageText(input.message);
       const files = input.attachments?.map((attachment) => attachment.file);
-      const lengthBefore = chat.messages.length;
+      const lengthBefore = getCurrentMessages(chat).length;
 
       const onAbort = () => chat.stop();
       input.signal.addEventListener('abort', onAbort, { once: true });
@@ -362,9 +379,10 @@ function createChatBasedAdapter(chat: AiSdkChatInstance): ChatAdapter {
         input.signal.removeEventListener('abort', onAbort);
       }
 
-      const last = chat.messages[chat.messages.length - 1];
+      const messages = getCurrentMessages(chat);
+      const last = messages[messages.length - 1];
       const isNewAssistantReply =
-        last != null && last.role === 'assistant' && chat.messages.length > lengthBefore;
+        last != null && last.role === 'assistant' && messages.length > lengthBefore;
       const replyText = isNewAssistantReply ? getTrailingAssistantText(last) : '';
       const replyId = isNewAssistantReply ? last.id : `reply-${input.message.id}`;
 
@@ -387,12 +405,13 @@ function createChatBasedAdapter(chat: AiSdkChatInstance): ChatAdapter {
       }
 
       // AI SDK regeneration replaces the message in place, so the "new reply"
-      // length heuristic from `sendMessage` does not apply — read the trailing
-      // assistant message unconditionally.
-      const last = chat.messages[chat.messages.length - 1];
-      const replyText = getTrailingAssistantText(last);
-      const replyId =
-        last != null && last.role === 'assistant' ? last.id : `reply-${input.messageId}`;
+      // length heuristic from `sendMessage` does not apply. A failed request
+      // leaves the user message last, which must not be echoed as the reply.
+      const messages = getCurrentMessages(chat);
+      const last = messages[messages.length - 1];
+      const isAssistantReply = last != null && last.role === 'assistant';
+      const replyText = isAssistantReply ? getTrailingAssistantText(last) : '';
+      const replyId = isAssistantReply ? last.id : `reply-${input.messageId}`;
 
       return emitWholeReplyStream(replyText, replyId);
     };
