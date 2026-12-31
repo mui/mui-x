@@ -63,16 +63,25 @@ function GridEditSingleSelectCell(props: GridEditSingleSelectCellProps) {
   const apiRef = useGridApiContext();
   const ref = React.useRef<HTMLElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
+  const isMenuOpenedByUserRef = React.useRef(false);
   const [open, setOpen] = React.useState(initialOpen);
 
   const baseSelectProps = rootProps.slotProps?.baseSelect || {};
   const isSelectNative = baseSelectProps.native ?? false;
 
   useEnhancedEffect(() => {
-    if (hasFocus) {
+    // The click that opens the menu can also move the cell focus here. Leave the DOM focus in the menu.
+    if (hasFocus && !isMenuOpenedByUserRef.current) {
       inputRef.current?.focus();
     }
+    isMenuOpenedByUserRef.current = false;
   }, [hasFocus]);
+
+  useEnhancedEffect(() => {
+    if (!open) {
+      isMenuOpenedByUserRef.current = false;
+    }
+  }, [open]);
 
   if (!isSingleSelectColDef(colDef)) {
     return null;
@@ -128,6 +137,7 @@ function GridEditSingleSelectCell(props: GridEditSingleSelectCellProps) {
     if (isKeyboardEvent(event) && event.key === 'Enter') {
       return;
     }
+    isMenuOpenedByUserRef.current = true;
     setOpen(true);
   };
 

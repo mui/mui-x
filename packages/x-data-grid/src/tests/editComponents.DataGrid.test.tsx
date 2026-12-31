@@ -1,7 +1,7 @@
 import type { RefObject } from '@mui/x-internals/types';
 import { useGridApiRef, DataGrid, renderEditLongTextCell } from '@mui/x-data-grid';
 import type { GridApi, DataGridProps } from '@mui/x-data-grid';
-import { createRenderer, screen } from '@mui/internal-test-utils';
+import { act, createRenderer, screen, within } from '@mui/internal-test-utils';
 import { getCell, openLongTextEditPopup, spyApi } from 'test/utils/helperFn';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
@@ -138,6 +138,44 @@ describe('<DataGrid /> - Edit components', () => {
       const popup = screen.getByRole('dialog');
       expect(popup).not.to.equal(null);
       expect(popup).to.have.attribute('aria-label', 'bio');
+    });
+  });
+
+  describe('column type: singleSelect', () => {
+    beforeEach(() => {
+      defaultData.rows = [{ id: 0, name: 'Alice', department: 'Market' }];
+      defaultData.columns = [
+        { field: 'name', editable: true },
+        {
+          field: 'department',
+          type: 'singleSelect',
+          valueOptions: ['Market', 'Finance', 'Development'],
+          editable: true,
+        },
+      ];
+    });
+
+    // https://github.com/mui/mui-x/issues/16873
+    it('should support the keyboard in a menu opened by clicking the select while another cell of the row has focus', async () => {
+      const { user } = render(<TestCase editMode="row" />);
+
+      await user.dblClick(getCell(0, 0));
+      await user.click(within(getCell(0, 1)).getByRole('combobox'));
+      expect(screen.getByRole('option', { name: 'Market' })).toHaveFocus();
+
+      await user.keyboard('d');
+      expect(screen.getByRole('option', { name: 'Development' })).toHaveFocus();
+
+      await user.keyboard('{Enter}');
+      expect(getCell(0, 1)).to.have.text('Development');
+    });
+
+    it('should focus the select when it receives the cell focus with the menu closed', async () => {
+      const { user } = render(<TestCase editMode="row" />);
+
+      await user.dblClick(getCell(0, 0));
+      await act(async () => apiRef.current?.setCellFocus(0, 'department'));
+      expect(within(getCell(0, 1)).getByRole('combobox')).toHaveFocus();
     });
   });
 });
