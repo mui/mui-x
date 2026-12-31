@@ -12,11 +12,7 @@ export const useSelectionItemPlugin: TreeViewItemPlugin = ({ props }) => {
   const { store } = useTreeViewContext<TreeViewAnyStore>();
 
   const isCheckboxSelectionEnabled = useStore(store, selectionSelectors.isCheckboxSelectionEnabled);
-  const isFeatureEnabledForItem = useStore(
-    store,
-    selectionSelectors.isFeatureEnabledForItem,
-    itemId,
-  );
+  const isCheckboxVisible = useStore(store, selectionSelectors.isCheckboxVisible, itemId);
   const canItemBeSelected = useStore(store, selectionSelectors.canItemBeSelected, itemId);
   const isItemDisabled = useStore(store, itemsSelectors.isItemDisabled, itemId);
   const isItemSelectable = useStore(store, selectionSelectors.isItemSelectable, itemId);
@@ -80,7 +76,7 @@ export const useSelectionItemPlugin: TreeViewItemPlugin = ({ props }) => {
         return {
           tabIndex: -1,
           onChange: handleChange,
-          visible: isCheckboxSelectionEnabled && isFeatureEnabledForItem,
+          visible: isCheckboxVisible,
           disabled: !canItemBeSelected,
           checked: selectionStatus === 'selected',
           indeterminate: selectionStatus === 'indeterminate',

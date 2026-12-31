@@ -1,3 +1,4 @@
+import type { TreeViewDisabledCheckboxVisibility } from '../../models';
 import type { MinimalTreeViewStore } from '../MinimalTreeViewStore';
 
 export interface TreeViewItemMeta {
@@ -7,6 +8,10 @@ export interface TreeViewItemMeta {
   expandable: boolean;
   disabled: boolean;
   selectable: boolean;
+  /**
+   * Only defined for `<RichTreeView />` and `<RichTreeViewPro />`.
+   */
+  disabledCheckboxVisibility?: TreeViewDisabledCheckboxVisibility;
   /**
    * Only defined for `<RichTreeView />` and `<RichTreeViewPro />`.
    */

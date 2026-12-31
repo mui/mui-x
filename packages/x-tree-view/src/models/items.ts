@@ -18,3 +18,5 @@ export interface TreeViewSelectionPropagation {
 }
 
 export type TreeViewItemSelectionStatus = 'selected' | 'indeterminate' | 'unselected';
+
+export type TreeViewDisabledCheckboxVisibility = 'hidden' | 'visible';

@@ -60,6 +60,23 @@ In the example below, only leaf items (items without children) are selectable.
 
 {{"demo": "SelectableItems.js"}}
 
+### Show the checkbox of items that are not selectable
+
+Use the `disabledCheckboxVisibility` prop to render a disabled checkbox on the items that are not selectable.
+The disabled checkbox keeps the status of the selected descendants, so the parent items show the indeterminate state.
+
+{{"demo": "DisabledCheckboxVisibility.js"}}
+
+The prop also accepts a function to set the visibility for each item:
+
+```tsx
+<RichTreeView
+  checkboxSelection
+  isItemSelectionDisabled={(item) => item.locked}
+  disabledCheckboxVisibility={(item) => (item.showCheckbox ? 'visible' : 'hidden')}
+/>
+```
+
 ## Controlled selection
 
 Use the `selectedItems` prop to control selected `TreeItem` components.

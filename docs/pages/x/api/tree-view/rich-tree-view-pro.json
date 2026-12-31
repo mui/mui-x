@@ -33,6 +33,13 @@
       "default": "[]"
     },
     "defaultSelectedItems": { "type": { "name": "any" }, "default": "[]" },
+    "disabledCheckboxVisibility": {
+      "type": {
+        "name": "union",
+        "description": "'hidden'<br>&#124;&nbsp;'visible'<br>&#124;&nbsp;func"
+      },
+      "default": "'hidden'"
+    },
     "disabledItemsFocusable": { "type": { "name": "bool" }, "default": "false" },
     "disableSelection": { "type": { "name": "bool" }, "default": "false" },
     "disableVirtualization": { "type": { "name": "bool" }, "default": "false" },

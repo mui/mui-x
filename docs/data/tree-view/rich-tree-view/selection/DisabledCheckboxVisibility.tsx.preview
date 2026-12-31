@@ -1,0 +1,9 @@
+<RichTreeView
+  items={MUI_X_PRODUCTS}
+  defaultExpandedItems={['grid']}
+  defaultSelectedItems={['grid-pro']}
+  multiSelect
+  checkboxSelection
+  isItemSelectionDisabled={isItemSelectionDisabled}
+  disabledCheckboxVisibility="visible"
+/>

@@ -14,6 +14,9 @@
     "defaultSelectedItems": {
       "description": "Selected item ids. (Uncontrolled) When <code>multiSelect</code> is true this takes an array of strings; when false (default) a string."
     },
+    "disabledCheckboxVisibility": {
+      "description": "Determines if the checkbox of an item with selection disabled by <code>isItemSelectionDisabled</code> is rendered. When <code>&#39;visible&#39;</code>, the checkbox is rendered in a disabled state. Only applies when <code>checkboxSelection</code> is <code>true</code>."
+    },
     "disabledItemsFocusable": {
       "description": "Whether the items should be focusable when disabled."
     },
