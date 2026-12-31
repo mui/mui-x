@@ -65,7 +65,7 @@ describe('createSendMessageActions', () => {
     });
 
     it('uses the provided id, conversationId, metadata, and author', async () => {
-      const store = new ChatStore();
+      const store = new ChatStore({ initialActiveConversationId: 'c1' });
       const adapter = createAdapter();
       const author = { id: 'user-1', displayName: 'Alice' };
 
@@ -161,9 +161,36 @@ describe('createSendMessageActions', () => {
     });
   });
 
+  describe('sendMessageIfIdle', () => {
+    it.each([false, true])(
+      'returns null for a conversation that is not active (streaming: %s)',
+      (isStreaming) => {
+        const store = new ChatStore({ initialActiveConversationId: 'c2' });
+        store.setStreaming(isStreaming);
+        const adapter = createAdapter();
+        const { sendMessageIfIdle } = createSendMessageActions({
+          store,
+          storeUnknown: asUnknown(store),
+          runtimeRef: { current: { adapter } },
+          setRuntimeError: vi.fn(),
+          assistantMessageIdByUserMessageIdRef: { current: new Map() },
+          inFlightRunRef: { current: null },
+        });
+        const stateBefore = store.state;
+
+        expect(() => {
+          expect(sendMessageIfIdle(userMessageInput)).toBeNull();
+        }).toWarnDev('`sendMessage()` was ignored because it targets conversation "c1"');
+
+        expect(store.state).toBe(stateBefore);
+        expect(adapter.sendMessage).not.toHaveBeenCalled();
+      },
+    );
+  });
+
   describe('sendExistingMessage (via sendMessage)', () => {
     it('does not send when store.isStreaming is true', async () => {
-      const store = new ChatStore();
+      const store = new ChatStore({ initialActiveConversationId: 'c1' });
       store.setStreaming(true);
       const adapter = createAdapter();
 
@@ -179,6 +206,10 @@ describe('createSendMessageActions', () => {
       await sendMessage(userMessageInput);
 
       expect(adapter.sendMessage).not.toHaveBeenCalled();
+
+      store.setStreaming(false);
+      await sendMessage(userMessageInput);
+      expect(adapter.sendMessage).toHaveBeenCalledTimes(1);
     });
 
     it('adds user message with status "sending" and sets streaming before adapter call', async () => {
@@ -371,7 +402,7 @@ describe('createSendMessageActions', () => {
     });
 
     it('does not call reconnectToStream after a normal terminal chunk', async () => {
-      const store = new ChatStore();
+      const store = new ChatStore({ initialActiveConversationId: 'c1' });
       const reconnectToStream = vi.fn();
       const adapter = createAdapter({ reconnectToStream });
 
@@ -386,6 +417,7 @@ describe('createSendMessageActions', () => {
 
       await sendMessage(userMessageInput);
 
+      expect(adapter.sendMessage).toHaveBeenCalledTimes(1);
       expect(reconnectToStream).not.toHaveBeenCalled();
     });
 

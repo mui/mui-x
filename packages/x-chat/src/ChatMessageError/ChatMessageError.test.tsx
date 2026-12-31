@@ -109,6 +109,43 @@ describe('ChatMessageError', () => {
     expect(screen.getByRole('alert').getAttribute('data-fn-root')).to.equal('applied');
   });
 
+  it('disables the retry button while the first page of history loads', async () => {
+    let resolvePage!: () => void;
+    storeRef = null;
+    render(
+      <ChatRoot
+        adapter={createAdapter({
+          listMessages: () =>
+            new Promise((resolve) => {
+              resolvePage = () => resolve({ messages: [errorMessage] });
+            }),
+        })}
+        initialActiveConversationId="c1"
+        initialMessages={[errorMessage]}
+      >
+        <StoreCapture />
+        <ChatMessageComponent messageId="m1" />
+      </ChatRoot>,
+    );
+    const setError = () =>
+      act(() => {
+        storeRef!.setMessageError('m1', {
+          code: 'SEND_ERROR',
+          message: 'Send failed',
+          source: 'send',
+          recoverable: true,
+          retryable: true,
+        });
+      });
+
+    setError();
+    expect(screen.getByRole('button', { name: 'Retry' })).to.have.property('disabled', true);
+
+    await act(async () => resolvePage());
+    setError();
+    expect(screen.getByRole('button', { name: 'Retry' })).to.have.property('disabled', false);
+  });
+
   it('invokes the runtime retry action when the retry button is clicked', async () => {
     const sendMessage = vi.fn(async () => {
       return new ReadableStream({

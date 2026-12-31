@@ -125,6 +125,15 @@ const {
 
 The three planned-API stubs (`reloadConversations`, `reloadMessages`, `reconnectRealtime`) reject with an explanatory error in development builds and resolve as silent no-ops in production — do not rely on them until they are implemented.
 
+`sendMessage()`, `retry()`, and `regenerate()` only act on the active conversation.
+If you pass a `conversationId` to `sendMessage()`, it must be the active one.
+Omit it to target the active conversation, or the new chat when none is active.
+A call that targets another conversation is ignored, with a warning in development.
+To send to another conversation, open it first: call `setActiveConversation()`, or change the controlled `activeConversationId` prop.
+A changed `activeConversationId` prop reaches the runtime after the provider's effects run, so wait until `useChat().activeConversationId` matches the target before sending. To switch and send in the same event handler, await `setActiveConversation()` before sending.
+If the adapter implements `listMessages`, these calls are also ignored [while the first page of history loads](/x/react-chat/multi-conversation/history-and-pagination/#sending-while-the-history-loads).
+`initialActiveConversationId` only sets the conversation the chat starts with.
+
 Because `useChat()` subscribes to several store slices at once — messages, conversations, the active conversation ID, streaming, history, and error state — it re-renders whenever any of them change.
 For components that render long message lists or need fine-grained control over re-renders, prefer the narrower hooks below.
 
@@ -443,7 +452,7 @@ Returns the resolved locale-text object so custom components can reuse the same 
 
 These hooks support authors of custom headless primitives and slots. They read component-scoped context (not the chat store) and throw outside their owning primitive:
 
-- `useComposerContext()` — the composer primitive's shared context (used inside `Composer.*` slot replacements).
+- `useComposerContext()` — the composer primitive's shared context (used inside `Composer.*` slot replacements). Its `isHistoryReady` field is `false` while the first page of history loads.
 - `useMessageListContext()` — the message-list primitive's shared context.
 - `useMessageRovingItem(messageId)` — wires a custom message row into the list's roving-focus model (tabindex + focus handlers).
 - `useMessageActionable()` — whether the focused message is in the actionable (drilled-in) state.
