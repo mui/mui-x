@@ -4,51 +4,18 @@ import { gridFilteredSortedRowIdsSelector } from '../filter/gridFilterSelector';
 import type { GridRowId } from '../../../models';
 import type { GridPrivateApiCommunity } from '../../../models/api/gridApiCommunity';
 
-export const getLeftColumnIndex = ({
-  currentColIndex,
-  firstColIndex,
-  lastColIndex,
-  isRtl,
-}: {
-  currentColIndex: number;
-  firstColIndex: number;
-  lastColIndex: number;
-  isRtl: boolean;
-}) => {
-  if (isRtl) {
-    if (currentColIndex < lastColIndex) {
-      return currentColIndex + 1;
-    }
-  } else if (!isRtl) {
-    if (currentColIndex > firstColIndex) {
-      return currentColIndex - 1;
-    }
+export function getAdjacentColumnIndex(
+  key: 'ArrowLeft' | 'ArrowRight',
+  isRtl: boolean,
+  currentIndex: number,
+  lastIndex: number,
+) {
+  const forward = isRtl ? key === 'ArrowLeft' : key === 'ArrowRight';
+  if (forward) {
+    return currentIndex < lastIndex ? currentIndex + 1 : null;
   }
-  return null;
-};
-
-export const getRightColumnIndex = ({
-  currentColIndex,
-  firstColIndex,
-  lastColIndex,
-  isRtl,
-}: {
-  currentColIndex: number;
-  firstColIndex: number;
-  lastColIndex: number;
-  isRtl: boolean;
-}) => {
-  if (isRtl) {
-    if (currentColIndex > firstColIndex) {
-      return currentColIndex - 1;
-    }
-  } else if (!isRtl) {
-    if (currentColIndex < lastColIndex) {
-      return currentColIndex + 1;
-    }
-  }
-  return null;
-};
+  return currentIndex > 0 ? currentIndex - 1 : null;
+}
 
 export function findNonRowSpannedCell(
   apiRef: RefObject<GridPrivateApiCommunity>,
