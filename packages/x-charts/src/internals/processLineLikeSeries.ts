@@ -44,7 +44,9 @@ export function processLineLikeSeries<SeriesType extends LineLikeChartType>(
   });
 
   const idToIndex: Map<SeriesId, number> = new Map();
-  const d3Dataset: DatasetType<number | null> = (dataset as DatasetType<number | null>) ?? [];
+  // Create a data set with format adapted to d3: one entry per series id.
+  // The rows are new objects, because the `dataset` belongs to the user.
+  const d3Dataset: DatasetType<number | null> = dataset?.map(() => ({})) ?? [];
   seriesOrder.forEach((id, seriesIndex) => {
     idToIndex.set(id, seriesIndex);
     const data = series[id].data;
@@ -56,16 +58,14 @@ export function processLineLikeSeries<SeriesType extends LineLikeChartType>(
           d3Dataset[dataIndex][id] = value;
         }
       });
-    } else if (series[id].valueGetter && dataset) {
+    } else if (dataset) {
+      const { dataKey, valueGetter } = series[id];
       dataset.forEach((entry, dataIndex) => {
-        const value = series[id].valueGetter!(entry);
-        if (d3Dataset.length <= dataIndex) {
-          d3Dataset.push({ [id]: value });
-        } else {
-          d3Dataset[dataIndex][id] = value;
-        }
+        d3Dataset[dataIndex][id] = valueGetter
+          ? valueGetter(entry)
+          : (entry[dataKey!] as number | null);
       });
-    } else if (dataset === undefined && process.env.NODE_ENV !== 'production') {
+    } else if (process.env.NODE_ENV !== 'production') {
       const titleCase = seriesType === 'line' ? 'Line' : 'Radial line';
       // TODO: fix mui/no-guarded-throw
       // eslint-disable-next-line mui/no-guarded-throw
@@ -112,13 +112,9 @@ ${titleCase} plots only support numeric and null values.`,
 
   stackingGroups.forEach((stackingGroup) => {
     const { ids, stackingOffset, stackingOrder } = stackingGroup;
-    const keys = ids.map((id) => {
-      const dataKey = series[id].dataKey;
-      return series[id].data === undefined && dataKey !== undefined ? dataKey : id;
-    });
 
     const stackedData = d3Stack<any, DatasetElementType<number | null>, SeriesId>()
-      .keys(keys)
+      .keys(ids)
       .value((d, key) => d[key] ?? 0)
       .order(stackingOrder)
       .offset(stackingOffset)(d3Dataset);
@@ -127,12 +123,9 @@ ${titleCase} plots only support numeric and null values.`,
     const fixedOrder = () => idOrder;
 
     const visibleStackedData = d3Stack<any, DatasetElementType<number | null>, SeriesId>()
-      .keys(keys)
+      .keys(ids)
       .value((d, key) => {
-        const keyIndex = keys.indexOf(key);
-        const seriesId = ids[keyIndex];
-
-        if (!isItemVisible?.({ type: seriesType, seriesId })) {
+        if (!isItemVisible?.({ type: seriesType, seriesId: key })) {
           return 0;
         }
         return d[key] ?? 0;

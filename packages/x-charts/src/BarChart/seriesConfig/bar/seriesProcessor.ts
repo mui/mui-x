@@ -15,8 +15,9 @@ const seriesProcessor: SeriesProcessor<'bar'> = (params, dataset, isItemVisible)
   const { seriesOrder, series } = params;
   const stackingGroups = getStackingGroups(params);
 
-  // Create a data set with format adapted to d3
-  const d3Dataset: BarDataset = (dataset as BarDataset) ?? [];
+  // Create a data set with format adapted to d3: one entry per series id.
+  // The rows are new objects, because the `dataset` belongs to the user.
+  const d3Dataset: BarDataset = dataset?.map(() => ({})) ?? [];
   seriesOrder.forEach((id) => {
     const data = series[id].data;
     if (data !== undefined) {
@@ -27,17 +28,14 @@ const seriesProcessor: SeriesProcessor<'bar'> = (params, dataset, isItemVisible)
           d3Dataset[index][id] = value;
         }
       });
-    } else if (series[id].valueGetter && dataset) {
-      // When valueGetter is used without dataKey, populate d3Dataset with the series id as key
+    } else if (dataset) {
+      const { dataKey, valueGetter } = series[id];
       dataset.forEach((entry, index) => {
-        const value = series[id].valueGetter!(entry);
-        if (d3Dataset.length <= index) {
-          d3Dataset.push({ [id]: value });
-        } else {
-          d3Dataset[index][id] = value;
-        }
+        d3Dataset[index][id] = valueGetter
+          ? valueGetter(entry)
+          : (entry[dataKey!] as number | null);
       });
-    } else if (dataset === undefined && process.env.NODE_ENV !== 'production') {
+    } else if (process.env.NODE_ENV !== 'production') {
       // TODO: fix mui/no-guarded-throw
       // eslint-disable-next-line mui/no-guarded-throw
       throw new Error(
@@ -115,14 +113,9 @@ Bar plots only support numeric and null values.`,
         );
       }
     }
-    const keys = ids.map((id) => {
-      // Use dataKey if needed and available
-      const dataKey = series[id].dataKey;
-      return series[id].data === undefined && dataKey !== undefined ? dataKey : id;
-    });
 
     const stackedData = d3Stack<any, DatasetElementType<number | null>, SeriesId>()
-      .keys(keys)
+      .keys(ids)
       .value((d, key) => d[key] ?? 0) // defaultize null value to 0
       .order(stackingOrder)
       .offset(stackingOffset)(d3Dataset);
@@ -132,12 +125,9 @@ Bar plots only support numeric and null values.`,
 
     // Compute visible stacked data
     const visibleStackedData = d3Stack<any, DatasetElementType<number | null>, SeriesId>()
-      .keys(keys)
+      .keys(ids)
       .value((d, key) => {
-        const keyIndex = keys.indexOf(key);
-        const seriesId = ids[keyIndex];
-
-        if (!isItemVisible?.({ type: 'bar', seriesId })) {
+        if (!isItemVisible?.({ type: 'bar', seriesId: key })) {
           // For hidden series, return 0 so they don't contribute to the stack
           return 0;
         }
