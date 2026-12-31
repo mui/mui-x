@@ -141,6 +141,32 @@ describe.skipIf(isJSDOM)('<DataGrid /> - Export', () => {
 
       expect(csv).to.equal(['name', 'Name', '', '', '1234'].join('\r\n'));
     });
+
+    it('should export empty number cells as blank when `ignoreValueFormatterDuringExport` is enabled', async () => {
+      render(
+        <div style={{ width: 300, height: 300 }}>
+          <DataGrid
+            columns={[{ field: 'price', type: 'number' }]}
+            rows={[
+              { id: 0, price: 1234 },
+              { id: 1, price: undefined },
+              { id: 2, price: null },
+              { id: 3, price: 0 },
+            ]}
+            ignoreValueFormatterDuringExport
+            showToolbar
+          />
+        </div>,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Download as CSV' }));
+      await waitFor(() => {
+        expect(spyCreateObjectURL.mock.calls.length).to.equal(1);
+      });
+      const csv = await spyCreateObjectURL.mock.lastCall?.[0].text();
+
+      expect(csv).to.equal(['price', '1234', '', '', '0'].join('\r\n'));
+    });
   });
 
   describe('component: GridToolbarExport', () => {
