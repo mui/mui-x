@@ -76,6 +76,16 @@ describe.runIf(isJSDOM)('Telemetry: sendMuiXTelemetryEvent', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it('should not send telemetry in test environments, even when explicitly enabled', async () => {
+    vi.stubEnv('NODE_ENV', 'test');
+    muiXTelemetrySettings.enableTelemetry();
+
+    const { default: sendMuiXTelemetryEvent } = await import('./sender');
+    await sendMuiXTelemetryEvent(testEvent);
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it('should not send telemetry when event is null', async () => {
     const { default: sendMuiXTelemetryEvent } = await import('./sender');
     await sendMuiXTelemetryEvent(null);
