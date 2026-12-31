@@ -3,7 +3,7 @@ import * as React from 'react';
 import { ChatBox } from '@mui/x-chat';
 import type { ChatAdapter, ReasoningPartOwnerState } from '@mui/x-chat/headless';
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
-import { createChunkStream } from 'docs/data/chat/core/examples/shared/demoUtils';
+import { createChunkStream } from '../../core/examples/shared/demoUtils';
 
 const CONVERSATION_ID = 'reasoning-slots-demo';
 

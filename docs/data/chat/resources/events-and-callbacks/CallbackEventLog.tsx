@@ -14,8 +14,8 @@ import type {
   ChatOnFinish,
   ChatOnToolCallPayload,
 } from '@mui/x-chat/headless';
-import { demoUsers } from 'docs/data/chat/core/examples/shared/demoData';
-import { createChunkStream } from 'docs/data/chat/core/examples/shared/demoUtils';
+import { demoUsers } from '../../core/examples/shared/demoData';
+import { createChunkStream } from '../../core/examples/shared/demoUtils';
 
 // Register the `data-progress` payload so `part.data` is typed everywhere below.
 declare module '@mui/x-chat-headless/types' {

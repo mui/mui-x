@@ -10,11 +10,8 @@ import {
   ChatMessageList,
 } from '@mui/x-chat';
 import { ChatProvider } from '@mui/x-chat/headless';
-import { createEchoAdapter } from 'docs/data/chat/core/examples/shared/demoUtils';
-import {
-  createTextMessage,
-  demoUsers,
-} from 'docs/data/chat/core/examples/shared/demoData';
+import { createEchoAdapter } from '../../core/examples/shared/demoUtils';
+import { createTextMessage, demoUsers } from '../../core/examples/shared/demoData';
 
 const CONVERSATION_ID = 'custom-layout-conv';
 

@@ -16,11 +16,11 @@ import {
   createChunkStream,
   createTextResponseChunks,
   randomId,
-} from 'docs/data/chat/core/examples/shared/demoUtils';
+} from '../../../core/examples/shared/demoUtils';
 import {
   createTextMessage,
   demoUsers,
-} from 'docs/data/chat/core/examples/shared/demoData';
+} from '../../../core/examples/shared/demoData';
 
 const CONVERSATION_ID = 'split-conv';
 

@@ -16,11 +16,11 @@ import {
   ChatMessageList,
 } from '@mui/x-chat';
 import { ChatLayout, ChatProvider } from '@mui/x-chat/headless';
-import { createEchoAdapter } from 'docs/data/chat/core/examples/shared/demoUtils';
+import { createEchoAdapter } from '../../core/examples/shared/demoUtils';
 import {
   inboxConversations,
   inboxThreads,
-} from 'docs/data/chat/core/examples/shared/demoData';
+} from '../../core/examples/shared/demoData';
 
 // The conversation that ships unread in the shared demo data.
 const UNREAD_CONVERSATION_ID = inboxConversations.find(

@@ -16,11 +16,11 @@ import {
   cloneConversations,
   demoConversations,
   demoUsers,
-} from 'docs/data/chat/core/examples/shared/demoData';
+} from '../../core/examples/shared/demoData';
 import {
   createChunkStream,
   createTextResponseChunks,
-} from 'docs/data/chat/core/examples/shared/demoUtils';
+} from '../../core/examples/shared/demoUtils';
 
 function createRealtimeAdapter() {
   let onEventRef: ((event: ChatRealtimeEvent) => void) | null = null;

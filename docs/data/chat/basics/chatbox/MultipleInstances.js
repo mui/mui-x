@@ -3,11 +3,8 @@ import * as React from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { ChatBox } from '@mui/x-chat';
-import { createEchoAdapter } from 'docs/data/chat/core/examples/shared/demoUtils';
-import {
-  createTextMessage,
-  demoUsers,
-} from 'docs/data/chat/core/examples/shared/demoData';
+import { createEchoAdapter } from '../../core/examples/shared/demoUtils';
+import { createTextMessage, demoUsers } from '../../core/examples/shared/demoData';
 
 const SUPPORT_CONVERSATION_ID = 'support-conv';
 const SALES_CONVERSATION_ID = 'sales-conv';

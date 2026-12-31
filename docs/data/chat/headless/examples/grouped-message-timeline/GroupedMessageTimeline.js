@@ -8,16 +8,13 @@ import {
   MessageList,
   createTimeWindowGroupKey,
 } from '@mui/x-chat/headless';
-import { createEchoAdapter } from 'docs/data/chat/headless/examples/shared/demoUtils';
-import {
-  demoUsers,
-  groupedTimelineMessages,
-} from 'docs/data/chat/headless/examples/shared/demoData';
+import { createEchoAdapter } from '../shared/demoUtils';
+import { demoUsers, groupedTimelineMessages } from '../shared/demoData';
 import {
   demoLocaleText,
   demoSlotProps,
   DemoToolbarButton,
-} from 'docs/data/chat/headless/examples/shared/DemoPrimitives';
+} from '../shared/DemoPrimitives';
 
 export default function GroupedMessageTimeline() {
   const [windowMs, setWindowMs] = React.useState(5 * 60_000);

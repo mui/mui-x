@@ -13,18 +13,14 @@ import {
   cloneConversations,
   cloneThreadMap,
   syncConversationPreview,
-} from 'docs/data/chat/headless/examples/shared/demoUtils';
-import {
-  demoUsers,
-  inboxConversations,
-  inboxThreads,
-} from 'docs/data/chat/headless/examples/shared/demoData';
+} from '../shared/demoUtils';
+import { demoUsers, inboxConversations, inboxThreads } from '../shared/demoData';
 import {
   demoLocaleText,
   demoSlotProps,
   DemoToolbarButton,
   demoSurfaceStyles,
-} from 'docs/data/chat/headless/examples/shared/DemoPrimitives';
+} from '../shared/DemoPrimitives';
 
 export default function TwoPaneInbox() {
   const [activeConversationId, setActiveConversationId] = React.useState('triage');

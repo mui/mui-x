@@ -4,15 +4,15 @@ import Box from '@mui/material/Box';
 import Slider from '@mui/material/Slider';
 import Typography from '@mui/material/Typography';
 import { ChatBox } from '@mui/x-chat';
+import type { ChatConversation, ChatMessage } from '@mui/x-chat/headless';
 import {
   createEchoAdapter,
   syncConversationPreview,
-} from 'docs/data/chat/core/examples/shared/demoUtils';
+} from '../../../core/examples/shared/demoUtils';
 import {
   inboxConversations,
   inboxThreads,
-} from 'docs/data/chat/core/examples/shared/demoData';
-import type { ChatConversation, ChatMessage } from '@mui/x-chat/headless';
+} from '../../../core/examples/shared/demoData';
 
 const adapter = createEchoAdapter({
   respond: (text) => `Received: "${text}". Try resizing the container!`,

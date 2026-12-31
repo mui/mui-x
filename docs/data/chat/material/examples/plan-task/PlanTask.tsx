@@ -12,7 +12,7 @@ import {
   createChunkStream,
   randomId,
   splitText,
-} from 'docs/data/chat/core/examples/shared/demoUtils';
+} from '../../../core/examples/shared/demoUtils';
 
 // --- Task types --------------------------------------------------------------
 
