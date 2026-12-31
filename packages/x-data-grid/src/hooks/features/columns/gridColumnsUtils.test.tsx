@@ -73,6 +73,131 @@ describe('gridColumnsUtils', () => {
       expect(stateWithRenderHeader.lookup.number.renderCell).toBeUndefined();
       expect(stateWithRenderHeader.lookup.string.renderCell).toBeUndefined();
     });
+
+    // https://github.com/mui/mui-x/issues/23887
+    it('should keep the existing column props when updating a column with a partial definition', () => {
+      const fn = () => null;
+
+      const mockState: { columns: GridColumnsState } = {
+        columns: {
+          orderedFields: [],
+          lookup: {},
+          columnVisibilityModel: {},
+          initialColumnVisibilityModel: {},
+        },
+      };
+      const mockApiRef = {
+        current: {
+          state: mockState,
+          unstable_applyPipeProcessors: (_name: string, state: any) => state,
+        },
+      } as React.RefObject<GridApiCommunity>;
+
+      mockState.columns = createColumnsState({
+        apiRef: mockApiRef,
+        columnsToUpsert: [
+          {
+            field: 'default',
+            headerName: 'Default',
+            editable: true,
+            align: 'center',
+            sortable: false,
+            minWidth: 120,
+            flex: 1,
+            renderCell: fn,
+          },
+          {
+            field: 'string',
+            type: 'string',
+            headerName: 'String',
+            editable: true,
+            align: 'center',
+            sortable: false,
+            minWidth: 120,
+            flex: 1,
+            renderCell: fn,
+          },
+          { field: 'number', type: 'number', headerName: 'Number', editable: true, flex: 1 },
+        ],
+        initialState: undefined,
+        keepOnlyColumnsToUpsert: true,
+      });
+
+      const updatedState = createColumnsState({
+        apiRef: mockApiRef,
+        columnsToUpsert: [
+          { field: 'default', width: 150 },
+          { field: 'string', type: 'string', width: 160 },
+          { field: 'number', maxWidth: 300 },
+        ],
+        initialState: undefined,
+        keepOnlyColumnsToUpsert: false,
+      });
+
+      expect(updatedState.lookup.default).toMatchObject({
+        type: 'string',
+        headerName: 'Default',
+        editable: true,
+        align: 'center',
+        sortable: false,
+        minWidth: 120,
+        width: 150,
+        renderCell: fn,
+      });
+      expect(updatedState.lookup.default).not.toHaveProperty('flex');
+      expect(updatedState.lookup.string).toMatchObject({
+        type: 'string',
+        headerName: 'String',
+        editable: true,
+        align: 'center',
+        sortable: false,
+        minWidth: 120,
+        width: 160,
+        renderCell: fn,
+      });
+      expect(updatedState.lookup.string).not.toHaveProperty('flex');
+      expect(updatedState.lookup.number).toMatchObject({
+        type: 'number',
+        headerName: 'Number',
+        editable: true,
+        align: 'right',
+        maxWidth: 300,
+        flex: 1,
+      });
+    });
+
+    it('should apply the new column type defaults when the column type changes', () => {
+      const mockState: { columns: GridColumnsState } = {
+        columns: {
+          orderedFields: [],
+          lookup: {},
+          columnVisibilityModel: {},
+          initialColumnVisibilityModel: {},
+        },
+      };
+      const mockApiRef = {
+        current: {
+          state: mockState,
+          unstable_applyPipeProcessors: (_name: string, state: any) => state,
+        },
+      } as React.RefObject<GridApiCommunity>;
+
+      mockState.columns = createColumnsState({
+        apiRef: mockApiRef,
+        columnsToUpsert: [{ field: 'value', type: 'string', align: 'center' }],
+        initialState: undefined,
+        keepOnlyColumnsToUpsert: true,
+      });
+
+      const updatedState = createColumnsState({
+        apiRef: mockApiRef,
+        columnsToUpsert: [{ field: 'value', type: 'number' }],
+        initialState: undefined,
+        keepOnlyColumnsToUpsert: false,
+      });
+
+      expect(updatedState.lookup.value).toMatchObject({ type: 'number', align: 'right' });
+    });
   });
 
   describe('computeFlexColumnsWidth', () => {

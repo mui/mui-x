@@ -393,11 +393,16 @@ export const createColumnsState = ({
     }
 
     // If the column type has changed - merge the existing state with the default column type definition
-    if (existingState && existingState.type !== newColumn.type) {
+    if (newColumn.type !== undefined && existingState.type !== newColumn.type) {
       existingState = {
         ...getColTypeDef(newColumn.type),
         field,
       };
+    }
+
+    if (newColumn.width !== undefined && newColumn.flex === undefined) {
+      existingState = { ...existingState };
+      delete existingState.flex;
     }
 
     let hasBeenResized = existingState.hasBeenResized;
@@ -411,8 +416,7 @@ export const createColumnsState = ({
       }
     });
 
-    const mergedProps = {
-      ...getColTypeDef(newColumn.type),
+    const mergedProps: Omit<GridStateColDef, 'computedWidth'> = {
       hasBeenResized,
       field,
     };
