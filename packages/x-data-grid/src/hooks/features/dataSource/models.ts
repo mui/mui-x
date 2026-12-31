@@ -61,7 +61,7 @@ export interface GridDataSourceBaseOptions {
   cacheOptions?: GridDataSourceCacheDefaultConfig;
   fetchRowChildren?: (
     parents: GridRowId[],
-    fetchParams: GridGetRowsParams[],
+    fetchParams: GridDataSourceFetchRowsParams<GridGetRowsParams>[],
     showChildrenLoading?: boolean,
     replace?: boolean,
   ) => void;

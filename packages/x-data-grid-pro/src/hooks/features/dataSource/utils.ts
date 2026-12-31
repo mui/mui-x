@@ -2,6 +2,7 @@ import type { RefObject } from '@mui/x-internals/types';
 import { GRID_ROOT_GROUP_ID } from '@mui/x-data-grid';
 import type { GridGroupNode, GridKeyValue, GridRowId, GridRowTreeConfig } from '@mui/x-data-grid';
 import { gridGetRowsParamsSelector } from '@mui/x-data-grid/internals';
+import type { GridDataSourceFetchRowsParams } from '@mui/x-data-grid/internals';
 import type { GridPrivateApiPro } from '../../../models';
 import type { GridGetRowsParamsPro } from './models';
 
@@ -25,7 +26,8 @@ export class NestedDataManager {
   // Bumped when a request replaces the one in flight for the same row and range.
   private requestTokens: Map<GridRowId, Map<string, number>> = new Map();
 
-  private fetchParams: Map<GridRowId, GridGetRowsParamsPro> = new Map();
+  private fetchParams: Map<GridRowId, GridDataSourceFetchRowsParams<GridGetRowsParamsPro>> =
+    new Map();
 
   declare private api: GridPrivateApiPro;
 
@@ -67,7 +69,9 @@ export class NestedDataManager {
    * Two requests for the same row are the same request when they ask for the same range.
    * A request without a range asks for the default one.
    */
-  public getRequestKey = (fetchParams: GridGetRowsParamsPro | undefined) => {
+  public getRequestKey = (
+    fetchParams: GridDataSourceFetchRowsParams<GridGetRowsParamsPro> | undefined,
+  ) => {
     const { start, end } =
       fetchParams?.start === undefined ? gridGetRowsParamsSelector(this.apiRef) : fetchParams;
     return `${start}-${end}`;
@@ -75,14 +79,14 @@ export class NestedDataManager {
 
   /**
    * @param {GridRowId[]} ids The rows to fetch the children of.
-   * @param {GridGetRowsParamsPro[]} fetchParams The params of each request, by index.
+   * @param {GridDataSourceFetchRowsParams<GridGetRowsParamsPro>[]} fetchParams The params of each request, by index.
    * @param {boolean} showChildrenLoading If `true`, the rows are marked as loading.
    * @param {boolean} replace If `true`, a request already in flight for the same row and range
    * is replaced: its response is ignored. Otherwise the new request is the one skipped.
    */
   public queue = async (
     ids: GridRowId[],
-    fetchParams: GridGetRowsParamsPro[],
+    fetchParams: GridDataSourceFetchRowsParams<GridGetRowsParamsPro>[],
     showChildrenLoading = true,
     replace = false,
   ) => {
