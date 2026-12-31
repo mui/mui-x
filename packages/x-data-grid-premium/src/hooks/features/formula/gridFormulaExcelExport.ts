@@ -24,7 +24,7 @@ import type {
 import { gridFormulaA1PositionContextSelector } from './gridFormulaPositionContext';
 import { gridCellFormulaResultSelector } from './gridFormulaSelectors';
 
-const RAW_EXPORT_COLUMN_TYPES = new Set(['number', 'date', 'dateTime', 'boolean']);
+export const RAW_EXPORT_COLUMN_TYPES = new Set(['number', 'date', 'dateTime', 'boolean']);
 
 /**
  * The cached `result` written alongside an exported Excel formula. Structurally
