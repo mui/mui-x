@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { act, renderHook, waitFor } from '@mui/internal-test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import type { ChatAdapter, ChatSubscribeInput } from '../adapters';
+import type { ChatAdapter, ChatListMessagesResult, ChatSubscribeInput } from '../adapters';
 import { createEchoAdapter } from '../adapters/createEchoAdapter';
 import { ChatProvider } from '../ChatProvider';
 import type { ChatProviderProps } from '../ChatProvider';
@@ -672,6 +672,76 @@ describe('useChat', () => {
 
     expect(result.current.messages.map((message) => message.id)).toEqual(['m1', 'm2']);
     expect(result.current.hasMoreHistory).toBe(false);
+  });
+
+  it('drops an older page when the controlled conversation was left and reopened', async () => {
+    let resolveOlderPage!: (value: ChatListMessagesResult) => void;
+    const olderPage = new Promise<ChatListMessagesResult>((resolve) => {
+      resolveOlderPage = resolve;
+    });
+    const adapter = createAdapter({
+      listMessages: vi.fn<NonNullable<ChatAdapter['listMessages']>>(
+        async ({ conversationId, cursor }) => {
+          if (conversationId === 'c2') {
+            return { messages: [{ id: 'c2-message', role: 'user', parts: [] }], hasMore: false };
+          }
+
+          if (cursor === 'before-m2') {
+            return olderPage;
+          }
+
+          if (cursor === 'before-m3') {
+            return {
+              messages: [{ id: 'm2', role: 'user', parts: [] }],
+              cursor: 'before-m2',
+              hasMore: true,
+            };
+          }
+
+          return {
+            messages: [{ id: 'm3', role: 'user', parts: [] }],
+            cursor: 'before-m3',
+            hasMore: true,
+          };
+        },
+      ),
+    });
+    const { Wrapper, setProps } = createProviderWrapper({ adapter, activeConversationId: 'c1' });
+    const { result, rerender } = renderHook(() => useChat(), { wrapper: Wrapper });
+
+    await waitFor(() => {
+      expect(result.current.messages.map((message) => message.id)).toEqual(['m3']);
+    });
+
+    await act(async () => {
+      await result.current.loadMoreHistory();
+    });
+    act(() => {
+      void result.current.loadMoreHistory();
+    });
+
+    setProps({ adapter, activeConversationId: 'c2' });
+    rerender();
+    await waitFor(() => {
+      expect(result.current.messages.map((message) => message.id)).toEqual(['c2-message']);
+    });
+
+    setProps({ adapter, activeConversationId: 'c1' });
+    rerender();
+    await waitFor(() => {
+      expect(result.current.messages.map((message) => message.id)).toEqual(['m3']);
+    });
+
+    await act(async () => {
+      resolveOlderPage({
+        messages: [{ id: 'm1', role: 'user', parts: [] }],
+        cursor: 'before-m1',
+        hasMore: false,
+      });
+    });
+
+    expect(result.current.messages.map((message) => message.id)).toEqual(['m3']);
+    expect(result.current.hasMoreHistory).toBe(true);
   });
 
   it('reports the initial history load as pending from the first render, mirrored by useChatStatus', async () => {
