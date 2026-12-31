@@ -10,7 +10,7 @@ import type {
   ChatConversation as ChatConversationType,
   ConversationTitleOwnerState,
 } from '@mui/x-chat/headless';
-import { ScopedChat } from 'docs/src/modules/components/chat-playground/sharedProviders';
+import { ScopedChat } from '../../shared/ScopedChat';
 
 declare module '@mui/x-chat-headless/types' {
   interface ChatConversationMetadata {

@@ -12,7 +12,7 @@ import {
   ChatConversationTitle,
 } from '@mui/x-chat';
 import type { ChatConversation as ChatConversationType } from '@mui/x-chat/headless';
-import { ScopedChat } from 'docs/src/modules/components/chat-playground/sharedProviders';
+import { ScopedChat } from '../../shared/ScopedChat';
 
 const conversations: ChatConversationType[] = [
   { id: 'design', title: 'Design crit', subtitle: 'Weekly sync' },

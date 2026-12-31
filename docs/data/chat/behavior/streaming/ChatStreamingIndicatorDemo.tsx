@@ -11,7 +11,7 @@ import type {
   ChatMessage,
   ChatMessageChunk,
 } from '@mui/x-chat/headless';
-import { users } from 'docs/src/modules/components/chat-playground/data';
+import { users } from '../../shared/chatUsers';
 
 const conversation: ChatConversation = {
   id: 'streaming-indicator-demo',

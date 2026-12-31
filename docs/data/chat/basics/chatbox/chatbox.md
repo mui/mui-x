@@ -20,7 +20,7 @@ ChatBox ships full keyboard navigation and screen-reader support out of the boxâ
 
 Try the `ChatBox` props liveâ€”toggle variant, density, layout mode, and the built-in features:
 
-{{"demo": "ChatBoxPlayground.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"demo": "ChatBoxPlayground.js", "bg": "inline", "defaultCodeOpen": false, "hideEditButton": true}}
 
 The playground starts with `features.conversationList` enabled to showcase the full surface; on `ChatBox` itself the conversation list is off by default.
 
