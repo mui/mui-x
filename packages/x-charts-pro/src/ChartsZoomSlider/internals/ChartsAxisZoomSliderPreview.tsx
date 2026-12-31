@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { styled } from '@mui/material/styles';
-import { selectorChartAxisZoomOptionsLookup, useStore } from '@mui/x-charts/internals';
+import { cleanId, selectorChartAxisZoomOptionsLookup, useStore } from '@mui/x-charts/internals';
 import type { AxisId, SeriesId } from '@mui/x-charts/internals';
 import { alpha } from '@mui/system';
 import useId from '@mui/utils/useId';
@@ -72,7 +72,7 @@ function PreviewRectangles(props: {
     return null;
   }
 
-  const maskId = `zoom-preview-mask-${axisId}-${id}`;
+  const maskId = cleanId(`zoom-preview-mask-${axisId}-${id}`);
 
   let x;
   let y;
