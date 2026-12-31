@@ -236,6 +236,9 @@ function Calendar() {
 A property with a `getter` but no `setter` is read-only, even if the getter reads the built-in property.
 The Event Calendar assigns a generated `id` to new events. If you store the ID under another name, provide an `id` setter.
 
+The `start` and `end` setters receive a string.
+See [Timezone—Creating an event](/x/react-scheduler/timezone/#creating-an-event) for its format on a new event, and [Timezone—Editing an event](/x/react-scheduler/timezone/#editing-an-event) on an edited one.
+
 When `start` or `end` is read-only, users can't drag or create events, and they can resize only the other edge.
 The Event Calendar also rejects edits to **Only this event** or **This and following events** that require a new event.
 
