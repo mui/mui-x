@@ -802,4 +802,50 @@ describe('<TimeClock />', () => {
       expect(onChange.mock.lastCall?.[0]).toEqualDateTime(new Date(2019, 0, 1, 15, 20));
     });
   });
+
+  describe('invalid value', () => {
+    // Day.js formats an invalid date instead of throwing, so the clock can render it.
+    const { render: renderWithDayjs, adapter } = createPickerRenderer({ adapterName: 'dayjs' });
+
+    it('should not select a second on Enter press', async () => {
+      const handleChange = vi.fn();
+      const { user } = renderWithDayjs(
+        <TimeClock
+          autoFocus
+          value={adapter.date('invalid')}
+          view="seconds"
+          views={['hours', 'minutes', 'seconds']}
+          onChange={handleChange}
+        />,
+      );
+
+      await user.keyboard('{Enter}');
+
+      expect(handleChange.mock.calls.length).to.equal(0);
+      expect(document.querySelector('.MuiClockPointer-root')).to.equal(null);
+    });
+  });
+
+  describe('disablePast on the minutes view', () => {
+    const { render: renderWithClock } = createPickerRenderer({
+      clockConfig: new Date(2018, 0, 1, 10, 20, 30),
+    });
+
+    it('should keep the current minute enabled with disablePast only when the seconds view is present', () => {
+      const { setProps } = renderWithClock(
+        <TimeClock
+          ampm={false}
+          disablePast
+          value={adapterToUse.date('2018-01-01T10:20:30')}
+          view="minutes"
+          views={['hours', 'minutes', 'seconds']}
+          onChange={() => {}}
+        />,
+      );
+      expect(screen.getByLabelText('20 minutes')).not.to.have.class('Mui-disabled');
+
+      setProps({ views: ['hours', 'minutes'] });
+      expect(screen.getByLabelText('20 minutes')).to.have.class('Mui-disabled');
+    });
+  });
 });

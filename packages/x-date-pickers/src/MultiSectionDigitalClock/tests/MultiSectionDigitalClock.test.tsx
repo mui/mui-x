@@ -258,4 +258,30 @@ describe('<MultiSectionDigitalClock />', () => {
       expect(setScrollTop).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('disablePast on the minutes section', () => {
+    const { render: renderWithClock } = createPickerRenderer({
+      clockConfig: new Date(2018, 0, 1, 10, 20, 30),
+    });
+
+    it('should keep the current minute enabled with disablePast only when the seconds view is present', () => {
+      const { setProps } = renderWithClock(
+        <MultiSectionDigitalClock
+          ampm={false}
+          disablePast
+          value={adapterToUse.date('2018-01-01T10:20:30')}
+          views={['hours', 'minutes', 'seconds']}
+          onChange={() => {}}
+        />,
+      );
+      expect(
+        screen.getByRole('option', { name: '20 minutes' }).getAttribute('aria-disabled'),
+      ).to.equal(null);
+
+      setProps({ views: ['hours', 'minutes'] });
+      expect(
+        screen.getByRole('option', { name: '20 minutes' }).getAttribute('aria-disabled'),
+      ).to.equal('true');
+    });
+  });
 });
