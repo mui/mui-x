@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { createRenderer, screen, act, waitFor } from '@mui/internal-test-utils';
 import type { RefObject } from '@mui/x-internals/types';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { useGridApiRef, DataGridPro, gridClasses } from '@mui/x-data-grid-pro';
 import type { GridApi, DataGridProProps } from '@mui/x-data-grid-pro';
 import { getColumnValues } from 'test/utils/helperFn';
@@ -177,6 +178,48 @@ describe('<DataGridPro /> - Column type: multiSelect', () => {
       expect(document.querySelector(`.${gridClasses.multiSelectCellOverflow}`)).not.to.equal(null);
     });
   });
+
+  it.skipIf(isJSDOM)(
+    'should recompute the overflow when the theme changes the chip size',
+    async () => {
+      const chipTheme = (paddingInline: number) =>
+        createTheme({
+          components: { MuiChip: { styleOverrides: { label: { paddingInline } } } },
+        });
+      const rows = [{ id: 1, tags: ['Apple', 'Grape', 'Pear', 'Kiwi'] }];
+      const columns = [
+        {
+          field: 'tags',
+          type: 'multiSelect' as const,
+          width: 200,
+          valueOptions: ['Apple', 'Grape', 'Pear', 'Kiwi'],
+        },
+      ];
+      const hiddenChips = () =>
+        document.querySelectorAll(`.${gridClasses['multiSelectCellChip--hidden']}`).length;
+
+      const { setProps } = render(
+        <ThemeProvider theme={chipTheme(4)}>
+          <TestCaseMultiSelect rows={rows} columns={columns} />
+        </ThemeProvider>,
+      );
+      await waitFor(() => {
+        expect(document.querySelectorAll(`.${gridClasses.multiSelectCellChip}`)).to.have.length(4);
+      });
+      expect(hiddenChips()).to.equal(0);
+      expect(document.querySelector(`.${gridClasses.multiSelectCellOverflow}`)).to.equal(null);
+
+      setProps({ theme: chipTheme(24) });
+
+      // Same result as a fresh mount with the wider chips: Apple and `+3`.
+      await waitFor(() => {
+        expect(hiddenChips()).to.equal(3);
+        expect(document.querySelector(`.${gridClasses.multiSelectCellOverflow}`)).to.have.text(
+          '+3',
+        );
+      });
+    },
+  );
 
   describe.skipIf(isJSDOM)('overflow popup', () => {
     function TestCaseOverflow(props: Partial<DataGridProProps>) {

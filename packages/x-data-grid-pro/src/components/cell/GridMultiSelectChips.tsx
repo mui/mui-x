@@ -129,7 +129,18 @@ function GridMultiSelectChipsImpl<V extends ValueOptions = ValueOptions>(
   const arrayKey = React.useMemo(() => values.join('\0'), [values]);
   const [prevArrayKey, setPrevArrayKey] = React.useState(arrayKey);
 
-  if (!autoWrap && prevArrayKey !== arrayKey) {
+  // The measurer publishes new overflow metrics when the chip styles change (theme, density),
+  // so the chip widths measured with the old styles are stale too.
+  const [prevOverflowMetrics, setPrevOverflowMetrics] = React.useState(overflowMetrics);
+  const overflowMetricsChanged = prevOverflowMetrics !== overflowMetrics;
+  if (overflowMetricsChanged) {
+    setPrevOverflowMetrics(overflowMetrics);
+  }
+
+  if (
+    !autoWrap &&
+    (prevArrayKey !== arrayKey || (overflowMetricsChanged && prevOverflowMetrics !== null))
+  ) {
     setPrevArrayKey(arrayKey);
     chipWidthsRef.current.clear();
     setMeasuredCount(0);
