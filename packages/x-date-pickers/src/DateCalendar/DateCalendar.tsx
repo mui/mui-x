@@ -65,7 +65,7 @@ function useDateCalendarDefaultizedProps(
 const DateCalendarRoot = styled(PickerViewRoot, {
   name: 'MuiDateCalendar',
   slot: 'Root',
-})<{ ownerState: PickerOwnerState }>({
+})<{ ownerState: PickerOwnerState & { displayWeekNumber: boolean } }>({
   display: 'flex',
   flexDirection: 'column',
   height: VIEW_HEIGHT,
@@ -325,12 +325,16 @@ export const DateCalendar = React.forwardRef(function DateCalendar(
   }, [focusedView, setFocusedView, view]);
 
   const selectedDays = React.useMemo(() => [value], [value]);
+  const rootOwnerState = {
+    ...ownerState,
+    displayWeekNumber: Boolean(displayWeekNumber),
+  };
 
   return (
     <DateCalendarRoot
       ref={ref}
       className={clsx(classes.root, className)}
-      ownerState={ownerState}
+      ownerState={rootOwnerState}
       {...other}
     >
       <CalendarHeader {...calendarHeaderProps} slots={slots} slotProps={slotProps} />

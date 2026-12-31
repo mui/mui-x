@@ -1,4 +1,4 @@
-// eslint-disable-next-line no-restricted-imports
+// eslint-disable-next-line no-restricted-imports, import/export
 export * from '@mui/x-date-pickers';
 
 export * from './DateRangePickerDay';
@@ -35,3 +35,5 @@ export * from './models';
 export * from './hooks';
 export * from './validation';
 export * from './managers';
+// eslint-disable-next-line import/export
+export { unstable_enhanceDensity } from './density';

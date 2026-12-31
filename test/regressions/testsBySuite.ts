@@ -139,6 +139,22 @@ Object.keys(pickersImports).forEach((path: string) => {
   });
 });
 
+const treeViewImports = import.meta.glob<React.ComponentType>('./tree-view/**/*.{js,tsx}', {
+  eager: true,
+  import: 'default',
+});
+Object.keys(treeViewImports).forEach((path: string) => {
+  const name = removeExtension(path.replace('./tree-view/', ''));
+  const suite = `test-regressions-tree-view`;
+
+  tests.push({
+    path,
+    suite,
+    name,
+    case: treeViewImports[path],
+  });
+});
+
 const schedulerImports = import.meta.glob<React.ComponentType>('./scheduler/**/*.{js,tsx}', {
   eager: true,
   import: 'default',
