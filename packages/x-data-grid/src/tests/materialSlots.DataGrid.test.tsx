@@ -1,8 +1,9 @@
 import * as React from 'react';
-import { createRenderer, screen } from '@mui/internal-test-utils';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
+import { createRenderer, fireEvent, screen } from '@mui/internal-test-utils';
 import { DataGrid } from '@mui/x-data-grid';
 import type { DataGridProps, GridColDef, GridFilterModel } from '@mui/x-data-grid';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import materialSlots from '../material';
 
 describe('<DataGrid /> - Material Slots', () => {
@@ -29,6 +30,26 @@ describe('<DataGrid /> - Material Slots', () => {
   };
 
   describe('BaseTextField', () => {
+    it('resolves theme defaults and gives explicit material props priority', () => {
+      const Field = materialSlots.baseTextField;
+      const theme = createTheme({
+        components: { MuiTextField: { defaultProps: { variant: 'filled', size: 'small' } } },
+      });
+      render(
+        <ThemeProvider theme={theme}>
+          <Field label="Default" />
+          <Field label="Override" size="small" material={{ variant: 'standard', size: 'medium' }} />
+        </ThemeProvider>,
+      );
+
+      const defaultInput = screen.getByRole('textbox', { name: 'Default' });
+      expect(defaultInput.closest('.MuiFilledInput-root')).not.to.equal(null);
+      expect(defaultInput.closest('.MuiInputBase-sizeSmall')).not.to.equal(null);
+      const overridden = screen.getByRole('textbox', { name: 'Override' });
+      expect(overridden.closest('.MuiInput-root')).not.to.equal(null);
+      expect(overridden.closest('.MuiInputBase-sizeSmall')).to.equal(null);
+    });
+
     it('should forward slotProps.htmlInput to the native input', () => {
       render(
         <TestDataGrid
@@ -95,6 +116,58 @@ describe('<DataGrid /> - Material Slots', () => {
         />,
       );
       expect(screen.getByTestId('from-slotProps')).not.to.equal(null);
+    });
+  });
+
+  describe('BaseSelect', () => {
+    const Select = materialSlots.baseSelect;
+    const Option = materialSlots.baseSelectOption;
+
+    it('keeps the label associated with a native select', () => {
+      render(
+        <Select
+          native
+          id="brand"
+          labelId="brand-label"
+          label="Brand"
+          value="nike"
+          onChange={vi.fn()}
+        >
+          <Option native value="nike">
+            Nike
+          </Option>
+        </Select>,
+      );
+      const select = screen.getByRole('combobox', { name: 'Brand' });
+      expect(select.tagName).to.equal('SELECT');
+      expect(select.getAttribute('id')).to.equal('brand');
+    });
+
+    it('forwards multiple values and custom rendering to the non-native select', () => {
+      const onOpen = vi.fn();
+      render(
+        <Select
+          id="brands"
+          labelId="brands-label"
+          label="Brands"
+          multiple
+          onOpen={onOpen}
+          value={['nike', 'adidas']}
+          renderValue={(values) => values.join(' / ')}
+        >
+          <Option native={false} value="nike">
+            Nike
+          </Option>
+          <Option native={false} value="adidas">
+            Adidas
+          </Option>
+        </Select>,
+      );
+      const select = screen.getByRole('combobox', { name: /Brands/ });
+      expect(select.textContent).to.equal('nike / adidas');
+      fireEvent.mouseDown(select, { button: 0 });
+      expect(onOpen).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('listbox')).not.to.equal(null);
     });
   });
 
@@ -190,6 +263,26 @@ describe('<DataGrid /> - Material Slots', () => {
     const multiSelectFilterModel: GridFilterModel = {
       items: [{ field: 'brand', operator: 'isAnyOf' }],
     };
+
+    it('uses the column label for selected object options', () => {
+      render(
+        <TestDataGrid
+          columns={[
+            {
+              field: 'brand',
+              type: 'singleSelect',
+              valueOptions: [{ value: 'nk', label: 'Nike' }],
+              getOptionLabel: (option) =>
+                typeof option === 'object' ? `Brand ${option.label}` : String(option),
+            },
+          ]}
+          filterModel={{ items: [{ field: 'brand', operator: 'isAnyOf', value: ['nk'] }] }}
+          slotProps={{ panel: { open: true } }}
+        />,
+      );
+
+      expect(screen.getByText('Brand Nike').closest('.MuiChip-root')).not.to.equal(null);
+    });
 
     it('rootProps.slotProps.baseTextField should apply to Autocomplete inner TextField', () => {
       render(
