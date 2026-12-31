@@ -21,6 +21,7 @@ import type {
   ChartsRotationAxisProps,
 } from '@mui/x-charts/internals';
 import type { ScaleName, SeriesItemIdentifierWithType } from '@mui/x-charts/models';
+import getRadialBarAtPosition from '../../RadialBarChart/seriesConfig/getItemAtPosition';
 
 /**
  * For a continuous rotation axis, find the two data indices that bracket the pointer's angle position.
@@ -390,6 +391,11 @@ export default function getItemAtPosition(
     }
   }
 
-  // Step 4: No area matched — return the closest line regardless of threshold.
+  // Step 4: In mixed charts, a bar under the pointer wins over a line that is not close to it.
+  if (getRadialBarAtPosition(state, point)) {
+    return undefined;
+  }
+
+  // Step 5: Nothing matched, return the closest line regardless of threshold.
   return closestItem;
 }

@@ -7,6 +7,7 @@ export * from './RadialBarChart';
 // eslint-disable-next-line @typescript-eslint/naming-convention
 export const Unstable_RadialBarChart = RadialBarChart;
 export * from './RadialBarPlot';
+export * from './FocusedRadialBar';
 export {
   type RadialBarClasses,
   type RadialBarClassKey,

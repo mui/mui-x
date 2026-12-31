@@ -1,3 +1,4 @@
+import clamp from '@mui/utils/clamp';
 import { findMinMax, getBandSize } from '@mui/x-charts/internals';
 import type {
   ChartSeriesDefaultized,
@@ -13,6 +14,15 @@ export interface RadialBarGeometry {
   endAngle: number;
   innerRadius: number;
   outerRadius: number;
+}
+
+/** Clamps a coordinate to the axis range, so nothing is drawn past the axis limits. */
+export function clampToAxisRange(
+  coordinate: number,
+  axis: ComputedAxis<ScaleName, any, ChartsRadialAxisProps>,
+) {
+  const [min, max] = findMinMax(axis.scale.range() as number[]);
+  return clamp(coordinate, min, max);
 }
 
 export function getRadialBarGeometry(
@@ -53,8 +63,14 @@ export function getRadialBarGeometry(
 
   const reverse = valueAxis.reverse ?? false;
   const isPositive = reverse ? seriesValue < 0 : seriesValue > 0;
-  const valueStart = isPositive ? maxValueCoord - barSize : minValueCoord;
-  const valueEnd = isPositive ? maxValueCoord : minValueCoord + barSize;
+  const valueStart = clampToAxisRange(
+    isPositive ? maxValueCoord - barSize : minValueCoord,
+    valueAxis,
+  );
+  const valueEnd = clampToAxisRange(
+    isPositive ? maxValueCoord : minValueCoord + barSize,
+    valueAxis,
+  );
 
   const baseStart =
     baseAxis.scale(baseAxis.data![dataIndex])! + stackingGroup.index * (bandSlice + offset);

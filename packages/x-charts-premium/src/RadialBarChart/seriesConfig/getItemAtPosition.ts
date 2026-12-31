@@ -13,6 +13,7 @@ import type {
   UseChartPolarAxisSignature,
 } from '@mui/x-charts/internals';
 import type { SeriesItemIdentifierWithType } from '@mui/x-charts/models';
+import { clampToAxisRange } from '../getRadialBarGeometry';
 
 export default function getItemAtPosition(
   state: ChartState<[UseChartPolarAxisSignature]>,
@@ -77,8 +78,8 @@ export default function getItemAtPosition(
         continue;
       }
 
-      const continuousMin = Math.min(start, end);
-      const continuousMax = Math.max(start, end);
+      const continuousMin = clampToAxisRange(Math.min(start, end), continuousAxis);
+      const continuousMax = clampToAxisRange(Math.max(start, end), continuousAxis);
 
       if (valueCoordinate >= continuousMin && valueCoordinate <= continuousMax) {
         return {

@@ -38,6 +38,7 @@ import type {
 import { ChartsRadialDataProviderPremium } from '../ChartsRadialDataProviderPremium';
 import type { ChartsRadialDataProviderPremiumProps } from '../ChartsRadialDataProviderPremium';
 import type { RadialLineSeriesType } from '../models/seriesType/radialLine';
+import { FocusedRadialLineMark } from './FocusedRadialLineMark';
 
 export interface RadialLineChartSlots
   extends
@@ -167,6 +168,7 @@ const RadialLineChart = React.forwardRef(function RadialLineChart(
           <ChartsRadiusAxis />
           <RadialMarkPlot />
           <RadialLineHighlightPlot slots={props.slots} slotProps={props.slotProps} />
+          <FocusedRadialLineMark />
           <ChartsClipPath {...clipPathProps} />
           {children}
         </ChartsSurface>

@@ -128,6 +128,40 @@ describe.skipIf(isJSDOM)('<RadialLineChart /> - keyboard axis tooltip', () => {
   });
 });
 
+describe('<RadialLineChart /> - focus indicator', () => {
+  const { render } = createRenderer();
+
+  it('outlines the focused point', async () => {
+    const { container, user } = render(
+      <RadialLineChart
+        height={300}
+        width={300}
+        series={[{ data: [10, 20, 30, 40], showMark: true }]}
+        rotationAxis={[{ scaleType: 'point', data: ['A', 'B', 'C', 'D'] }]}
+      />,
+    );
+    const focusIndicatorSelector = 'rect[fill="none"][stroke-width="2"]';
+
+    expect(container.querySelector(focusIndicatorSelector)).to.equal(null);
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('[ArrowRight]');
+
+    const mark = container.querySelector(`.${radialLineClasses.mark}`)!;
+    const focusIndicator = container.querySelector(focusIndicatorSelector)!;
+    const width = Number(focusIndicator.getAttribute('width'));
+
+    expect(Number(focusIndicator.getAttribute('x')) + width / 2).to.be.closeTo(
+      Number(mark.getAttribute('cx')),
+      0.01,
+    );
+    expect(Number(focusIndicator.getAttribute('y')) + width / 2).to.be.closeTo(
+      Number(mark.getAttribute('cy')),
+      0.01,
+    );
+  });
+});
+
 describe('<RadialLineChart /> - series of different lengths', () => {
   const { render } = createRenderer();
 

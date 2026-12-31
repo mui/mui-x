@@ -17,6 +17,7 @@ import { useChartsRadialDataProviderPremiumProps } from './useChartsRadialDataPr
 import { RADIAL_PREMIUM_PLUGINS } from './ChartsRadialDataProviderPremium.plugins';
 import type { RadialPremiumPluginSignatures } from './ChartsRadialDataProviderPremium.plugins';
 import { radialLineSeriesConfig } from '../RadialLineChart/seriesConfig';
+import { radialBarSeriesConfig } from '../RadialBarChart/seriesConfig';
 
 const packageInfo = {
   releaseDate: '__RELEASE_INFO__',
@@ -44,8 +45,9 @@ export type ChartsRadialDataProviderPremiumProps<
     slotProps?: Partial<ChartsRadialDataProviderPremiumSlotProps>;
   };
 
-const defaultRadialPremiumSeriesConfig: ChartSeriesConfig<'radialLine'> = {
+const defaultRadialPremiumSeriesConfig: ChartSeriesConfig<'radialLine' | 'radialBar'> = {
   radialLine: radialLineSeriesConfig,
+  radialBar: radialBarSeriesConfig,
 };
 
 /**
