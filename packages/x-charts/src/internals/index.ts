@@ -75,6 +75,7 @@ export * from './getChartPoint';
 export * from './plugins/featurePlugins/useChartPolarAxis/coordinateTransformation';
 export * from './isDefined';
 export * from './isElement';
+export * from './cleanId';
 export * from './getScale';
 export * from './getAsNumber';
 export * from './stacking';

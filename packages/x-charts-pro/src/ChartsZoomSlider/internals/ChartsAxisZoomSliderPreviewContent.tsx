@@ -1,6 +1,7 @@
 import * as React from 'react';
-import { selectorChartSeriesProcessed, useStore } from '@mui/x-charts/internals';
+import { cleanId, selectorChartSeriesProcessed, useStore } from '@mui/x-charts/internals';
 import type { AxisId, SeriesId } from '@mui/x-charts/internals';
+import useId from '@mui/utils/useId';
 import { seriesPreviewPlotMap } from './seriesPreviewPlotMap';
 
 export interface ChartsAxisZoomSliderPreviewContentProps {
@@ -20,9 +21,10 @@ export function ChartsAxisZoomSliderPreviewContent(props: ChartsAxisZoomSliderPr
 
   const store = useStore();
   const processedSeries = store.use(selectorChartSeriesProcessed);
+  const id = useId();
 
   const children: React.JSX.Element[] = [];
-  const clipId = `zoom-preview-mask-${axisId}`;
+  const clipId = cleanId(`zoom-preview-clip-${axisId}-${id}`);
 
   for (const [seriesType, Component] of seriesPreviewPlotMap) {
     const hasSeries = (processedSeries[seriesType]?.seriesOrder?.length ?? 0) > 0;
