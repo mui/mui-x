@@ -220,28 +220,32 @@ Inside the menu:
 
 ## Event context menu
 
-Right-clicking an event, or pressing <kbd class="key">Shift</kbd>+<kbd class="key">F10</kbd> or the <kbd class="key">Menu</kbd> key while it is focused, opens a context menu with **Edit** and **Delete** actions.
+Right-clicking an event, or pressing <kbd class="key">Shift</kbd>+<kbd class="key">F10</kbd> or the <kbd class="key">Menu</kbd> key while it is focused, opens the event context menu.
 
 - The menu exposes `role="menu"` (via MUI's `Menu`) with a localized `aria-label` (default: `"Event actions"`).
 - **Edit** opens the event dialog directly, the same as clicking the event on a mouse/trackpad.
+- **Duplicate** creates a separate event at the same time. For a recurring event, it duplicates only the occurrence you selected.
+- **Copy** lets you paste the event more than once. **Cut** moves the original event when you paste it. For a recurring event, both actions apply to the whole series.
 - **Delete** opens a confirmation dialog before removing the event, unless `eventDeletion={{ confirmation: false }}` is set. For a recurring event it opens the recurring scope confirmation dialog instead, the same as the Delete action in the event dialog and the armed-event toolbar.
 - After **Delete** removes the event, focus moves as described for the [delete confirmation dialog](#editable-dialog). In the More Events popover, it moves to the next event instead (see [More Events popover](#more-events-popover)).
 - If the event is removed while the menu is open, for example by an update of the `events` prop, the menu closes and focus moves the same way as after **Delete**.
-- For a read-only event, **Edit** is replaced by **Show details** — it opens the same read-only view a click would, and **Delete** is omitted, matching every other surface's mutation gate (the dialog swaps to its read-only content, and the armed toolbar never appears for one).
+- For a read-only event, **Show details** replaces **Edit**. You can still copy the event, but you can't cut or delete it.
+- Disabling event creation hides **Duplicate** and **Copy**. You can still cut an event if its dates are editable.
 
-The menu is suppressed on a coarse pointer (touch): activating an event there arms its toolbar instead of opening the dialog directly — which already exposes Edit and Delete — so right-click falls through to that same behavior rather than opening a redundant menu. This check is on pointer type alone; it doesn't depend on which view or layout is rendering the event.
+On a coarse pointer (touch), activating an event opens its toolbar instead of the context menu.
 
 ## Grid context menu
 
-Right-clicking the grid outside any event, or pressing <kbd class="key">Shift</kbd>+<kbd class="key">F10</kbd> or the <kbd class="key">Menu</kbd> key on a focused cell (or a focused row of events in the Event Timeline), opens a context menu with a **New event** action.
+Right-clicking the grid outside any event, or pressing <kbd class="key">Shift</kbd>+<kbd class="key">F10</kbd> or the <kbd class="key">Menu</kbd> key on a focused cell (or a focused row of events in the Event Timeline), opens a context menu when at least one action is available.
 It's available in the day, week, and month views of the Event Calendar, and in the Event Timeline.
 
 - The menu exposes `role="menu"` (via MUI's `Menu`) with a localized `aria-label` (default: `"Grid actions"`).
 - **New event** starts the same creation flow as clicking (or double-clicking) the grid: the event starts at the right-clicked time in the day and week views, on the right-clicked day in the month view and the all-day row, and in the right-clicked resource row in the Event Timeline.
-- When event creation is disabled (`eventCreation={false}` or `readOnly`), the menu has no action, so it doesn't open and the browser's native context menu is shown instead.
+- **Paste** appears after you copy or cut an event, if the destination allows the change. In the month view, a timed event keeps its time of day. In the Event Timeline, pasting a booking with several resources replaces only the row you copied or cut it from.
+- With `eventCreation={false}`, you can still paste a cut event because it moves the original. If no action is available, the browser opens its own context menu.
 - Right-clicking an event still opens the [event context menu](#event-context-menu).
 - Like the event context menu, the menu is suppressed on a coarse pointer (touch).
-- From the keyboard, **New event** creates the same event as <kbd class="key">C</kbd> on the focused cell. In the Event Timeline, the event starts at the start of the visible range, in the focused row.
+- From the keyboard, **Paste** targets the same date and resource as **New event**. **New event** creates the same event as <kbd class="key">C</kbd> on the focused cell. In the Event Timeline, the event starts at the start of the visible range, in the focused row.
 
 ## Localization of ARIA labels
 
@@ -265,10 +269,14 @@ The following keys are specifically relevant to accessibility:
   // Event context menu
   eventContextMenuAriaLabel: 'Event actions',
   showEventDetails: 'Show details',
+  duplicateEvent: 'Duplicate',
+  copyEvent: 'Copy',
+  cutEvent: 'Cut',
 
   // Grid context menu
   gridContextMenuAriaLabel: 'Grid actions',
   newEvent: 'New event',
+  pasteEvent: 'Paste',
 
   // Events
   eventAriaLabelTimeRange: (start, end) => `${start} to ${end}`,

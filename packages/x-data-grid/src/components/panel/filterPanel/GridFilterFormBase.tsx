@@ -491,7 +491,10 @@ const GridFilterFormBase = forwardRef<HTMLDivElement, GridFilterFormBaseProps>(
             disabled={readOnly}
             {...rootProps.slotProps?.baseIconButton}
           >
-            <rootProps.slots.filterPanelDeleteIcon fontSize="small" />
+            <rootProps.slots.filterPanelDeleteIcon
+              fontSize="small"
+              {...rootProps.slotProps?.baseIcon}
+            />
           </rootProps.slots.baseIconButton>
         </FilterFormDeleteIcon>
         <FilterFormLogicOperatorInput

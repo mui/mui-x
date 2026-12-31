@@ -511,9 +511,27 @@
       "isGlobal": false
     },
     {
+      "key": "eventContextMenuCopyItem",
+      "className": "MuiEventCalendar-eventContextMenuCopyItem",
+      "description": "Styles applied to the event context menu copy item element.",
+      "isGlobal": false
+    },
+    {
+      "key": "eventContextMenuCutItem",
+      "className": "MuiEventCalendar-eventContextMenuCutItem",
+      "description": "Styles applied to the event context menu cut item element.",
+      "isGlobal": false
+    },
+    {
       "key": "eventContextMenuDeleteItem",
       "className": "MuiEventCalendar-eventContextMenuDeleteItem",
       "description": "Styles applied to the event context menu delete item element.",
+      "isGlobal": false
+    },
+    {
+      "key": "eventContextMenuDuplicateItem",
+      "className": "MuiEventCalendar-eventContextMenuDuplicateItem",
+      "description": "Styles applied to the event context menu duplicate item element.",
       "isGlobal": false
     },
     {
@@ -916,6 +934,12 @@
       "key": "gridContextMenuNewEventItem",
       "className": "MuiEventCalendar-gridContextMenuNewEventItem",
       "description": "Styles applied to the grid context menu new event item element.",
+      "isGlobal": false
+    },
+    {
+      "key": "gridContextMenuPasteItem",
+      "className": "MuiEventCalendar-gridContextMenuPasteItem",
+      "description": "Styles applied to the grid context menu paste item element.",
       "isGlobal": false
     },
     {

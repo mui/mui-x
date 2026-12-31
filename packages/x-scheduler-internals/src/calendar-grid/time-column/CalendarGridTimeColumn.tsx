@@ -99,26 +99,31 @@ export const CalendarGridTimeColumn = React.forwardRef(function CalendarGridTime
   const targetCreationConfig = useStore(store, schedulerEventSelectors.creationConfig);
   const eventCreationProps = useEventCreation(targetCreationConfig, getPointerPlaceholderFields);
 
+  const getKeyboardPlaceholderFields = ({
+    creationConfig,
+    timezone,
+  }: Omit<GetCreationPlaceholderParams, 'event'>) => {
+    const noon = toEpochMs(value.toPlainDateTime({ hour: 12 }), timezone);
+    // Keep the default creation anchor inside the visible window when the view limits its hour range.
+    const anchor = noon < start || noon >= end ? start : noon;
+    return {
+      surfaceType: 'time-grid' as const,
+      start: anchor,
+      end: addDuration(anchor, creationConfig.duration, creationConfig.durationUnit, timezone),
+      resourceId: null,
+    };
+  };
+
   const triggerKeyboardCreation = useKeyboardEventCreation(
     targetCreationConfig,
-    ({ creationConfig, timezone }) => {
-      const noon = toEpochMs(value.toPlainDateTime({ hour: 12 }), timezone);
-      // Keep the default creation anchor inside the visible window when the view limits its hour range.
-      const anchor = noon < start || noon >= end ? start : noon;
-      return {
-        surfaceType: 'time-grid' as const,
-        start: anchor,
-        end: addDuration(anchor, creationConfig.duration, creationConfig.durationUnit, timezone),
-        resourceId: null,
-      };
-    },
+    getKeyboardPlaceholderFields,
   );
-
-  const contextMenuProps = useEventCreationContextMenu(
-    targetCreationConfig,
-    getPointerPlaceholderFields,
-    triggerKeyboardCreation,
-  );
+  const contextMenuProps = useEventCreationContextMenu({
+    creationConfig: targetCreationConfig,
+    getPointerTarget: (params) => ({ fields: getPointerPlaceholderFields(params) }),
+    getKeyboardPlaceholder: getKeyboardPlaceholderFields,
+    addPropertiesToDroppedEvent,
+  });
 
   const keyboardProps = useCalendarGridCellKeyboard({
     rowType: 'time-grid',

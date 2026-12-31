@@ -43,7 +43,9 @@ function GridColumnMenuHideItem(props: GridColumnMenuItemProps) {
     <rootProps.slots.baseMenuItem
       onClick={toggleColumn}
       disabled={disabled}
-      iconStart={<rootProps.slots.columnMenuHideIcon fontSize="small" />}
+      iconStart={
+        <rootProps.slots.columnMenuHideIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
+      }
     >
       {apiRef.current.getLocaleText('columnMenuHideColumn')}
     </rootProps.slots.baseMenuItem>

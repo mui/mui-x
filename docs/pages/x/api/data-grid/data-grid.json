@@ -743,6 +743,12 @@
       "class": null
     },
     {
+      "name": "baseIcon",
+      "description": "The custom SvgIcon component used to render the default icons.",
+      "default": "SvgIcon",
+      "class": null
+    },
+    {
       "name": "baseIconButton",
       "description": "The custom IconButton component used in the grid.",
       "default": "IconButton",

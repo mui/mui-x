@@ -53,9 +53,13 @@ const trTRDialog: SchedulerDialogTranslations = {
   cancel: 'İptal',
   editEvent: 'Etkinliği düzenle',
   showEventDetails: 'Ayrıntıları göster',
+  // duplicateEvent: 'Duplicate',
+  // copyEvent: 'Copy',
+  // cutEvent: 'Cut',
   eventContextMenuAriaLabel: 'Etkinlik işlemleri',
   // gridContextMenuAriaLabel: 'Grid actions',
   // newEvent: 'New event',
+  // pasteEvent: 'Paste',
   descriptionLabel: 'Açıklama',
   endDateLabel: 'Bitiş tarihi',
   endTimeLabel: 'Bitiş saati',
@@ -163,7 +167,7 @@ const trTRCalendar: SchedulerCalendarTranslations = {
   months: 'Aylar',
   weeks: 'Haftalar',
   years: 'Yıllar',
-  // viewSwitcherAriaLabel: 'Views',
+  viewSwitcherAriaLabel: 'Görünümler',
 
   // DateNavigator
   closeSidePanel: 'Yan paneli kapat',
@@ -187,22 +191,18 @@ const trTRCalendar: SchedulerCalendarTranslations = {
   weekdaySaturday: 'Cumartesi',
 
   // Grid cells
-  // calendarGridAriaLabel: range => `${range}, events calendar`,
-  // gridCellAriaLabel: (date, eventCount) => {
-  //   if (eventCount === 0) {
-  //     return `${date}, has no events`;
-  //   }
-  //   return `${date}, has ${eventCount === 1 ? '1 event' : `${eventCount} events`}`;
-  // },
+  calendarGridAriaLabel: (range) => `${range}, etkinlik takvimi`,
+  gridCellAriaLabel: (date, eventCount) =>
+    eventCount === 0 ? `${date}, etkinlik yok` : `${date}, ${eventCount} etkinlik`,
 
   // WeekView
   allDay: 'Tüm gün',
-  // dayGridLabel: 'All-day and multi-day events',
-  // timeGridLabel: 'Timed events',
-  // gridHeaderRowLabel: 'Days',
+  dayGridLabel: 'Tüm gün ve birden çok gün süren etkinlikler',
+  timeGridLabel: 'Saatli etkinlikler',
+  gridHeaderRowLabel: 'Günler',
 
   // MonthView
-  // goToDay: date => `Go to ${date}`,
+  goToDay: (date) => `${date} tarihine git`,
   hiddenEvents: (hiddenEventsCount) => `${hiddenEventsCount} tane daha`,
   nextTimeSpan: (timeSpan) => `Sonraki ${timeSpanNames[timeSpan] ?? timeSpan}`,
   previousTimeSpan: (timeSpan) => `Önceki ${timeSpanNames[timeSpan] ?? timeSpan}`,
@@ -214,7 +214,7 @@ const trTRCalendar: SchedulerCalendarTranslations = {
 
   // EventItem
   eventItemMultiDayLabel: (endDate) => `Bitiş: ${endDate}`,
-  // eventItemEndTimeLabel: endTime => `Until ${endTime}`,
+  eventItemEndTimeLabel: (endTime) => `Bitiş saati: ${endTime}`,
 
   // MiniCalendar
   miniCalendarLabel: 'Takvim',
@@ -223,7 +223,7 @@ const trTRCalendar: SchedulerCalendarTranslations = {
 
   // Main calendar region
   calendarContentAriaLabel: 'Takvim içeriği',
-  // visibleRangeAnnouncement: (view, range) => `${view} view, ${range}`,
+  visibleRangeAnnouncement: (view, range) => `${view} görünümü, ${range}`,
 
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Kaynak adı',

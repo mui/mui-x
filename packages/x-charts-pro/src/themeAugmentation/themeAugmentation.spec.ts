@@ -88,3 +88,25 @@ createTheme({
     },
   },
 });
+
+createTheme({
+  components: {
+    MuiScatterChartPro: {
+      defaultProps: {
+        slotProps: {
+          baseIcon: { fontSize: 'medium' },
+        },
+      },
+    },
+    MuiBarChartPro: {
+      defaultProps: {
+        slotProps: {
+          baseIcon: {
+            // @ts-expect-error invalid baseIcon fontSize
+            fontSize: 'huge',
+          },
+        },
+      },
+    },
+  },
+});

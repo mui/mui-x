@@ -78,9 +78,7 @@ export const useGridStrategyProcessing = (apiRef: RefObject<GridPrivateApiCommon
   >(
     (strategyName, processorName, processor: GridStrategyProcessor<any>) => {
       const cleanup = () => {
-        const { [strategyName]: removedPreProcessor, ...otherProcessors } =
-          strategiesCache.current[processorName]!;
-        strategiesCache.current[processorName] = otherProcessors;
+        delete strategiesCache.current[processorName]![strategyName];
       };
 
       if (!strategiesCache.current[processorName]) {

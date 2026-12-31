@@ -55,49 +55,64 @@ function GridPivotPanelFieldMenu(props: GridPivotPanelFieldMenuProps) {
       {
         key: 'up',
         label: apiRef.current.getLocaleText('pivotMenuMoveUp'),
-        icon: <rootProps.slots.pivotMenuMoveUpIcon />,
+        icon: <rootProps.slots.pivotMenuMoveUpIcon {...rootProps.slotProps?.baseIcon} />,
         disabled: !canMoveUp,
       },
       {
         key: 'down',
         label: apiRef.current.getLocaleText('pivotMenuMoveDown'),
-        icon: <rootProps.slots.pivotMenuMoveDownIcon />,
+        icon: <rootProps.slots.pivotMenuMoveDownIcon {...rootProps.slotProps?.baseIcon} />,
         disabled: !canMoveDown,
       },
       { divider: true },
       {
         key: 'top',
         label: apiRef.current.getLocaleText('pivotMenuMoveToTop'),
-        icon: <rootProps.slots.pivotMenuMoveToTopIcon />,
+        icon: <rootProps.slots.pivotMenuMoveToTopIcon {...rootProps.slotProps?.baseIcon} />,
         disabled: !canMoveUp,
       },
       {
         key: 'bottom',
         label: apiRef.current.getLocaleText('pivotMenuMoveToBottom'),
-        icon: <rootProps.slots.pivotMenuMoveToBottomIcon />,
+        icon: <rootProps.slots.pivotMenuMoveToBottomIcon {...rootProps.slotProps?.baseIcon} />,
         disabled: !canMoveDown,
       },
       { divider: true },
       {
         key: 'rows',
         label: apiRef.current.getLocaleText('pivotMenuRows'),
-        icon: modelKey === 'rows' ? <rootProps.slots.pivotMenuCheckIcon /> : <span />,
+        icon:
+          modelKey === 'rows' ? (
+            <rootProps.slots.pivotMenuCheckIcon {...rootProps.slotProps?.baseIcon} />
+          ) : (
+            <span />
+          ),
       },
       {
         key: 'columns',
         label: apiRef.current.getLocaleText('pivotMenuColumns'),
-        icon: modelKey === 'columns' ? <rootProps.slots.pivotMenuCheckIcon /> : <span />,
+        icon:
+          modelKey === 'columns' ? (
+            <rootProps.slots.pivotMenuCheckIcon {...rootProps.slotProps?.baseIcon} />
+          ) : (
+            <span />
+          ),
       },
       {
         key: 'values',
         label: apiRef.current.getLocaleText('pivotMenuValues'),
-        icon: modelKey === 'values' ? <rootProps.slots.pivotMenuCheckIcon /> : <span />,
+        icon:
+          modelKey === 'values' ? (
+            <rootProps.slots.pivotMenuCheckIcon {...rootProps.slotProps?.baseIcon} />
+          ) : (
+            <span />
+          ),
       },
       { divider: true },
       {
         key: null,
         label: apiRef.current.getLocaleText('pivotMenuRemove'),
-        icon: <rootProps.slots.pivotMenuRemoveIcon />,
+        icon: <rootProps.slots.pivotMenuRemoveIcon {...rootProps.slotProps?.baseIcon} />,
       },
     ];
   }, [isAvailableField, apiRef, rootProps, canMoveUp, canMoveDown, modelKey]);
@@ -172,9 +187,9 @@ function GridPivotPanelFieldMenu(props: GridPivotPanelFieldMenuProps) {
         ref={triggerRef}
       >
         {isAvailableField ? (
-          <rootProps.slots.pivotMenuAddIcon fontSize="small" />
+          <rootProps.slots.pivotMenuAddIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
         ) : (
-          <rootProps.slots.columnMenuIcon fontSize="small" />
+          <rootProps.slots.columnMenuIcon fontSize="small" {...rootProps.slotProps?.baseIcon} />
         )}
       </rootProps.slots.baseIconButton>
 

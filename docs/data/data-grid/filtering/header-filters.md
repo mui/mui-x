@@ -58,6 +58,12 @@ The demo below uses the `renderHeaderFilter()` method to hide the header filter 
 
 {{"component": "file://./demos/custom-header-filter-single-data-grid-pro/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
+:::warning
+`apiRef.current.upsertFilterItem()` uses the `id` of the [filter item](/x/react-data-grid/filtering/#structure-of-the-model) to decide whether to update an existing item or add a new one.
+When your custom header filter creates a filter item, give it a unique `id`, such as the column's `field`.
+Without an `id`, using the same component in a second column replaces the filter of the first one.
+:::
+
 ### All header filter cells in every column
 
 Use `slots.headerFilterCell` to override all header filter cells in the row with a custom component:

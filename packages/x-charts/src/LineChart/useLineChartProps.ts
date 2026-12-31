@@ -96,6 +96,8 @@ export const useLineChartProps = (props: LineChartProps) => {
     skipAnimation,
     brushConfig,
     plugins: LINE_CHART_PLUGINS,
+    slots,
+    slotProps,
   };
 
   const gridProps: ChartsGridProps = {

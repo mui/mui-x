@@ -118,11 +118,7 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
           allDay: true,
         };
 
-  const getPointerPlaceholderFields = ({
-    event,
-    creationConfig,
-    timezone,
-  }: GetCreationPlaceholderParams) => {
+  const getPointerTarget = ({ event, creationConfig, timezone }: GetCreationPlaceholderParams) => {
     const offsetMs = getCursorPositionInElementMs({
       input: { clientX: event.clientX },
       elementRef: dropTargetRef,
@@ -137,10 +133,14 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
       timezone,
     );
     return {
-      surfaceType: 'timeline' as const,
-      ...getCreationBounds(startTimestamp, creationConfig, timezone),
-      resourceId,
-      lockSurfaceType: true,
+      // A day preset rounds new events to midnight, but a timed paste keeps the cursor time.
+      pasteStart: startTimestamp,
+      fields: {
+        surfaceType: 'timeline' as const,
+        ...getCreationBounds(startTimestamp, creationConfig, timezone),
+        resourceId,
+        lockSurfaceType: true,
+      },
     };
   };
 
@@ -150,29 +150,37 @@ export const TimelineGridEventRow = React.forwardRef(function TimelineGridEventR
     !createsTimedEvents,
     resourceId,
   );
-  const eventCreationProps = useEventCreation(targetCreationConfig, getPointerPlaceholderFields);
+  const eventCreationProps = useEventCreation(
+    targetCreationConfig,
+    (params) => getPointerTarget(params).fields,
+  );
+
+  const getKeyboardPlaceholderFields = ({
+    creationConfig,
+    timezone,
+  }: Omit<GetCreationPlaceholderParams, 'event'>) => {
+    // Start at the first visible hour: with a trimmed window an event created at
+    // midnight would be hidden. Offset 0 resolves it as a wall-clock hour, which
+    // `addMinutes` from midnight would miss on a DST day.
+    const creationStart = timelineAxisOffsetToTimestamp(config, 0);
+    return {
+      surfaceType: 'timeline' as const,
+      ...getCreationBounds(creationStart, creationConfig, timezone),
+      resourceId,
+      lockSurfaceType: true,
+    };
+  };
 
   const triggerKeyboardCreation = useKeyboardEventCreation(
     targetCreationConfig,
-    ({ creationConfig, timezone }) => {
-      // Start at the first visible hour: with a trimmed window an event created at
-      // midnight would be hidden. Offset 0 resolves it as a wall-clock hour, which
-      // `addMinutes` from midnight would miss on a DST day.
-      const creationStart = timelineAxisOffsetToTimestamp(config, 0);
-      return {
-        surfaceType: 'timeline' as const,
-        ...getCreationBounds(creationStart, creationConfig, timezone),
-        resourceId,
-        lockSurfaceType: true,
-      };
-    },
+    getKeyboardPlaceholderFields,
   );
-
-  const contextMenuProps = useEventCreationContextMenu(
-    targetCreationConfig,
-    getPointerPlaceholderFields,
-    triggerKeyboardCreation,
-  );
+  const contextMenuProps = useEventCreationContextMenu({
+    creationConfig: targetCreationConfig,
+    getPointerTarget,
+    getKeyboardPlaceholder: getKeyboardPlaceholderFields,
+    isTargetValid: () => eventTimelinePremiumPresetSelectors.config(store.state) === config,
+  });
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (handleKeyDown(event)) {

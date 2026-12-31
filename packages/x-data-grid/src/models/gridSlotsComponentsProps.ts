@@ -118,6 +118,7 @@ interface BaseSlotProps {
   baseTextField: TextFieldProps & BaseTextFieldPropsOverrides;
   baseSwitch: SwitchProps & BaseSwitchPropsOverrides;
   baseButton: ButtonProps & BaseButtonPropsOverrides;
+  baseIcon: GridBaseIconProps;
   baseIconButton: IconButtonProps & BaseIconButtonPropsOverrides;
   baseToggleButton: ToggleButtonProps & BaseToggleButtonPropsOverrides;
   basePagination: PaginationProps & BasePaginationPropsOverrides;

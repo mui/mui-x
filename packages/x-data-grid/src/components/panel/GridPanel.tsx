@@ -4,6 +4,7 @@ import PropTypes from 'prop-types';
 import clsx from 'clsx';
 import { styled } from '@mui/material/styles';
 import generateUtilityClasses from '@mui/utils/generateUtilityClasses';
+import useEnhancedEffect from '@mui/utils/useEnhancedEffect';
 import useEventCallback from '@mui/utils/useEventCallback';
 import { forwardRef } from '@mui/x-internals/forwardRef';
 import { vars } from '../../constants/cssVariables';
@@ -69,8 +70,22 @@ const GridPanel = forwardRef<HTMLDivElement, GridPanelProps>((props, ref) => {
   const [isPlaced, setIsPlaced] = React.useState(false);
   const variablesClass = useCSSVariablesClass();
 
+  const isLayoutActive = React.useRef(false);
+  useEnhancedEffect(() => {
+    isLayoutActive.current = true;
+    return () => {
+      isLayoutActive.current = false;
+    };
+  }, []);
+
   const onDidShow = useEventCallback(() => setIsPlaced(true));
-  const onDidHide = useEventCallback(() => setIsPlaced(false));
+  const onDidHide = useEventCallback(() => {
+    // Suspense cleans up the panel's layout effects before destroying the Popper.
+    // Removing the suspending child here would immediately retry it.
+    if (isLayoutActive.current) {
+      setIsPlaced(false);
+    }
+  });
 
   const handleClickAway = useEventCallback(() => {
     onClose?.();

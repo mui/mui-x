@@ -13,6 +13,13 @@ import type { EventCalendarStore } from '@mui/x-scheduler-internals/use-event-ca
 import { schedulerOtherSelectors } from '@mui/x-scheduler-internals/scheduler-selectors';
 import { eventCalendarClasses } from '../../event-calendar/eventCalendarClasses';
 
+// A closing menu is still mounted. Keep a second click from stealing the restored focus
+// or running the command again during the exit transition.
+export const closingMenuHandlers = {
+  onMouseDown: (event: React.MouseEvent) => event.preventDefault(),
+  onClickCapture: (event: React.MouseEvent) => event.stopPropagation(),
+};
+
 // Both helpers pierce shadow roots, where `document.activeElement` stops at the host.
 
 /** Whether focus is on the document, which is where it lands when the focused element unmounts. */

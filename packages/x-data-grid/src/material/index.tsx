@@ -8,6 +8,7 @@ import MUIBadge from '@mui/material/Badge';
 import MUICheckbox from '@mui/material/Checkbox';
 import MUIChip from '@mui/material/Chip';
 import MUICircularProgress from '@mui/material/CircularProgress';
+import MUISvgIcon from '@mui/material/SvgIcon';
 import MUIDivider from '@mui/material/Divider';
 import MUIInputBase from '@mui/material/InputBase';
 import type { InputBaseProps as MUIInputBaseProps } from '@mui/material/InputBase';
@@ -859,6 +860,7 @@ const baseSlots: GridBaseSlots = {
   baseModal: BaseModal,
   baseTextField: BaseTextField,
   baseButton: BaseButton,
+  baseIcon: MUISvgIcon,
   baseIconButton: BaseIconButton,
   baseToggleButton: BaseToggleButton,
   baseTooltip: BaseTooltip,
