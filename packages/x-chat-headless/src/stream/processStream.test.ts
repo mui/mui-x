@@ -331,6 +331,39 @@ describe('processStream', () => {
     expect(onData).toHaveBeenCalledWith(dataPart);
   });
 
+  it('passes transient data parts to onData without storing them in the message', async () => {
+    const store = new ChatStore();
+    const onData = vi.fn();
+
+    await processStream(
+      store,
+      createStream([
+        { type: 'start', messageId: 'a1' },
+        {
+          type: 'data-weather',
+          id: 'data-1',
+          data: { city: 'Prague', temperatureC: 12 },
+          transient: true,
+        },
+        { type: 'text-start', id: 'text-1' },
+        { type: 'text-delta', id: 'text-1', delta: 'Done' },
+        { type: 'text-end', id: 'text-1' },
+        { type: 'finish', messageId: 'a1' },
+      ]),
+      { onData },
+    );
+
+    expect(store.state.messagesById.a1.parts).toEqual([
+      { type: 'text', text: 'Done', state: 'done' },
+    ]);
+    expect(onData).toHaveBeenCalledWith({
+      type: 'data-weather',
+      id: 'data-1',
+      data: { city: 'Prague', temperatureC: 12 },
+      transient: true,
+    });
+  });
+
   it('appends source and file parts without disturbing the message order', async () => {
     const store = new ChatStore();
 
