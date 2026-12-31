@@ -220,16 +220,17 @@ export const DateCalendar = React.forwardRef(function DateCalendar(
     ownerState,
   });
 
-  const handleDateMonthChange = useEventCallback((newDate: PickerValidDate) => {
-    const startOfMonth = adapter.startOfMonth(newDate);
-    const endOfMonth = adapter.endOfMonth(newDate);
+  const handleMonthOrYearChange = useEventCallback((newDate: PickerValidDate) => {
+    const isYear = view === 'year';
+    const start = isYear ? adapter.startOfYear(newDate) : adapter.startOfMonth(newDate);
+    const end = isYear ? adapter.endOfYear(newDate) : adapter.endOfMonth(newDate);
 
     const closestEnabledDate = isDateDisabled(newDate)
       ? findClosestEnabledDate({
           adapter,
           date: newDate,
-          minDate: adapter.isBefore(minDate, startOfMonth) ? startOfMonth : minDate,
-          maxDate: adapter.isAfter(maxDate, endOfMonth) ? endOfMonth : maxDate,
+          minDate: adapter.isBefore(minDate, start) ? start : minDate,
+          maxDate: adapter.isAfter(maxDate, end) ? end : maxDate,
           disablePast,
           disableFuture,
           isDateDisabled,
@@ -239,37 +240,10 @@ export const DateCalendar = React.forwardRef(function DateCalendar(
 
     if (closestEnabledDate) {
       setValueAndGoToNextView(closestEnabledDate, 'finish');
-      setVisibleDate({ target: closestEnabledDate, reason: 'cell-interaction' });
     } else {
       goToNextView();
-      setVisibleDate({ target: startOfMonth, reason: 'cell-interaction' });
     }
-  });
-
-  const handleDateYearChange = useEventCallback((newDate: PickerValidDate) => {
-    const startOfYear = adapter.startOfYear(newDate);
-    const endOfYear = adapter.endOfYear(newDate);
-
-    const closestEnabledDate = isDateDisabled(newDate)
-      ? findClosestEnabledDate({
-          adapter,
-          date: newDate,
-          minDate: adapter.isBefore(minDate, startOfYear) ? startOfYear : minDate,
-          maxDate: adapter.isAfter(maxDate, endOfYear) ? endOfYear : maxDate,
-          disablePast,
-          disableFuture,
-          isDateDisabled,
-          timezone,
-        })
-      : newDate;
-
-    if (closestEnabledDate) {
-      setValueAndGoToNextView(closestEnabledDate, 'finish');
-      setVisibleDate({ target: closestEnabledDate, reason: 'cell-interaction' });
-    } else {
-      goToNextView();
-      setVisibleDate({ target: startOfYear, reason: 'cell-interaction' });
-    }
+    setVisibleDate({ target: closestEnabledDate ?? start, reason: 'cell-interaction' });
   });
 
   const handleSelectedDayChange = useEventCallback((day: PickerValidDate | null) => {
@@ -301,6 +275,7 @@ export const DateCalendar = React.forwardRef(function DateCalendar(
   };
 
   const commonViewProps = {
+    ...baseDateValidationProps,
     disableHighlightToday,
     readOnly,
     disabled,
@@ -343,10 +318,9 @@ export const DateCalendar = React.forwardRef(function DateCalendar(
         <div>
           {view === 'year' && (
             <YearCalendar
-              {...baseDateValidationProps}
               {...commonViewProps}
               value={value}
-              onChange={handleDateYearChange}
+              onChange={handleMonthOrYearChange}
               shouldDisableYear={shouldDisableYear}
               hasFocus={hasFocus}
               onFocusedViewChange={(isViewFocused) => setFocusedView('year', isViewFocused)}
@@ -358,13 +332,12 @@ export const DateCalendar = React.forwardRef(function DateCalendar(
 
           {view === 'month' && (
             <MonthCalendar
-              {...baseDateValidationProps}
               {...commonViewProps}
               currentMonth={calendarState.currentMonth}
               hasFocus={hasFocus}
               className={className}
               value={value}
-              onChange={handleDateMonthChange}
+              onChange={handleMonthOrYearChange}
               shouldDisableMonth={shouldDisableMonth}
               onFocusedViewChange={(isViewFocused) => setFocusedView('month', isViewFocused)}
               monthsPerRow={monthsPerRow}
@@ -375,7 +348,6 @@ export const DateCalendar = React.forwardRef(function DateCalendar(
           {view === 'day' && (
             <DayCalendar
               {...calendarState}
-              {...baseDateValidationProps}
               {...commonViewProps}
               onMonthSwitchingAnimationEnd={onMonthSwitchingAnimationEnd}
               hasFocus={hasFocus}
