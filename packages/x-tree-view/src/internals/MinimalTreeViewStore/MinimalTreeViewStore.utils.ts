@@ -54,6 +54,7 @@ export function createMinimalInitialState<
   return {
     treeId: parameters.defaultId,
     focusedItemId: null,
+    itemMetaLookupRevision: 0,
     ...deriveStateFromParameters(parameters),
     ...TreeViewItemsPlugin.buildItemsStateIfNeeded(parameters),
     expandedItems: applyModelInitialValue(
