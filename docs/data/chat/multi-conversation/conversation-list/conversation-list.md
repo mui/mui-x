@@ -370,7 +370,7 @@ const theme = createTheme({
             color: 'var(--mui-palette-primary-contrastText)',
           }),
         }),
-        title: ({ ownerState }) => ({
+        itemTitle: ({ ownerState }) => ({
           fontWeight: ownerState?.unread ? 700 : 400,
         }),
       },
