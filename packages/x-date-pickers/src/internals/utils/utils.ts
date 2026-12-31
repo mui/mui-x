@@ -60,16 +60,22 @@ export const getActiveElement = (node: Node | null | undefined): Element | null 
   return getActiveElementInternal(ownerDocument(node));
 };
 
-/**
- * Gets the index of the focused list item in a given ul list element.
- *
- * @param {HTMLUListElement} listElement - The list element to search within.
- * @returns {number} The index of the focused list item, or -1 if none is focused.
- */
-export const getFocusedListItemIndex = (listElement: HTMLUListElement): number => {
-  const children = Array.from(listElement.children);
-  return children.indexOf(getActiveElement(listElement)!);
-};
+/** Move five rendered options at a time, stopping at either end of the clock list. */
+export function handleClockPageKeyDown(event: React.KeyboardEvent) {
+  if (event.key !== 'PageUp' && event.key !== 'PageDown') {
+    return;
+  }
+
+  const list = event.currentTarget;
+  const { children } = list;
+  const index = Array.prototype.indexOf.call(children, getActiveElement(list));
+  const nextIndex =
+    event.key === 'PageUp' ? Math.max(0, index - 5) : Math.min(children.length - 1, index + 5);
+
+  const option = children[nextIndex] as HTMLElement | undefined;
+  option?.focus();
+  event.preventDefault();
+}
 
 export const DEFAULT_DESKTOP_MODE_MEDIA_QUERY = '@media (pointer: fine)';
 
