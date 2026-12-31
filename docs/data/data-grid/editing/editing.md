@@ -11,6 +11,8 @@ The following demo shows a full-featured CRUD (Create, Read, Update, Delete) typ
 You will find the details of the editing API in the next sections.
 :::
 
+See [row edit stop reasons](/x/react-data-grid/editing/editing-events/#row-edit-stop-reasons) for how the demo keeps a row in edit mode when focus leaves it.
+
 {{"demo": "FullFeaturedCrudGrid.js", "bg": "inline", "defaultCodeOpen": false}}
 
 ## Making a column editable

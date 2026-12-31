@@ -23,6 +23,20 @@ In this context, the user can only stop editing a cell by pressing <kbd class="k
 
 {{"demo": "DisableStopEditModeOnFocusOut.js", "bg": "inline"}}
 
+## Row edit stop reasons
+
+Use `params.reason` in `onRowEditStop()` to distinguish between the interactions that stop row editing.
+The `GridRowEditStopReasons` enum defines the following values:
+
+- `rowFocusOut` — Focus leaves the row, for example when the user clicks another row. Moving focus between cells in the same row doesn't trigger this reason.
+- `escapeKeyDown` — The user presses <kbd class="key">Escape</kbd> to discard changes.
+- `enterKeyDown` — The user presses <kbd class="key">Enter</kbd> to save changes.
+- `tabKeyDown` — The user presses <kbd class="key">Tab</kbd> on the last field in the row's tab order.
+- `shiftTabKeyDown` — The user presses <kbd class="key">Shift</kbd>+<kbd class="key">Tab</kbd> on the first field in the row's tab order.
+
+The [full-featured CRUD demo](/x/react-data-grid/editing/#full-featured-crud) keeps the row in edit mode when focus leaves it.
+Its `onRowEditStop()` handler sets `event.defaultMuiPrevented = true` when `params.reason === GridRowEditStopReasons.rowFocusOut`.
+
 ## API
 
 - [DataGrid](/x/api/data-grid/data-grid/)
