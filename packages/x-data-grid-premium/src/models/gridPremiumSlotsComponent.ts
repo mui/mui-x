@@ -1,7 +1,7 @@
 import type { GridOverlayProps } from '@mui/x-data-grid';
 import type { GridProSlotsComponent } from '@mui/x-data-grid-pro';
 import type { GridPremiumIconSlotsComponent } from './gridPremiumIconSlotsComponent';
-import type { GridChartsPanelPropsOverrides } from './gridPremiumSlotProps';
+import type { ChartsPanelPropsOverrides } from './gridPremiumSlotProps';
 import type { GridChartsPanelProps } from '../components/chartsPanel/GridChartsPanel';
 
 /**
@@ -21,9 +21,7 @@ export interface GridPremiumSlotsComponent
    * Pass `GridChartsPanel` to render the default charts panel.
    * @default null
    */
-  chartsPanel: React.JSXElementConstructor<
-    GridChartsPanelProps & GridChartsPanelPropsOverrides
-  > | null;
+  chartsPanel: React.JSXElementConstructor<GridChartsPanelProps & ChartsPanelPropsOverrides> | null;
   /**
    * Component rendered when pivot mode is enabled but no rows are defined.
    * @default GridEmptyPivotOverlay
