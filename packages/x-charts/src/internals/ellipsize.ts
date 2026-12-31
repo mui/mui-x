@@ -5,57 +5,21 @@ import type { ChartsTextAnchor, ChartsTextBaseline } from './getWordsByLines';
 
 const ELLIPSIS = '…';
 
-interface EllipsizeConfig {
-  width: number;
-  height: number;
-  /** Angle, in degrees, in which the text should be displayed */
-  angle: number;
-  measureText: (text: string) => { width: number; height: number };
-}
-
-export function doesTextFitInRect(text: string, config: EllipsizeConfig) {
-  const { width, height, measureText } = config;
-  const angle = degToRad(config.angle);
-  const textSize = measureText(text);
-
-  const angledWidth =
-    Math.abs(textSize.width * Math.cos(angle)) + Math.abs(textSize.height * Math.sin(angle));
-  const angledHeight =
-    Math.abs(textSize.width * Math.sin(angle)) + Math.abs(textSize.height * Math.cos(angle));
-
-  return angledWidth <= width && angledHeight <= height;
-}
-
-/**
- * Position of the text bounding box relative to its anchor point, as a fraction of the text width.
- * `0` means the box starts at the anchor, `-1` that it ends there.
- */
-function getHorizontalAnchorOffset(textAnchor: ChartsTextAnchor | undefined, isRtl: boolean) {
-  const anchor = textAnchor ?? 'middle';
-
-  if (anchor === 'middle') {
-    return -1 / 2;
+// Center of the unrotated label relative to its anchor, in fractions of its width and height.
+function getHorizontalCenter(textAnchor: ChartsTextAnchor = 'middle', isRtl = false) {
+  if (textAnchor === 'middle') {
+    return 0;
   }
 
-  const startsAtAnchor = isRtl ? anchor === 'end' : anchor === 'start';
-
-  return startsAtAnchor ? 0 : -1;
+  return textAnchor === (isRtl ? 'end' : 'start') ? 0.5 : -0.5;
 }
 
-/**
- * Position of the text bounding box relative to its anchor point, as a fraction of the text height.
- * `0` means the box starts at the anchor, `-1` that it ends there.
- */
-function getVerticalAnchorOffset(dominantBaseline: ChartsTextBaseline | undefined) {
-  switch (dominantBaseline ?? 'central') {
-    case 'hanging':
-    case 'text-before-edge':
-      return 0;
-    case 'central':
-      return -1 / 2;
-    default:
-      return -1;
+function getVerticalCenter(dominantBaseline: ChartsTextBaseline = 'central') {
+  if (dominantBaseline === 'central') {
+    return 0;
   }
+
+  return dominantBaseline === 'hanging' || dominantBaseline === 'text-before-edge' ? 0.5 : -0.5;
 }
 
 export interface RotatedTextBoundsConfig {
@@ -90,24 +54,26 @@ export function getRotatedTextBounds(
   config: RotatedTextBoundsConfig,
 ): RotatedTextBounds {
   const angle = degToRad(config.angle);
-  const sin = Math.sin(angle);
-  const cos = Math.cos(angle);
+  let sin = Math.sin(angle);
+  let cos = Math.cos(angle);
+  // Avoid a tiny overhang at the SVG edge for exact quarter turns.
+  if (config.angle % 90 === 0) {
+    sin = Math.round(sin);
+    cos = Math.round(cos);
+  }
 
-  const left = getHorizontalAnchorOffset(config.textAnchor, config.isRtl ?? false) * textSize.width;
-  const right = left + textSize.width;
-  const top = getVerticalAnchorOffset(config.dominantBaseline) * textSize.height;
-  const bottom = top + textSize.height;
-
-  /* A rotation by `angle` maps a point to `(x * cos - y * sin, x * sin + y * cos)`. Both terms of
-   * the vertical coordinate are independent, so the extrema of their sum are the sums of their
-   * extrema. */
-  const fromWidth = [left * sin, right * sin];
-  const fromHeight = [top * cos, bottom * cos];
+  // A point (x, y) projects to x * sin + y * cos along the vertical axis. The rotated box
+  // extends half its projected height in each direction from its center.
+  const { width, height } = textSize;
+  const center =
+    getHorizontalCenter(config.textAnchor, config.isRtl) * width * sin +
+    getVerticalCenter(config.dominantBaseline) * height * cos;
+  const halfHeight = (Math.abs(width * sin) + Math.abs(height * cos)) / 2;
 
   return {
-    width: Math.abs(textSize.width * cos) + Math.abs(textSize.height * sin),
-    above: -(Math.min(...fromWidth) + Math.min(...fromHeight)),
-    below: Math.max(...fromWidth) + Math.max(...fromHeight),
+    width: Math.abs(width * cos) + Math.abs(height * sin),
+    above: halfHeight - center,
+    below: halfHeight + center,
   };
 }
 
