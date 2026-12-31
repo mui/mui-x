@@ -97,6 +97,51 @@ describe('<AgendaView />', () => {
     );
   });
 
+  describe.skipIf(isJSDOM)('narrow calendar', () => {
+    const longTitle =
+      'Opening keynote: the state of the design system, what shipped this year and what comes next for the teams that build on it';
+
+    function renderNarrowAgenda() {
+      const event = EventBuilder.new().title(longTitle).singleDay('2025-07-03T09:00:00Z').build();
+
+      render(
+        <div style={{ width: 390, height: 700 }}>
+          <EventCalendar
+            events={[event]}
+            visibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+            view="agenda"
+            defaultPreferences={{ showEmptyDaysInAgenda: false }}
+          />
+        </div>,
+      );
+    }
+
+    it('should show the day above its events', () => {
+      renderNarrowAgenda();
+
+      const header = document.querySelector(`.${eventCalendarClasses.agendaViewDayHeaderCell}`)!;
+      const list = document.querySelector(`.${eventCalendarClasses.agendaViewEventsList}`)!;
+
+      expect(header.getBoundingClientRect().bottom).to.be.at.most(list.getBoundingClientRect().top);
+    });
+
+    it('should show the whole title of an event', () => {
+      renderNarrowAgenda();
+
+      const card = screen.getByRole('button', { name: new RegExp(`^${longTitle}`) });
+      const title = within(card).getByText(longTitle);
+      const cardRect = card.getBoundingClientRect();
+      const titleRect = title.getBoundingClientRect();
+
+      // The title takes several lines, all of them inside the event.
+      expect(titleRect.height).to.be.greaterThan(parseFloat(getComputedStyle(title).lineHeight));
+      expect(titleRect.left).to.be.at.least(cardRect.left);
+      expect(titleRect.right).to.be.at.most(cardRect.right);
+      expect(titleRect.top).to.be.at.least(cardRect.top);
+      expect(titleRect.bottom).to.be.at.most(cardRect.bottom);
+    });
+  });
+
   // Browsers cannot change their timezone through process.env.TZ.
   it.skipIf(!isJSDOM)(
     'should show an event on two days of the display timezone as a multi-day event, whatever the timezone of the system',
