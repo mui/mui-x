@@ -39,6 +39,8 @@ export interface SendMessageActionsRuntimeRef<Cursor = string> {
 export interface InFlightRun extends ProcessStreamRun {
   /** Whether each conversation the run has seen appeared during the reply; the first sighting wins. */
   isAddedById: Map<string, boolean>;
+  /** Set once `adapter.stop()` was called for the run, so it is called at most once. */
+  isStopRequested?: boolean;
 }
 
 /** Records, for an unscoped run in flight, how it first saw each conversation. */
@@ -123,7 +125,9 @@ export function createSendMessageActions<Cursor = string>(params: {
     run.canReconnect = shouldDeferFinish;
     // A conflicting `start` stops the reading; end the request as `stopStreaming` does, before `onFinish`.
     const endConflictingRequest = () => {
-      if (hasConversationConflict(run) && !abortController.signal.aborted) {
+      // Not `signal.aborted`: a `stopStreaming()` after the run finished aborts without calling `stop()`.
+      if (hasConversationConflict(run) && !run.isStopRequested) {
+        run.isStopRequested = true;
         abortController.abort();
         adapter.stop?.();
       }

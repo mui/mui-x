@@ -20,6 +20,7 @@ import {
   getErrorMessage,
   getMessageIdFromError,
 } from './useChatControllerHelpers';
+import { hasConversationConflict } from '../../stream/streamHelpers';
 import { createRealtimeActions } from './realtimeActions';
 import { createConversationActions } from './conversationActions';
 import { createRealtimeMessageBuffer } from './realtimeMessageBuffer';
@@ -114,9 +115,20 @@ export function useChatController<Cursor = string>({
   );
 
   const stopStreaming = React.useCallback(() => {
+    const run = inFlightRunRef.current;
+    // A reply that already ended, or was stopped before, has nothing left to cancel on the server.
+    // One that ended on a conflicting `start` still has: its request is cancelled right after.
+    const isCancelling =
+      run != null && !run.isStopRequested && (!run.isFinished || hasConversationConflict(run));
+    if (isCancelling) {
+      // The run stays in the slot until the adapter settles; a later stop or unmount must skip it.
+      run.isStopRequested = true;
+    }
     store.state.activeStreamAbortController?.abort();
     store.setActiveStreamAbortController(null);
-    runtimeRef.current.adapter.stop?.();
+    if (isCancelling) {
+      runtimeRef.current.adapter.stop?.();
+    }
   }, [store]);
 
   // Keeps an unscoped stream when the active conversation becomes the one it belongs to: the id its
@@ -477,14 +489,9 @@ export function useChatController<Cursor = string>({
     }
   }, [loadConversationMessages, store]);
 
-  React.useEffect(
-    () => () => {
-      store.state.activeStreamAbortController?.abort();
-      store.setActiveStreamAbortController(null);
-      runtimeRef.current.adapter.stop?.();
-    },
-    [store],
-  );
+  // On unmount, the store has already aborted and cleared its controller, so `stopStreaming`
+  // relies on the run to know whether a response was in flight.
+  React.useEffect(() => stopStreaming, [stopStreaming]);
 
   const actions = React.useMemo(
     () => ({
