@@ -800,9 +800,11 @@ export async function processStream<Cursor = string>(
       isError: false,
     });
   } catch (error) {
-    if (aborted) {
-      flushPendingTextLikeDelta();
+    // Flush before the abort check: its store update can make a subscriber switch conversations,
+    // which aborts this stream.
+    flushPendingTextLikeDelta();
 
+    if (aborted) {
       if (abortCancelError != null) {
         abortCancelError = null;
       }
@@ -810,11 +812,11 @@ export async function processStream<Cursor = string>(
       return handleAbort();
     }
 
-    flushPendingTextLikeDelta();
     endRun();
 
-    // ChatStreamError means failStream() already updated the store — avoid double-handling.
-    if (!(error instanceof ChatStreamError)) {
+    // Before the reply starts, a `ChatStreamError` was either handled by `failStream()` already or
+    // has no partial reply to finalize, so the caller reports it.
+    if (didStartMessage || !(error instanceof ChatStreamError)) {
       const streamError = error instanceof Error ? error : new Error('Stream processing failed.');
       failStream(streamError.message || 'Stream processing failed.');
     }
