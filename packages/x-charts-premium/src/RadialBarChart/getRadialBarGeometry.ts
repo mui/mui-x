@@ -1,4 +1,4 @@
-import { findMinMax, getBandSize } from '@mui/x-charts/internals';
+import { findMinMax, getBandSize, getOrdinalBandStartMapper } from '@mui/x-charts/internals';
 import type {
   ChartSeriesDefaultized,
   ComputedAxis,
@@ -23,17 +23,17 @@ export function getRadialBarGeometry(
   radiusAxis: ComputedAxis<ScaleName, any, ChartsRadiusAxisProps>,
 ): RadialBarGeometry | null {
   const seriesValue = series.data[dataIndex];
-
-  if (seriesValue == null) {
-    return null;
-  }
-
   const verticalLayout = series.layout === 'vertical';
   const baseAxis = (verticalLayout ? rotationAxis : radiusAxis) as ComputedAxis<
     'band',
     any,
     ChartsRadialAxisProps
   >;
+  const bandStart = getOrdinalBandStartMapper(baseAxis.scale, baseAxis.data ?? [])(dataIndex);
+
+  if (seriesValue == null || bandStart === undefined) {
+    return null;
+  }
   const valueAxis = verticalLayout ? radiusAxis : rotationAxis;
   const valueScale = valueAxis.scale;
 
@@ -56,8 +56,7 @@ export function getRadialBarGeometry(
   const valueStart = isPositive ? maxValueCoord - barSize : minValueCoord;
   const valueEnd = isPositive ? maxValueCoord : minValueCoord + barSize;
 
-  const baseStart =
-    baseAxis.scale(baseAxis.data![dataIndex])! + stackingGroup.index * (bandSlice + offset);
+  const baseStart = bandStart + stackingGroup.index * (bandSlice + offset);
   const baseEnd = baseStart + bandSlice;
 
   return {
