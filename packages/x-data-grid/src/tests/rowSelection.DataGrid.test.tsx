@@ -1040,6 +1040,40 @@ describe('<DataGrid /> - Row selection', () => {
       expect(getSelectedRowIds()).to.deep.equal([0, 2, 3]);
     });
 
+    it('should not subtract filtered out rows from the selected row count of an `exclude` model', () => {
+      const { setProps } = render(
+        <TestDataGridSelection checkboxSelection rowSelectionModel={excludeRowSelection([0, 1])} />,
+      );
+      expect(grid('selectedRowCount')?.textContent).to.equal('2 rows selected');
+
+      // Both deselected rows are filtered out
+      setProps({ filterModel: { items: [{ field: 'id', operator: '>', value: 1 }] } });
+      expect(getSelectedRowIds()).to.deep.equal([2, 3]);
+      expect(grid('selectedRowCount')?.textContent).to.equal('2 rows selected');
+
+      // Only one of the deselected rows is filtered out
+      setProps({ filterModel: { items: [{ field: 'id', operator: '>', value: 0 }] } });
+      expect(getSelectedRowIds()).to.deep.equal([2, 3]);
+      expect(grid('selectedRowCount')?.textContent).to.equal('2 rows selected');
+
+      setProps({ filterModel: { items: [] } });
+      expect(grid('selectedRowCount')?.textContent).to.equal('2 rows selected');
+    });
+
+    it('should only export the selected rows when a deselected row of an `exclude` model is filtered out', () => {
+      const apiRef: RefObject<GridApi | null> = { current: null };
+      render(
+        <TestDataGridSelection
+          apiRef={apiRef}
+          checkboxSelection
+          rowSelectionModel={excludeRowSelection([0, 1])}
+          filterModel={{ items: [{ field: 'id', operator: 'isAnyOf', value: [1, 2] }] }}
+        />,
+      );
+      expect(getSelectedRowIds()).to.deep.equal([2]);
+      expect(apiRef.current!.getDataAsCsv({ fields: ['id'] })).to.equal('id\r\n2');
+    });
+
     it('should keep the id of a missing row in an `exclude` model with paginationMode="server"', () => {
       const data = getBasicGridData(4, 2);
       const onRowSelectionModelChange = vi.fn();

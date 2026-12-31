@@ -3,7 +3,13 @@ import type { RefObject } from '@mui/x-internals/types';
 import { useGridApiRef, DataGridPremium } from '@mui/x-data-grid-premium';
 import type { GridApi, DataGridPremiumProps, GridColDef } from '@mui/x-data-grid-premium';
 import { act, createRenderer, fireEvent, waitFor } from '@mui/internal-test-utils';
-import { getCell, getColumnValues, includeRowSelection, sleep } from 'test/utils/helperFn';
+import {
+  excludeRowSelection,
+  getCell,
+  getColumnValues,
+  includeRowSelection,
+  sleep,
+} from 'test/utils/helperFn';
 import Portal from '@mui/material/Portal';
 import { getBasicGridData } from '@mui/x-data-grid-generator';
 import { isJSDOM } from 'test/utils/skipIf';
@@ -526,6 +532,27 @@ describe('<DataGridPremium /> - Clipboard', () => {
           expect(getCell(0, 2).textContent).to.equal('p02');
         });
         expect(getCell(0, 3).textContent).to.equal('p03');
+      });
+
+      it('should not paste into the filtered out rows of an `exclude` model', async () => {
+        const { user, setProps } = render(
+          <Test
+            rowSelectionModel={excludeRowSelection([0])}
+            filterModel={{ items: [{ field: 'id', operator: 'equals', value: '3' }] }}
+          />,
+        );
+
+        const cell = getCell(0, 1);
+        await act(() => cell.focus());
+        await user.click(cell);
+
+        paste(cell, ['p01', 'p02', 'p03'].join('\t'));
+
+        await waitFor(() => {
+          expect(getColumnValues(1)).to.deep.equal(['p02']);
+        });
+        setProps({ filterModel: { items: [] } });
+        expect(getColumnValues(1)).to.deep.equal(['USDGBP', 'USDEUR', 'GBPEUR', 'p02']);
       });
     });
 
