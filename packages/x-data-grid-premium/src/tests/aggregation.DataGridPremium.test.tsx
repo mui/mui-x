@@ -1,3 +1,4 @@
+import * as React from 'react';
 import type { RefObject } from '@mui/x-internals/types';
 import { createRenderer, screen, within, act, fireEvent, waitFor } from '@mui/internal-test-utils';
 import {
@@ -11,6 +12,7 @@ import { fireUserEvent } from 'test/utils/fireUserEvent';
 import {
   DataGridPremium,
   GRID_AGGREGATION_FUNCTIONS,
+  GRID_TREE_DATA_GROUPING_FIELD,
   useGridApiRef,
 } from '@mui/x-data-grid-premium';
 import type {
@@ -20,6 +22,7 @@ import type {
   GridRenderCellParams,
   GridGroupNode,
   GridColDef,
+  GridSortModel,
 } from '@mui/x-data-grid-premium';
 import { isJSDOM } from 'test/utils/skipIf';
 import { vi, describe, it, expect } from 'vitest';
@@ -1120,6 +1123,98 @@ describe('<DataGridPremium /> - Aggregation', () => {
   });
 
   describe('sorting', () => {
+    // Columns shown together with an aggregation model update after sorting used to be
+    // left out of the render context
+    it.skipIf(isJSDOM)(
+      'should render newly visible columns when the aggregation model changes after sorting',
+      async () => {
+        const baseFields = ['idle', 'operator', 'working', 'hours'];
+        const extraFields = ['loadIdle', 'loadTransport', 'loadWorking', 'power'];
+        const fields = [...baseFields, ...extraFields];
+        const columns: GridColDef[] = fields.map((field) => ({
+          field,
+          type: 'number',
+          flex: 1,
+          minWidth: 250,
+        }));
+        const rows = [
+          { id: 1, path: ['Group A', 'Machine A'], idle: 25, working: 70, hours: 100, loadIdle: 7 },
+          { id: 2, path: ['Group B', 'Machine B'], idle: 15, working: 80, hours: 101, loadIdle: 9 },
+        ];
+        const hiddenExtraColumns = Object.fromEntries(extraFields.map((field) => [field, false]));
+        const toAggregationModel = (aggregatedFields: string[]) =>
+          Object.fromEntries(aggregatedFields.map((field) => [field, 'sum']));
+
+        const idleSort = [{ field: 'idle', sort: 'desc' as const }];
+        const baseAggregation = toAggregationModel(baseFields);
+        const fullAggregation = toAggregationModel(fields);
+        const allColumnsVisible = {};
+
+        function Reproduction() {
+          const [expanded, setExpanded] = React.useState(false);
+          const [sortModel, setSortModel] = React.useState<GridSortModel>([
+            { field: GRID_TREE_DATA_GROUPING_FIELD, sort: 'asc' },
+          ]);
+
+          return (
+            <React.Fragment>
+              <button onClick={() => setSortModel(idleSort)}>Sort</button>
+              <button onClick={() => setExpanded(true)}>Expand</button>
+              <div style={{ height: 560 }}>
+                <DataGridPremium
+                  rows={rows}
+                  columns={columns}
+                  treeData
+                  getTreeDataPath={(row) => row.path}
+                  defaultGroupingExpansionDepth={-1}
+                  groupingColDef={{ headerName: 'Equipment', width: 400 }}
+                  pinnedColumns={{ left: [GRID_TREE_DATA_GROUPING_FIELD] }}
+                  sortModel={sortModel}
+                  columnVisibilityModel={expanded ? allColumnsVisible : hiddenExtraColumns}
+                  aggregationModel={expanded ? fullAggregation : baseAggregation}
+                  getAggregationPosition={(node) => (node.depth === -1 ? 'footer' : null)}
+                  hideFooter
+                />
+              </div>
+            </React.Fragment>
+          );
+        }
+
+        const { page, userEvent } = await import('vitest/browser');
+        await page.viewport(2552, 1308);
+
+        await render(<Reproduction />, { strict: false });
+
+        // Real clicks outside of `act()`: the stale render context only shows up when React
+        // commits the updates on its own schedule.
+        const previousActEnvironment = globalThis.IS_REACT_ACT_ENVIRONMENT;
+        globalThis.IS_REACT_ACT_ENVIRONMENT = false;
+        try {
+          await userEvent.click(screen.getByRole('button', { name: 'Sort' }));
+          await userEvent.click(screen.getByRole('button', { name: 'Expand' }));
+        } finally {
+          globalThis.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment;
+        }
+
+        const expectedFields = [GRID_TREE_DATA_GROUPING_FIELD, ...fields];
+        await waitFor(() => {
+          expect(
+            screen.getAllByRole('columnheader').map((header) => header.getAttribute('data-field')),
+          ).to.deep.equal(expectedFields);
+        });
+        screen
+          .getAllByRole('row')
+          .filter((row) => row.getAttribute('data-rowindex') !== null)
+          .forEach((row) => {
+            expect(
+              Array.from(row.querySelectorAll('[data-field]')).map((cell) =>
+                cell.getAttribute('data-field'),
+              ),
+            ).to.deep.equal(expectedFields);
+          });
+      },
+    );
+
     it('should always render top level footer below the other rows', async () => {
       await render(
         <Test
