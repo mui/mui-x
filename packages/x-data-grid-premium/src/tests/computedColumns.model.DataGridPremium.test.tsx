@@ -211,9 +211,17 @@ describe('<DataGridPremium /> - Computed columns model', () => {
       render(<Test />);
       expect(() => {
         act(() =>
-          apiRef.current!.setComputedColumns([total, doubled, { ...total, formula: '=1' }]),
+          apiRef.current!.setComputedColumns([
+            total,
+            doubled,
+            { ...doubled, formula: '=1' },
+            { ...total, formula: '=2' },
+            { ...doubled, formula: '=3' },
+          ]),
         );
-      }).toWarnDev(['MUI X Data Grid: The computed columns model contains several definitions']);
+      }).toWarnDev([
+        'MUI X Data Grid: The computed columns model contains several definitions for the same field ("doubled", "total").',
+      ]);
       expect(getModel()).to.deep.equal([total, doubled]);
     });
 

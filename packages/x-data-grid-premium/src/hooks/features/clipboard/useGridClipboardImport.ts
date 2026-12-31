@@ -172,12 +172,14 @@ export class CellValueUpdater {
       // Do not throw on a missing id, so that one bad row skips only that row
       const rowId = getRowId ? getRowId(row) : row.id;
       if (rowId == null || apiRef.current.getRow(rowId) !== null || this.rowsToCreate.has(rowId)) {
-        warnOnce(
-          [
-            `MUI X: The row with id "${rowId}" returned by \`clipboardPasteOptions.createRows()\` was ignored, because its id is missing or not unique.`,
-            'Return rows with ids that are not used by other rows.',
-          ].join('\n'),
-        );
+        if (process.env.NODE_ENV !== 'production') {
+          warnOnce(
+            [
+              `MUI X: The row with id "${rowId}" returned by \`clipboardPasteOptions.createRows()\` was ignored, because its id is missing or not unique.`,
+              'Return rows with ids that are not used by other rows.',
+            ].join('\n'),
+          );
+        }
         rowIds.push(undefined);
         return;
       }
@@ -364,12 +366,14 @@ export class CellValueUpdater {
         apiRef.current.getRow(finalRowId) !== null ||
         createdRows.has(finalRowId)
       ) {
-        warnOnce(
-          [
-            `MUI X: The pasted row with id "${finalRowId}" was not added, because its id is missing or not unique.`,
-            'Make sure that `processRowUpdate()` returns the new rows with ids that are not used by other rows.',
-          ].join('\n'),
-        );
+        if (process.env.NODE_ENV !== 'production') {
+          warnOnce(
+            [
+              `MUI X: The pasted row with id "${finalRowId}" was not added, because its id is missing or not unique.`,
+              'Make sure that `processRowUpdate()` returns the new rows with ids that are not used by other rows.',
+            ].join('\n'),
+          );
+        }
         return;
       }
       createdRows.set(finalRowId, row);
@@ -681,9 +685,11 @@ export const useGridClipboardImport = (
         unsupportedFeature = 'pivoting';
       }
       if (unsupportedFeature) {
-        warnOnce(
-          `MUI X: The paste did not add rows, because \`clipboardPasteOptions.createRows()\` is not supported with ${unsupportedFeature}.`,
-        );
+        if (process.env.NODE_ENV !== 'production') {
+          warnOnce(
+            `MUI X: The paste did not add rows, because \`clipboardPasteOptions.createRows()\` is not supported with ${unsupportedFeature}.`,
+          );
+        }
         return [];
       }
 

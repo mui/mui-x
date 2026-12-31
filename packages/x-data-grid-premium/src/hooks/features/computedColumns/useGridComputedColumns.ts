@@ -33,38 +33,35 @@ import {
  */
 const removeDuplicateFields = (model: GridComputedColumnsModel): GridComputedColumnsModel => {
   const fields = new Set<string>();
-  const duplicates = new Set<string>();
+  let duplicates: Set<string> | undefined;
   for (let i = 0; i < model.length; i += 1) {
     const field = model[i].field;
-    if (fields.has(field)) {
+    if (process.env.NODE_ENV !== 'production' && fields.has(field)) {
+      duplicates ??= new Set<string>();
       duplicates.add(field);
     }
     fields.add(field);
   }
-  if (duplicates.size === 0) {
+  if (fields.size === model.length) {
     return model;
   }
 
-  warnOnce(
-    [
-      `MUI X Data Grid: The computed columns model contains several definitions for the same field (${Array.from(
-        duplicates,
-      )
-        .map((field) => `"${field}"`)
-        .join(', ')}).`,
-      'Each computed column needs a unique field, so only the first definition of each field is kept.',
-      'Use `updateComputedColumn()` to change an existing computed column.',
-    ].join('\n'),
-  );
+  if (process.env.NODE_ENV !== 'production' && duplicates) {
+    warnOnce(
+      [
+        `MUI X Data Grid: The computed columns model contains several definitions for the same field (${Array.from(
+          duplicates,
+        )
+          .map((field) => `"${field}"`)
+          .join(', ')}).`,
+        'Each computed column needs a unique field, so only the first definition of each field is kept.',
+        'Use `updateComputedColumn()` to change an existing computed column.',
+      ].join('\n'),
+    );
+  }
 
-  const seen = new Set<string>();
-  return model.filter((definition) => {
-    if (seen.has(definition.field)) {
-      return false;
-    }
-    seen.add(definition.field);
-    return true;
-  });
+  // Deleting a field succeeds only for its first definition.
+  return model.filter((definition) => fields.delete(definition.field));
 };
 
 export const computedColumnsStateInitializer: GridStateInitializer<
@@ -274,25 +271,29 @@ export const useGridComputedColumns = (
   >(
     (field, options) => {
       if (!isAvailable) {
-        warnOnce(
-          [
-            'MUI X Data Grid: `showComputedColumnEditor()` was called, but computed columns are not available, so the call was ignored.',
-            'Computed columns need the formula feature passed through `featureDependencies={{ formula: formulaFeature }}`.',
-            'They are turned off by the `disableComputedColumns`, `disableFormulas` and `dataSource` props.',
-          ].join('\n'),
-        );
+        if (process.env.NODE_ENV !== 'production') {
+          warnOnce(
+            [
+              'MUI X Data Grid: `showComputedColumnEditor()` was called, but computed columns are not available, so the call was ignored.',
+              'Computed columns need the formula feature passed through `featureDependencies={{ formula: formulaFeature }}`.',
+              'They are turned off by the `disableComputedColumns`, `disableFormulas` and `dataSource` props.',
+            ].join('\n'),
+          );
+        }
         return;
       }
       if (gridPivotActiveSelector(apiRef)) {
         // No computed column exists while pivoting is active (they are injected again
         // when it is deactivated): nothing to preview, nothing to place.
-        warnOnce(
-          [
-            'MUI X Data Grid: `showComputedColumnEditor()` was called while pivoting is active, so the call was ignored.',
-            'Computed columns are not added to the grid while pivoting is active.',
-            'Deactivate pivoting before opening the computed column editor.',
-          ].join('\n'),
-        );
+        if (process.env.NODE_ENV !== 'production') {
+          warnOnce(
+            [
+              'MUI X Data Grid: `showComputedColumnEditor()` was called while pivoting is active, so the call was ignored.',
+              'Computed columns are not added to the grid while pivoting is active.',
+              'Deactivate pivoting before opening the computed column editor.',
+            ].join('\n'),
+          );
+        }
         return;
       }
 
