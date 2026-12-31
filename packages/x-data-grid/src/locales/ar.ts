@@ -404,53 +404,69 @@ const arGrid: Partial<GridLocaleText> = {
   // chartsDragToValues: (valuesLabel: string) => `Drag here to use column as ${valuesLabel}`,
 
   // AI Assistant panel
-  // aiAssistantPanelTitle: 'AI Assistant',
-  // aiAssistantPanelClose: 'Close AI Assistant',
-  // aiAssistantPanelNewConversation: 'New conversation',
-  // aiAssistantPanelConversationHistory: 'Conversation history',
-  // aiAssistantPanelEmptyConversation: 'No prompt history',
-  // aiAssistantSuggestions: 'Suggestions',
+  aiAssistantPanelTitle: 'مساعد الذكاء الاصطناعي',
+  aiAssistantPanelClose: 'إغلاق مساعد الذكاء الاصطناعي',
+  aiAssistantPanelNewConversation: 'محادثة جديدة',
+  aiAssistantPanelConversationHistory: 'سجل المحادثات',
+  aiAssistantPanelEmptyConversation: 'لا توجد طلبات سابقة',
+  aiAssistantSuggestions: 'اقتراحات',
 
   // Prompt field
-  // promptFieldLabel: 'Prompt',
-  // promptFieldPlaceholder: 'Type a prompt…',
-  // promptFieldPlaceholderWithRecording: 'Type or record a prompt…',
-  // promptFieldPlaceholderListening: 'Listening for prompt…',
-  // promptFieldSpeechRecognitionNotSupported: 'Speech recognition is not supported in this browser',
-  // promptFieldSend: 'Send',
-  // promptFieldRecord: 'Record',
-  // promptFieldStopRecording: 'Stop recording',
+  promptFieldLabel: 'الطلب',
+  promptFieldPlaceholder: 'اكتب طلبًا…',
+  promptFieldPlaceholderWithRecording: 'اكتب طلبًا أو سجّله…',
+  promptFieldPlaceholderListening: 'جارٍ الاستماع إلى الطلب…',
+  promptFieldSpeechRecognitionNotSupported: 'هذا المتصفح لا يدعم التعرّف على الكلام',
+  promptFieldSend: 'إرسال',
+  promptFieldRecord: 'تسجيل',
+  promptFieldStopRecording: 'إيقاف التسجيل',
 
   // Prompt
-  // promptRerun: 'Run again',
-  // promptProcessing: 'Processing…',
-  // promptAppliedChanges: 'Applied changes',
+  promptRerun: 'تشغيل مجددًا',
+  promptProcessing: 'جارٍ المعالجة…',
+  promptAppliedChanges: 'التغييرات المطبقة',
 
   // Prompt changes
-  // promptChangeGroupDescription: (column: string) => `Group by ${column}`,
-  // promptChangeAggregationLabel: (column: string, aggregation: string) => `${column} (${aggregation})`,
-  // promptChangeAggregationDescription: (column: string, aggregation: string) => `Aggregate ${column} (${aggregation})`,
-  // promptChangeFilterLabel: (column: string, operator: string, value: string, operatorValue?: string) => {
-  //   if (operatorValue === 'isAnyOf') {
-  //     return `${column} ${operator}: ${value}`;
-  //   }
-  //   return `${column} ${operator} ${value}`;
-  // },
-  // promptChangeFilterDescription: (column: string, operator: string, value: string, operatorValue?: string) => {
-  //   if (operatorValue === 'isAnyOf') {
-  //     return `Filter where ${column} ${operator}: ${value}`;
-  //   }
-  //   return `Filter where ${column} ${operator} ${value}`;
-  // },
-  // promptChangeSortDescription: (column: string, direction: string) => `Sort by ${column} (${direction})`,
-  // promptChangePivotEnableLabel: 'Pivot',
-  // promptChangePivotEnableDescription: 'Enable pivot',
-  // promptChangePivotColumnsLabel: (count: number) => `Columns (${count})`,
-  // promptChangePivotColumnsDescription: (column: string, direction: string) => `${column}${direction ? ` (${direction})` : ''}`,
-  // promptChangePivotRowsLabel: (count: number) => `Rows (${count})`,
-  // promptChangePivotValuesLabel: (count: number) => `Values (${count})`,
-  // promptChangePivotValuesDescription: (column: string, aggregation: string) => `${column} (${aggregation})`,
-  // promptChangeChartsLabel: (dimensionsCount: number, valuesCount: number) => `Dimensions (${dimensionsCount}), Values (${valuesCount})`,
+  promptChangeGroupDescription: (column: string) => `تجميع حسب ${column}`,
+  promptChangeAggregationLabel: (column: string, aggregation: string) =>
+    `${column} (${aggregation})`,
+  promptChangeAggregationDescription: (column: string, aggregation: string) =>
+    `تجميع ${column} (${aggregation})`,
+  promptChangeFilterLabel: (
+    column: string,
+    operator: string,
+    value: string,
+    operatorValue?: string,
+  ) => {
+    if (operatorValue === 'isAnyOf') {
+      return `${column} ${operator}: ${value}`;
+    }
+    return `${column} ${operator} ${value}`;
+  },
+  promptChangeFilterDescription: (
+    column: string,
+    operator: string,
+    value: string,
+    operatorValue?: string,
+  ) => {
+    if (operatorValue === 'isAnyOf') {
+      return `تصفية حيث ${column} ${operator}: ${value}`;
+    }
+    return `تصفية حيث ${column} ${operator} ${value}`;
+  },
+  promptChangeSortDescription: (column: string, direction: string) =>
+    `ترتيب حسب ${column} (${direction})`,
+  promptChangePivotEnableLabel: 'الجدول المحوري',
+  promptChangePivotEnableDescription: 'تفعيل الجدول المحوري',
+  promptChangePivotColumnsLabel: (count: number) => `الأعمدة (${localeFormatNumber(count)})`,
+  promptChangePivotColumnsDescription: (column: string, direction: string) =>
+    `${column}${direction ? ` (${direction})` : ''}`,
+  promptChangePivotRowsLabel: (count: number) => `الصفوف (${localeFormatNumber(count)})`,
+  promptChangePivotValuesLabel: (count: number) => `القيم (${localeFormatNumber(count)})`,
+  promptChangePivotValuesDescription: (column: string, aggregation: string) =>
+    `${column} (${aggregation})`,
+  promptChangeChartsLabel: (dimensionsCount: number, valuesCount: number) =>
+    `الأبعاد (${localeFormatNumber(dimensionsCount)})، القيم (${localeFormatNumber(valuesCount)})`,
 };
 
 export const ar: Localization = getGridLocalization(arGrid);
