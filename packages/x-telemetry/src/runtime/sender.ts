@@ -50,6 +50,8 @@ async function sendMuiXTelemetryEvent(event: TelemetryEvent | null) {
       context: {
         ...telemetryContext.traits,
         ...event.context,
+        xTelemetryClientVersion: process.env.MUI_VERSION ?? '<dev>',
+        xTelemetryNodeEnv: process.env.NODE_ENV ?? '<unknown>',
       },
     };
 
@@ -60,14 +62,10 @@ async function sendMuiXTelemetryEvent(event: TelemetryEvent | null) {
 
     // TODO: batch events and send them in a single request when there will be more
     await fetchWithRetry(
-      'https://x-telemetry.mui.com/v2/telemetry/record',
+      'https://x-telemetry.mui.com/v3/telemetry/record',
       {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Telemetry-Client-Version': process.env.MUI_VERSION ?? '<dev>',
-          'X-Telemetry-Node-Env': process.env.NODE_ENV ?? '<unknown>',
-        },
+        // No custom headers: a string body defaults to `text/plain`, which avoids a CORS preflight.
         body: JSON.stringify([eventPayload]),
       },
       sendMuiXTelemetryRetries,
