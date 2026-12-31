@@ -2,13 +2,13 @@
 title: MUI X - Priority support
 ---
 
-# Priority support [<span class="plan-premium"></span>](/x/introduction/licensing/#premium-plan 'Premium plan')
+# Priority support
 
-<p class="description">Learn more about the priority support services that MUI offers as an add-on for Premium license holders.</p>
+<p class="description">Learn more about the priority support services included in the MUI X Enterprise plan.</p>
 
 ## What is priority support?
 
-The MUI X team offers priority support as an add-on service for Premium license holders.
+Priority support is included in the [MUI X Enterprise plan](https://mui.com/pricing/).
 With priority support you get expedited assistance and troubleshooting for your critical applications, ensuring the fastest possible resolution times.
 
 Unlike MUI X's standard support services—which are provided to all Pro and Premium license holders and only cover MUI X components—priority support covers the entire MUI ecosystem, including Material UI and Base UI.
@@ -39,20 +39,15 @@ For complete details, see our [SLA for technical support](https://mui.com/legal/
 
 Support requests are prioritized based on the type of license the developer holds:
 
-1. Premium license with priority support (SLA-governed)
+1. Enterprise license with priority support (SLA-governed)
 2. Premium license with standard support (no SLA)
 3. Pro license
 4. Community (free) license
 
-## How to purchase priority support
+## How to get priority support
 
-Priority support is available as an add-on for Premium users.
-
-<!-- update this link when it officially launches in the MUI Store -->
-
-Please [contact our support team](mailto:support@mui.com) to purchase.
-
-Community and Pro users must upgrade to a Premium license to purchase priority support.
+Priority support is only available with the Enterprise plan.
+To purchase or upgrade to Enterprise, [contact our sales team](mailto:sales@mui.com).
 
 ## How to use priority support
 

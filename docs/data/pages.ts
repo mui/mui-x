@@ -131,7 +131,7 @@ const pages: MuiPage[] = [
       { pathname: `/x/introduction/support` },
       { pathname: `/x/llms.txt`, title: 'llms.txt', newFeature: true },
       { pathname: `/x/introduction/mcp`, title: 'AI support via MCP', newFeature: true },
-      { pathname: `/x/introduction/priority-support`, newFeature: true, plan: 'premium' },
+      { pathname: `/x/introduction/priority-support`, newFeature: true },
       { pathname: `/x/guides/telemetry`, plan: 'pro' },
       { pathname: `/x/introduction/roadmap` },
     ],
