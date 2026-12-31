@@ -13,7 +13,7 @@ export interface ChatRuntimeContextValue<Cursor = string> {
   onError?: ChatOnError;
   partRenderers: ChatPartRendererMap;
   actions: ChatRuntimeActions<Cursor>;
-  /** Like `actions.sendMessage`, but returns `null` when a send is already in progress. */
+  /** Like `actions.sendMessage`, but returns `null` when a send is in progress or the target conversation isn't active. */
   sendMessageIfIdle(input: UseChatSendMessageInput): Promise<void> | null;
 }
 

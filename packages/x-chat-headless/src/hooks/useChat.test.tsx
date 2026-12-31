@@ -100,6 +100,7 @@ describe('useChat', () => {
     });
     const { Wrapper } = createProviderWrapper({
       adapter,
+      initialActiveConversationId: 'c1',
     });
     const { result } = renderHook(() => useChat(), { wrapper: Wrapper });
 
@@ -143,6 +144,7 @@ describe('useChat', () => {
     });
     const { Wrapper } = createProviderWrapper({
       adapter,
+      initialActiveConversationId: 'c1',
     });
     const { result } = renderHook(() => useChat(), { wrapper: Wrapper });
 
@@ -185,6 +187,7 @@ describe('useChat', () => {
     });
     const { Wrapper } = createProviderWrapper({
       adapter,
+      initialActiveConversationId: 'c1',
     });
     const { result } = renderHook(
       () => ({
@@ -231,6 +234,7 @@ describe('useChat', () => {
     });
     const { Wrapper } = createProviderWrapper({
       adapter,
+      initialActiveConversationId: 'c1',
     });
     const { result, unmount } = renderHook(
       () => ({
@@ -399,6 +403,7 @@ describe('useChat', () => {
     });
     const { Wrapper } = createProviderWrapper({
       adapter,
+      initialActiveConversationId: 'c1',
       streamFlushInterval: 32,
     });
     const { result } = renderHook(() => useChat(), { wrapper: Wrapper });
@@ -985,6 +990,46 @@ describe('useChat', () => {
         expect.objectContaining({ type: 'text', text: 'Hi there' }),
       ]);
     }
+
+    it('accepts a send and a retry after a kept stream was adopted by the opened conversation', async () => {
+      const view = renderStreamingChat();
+      await view.send();
+      await startReply(view.stream, 'c-new');
+      await view.switchTo({ activeConversationId: 'c-new' });
+      await view.finish();
+
+      const { chat, store } = view.result.current;
+      await waitFor(() => {
+        expect(store.state.activeStreamAbortController).toBeNull();
+      });
+      const firstMessage = view.getMessages()[0];
+      expect(firstMessage.conversationId).toBe('c-new');
+
+      let replyCount = 0;
+      vi.mocked(view.adapter.sendMessage).mockImplementation(async () => {
+        replyCount += 1;
+        const messageId = `assistant-${replyCount}`;
+        return createStream([
+          { type: 'start', messageId },
+          { type: 'finish', messageId, finishReason: 'stop' },
+        ]);
+      });
+
+      await act(async () => {
+        await chat.sendMessage({ conversationId: 'c-new', parts: [{ type: 'text', text: 'Hi' }] });
+        await chat.retry(firstMessage.id);
+      });
+
+      expect(view.adapter.sendMessage).toHaveBeenCalledTimes(3);
+      expect(view.adapter.sendMessage).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ conversationId: 'c-new' }),
+      );
+      expect(view.adapter.sendMessage).toHaveBeenNthCalledWith(
+        3,
+        expect.objectContaining({ conversationId: 'c-new' }),
+      );
+    });
 
     it.each([
       ['uncontrolled', false],
@@ -2301,6 +2346,225 @@ describe('useChat', () => {
     expect(messages.some((message) => message.id === 'assistant-c1')).toBe(false);
   });
 
+  describe('requests that target another conversation', () => {
+    const parts = [{ type: 'text' as const, text: 'Hello' }];
+    const userMessage: ChatMessage = {
+      id: 'u2',
+      conversationId: 'c2',
+      role: 'user',
+      parts,
+    };
+    const assistantMessage: ChatMessage = {
+      id: 'a2',
+      conversationId: 'c2',
+      role: 'assistant',
+      parts: [{ type: 'text', text: 'Hi' }],
+    };
+    const thread = [userMessage, assistantMessage];
+
+    function renderChat(
+      props: Omit<ChatProviderProps, 'children' | 'adapter'> = {},
+      adapterOverrides: Partial<ChatAdapter> = {},
+    ) {
+      const adapter = createAdapter({
+        sendMessage: vi.fn(async () =>
+          createStream([
+            { type: 'start', messageId: 'reply' },
+            { type: 'finish', messageId: 'reply', finishReason: 'stop' },
+          ]),
+        ),
+        ...adapterOverrides,
+      });
+      const { Wrapper } = createProviderWrapper({ adapter, ...props });
+      const { result } = renderHook(() => ({ chat: useChat(), store: useChatStore() }), {
+        wrapper: Wrapper,
+      });
+      return { ...result.current, adapter };
+    }
+
+    it('refuses a send to a conversation that is not active', async () => {
+      const { chat, store, adapter } = renderChat({ initialActiveConversationId: 'c1' });
+      const stateBefore = store.state;
+
+      await expect(() =>
+        act(async () => chat.sendMessage({ conversationId: 'c2', parts })),
+      ).toWarnDev(
+        [
+          'MUI X Chat: `sendMessage()` was ignored because it targets conversation "c2" while the active conversation is "c1".',
+          'The runtime only holds the messages of the active thread, so the adapter would receive the messages of another thread and the reply would appear in the wrong one.',
+          'Make "c2" the active conversation first: set the `activeConversationId` or `initialActiveConversationId` prop, or call `setActiveConversation()`.',
+          'See https://mui.com/x/react-chat/resources/hooks/#usechat.',
+        ].join('\n'),
+      );
+
+      expect(store.state).toBe(stateBefore);
+      expect(adapter.sendMessage).not.toHaveBeenCalled();
+
+      await act(async () => chat.sendMessage({ parts }));
+
+      expect(adapter.sendMessage).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses a send with an explicit conversation while none is active', async () => {
+      const { chat, store, adapter } = renderChat();
+      const stateBefore = store.state;
+
+      await expect(() =>
+        act(async () => chat.sendMessage({ conversationId: 'c1', parts })),
+      ).toWarnDev(
+        [
+          'targets conversation "c1" while no conversation is active.',
+          'The runtime only holds the messages of the active thread, so the adapter would receive the messages of another thread and the reply would appear in the wrong one.',
+          'Make "c1" the active conversation first: set the `activeConversationId` or `initialActiveConversationId`',
+        ].join('\n'),
+      );
+
+      expect(store.state).toBe(stateBefore);
+      expect(adapter.sendMessage).not.toHaveBeenCalled();
+    });
+
+    it('refuses to retry a message of another conversation before removing its reply', async () => {
+      const { chat, store, adapter } = renderChat({
+        initialActiveConversationId: 'c1',
+        initialMessages: thread,
+      });
+      const stateBefore = store.state;
+
+      await expect(() => act(async () => chat.retry('u2'))).toWarnDev(
+        '`retry()` was ignored because it targets conversation "c2"',
+      );
+
+      expect(store.state).toBe(stateBefore);
+      expect(adapter.sendMessage).not.toHaveBeenCalled();
+    });
+
+    it.each(['with', 'without'])(
+      'refuses to regenerate a reply of another conversation (%s adapter.regenerate)',
+      async (adapterPath) => {
+        const regenerate = vi.fn(async () =>
+          createStream([
+            { type: 'start', messageId: 'regenerated' },
+            { type: 'finish', messageId: 'regenerated', finishReason: 'stop' },
+          ]),
+        );
+        const { chat, store, adapter } = renderChat(
+          { initialActiveConversationId: 'c1', initialMessages: thread },
+          { regenerate: adapterPath === 'with' ? regenerate : undefined },
+        );
+        const stateBefore = store.state;
+
+        await expect(() => act(async () => chat.regenerate('a2'))).toWarnDev(
+          '`regenerate()` was ignored because it targets conversation "c2"',
+        );
+
+        expect(store.state).toBe(stateBefore);
+        expect(adapter.sendMessage).not.toHaveBeenCalled();
+        expect(regenerate).not.toHaveBeenCalled();
+
+        await act(async () => chat.sendMessage({ parts }));
+
+        expect(adapter.sendMessage).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it('refuses to regenerate a reply of another conversation that follows an active user message', async () => {
+      const { chat, store, adapter } = renderChat({
+        initialActiveConversationId: 'c1',
+        initialMessages: [{ ...userMessage, id: 'u1', conversationId: 'c1' }, assistantMessage],
+      });
+      const stateBefore = store.state;
+
+      await expect(() => act(async () => chat.regenerate('a2'))).toWarnDev(
+        '`regenerate()` was ignored because it targets conversation "c2"',
+      );
+
+      expect(store.state).toBe(stateBefore);
+      expect(adapter.sendMessage).not.toHaveBeenCalled();
+    });
+
+    it('refuses to regenerate a reply whose prompt belongs to another conversation', async () => {
+      const { chat, store, adapter } = renderChat({
+        initialActiveConversationId: 'c1',
+        initialMessages: [userMessage, { ...assistantMessage, id: 'a1', conversationId: 'c1' }],
+      });
+      const stateBefore = store.state;
+
+      await expect(() => act(async () => chat.regenerate('a1'))).toWarnDev(
+        '`regenerate()` was ignored because it targets conversation "c2"',
+      );
+
+      expect(store.state).toBe(stateBefore);
+      expect(adapter.sendMessage).not.toHaveBeenCalled();
+    });
+
+    it.each(['sendMessage', 'retry', 'regenerate'] as const)(
+      'warns for a request to another conversation while a response is in flight (%s)',
+      async (action) => {
+        const { chat, store, adapter } = renderChat(
+          { initialActiveConversationId: 'c1', initialMessages: thread },
+          { sendMessage: vi.fn(async () => createPendingStream()) },
+        );
+
+        act(() => {
+          void chat.sendMessage({ parts });
+        });
+        expect(store.state.isStreaming).toBe(true);
+        const stateBefore = store.state;
+        const request = {
+          sendMessage: () => chat.sendMessage({ conversationId: 'c2', parts }),
+          retry: () => chat.retry('u2'),
+          regenerate: () => chat.regenerate('a2'),
+        }[action];
+
+        await expect(() => act(async () => request())).toWarnDev(
+          `\`${action}()\` was ignored because it targets conversation "c2"`,
+        );
+
+        expect(store.state).toBe(stateBefore);
+        expect(store.state.messageIds).toEqual(expect.arrayContaining(['u2', 'a2']));
+        expect(adapter.sendMessage).toHaveBeenCalledTimes(1);
+
+        act(() => {
+          chat.stopStreaming();
+        });
+        await waitFor(() => {
+          expect(store.state.activeStreamAbortController).toBeNull();
+        });
+      },
+    );
+
+    it.each(['c1', undefined])(
+      'sends without a conversationId (active conversation: %s)',
+      async (initialActiveConversationId) => {
+        const { chat, adapter } = renderChat({ initialActiveConversationId });
+
+        await act(async () => chat.sendMessage({ parts }));
+
+        expect(adapter.sendMessage).toHaveBeenCalledTimes(1);
+        expect(adapter.sendMessage).toHaveBeenCalledWith(
+          expect.objectContaining({ conversationId: initialActiveConversationId }),
+        );
+      },
+    );
+
+    it('retries a message without a conversationId in the active conversation', async () => {
+      const { chat, adapter } = renderChat({
+        initialActiveConversationId: 'c1',
+        initialMessages: [
+          { ...userMessage, id: 'u1', conversationId: undefined },
+          { ...assistantMessage, id: 'a1', conversationId: undefined },
+        ],
+      });
+
+      await act(async () => chat.retry('u1'));
+
+      expect(adapter.sendMessage).toHaveBeenCalledTimes(1);
+      expect(adapter.sendMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ conversationId: 'c1' }),
+      );
+    });
+  });
+
   it('retries a user message by removing the previous assistant response and resending the original content', async () => {
     let attempt = 0;
     const adapter = createAdapter({
@@ -2328,6 +2592,7 @@ describe('useChat', () => {
     });
     const { Wrapper } = createProviderWrapper({
       adapter,
+      initialActiveConversationId: 'c1',
     });
     const { result } = renderHook(() => useChat(), { wrapper: Wrapper });
 
@@ -2358,7 +2623,7 @@ describe('useChat', () => {
 
   it('exposes a stable regenerate action that drives the store via createEchoAdapter', async () => {
     const adapter = createEchoAdapter({ delayMs: 0, respond: () => 'Regenerated reply' });
-    const { Wrapper } = createProviderWrapper({ adapter });
+    const { Wrapper } = createProviderWrapper({ adapter, initialActiveConversationId: 'c1' });
     const { result } = renderHook(() => useChat(), { wrapper: Wrapper });
 
     const initialRegenerate = result.current.regenerate;
@@ -2589,6 +2854,7 @@ describe('useChat', () => {
     });
     const { Wrapper } = createProviderWrapper({
       adapter,
+      initialActiveConversationId: 'c1',
     });
     const { result } = renderHook(() => useChat(), { wrapper: Wrapper });
 
@@ -2730,6 +2996,7 @@ describe('useChat', () => {
     });
     const { Wrapper } = createProviderWrapper({
       adapter,
+      initialActiveConversationId: 'c1',
     });
     const { result } = renderHook(() => useChat(), { wrapper: Wrapper });
 
@@ -2866,6 +3133,7 @@ describe('useChat', () => {
     });
     const { Wrapper } = createProviderWrapper({
       adapter,
+      initialActiveConversationId: 'c1',
       onError,
     });
     const { result } = renderHook(() => useChat(), { wrapper: Wrapper });
@@ -3070,7 +3338,7 @@ describe('useChat', () => {
         ]),
       ),
     });
-    const { Wrapper } = createProviderWrapper({ adapter });
+    const { Wrapper } = createProviderWrapper({ adapter, initialActiveConversationId: 'c1' });
     const { result } = renderHook(() => useChat(), { wrapper: Wrapper });
 
     await act(async () => {
@@ -3083,6 +3351,7 @@ describe('useChat', () => {
 
     const messagesBefore = result.current.messages.map((m) => m.id);
     const callCountBefore = (adapter.sendMessage as ReturnType<typeof vi.fn>).mock.calls.length;
+    expect(callCountBefore).toBe(1);
 
     await act(async () => {
       await result.current.retry('nonexistent');
@@ -3150,7 +3419,7 @@ describe('useChat', () => {
         throw new Error('Send failed');
       }),
     });
-    const { Wrapper } = createProviderWrapper({ adapter });
+    const { Wrapper } = createProviderWrapper({ adapter, initialActiveConversationId: 'c1' });
     const { result } = renderHook(() => useChat(), { wrapper: Wrapper });
 
     await act(async () => {
