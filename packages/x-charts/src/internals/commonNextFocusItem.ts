@@ -42,6 +42,71 @@ function isSeriesHidden(
   return Boolean(seriesItem && 'hidden' in seriesItem && seriesItem.hidden);
 }
 
+function createIndexFocusNavigator<
+  InSeriesType extends Exclude<ChartSeriesType, 'sankey' | 'heatmap'>,
+  OutSeriesType extends Exclude<ChartSeriesType, 'sankey' | 'heatmap'>,
+>(
+  compatibleSeriesTypes: Set<OutSeriesType>,
+  direction: 1 | -1,
+  getStartIndex: (currentIndex: number | undefined, dataLength: number) => number,
+  allowCycles: boolean,
+  useCurrentSeriesMaxLength: boolean,
+) {
+  const findSeries = direction === 1 ? getNextNonEmptySeries : getPreviousNonEmptySeries;
+  return function getIndexFocusedItem(
+    currentItem: WorkingItem | null,
+    state: StateParameters<InSeriesType>,
+  ): ReturnedItem<OutSeriesType> {
+    const processedSeries = selectorChartSeriesProcessed(
+      state as ChartState<[UseChartKeyboardNavigationSignature], []>,
+    );
+    let seriesId = currentItem?.seriesId;
+    let type = currentItem?.type;
+    if (
+      !type ||
+      seriesId == null ||
+      !seriesHasData(processedSeries, type, seriesId) ||
+      isSeriesHidden(processedSeries, type, seriesId)
+    ) {
+      const nextSeries = findSeries<OutSeriesType>(
+        processedSeries,
+        compatibleSeriesTypes,
+        type,
+        seriesId,
+      );
+      if (nextSeries === null) {
+        return null;
+      }
+      type = nextSeries.type;
+      seriesId = nextSeries.seriesId;
+    }
+
+    const maxLength = useCurrentSeriesMaxLength
+      ? (processedSeries[type]?.series[seriesId]?.data.length ?? 0)
+      : getMaxSeriesLength(processedSeries, compatibleSeriesTypes);
+
+    const visibleDataIndex = findVisibleDataIndex({
+      processedSeries,
+      type,
+      seriesId,
+      startIndex: getStartIndex(currentItem?.dataIndex, maxLength),
+      dataLength: maxLength,
+      direction,
+      allowCycles,
+    });
+
+    if (visibleDataIndex === null) {
+      return null;
+    }
+
+    return {
+      type: type as OutSeriesType,
+      seriesId,
+      dataIndex: visibleDataIndex,
+    };
+  };
+}
+
 export function createGetNextIndexFocusedItem<
   InSeriesType extends Exclude<ChartSeriesType, 'sankey' | 'heatmap'>,
   OutSeriesType extends Exclude<ChartSeriesType, 'sankey' | 'heatmap'> = InSeriesType,
@@ -59,65 +124,16 @@ export function createGetNextIndexFocusedItem<
    */
   useCurrentSeriesMaxLength: boolean = true,
 ) {
-  return function getNextIndexFocusedItem(
-    currentItem: WorkingItem | null,
-    state: StateParameters<InSeriesType>,
-  ): ReturnedItem<OutSeriesType> {
-    const processedSeries = selectorChartSeriesProcessed(
-      state as ChartState<[UseChartKeyboardNavigationSignature], []>,
-    );
-    let seriesId = currentItem?.seriesId;
-    let type = currentItem?.type;
-    if (
-      !type ||
-      seriesId == null ||
-      !seriesHasData(processedSeries, type, seriesId) ||
-      isSeriesHidden(processedSeries, type, seriesId)
-    ) {
-      const nextSeries = getNextNonEmptySeries<OutSeriesType>(
-        processedSeries,
-        compatibleSeriesTypes,
-        type,
-        seriesId,
-      );
-      if (nextSeries === null) {
-        return null;
-      }
-      type = nextSeries.type;
-      seriesId = nextSeries.seriesId;
-    }
-
-    const maxLength = useCurrentSeriesMaxLength
-      ? (processedSeries[type]?.series[seriesId]?.data.length ?? 0)
-      : getMaxSeriesLength(processedSeries, compatibleSeriesTypes);
-
-    let dataIndex = currentItem?.dataIndex == null ? 0 : currentItem.dataIndex + 1;
-    if (allowCycles) {
-      dataIndex = dataIndex % maxLength;
-    } else {
-      dataIndex = Math.min(maxLength - 1, dataIndex);
-    }
-
-    const visibleDataIndex = findVisibleDataIndex({
-      processedSeries,
-      type,
-      seriesId,
-      startIndex: dataIndex,
-      dataLength: maxLength,
-      direction: 1,
-      allowCycles,
-    });
-
-    if (visibleDataIndex === null) {
-      return null;
-    }
-
-    return {
-      type: type as OutSeriesType,
-      seriesId,
-      dataIndex: visibleDataIndex,
-    };
-  };
+  return createIndexFocusNavigator<InSeriesType, OutSeriesType>(
+    compatibleSeriesTypes,
+    1,
+    (currentIndex, dataLength) => {
+      const next = currentIndex == null ? 0 : currentIndex + 1;
+      return allowCycles ? next % dataLength : Math.min(dataLength - 1, next);
+    },
+    allowCycles,
+    useCurrentSeriesMaxLength,
+  );
 }
 
 export function createGetPreviousIndexFocusedItem<
@@ -137,65 +153,16 @@ export function createGetPreviousIndexFocusedItem<
    */
   useCurrentSeriesMaxLength: boolean = true,
 ) {
-  return function getPreviousIndexFocusedItem(
-    currentItem: WorkingItem | null,
-    state: StateParameters<InSeriesType>,
-  ): ReturnedItem<OutSeriesType> {
-    const processedSeries = selectorChartSeriesProcessed(
-      state as ChartState<[UseChartKeyboardNavigationSignature], []>,
-    );
-    let seriesId = currentItem?.seriesId;
-    let type = currentItem?.type;
-    if (
-      !type ||
-      seriesId == null ||
-      !seriesHasData(processedSeries, type, seriesId) ||
-      isSeriesHidden(processedSeries, type, seriesId)
-    ) {
-      const previousSeries = getPreviousNonEmptySeries<OutSeriesType>(
-        processedSeries,
-        compatibleSeriesTypes,
-        type,
-        seriesId,
-      );
-      if (previousSeries === null) {
-        return null;
-      }
-      type = previousSeries.type;
-      seriesId = previousSeries.seriesId;
-    }
-
-    const maxLength = useCurrentSeriesMaxLength
-      ? (processedSeries[type]?.series[seriesId]?.data.length ?? 0)
-      : getMaxSeriesLength(processedSeries, compatibleSeriesTypes);
-
-    let dataIndex = currentItem?.dataIndex == null ? maxLength - 1 : currentItem.dataIndex - 1;
-    if (allowCycles) {
-      dataIndex = (maxLength + dataIndex) % maxLength;
-    } else {
-      dataIndex = Math.max(0, dataIndex);
-    }
-
-    const visibleDataIndex = findVisibleDataIndex({
-      processedSeries,
-      type,
-      seriesId,
-      startIndex: dataIndex,
-      dataLength: maxLength,
-      direction: -1,
-      allowCycles,
-    });
-
-    if (visibleDataIndex === null) {
-      return null;
-    }
-
-    return {
-      type: type as OutSeriesType,
-      seriesId,
-      dataIndex: visibleDataIndex,
-    };
-  };
+  return createIndexFocusNavigator<InSeriesType, OutSeriesType>(
+    compatibleSeriesTypes,
+    -1,
+    (currentIndex, dataLength) => {
+      const previous = currentIndex == null ? dataLength - 1 : currentIndex - 1;
+      return allowCycles ? (dataLength + previous) % dataLength : Math.max(0, previous);
+    },
+    allowCycles,
+    useCurrentSeriesMaxLength,
+  );
 }
 
 export function createGetFirstIndexFocusedItem<
@@ -211,58 +178,13 @@ export function createGetFirstIndexFocusedItem<
    */
   useCurrentSeriesMaxLength: boolean = true,
 ) {
-  return function getFirstIndexFocusedItem(
-    currentItem: WorkingItem | null,
-    state: StateParameters<InSeriesType>,
-  ): ReturnedItem<OutSeriesType> {
-    const processedSeries = selectorChartSeriesProcessed(
-      state as ChartState<[UseChartKeyboardNavigationSignature], []>,
-    );
-    let seriesId = currentItem?.seriesId;
-    let type = currentItem?.type;
-    if (
-      !type ||
-      seriesId == null ||
-      !seriesHasData(processedSeries, type, seriesId) ||
-      isSeriesHidden(processedSeries, type, seriesId)
-    ) {
-      const nextSeries = getNextNonEmptySeries<OutSeriesType>(
-        processedSeries,
-        compatibleSeriesTypes,
-        type,
-        seriesId,
-      );
-      if (nextSeries === null) {
-        return null;
-      }
-      type = nextSeries.type;
-      seriesId = nextSeries.seriesId;
-    }
-
-    const maxLength = useCurrentSeriesMaxLength
-      ? (processedSeries[type]?.series[seriesId]?.data.length ?? 0)
-      : getMaxSeriesLength(processedSeries, compatibleSeriesTypes);
-
-    const visibleDataIndex = findVisibleDataIndex({
-      processedSeries,
-      type,
-      seriesId,
-      startIndex: 0,
-      dataLength: maxLength,
-      direction: 1,
-      allowCycles: false,
-    });
-
-    if (visibleDataIndex === null) {
-      return null;
-    }
-
-    return {
-      type: type as OutSeriesType,
-      seriesId,
-      dataIndex: visibleDataIndex,
-    };
-  };
+  return createIndexFocusNavigator<InSeriesType, OutSeriesType>(
+    compatibleSeriesTypes,
+    1,
+    () => 0,
+    false,
+    useCurrentSeriesMaxLength,
+  );
 }
 
 export function createGetLastIndexFocusedItem<
@@ -278,58 +200,13 @@ export function createGetLastIndexFocusedItem<
    */
   useCurrentSeriesMaxLength: boolean = true,
 ) {
-  return function getLastIndexFocusedItem(
-    currentItem: WorkingItem | null,
-    state: StateParameters<InSeriesType>,
-  ): ReturnedItem<OutSeriesType> {
-    const processedSeries = selectorChartSeriesProcessed(
-      state as ChartState<[UseChartKeyboardNavigationSignature], []>,
-    );
-    let seriesId = currentItem?.seriesId;
-    let type = currentItem?.type;
-    if (
-      !type ||
-      seriesId == null ||
-      !seriesHasData(processedSeries, type, seriesId) ||
-      isSeriesHidden(processedSeries, type, seriesId)
-    ) {
-      const previousSeries = getPreviousNonEmptySeries<OutSeriesType>(
-        processedSeries,
-        compatibleSeriesTypes,
-        type,
-        seriesId,
-      );
-      if (previousSeries === null) {
-        return null;
-      }
-      type = previousSeries.type;
-      seriesId = previousSeries.seriesId;
-    }
-
-    const maxLength = useCurrentSeriesMaxLength
-      ? (processedSeries[type]?.series[seriesId]?.data.length ?? 0)
-      : getMaxSeriesLength(processedSeries, compatibleSeriesTypes);
-
-    const visibleDataIndex = findVisibleDataIndex({
-      processedSeries,
-      type,
-      seriesId,
-      startIndex: maxLength - 1,
-      dataLength: maxLength,
-      direction: -1,
-      allowCycles: false,
-    });
-
-    if (visibleDataIndex === null) {
-      return null;
-    }
-
-    return {
-      type: type as OutSeriesType,
-      seriesId,
-      dataIndex: visibleDataIndex,
-    };
-  };
+  return createIndexFocusNavigator<InSeriesType, OutSeriesType>(
+    compatibleSeriesTypes,
+    -1,
+    (_currentIndex, dataLength) => dataLength - 1,
+    false,
+    useCurrentSeriesMaxLength,
+  );
 }
 
 export function createGetNextSeriesFocusedItem<
