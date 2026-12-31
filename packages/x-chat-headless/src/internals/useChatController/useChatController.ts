@@ -28,6 +28,7 @@ import { createSendMessageActions, markConversationsSeen } from './sendMessageAc
 import type { InFlightRun } from './sendMessageActions';
 import { createTypingActions } from './typingActions';
 import type { ChatFeatures } from '../../ChatProvider';
+import type { RunSwitch } from '../useChatInstance';
 
 export type { UseChatSendMessageInput };
 
@@ -57,6 +58,8 @@ interface UseChatControllerParameters<Cursor = string> {
   onError?: ChatOnError;
   streamFlushInterval?: number;
   features?: ChatFeatures;
+  /** Set to the function that runs a conversation switch, for `useChatInstance`. */
+  runSwitchRef: React.MutableRefObject<RunSwitch | null>;
 }
 
 export function useChatController<Cursor = string>({
@@ -68,6 +71,7 @@ export function useChatController<Cursor = string>({
   onError,
   streamFlushInterval,
   features,
+  runSwitchRef,
 }: UseChatControllerParameters<Cursor>): UseChatControllerReturnValue<Cursor> {
   const runtimeRef = React.useRef({
     adapter,
@@ -80,8 +84,6 @@ export function useChatController<Cursor = string>({
   });
   const assistantMessageIdByUserMessageIdRef = React.useRef(new Map<string, string>());
   const inFlightRunRef = React.useRef<InFlightRun | null>(null);
-  // Only skip the change the action handles itself. `undefined` is a destination, so null means idle.
-  const conversationNavigationRequestIdRef = React.useRef<string | undefined | null>(null);
   const conversationLoadRequestIdRef = React.useRef(0);
   const historyLoadRequestIdRef = React.useRef(0);
   const realtimeMessageBufferRef = React.useRef<AdapterRealtimeMessageBuffer | null>(null);
@@ -149,10 +151,6 @@ export function useChatController<Cursor = string>({
 
       run.conversationId = nextConversationId;
       run.isConversationInferred = run.reportedConversationId == null;
-      // While reconnecting, the reconnect sets the streaming scope from the run.
-      if (store.state.isStreaming) {
-        store.setStreaming(true, nextConversationId);
-      }
       // Deferred because controlled messages may be syncing from props now, which drops writes.
       queueMicrotask(() => {
         // Skip when the user has moved on, so another conversation's messages are not relabelled.
@@ -173,6 +171,11 @@ export function useChatController<Cursor = string>({
           );
         }
       });
+      // While reconnecting, the reconnect sets the streaming scope from the run.
+      // Last, because a subscriber may throw.
+      if (store.state.isStreaming) {
+        store.setStreaming(true, nextConversationId);
+      }
       return true;
     },
     [store, storeUnknown],
@@ -187,7 +190,13 @@ export function useChatController<Cursor = string>({
     },
   );
 
-  const conversationActions = React.useMemo(
+  const {
+    loadInitialMessages,
+    loadMoreHistory,
+    removeActiveConversation,
+    runSwitchOrThrow,
+    setActiveConversation,
+  } = React.useMemo(
     () =>
       createConversationActions({
         store,
@@ -195,7 +204,7 @@ export function useChatController<Cursor = string>({
         setRuntimeError,
         stopStreaming,
         keepStreamOnSwitch,
-        conversationNavigationRequestIdRef,
+        inFlightRunRef,
         conversationLoadRequestIdRef,
         historyLoadRequestIdRef,
         realtimeMessageBufferRef,
@@ -203,9 +212,7 @@ export function useChatController<Cursor = string>({
 
     [setRuntimeError, stopStreaming, keepStreamOnSwitch, store],
   );
-  const { loadConversationMessages, loadMoreHistory, setActiveConversation, replayHeldMessages } =
-    conversationActions;
-
+  runSwitchRef.current = runSwitchOrThrow;
   const { sendMessage, sendMessageIfIdle, retry, regenerate, pruneAttachmentsByMessageIds } =
     React.useMemo(
       () =>
@@ -371,9 +378,8 @@ export function useChatController<Cursor = string>({
 
     const { handleRealtimeEvent } = createRealtimeActions({
       store: storeUnknown,
-      stopStreaming,
+      removeActiveConversation,
       inFlightRunRef,
-      conversationNavigationRequestIdRef,
       realtimeMessageBuffer,
     });
 
@@ -414,43 +420,13 @@ export function useChatController<Cursor = string>({
       isDisposed = true;
       cleanup?.();
     };
-  }, [adapter, setRuntimeError, stopStreaming, storeUnknown]);
+  }, [adapter, setRuntimeError, removeActiveConversation, storeUnknown]);
 
   useStoreEffect(
     store,
     (state) => state.messageIds,
     (_, nextMessageIds) => {
       pruneAttachmentsByMessageIds(nextMessageIds);
-    },
-  );
-
-  useStoreEffect(
-    store,
-    (state) => state.activeConversationId,
-    (_, nextActiveConversationId) => {
-      const requestedId = conversationNavigationRequestIdRef.current;
-      conversationNavigationRequestIdRef.current = null;
-      if (requestedId === nextActiveConversationId) {
-        return;
-      }
-
-      const { isStreaming, streamingConversationId } = store.state;
-      if (isStreaming && streamingConversationId !== nextActiveConversationId) {
-        // A kept stream is the new conversation's reply, so its messages are not reloaded.
-        const loadId = conversationLoadRequestIdRef.current;
-        if (keepStreamOnSwitch(nextActiveConversationId)) {
-          // A listener notified while the stream was adopted may have opened another conversation.
-          if (
-            store.state.activeConversationId === nextActiveConversationId &&
-            conversationLoadRequestIdRef.current === loadId
-          ) {
-            replayHeldMessages(nextActiveConversationId);
-          }
-          return;
-        }
-        stopStreaming();
-      }
-      void loadConversationMessages(nextActiveConversationId);
     },
   );
 
@@ -469,13 +445,7 @@ export function useChatController<Cursor = string>({
 
   React.useEffect(() => () => disposeTyping(), [disposeTyping]);
 
-  React.useEffect(() => {
-    if (store.state.activeConversationId != null) {
-      void loadConversationMessages(store.state.activeConversationId, {
-        resetWhenUndefined: false,
-      });
-    }
-  }, [loadConversationMessages, store]);
+  React.useEffect(() => loadInitialMessages(), [loadInitialMessages]);
 
   React.useEffect(
     () => () => {

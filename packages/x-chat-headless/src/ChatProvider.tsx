@@ -3,6 +3,7 @@ import * as React from 'react';
 import type { ChatAdapter } from './adapters';
 import { useChatController } from './internals/useChatController';
 import { useChatInstance } from './internals/useChatInstance';
+import type { RunSwitch } from './internals/useChatInstance';
 import { ChatRuntimeContext } from './internals/useChatRuntimeContext';
 import type { ChatRuntimeContextValue } from './internals/useChatRuntimeContext';
 import { ChatLocaleProvider } from './chat/internals/ChatLocaleContext';
@@ -184,7 +185,8 @@ export function ChatProvider<Cursor = string>(props: ChatProviderProps<Cursor>) 
       onComposerValueChange,
     ],
   );
-  const store = useChatInstance(parameters, storeClass);
+  const runSwitchRef = React.useRef<RunSwitch | null>(null);
+  const store = useChatInstance(parameters, storeClass, runSwitchRef);
   const { actions, sendMessageIfIdle } = useChatController({
     store,
     adapter,
@@ -194,6 +196,7 @@ export function ChatProvider<Cursor = string>(props: ChatProviderProps<Cursor>) 
     onError,
     streamFlushInterval,
     features,
+    runSwitchRef,
   });
   const mergedPartRenderers = React.useMemo<ChatPartRendererMap>(
     () => ({
