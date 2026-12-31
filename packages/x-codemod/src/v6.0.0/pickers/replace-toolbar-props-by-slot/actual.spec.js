@@ -18,3 +18,7 @@
 <DatePicker showToolbar={isToolbarVisible(x, y)} />;
 
 <DatePicker toolbarTitle="Title" />;
+
+<DatePicker showToolbar componentsProps={componentsProps} />;
+
+<DatePicker showToolbar componentsProps={{ ...componentsProps, toolbar: toolbarProps }} />;

@@ -40,6 +40,32 @@ function App() {
             name: 'pickers-text-field',
           },
         }} />
+      {/* prettier-ignore */}
+      <DatePicker
+        {...props}
+        slotProps={{
+          textField: {
+            slotProps: {
+              input: { name: 'spread' },
+            },
+          },
+        }} />
+      {/* prettier-ignore */}
+      <PickersTextField
+        slotProps={{
+          input: {
+            ...inputProps,
+            name: 'date',
+          },
+        }} />
+      {/* prettier-ignore */}
+      <PickersTextField
+        slotProps={{
+          input: {
+            startAdornment: null,
+            ...inputProps,
+          },
+        }} />
     </div>
   );
 }

@@ -10,3 +10,8 @@
     icon: Icon,
   }}
 />;
+
+<TreeItem
+  TransitionProps={{ timeout: 600 }}
+  slotProps={slotProps}
+/>;
