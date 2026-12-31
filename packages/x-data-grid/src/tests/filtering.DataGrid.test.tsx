@@ -1444,6 +1444,40 @@ describe('<DataGrid /> - Filter', () => {
       });
       expect(getColumnValues(0)).to.deep.equal(['Hair Dryer', 'Microwave']);
     });
+
+    it('should use `getOptionValue` to filter object cell values', () => {
+      const andorra = { code: 'AD', name: 'Andorra' };
+      const france = { code: 'FR', name: 'France' };
+      const { setProps } = render(
+        <TestCase
+          rows={[
+            { id: 1, country: andorra },
+            { id: 2, country: france },
+            { id: 3, country: null },
+          ]}
+          columns={[
+            {
+              field: 'country',
+              type: 'singleSelect',
+              valueOptions: [andorra, france],
+              getOptionValue: (option: any) => option.code,
+              getOptionLabel: (option: any) => option.name,
+              valueFormatter: (value: typeof andorra | null) => value?.name ?? '',
+            },
+          ]}
+          filterModel={{ items: [{ field: 'country', operator: 'is', value: 'AD' }] }}
+        />,
+      );
+      expect(getColumnValues(0)).to.deep.equal(['Andorra']);
+      setProps({
+        filterModel: { items: [{ field: 'country', operator: 'not', value: 'AD' }] },
+      });
+      expect(getColumnValues(0)).to.deep.equal(['France', '']);
+      setProps({
+        filterModel: { items: [{ field: 'country', operator: 'isAnyOf', value: ['AD'] }] },
+      });
+      expect(getColumnValues(0)).to.deep.equal(['Andorra']);
+    });
   });
 
   describe('toolbar active filter count', () => {
