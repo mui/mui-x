@@ -369,8 +369,7 @@ export class RecurringSeries {
     this.timezone = timezone;
     this.start = toPlainDateTime(parameters.start, timezone);
     this.ruleDays = new RuleDays(rule, getDayNumber(this.start.toPlainDate()));
-    // A fractional COUNT is rounded up.
-    this.count = Math.ceil(rule.count ?? Infinity);
+    this.count = rule.count ?? Infinity;
     if (rule.until instanceof BaseTemporal.PlainDateTime) {
       // A timed UNTIL is the last instant an occurrence can start at (RFC 5545): the day of
       // UNTIL is excluded when its occurrence would start after it.

@@ -352,14 +352,14 @@ describe('recurring-events/rRuleString', () => {
       );
     });
 
-    it('should throw for INTERVAL values that are not finite integers', () => {
-      expect(() => parseRRule('FREQ=DAILY;INTERVAL=1.5', 'default')).to.throw(
-        'Scheduler: Invalid INTERVAL value "1.5".',
-      );
-      expect(() => parseRRule('FREQ=DAILY;INTERVAL=1e999', 'default')).to.throw(
-        'Scheduler: Invalid INTERVAL value "1E999".',
-      );
-    });
+    it.each(['0', '-1', '+2', '1.5', '2.0', '1e1', '0x2', '1e999', '9'.repeat(22)])(
+      'should throw for the INTERVAL "%s", which is not a positive integer',
+      (value) => {
+        expect(() => parseRRule(`FREQ=DAILY;INTERVAL=${value}`, 'default')).to.throw(
+          `Scheduler: Invalid INTERVAL value "${value.toUpperCase()}".`,
+        );
+      },
+    );
 
     it('should throw for invalid BYMONTHDAY values', () => {
       expect(() => parseRRule('FREQ=MONTHLY;BYMONTHDAY=0,50', 'default')).to.throw(
@@ -369,6 +369,15 @@ describe('recurring-events/rRuleString', () => {
         'Scheduler: Invalid BYMONTHDAY values "1.5".',
       );
     });
+
+    it.each(['+2', '1e1', '0x2', '2.0'])(
+      'should throw for the BYMONTHDAY "%s", which is not made of digits only',
+      (value) => {
+        expect(() => parseRRule(`FREQ=MONTHLY;BYMONTHDAY=${value}`, 'default')).to.throw(
+          `Scheduler: Invalid BYMONTHDAY values "${value.toUpperCase()}".`,
+        );
+      },
+    );
 
     it('should throw for byMonthDay values of a rule object that are not integers between 1 and 31', () => {
       for (const byMonthDay of [[-1], [0], [1.5], [32], [1, NaN]]) {
@@ -389,6 +398,15 @@ describe('recurring-events/rRuleString', () => {
         'Scheduler: Invalid COUNT value "-2". COUNT must be a positive integer (1 or greater). Provide a valid count value.',
       );
     });
+
+    it.each(['0', '+2', '1.5', '2.0', '1e1', '0x2', '1e999', '9'.repeat(22)])(
+      'should throw for the COUNT "%s", which is not a positive integer',
+      (value) => {
+        expect(() => parseRRule(`FREQ=DAILY;COUNT=${value}`, 'default')).to.throw(
+          `Scheduler: Invalid COUNT value "${value.toUpperCase()}".`,
+        );
+      },
+    );
 
     describe('rules whose occurrences cannot be computed', () => {
       it.each([
@@ -439,16 +457,23 @@ describe('recurring-events/rRuleString', () => {
       );
     });
 
-    it('should count an object INTERVAL below 1 as 1 and truncate a fractional one', () => {
-      expect(parseRRule({ freq: 'DAILY', interval: 0 }, 'default').interval).to.equal(1);
-      expect(parseRRule({ freq: 'DAILY', interval: 2.5 }, 'default').interval).to.equal(2);
-    });
+    it.each([0, -1, 1.5, 1e21, NaN, Infinity])(
+      'should throw for a rule object whose interval is %s',
+      (interval) => {
+        expect(() => parseRRule({ freq: 'DAILY', interval }, 'default')).to.throw(
+          `Scheduler: Invalid INTERVAL value "${interval}". INTERVAL must be a positive integer (1 or greater).`,
+        );
+      },
+    );
 
-    it('should throw for an object INTERVAL that is not finite', () => {
-      expect(() => parseRRule({ freq: 'DAILY', interval: Infinity }, 'default')).to.throw(
-        'Scheduler: Invalid INTERVAL value "Infinity".',
-      );
-    });
+    it.each([0, -1, 1.5, 1e21, NaN, Infinity])(
+      'should throw for a rule object whose count is %s',
+      (count) => {
+        expect(() => parseRRule({ freq: 'DAILY', count }, 'default')).to.throw(
+          `Scheduler: Invalid COUNT value "${count}". COUNT must be a positive integer (1 or greater).`,
+        );
+      },
+    );
 
     it('should trim whitespace and handle lowercase properties', () => {
       const result = parseRRule('  freq=weekly ; byday= mo, tu  ; interval= 3 ', 'default');
@@ -604,6 +629,14 @@ describe('recurring-events/rRuleString', () => {
     const timed = { untilReference: '2027-01-05T08:00:00Z', timezone: 'UTC', allDay: false };
     const allDay = { untilReference: '2027-01-05', timezone: 'UTC', allDay: true };
     const march2nd = BaseTemporal.PlainDate.from('2027-03-02');
+
+    it('should write an invalid rule as it is', () => {
+      const rule: SchedulerEventRecurrenceRule = { freq: 'DAILY', interval: 0 };
+      expect(getRRuleInModelShape(rule, { ...timed, asObject: false })).to.equal(rule);
+      expect(getRRuleInModelShape('FREQ=DAILY;INTERVAL=0', { ...timed, asObject: true })).to.equal(
+        'FREQ=DAILY;INTERVAL=0',
+      );
+    });
 
     it('should return a string as it is when the model has a string', () => {
       const rrule = 'freq=daily;interval=1';

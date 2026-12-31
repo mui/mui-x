@@ -15,8 +15,7 @@ import type { UpdateEventsParameters } from '../utils/SchedulerStore/SchedulerSt
 export interface SchedulerRecurringEventsPluginInterface {
   /**
    * Parses a recurrence rule into a canonical `SchedulerProcessedEventRecurrenceRule`
-   * expressed in the given timezone. String inputs are validated against RFC5545; object
-   * inputs are trusted and normalized.
+   * expressed in the given timezone. Both strings and rule objects are validated.
    * The `until` has the type of the start of the series: a date on an all-day series, and on a
    * timed one (`allDay` false, the default) a date-time, its exact cutoff. The other type is read
    * leniently, with a warning: a date-time on an all-day series counts by its date in `timezone`,
@@ -33,6 +32,7 @@ export interface SchedulerRecurringEventsPluginInterface {
    * Writes a rule in the shape of the model: an object when the event it comes from had an object
    * (`asObject`), an RRULE string otherwise. Its `until` is written in `timezone`, with the type
    * of the start of the event (`allDay`) and, in an object, in the format of `untilReference`.
+   * An invalid rule is written as it is.
    */
   getRRuleInModelShape(
     rrule: SchedulerEventRecurrenceRule | SchedulerProcessedEventRecurrenceRule | string,

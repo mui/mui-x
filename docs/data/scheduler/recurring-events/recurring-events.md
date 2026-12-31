@@ -159,7 +159,7 @@ Advanced selectors (`BYMONTH`, `BYMONTHDAY`, `BYDAY`) are not supported yet for 
 By default, the event keeps recurring without ever ending.
 Use either the `COUNT` or the `UNTIL` property if you want to put an end boundary to your event (both can't be defined together):
 
-- Use the `COUNT` property if you want your event to stop after a given amount of occurrences:
+- Use the `COUNT` property, a positive integer, if you want your event to stop after a given number of occurrences:
 
   ```ts
   // Stop after 5 occurrences

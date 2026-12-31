@@ -178,6 +178,13 @@ const FrequencySelect = styled(Select, {
   maxWidth: 120,
 });
 
+/**
+ * Reads a number field. Returns `null` when it is empty or doesn't hold a number.
+ */
+function readNumberField(value: string): number | null {
+  return value === '' ? null : Number(value);
+}
+
 const SmallNumberField = styled(TextField, {
   name: 'MuiEventDialog',
   slot: 'SmallNumberField',
@@ -303,8 +310,7 @@ export function RecurrenceTab(props: RecurrenceTabProps) {
   };
 
   const handleChangeInterval = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const intervalValue = Number(event.currentTarget.value || 1);
-    updateCustomDraft({ interval: intervalValue });
+    updateCustomDraft({ interval: readNumberField(event.currentTarget.value) });
   };
 
   const handleChangeFrequency = (newFrequency: RecurringEventFrequency | null) => {
@@ -346,8 +352,7 @@ export function RecurrenceTab(props: RecurrenceTabProps) {
   };
 
   const handleChangeCount = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const countValue = Number(event.currentTarget.value || 1);
-    updateCustomDraft({ count: countValue });
+    updateCustomDraft({ count: readNumberField(event.currentTarget.value) });
   };
 
   const handleChangeUntil = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -524,8 +529,9 @@ export function RecurrenceTab(props: RecurrenceTabProps) {
                 className={classes.eventDialogSmallNumberField}
                 type="number"
                 slotProps={{ htmlInput: { min: 1, 'aria-labelledby': repeatEveryLabelId } }}
-                value={rruleDraft.interval}
+                value={rruleDraft.interval ?? ''}
                 onChange={handleChangeInterval}
+                required
                 disabled={inputsDisabled}
                 size="small"
               />
@@ -648,9 +654,10 @@ export function RecurrenceTab(props: RecurrenceTabProps) {
                     'aria-describedby': endsAfterDescriptionId,
                   },
                 }}
-                value={customEndsValue === 'after' ? (rruleDraft.count ?? 1) : 1}
+                value={customEndsValue === 'after' ? (rruleDraft.count ?? '') : 1}
                 onChange={handleChangeCount}
                 disabled={inputsDisabled || customEndsValue !== 'after'}
+                required={customEndsValue === 'after'}
                 size="small"
               />
               <span id={endsAfterDescriptionId}>{localeText.recurrenceEndsTimesLabel}</span>
