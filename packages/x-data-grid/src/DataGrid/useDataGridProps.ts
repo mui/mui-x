@@ -44,6 +44,7 @@ const getDataGridForcedProps: GetDataGridForcedProps = (themedProps) => ({
     : {}),
 });
 
+const EMPTY_COLUMNS = [] as const;
 const defaultSlots = DATA_GRID_DEFAULT_SLOTS_COMPONENTS;
 
 export const useDataGridProps = <R extends GridValidRowModel>(inProps: DataGridProps<R>) => {
@@ -86,6 +87,7 @@ export const useDataGridProps = <R extends GridValidRowModel>(inProps: DataGridP
       localeText,
       slots,
       ...getDataGridForcedProps(themedProps),
+      columns: themedProps.columns ?? EMPTY_COLUMNS,
     }),
     [themedProps, localeText, slots, injectDefaultProps],
   );

@@ -1,9 +1,5 @@
 {
   "props": {
-    "columns": {
-      "type": { "name": "arrayOf", "description": "Array&lt;object&gt;" },
-      "required": true
-    },
     "apiRef": { "type": { "name": "shape", "description": "{ current?: object }" } },
     "aria-label": { "type": { "name": "string" } },
     "aria-labelledby": { "type": { "name": "string" } },
@@ -37,6 +33,10 @@
       }
     },
     "columnHeaderHeight": { "type": { "name": "number" }, "default": "56" },
+    "columns": {
+      "type": { "name": "arrayOf", "description": "Array&lt;object&gt;" },
+      "default": "[]"
+    },
     "columnVisibilityModel": { "type": { "name": "object" } },
     "dataSource": {
       "type": { "name": "shape", "description": "{ getRows: func, updateRow?: func }" }

@@ -10,7 +10,6 @@ function PropTest() {
       <DataGrid rows={[]} columns={[]} pagination />
       {/* @ts-expect-error Type 'false' is not assignable to type 'true | undefined' */}
       <DataGrid pagination={false} />
-      {/* @ts-expect-error Type 'GridApiRef' is not assignable to type 'undefined' */}
       <DataGrid apiRef={apiRef} />
       <DataGrid rows={[]} columns={[]} localeText={{}} />
       <DataGrid rows={[]} columns={[]} />

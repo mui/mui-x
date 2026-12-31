@@ -41,6 +41,17 @@ describe('<DataGrid /> - Layout & warnings', () => {
     columns: [{ field: 'brand' }],
   };
 
+  it('should render without columns', () => {
+    render(
+      <div style={{ width: 300, height: 300 }}>
+        <DataGrid />
+      </div>,
+    );
+
+    expect(screen.getByRole('grid')).not.to.equal(null);
+    expect(screen.queryAllByRole('columnheader')).to.have.length(0);
+  });
+
   describe('immutable rows', () => {
     it('should throw an error if rows props is being mutated', () => {
       expect(() => {
