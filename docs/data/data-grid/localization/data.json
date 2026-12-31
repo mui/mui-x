@@ -144,6 +144,14 @@
     "githubLink": "https://github.com/mui/mui-x/blob/master/packages/x-data-grid/src/locales/heIL.ts"
   },
   {
+    "languageTag": "hi-IN",
+    "importName": "hiIN",
+    "localeName": "Hindi",
+    "missingKeysCount": 0,
+    "totalKeysCount": 304,
+    "githubLink": "https://github.com/mui/mui-x/blob/master/packages/x-data-grid/src/locales/hiIN.ts"
+  },
+  {
     "languageTag": "hu-HU",
     "importName": "huHU",
     "localeName": "Hungarian",
