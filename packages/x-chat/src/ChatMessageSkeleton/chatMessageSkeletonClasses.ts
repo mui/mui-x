@@ -1,6 +1,6 @@
 import generateUtilityClass from '@mui/utils/generateUtilityClass';
 import generateUtilityClasses from '@mui/utils/generateUtilityClasses';
-import composeClasses from '@mui/utils/composeClasses';
+import { createUseUtilityClasses } from '../internals/createUseUtilityClasses';
 
 export interface ChatMessageSkeletonClasses {
   /** Styles applied to the root element. */
@@ -20,11 +20,6 @@ export const chatMessageSkeletonClasses: ChatMessageSkeletonClasses = generateUt
   ['root', 'line'],
 );
 
-const slots: Record<ChatMessageSkeletonClassKey, string[]> = {
-  root: ['root'],
-  line: ['line'],
-};
-
-export const useChatMessageSkeletonUtilityClasses = (
-  classes: Partial<ChatMessageSkeletonClasses> | undefined,
-): ChatMessageSkeletonClasses => composeClasses(slots, getChatMessageSkeletonUtilityClass, classes);
+export const useChatMessageSkeletonUtilityClasses = /* #__PURE__ */ createUseUtilityClasses(
+  chatMessageSkeletonClasses,
+);

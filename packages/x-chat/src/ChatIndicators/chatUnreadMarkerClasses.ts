@@ -1,6 +1,6 @@
 import generateUtilityClass from '@mui/utils/generateUtilityClass';
 import generateUtilityClasses from '@mui/utils/generateUtilityClasses';
-import composeClasses from '@mui/utils/composeClasses';
+import { createUseUtilityClasses } from '../internals/createUseUtilityClasses';
 
 export interface ChatUnreadMarkerClasses {
   /** Styles applied to the root element. */
@@ -20,11 +20,5 @@ export const chatUnreadMarkerClasses: ChatUnreadMarkerClasses = generateUtilityC
   ['root', 'label'],
 );
 
-const slots: Record<ChatUnreadMarkerClassKey, string[]> = {
-  root: ['root'],
-  label: ['label'],
-};
-
-export const useChatUnreadMarkerUtilityClasses = (
-  classes: Partial<ChatUnreadMarkerClasses> | undefined,
-): ChatUnreadMarkerClasses => composeClasses(slots, getChatUnreadMarkerUtilityClass, classes);
+export const useChatUnreadMarkerUtilityClasses =
+  /* #__PURE__ */ createUseUtilityClasses(chatUnreadMarkerClasses);

@@ -1,6 +1,6 @@
 import generateUtilityClass from '@mui/utils/generateUtilityClass';
 import generateUtilityClasses from '@mui/utils/generateUtilityClasses';
-import composeClasses from '@mui/utils/composeClasses';
+import { createUseUtilityClasses } from '../internals/createUseUtilityClasses';
 
 export interface ChatConfirmationClasses {
   /** Styles applied to the root element. */
@@ -28,15 +28,5 @@ export const chatConfirmationClasses: ChatConfirmationClasses = generateUtilityC
   ['root', 'icon', 'message', 'actions', 'confirmButton', 'cancelButton'],
 );
 
-const slots: Record<ChatConfirmationClassKey, string[]> = {
-  root: ['root'],
-  icon: ['icon'],
-  message: ['message'],
-  actions: ['actions'],
-  confirmButton: ['confirmButton'],
-  cancelButton: ['cancelButton'],
-};
-
-export const useChatConfirmationUtilityClasses = (
-  classes: Partial<ChatConfirmationClasses> | undefined,
-): ChatConfirmationClasses => composeClasses(slots, getChatConfirmationUtilityClass, classes);
+export const useChatConfirmationUtilityClasses =
+  /* #__PURE__ */ createUseUtilityClasses(chatConfirmationClasses);

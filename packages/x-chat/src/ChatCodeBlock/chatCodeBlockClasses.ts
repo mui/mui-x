@@ -1,6 +1,6 @@
 import generateUtilityClass from '@mui/utils/generateUtilityClass';
 import generateUtilityClasses from '@mui/utils/generateUtilityClasses';
-import composeClasses from '@mui/utils/composeClasses';
+import { createUseUtilityClasses } from '../internals/createUseUtilityClasses';
 
 export interface ChatCodeBlockClasses {
   /** Styles applied to the root element. */
@@ -28,15 +28,5 @@ export const chatCodeBlockClasses: ChatCodeBlockClasses = generateUtilityClasses
   ['root', 'header', 'languageLabel', 'copyButton', 'pre', 'code'],
 );
 
-const slots: Record<ChatCodeBlockClassKey, string[]> = {
-  root: ['root'],
-  header: ['header'],
-  languageLabel: ['languageLabel'],
-  copyButton: ['copyButton'],
-  pre: ['pre'],
-  code: ['code'],
-};
-
-export const useChatCodeBlockUtilityClasses = (
-  classes: Partial<ChatCodeBlockClasses> | undefined,
-): ChatCodeBlockClasses => composeClasses(slots, getChatCodeBlockUtilityClass, classes);
+export const useChatCodeBlockUtilityClasses =
+  /* #__PURE__ */ createUseUtilityClasses(chatCodeBlockClasses);

@@ -1,6 +1,6 @@
 import generateUtilityClass from '@mui/utils/generateUtilityClass';
 import generateUtilityClasses from '@mui/utils/generateUtilityClasses';
-import composeClasses from '@mui/utils/composeClasses';
+import { createUseUtilityClasses } from '../internals/createUseUtilityClasses';
 
 export interface ChatBoxClasses {
   /** Styles applied to the root element. */
@@ -26,13 +26,4 @@ export const chatBoxClasses: ChatBoxClasses = generateUtilityClasses('MuiChatBox
   'threadPane',
 ]);
 
-const slots: Record<ChatBoxClassKey, string[]> = {
-  root: ['root'],
-  layout: ['layout'],
-  conversationsPane: ['conversationsPane'],
-  threadPane: ['threadPane'],
-};
-
-export const useChatBoxUtilityClasses = (
-  classes: Partial<ChatBoxClasses> | undefined,
-): ChatBoxClasses => composeClasses(slots, getChatBoxUtilityClass, classes);
+export const useChatBoxUtilityClasses = /* #__PURE__ */ createUseUtilityClasses(chatBoxClasses);

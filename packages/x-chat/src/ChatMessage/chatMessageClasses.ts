@@ -1,6 +1,6 @@
 import generateUtilityClass from '@mui/utils/generateUtilityClass';
 import generateUtilityClasses from '@mui/utils/generateUtilityClasses';
-import composeClasses from '@mui/utils/composeClasses';
+import { createUseUtilityClasses } from '../internals/createUseUtilityClasses';
 
 export interface ChatMessageClasses {
   /** Styles applied to the message root element. */
@@ -74,29 +74,5 @@ export const chatMessageClasses: ChatMessageClasses = generateUtilityClasses('Mu
   'noAvatar',
 ]);
 
-const slots: Record<ChatMessageClassKey, string[]> = {
-  root: ['root'],
-  avatar: ['avatar'],
-  authorLabel: ['authorLabel'],
-  content: ['content'],
-  bubble: ['bubble'],
-  meta: ['meta'],
-  actions: ['actions'],
-  group: ['group'],
-  groupAuthorName: ['groupAuthorName'],
-  groupTimestamp: ['groupTimestamp'],
-  inlineMetaSpacer: ['inlineMetaSpacer'],
-  inlineMeta: ['inlineMeta'],
-  dateDivider: ['dateDivider'],
-  dateDividerLine: ['dateDividerLine'],
-  dateDividerLabel: ['dateDividerLabel'],
-  roleUser: ['roleUser'],
-  roleAssistant: ['roleAssistant'],
-  streaming: ['streaming'],
-  error: ['error'],
-  noAvatar: ['noAvatar'],
-};
-
-export const useChatMessageUtilityClasses = (
-  classes: Partial<ChatMessageClasses> | undefined,
-): ChatMessageClasses => composeClasses(slots, getChatMessageUtilityClass, classes);
+export const useChatMessageUtilityClasses =
+  /* #__PURE__ */ createUseUtilityClasses(chatMessageClasses);

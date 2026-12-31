@@ -1,6 +1,6 @@
 import generateUtilityClass from '@mui/utils/generateUtilityClass';
 import generateUtilityClasses from '@mui/utils/generateUtilityClasses';
-import composeClasses from '@mui/utils/composeClasses';
+import { createUseUtilityClasses } from '../internals/createUseUtilityClasses';
 
 export interface ChatScrollToBottomAffordanceClasses {
   /** Styles applied to the root element. */
@@ -16,11 +16,5 @@ export function getChatScrollToBottomAffordanceUtilityClass(slot: string): strin
 export const chatScrollToBottomAffordanceClasses: ChatScrollToBottomAffordanceClasses =
   generateUtilityClasses('MuiChatScrollToBottomAffordance', ['root']);
 
-const slots: Record<ChatScrollToBottomAffordanceClassKey, string[]> = {
-  root: ['root'],
-};
-
-export const useChatScrollToBottomAffordanceUtilityClasses = (
-  classes: Partial<ChatScrollToBottomAffordanceClasses> | undefined,
-): ChatScrollToBottomAffordanceClasses =>
-  composeClasses(slots, getChatScrollToBottomAffordanceUtilityClass, classes);
+export const useChatScrollToBottomAffordanceUtilityClasses =
+  /* #__PURE__ */ createUseUtilityClasses(chatScrollToBottomAffordanceClasses);

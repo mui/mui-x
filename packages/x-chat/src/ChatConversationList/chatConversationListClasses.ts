@@ -1,6 +1,6 @@
 import generateUtilityClass from '@mui/utils/generateUtilityClass';
 import generateUtilityClasses from '@mui/utils/generateUtilityClasses';
-import composeClasses from '@mui/utils/composeClasses';
+import { createUseUtilityClasses } from '../internals/createUseUtilityClasses';
 
 export interface ChatConversationListClasses {
   /** Styles applied to the conversation list root element. */
@@ -59,24 +59,6 @@ export const chatConversationListClasses: ChatConversationListClasses = generate
   ],
 );
 
-const slots: Record<ChatConversationListClassKey, string[]> = {
-  root: ['root'],
-  scroller: ['scroller'],
-  item: ['item'],
-  itemAvatar: ['itemAvatar'],
-  itemContent: ['itemContent'],
-  itemTitle: ['itemTitle'],
-  itemPreview: ['itemPreview'],
-  itemTimestamp: ['itemTimestamp'],
-  itemUnreadBadge: ['itemUnreadBadge'],
-  itemActions: ['itemActions'],
-  itemSelected: ['itemSelected'],
-  itemUnread: ['itemUnread'],
-  itemFocused: ['itemFocused'],
-  compact: ['compact'],
-};
-
-export const useChatConversationListUtilityClasses = (
-  classes: Partial<ChatConversationListClasses> | undefined,
-): ChatConversationListClasses =>
-  composeClasses(slots, getChatConversationListUtilityClass, classes);
+export const useChatConversationListUtilityClasses = /* #__PURE__ */ createUseUtilityClasses(
+  chatConversationListClasses,
+);
