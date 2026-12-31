@@ -22,6 +22,7 @@ import {
   getErrorMessage,
   findAssistantMessageIdsForRetry,
   removeAssistantMessageIds,
+  isFirstPageLoading,
   resolveRegenerateAnchor,
 } from './useChatControllerHelpers';
 import { getFinishMessage, hasConversationConflict } from '../../stream/streamHelpers';
@@ -39,6 +40,11 @@ export interface SendMessageActionsRuntimeRef<Cursor = string> {
 export interface InFlightRun extends ProcessStreamRun {
   /** Whether each conversation the run has seen appeared during the reply; the first sighting wins. */
   isAddedById: Map<string, boolean>;
+  signal: AbortSignal;
+  /** Set once the stop that aborted the run is over; before that, the stop would also hit a new request. */
+  isReplaceable?: boolean;
+  /** Set during a stop: only the outermost one may make the run replaceable. */
+  isStopping?: boolean;
 }
 
 /** Records, for an unscoped run in flight, how it first saw each conversation. */
@@ -70,11 +76,13 @@ export function createSendMessageActions<Cursor = string>(params: {
     inFlightRunRef,
   } = params;
 
-  // Synchronous flag to guard against double-invocation in React 18 Strict Mode.
-  // `store.state.isStreaming` is updated synchronously, but React 18 may re-trigger
-  // effects before the store subscription causes a re-render that makes the guard
-  // effective. This flag is set immediately before any async work.
-  let isSending = false;
+  // Set while a request writes to the store before its run takes the slot, so a subscriber can't send.
+  let isStarting = false;
+  // While unmounted, a callback of a reply still settling must not start a request nothing can stop.
+  let isUnmounted = false;
+  const unsettledRuns = new Set<InFlightRun>();
+  // The run that last sent each user message; only that run writes its final status.
+  const runByUserMessageId = new Map<string, InFlightRun>();
   const attachmentsByUserMessageId = new Map<string, ChatDraftAttachment[]>();
 
   function pruneAttachmentsByMessageIds(messageIds: readonly string[]) {
@@ -91,21 +99,59 @@ export function createSendMessageActions<Cursor = string>(params: {
     }
   }
 
-  function startRun(conversationId: string | undefined): InFlightRun {
+  // An aborted run doesn't block the next one while its adapter or callbacks settle. With controlled
+  // messages it does: until the parent renders, the store may hold the thread that was left.
+  function isBusy(): boolean {
+    const run = inFlightRunRef.current;
+    const isReplaceable = run?.isReplaceable && store.parameters.messages === undefined;
+    return (
+      isStarting ||
+      store.state.isStreaming ||
+      (run != null && !isReplaceable) ||
+      (isUnmounted && unsettledRuns.size > 0)
+    );
+  }
+
+  function setUnmounted(value: boolean) {
+    isUnmounted = value;
+  }
+
+  function startRun(conversationId: string | undefined, signal: AbortSignal): InFlightRun {
     // Only an unscoped run can be kept on a switch, so only it needs the snapshot.
     const run: InFlightRun = {
       conversationId,
       isAddedById: new Map(
         conversationId == null ? store.state.conversationIds.map((id) => [id, false]) : [],
       ),
+      signal,
     };
+    if (inFlightRunRef.current) {
+      inFlightRunRef.current.isReplaced = true;
+    }
     inFlightRunRef.current = run;
+    unsettledRuns.add(run);
+    isStarting = false;
     return run;
   }
 
   function endRun(run: InFlightRun) {
+    unsettledRuns.delete(run);
     if (inFlightRunRef.current === run) {
       inFlightRunRef.current = null;
+    }
+  }
+
+  function clearStreaming(run: InFlightRun) {
+    if (!run.isReplaced) {
+      store.setStreaming(false);
+    }
+  }
+
+  function reportError(run: InFlightRun, error: ChatError) {
+    if (run.isReplaced) {
+      runtimeRef.current.onError?.(error);
+    } else {
+      setRuntimeError(error);
     }
   }
 
@@ -124,8 +170,14 @@ export function createSendMessageActions<Cursor = string>(params: {
     // A conflicting `start` stops the reading; end the request as `stopStreaming` does, before `onFinish`.
     const endConflictingRequest = () => {
       if (hasConversationConflict(run) && !abortController.signal.aborted) {
-        abortController.abort();
-        adapter.stop?.();
+        run.isStopping = true;
+        try {
+          abortController.abort();
+          adapter.stop?.();
+        } finally {
+          run.isStopping = false;
+          run.isReplaceable = true;
+        }
       }
     };
     const finishAtStart = async (payload: ChatOnFinishPayload) => {
@@ -219,7 +271,7 @@ export function createSendMessageActions<Cursor = string>(params: {
       if (!reconnectStream || abortController.signal.aborted) {
         // Before the store write: a subscriber that switches conversations must not keep this run.
         run.isFinished = true;
-        store.setStreaming(false);
+        clearStreaming(run);
         finalResult = result;
       } else {
         finalResult = await processStream(store, reconnectStream, {
@@ -232,7 +284,7 @@ export function createSendMessageActions<Cursor = string>(params: {
       }
     } catch (error) {
       run.isFinished = true;
-      store.setStreaming(false);
+      clearStreaming(run);
 
       if (abortController.signal.aborted) {
         finalResult = {
@@ -271,11 +323,54 @@ export function createSendMessageActions<Cursor = string>(params: {
     return finalResult;
   }
 
+  // Call before any store write: a refused request must leave the thread untouched.
+  function isRequestRefused(
+    action: 'sendMessage' | 'retry' | 'regenerate',
+    conversationId: string | undefined,
+  ): boolean {
+    const { activeConversationId } = store.state;
+
+    // Without an id, the target is the active conversation, or the new chat when none is active.
+    if (conversationId != null && conversationId !== activeConversationId) {
+      if (process.env.NODE_ENV !== 'production') {
+        const activeDescription =
+          activeConversationId == null
+            ? 'no conversation is active'
+            : `the active conversation is "${activeConversationId}"`;
+        warnOnce(
+          [
+            `MUI X Chat: \`${action}()\` was ignored because it targets conversation "${conversationId}" while ${activeDescription}.`,
+            'The runtime only holds the messages of the active thread, so the adapter would receive the messages of another thread and the reply would appear in the wrong one.',
+            `Make "${conversationId}" the active conversation first: set the \`activeConversationId\` or \`initialActiveConversationId\` prop, or call \`setActiveConversation()\`.`,
+            'See https://mui.com/x/react-chat/resources/hooks/#usechat.',
+          ].join('\n'),
+        );
+      }
+      return true;
+    }
+
+    if (isFirstPageLoading(store.state)) {
+      if (process.env.NODE_ENV !== 'production') {
+        warnOnce(
+          [
+            `MUI X Chat: \`${action}()\` was ignored because the message history of conversation "${activeConversationId}" is still loading.`,
+            'The adapter would receive the conversation without its earlier messages, and the loaded page would then replace the new message.',
+            "Wait until `historyStatus` from `useChat()` is no longer `'loading'` before sending.",
+            'See https://mui.com/x/react-chat/multi-conversation/history-and-pagination/#sending-while-the-history-loads.',
+          ].join('\n'),
+        );
+      }
+      return true;
+    }
+
+    return false;
+  }
+
   async function sendExistingMessage(
     message: ChatMessage,
     attachments?: ChatDraftAttachment[],
   ): Promise<void> {
-    if (isSending || store.state.isStreaming) {
+    if (isBusy()) {
       return;
     }
 
@@ -287,7 +382,7 @@ export function createSendMessageActions<Cursor = string>(params: {
       status: 'sending',
     };
 
-    isSending = true;
+    isStarting = true;
     store.addMessage(nextMessage);
     store.setStreaming(true, conversationId);
     store.setError(null);
@@ -301,7 +396,9 @@ export function createSendMessageActions<Cursor = string>(params: {
 
     const abortController = new AbortController();
     store.setActiveStreamAbortController(abortController);
-    const run = startRun(conversationId);
+    const run = startRun(conversationId, abortController.signal);
+
+    runByUserMessageId.set(nextMessage.id, run);
 
     // Unique fallback id for this run; used only when the adapter's `start`
     // chunk carries no `messageId` of its own.
@@ -323,6 +420,10 @@ export function createSendMessageActions<Cursor = string>(params: {
         fallbackMessageId,
       );
 
+      if (runByUserMessageId.get(nextMessage.id) !== run) {
+        return;
+      }
+
       let status: 'cancelled' | 'error' | 'sent';
       if (result.status === 'cancelled') {
         status = 'cancelled';
@@ -338,21 +439,24 @@ export function createSendMessageActions<Cursor = string>(params: {
         store.clearMessageError(nextMessage.id);
       }
 
-      if (result.messageId) {
+      // A regeneration may have replaced this reply; without a link, `retry` finds replies by position.
+      if (result.messageId && !run.isReplaced) {
         assistantMessageIdByUserMessageIdRef.current.set(nextMessage.id, result.messageId);
       }
 
-      if (result.isError && store.state.error) {
+      if (result.isError && !run.isReplaced && store.state.error) {
         runtimeRef.current.onError?.(store.state.error);
       }
     } catch (error) {
       run.isFinished = true;
-      store.updateMessage(nextMessage.id, {
-        status: abortController.signal.aborted ? 'cancelled' : 'error',
-      });
+      if (runByUserMessageId.get(nextMessage.id) === run) {
+        store.updateMessage(nextMessage.id, {
+          status: abortController.signal.aborted ? 'cancelled' : 'error',
+        });
+      }
 
       if (abortController.signal.aborted) {
-        store.setStreaming(false);
+        clearStreaming(run);
         return;
       }
 
@@ -361,7 +465,8 @@ export function createSendMessageActions<Cursor = string>(params: {
         return;
       }
 
-      setRuntimeError(
+      reportError(
+        run,
         (() => {
           const runtimeError = createRuntimeError(
             'SEND_ERROR',
@@ -379,17 +484,24 @@ export function createSendMessageActions<Cursor = string>(params: {
           return runtimeError;
         })(),
       );
-      store.setStreaming(false);
+      clearStreaming(run);
     } finally {
-      isSending = false;
+      // First: the write below notifies subscribers, and one of them may send or throw.
+      endRun(run);
+      if (runByUserMessageId.get(nextMessage.id) === run) {
+        runByUserMessageId.delete(nextMessage.id);
+      }
       if (store.state.activeStreamAbortController === abortController) {
         store.setActiveStreamAbortController(null);
       }
-      endRun(run);
     }
   }
 
   async function sendMessage(input: UseChatSendMessageInput): Promise<void> {
+    if (isRequestRefused('sendMessage', input.conversationId)) {
+      return;
+    }
+
     const message: ChatMessage = {
       id: input.id ?? createLocalId(),
       conversationId: input.conversationId ?? store.state.activeConversationId,
@@ -403,9 +515,13 @@ export function createSendMessageActions<Cursor = string>(params: {
     await sendExistingMessage(message, input.attachments);
   }
 
-  // Returns `null` instead of silently dropping the message when a send is already in progress.
+  // Returns `null` instead of silently dropping the message when a send is in progress or the request is refused.
   function sendMessageIfIdle(input: UseChatSendMessageInput): Promise<void> | null {
-    if (isSending || store.state.isStreaming) {
+    if (isRequestRefused('sendMessage', input.conversationId)) {
+      return null;
+    }
+
+    if (isBusy()) {
       return null;
     }
 
@@ -413,16 +529,20 @@ export function createSendMessageActions<Cursor = string>(params: {
   }
 
   async function retry(messageId: string): Promise<void> {
-    // Hoist the streaming guard above any destructive work so retrying while a
-    // stream is in flight is a clean no-op rather than wiping prior assistant
-    // messages and then silently bailing inside `sendExistingMessage` (#2).
-    if (isSending || store.state.isStreaming) {
-      return;
-    }
-
     const message = store.state.messagesById[messageId];
 
     if (!message || message.role !== 'user') {
+      return;
+    }
+
+    if (isRequestRefused('retry', message.conversationId)) {
+      return;
+    }
+
+    // Hoist the streaming guard above any destructive work so retrying while a
+    // stream is in flight is a clean no-op rather than wiping prior assistant
+    // messages and then silently bailing inside `sendExistingMessage` (#2).
+    if (isBusy()) {
       return;
     }
 
@@ -443,8 +563,12 @@ export function createSendMessageActions<Cursor = string>(params: {
   }
 
   async function regenerate(messageId: string): Promise<void> {
+    if (isRequestRefused('regenerate', store.state.messagesById[messageId]?.conversationId)) {
+      return;
+    }
+
     // Hoist the streaming guard above any destructive work — same as `retry`.
-    if (isSending || store.state.isStreaming) {
+    if (isBusy()) {
       return;
     }
 
@@ -474,6 +598,11 @@ export function createSendMessageActions<Cursor = string>(params: {
       return;
     }
 
+    // The anchor is found by list position, so it can belong to another conversation than the reply.
+    if (isRequestRefused('regenerate', anchorMessage.conversationId)) {
+      return;
+    }
+
     const adapter = runtimeRef.current.adapter;
 
     // Fallback path: no `adapter.regenerate` — remove the resolved run and
@@ -493,10 +622,7 @@ export function createSendMessageActions<Cursor = string>(params: {
       return;
     }
 
-    // Adapter path. Set `isSending` synchronously, before any `await`, so the
-    // Strict Mode double-invocation guard is effective (the same failure mode
-    // the flag defeats in `sendExistingMessage`).
-    isSending = true;
+    isStarting = true;
 
     const conversationId = anchorMessage.conversationId ?? store.state.activeConversationId;
 
@@ -520,7 +646,7 @@ export function createSendMessageActions<Cursor = string>(params: {
 
     const abortController = new AbortController();
     store.setActiveStreamAbortController(abortController);
-    const run = startRun(conversationId);
+    const run = startRun(conversationId, abortController.signal);
 
     // Fresh fallback id: the prior assistant run was just removed above, so a
     // regenerated reply with no adapter-supplied id targets a new message.
@@ -547,20 +673,20 @@ export function createSendMessageActions<Cursor = string>(params: {
         },
       );
 
-      if (result.messageId) {
+      if (result.messageId && !run.isReplaced) {
         assistantMessageIdByUserMessageIdRef.current.set(anchorUserMessageId, result.messageId);
       }
 
       // Postlude (mirrors `sendExistingMessage` — `processStreamWithReconnect`
       // never fires `onError` itself): surface mid-stream errors through the
       // public callback. Partial output is kept with the stream-reported status.
-      if (result.isError && store.state.error) {
+      if (result.isError && !run.isReplaced && store.state.error) {
         runtimeRef.current.onError?.(store.state.error);
       }
     } catch (error) {
       run.isFinished = true;
       if (abortController.signal.aborted) {
-        store.setStreaming(false);
+        clearStreaming(run);
         return;
       }
 
@@ -616,8 +742,9 @@ export function createSendMessageActions<Cursor = string>(params: {
         }
       }
 
-      store.setStreaming(false);
-      setRuntimeError(
+      clearStreaming(run);
+      reportError(
+        run,
         createRuntimeError(
           'REGENERATE_ERROR',
           getErrorMessage('Unable to regenerate the response.', error),
@@ -631,13 +758,19 @@ export function createSendMessageActions<Cursor = string>(params: {
         ),
       );
     } finally {
-      isSending = false;
+      endRun(run);
       if (store.state.activeStreamAbortController === abortController) {
         store.setActiveStreamAbortController(null);
       }
-      endRun(run);
     }
   }
 
-  return { sendMessage, sendMessageIfIdle, retry, regenerate, pruneAttachmentsByMessageIds };
+  return {
+    sendMessage,
+    sendMessageIfIdle,
+    retry,
+    regenerate,
+    pruneAttachmentsByMessageIds,
+    setUnmounted,
+  };
 }

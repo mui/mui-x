@@ -41,6 +41,8 @@ export interface ProcessStreamRun {
   isFinished?: boolean;
   /** Set when `conversationId` was assigned before the stream reported one; a `start` chunk reporting another conversation then cancels the reply. */
   isConversationInferred?: boolean;
+  /** Set when another run started after this one was aborted; this one then leaves the new run's state alone. */
+  isReplaced?: boolean;
 }
 
 export interface ProcessStreamOptions {
@@ -124,6 +126,23 @@ export async function processStream<Cursor = string>(
       options.run.isFinished = true;
     }
   };
+  // Checked on every write: a subscriber or a callback can replace the run between two of them.
+  const isReplaced = () => options.run?.isReplaced === true;
+  const setStreaming = (value: boolean) => {
+    if (!isReplaced()) {
+      store.setStreaming(value, value ? getConversationId() : undefined);
+    }
+  };
+  const setError = (error: ChatError | null) => {
+    if (!isReplaced()) {
+      store.setError(error);
+    }
+  };
+  const setMessageError = (messageId: string, error: ChatError | null) => {
+    if (!isReplaced()) {
+      store.setMessageError(messageId, error);
+    }
+  };
   let targetMessageId = options.messageId;
   let finishReason: string | undefined;
   let didReceiveTerminalChunk = false;
@@ -183,7 +202,7 @@ export async function processStream<Cursor = string>(
   let startAuthor: ChatMessage['author'];
 
   const finalizeMessage = (status: ProcessStreamResult['status']) => {
-    if (!targetMessageId) {
+    if (!targetMessageId || isReplaced()) {
       return;
     }
 
@@ -207,11 +226,11 @@ export async function processStream<Cursor = string>(
 
     if (targetMessageId) {
       finalizeMessage('error');
-      store.setMessageError(targetMessageId, chatError);
+      setMessageError(targetMessageId, chatError);
     }
 
-    store.setStreaming(false);
-    store.setError(chatError);
+    setStreaming(false);
+    setError(chatError);
 
     return new ChatStreamError(chatError);
   };
@@ -219,6 +238,11 @@ export async function processStream<Cursor = string>(
   const ensureAssistantMessage = () => {
     if (!targetMessageId) {
       throw failStream('Stream processing requires a target assistant message id.');
+    }
+
+    if (isReplaced()) {
+      // A detached message, so the rest of the chunk doesn't add the reply to the new thread.
+      return getFinishMessage(storeUnknown, targetMessageId, getConversationId(), 'streaming');
     }
 
     const message = getOrCreateMessage(
@@ -231,11 +255,11 @@ export async function processStream<Cursor = string>(
     if (!didStartMessage) {
       didStartMessage = true;
       // Read again: `onMessagesChange` may have switched to the run's new conversation.
-      store.setStreaming(true, getConversationId());
-      store.setError(null);
+      setStreaming(true);
+      setError(null);
 
       if (targetMessageId) {
-        store.clearMessageError(targetMessageId);
+        setMessageError(targetMessageId, null);
       }
     }
 
@@ -247,7 +271,7 @@ export async function processStream<Cursor = string>(
       finalizeMessage('cancelled');
     }
 
-    store.setStreaming(false);
+    setStreaming(false);
 
     return finish({
       messageId: targetMessageId,
@@ -341,9 +365,9 @@ export async function processStream<Cursor = string>(
             stopReading();
             // Like a first `start`, clear the error a disconnect left before this reconnect.
             if (!didStartMessage) {
-              store.setError(null);
+              setError(null);
               if (targetMessageId) {
-                store.clearMessageError(targetMessageId);
+                setMessageError(targetMessageId, null);
               }
             }
             return;
@@ -365,10 +389,10 @@ export async function processStream<Cursor = string>(
         finishReason = chunk.finishReason;
         didReceiveTerminalChunk = true;
         finalizeMessage('sent');
-        store.setStreaming(false);
-        store.setError(null);
+        setStreaming(false);
+        setError(null);
         if (targetMessageId) {
-          store.clearMessageError(targetMessageId);
+          setMessageError(targetMessageId, null);
         }
         return;
 
@@ -378,9 +402,9 @@ export async function processStream<Cursor = string>(
         ensureAssistantMessage();
         didReceiveTerminalChunk = true;
         finalizeMessage('cancelled');
-        store.setStreaming(false);
+        setStreaming(false);
         if (targetMessageId) {
-          store.clearMessageError(targetMessageId);
+          setMessageError(targetMessageId, null);
         }
         return;
 
@@ -791,7 +815,7 @@ export async function processStream<Cursor = string>(
     }
 
     endRun();
-    store.setStreaming(false);
+    setStreaming(false);
     return finish({
       messageId: targetMessageId,
       status: 'sent',

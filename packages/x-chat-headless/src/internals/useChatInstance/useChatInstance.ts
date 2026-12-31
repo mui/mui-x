@@ -7,9 +7,13 @@ import { ChatStore } from '../../store';
 import type { ChatStoreParameters, ControlledModel, ChatStoreConstructor } from '../../store';
 import type { ChatInternalState } from '../../types';
 
+// Runs `operation` as part of a conversation switch; see `createConversationActions`.
+export type RunSwitch = (operation: () => void) => void;
+
 export function useChatInstance<Cursor = string>(
   parameters: ChatStoreParameters<Cursor>,
   StoreClass?: ChatStoreConstructor<Cursor>,
+  runSwitchRef?: React.RefObject<RunSwitch | null>,
 ): ChatStore<Cursor> {
   const ResolvedStoreClass = StoreClass ?? ChatStore;
   const syncingControlledModelsRef = React.useRef<Set<ControlledModel> | null>(null);
@@ -133,8 +137,16 @@ export function useChatInstance<Cursor = string>(
   });
 
   useStoreEffect(store, selectActiveConversationId, (_, nextActiveConversationId) => {
-    if (!syncingControlledModelsRef.current?.has('activeConversationId')) {
-      store.parameters.onActiveConversationChange?.(nextActiveConversationId);
+    const notify = () => {
+      if (!syncingControlledModelsRef.current?.has('activeConversationId')) {
+        store.parameters.onActiveConversationChange?.(nextActiveConversationId);
+      }
+    };
+    // The controller settles the stream and the thread once the callback has returned or thrown.
+    if (runSwitchRef?.current) {
+      runSwitchRef.current(notify);
+    } else {
+      notify();
     }
   });
 
