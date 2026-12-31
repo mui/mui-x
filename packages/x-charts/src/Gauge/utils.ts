@@ -1,18 +1,29 @@
 import { deg2rad } from '../internals/angleConversion';
 
-function getPoint(angle: number): [number, number] {
-  const radAngle = deg2rad(angle);
-  return [Math.sin(radAngle), -Math.cos(radAngle)];
-}
-
 /**
  * Returns the ratio of the arc bounding box and its center.
  * @param startAngle The start angle (in deg)
  * @param endAngle The end angle (in deg)
  */
 export function getArcRatios(startAngle: number, endAngle: number) {
-  // Set the start, end and center point.
-  const points = [[0, 0], getPoint(startAngle), getPoint(endAngle)];
+  // Include the center of the gauge in the bounds.
+  let minX = 0;
+  let maxX = 0;
+  let minY = 0;
+  let maxY = 0;
+
+  function includeAngle(angle: number) {
+    const radians = deg2rad(angle);
+    const x = Math.sin(radians);
+    const y = -Math.cos(radians);
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  }
+
+  includeAngle(startAngle);
+  includeAngle(endAngle);
 
   // Add cardinal points included in the arc
   const minAngle = Math.min(startAngle, endAngle);
@@ -23,14 +34,9 @@ export function getArcRatios(startAngle: number, endAngle: number) {
   for (let step = 1; step <= 4; step += 1) {
     const cardinalAngle = initialAngle + step * 90;
     if (cardinalAngle < maxAngle) {
-      points.push(getPoint(cardinalAngle));
+      includeAngle(cardinalAngle);
     }
   }
-
-  const minX = Math.min(...points.map(([x]) => x));
-  const maxX = Math.max(...points.map(([x]) => x));
-  const minY = Math.min(...points.map(([, y]) => y));
-  const maxY = Math.max(...points.map(([, y]) => y));
 
   return {
     cx: -minX / (maxX - minX),
@@ -40,6 +46,11 @@ export function getArcRatios(startAngle: number, endAngle: number) {
     minY,
     maxY,
   };
+}
+
+function radiusAtEdge(space: number, extent: number) {
+  const ratio = Math.abs(extent);
+  return ratio < 0.00001 ? Infinity : space / ratio;
 }
 
 export function getAvailableRadius(
@@ -60,28 +71,9 @@ export function getAvailableRadius(
   },
 ) {
   return Math.min(
-    ...[
-      {
-        ratio: Math.abs(minX),
-        space: cx,
-      },
-      {
-        ratio: Math.abs(maxX),
-        space: width - cx,
-      },
-      {
-        ratio: Math.abs(minY),
-        space: cy,
-      },
-      {
-        ratio: Math.abs(maxY),
-        space: height - cy,
-      },
-    ].map(({ ratio, space }) => {
-      if (ratio < 0.00001) {
-        return Infinity;
-      }
-      return space / ratio;
-    }),
+    radiusAtEdge(cx, minX),
+    radiusAtEdge(width - cx, maxX),
+    radiusAtEdge(cy, minY),
+    radiusAtEdge(height - cy, maxY),
   );
 }
