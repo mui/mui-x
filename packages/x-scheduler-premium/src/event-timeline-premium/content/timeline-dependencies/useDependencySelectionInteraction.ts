@@ -51,7 +51,7 @@ function isGuardedKeyTarget(event: KeyboardEvent): boolean {
 
 /**
  * Keyboard and click-away interactions of the selected dependency: Delete/Backspace
- * deletes it, Escape deselects, clicking outside the arrow deselects.
+ * deletes it, Escape deselects, clicking outside the arrow or focusing an event deselects.
  * Document-level listeners because the SVG arrows are not focusable — the keyboard
  * accessibility story of dependencies is deliberately deferred, and so is arbitration
  * between several timelines on one page (each instance holding a selection reacts to
@@ -72,8 +72,8 @@ export function useDependencySelectionInteraction(elementRef: React.RefObject<El
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      // Typing in the event dialog (or any editable) must not touch the arrows.
-      if (isGuardedKeyTarget(event)) {
+      // The focused event already used the key, or the user is typing in an editable.
+      if (event.defaultPrevented || isGuardedKeyTarget(event)) {
         return;
       }
       if (event.key === 'Delete' || event.key === 'Backspace') {
@@ -85,6 +85,14 @@ export function useDependencySelectionInteraction(elementRef: React.RefObject<El
         if (store.state.dependencyCreation === null) {
           store.setSelectedDependencyId(null);
         }
+      }
+    };
+
+    // Delete acts on the focused event, so the arrow can't stay selected.
+    const handleFocusIn = (event: FocusEvent) => {
+      const target = getTarget(event);
+      if (isElement(target) && target.closest('[data-occurrence-key]') !== null) {
+        store.setSelectedDependencyId(null);
       }
     };
 
@@ -156,9 +164,11 @@ export function useDependencySelectionInteraction(elementRef: React.RefObject<El
     };
 
     doc.addEventListener('keydown', handleKeyDown);
+    doc.addEventListener('focusin', handleFocusIn);
     doc.addEventListener('pointerdown', handlePointerDown);
     return () => {
       doc.removeEventListener('keydown', handleKeyDown);
+      doc.removeEventListener('focusin', handleFocusIn);
       doc.removeEventListener('pointerdown', handlePointerDown);
     };
   }, [store, selectedId, elementRef]);

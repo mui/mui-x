@@ -276,6 +276,32 @@ describe('EventContextMenu - recurring events (Premium)', () => {
       expect(dialog.contains(document.activeElement)).to.equal(true);
     });
 
+    it('should open the scope dialog when Delete is pressed on a recurring occurrence', async () => {
+      const weeklyEvent = EventBuilder.new()
+        .title('Weekly sync')
+        .singleDay('2025-07-03T09:00:00Z', 30)
+        .recurrent('WEEKLY')
+        .build();
+      const onEventsChange = vi.fn();
+      render(
+        <EventCalendarPremium
+          features={{ recurringEvents: recurringEventsFeature }}
+          events={[weeklyEvent]}
+          resources={[]}
+          defaultView="day"
+          defaultVisibleDate={DEFAULT_TESTING_VISIBLE_DATE}
+          onEventsChange={onEventsChange}
+        />,
+      );
+      const event = screen.getByRole('button', { name: /^Weekly sync,/ });
+
+      act(() => event.focus());
+      fireEvent.keyDown(event, { key: 'Delete' });
+
+      expect(await screen.findByText(/Apply this change to:/i)).not.to.equal(null);
+      expect(onEventsChange).not.toHaveBeenCalled();
+    });
+
     // Feeds `onEventsChange` back into `events`, so a delete actually removes the event.
     function StatefulCalendar(props: { initialEvents: SchedulerEvent[] }) {
       const [events, setEvents] = React.useState(props.initialEvents);

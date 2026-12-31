@@ -93,7 +93,7 @@ export function EventToolbar(props: EventToolbarProps) {
   const handleDelete = (event: React.MouseEvent<HTMLButtonElement>) => {
     const button = event.currentTarget;
     restoreDeleteFocus.current = contains(button, activeElement(button.ownerDocument));
-    deleteOccurrenceAndRestoreFocus(store, occurrence, anchor, stopEditing);
+    deleteOccurrenceAndRestoreFocus(store, occurrence, anchor);
   };
 
   // A single tab stop, the arrow keys move between the buttons (APG toolbar pattern).
