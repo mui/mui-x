@@ -205,7 +205,14 @@ export const useGridRowEditing = (
 
   const handleCellKeyDown = React.useCallback<GridEventListener<'cellKeyDown'>>(
     (params, event) => {
-      if (params.cellMode === GridRowModes.Edit) {
+      // The actions cell stays in view mode while its row is edited,
+      // but it is still part of the row's Tab sequence.
+      const isTabOnActionsCellOfEditedRow =
+        event.key === 'Tab' &&
+        params.colDef.type === GRID_ACTIONS_COLUMN_TYPE &&
+        apiRef.current.getRowMode(params.id) === GridRowModes.Edit;
+
+      if (params.cellMode === GridRowModes.Edit || isTabOnActionsCellOfEditedRow) {
         // Wait until the IME composition ends.
         if (isImeKeyDown(event)) {
           return;

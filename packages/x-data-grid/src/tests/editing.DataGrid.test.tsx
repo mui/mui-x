@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { createRenderer, screen } from '@mui/internal-test-utils';
-import { DataGrid, gridClasses } from '@mui/x-data-grid';
+import { DataGrid, GridActionsCell, GridActionsCellItem, gridClasses } from '@mui/x-data-grid';
 import type {
   DataGridProps,
   GridCellModesModel,
@@ -8,7 +8,7 @@ import type {
   GridRowModesModel,
   GridRowsProp,
 } from '@mui/x-data-grid';
-import { getCell } from 'test/utils/helperFn';
+import { getCell, getRow } from 'test/utils/helperFn';
 import { isJSDOM } from 'test/utils/skipIf';
 import { describe, it, expect } from 'vitest';
 
@@ -193,5 +193,78 @@ describe.skipIf(isJSDOM)('<DataGrid /> - Start editing with a key', () => {
         expect((document.activeElement as HTMLTextAreaElement).value).to.equal('Nike');
       });
     });
+  });
+});
+
+// https://github.com/mui/mui-x/issues/12249
+describe('<DataGrid /> - Row editing with an actions column', () => {
+  const { render } = createRenderer();
+
+  const rows: GridRowsProp = [{ id: 1, name: 'Nike', brand: 'Adidas' }];
+
+  const actionsColumn: GridColDef = {
+    field: 'actions',
+    type: 'actions',
+    renderCell: (params) => (
+      <GridActionsCell {...params}>
+        <GridActionsCellItem icon={<span />} label="Save" />
+      </GridActionsCell>
+    ),
+  };
+  const nameColumn: GridColDef = { field: 'name', editable: true };
+  const brandColumn: GridColDef = { field: 'brand', editable: true };
+
+  function renderRowEditing(columns: GridColDef[]) {
+    return render(
+      <div style={{ width: 500, height: 300 }}>
+        <DataGrid rows={rows} columns={columns} editMode="row" />
+      </div>,
+    );
+  }
+
+  function expectRowEditing(isEditing: boolean) {
+    expect(getRow(0).querySelectorAll(`.${gridClasses['cell--editing']}`).length > 0).to.equal(
+      isEditing,
+    );
+  }
+
+  it('should stop editing the row when pressing Tab on the actions cell in the last column', async () => {
+    const { user } = renderRowEditing([nameColumn, brandColumn, actionsColumn]);
+    await user.dblClick(getCell(0, 1));
+
+    await user.keyboard('{Tab}');
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
+    expectRowEditing(true);
+
+    await user.keyboard('{Tab}');
+    expectRowEditing(false);
+  });
+
+  it('should stop editing the row when pressing Shift+Tab on the actions cell in the first column', async () => {
+    const { user } = renderRowEditing([actionsColumn, nameColumn, brandColumn]);
+    await user.dblClick(getCell(0, 1));
+
+    await user.keyboard('{Shift>}{Tab}{/Shift}');
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
+    expectRowEditing(true);
+
+    await user.keyboard('{Shift>}{Tab}{/Shift}');
+    expectRowEditing(false);
+  });
+
+  it('should keep editing the row when pressing Tab on the actions cell in the middle', async () => {
+    const { user } = renderRowEditing([nameColumn, actionsColumn, brandColumn]);
+    await user.dblClick(getCell(0, 0));
+
+    await user.keyboard('{Tab}');
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
+
+    await user.keyboard('{Tab}');
+    expectRowEditing(true);
+    expect(getCell(0, 2).querySelector('input')).toHaveFocus();
+
+    await user.keyboard('{Shift>}{Tab}{/Shift}');
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
+    expectRowEditing(true);
   });
 });
