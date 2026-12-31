@@ -235,9 +235,13 @@ export const mergeStateWithFilterModel =
     filterModel: sanitizeFilterModel(filterModel, disableMultipleColumnsFiltering, apiRef),
   });
 
-export const removeDiacritics = (value: unknown) => {
+export const removeDiacritics = (value: unknown): unknown => {
   if (typeof value === 'string') {
     return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+  // The filter value of operators like `isAnyOf` and the cell value of `multiSelect` columns.
+  if (Array.isArray(value)) {
+    return value.map(removeDiacritics);
   }
   return value;
 };
