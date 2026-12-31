@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { createAiSdkAdapter } from './createAiSdkAdapter';
 import type { AiSdkUIMessageChunk } from './createAiSdkAdapter';
 import { ChatStreamError } from '../stream/ChatStreamError';
+import { processStream } from '../stream/processStream';
+import { ChatStore } from '../store/ChatStore';
 import type { ChatMessage } from '../types/chat-entities';
 import type { ChatMessageChunk, ChatStreamEnvelope } from '../types/chat-stream';
 
@@ -280,6 +282,67 @@ describe('createAiSdkAdapter — { stream } branch', () => {
     expect((chunks[chunks.length - 1] as ChatMessageChunk & { messageId: string }).messageId).toBe(
       'upstream-id',
     );
+  });
+
+  it('keeps the message metadata of AI SDK chunks', async () => {
+    // As written by `toUIMessageStream({ messageMetadata })` in `ai` 7.1.
+    const chunks: AiSdkUIMessageChunk[] = [
+      { type: 'start', messageMetadata: { createdAt: 1700000000000, model: 'mock' } },
+      { type: 'text-start', id: 't1' },
+      { type: 'text-delta', id: 't1', delta: 'Hello' },
+      { type: 'text-end', id: 't1' },
+      { type: 'message-metadata', messageMetadata: { step: 1 } },
+      { type: 'finish', finishReason: 'stop', messageMetadata: { totalTokens: 4 } },
+    ];
+    const adapter = createAiSdkAdapter({ stream: () => makeReadableStream(chunks) });
+    const store = new ChatStore();
+
+    const result = await adapter.sendMessage({
+      message: makeUserMessage('hello'),
+      messages: [],
+      signal: new AbortController().signal,
+    });
+    await processStream(store, result, { conversationId: 'c-1' });
+
+    const [messageId] = store.state.messageIds;
+    expect(store.state.messagesById[messageId].metadata).toEqual({
+      createdAt: 1700000000000,
+      model: 'mock',
+      step: 1,
+      totalTokens: 4,
+    });
+  });
+
+  it('keeps the metadata of a finish chunk in a stream without start', async () => {
+    const adapter = createAiSdkAdapter({
+      stream: () =>
+        makeReadableStream<AiSdkUIMessageChunk>([
+          { type: 'finish', finishReason: 'stop', messageMetadata: { totalTokens: 4 } },
+        ]),
+    });
+    const store = new ChatStore();
+
+    const result = await adapter.sendMessage({
+      message: makeUserMessage('hello'),
+      messages: [],
+      signal: new AbortController().signal,
+    });
+    await processStream(store, result, { conversationId: 'c-1', messageId: 'a-1' });
+
+    expect(store.state.messagesById['a-1'].metadata).toEqual({ totalTokens: 4 });
+  });
+
+  it('passes MUI X message-metadata chunks through unchanged', async () => {
+    const chunk: AiSdkUIMessageChunk = { type: 'message-metadata', metadata: { step: 1 } };
+    const adapter = createAiSdkAdapter({ stream: () => makeReadableStream([chunk]) });
+
+    const result = await adapter.sendMessage({
+      message: makeUserMessage('hello'),
+      messages: [],
+      signal: new AbortController().signal,
+    });
+
+    expect(await readAll(result)).toEqual([chunk]);
   });
 
   it('passes unknown chunk types through for forward-compat', async () => {
