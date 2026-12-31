@@ -169,6 +169,28 @@ describeTreeView<ExtendableRichTreeViewStore<any, any, any, any>>(
           await view.user.dblClick(view.getItemLabel('1'));
           expect(view.getItemLabelInput('1').value).to.equal('test');
         });
+
+        it('should not save or cancel on the Enter and Escape of an IME composition', async () => {
+          const view = render({
+            items: [{ id: '1', label: 'test', editable: true }],
+            isItemEditable: (item) => item.editable,
+          });
+          act(() => {
+            view.getItemRoot('1').focus();
+          });
+          await view.user.dblClick(view.getItemLabel('1'));
+          fireEvent.change(view.getItemLabelInput('1'), { target: { value: 'へんしゅう' } });
+          fireEvent.keyDown(view.getItemLabelInput('1'), { key: 'Enter', isComposing: true });
+          fireEvent.keyDown(view.getItemLabelInput('1'), { key: 'Escape', isComposing: true });
+          // Safari sends the confirming Enter after compositionend, with keyCode 229.
+          fireEvent.keyDown(view.getItemLabelInput('1'), { key: 'Enter', keyCode: 229 });
+
+          expect(view.getItemLabelInput('1')).not.to.equal(null);
+          expect(view.getItemLabelInput('1').value).to.equal('へんしゅう');
+
+          fireEvent.keyDown(view.getItemLabelInput('1'), { key: 'Enter' });
+          expect(view.getItemLabel('1').textContent).to.equal('へんしゅう');
+        });
       });
     });
     describe.skipIf(isSimpleTreeView)('updateItemLabel public API method', () => {
