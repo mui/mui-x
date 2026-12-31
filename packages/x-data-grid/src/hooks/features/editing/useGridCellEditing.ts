@@ -407,6 +407,7 @@ export const useGridCellEditing = (
           column.preProcessEditCellProps!({
             id,
             row: apiRef.current.getRow(id),
+            field,
             props: newProps,
             hasChanged: newValue !== value,
           }),
@@ -570,7 +571,7 @@ export const useGridCellEditing = (
         updateOrDeleteFieldState(id, field, newProps);
 
         newProps = await Promise.resolve(
-          column.preProcessEditCellProps({ id, row, props: newProps, hasChanged }),
+          column.preProcessEditCellProps({ id, row, field, props: newProps, hasChanged }),
         );
       }
 

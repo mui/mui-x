@@ -238,6 +238,7 @@ The `preProcessEditCellProps` callback is called with an object containing the f
 
 - `id`: the row ID
 - `row`: the row model containing the value(s) of the cell or row before entering edit mode
+- `field`: the field of the column whose props are processed (with row editing, it can differ from the field that was changed)
 - `props`: the props, containing the value after the value parser, that are passed to the edit component
 - `hasChanged`: determines if `props.value` is different from the last time this callback was called
 

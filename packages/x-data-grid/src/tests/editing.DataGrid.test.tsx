@@ -1,16 +1,20 @@
 import * as React from 'react';
-import { createRenderer, screen } from '@mui/internal-test-utils';
-import { DataGrid, gridClasses } from '@mui/x-data-grid';
+import { act, createRenderer, screen } from '@mui/internal-test-utils';
+import { DataGrid, gridClasses, useGridApiRef } from '@mui/x-data-grid';
 import type {
   DataGridProps,
+  GridApi,
   GridCellModesModel,
   GridColDef,
+  GridPreProcessEditCellProps,
   GridRowModesModel,
   GridRowsProp,
 } from '@mui/x-data-grid';
+import type { RefObject } from '@mui/x-internals/types';
 import { getCell } from 'test/utils/helperFn';
 import { isJSDOM } from 'test/utils/skipIf';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import type { Mock } from 'vitest';
 
 describe('<DataGrid /> - Cell editable state', () => {
   const { render } = createRenderer();
@@ -192,6 +196,63 @@ describe.skipIf(isJSDOM)('<DataGrid /> - Start editing with a key', () => {
         expect(document.activeElement!.tagName).to.equal('TEXTAREA');
         expect((document.activeElement as HTMLTextAreaElement).value).to.equal('Nike');
       });
+    });
+  });
+});
+
+// https://github.com/mui/mui-x/issues/12166
+describe('<DataGrid /> - prop: preProcessEditCellProps', () => {
+  const { render } = createRenderer();
+
+  const rows: GridRowsProp = [{ id: 1, name: 'Nike', brand: 'Adidas' }];
+
+  function createPreProcessEditCellProps() {
+    return vi.fn(({ props }: GridPreProcessEditCellProps) => props);
+  }
+
+  function expectCalledWithField(preProcessEditCellProps: Mock, field: string) {
+    expect(preProcessEditCellProps.mock.calls.length).to.be.greaterThan(0);
+    preProcessEditCellProps.mock.calls.forEach(([params]) => {
+      expect(params.field).to.equal(field);
+    });
+  }
+
+  (['cell', 'row'] as const).forEach((editMode) => {
+    it(`should pass the field of the cell with editMode="${editMode}"`, async () => {
+      const preProcessName = createPreProcessEditCellProps();
+      const preProcessBrand = createPreProcessEditCellProps();
+      let apiRef: RefObject<GridApi | null>;
+      function TestCase() {
+        apiRef = useGridApiRef();
+        return (
+          <div style={{ width: 300, height: 300 }}>
+            <DataGrid
+              apiRef={apiRef}
+              rows={rows}
+              columns={[
+                { field: 'name', editable: true, preProcessEditCellProps: preProcessName },
+                { field: 'brand', editable: true, preProcessEditCellProps: preProcessBrand },
+              ]}
+              editMode={editMode}
+            />
+          </div>
+        );
+      }
+      const { user } = render(<TestCase />);
+
+      // Starting the edit by deleting the value pre-processes the props
+      await user.click(getCell(0, 1));
+      await user.keyboard('{Delete}');
+      expectCalledWithField(preProcessBrand, 'brand');
+
+      preProcessBrand.mockClear();
+      await act(() => apiRef.current?.setEditCellValue({ id: 1, field: 'brand', value: 'Puma' }));
+
+      expectCalledWithField(preProcessBrand, 'brand');
+      if (editMode === 'row') {
+        // The other fields of the row are pre-processed again
+        expectCalledWithField(preProcessName, 'name');
+      }
     });
   });
 });
