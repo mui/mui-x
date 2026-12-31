@@ -1853,4 +1853,63 @@ describe('<DataGrid /> - Layout & warnings', () => {
       );
     },
   );
+
+  // See https://github.com/mui/mui-x/issues/24480
+  describe('ancestor transform', () => {
+    const nextFrame = () =>
+      act(
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => setTimeout(resolve));
+          }),
+      );
+
+    function ScaledGrid({ idWidth, ...other }: { idWidth: number } & Partial<DataGridProps>) {
+      return (
+        <div style={{ width: 400, height: 300, transform: 'scale(2)', transformOrigin: '0 0' }}>
+          <DataGrid
+            rows={Array.from({ length: 3 }, (_, i) => ({ id: i, brand: `b${i}` }))}
+            columns={[
+              { field: 'id', width: idWidth },
+              { field: 'brand', flex: 1 },
+            ]}
+            scrollbarSize={15}
+            {...other}
+          />
+        </div>
+      );
+    }
+
+    // Need layout
+    it.skipIf(isJSDOM)(
+      'should size flex columns without the scale after a scrollbar change',
+      async () => {
+        const { setProps } = render(<ScaledGrid idWidth={100} />);
+        await waitFor(() => {
+          expect(parseFloat(getVariable('--DataGrid-columnsTotalWidth'))).to.be.within(390, 400);
+        });
+        const fitWidth = getVariable('--DataGrid-columnsTotalWidth');
+
+        setProps({ idWidth: 500 });
+        await waitFor(() => {
+          expect(getVariable('--DataGrid-hasScrollX')).to.equal('1');
+        });
+        setProps({ idWidth: 100 });
+        await waitFor(() => {
+          expect(getVariable('--DataGrid-hasScrollX')).to.equal('0');
+        });
+        await nextFrame();
+
+        expect(getVariable('--DataGrid-columnsTotalWidth')).to.equal(fitWidth);
+      },
+    );
+
+    // Need layout
+    it.skipIf(isJSDOM)('should size flex columns without the scale on mount', async () => {
+      render(<ScaledGrid idWidth={100} resizeThrottleMs={10_000} />);
+      await nextFrame();
+
+      expect(parseFloat(getVariable('--DataGrid-columnsTotalWidth'))).to.be.within(390, 400);
+    });
+  });
 });
