@@ -222,12 +222,15 @@ export interface UsePickerState<TValue extends PickerValidValue> {
    */
   lastExternalValue: TValue;
   /**
+   * Value published by the picker while waiting for the parent to update the controlled value.
+   */
+  pendingValue: TValue | undefined;
+  /**
    * Date currently displayed on the views if we are dragging the cursor in the Clock component.
    */
   clockShallowValue: TValue | undefined;
   /**
-   * Last value committed (the last value for which `shouldCommitValue` returned `true`).
-   * If `onAccept` is defined, it's the value that was passed on the last call to this callback.
+   * Last value accepted by the picker or set externally by the parent.
    */
   lastCommittedValue: TValue;
   /**

@@ -99,6 +99,7 @@ export function useValueAndOpenStates<
   const [state, setState] = React.useState<UsePickerState<TValue>>(() => ({
     open: false,
     lastExternalValue: value,
+    pendingValue: undefined,
     clockShallowValue: undefined,
     lastCommittedValue: value,
     hasBeenModifiedSinceMount: false,
@@ -155,6 +156,10 @@ export function useValueAndOpenStates<
       ...prevState,
       // We reset the shallow value whenever we fire onChange.
       clockShallowValue: shouldFireOnChange ? undefined : prevState.clockShallowValue,
+      pendingValue:
+        isValueControlled && shouldFireOnChange && changeImportance === 'set'
+          ? newValue
+          : undefined,
       lastCommittedValue: shouldFireOnAccept ? newValue : prevState.lastCommittedValue,
       hasBeenModifiedSinceMount: true,
     }));
@@ -200,9 +205,19 @@ export function useValueAndOpenStates<
 
   // If `prop.value` changes, we update the state to reflect the new value
   if (value !== state.lastExternalValue) {
+    // A parent reflecting an onChange draft back to the picker has not accepted it yet.
+    const hasValueChanged =
+      isValueControlled && !valueManager.areValuesEqual(adapter, value, state.lastExternalValue);
+    const isExternalChange =
+      hasValueChanged &&
+      (state.pendingValue === undefined ||
+        !valueManager.areValuesEqual(adapter, value, state.pendingValue));
+
     setState((prevState) => ({
       ...prevState,
       lastExternalValue: value,
+      pendingValue: hasValueChanged ? undefined : prevState.pendingValue,
+      lastCommittedValue: isExternalChange ? value : prevState.lastCommittedValue,
       clockShallowValue: undefined,
       hasBeenModifiedSinceMount: true,
     }));
