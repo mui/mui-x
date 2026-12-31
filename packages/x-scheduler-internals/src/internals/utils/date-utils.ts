@@ -20,7 +20,8 @@ import { isInstantString } from './plain-date-utils/date';
 /**
  * Converts an instant back to an event date string, respecting the format of `originalString`:
  * after an instant string (ending with `Z` or an offset), a UTC ISO string, and after a wall-time
- * string, the wall-clock time in the event's data timezone, without the `Z` suffix.
+ * string, the wall-clock time in the event's data timezone, unless it would resolve to a
+ * different instant.
  */
 export function timestampToEventString(
   epochMs: number,
@@ -31,7 +32,13 @@ export function timestampToEventString(
     return new Date(epochMs).toISOString();
   }
   // Like the strings of the events, without milliseconds.
-  return toPlainDateTime(Math.floor(epochMs / 1000) * 1000, dataTimezone).toString();
+  const epochMsAtSecond = Math.floor(epochMs / 1000) * 1000;
+  const wallTime = toPlainDateTime(epochMsAtSecond, dataTimezone);
+  // A repeated wall time is read as its first occurrence. Write the second as an instant.
+  if (toEpochMs(wallTime, dataTimezone) !== epochMsAtSecond) {
+    return new Date(epochMs).toISOString();
+  }
+  return wallTime.toString();
 }
 
 /**

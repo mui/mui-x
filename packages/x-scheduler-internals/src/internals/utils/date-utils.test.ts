@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { EventBuilder } from 'test/utils/scheduler';
+import { resolveEventTimestamp } from '../../process-event/resolveEventTimestamp';
 import { BaseTemporal } from './base-temporal';
 import {
   allDayBoundToEventString,
@@ -8,6 +9,7 @@ import {
   getPlainDateWeekStart,
   getUntilReferenceString,
   getWeekNumber,
+  timestampToEventString,
   untilToEventString,
 } from './date-utils';
 import { toEpochMs } from './plain-date-utils/timeZone';
@@ -15,6 +17,37 @@ import { toEpochMs } from './plain-date-utils/timeZone';
 const wednesdayPlainDate = BaseTemporal.PlainDate.from('2025-01-08');
 
 describe('date-utils', () => {
+  describe('timestampToEventString', () => {
+    const original = '2026-10-25T00:00:00';
+
+    it('should keep the first occurrence of a repeated time as a wall time', () => {
+      const first = Date.parse('2026-10-25T00:30:00Z');
+      expect(timestampToEventString(first, original, 'Europe/Paris')).to.equal(
+        '2026-10-25T02:30:00',
+      );
+    });
+
+    it('should round-trip the second occurrence of a repeated time as an instant', () => {
+      const second = Date.parse('2026-10-25T01:30:00Z');
+      const saved = timestampToEventString(second, original, 'Europe/Paris');
+      expect(saved).to.equal('2026-10-25T01:30:00.000Z');
+      expect(resolveEventTimestamp(saved, 'Europe/Paris')).to.equal(second);
+    });
+
+    it('should handle a clock moving back by half an hour', () => {
+      const second = Date.parse('2026-04-04T15:15:00Z');
+      const saved = timestampToEventString(second, original, 'Australia/Lord_Howe');
+      expect(resolveEventTimestamp(saved, 'Australia/Lord_Howe')).to.equal(second);
+    });
+
+    it('should still drop milliseconds from ordinary wall times', () => {
+      const after = Date.parse('2026-10-25T02:30:00.123Z');
+      expect(timestampToEventString(after, original, 'Europe/Paris')).to.equal(
+        '2026-10-25T03:30:00',
+      );
+    });
+  });
+
   describe('allDayBoundToEventString', () => {
     it('should write the first instant of a day as its date in the timezone', () => {
       expect(
