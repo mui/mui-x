@@ -80,6 +80,7 @@ export const useGridRowSelection = (
   props: Pick<
     DataGridProcessedProps,
     | 'checkboxSelection'
+    | 'cellSelection'
     | 'rowSelectionModel'
     | 'onRowSelectionModelChange'
     | 'disableMultipleRowSelection'
@@ -878,7 +879,8 @@ You need to upgrade to DataGridPro or DataGridPremium component to unlock multip
 
   const handleRowClick = React.useCallback<GridEventListener<'rowClick'>>(
     (params, event) => {
-      if (disableRowSelectionOnClick) {
+      // With `cellSelection`, a click selects cells, so rows are selected from their checkbox
+      if (disableRowSelectionOnClick || (props.cellSelection && checkboxSelection)) {
         return;
       }
 
@@ -917,6 +919,8 @@ You need to upgrade to DataGridPro or DataGridPremium component to unlock multip
     },
     [
       disableRowSelectionOnClick,
+      props.cellSelection,
+      checkboxSelection,
       canHaveMultipleSelection,
       apiRef,
       expandMouseRowRangeSelection,
