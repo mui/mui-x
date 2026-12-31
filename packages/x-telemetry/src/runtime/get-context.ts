@@ -1,5 +1,6 @@
 import telemetryContext from '../context';
 import type { TelemetryContextType } from '../context';
+import { isAutomatedBrowser, isRuntimeCI } from './environment';
 import { hashString } from './hash-string';
 import { getWindowStorageItem, setWindowStorageItem } from './window-storage';
 
@@ -141,6 +142,10 @@ let runtimePackageHashPromise: Promise<string | null> | undefined;
 
 async function getTelemetryContext(): Promise<TelemetryContextType> {
   telemetryContext.traits.sessionId = getSessionId();
+  telemetryContext.traits.isAutomated = isAutomatedBrowser();
+  if (isRuntimeCI()) {
+    telemetryContext.traits.isCI = true;
+  }
 
   // Initialize the context if it hasn't been initialized yet
   // (e.g. postinstall not run)
