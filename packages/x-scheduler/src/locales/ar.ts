@@ -28,13 +28,15 @@ const viewNames: Record<string, string> = {
   agenda: 'جدول الأعمال',
 };
 
-// Singular, dual, plural (3-10), and singular accusative (11+) forms for each lag unit.
+// Singular (zero/one/other), dual (two), plural (few), and singular accusative (many) forms for each lag unit.
 const lagUnitNames: Record<string, [string, string, string, string]> = {
   minute: ['دقيقة', 'دقيقتان', 'دقائق', 'دقيقة'],
   hour: ['ساعة', 'ساعتان', 'ساعات', 'ساعة'],
   day: ['يوم', 'يومان', 'أيام', 'يومًا'],
   week: ['أسبوع', 'أسبوعان', 'أسابيع', 'أسبوعًا'],
 };
+
+const arPluralRules = new Intl.PluralRules('ar');
 
 const afterLag = (lag: string | null) => (lag === null ? '' : ` بمقدار ${lag}`);
 
@@ -312,16 +314,17 @@ const arTimeline: SchedulerTimelineTranslations = {
     if (!names) {
       return `${amount} ${unit}`;
     }
-    if (amount === 1) {
-      return `${amount} ${names[0]}`;
+    const category = arPluralRules.select(Math.abs(amount));
+    if (category === 'two') {
+      return amount < 0 ? `-${names[1]}` : names[1];
     }
-    if (amount === 2) {
-      return names[1];
-    }
-    if (amount >= 3 && amount <= 10) {
+    if (category === 'few') {
       return `${amount} ${names[2]}`;
     }
-    return `${amount} ${names[3]}`;
+    if (category === 'many') {
+      return `${amount} ${names[3]}`;
+    }
+    return `${amount} ${names[0]}`;
   },
 
   // Dependency context menu and dialog actions
