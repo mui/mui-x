@@ -23,44 +23,28 @@ const DEFAULT_LOCALIZED_DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '
 
 describe('useField utility functions', () => {
   describe('getSectionVisibleValue', () => {
-    it('should not add invisible space when target = "non-input"', () => {
+    it('should keep the value when the input and the format have the same leading zeros', () => {
       expect(
         getSectionVisibleValue(
-          { ...COMMON_PROPERTIES, value: '1', placeholder: '', hasLeadingZerosInInput: true },
-          'non-input',
+          { ...COMMON_PROPERTIES, value: '01', placeholder: '', hasLeadingZerosInInput: true },
+          DEFAULT_LOCALIZED_DIGITS,
+        ),
+      ).to.equal('01');
+    });
+
+    it('should remove the leading zeros that are only in the input', () => {
+      expect(
+        getSectionVisibleValue(
+          {
+            ...COMMON_PROPERTIES,
+            value: '01',
+            placeholder: '',
+            hasLeadingZerosInInput: true,
+            hasLeadingZerosInFormat: false,
+          },
           DEFAULT_LOCALIZED_DIGITS,
         ),
       ).to.equal('1');
-    });
-
-    it('should add invisible space when target = "input-ltr" and the value is a single digit with non-trailing zeroes', () => {
-      expect(
-        getSectionVisibleValue(
-          { ...COMMON_PROPERTIES, value: '1', placeholder: '', hasLeadingZerosInInput: false },
-          'input-ltr',
-          DEFAULT_LOCALIZED_DIGITS,
-        ),
-      ).to.equal('1\u200e');
-    });
-
-    it('should add invisible space and RTL boundaries when target = "input-rtl" and the value is a single digit with non-trailing zeroes', () => {
-      expect(
-        getSectionVisibleValue(
-          { ...COMMON_PROPERTIES, value: '1', placeholder: '', hasLeadingZerosInInput: false },
-          'input-rtl',
-          DEFAULT_LOCALIZED_DIGITS,
-        ),
-      ).to.equal('\u20681\u200e\u2069');
-    });
-
-    it('should add RTL boundaries when target = "input-rtl"', () => {
-      expect(
-        getSectionVisibleValue(
-          { ...COMMON_PROPERTIES, value: '1', placeholder: '', hasLeadingZerosInInput: true },
-          'input-rtl',
-          DEFAULT_LOCALIZED_DIGITS,
-        ),
-      ).to.equal('\u20681\u2069');
     });
   });
 

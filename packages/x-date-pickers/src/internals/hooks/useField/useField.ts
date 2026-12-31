@@ -105,7 +105,6 @@ export const useField = <
     areAllSectionsEmpty,
     error,
     parsedSelectedSections,
-    sectionOrder,
     state,
     value,
 
@@ -238,7 +237,7 @@ export const useField = <
       // setSelectedSections is called internally
       focusField(0);
     } else {
-      setSelectedSections(sectionOrder.startIndex);
+      setSelectedSections(0);
     }
   });
 
@@ -272,7 +271,7 @@ Learn more about the field accessible DOM structure on the MUI documentation: ht
     }
 
     if (autoFocus && !disabled) {
-      sectionListRef.current.getSectionContent(sectionOrder.startIndex).focus();
+      sectionListRef.current.getSectionContent(0).focus();
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

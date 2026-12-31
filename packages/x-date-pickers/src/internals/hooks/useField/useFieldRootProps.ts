@@ -44,7 +44,6 @@ export function useFieldRootProps(
       // States and derived states
       parsedSelectedSections,
       sectionsValueBoundaries,
-      sectionOrder,
       state,
       value,
       activeSectionIndex,
@@ -88,14 +87,11 @@ export function useFieldRootProps(
         event.preventDefault();
 
         if (parsedSelectedSections == null) {
-          setSelectedSections(sectionOrder.startIndex);
+          setSelectedSections(0);
         } else if (parsedSelectedSections === 'all') {
-          setSelectedSections(sectionOrder.endIndex);
-        } else {
-          const nextSectionIndex = sectionOrder.neighbors[parsedSelectedSections].rightIndex;
-          if (nextSectionIndex !== null) {
-            setSelectedSections(nextSectionIndex);
-          }
+          setSelectedSections(state.sections.length - 1);
+        } else if (state.sections[parsedSelectedSections + 1] != null) {
+          setSelectedSections(parsedSelectedSections + 1);
         }
         break;
       }
@@ -105,14 +101,11 @@ export function useFieldRootProps(
         event.preventDefault();
 
         if (parsedSelectedSections == null) {
-          setSelectedSections(sectionOrder.endIndex);
+          setSelectedSections(state.sections.length - 1);
         } else if (parsedSelectedSections === 'all') {
-          setSelectedSections(sectionOrder.startIndex);
-        } else {
-          const nextSectionIndex = sectionOrder.neighbors[parsedSelectedSections].leftIndex;
-          if (nextSectionIndex !== null) {
-            setSelectedSections(nextSectionIndex);
-          }
+          setSelectedSections(0);
+        } else if (state.sections[parsedSelectedSections - 1] != null) {
+          setSelectedSections(parsedSelectedSections - 1);
         }
         break;
       }
@@ -183,13 +176,13 @@ export function useFieldRootProps(
         // section in that case.
         const selection = document.getSelection();
         if (!selection || selection.rangeCount === 0) {
-          setSelectedSections(sectionOrder.startIndex);
+          setSelectedSections(0);
           return;
         }
         const cursorPosition = selection.getRangeAt(0).startOffset;
 
         if (cursorPosition === 0) {
-          setSelectedSections(sectionOrder.startIndex);
+          setSelectedSections(0);
           return;
         }
 
@@ -218,7 +211,7 @@ export function useFieldRootProps(
     if (!focused) {
       setFocused(true);
       if (parsedSelectedSections == null) {
-        setSelectedSections(sectionOrder.startIndex);
+        setSelectedSections(0);
       }
     }
   });
@@ -266,7 +259,7 @@ export function useFieldRootProps(
         // reading back whatever a controlled `selectedSections` accepted.
         ReactDOM.flushSync(() => {
           setFocused(true);
-          setSelectedSections(sectionOrder.startIndex);
+          setSelectedSections(0);
         });
       }
       return;
@@ -353,7 +346,7 @@ export function useFieldRootProps(
 
     const isFocusInsideASection = domGetters.getSectionIndexFromDOMElement(activeElement) != null;
     if (!isFocusInsideASection) {
-      setSelectedSections(sectionOrder.startIndex);
+      setSelectedSections(0);
     }
   });
 

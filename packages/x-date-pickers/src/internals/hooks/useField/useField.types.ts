@@ -322,57 +322,10 @@ export interface UseFieldState<TValue extends PickerValidValue> {
    */
   sections: InferFieldSection<TValue>[];
   /**
-   * Android `onChange` behavior when the input selection is not empty is quite different from a desktop behavior.
-   * There are two `onChange` calls:
-   * 1. A call with the selected content removed.
-   * 2. A call with the key pressed added to the value.
-   **
-   * For instance, if the input value equals `month / day / year` and `day` is selected.
-   * The pressing `1` will have the following behavior:
-   * 1. A call with `month /  / year`.
-   * 2. A call with `month / 1 / year`.
-   *
-   * But if you don't update the input with the value passed on the first `onChange`.
-   * Then the second `onChange` will add the key press at the beginning of the selected value.
-   * 1. A call with `month / / year` that we don't set into state.
-   * 2. A call with `month / 1day / year`.
-   *
-   * The property below allows us to set the first `onChange` value into state waiting for the second one.
-   */
-  tempValueStrAndroid: string | null;
-  /**
    * The current query when editing the field using letters or digits.
    */
   characterQuery: CharacterEditingQuery | null;
 }
-
-export type SectionNeighbors = {
-  [sectionIndex: number]: {
-    /**
-     * Index of the next section displayed on the left. `null` if it's the leftmost section.
-     */
-    leftIndex: number | null;
-    /**
-     * Index of the next section displayed on the right. `null` if it's the rightmost section.
-     */
-    rightIndex: number | null;
-  };
-};
-
-export type SectionOrdering = {
-  /**
-   * For each section index provide the index of the section displayed on the left and on the right.
-   */
-  neighbors: SectionNeighbors;
-  /**
-   * Index of the section displayed on the far left
-   */
-  startIndex: number;
-  /**
-   * Index of the section displayed on the far right
-   */
-  endIndex: number;
-};
 
 export interface CharacterEditingQuery {
   value: string;
