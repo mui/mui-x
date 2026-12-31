@@ -99,6 +99,10 @@ It is also called with a `GridCellParams` object.
 
 {{"demo": "StylingAllCells.js", "bg": "inline"}}
 
+:::info
+To style cells with rules that are saved with the grid state and exported to Excel, see [Conditional formatting](/x/react-data-grid/conditional-formatting/).
+:::
+
 ## Cell alignment
 
 Use the `align` property in `GridColDef` to change the alignment of content of the cells.
