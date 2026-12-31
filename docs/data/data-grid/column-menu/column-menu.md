@@ -6,7 +6,9 @@
 
 Each column header comes with a column menu with quickly accessible Data Grid features like column visibility, sorting, filtering, and others.
 
-It can be accessed by clicking on the 3-dots icon that appears on hover on a header cell or when focusing on a column header and pressing <kbd><kbd class="key">Ctrl</kbd>+<kbd class="key">Enter</kbd></kbd> (or <kbd><kbd class="key">⌘ Command</kbd>+<kbd class="key">Enter</kbd></kbd> on macOS).
+To open the menu, hover over a column header and click the three-dot icon.
+You can also focus a column header and press <kbd><kbd class="key">Ctrl</kbd>+<kbd class="key">Enter</kbd></kbd> (or <kbd><kbd class="key">⌘ Command</kbd>+<kbd class="key">Enter</kbd></kbd> on macOS).
+See [column menu keyboard shortcuts](/x/react-data-grid/accessibility/#column-menu) to learn how to navigate and select items.
 
 {{"demo": "ColumnMenuGrid.js", "bg": "inline"}}
 

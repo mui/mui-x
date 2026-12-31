@@ -207,7 +207,24 @@ Some devices may lack certain keys, requiring the use of key combinations. In th
 |                        <kbd class="key">Shift</kbd>+ Click on header | Enable multi-sorting                               |
 | <kbd><kbd class="key">Shift</kbd>+<kbd class="key">Enter</kbd></kbd> | Enable multi-sorting when column header is focused |
 |                                         <kbd class="key">Enter</kbd> | Sort column when column header is focused          |
-|  <kbd><kbd class="key">Ctrl</kbd>+<kbd class="key">Enter</kbd></kbd> | Open column menu when column header is focused     |
+
+### Column menu
+
+To open the [column menu](/x/react-data-grid/column-menu/), focus a column header and press <kbd><kbd class="key">Ctrl</kbd>+<kbd class="key">Enter</kbd></kbd> (or <kbd><kbd class="key">⌘ Command</kbd>+<kbd class="key">Enter</kbd></kbd> on macOS).
+Focus moves to the menu.
+Press <kbd class="key">Arrow Down</kbd> to focus the first available item.
+
+|                                                         Keys | Description                                          |
+| -----------------------------------------------------------: | :--------------------------------------------------- |
+|                            <kbd class="key">Arrow Down</kbd> | Move to the next available item                      |
+|                              <kbd class="key">Arrow Up</kbd> | Move to the previous available item                  |
+|                                  <kbd class="key">Home</kbd> | Move to the first available item                     |
+|                                   <kbd class="key">End</kbd> | Move to the last available item                      |
+| <kbd class="key">Enter</kbd> or <kbd class="key">Space</kbd> | Activate the focused item                            |
+|  <kbd class="key">Escape</kbd> or <kbd class="key">Tab</kbd> | Close the menu and return focus to the column header |
+
+If you choose **Hide column**, focus moves to the next visible column header.
+If there isn't one, focus moves to the previous visible header.
 
 ### Reordering [<span class="plan-pro"></span>](/x/introduction/licensing/#pro-plan 'Pro plan')
 
