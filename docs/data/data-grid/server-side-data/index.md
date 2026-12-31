@@ -348,6 +348,17 @@ Any changes to the position or visibility will be applied when the page is fetch
 You can manually trigger a refetch by calling the `dataSource.fetchRows()` API method.
 :::
 
+### Updating rows outside of the Data Source
+
+The [`updateRows()`](/x/react-data-grid/row-updates/#the-updaterows-method) API method only updates the rows rendered by the Data Grid, for example after a change is saved from a dialog or received from a WebSocket.
+It doesn't update the Data Source cache, so the previous rows come back when the cache serves them again, such as after a sorting change.
+Clear the cache along with the update to fetch these rows from the server instead:
+
+```tsx
+apiRef.current.dataSource.cache.clear();
+apiRef.current.updateRows([{ id: 3, _action: 'delete' }]);
+```
+
 ## Error handling
 
 You can handle errors with the Data Source by providing an error handler function with `onDataSourceError()`.

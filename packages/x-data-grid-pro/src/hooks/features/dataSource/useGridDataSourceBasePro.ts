@@ -91,6 +91,7 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
     api,
     debouncedFetchRows,
     fetchRowsIncremental,
+    hasCachedRows,
     strategyProcessor: flatTreeStrategyProcessor,
     events,
     startPolling,
@@ -488,6 +489,7 @@ export const useGridDataSourceBasePro = <Api extends GridPrivateApiPro>(
   const dataSourcePrivateApi: GridDataSourcePrivateApiPro = {
     fetchRowChildren,
     fetchRowsIncremental,
+    hasCachedRows,
     resetDataSourceState,
     removeChildrenRows,
   };
