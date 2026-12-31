@@ -33,7 +33,7 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
-    "@types/node": "22.20.8",
+    "@types/node": "24.19.5",
     "rimraf": "catalog:",
     "vitest": "catalog:",
     "zod": "4.6.7"
