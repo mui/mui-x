@@ -8,7 +8,7 @@ import {
   EventBuilder,
   getAllEventsByTitle,
 } from 'test/utils/scheduler';
-import type { CalendarView, SchedulerEvent } from '@mui/x-scheduler-internals/models';
+import type { EventCalendarView, SchedulerEvent } from '@mui/x-scheduler-internals/models';
 import { screen } from '@mui/internal-test-utils';
 import { describe, it, expect } from 'vitest';
 
@@ -41,7 +41,7 @@ const eventsWithoutOccurrences: Record<string, SchedulerEvent> = {
   },
 };
 
-const VIEWS: CalendarView[] = ['day', 'week', 'month', 'agenda'];
+const VIEWS: EventCalendarView[] = ['day', 'week', 'month', 'agenda'];
 
 describe('EventCalendarPremium - recurring event without occurrences', () => {
   const { renderSettled } = createSchedulerRenderer({

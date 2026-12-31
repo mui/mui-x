@@ -3,11 +3,13 @@ export * from './slots';
 export type { PropsFromSlot } from '@mui/x-internals/slots';
 export type {
   EventCalendarPreferences,
+  EventCalendarView,
   EventCalendarViewConfig,
   EventCalendarTimeGridViewConfig,
   EventCalendarAgendaViewConfig,
   EventCalendarTimeGridEvents,
   SchedulerEvent,
+  SchedulerEventId,
   SchedulerDurationUnit,
   SchedulerResource,
   SchedulerEventColor,

@@ -18,7 +18,7 @@ import {
 } from 'test/utils/scheduler';
 import { EventCalendar, eventCalendarClasses } from '@mui/x-scheduler/event-calendar';
 import type { EventCalendarPreferences } from '@mui/x-scheduler/models';
-import type { CalendarView } from '@mui/x-scheduler-internals/models';
+import type { EventCalendarView } from '@mui/x-scheduler-internals/models';
 import { EventCalendarStore } from '@mui/x-scheduler-internals/use-event-calendar';
 import type { SchedulerUserFacingErrorDescriptor } from '@mui/x-scheduler-internals/internals';
 import { SchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
@@ -443,7 +443,7 @@ describe('EventCalendar', () => {
         .span('2025-05-26', '2025-05-27', { allDay: true })
         .build();
       function ControlledCalendar() {
-        const [view, setView] = React.useState<CalendarView>('week');
+        const [view, setView] = React.useState<EventCalendarView>('week');
         const [date, setDate] = React.useState(new Date('2025-05-28T12:00:00Z'));
         return (
           <EventCalendar

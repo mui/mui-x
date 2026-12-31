@@ -13,7 +13,7 @@ import { createRenderer } from '@mui/internal-test-utils/createRenderer';
 import { EMPTY_OBJECT } from '@base-ui/utils/empty';
 import { vi, describe, it, expect } from 'vitest';
 import { EventCalendarStore } from '../EventCalendarStore';
-import type { CalendarView, SchedulerEventOccurrence } from '../../models';
+import type { EventCalendarView, SchedulerEventOccurrence } from '../../models';
 
 const DEFAULT_PARAMS = { events: [] };
 
@@ -428,7 +428,7 @@ describe('Core - EventCalendarStore', () => {
 
       const newParams = {
         events: DEFAULT_PARAMS.events,
-        views: ['day', 'week'] as CalendarView[],
+        views: ['day', 'week'] as EventCalendarView[],
       };
 
       store.updateStateFromParameters(newParams);

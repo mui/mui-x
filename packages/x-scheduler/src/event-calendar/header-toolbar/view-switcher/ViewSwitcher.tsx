@@ -6,7 +6,7 @@ import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined';
 import Button from '@mui/material/Button';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
-import type { CalendarView } from '@mui/x-scheduler-internals/models';
+import type { EventCalendarView } from '@mui/x-scheduler-internals/models';
 import { useEventCalendarStyledContext } from '../../EventCalendarStyledContext';
 
 const ViewSwitcherRoot = styled('div', {
@@ -17,9 +17,9 @@ const ViewSwitcherRoot = styled('div', {
 });
 
 export interface ViewSwitcherProps extends React.HTMLAttributes<HTMLDivElement> {
-  views: CalendarView[];
-  view: CalendarView;
-  onViewChange: (view: CalendarView, event: Event) => void;
+  views: EventCalendarView[];
+  view: EventCalendarView;
+  onViewChange: (view: EventCalendarView, event: Event) => void;
 }
 
 type ViewSwitcherComponent = (
@@ -47,7 +47,10 @@ export const ViewSwitcher = React.forwardRef(function ViewSwitcher(
     setAnchorEl(null);
   };
 
-  const handleMenuItemClick = (event: React.MouseEvent<HTMLElement>, newView: CalendarView) => {
+  const handleMenuItemClick = (
+    event: React.MouseEvent<HTMLElement>,
+    newView: EventCalendarView,
+  ) => {
     onViewChange(newView, event.nativeEvent);
     handleMenuClose();
   };

@@ -12,7 +12,7 @@ import {
 } from 'test/utils/scheduler';
 import { EventCalendar, eventCalendarClasses } from '@mui/x-scheduler/event-calendar';
 import { StandaloneCompactDayView } from '@mui/x-scheduler/compact-day-view';
-import type { CalendarView } from '@mui/x-scheduler-internals/models';
+import type { EventCalendarView } from '@mui/x-scheduler-internals/models';
 import { EventCalendarStore } from '@mui/x-scheduler-internals/use-event-calendar';
 import { SchedulerStoreContext } from '@mui/x-scheduler-internals/use-scheduler-store-context';
 import { describe, expect, it } from 'vitest';
@@ -50,7 +50,7 @@ describe.skipIf(isJSDOM)('EventCalendar - box-sizing', () => {
       .build(),
   ];
 
-  function renderCalendar(view: CalendarView, calendarEvents = events) {
+  function renderCalendar(view: EventCalendarView, calendarEvents = events) {
     return renderSettled(
       <div style={{ height: 700 }}>
         <EventCalendar events={calendarEvents} resources={[sport]} defaultView={view} />
@@ -58,7 +58,7 @@ describe.skipIf(isJSDOM)('EventCalendar - box-sizing', () => {
     );
   }
 
-  it.each<CalendarView>(['day', 'week', 'month', 'agenda'])(
+  it.each<EventCalendarView>(['day', 'week', 'month', 'agenda'])(
     'should render the %s view the same with and without a border-box reset',
     async (view) => {
       await renderCalendar(view);

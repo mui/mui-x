@@ -1,7 +1,7 @@
 import { createDate } from 'test/utils/scheduler';
 import { vi, describe, it, expect } from 'vitest';
 import { EventCalendarStore } from '../EventCalendarStore';
-import type { CalendarView } from '../../models';
+import type { EventCalendarView } from '../../models';
 
 const DEFAULT_PARAMS = { events: [] };
 
@@ -129,7 +129,7 @@ describe('Date - EventCalendarStore', () => {
     it('should throw if the view is not an allowed view', () => {
       const store = new EventCalendarStore({
         ...DEFAULT_PARAMS,
-        views: ['week', 'month', 'agenda'] as CalendarView[],
+        views: ['week', 'month', 'agenda'] as EventCalendarView[],
       });
       const newDate = createDate('2025-08-02T00:00:00Z');
       expect(() => store.switchToDay(newDate, {} as any)).to.throw(

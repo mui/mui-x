@@ -1,6 +1,6 @@
 import type {
   EventCalendarPreferences,
-  CalendarView,
+  EventCalendarView,
   EventCalendarPreferencesMenuConfig,
   EventCalendarViewConfig,
   EventCalendarViewDefinition,
@@ -18,11 +18,11 @@ export interface EventCalendarState extends SchedulerState {
   /**
    * The view displayed in the calendar.
    */
-  view: CalendarView;
+  view: EventCalendarView;
   /**
    * The views available in the calendar.
    */
-  views: CalendarView[];
+  views: EventCalendarView[];
   /**
    * Preferences for the calendar.
    */
@@ -73,22 +73,22 @@ export interface EventCalendarParameters<
   /**
    * The view currently displayed in the calendar.
    */
-  view?: CalendarView;
+  view?: EventCalendarView;
   /**
    * The view initially displayed in the calendar.
    * To render a controlled calendar, use the `view` prop.
    * @default "week"
    */
-  defaultView?: CalendarView;
+  defaultView?: EventCalendarView;
   /**
    * The views available in the calendar.
    * @default ["day", "week", "month", "agenda"]
    */
-  views?: CalendarView[];
+  views?: EventCalendarView[];
   /**
    * Event handler called when the view changes.
    */
-  onViewChange?: (view: CalendarView, eventDetails: SchedulerChangeEventDetails) => void;
+  onViewChange?: (view: EventCalendarView, eventDetails: SchedulerChangeEventDetails) => void;
   /**
    * The default preferences for the calendar.
    * To use controlled preferences, use the `preferences` prop.

@@ -1,4 +1,4 @@
-import type { CalendarView } from '@mui/x-scheduler-internals/models';
+import type { EventCalendarView } from '@mui/x-scheduler-internals/models';
 
 export type SchedulerWeekday =
   'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
@@ -264,7 +264,7 @@ export interface EventCalendarLocaleText extends EventEditingLocaleText, Schedul
   showWeekends: string;
   showWeekNumber: string;
   timeFormat: string;
-  viewSpecificOptions: (view: CalendarView) => string;
+  viewSpecificOptions: (view: EventCalendarView) => string;
   startWeekOn: string;
   weekdaySunday: string;
   weekdayMonday: string;
@@ -283,8 +283,8 @@ export interface EventCalendarLocaleText extends EventEditingLocaleText, Schedul
   // MonthView
   goToDay: (date: string) => string;
   hiddenEvents: (hiddenEventsCount: number) => string;
-  nextTimeSpan: (view: CalendarView) => string;
-  previousTimeSpan: (view: CalendarView) => string;
+  nextTimeSpan: (view: EventCalendarView) => string;
+  previousTimeSpan: (view: EventCalendarView) => string;
   weekAbbreviation: string;
   weekNumberAriaLabel: (weekNumber: number) => string;
 
