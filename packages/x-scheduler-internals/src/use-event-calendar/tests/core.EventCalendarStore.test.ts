@@ -138,6 +138,14 @@ describe('Core - EventCalendarStore', () => {
       expect(store.state).to.deep.equal(expectedState);
     });
 
+    it('should use the default of a `preferencesMenuConfig` key passed as `undefined`', () => {
+      const store = new EventCalendarStore({
+        ...DEFAULT_PARAMS,
+        preferencesMenuConfig: { toggleWeekStartsOn: undefined },
+      });
+      expect(store.state.preferencesMenuConfig).to.have.property('toggleWeekStartsOn', false);
+    });
+
     it('should respect an explicit `shouldEventRequireResource={true}`', () => {
       const store = new EventCalendarStore({
         ...DEFAULT_PARAMS,
@@ -445,6 +453,40 @@ describe('Core - EventCalendarStore', () => {
         resources: [ResourceBuilder.new().build()],
       });
       expect(store.state.shouldEventRequireResource).to.equal(true);
+    });
+
+    it('should sync `preferencesMenuConfig` when parameters update', () => {
+      const store = new EventCalendarStore(DEFAULT_PARAMS);
+
+      store.updateStateFromParameters({ ...DEFAULT_PARAMS, preferencesMenuConfig: false });
+      expect(store.state.preferencesMenuConfig).to.equal(false);
+
+      store.updateStateFromParameters({
+        ...DEFAULT_PARAMS,
+        preferencesMenuConfig: { toggleAmpm: false },
+      });
+      expect(store.state.preferencesMenuConfig).to.deep.equal({
+        toggleWeekendVisibility: true,
+        toggleWeekNumberVisibility: true,
+        toggleEmptyDaysInAgenda: true,
+        toggleAmpm: false,
+        toggleWeekStartsOn: false,
+      });
+    });
+
+    it('should keep the same `preferencesMenuConfig` reference when an inline config is passed again with the same values', () => {
+      const store = new EventCalendarStore({
+        ...DEFAULT_PARAMS,
+        preferencesMenuConfig: { toggleAmpm: false },
+      });
+      const preferencesMenuConfigBefore = store.state.preferencesMenuConfig;
+
+      store.updateStateFromParameters({
+        ...DEFAULT_PARAMS,
+        preferencesMenuConfig: { toggleAmpm: false },
+      });
+
+      expect(store.state.preferencesMenuConfig).to.equal(preferencesMenuConfigBefore);
     });
 
     it('should respect controlled `view` (updates to new value)', () => {

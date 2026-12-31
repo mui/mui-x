@@ -1,5 +1,6 @@
 import { warnOnce } from '@mui/x-internals/warning';
 import { EMPTY_OBJECT } from '@base-ui/utils/empty';
+import { fastObjectShallowCompare } from '@base-ui/utils/fastObjectShallowCompare';
 import { createChangeEventDetails } from '@base-ui/react/internals/createBaseUIEventDetails';
 import type {
   EventCalendarPreferences,
@@ -37,6 +38,30 @@ const DEFAULT_PREFERENCES_MENU_CONFIG: EventCalendarPreferencesMenuConfig = {
   toggleAmpm: true,
   toggleWeekStartsOn: false,
 };
+const PREFERENCES_MENU_CONFIG_KEYS = Object.keys(
+  DEFAULT_PREFERENCES_MENU_CONFIG,
+) as (keyof EventCalendarPreferencesMenuConfig)[];
+
+/**
+ * Merges the `preferencesMenuConfig` parameter into the default config, where a key passed as
+ * `undefined` keeps its default. `previous` is returned while the merged config is unchanged:
+ * `updateStateFromParameters` runs on every render, and `update()` compares each key by
+ * reference, so a fresh object would notify every subscriber.
+ */
+function getPreferencesMenuConfigState(
+  parameter: Partial<EventCalendarPreferencesMenuConfig> | false | undefined,
+  previous?: EventCalendarPreferencesMenuConfig | false,
+): EventCalendarPreferencesMenuConfig | false {
+  if (parameter === false) {
+    return false;
+  }
+
+  const config = { ...DEFAULT_PREFERENCES_MENU_CONFIG };
+  for (const key of PREFERENCES_MENU_CONFIG_KEYS) {
+    config[key] = parameter?.[key] ?? config[key];
+  }
+  return previous && fastObjectShallowCompare(previous, config) ? previous : config;
+}
 
 const deriveStateFromParameters = <TEvent extends object, TResource extends object>(
   parameters: EventCalendarParameters<TEvent, TResource>,
@@ -68,19 +93,13 @@ const mapper: SchedulerParametersToStateMapper<
       ...schedulerInitialState,
       ...deriveStateFromParameters(parameters),
       preferences: parameters.preferences ?? parameters.defaultPreferences ?? EMPTY_OBJECT,
-      preferencesMenuConfig:
-        parameters.preferencesMenuConfig === false
-          ? parameters.preferencesMenuConfig
-          : {
-              ...DEFAULT_PREFERENCES_MENU_CONFIG,
-              ...parameters.preferencesMenuConfig,
-            },
+      preferencesMenuConfig: getPreferencesMenuConfigState(parameters.preferencesMenuConfig),
       viewDefinition: null,
       view: parameters.view ?? parameters.defaultView ?? DEFAULT_VIEW,
       shouldEventRequireResource,
     };
   },
-  updateStateFromParameters: (newSchedulerState, parameters, updateModel) => {
+  updateStateFromParameters: (newSchedulerState, parameters, updateModel, currentState) => {
     const shouldEventRequireResource = getShouldEventRequireResource(
       parameters,
       DEFAULT_SHOULD_EVENT_REQUIRE_RESOURCE,
@@ -88,6 +107,10 @@ const mapper: SchedulerParametersToStateMapper<
     const newState: Partial<EventCalendarState> = {
       ...newSchedulerState,
       ...deriveStateFromParameters(parameters),
+      preferencesMenuConfig: getPreferencesMenuConfigState(
+        parameters.preferencesMenuConfig,
+        currentState.preferencesMenuConfig,
+      ),
       shouldEventRequireResource,
     };
 
