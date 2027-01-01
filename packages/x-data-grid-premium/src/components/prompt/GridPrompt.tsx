@@ -324,7 +324,7 @@ function GridPrompt(props: GridPromptProps) {
 
   const getPivotingChanges = React.useCallback(
     (pivoting: PromptResponse['pivoting']) => {
-      // Type guard, neccessary because pivoting can be an empty object
+      // Type guard, necessary because pivoting can be an empty object
       if (!('columns' in pivoting)) {
         return [];
       }
