@@ -840,6 +840,31 @@ describe('<DataGrid /> - Pagination', () => {
     });
   });
 
+  describe('apiRef: exportState with exportOnlyDirtyModels', () => {
+    const exportPaginationModel = () =>
+      apiRef.current?.exportState({ exportOnlyDirtyModels: true }).pagination?.paginationModel;
+
+    it('should export the model when only the page size has changed', () => {
+      render(<BaselineTestCase />);
+      expect(exportPaginationModel()).to.equal(undefined);
+      act(() => apiRef.current?.setPageSize(25));
+      expect(exportPaginationModel()).to.deep.equal({ page: 0, pageSize: 25 });
+    });
+
+    it('should export the model when only the page has changed', () => {
+      render(<BaselineTestCase paginationMode="server" rowCount={300} />);
+      act(() => apiRef.current?.setPage(1));
+      expect(exportPaginationModel()).to.deep.equal({ page: 1, pageSize: 100 });
+    });
+
+    // Needs layout
+    it.skipIf(isJSDOM)('should not export the page size computed by `autoPageSize`', () => {
+      render(<BaselineTestCase autoPageSize />);
+      expect(apiRef.current?.state.pagination.paginationModel.pageSize).to.be.greaterThan(0);
+      expect(exportPaginationModel()).to.equal(undefined);
+    });
+  });
+
   // See https://github.com/mui/mui-x/issues/11247
   it('should not throw on deleting the last row of a page > 0', () => {
     const columns = [{ field: 'name' }];

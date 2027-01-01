@@ -79,6 +79,8 @@ async function initializeEnvironment(
   context = await browser.newContext({
     // ensure consistent date formatting regardless of environment
     locale: 'en-US',
+    // popups that move while opening make clicks miss their target
+    reducedMotion: 'reduce',
     ...contextOptions,
   });
   // Circle CI has low-performance CPUs.

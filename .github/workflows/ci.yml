@@ -32,7 +32,7 @@ jobs:
       - run: pnpm install
       - run: pnpm release:build
       - name: Publish packages to pkg.pr.new
-        uses: mui/mui-public/.github/actions/ci-publish@65ebca8214cc33b75c75771a789566dde211b5b8 # master
+        uses: mui/mui-public/.github/actions/ci-publish@de63ba8dc49282c711693d84426fbcf2b4bcf2fa # master
 
   # Mirrors the real publish workflow environment (`publish.yml`) so an env
   # mismatch — e.g. the Node version pinned by `publish-prepare` violating our
@@ -45,7 +45,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Prepare for publishing
-        uses: mui/mui-public/.github/actions/publish-prepare@65ebca8214cc33b75c75771a789566dde211b5b8 # master
+        uses: mui/mui-public/.github/actions/publish-prepare@de63ba8dc49282c711693d84426fbcf2b4bcf2fa # master
         with:
           # Must satisfy the `engines.node` range enforced by pnpm engineStrict
           node-version: '22.24.0'

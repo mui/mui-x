@@ -1,4 +1,4 @@
-import type * as React from 'react';
+import * as React from 'react';
 import {
   DataGrid,
   GridFilterInputValue,
@@ -12,7 +12,7 @@ import type {
   GridFilterInputValueProps,
   GridFilterOperator,
 } from '@mui/x-data-grid';
-import { createRenderer, fireEvent, screen, within } from '@mui/internal-test-utils';
+import { act, createRenderer, fireEvent, screen, within } from '@mui/internal-test-utils';
 import { getColumnHeaderCell, getColumnValues, getSelectByName } from 'test/utils/helperFn';
 import { vi, describe, it, expect } from 'vitest';
 
@@ -140,6 +140,29 @@ describe('<DataGrid /> - Filter panel', () => {
       </div>
     );
   }
+
+  // See https://github.com/mui/mui-x/issues/21899
+  it('should open a lazy filter panel with a Suspense boundary around the grid', async () => {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    const LazyFilterPanel = React.lazy(async () => {
+      await promise;
+      return { default: () => <button>Custom filter</button> };
+    });
+
+    const { user } = render(
+      <React.Suspense fallback={<div>Loading filters</div>}>
+        <TestCase showToolbar slots={{ filterPanel: LazyFilterPanel }} />
+      </React.Suspense>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    expect(screen.getByText('Loading filters')).toBeVisible();
+
+    await act(async () => resolve());
+
+    const dialog = screen.getByRole('dialog', { name: 'Filters' });
+    expect(within(dialog).getByRole('button', { name: 'Custom filter' })).toBeVisible();
+  });
 
   it('should show an empty string as the default filter input value', () => {
     render(

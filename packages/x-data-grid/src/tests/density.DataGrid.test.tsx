@@ -1,7 +1,8 @@
-import { createRenderer, fireEvent, screen } from '@mui/internal-test-utils';
+import type { RefObject } from '@mui/x-internals/types';
+import { act, createRenderer, fireEvent, screen } from '@mui/internal-test-utils';
 import { grid } from 'test/utils/helperFn';
-import { DataGrid, gridClasses, GridToolbar } from '@mui/x-data-grid';
-import type { DataGridProps } from '@mui/x-data-grid';
+import { DataGrid, gridClasses, GridToolbar, useGridApiRef } from '@mui/x-data-grid';
+import type { DataGridProps, GridApi } from '@mui/x-data-grid';
 import { isJSDOM } from 'test/utils/skipIf';
 import { vi, describe, it, expect } from 'vitest';
 import {
@@ -207,5 +208,24 @@ describe.skipIf(isJSDOM)('<DataGrid /> - Density', () => {
       setProps({ density: 'comfortable' });
       expect(grid('root')).to.have.class(gridClasses['root--densityComfortable']);
     });
+  });
+
+  it('should export the changed density when using exportOnlyDirtyModels', () => {
+    let apiRef: RefObject<GridApi | null>;
+    function Test() {
+      apiRef = useGridApiRef();
+      return (
+        <div style={{ width: 300, height: 300 }}>
+          <DataGrid {...baselineProps} apiRef={apiRef} />
+        </div>
+      );
+    }
+    const exportDensity = () =>
+      apiRef.current?.exportState({ exportOnlyDirtyModels: true }).density;
+
+    render(<Test />);
+    expect(exportDensity()).to.equal(undefined);
+    act(() => apiRef.current?.setDensity('compact'));
+    expect(exportDensity()).to.equal('compact');
   });
 });
