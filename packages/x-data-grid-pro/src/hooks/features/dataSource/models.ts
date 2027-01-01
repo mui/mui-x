@@ -70,7 +70,7 @@ export interface GridDataSourceApiBasePro extends Omit<GridDataSourceApiBase, 'f
    */
   setChildrenLoading: (parentId: GridRowId, loading: boolean) => void;
   /**
-   * Set error occured while fetching the children of a row.
+   * Set the error that occurred while fetching the children of a row.
    * @param {string} parentId The id of the parent node.
    * @param {Error} error The error of type `Error` or `null`.
    */
