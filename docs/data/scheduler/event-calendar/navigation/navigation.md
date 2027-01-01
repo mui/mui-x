@@ -21,7 +21,7 @@ const defaultVisibleDate = DateTime.fromISO('2025-11-01');
 <EventCalendar defaultVisibleDate={defaultVisibleDate} />;
 ```
 
-{{"demo": "DefaultVisibleDate.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"component": "file://./demos/default-visible-date/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 :::success
 You can also control the visible date using the `visibleDate` and `onVisibleDateChange` props:
@@ -66,4 +66,4 @@ Use the `setVisibleDate()` action to navigate to a given date:
 actionsRef.current?.setVisibleDate(visibleDate);
 ```
 
-{{"demo": "ActionSetVisibleDate.js", "defaultCodeOpen": false}}
+{{"component": "file://./demos/action-set-visible-date/index.ts", "collapseToEmpty": true}}

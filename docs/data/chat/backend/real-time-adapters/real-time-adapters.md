@@ -127,7 +127,7 @@ async markRead({ conversationId, messageId }) {
 
 The demo below uses an in-memory adapter whose `subscribe()` hands `onEvent` to the buttons — click them to emit `typing`, `presence`, and `read` events and watch the hooks react.
 
-{{"demo": "RealtimeHeadlessChat.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"component": "file://./demos/realtime-headless-chat/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 ### Typing indicators
 

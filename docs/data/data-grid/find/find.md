@@ -21,7 +21,7 @@ In the demo below, try:
 
 The ticks on the scrollbar show where the matches are in the whole dataset.
 
-{{"demo": "FindAndReplace.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"component": "file://./demos/find-and-replace/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 The recipe is written for the Data Grid Premium.
 On the other plans, change the imports and remove the history handlers: the undo of a replace needs the [undo and redo](/x/react-data-grid/undo-redo/) feature.

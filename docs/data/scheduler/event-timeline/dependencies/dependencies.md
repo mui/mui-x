@@ -16,7 +16,7 @@ The Event Timeline draws each dependency as an arrow.
 A dependency is broken when the successor starts or finishes earlier than its type allows.
 Moving or resizing an event, creating a dependency, or making one stricter moves the successor later to respect it, as described in [Auto-scheduling](#auto-scheduling).
 
-{{"demo": "DependenciesOverview.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"component": "file://./demos/dependencies-overview/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 ## Enable dependencies
 
@@ -88,7 +88,7 @@ The `lag` and `lagUnit` add a wait to the dependency, as described in [Lag](#lag
 When an event moves or is resized, the Event Timeline moves its successors later as needed to respect their dependencies, and carries the change through the whole chain.
 The moved successors keep their duration, and every moved event is reported in the same `onEventsChange` call.
 
-{{"demo": "AutoScheduling.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"component": "file://./demos/auto-scheduling/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 In the demo above, drag **Design** later: the free days between the events absorb the move first, and each event only moves once its predecessor reaches it.
 **Launch** is read-only, so a move of **Design** by more than 4 days is rejected.
@@ -117,7 +117,7 @@ For example, a `FinishToStart` dependency with a `lag` of 2 means that the succe
 The `lag` must be a whole number of 0 or more, in the unit set by `lagUnit`: `'minute'`, `'hour'`, `'day'` (default), or `'week'`.
 An invalid `lag` or `lagUnit` is ignored: the dependency applies with no lag, and a warning is logged in development.
 
-{{"demo": "DependencyLag.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"component": "file://./demos/dependency-lag/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 Days and weeks keep the time of day, even across a daylight saving time change.
 The lag is applied in the successor's [timezone](/x/react-scheduler/timezone/), or in the timezone the dates of an all-day predecessor are read in.
@@ -130,7 +130,7 @@ An all-day successor can only wait whole days, so a lag in minutes or hours is r
 Users create a dependency by dragging from the edge of an event to another event.
 On an arrow, a click selects it and shows a delete button, a double-click opens the **Edit dependency** dialog to change its type and [lag](#lag), and a right-click opens a menu with the same actions.
 
-{{"demo": "DependencyEditing.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"component": "file://./demos/dependency-editing/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 :::warning
 These interactions need a pointer: see the [known limitations](/x/react-scheduler/accessibility/#no-keyboard-interactions-for-event-timeline-dependencies).
@@ -158,7 +158,7 @@ The Event Timeline doesn't create a dependency that:
 A message explains why the dependency wasn't created.
 Its text, like every dependency text, comes from the [locale text](/x/react-scheduler/event-timeline/localization/#locale-text).
 
-{{"demo": "DependencyRejections.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"component": "file://./demos/dependency-rejections/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 In the demo above, try linking **Testing** to **Wireframes**, linking the end of **Wireframes** to the start of **Mockups** a second time, or linking **Mockups** to **Review**, which is read-only.
 

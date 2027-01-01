@@ -40,7 +40,7 @@ Those concerns belong to [Headless](/x/react-chat/headless/).
 
 The demo below shows the core runtime with a minimal custom UI:
 
-{{"demo": "MinimalHeadlessChat.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"component": "file://./demos/minimal-headless-chat/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 The runtime works as a pipeline:
 

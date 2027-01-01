@@ -22,7 +22,7 @@ The items depend on the cell. In the demo below, try:
 - A cell of the **Amount** column, which contains a [formula](/x/react-data-grid/formulas/), or of the **Tax** and **With tax** [computed columns](/x/react-data-grid/computed-columns/).
 - A group row, or a cell of the **Buyer** column, which has an item of its own.
 
-{{"demo": "ContextMenuPremium.js", "bg": "inline", "defaultCodeOpen": false}}
+{{"component": "file://./demos/context-menu-premium/index.ts", "bg": "inline", "collapseToEmpty": true}}
 
 The recipe is written for the Data Grid Premium.
 For a simple row menu that works with every plan, see the [row context menu demo](/x/react-data-grid/components/#row).
