@@ -23,7 +23,7 @@ import { writePrettifiedFile } from './utils';
 const bracketsRegexp = /\[\[([^\]]+)\]\]/g;
 
 /**
- * linkify all the [[...]] occurence by the documentedInterfaces if possible.
+ * linkify all the [[...]] occurrences by the documentedInterfaces if possible.
  * @param {string} directory
  * @param {DocumentedInterfaces} documentedInterfaces
  */
@@ -90,8 +90,8 @@ async function run() {
     await linkifyTranslation(translationFolder, interfacesWithDedicatedPage, folder);
 
     if (folder === 'data-grid') {
-      // Generate JSON for some API inerfaces rendered in the `<ApiDocs />` components.
-      // This is API insterted inside some demo pages, and not dedicated pages.
+      // Generate JSON for some API interfaces rendered in the `<ApiDocs />` components.
+      // This is API inserted inside some demo pages, and not dedicated pages.
       await buildApiInterfacesJson({
         projects: subProjects,
         apiPagesFolder,
