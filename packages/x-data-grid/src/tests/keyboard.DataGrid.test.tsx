@@ -25,6 +25,7 @@ import type {
 } from '@mui/x-data-grid';
 import { useBasicDemoData, getBasicGridData } from '@mui/x-data-grid-generator';
 import RestoreIcon from '@mui/icons-material/Restore';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { isJSDOM } from 'test/utils/skipIf';
 import { vi, describe, it, expect } from 'vitest';
 
@@ -666,6 +667,36 @@ describe('<DataGrid /> - Keyboard', () => {
       expectAriaCoordinate(document.activeElement, { rowIndex: 1, colIndex: 3 });
 
       await user.keyboard('{ArrowLeft}');
+      expectAriaCoordinate(document.activeElement, { rowIndex: 1, colIndex: 1 });
+    });
+
+    it('should follow the visual direction when pressing "ArrowLeft" and "ArrowRight" in RTL', async () => {
+      const { user } = render(
+        <ThemeProvider theme={createTheme({ direction: 'rtl' })}>
+          <div dir="rtl">
+            <NavigationTestGroupingCaseNoScrollX />
+          </div>
+        </ThemeProvider>,
+      );
+
+      // Tab to the first column header then move to the first group header
+      await user.keyboard('{Tab}{ArrowUp}{ArrowUp}');
+      expectAriaCoordinate(document.activeElement, { rowIndex: 1, colIndex: 1 });
+
+      // There is nothing on the right of the first group header
+      await user.keyboard('{ArrowRight}');
+      expectAriaCoordinate(document.activeElement, { rowIndex: 1, colIndex: 1 });
+
+      await user.keyboard('{ArrowLeft}');
+      expectAriaCoordinate(document.activeElement, { rowIndex: 1, colIndex: 3 });
+
+      await user.keyboard('{ArrowLeft}');
+      expectAriaCoordinate(document.activeElement, { rowIndex: 1, colIndex: 7 });
+
+      await user.keyboard('{ArrowRight}');
+      expectAriaCoordinate(document.activeElement, { rowIndex: 1, colIndex: 3 });
+
+      await user.keyboard('{ArrowRight}');
       expectAriaCoordinate(document.activeElement, { rowIndex: 1, colIndex: 1 });
     });
 
