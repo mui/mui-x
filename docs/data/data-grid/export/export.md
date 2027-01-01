@@ -544,6 +544,58 @@ The exported data includes any filters and sorting that users have applied.
 Try changing the sort order or hiding columns, then click export to see how it affects the output.
 :::
 
+### Generating a CSV on the server
+
+The preceding example temporarily loads every row into the grid.
+For large datasets, generate the file on the server to avoid loading every row into the browser.
+For example, if a filter matches 10,000 orders and the grid shows five per page, send the filter and sort models without the pagination model to export all 10,000 orders.
+
+Call the following function from a [custom toolbar](/x/react-data-grid/components/toolbar/) with the `apiRef` from `useGridApiContext()`.
+Use a unique export ID and persist it before sending the request.
+If the connection drops, use the same ID to check the export.
+
+```jsx
+import {
+  gridFilterModelSelector,
+  gridSortModelSelector,
+  gridVisibleColumnDefinitionsSelector,
+} from '@mui/x-data-grid';
+
+async function requestExport(apiRef, exportId) {
+  const url = `/api/order-exports/${encodeURIComponent(exportId)}`;
+  const response = await fetch(url, {
+    method: 'PUT',
+    redirect: 'error',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fields: gridVisibleColumnDefinitionsSelector(apiRef)
+        .filter((column) => !column.disableExport)
+        .map((column) => column.field),
+      filterModel: gridFilterModelSelector(apiRef),
+      sortModel: gridSortModelSelector(apiRef),
+    }),
+  });
+
+  if (response.status !== 202) {
+    throw new Error(`Could not confirm the export (HTTP ${response.status}).`);
+  }
+  return url;
+}
+```
+
+The [selectors](/x/react-data-grid/state/#direct-selector-access) capture the visible columns in display order, the filters, and the sorting.
+The example skips columns with `disableExport` set to `true`.
+It ignores row selection and leaves the current page unchanged.
+
+Your application provides the endpoint.
+Validate the fields and operators and apply the same access rules, filters, and sorting as the grid's data source.
+Handle CSV formatting and formula escaping on the server.
+
+Save the request once per user and export ID before returning `202 Accepted`.
+Reject requests that reuse an ID with different parameters.
+A background worker can then generate the CSV.
+When the same user sends `GET` to the same URL, return `202 Accepted` while the export is pending or `200 OK` with the finished file.
+
 ## apiRef
 
 The Data Grid exposes a set of methods via the `apiRef` object that are used internally in the implementation of the export feature.
