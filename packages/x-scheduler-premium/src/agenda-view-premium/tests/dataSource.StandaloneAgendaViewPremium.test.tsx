@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { screen, waitFor } from '@mui/internal-test-utils';
+import { act, screen, waitFor, within } from '@mui/internal-test-utils';
 import {
   addDays,
   createDate,
@@ -196,6 +196,69 @@ describe('<StandaloneAgendaViewPremium /> - Data Source', () => {
         expect(screen.getByRole('status')).to.have.text('No upcoming events');
       });
       expect(getSkeletons()).to.have.length(0);
+    });
+  });
+
+  it('should render an empty agenda while loading when no day is visible', async () => {
+    // Saturday 5 and Sunday 6, both hidden.
+    renderWithDataSource(pendingGetEvents, {
+      defaultVisibleDate: new Date('2025-07-05T00:00:00Z'),
+      viewConfig: { agenda: { dayCount: 2 } },
+      defaultPreferences: { showWeekends: false },
+    });
+
+    await waitFor(() => {
+      expect(document.querySelector(`.${eventCalendarClasses.agendaView}`)).not.to.equal(null);
+    });
+    expect(getRows()).to.have.length(0);
+    // A cell keeps a tab stop, without the empty state, as the events are not known yet.
+    expect(within(screen.getByRole('grid')).getByRole('gridcell')).to.have.attribute(
+      'tabindex',
+      '0',
+    );
+    expect(document.querySelector(`.${eventCalendarClasses.agendaViewEmptyState}`)).to.equal(null);
+  });
+
+  it('should keep focus in the agenda when Page Down displays a month whose events are loading', async () => {
+    const monthEvents = [
+      EventBuilder.new()
+        .id('july')
+        .title('July talk')
+        .singleDay('2025-07-03T09:00:00Z', 60)
+        .build(),
+      EventBuilder.new()
+        .id('august')
+        .title('August talk')
+        .singleDay('2025-08-05T09:00:00Z', 60)
+        .build(),
+    ];
+    const getEvents = (start: Date, end: Date) =>
+      new Promise<SchedulerEvent[]>((resolve) => {
+        setTimeout(() =>
+          resolve(
+            monthEvents.filter(
+              (event) =>
+                new Date(event.start as string) >= start && new Date(event.start as string) < end,
+            ),
+          ),
+        );
+      });
+    const { user } = renderWithDataSource(getEvents, {
+      defaultVisibleDate: new Date('2025-07-01T00:00:00Z'),
+      viewConfig: { agenda: { dayCount: 'month' } },
+      defaultPreferences: { showEmptyDaysInAgenda: false },
+    });
+
+    const julyDay = await screen.findByRole('gridcell', {
+      name: /^Thursday, July 3, has 1 event$/,
+    });
+    act(() => julyDay.focus());
+    await user.keyboard('{PageDown}');
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('gridcell', { name: /^Tuesday, August 5, has 1 event$/ }),
+      ).toHaveFocus();
     });
   });
 });

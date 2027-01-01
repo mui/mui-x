@@ -119,8 +119,8 @@ describe('<EventItem />', () => {
     const link = screen.getByRole('link', { name: getEventNamePattern('Order 1042') });
     expect(link).to.have.attribute('href', '#order-1042');
     expect(link).to.have.attribute('data-link');
-    // Read by the agenda's delete-focus fallback.
-    expect(link).to.have.attribute('tabindex', '0');
+    // Read by the agenda's delete-focus fallback. The day cell is the tab stop.
+    expect(link).to.have.attribute('tabindex', '-1');
     expect(link).to.have.attribute('data-event-id', String(event.id));
     expect(link).to.have.attribute('data-occurrence-timestamp');
   });

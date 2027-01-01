@@ -99,7 +99,14 @@ export function useCalendarGridPageNavigation(
     }
     const { target } = pendingFocus;
     if ('coordinates' in target) {
-      actionsRef.current?.focusCell(target.coordinates);
+      const { coordinates } = target;
+      // The same cell, or the last row when the new dates have fewer, as an agenda that hides its
+      // days without events can.
+      actionsRef.current?.focusCell(
+        coordinates.rowType === 'day-grid'
+          ? { ...coordinates, rowIndex: Math.min(coordinates.rowIndex, rows.length - 1) }
+          : coordinates,
+      );
       return;
     }
 

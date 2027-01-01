@@ -30,6 +30,7 @@ export * from './useEventCreationContextMenu';
 export * from './GridContextMenuContext';
 export * from './getNavigationTarget';
 export * from './calendar-grid-items';
+export * from './useCalendarGridCellKeyboard';
 export * from './getDisplayedHourRange';
 export * from './getAgendaDayCount';
 export * from './getInitialScrollTime';

@@ -56,7 +56,7 @@ describe('EventCalendar - Event links', () => {
       ['time grid', 'week', timedEvent, '-1'],
       ['day grid', 'week', allDayEvent, '-1'],
       ['month view', 'month', timedEvent, '-1'],
-      ['agenda view', 'agenda', timedEvent, '0'],
+      ['agenda view', 'agenda', timedEvent, '-1'],
     ] as const)(
       'should render a read-only event with an href as a link in the %s',
       (_, view, event, tabIndex) => {
@@ -405,6 +405,7 @@ describe('EventCalendar - Event links', () => {
       ['time grid', 'week', timedEvent],
       ['day grid', 'week', allDayEvent],
       ['month view', 'month', timedEvent],
+      ['agenda view', 'agenda', timedEvent],
     ] as const)(
       'should reach the link by moving into its cell in the %s',
       async (_, view, event) => {
@@ -430,21 +431,6 @@ describe('EventCalendar - Event links', () => {
         expect(document.activeElement).to.equal(link);
       },
     );
-
-    it('should reach the link with Tab in the agenda view', async () => {
-      const { userEvent: browserUser } = await import('vitest/browser');
-      render(<EventCalendar events={[timedEvent]} defaultView="agenda" />);
-      const link = getLink();
-
-      for (let i = 0; i < 30 && document.activeElement !== link; i += 1) {
-        // eslint-disable-next-line no-await-in-loop
-        await act(async () => {
-          await browserUser.keyboard('{Tab}');
-        });
-      }
-
-      expect(document.activeElement).to.equal(link);
-    });
   });
 
   describe('focus', () => {
