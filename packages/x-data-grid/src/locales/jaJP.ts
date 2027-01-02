@@ -10,7 +10,7 @@ const jaJPGrid: Partial<GridLocaleText> = {
   noResultsOverlayLabel: '結果がありません。',
   noColumnsOverlayLabel: '列がありません。',
   noColumnsOverlayManageColumns: '列管理',
-  // emptyPivotOverlayLabel: 'Add fields to rows, columns, and values to create a pivot table',
+  emptyPivotOverlayLabel: '行、列、値にフィールドを追加して、ピボットテーブルを作成してください。',
 
   // Density selector toolbar button text
   toolbarDensity: '行間隔',
@@ -47,13 +47,13 @@ const jaJPGrid: Partial<GridLocaleText> = {
   toolbarExportExcel: 'Excelダウンロード',
 
   // Toolbar pivot button
-  // toolbarPivot: 'Pivot',
+  toolbarPivot: 'ピボット',
 
   // Toolbar charts button
-  // toolbarCharts: 'Charts',
+  toolbarCharts: 'チャート',
 
   // Toolbar AI Assistant button
-  // toolbarAssistant: 'AI Assistant',
+  toolbarAssistant: 'AIアシスタント',
 
   // Formula bar (Premium formulas)
   // formulaBarLabel: 'Formula bar',
@@ -306,36 +306,24 @@ const jaJPGrid: Partial<GridLocaleText> = {
 
   // Row reordering text
   rowReorderingHeaderName: '行並び替え',
-  // rowReorderingAnnouncementMoved: ({
-  //   position,
-  //   total
-  // }) => `Row moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
-  // rowReorderingAnnouncementEdge: ({
-  //   direction
-  // }) => `Can't move the row further ${direction === 'up' ? 'up' : 'down'}.`,
-  // rowReorderingAnnouncementSorted: () => "Rows can't be reordered while the grid is sorted.",
-  // rowReorderingAnnouncementInvalid: () => "The row can't be moved there.",
-  // rowReorderingAnnouncementDisabled: () => "This row can't be reordered.",
-  // rowReorderingKeyboardDescription: ({
-  //   modifierKey
-  // }) => `Press ${modifierKey}+Up Arrow or ${modifierKey}+Down Arrow to move the row.`,
+  rowReorderingAnnouncementMoved: ({ position, total }) =>
+    `行を${localeFormatNumber(total)}行中${localeFormatNumber(position)}番目に移動しました。`,
+  rowReorderingAnnouncementEdge: ({ direction }) =>
+    `これより${direction === 'up' ? '上' : '下'}には行を移動できません。`,
+  rowReorderingAnnouncementSorted: () => 'ソートされている間は行を並び替えることができません。',
+  rowReorderingAnnouncementInvalid: () => 'その位置には行を移動できません。',
+  rowReorderingAnnouncementDisabled: () => 'この行は並び替えることができません。',
+  rowReorderingKeyboardDescription: ({ modifierKey }) =>
+    `行を移動するには、${modifierKey}+上矢印キーまたは${modifierKey}+下矢印キーを押してください。`,
 
   // Column reordering text
-  // columnReorderingAnnouncementMoved: ({
-  //   columnName,
-  //   position,
-  //   total
-  // }) => `Column ${columnName} moved to position ${localeFormatNumber(position)} of ${localeFormatNumber(total)}.`,
-  // columnReorderingAnnouncementEdge: ({
-  //   columnName,
-  //   direction
-  // }) => `Can't move column ${columnName} further ${direction === 'left' ? 'left' : 'right'}.`,
-  // columnReorderingAnnouncementDisabled: ({
-  //   columnName
-  // }) => `Column ${columnName} can't be reordered.`,
-  // columnReorderingKeyboardDescription: ({
-  //   modifierKey
-  // }) => `Press ${modifierKey}+Left Arrow or ${modifierKey}+Right Arrow to move the column.`,
+  columnReorderingAnnouncementMoved: ({ columnName, position, total }) =>
+    `${columnName}の列を${localeFormatNumber(total)}列中${localeFormatNumber(position)}番目に移動しました。`,
+  columnReorderingAnnouncementEdge: ({ columnName, direction }) =>
+    `${columnName}の列は、これより${direction === 'left' ? '左' : '右'}には移動できません。`,
+  columnReorderingAnnouncementDisabled: ({ columnName }) => `${columnName}の列は移動できません。`,
+  columnReorderingKeyboardDescription: ({ modifierKey }) =>
+    `列を移動するには、${modifierKey}+左矢印キーまたは${modifierKey}+右矢印キーを押してください。`,
 
   // Aggregation
   aggregationMenuItemHeader: '合計',
@@ -347,33 +335,33 @@ const jaJPGrid: Partial<GridLocaleText> = {
   aggregationFunctionLabelSize: 'サイズ',
 
   // Pivot panel
-  // pivotToggleLabel: 'Pivot',
-  // pivotRows: 'Rows',
-  // pivotColumns: 'Columns',
-  // pivotValues: 'Values',
-  // pivotCloseButton: 'Close pivot settings',
-  // pivotSearchButton: 'Search fields',
-  // pivotSearchControlPlaceholder: 'Search fields',
-  // pivotSearchControlLabel: 'Search fields',
-  // pivotSearchControlClear: 'Clear search',
-  // pivotNoFields: 'No fields',
-  // pivotMenuMoveUp: 'Move up',
-  // pivotMenuMoveDown: 'Move down',
-  // pivotMenuMoveToTop: 'Move to top',
-  // pivotMenuMoveToBottom: 'Move to bottom',
-  // pivotMenuRows: 'Rows',
-  // pivotMenuColumns: 'Columns',
-  // pivotMenuValues: 'Values',
-  // pivotMenuOptions: 'Field options',
-  // pivotMenuAddToRows: 'Add to Rows',
-  // pivotMenuAddToColumns: 'Add to Columns',
-  // pivotMenuAddToValues: 'Add to Values',
-  // pivotMenuRemove: 'Remove',
-  // pivotDragToRows: 'Drag here to create rows',
-  // pivotDragToColumns: 'Drag here to create columns',
-  // pivotDragToValues: 'Drag here to create values',
-  // pivotYearColumnHeaderName: '(Year)',
-  // pivotQuarterColumnHeaderName: '(Quarter)',
+  pivotToggleLabel: 'ピボット',
+  pivotRows: '行',
+  pivotColumns: '列',
+  pivotValues: '値',
+  pivotCloseButton: 'ピボット設定を閉じる',
+  pivotSearchButton: 'フィールドを検索する',
+  pivotSearchControlPlaceholder: 'フィールドを検索する',
+  pivotSearchControlLabel: 'フィールドを検索する',
+  pivotSearchControlClear: '検索をクリア',
+  pivotNoFields: 'フィールドがありません。',
+  pivotMenuMoveUp: '上へ移動',
+  pivotMenuMoveDown: '下へ移動',
+  pivotMenuMoveToTop: '先頭へ移動',
+  pivotMenuMoveToBottom: '末尾へ移動',
+  pivotMenuRows: '行',
+  pivotMenuColumns: '列',
+  pivotMenuValues: '値',
+  pivotMenuOptions: 'フィールドのオプション',
+  pivotMenuAddToRows: '行に追加',
+  pivotMenuAddToColumns: '列に追加',
+  pivotMenuAddToValues: '値に追加',
+  pivotMenuRemove: '削除',
+  pivotDragToRows: 'ここにドラッグして行を作成',
+  pivotDragToColumns: 'ここにドラッグして列を作成',
+  pivotDragToValues: 'ここにドラッグして値を作成',
+  pivotYearColumnHeaderName: '(年)',
+  pivotQuarterColumnHeaderName: '(四半期)',
 
   // Charts configuration panel
   // chartsNoCharts: 'There are no charts available',
