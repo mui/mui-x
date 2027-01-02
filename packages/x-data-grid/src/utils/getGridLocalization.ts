@@ -20,16 +20,16 @@ export const getGridLocalization = (gridTranslations: Partial<GridLocaleText>): 
   },
 });
 
-export const formatNumber = (value: number | string, locale?: string): string => {
+const formatNumberWith = (value: number | string, getFormatter: () => Intl.NumberFormat) => {
   const numValue = typeof value === 'string' ? Number(value) : value;
 
   if (!Number.isFinite(numValue)) {
     return String(value);
   }
 
-  if (typeof Intl !== 'undefined' && Intl.NumberFormat) {
+  if (typeof Intl !== 'undefined' && typeof Intl.NumberFormat === 'function') {
     try {
-      return new Intl.NumberFormat(locale).format(numValue);
+      return getFormatter().format(numValue);
     } catch {
       return String(numValue);
     }
@@ -38,7 +38,20 @@ export const formatNumber = (value: number | string, locale?: string): string =>
   return String(numValue);
 };
 
-// Helper to create formatNumber with a specific locale
+export const formatNumber = (value: number | string, locale?: string): string =>
+  formatNumberWith(value, () => new Intl.NumberFormat(locale));
+
 export const buildLocaleFormat = (locale: string) => {
-  return (value: number | string) => formatNumber(value, locale);
+  let formatter: Intl.NumberFormat | undefined;
+  let numberFormatConstructor: typeof Intl.NumberFormat;
+
+  const getFormatter = () => {
+    if (!formatter || numberFormatConstructor !== Intl.NumberFormat) {
+      formatter = new Intl.NumberFormat(locale);
+      numberFormatConstructor = Intl.NumberFormat;
+    }
+    return formatter;
+  };
+
+  return (value: number | string) => formatNumberWith(value, getFormatter);
 };

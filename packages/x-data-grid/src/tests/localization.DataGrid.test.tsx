@@ -2,6 +2,7 @@ import { createRenderer } from '@mui/internal-test-utils';
 import { DataGrid, gridClasses } from '@mui/x-data-grid';
 import type { DataGridProps, GridLocaleText } from '@mui/x-data-grid';
 import * as locales from '@mui/x-data-grid/locales';
+import { getCell } from 'test/utils/helperFn';
 import { describe, it, expect } from 'vitest';
 
 describe('<DataGrid /> - Localization', () => {
@@ -29,6 +30,44 @@ describe('<DataGrid /> - Localization', () => {
     document.querySelector('.MuiTablePagination-displayedRows')!.textContent;
   const getSelectedRowCount = () =>
     document.querySelector(`.${gridClasses.selectedRowCount}`)!.textContent;
+
+  describe('numeric cells', () => {
+    it('should use the browser locale until a grid locale is specified', () => {
+      const { setProps } = render(
+        <TestCase
+          checkboxSelection={false}
+          columns={[{ field: 'price', type: 'number' }]}
+          rows={[{ id: 1, price: 16081.5 }]}
+        />,
+      );
+      expect(getCell(0, 0).textContent).to.equal((16081.5).toLocaleString());
+
+      setProps({ localeText: locales.deDE.components.MuiDataGrid.defaultProps.localeText });
+      expect(getCell(0, 0).textContent).to.equal('16.081,5');
+
+      setProps({ localeText: locales.enUS.components.MuiDataGrid.defaultProps.localeText });
+      expect(getCell(0, 0).textContent).to.equal('16,081.5');
+    });
+
+    it('should apply `localeText.formatNumber` only to finite numbers', () => {
+      render(
+        <TestCase
+          checkboxSelection={false}
+          columns={[{ field: 'price', type: 'number' }]}
+          rows={[
+            { id: 1, price: 0 },
+            { id: 2, price: '1234' },
+            { id: 3, price: Infinity },
+          ]}
+          localeText={{ formatNumber: (value) => `#${value}` }}
+        />,
+      );
+
+      expect(getCell(0, 0).textContent).to.equal('#0');
+      expect(getCell(1, 0).textContent).to.equal('1234');
+      expect(getCell(2, 0).textContent).to.equal(Infinity.toLocaleString());
+    });
+  });
 
   describe('footer numbers', () => {
     it('should format the selected row count with the formatter of the locale', () => {
