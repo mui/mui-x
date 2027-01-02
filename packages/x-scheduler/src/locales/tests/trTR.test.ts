@@ -7,6 +7,11 @@ const localeText = {
   ...trTR.components.MuiEventCalendar.defaultProps.localeText,
 };
 
+const timelineLocaleText = {
+  ...enUS.components.MuiEventTimeline.defaultProps.localeText,
+  ...trTR.components.MuiEventTimeline.defaultProps.localeText,
+};
+
 describe('trTR', () => {
   it('should announce the event count in Turkish', () => {
     expect(localeText.gridCellAriaLabel!('Pazartesi', 0)).to.equal('Pazartesi, etkinlik yok');
@@ -19,5 +24,22 @@ describe('trTR', () => {
     expect(localeText.visibleRangeAnnouncement!('Hafta', '7–13 Aralık')).to.equal(
       'Hafta görünümü, 7–13 Aralık',
     );
+  });
+
+  it('should format the dependency lag in Turkish', () => {
+    expect(timelineLocaleText.dependencyLag!(1, 'day')).to.equal('1 gün');
+    expect(timelineLocaleText.dependencyLag!(30, 'minute')).to.equal('30 dakika');
+  });
+
+  it('should describe the dependencies of an event in Turkish', () => {
+    expect(
+      timelineLocaleText.dependencyFinishToStartDescription!({ title: 'Tasarım', lag: null }),
+    ).to.equal('Tasarım bitmeden başlayamaz.');
+    expect(
+      timelineLocaleText.dependencyFinishToStartDescription!({ title: 'Tasarım', lag: '2 gün' }),
+    ).to.equal('Tasarım bittikten en az 2 gün sonra başlayabilir.');
+    expect(
+      timelineLocaleText.dependencyStartToFinishDescription!({ title: 'Tasarım', lag: '2 gün' }),
+    ).to.equal('Tasarım başladıktan en az 2 gün sonra bitebilir.');
   });
 });

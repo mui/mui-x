@@ -35,6 +35,13 @@ const timeSpanNames: Record<string, string> = {
   agenda: 'dönem',
 };
 
+const lagUnitNames: Record<string, string> = {
+  minute: 'dakika',
+  hour: 'saat',
+  day: 'gün',
+  week: 'hafta',
+};
+
 const trTRDialog: SchedulerDialogTranslations = {
   // EventDialog
   colorPickerLabel: 'Etkinlik rengi',
@@ -53,18 +60,18 @@ const trTRDialog: SchedulerDialogTranslations = {
   cancel: 'İptal',
   editEvent: 'Etkinliği düzenle',
   showEventDetails: 'Ayrıntıları göster',
-  // duplicateEvent: 'Duplicate',
-  // copyEvent: 'Copy',
-  // cutEvent: 'Cut',
+  duplicateEvent: 'Çoğalt',
+  copyEvent: 'Kopyala',
+  cutEvent: 'Kes',
   eventContextMenuAriaLabel: 'Etkinlik işlemleri',
-  // gridContextMenuAriaLabel: 'Grid actions',
-  // newEvent: 'New event',
-  // pasteEvent: 'Paste',
+  gridContextMenuAriaLabel: 'Takvim işlemleri',
+  newEvent: 'Yeni etkinlik',
+  pasteEvent: 'Yapıştır',
   descriptionLabel: 'Açıklama',
   endDateLabel: 'Bitiş tarihi',
   endTimeLabel: 'Bitiş saati',
   eventTitleAriaLabel: 'Etkinlik başlığı',
-  // newEventDialogLabel: date => `New event, ${date}`,
+  newEventDialogLabel: (date) => `Yeni etkinlik, ${date}`,
   generalTabLabel: 'Genel',
   labelNoResource: 'Kaynak yok',
   labelInvalidResource: 'Geçersiz kaynak',
@@ -118,21 +125,30 @@ const trTRDialog: SchedulerDialogTranslations = {
   title: 'Bu değişikliği şunlara uygula:',
 
   // Errors
-  // somethingWentWrongError: 'Something went wrong. Try again.',
-  // eventNotLoadedError: 'This event is still being saved, so the change was not applied. Try again once it is saved.',
-  // eventChangedWhileConfirmingError: 'This event changed while the delete confirmation was open, so the deletion was not applied. Try deleting it again.',
-  // datesNotWritableError: "This date can't be changed, so the change was not applied.",
-  // recurrenceNotWritableError: 'This change requires editing read-only recurrence settings.',
-  // eventNotCreatableError: "This can't be saved as a new event, so the change was not applied.",
-  // readOnlyEventMovedError: title => `This change would move the read-only event "${title}", so it was not applied.`,
-  // unwritableEventMovedError: title => `This change would move the event "${title}", whose dates can't be changed, so it was not applied.`,
-  // dependencyCascadeBlockedError: 'This dependency would move a read-only event, so it was not created.',
-  // dependencyDatesNotWritableError: "This dependency would move an event whose dates can't be changed, so it was not created.",
-  // dependencyCycleError: 'This dependency would create a cycle between events.',
-  // dependencyDuplicateError: 'A dependency of this type already exists between these two events.',
-  // dependencyRecurringEventError: 'Dependencies cannot involve recurring events.',
-  // dependencyReadOnlyError: 'Dependencies cannot be changed while the scheduler is read-only.',
-  // dependencyUnknownEventError: 'This dependency cannot be created because one of its events no longer exists.',
+  somethingWentWrongError: 'Bir sorun oluştu. Tekrar deneyin.',
+  eventNotLoadedError:
+    'Bu etkinlik hâlâ kaydediliyor, bu nedenle değişiklik uygulanmadı. Kaydedildikten sonra tekrar deneyin.',
+  eventChangedWhileConfirmingError:
+    'Silme onayı açıkken bu etkinlik değişti, bu nedenle etkinlik silinmedi. Silmeyi tekrar deneyin.',
+  datesNotWritableError: 'Bu tarih değiştirilemediği için değişiklik uygulanmadı.',
+  recurrenceNotWritableError:
+    'Bu değişiklik, salt okunur tekrarlama ayarlarının düzenlenmesini gerektiriyor.',
+  eventNotCreatableError:
+    'Bu, yeni bir etkinlik olarak kaydedilemediği için değişiklik uygulanmadı.',
+  readOnlyEventMovedError: (title) =>
+    `Bu değişiklik, salt okunur "${title}" etkinliğini taşıyacağı için uygulanmadı.`,
+  unwritableEventMovedError: (title) =>
+    `Bu değişiklik, tarihleri değiştirilemeyen "${title}" etkinliğini taşıyacağı için uygulanmadı.`,
+  dependencyCascadeBlockedError:
+    'Bu bağımlılık, salt okunur bir etkinliği taşıyacağı için oluşturulmadı.',
+  dependencyDatesNotWritableError:
+    'Bu bağımlılık, tarihleri değiştirilemeyen bir etkinliği taşıyacağı için oluşturulmadı.',
+  dependencyCycleError: 'Bu bağımlılık, etkinlikler arasında bir döngü oluşturur.',
+  dependencyDuplicateError: 'Bu iki etkinlik arasında bu türde bir bağımlılık zaten var.',
+  dependencyRecurringEventError: 'Tekrarlanan etkinlikler bağımlılıklarda kullanılamaz.',
+  dependencyReadOnlyError: 'Takvim salt okunurken bağımlılıklar değiştirilemez.',
+  dependencyUnknownEventError:
+    'Etkinliklerinden biri artık mevcut olmadığı için bu bağımlılık oluşturulamıyor.',
 };
 
 const trTREvent: SchedulerEventTranslations = {
@@ -232,57 +248,61 @@ const trTRCalendar: SchedulerCalendarTranslations = {
 const trTRTimeline: SchedulerTimelineTranslations = {
   // Timeline title sub grid
   timelineResourceTitleHeader: 'Kaynak adı',
-  // timelineResourceExpand: 'Expand resource',
-  // timelineResourceCollapse: 'Collapse resource',
+  timelineResourceExpand: 'Kaynağı genişlet',
+  timelineResourceCollapse: 'Kaynağı daralt',
 
   // Dependency dialog
-  // dependencyEditTitle: 'Edit dependency',
-  // dependencyDetailsTitle: 'Dependency details',
-  // dependencySourceLabel: 'From',
-  // dependencyTargetLabel: 'To',
-  // dependencyTypeLabel: 'Type',
-  // dependencyLagLabel: 'Lag',
-  // dependencyLagUnitAriaLabel: 'Lag unit',
-  // dependencyNoLag: 'None',
-  // dependencyInvalidLagError: 'Enter a whole number, 0 or more.',
-  // dependencyAllDayLagIgnored: 'An all-day event can only wait whole days, so this lag adds no wait.',
-  // dependencyAllDayLagRounded: lag => `An all-day event can only wait whole days: ${lag}.`,
-  // dependencyUpdateCascadeBlockedError: 'This change would move a read-only event, so it was not applied.',
-  // dependencyUpdateDatesNotWritableError: "This change would move an event whose dates can't be changed, so it was not applied.",
-  // dependencyUpdateNotFoundError: 'This dependency no longer exists.',
-  // dependencyTypeFinishToStart: 'Finish to start',
-  // dependencyTypeStartToStart: 'Start to start',
-  // dependencyTypeFinishToFinish: 'Finish to finish',
-  // dependencyTypeStartToFinish: 'Start to finish',
-  // dependencyLagUnitMinutes: 'minutes',
-  // dependencyLagUnitHours: 'hours',
-  // dependencyLagUnitDays: 'days',
-  // dependencyLagUnitWeeks: 'weeks',
-  // dependencyLag: (amount, unit) => `${amount} ${unit}${amount === 1 ? '' : 's'}`,
+  dependencyEditTitle: 'Bağımlılığı düzenle',
+  dependencyDetailsTitle: 'Bağımlılık ayrıntıları',
+  dependencySourceLabel: 'Öncül etkinlik',
+  dependencyTargetLabel: 'Ardıl etkinlik',
+  dependencyTypeLabel: 'Tür',
+  dependencyLagLabel: 'Gecikme',
+  dependencyLagUnitAriaLabel: 'Gecikme birimi',
+  dependencyNoLag: 'Yok',
+  dependencyInvalidLagError: '0 veya daha büyük bir tam sayı girin.',
+  dependencyAllDayLagIgnored:
+    'Tüm gün süren bir etkinlik yalnızca tam gün bekleyebilir, bu nedenle bu gecikme bekleme süresi eklemez.',
+  dependencyAllDayLagRounded: (lag) =>
+    `Tüm gün süren bir etkinlik yalnızca tam gün bekleyebilir: ${lag}.`,
+  dependencyUpdateCascadeBlockedError:
+    'Bu değişiklik, salt okunur bir etkinliği taşıyacağı için uygulanmadı.',
+  dependencyUpdateDatesNotWritableError:
+    'Bu değişiklik, tarihleri değiştirilemeyen bir etkinliği taşıyacağı için uygulanmadı.',
+  dependencyUpdateNotFoundError: 'Bu bağımlılık artık mevcut değil.',
+  dependencyTypeFinishToStart: 'Bitişten başlangıca',
+  dependencyTypeStartToStart: 'Başlangıçtan başlangıca',
+  dependencyTypeFinishToFinish: 'Bitişten bitişe',
+  dependencyTypeStartToFinish: 'Başlangıçtan bitişe',
+  dependencyLagUnitMinutes: 'dakika',
+  dependencyLagUnitHours: 'saat',
+  dependencyLagUnitDays: 'gün',
+  dependencyLagUnitWeeks: 'hafta',
+  dependencyLag: (amount, unit) => `${amount} ${lagUnitNames[unit] ?? unit}`,
 
   // Dependency context menu and dialog actions
-  // dependencyActionsAriaLabel: 'Dependency actions',
-  // editDependency: 'Edit dependency',
-  // showDependencyDetails: 'Show details',
-  // deleteDependency: 'Delete',
+  dependencyActionsAriaLabel: 'Bağımlılık işlemleri',
+  editDependency: 'Bağımlılığı düzenle',
+  showDependencyDetails: 'Ayrıntıları göster',
+  deleteDependency: 'Sil',
 
   // Accessible description of an event that waits on dependencies
-  // dependencyFinishToStartDescription: ({
-  //   title,
-  //   lag
-  // }) => `Cannot start until ${lag === null ? '' : `${lag} after `}${title} finishes.`,
-  // dependencyStartToStartDescription: ({
-  //   title,
-  //   lag
-  // }) => `Cannot start until ${lag === null ? '' : `${lag} after `}${title} starts.`,
-  // dependencyFinishToFinishDescription: ({
-  //   title,
-  //   lag
-  // }) => `Cannot finish until ${lag === null ? '' : `${lag} after `}${title} finishes.`,
-  // dependencyStartToFinishDescription: ({
-  //   title,
-  //   lag
-  // }) => `Cannot finish until ${lag === null ? '' : `${lag} after `}${title} starts.`,
+  dependencyFinishToStartDescription: ({ title, lag }) =>
+    lag === null
+      ? `${title} bitmeden başlayamaz.`
+      : `${title} bittikten en az ${lag} sonra başlayabilir.`,
+  dependencyStartToStartDescription: ({ title, lag }) =>
+    lag === null
+      ? `${title} başlamadan başlayamaz.`
+      : `${title} başladıktan en az ${lag} sonra başlayabilir.`,
+  dependencyFinishToFinishDescription: ({ title, lag }) =>
+    lag === null
+      ? `${title} bitmeden bitemez.`
+      : `${title} bittikten en az ${lag} sonra bitebilir.`,
+  dependencyStartToFinishDescription: ({ title, lag }) =>
+    lag === null
+      ? `${title} başlamadan bitemez.`
+      : `${title} başladıktan en az ${lag} sonra bitebilir.`,
 };
 
 export const trTR: SchedulerLocalization = getSchedulerLocalization({
